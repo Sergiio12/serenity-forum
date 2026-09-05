@@ -290,3 +290,59 @@
   gap: 0.6rem;
   margin-top: 0.8rem;
 }
+
+.pinned-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--orange-soft);
+  color: var(--orange);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.report-categories {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.report-category {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-soft, var(--panel));
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: var(--accent-bright);
+  }
+
+  &.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft, rgba(0, 116, 204, 0.08));
+
+    .report-category-label {
+      color: var(--accent);
+    }
+  }
+}
+
+.report-category-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.report-category-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}

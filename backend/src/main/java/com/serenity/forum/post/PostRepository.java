@@ -2,6 +2,7 @@ package com.serenity.forum.post;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -17,7 +18,13 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     /**
      * Lists the messages of a thread in chronological order.
      */
-    Page<Post> findByThreadIdOrderByCreatedAtAsc(Long threadId, Pageable pageable);
+    @Query("SELECT p FROM Post p WHERE p.thread.id = :threadId "
+            + "ORDER BY p.pinned DESC, p.createdAt ASC")
+    Page<Post> findPageByThreadId(@Param("threadId") Long threadId, Pageable pageable);
+
+    @Query("SELECT p FROM Post p WHERE p.thread.id = :threadId "
+            + "ORDER BY p.pinned DESC, p.createdAt ASC")
+    List<Post> listByThreadId(@Param("threadId") Long threadId, Pageable pageable);
 
     /**
      * Loads a message together with its thread and author for rendering.

@@ -1,7 +1,6 @@
 package com.serenity.forum.auth;
 
 import com.serenity.forum.common.ConflictException;
-import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.Role;
@@ -67,9 +66,6 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas."));
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException("Credenciales incorrectas.");
-        }
-        if (user.isBanned()) {
-            throw new ForbiddenException("Tu cuenta está suspendida. Motivo: " + user.getBanReason());
         }
         user.setLastSeenAt(Instant.now());
         return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name()),

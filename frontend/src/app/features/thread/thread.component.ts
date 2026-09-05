@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
-import { CategoryGroup, Post, ThreadDetail, ReactionKind } from '../../core/models/api.models';
+import { CategoryGroup, Post, ReportCategory, ThreadDetail, ReactionKind } from '../../core/models/api.models';
 import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
@@ -31,6 +31,16 @@ const REACTION_META: Record<ReactionKind, { emoji: string; label: string }> = {
 };
 
 const REACTION_KINDS: ReactionKind[] = ['LIKE', 'LOVE', 'HAHA', 'WOW', 'SAD', 'ANGRY'];
+
+/** Reason chips of the report dialog, mirroring XenForo's report reasons. */
+const REPORT_CATEGORIES: ReadonlyArray<{
+  value: ReportCategory;
+  label: string;
+  hint: string;
+}> = [
+  { value: 'RULE_BREAK', label: 'Rompe las normas', hint: 'Faltas de respeto, contenido inadecuado…' },
+  { value: 'SPAM', label: 'Spam o publicidad', hint: 'Promoción, bots, enlaces engañosos…' },
+] as const;
 
 @Component({
   selector: 'app-thread',
@@ -67,6 +77,8 @@ export class ThreadComponent implements OnInit {
   readonly moveTarget = signal('');
   readonly reportingPostId = signal<number | null>(null);
   readonly reportReason = signal('');
+  readonly reportCategory = signal<ReportCategory>('RULE_BREAK');
+  readonly reportCategories = REPORT_CATEGORIES;
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -78,6 +90,25 @@ export class ThreadComponent implements OnInit {
     if (this.auth.isStaff()) {
       this.api.categories().subscribe((tree) => this.boards.set(tree));
     }
+  }
+
+  /** Staff: pins/unpins the message; pinned posts lead the thread. */
+  togglePin(post: Post): void {
+    this.api.togglePinPost(post.id).subscribe({
+      next: (result) => {
+        post.pinned = result.pinned;
+        this.toast.info(result.pinned ? 'Mensaje fijado en el hilo.' : 'Mensaje desfijado.');
+      },
+      error: () => this.toast.error('No se pudo cambiar el fijado del mensaje.'),
+    });
+  }
+
+  /** Staff: quick action that sends the message to the queue as spam. */
+  flagSpam(post: Post): void {
+    this.api.flagPostAsSpam(post.id).subscribe({
+      next: () => this.toast.info('Mensaje marcado como spam y enviado a la cola de revisión.'),
+      error: () => this.toast.error('No se pudo marcar como spam.'),
+    });
   }
 
   react(post: Post, type: ReactionKind): void {
@@ -268,6 +299,7 @@ export class ThreadComponent implements OnInit {
     }
     this.reportingPostId.set(post.id);
     this.reportReason.set('');
+    this.reportCategory.set('RULE_BREAK');
   }
 
   cancelReport(): void {
@@ -281,7 +313,7 @@ export class ThreadComponent implements OnInit {
       this.toast.error('Explica el motivo con al menos 5 caracteres.');
       return;
     }
-    this.api.createReport(postId, reason).subscribe({
+    this.api.createReport(postId, reason, this.reportCategory()).subscribe({
       next: () => {
         this.reportingPostId.set(null);
         this.toast.info('Denuncia enviada. El equipo la revisará pronto.');

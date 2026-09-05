@@ -4,13 +4,14 @@ import { Subscription, filter, interval } from 'rxjs';
 
 import { AuthStore } from './core/auth-store';
 import { ForumApi } from './core/forum-api.service';
-import { AppNotification, Page } from './core/models/api.models';
+import { AppNotification, Page, SanctionView } from './core/models/api.models';
 import { ThemeService } from './core/theme.service';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
 import { ToastOutletComponent } from './shared/toast-outlet/toast-outlet.component';
 import { MemberHoverOutletComponent } from './shared/member-hover/member-hover-outlet.component';
 import { AvatarComponent } from './shared/avatar/avatar.component';
 import { AppIconComponent } from './shared/icon/icon.component';
+import { SanctionGateComponent } from './features/sanction/sanction-gate.component';
 
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
@@ -21,7 +22,8 @@ import { AppIconComponent } from './shared/icon/icon.component';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, ToastOutletComponent,
     MemberHoverOutletComponent,
     AvatarComponent,
-    AppIconComponent],
+    AppIconComponent,
+    SanctionGateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
@@ -30,6 +32,7 @@ export class AppComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly api = inject(ForumApi);
   private readonly pollSubscription: Subscription;
+  private readonly sanctionSubscription: Subscription;
 
   readonly auth = inject(AuthStore);
   readonly theme = inject(ThemeService);
@@ -40,6 +43,7 @@ export class AppComponent implements OnDestroy {
   readonly msgUnread = signal(0);
   readonly bellOpen = signal(false);
   readonly recent = signal<AppNotification[]>([]);
+  readonly sanction = signal<SanctionView | null>(null);
 
   readonly navLinks = [
     { path: '/', label: 'Foros', exact: true },
@@ -62,19 +66,41 @@ export class AppComponent implements OnDestroy {
 
   constructor() {
     this.refreshUnread();
+    this.refreshSanction();
     this.pollSubscription = interval(30000).subscribe(() => {
       if (this.auth.isAuthenticated() && !this.bellOpen()) {
         this.refreshUnread();
       }
     });
+    this.sanctionSubscription = interval(60000).subscribe(() => {
+      if (this.auth.isAuthenticated()) {
+        this.refreshSanction();
+      }
+    });
     this.navSubscription = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
-      .subscribe(() => this.refreshUnread());
+      .subscribe(() => {
+        this.refreshUnread();
+        this.refreshSanction();
+      });
   }
 
   ngOnDestroy(): void {
     this.pollSubscription.unsubscribe();
     this.navSubscription.unsubscribe();
+    this.sanctionSubscription.unsubscribe();
+  }
+
+  /** Reloads the sanction gate state; cleared on logout. */
+  refreshSanction(): void {
+    if (!this.auth.isAuthenticated()) {
+      this.sanction.set(null);
+      return;
+    }
+    this.api.mySanction().subscribe({
+      next: (view) => this.sanction.set(view.banned ? view : null),
+      error: () => this.sanction.set(null),
+    });
   }
 
   toggleBell(): void {

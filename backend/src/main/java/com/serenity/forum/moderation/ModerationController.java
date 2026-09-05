@@ -1,15 +1,15 @@
 package com.serenity.forum.moderation;
 
-import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.PageResponse;
-import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.post.PostModerationService;
+import com.serenity.forum.post.PinResultDto;
 import com.serenity.forum.user.SelfDto;
-import com.serenity.forum.user.UserRepository;
-import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.user.UserPermissionsDto;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,8 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * Moderation endpoints: report queue, audit trail and member administration.
- * Staff-only checks live in the services so every entry point stays audited.
+ * Moderation command center: report queue, timed bans, appeals, profile
+ * isolation, granular permissions and the audit trail. Permission checks live
+ * in the services so every entry point stays audited.
  */
 @RestController
 @RequestMapping("/api")
@@ -32,13 +33,22 @@ public class ModerationController {
 
     private final ModerationService moderationService;
     private final UserAdminService userAdminService;
-    private final UserRepository userRepository;
+    private final BanService banService;
+    private final AppealService appealService;
+    private final IsolationService isolationService;
+    private final PermissionService permissionService;
+    private final PostModerationService postModerationService;
 
     public ModerationController(ModerationService moderationService, UserAdminService userAdminService,
-            UserRepository userRepository) {
+            BanService banService, AppealService appealService, IsolationService isolationService,
+            PermissionService permissionService, PostModerationService postModerationService) {
         this.moderationService = moderationService;
         this.userAdminService = userAdminService;
-        this.userRepository = userRepository;
+        this.banService = banService;
+        this.appealService = appealService;
+        this.isolationService = isolationService;
+        this.permissionService = permissionService;
+        this.postModerationService = postModerationService;
     }
 
     /**
@@ -52,51 +62,53 @@ public class ModerationController {
     }
 
     /**
-     * Lists the moderation queue (optionally by status). Staff only.
+     * Lists the moderation queue (optionally by status). Requires the reports permission.
      */
     @GetMapping("/reports")
     public PageResponse<ReportDto> listReports(@AuthenticationPrincipal UserDetails principal,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size) {
-        requireStaff(principal.getUsername());
+        permissionService.require(principal.getUsername(), PermissionCatalog.REPORTS);
         return moderationService.list(status, page, size);
     }
 
     /**
-     * Resolves a report: the reported content broke the rules. Staff only.
+     * Resolves a report: the reported content broke the rules.
      */
     @PostMapping("/reports/{id}/resolve")
     public ReportDto resolveReport(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody ResolutionRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.REPORTS);
         return moderationService.resolve(id, principal.getUsername(), request.note());
     }
 
     /**
-     * Dismisses a report: the reviewed content was fine. Staff only.
+     * Dismisses a report: the reviewed content was fine.
      */
     @PostMapping("/reports/{id}/dismiss")
     public ReportDto dismissReport(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody ResolutionRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.REPORTS);
         return moderationService.dismiss(id, principal.getUsername(), request.note());
     }
 
     /**
-     * Lists the moderation history of one member. Staff only.
+     * Lists the moderation history of one member. Requires the audit permission.
      */
     @GetMapping("/moderation/users/{username}/history")
     public List<LogEntryDto> memberHistory(@PathVariable String username,
             @AuthenticationPrincipal UserDetails principal) {
-        requireStaff(principal.getUsername());
+        permissionService.require(principal.getUsername(), PermissionCatalog.AUDIT);
         return userAdminService.history(username);
     }
 
     /**
-     * Returns the staff audit trail. Staff only.
+     * Returns the staff audit trail. Requires the audit permission.
      */
     @GetMapping("/moderation/log")
     public PageResponse<LogEntryDto> log(@AuthenticationPrincipal UserDetails principal,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size) {
-        requireStaff(principal.getUsername());
+        permissionService.require(principal.getUsername(), PermissionCatalog.AUDIT);
         return moderationService.listLog(page, size);
     }
 
@@ -105,27 +117,138 @@ public class ModerationController {
      */
     @GetMapping("/moderation/overview")
     public ModerationOverviewDto overview(@AuthenticationPrincipal UserDetails principal) {
-        requireStaff(principal.getUsername());
+        permissionService.require(principal.getUsername(), PermissionCatalog.AUDIT);
         return moderationService.overview();
     }
 
     /**
-     * Suspends a member account. Staff only, hierarchy rules apply.
+     * Suspends a member for the chosen duration (null seconds = permanent).
      */
     @PostMapping("/moderation/users/{username}/ban")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void ban(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
+    public BanDto ban(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody BanRequest request) {
-        userAdminService.ban(username, principal.getUsername(), request.reason());
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
+        return banService.ban(username, principal.getUsername(), request.reason(), request.durationSeconds());
     }
 
     /**
-     * Lifts a member suspension. Staff only, hierarchy rules apply.
+     * Lifts the active suspension of a member.
      */
     @PostMapping("/moderation/users/{username}/unban")
+    public BanDto unban(@PathVariable String username, @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
+        return banService.liftActive(username, principal.getUsername(), null);
+    }
+
+    /**
+     * Lists the ban book: {@code active} bans or the full history.
+     */
+    @GetMapping("/moderation/bans")
+    public PageResponse<BanDto> bans(@AuthenticationPrincipal UserDetails principal,
+            @RequestParam(defaultValue = "active") String filter,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
+        return banService.list(filter, page, size);
+    }
+
+    /**
+     * Lifts one specific ban from the history book.
+     */
+    @PostMapping("/moderation/bans/{id}/lift")
+    public BanDto liftBan(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody LiftBanRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
+        return banService.lift(id, principal.getUsername(), request.note());
+    }
+
+    /**
+     * The sanction screen of the logged member: active ban, remaining time,
+     * appeal state and isolated profiles.
+     */
+    @GetMapping("/me/sanction")
+    public SanctionViewDto mySanction(@AuthenticationPrincipal UserDetails principal) {
+        return banService.sanctionViewFor(principal.getUsername());
+    }
+
+    /**
+     * Files the logged member's appeal against their active ban.
+     */
+    @PostMapping("/appeals")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AppealDto createAppeal(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody AppealRequest request) {
+        return appealService.create(principal.getUsername(), request.message());
+    }
+
+    /**
+     * Lists appeals for the staff console. Requires the bans permission.
+     */
+    @GetMapping("/moderation/appeals")
+    public PageResponse<AppealDto> appeals(@AuthenticationPrincipal UserDetails principal,
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
+        return appealService.list(status, page, size);
+    }
+
+    /**
+     * Assigns an appeal to a staff member (defaults to the acting moderator).
+     */
+    @PostMapping("/moderation/appeals/{id}/assign")
+    public AppealDto assignAppeal(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody AppealAssignRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
+        return appealService.assign(id, principal.getUsername(), request.assignee());
+    }
+
+    /**
+     * Resolves an appeal; accepting it lifts the underlying ban.
+     */
+    @PostMapping("/moderation/appeals/{id}/resolve")
+    public AppealDto resolveAppeal(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody AppealResolveRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
+        return appealService.resolve(id, principal.getUsername(), request.accept(), request.note());
+    }
+
+    /**
+     * Isolates a member from interacting with another profile.
+     */
+    @PostMapping("/moderation/users/{username}/isolate")
+    public IsolationDto isolate(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody IsolationRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.ISOLATION);
+        return isolationService.isolate(username, principal.getUsername(), request.target(), request.reason());
+    }
+
+    /**
+     * Removes an isolation pair.
+     */
+    @DeleteMapping("/moderation/users/{username}/isolate/{target}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void unban(@PathVariable String username, @AuthenticationPrincipal UserDetails principal) {
-        userAdminService.unban(username, principal.getUsername());
+    public void liftIsolation(@PathVariable String username, @PathVariable String target,
+            @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.ISOLATION);
+        isolationService.lift(username, principal.getUsername(), target);
+    }
+
+    /**
+     * Lists every isolation pair, for the console tab.
+     */
+    @GetMapping("/moderation/isolations")
+    public List<IsolationDto> isolations(@AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.ISOLATION);
+        return isolationService.listAll();
+    }
+
+    /**
+     * Lists the isolations of one member. Requires the isolation permission.
+     */
+    @GetMapping("/moderation/users/{username}/isolation")
+    public List<IsolationDto> isolation(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.ISOLATION);
+        return isolationService.listFor(username);
     }
 
     /**
@@ -156,11 +279,50 @@ public class ModerationController {
         return userAdminService.changeRole(username, principal.getUsername(), request.role());
     }
 
-    private void requireStaff(String username) {
-        ForumUser user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException("Usuario", username));
-        if (!user.isStaff()) {
-            throw new ForbiddenException("Solo el equipo de moderación puede acceder a la cola de revisión.");
-        }
+    /**
+     * Permission catalogue for the admin console.
+     */
+    @GetMapping("/admin/permissions")
+    public List<com.serenity.forum.user.UserPermissionInfoDto> permissionCatalog(
+            @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        return PermissionCatalog.entries();
+    }
+
+    /**
+     * Effective permissions and stored overrides of one member.
+     */
+    @GetMapping("/admin/users/{username}/permissions")
+    public UserPermissionsDto userPermissions(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        return permissionService.effectiveFor(username);
+    }
+
+    /**
+     * Replaces the permission overrides of one member.
+     */
+    @PutMapping("/admin/users/{username}/permissions")
+    public UserPermissionsDto setUserPermissions(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody PermissionsRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissionService.applyOverrides(username, principal.getUsername(), request.grants());
+        return permissionService.effectiveFor(username);
+    }
+
+    /**
+     * Pin toggles of a message live next to the other post tools.
+     */
+    @PostMapping("/posts/{id}/pin")
+    public PinResultDto togglePin(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
+        return postModerationService.togglePin(id, principal.getUsername());
+    }
+
+    /**
+     * Staff quick action: flags a message as spam into the review queue.
+     */
+    @PostMapping("/posts/{id}/spam")
+    public ReportDto flagSpam(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
+        return moderationService.flagSpam(id, principal.getUsername());
     }
 }

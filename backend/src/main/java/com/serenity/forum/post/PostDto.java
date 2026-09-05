@@ -9,5 +9,5 @@ import java.util.List;
  * Representation of a message with its author, signature and reaction summary.
  */
 public record PostDto(Long id, String content, Instant createdAt, MemberCardDto author, String authorSignature,
-        int reactionScore, String myReaction, List<ReactionCountDto> reactions) {
+        int reactionScore, String myReaction, List<ReactionCountDto> reactions, boolean pinned) {
 }

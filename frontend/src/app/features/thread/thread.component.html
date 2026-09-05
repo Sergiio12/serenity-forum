@@ -114,7 +114,19 @@
           <div class="post-body">
             <div class="post-head">
               <span class="muted">{{ post.createdAt | timeAgo }}</span>
+              @if (post.pinned) {
+                <span class="pinned-badge"><app-icon name="pin" [size]="12" /> Fijado</span>
+              }
               <span class="spacer"></span>
+              @if (auth.isStaff()) {
+                <button class="btn btn-ghost btn-sm" type="button" (click)="togglePin(post)">
+                  <app-icon name="pin" [size]="13" />
+                  {{ post.pinned ? 'Desanclar' : 'Anclar' }}
+                </button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="flagSpam(post)">
+                  <app-icon name="warn" [size]="13" /> Spam
+                </button>
+              }
               @if (canManage(post)) {
                 @if (editingPostId() === post.id) {
                   <button class="btn btn-brand btn-sm" type="button" (click)="saveEdit()">Guardar</button>
@@ -234,6 +246,17 @@
       <p class="muted">
         El equipo de moderación revisará este mensaje. Tu nombre no se muestra al autor.
       </p>
+      <div class="report-categories" role="radiogroup" aria-label="Motivo de la denuncia">
+        @for (option of reportCategories; track option.value) {
+          <button class="report-category" type="button"
+                  [class.selected]="reportCategory() === option.value"
+                  role="radio" [attr.aria-checked]="reportCategory() === option.value"
+                  (click)="reportCategory.set(option.value)">
+            <span class="report-category-label">{{ option.label }}</span>
+            <span class="report-category-hint">{{ option.hint }}</span>
+          </button>
+        }
+      </div>
       <textarea rows="4" maxlength="400" placeholder="¿Qué ocurre? (mínimo 5 caracteres)"
                 [value]="reportReason()" (input)="reportReason.set($any($event.target).value)"></textarea>
       <div class="report-actions">

@@ -13,5 +13,8 @@ public record CreateReportRequest(
 
         @NotBlank
         @Size(max = 400)
-        String reason) {
+        String reason,
+
+        @Size(max = 20)
+        String category) {
 }

@@ -32,16 +32,18 @@ public class ModerationService {
     private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final ModerationCounters counters;
 
     public ModerationService(ReportRepository reportRepository, ModerationLogRepository logRepository,
             PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService, ModerationCounters counters) {
         this.reportRepository = reportRepository;
         this.logRepository = logRepository;
         this.postRepository = postRepository;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.counters = counters;
     }
 
     /**
@@ -60,7 +62,27 @@ public class ModerationService {
         report.setPost(post);
         report.setReporter(reporter);
         report.setReason(request.reason());
+        report.setCategory(normalizeCategory(request.category()));
         return toDto(reportRepository.save(report));
+    }
+
+    /**
+     * Quick staff action: flags a message as spam straight into the queue.
+     */
+    @Transactional
+    public ReportDto flagSpam(long postId, String moderatorUsername) {
+        Post post = postRepository.findWithRelationsById(postId)
+                .orElseThrow(() -> new NotFoundException("Mensaje", postId));
+        ForumUser moderator = requireUser(moderatorUsername);
+        Report report = new Report();
+        report.setPost(post);
+        report.setReporter(moderator);
+        report.setReason("Marcado como spam por el equipo de moderación (@" + moderatorUsername + ").");
+        report.setCategory("SPAM");
+        reportRepository.save(report);
+        log(moderatorUsername, ModAction.SPAM_FLAG, "MENSAJE", "Mensaje #" + postId,
+                "En «" + post.getThread().getTitle() + "»");
+        return toDto(report);
     }
 
     /**
@@ -119,7 +141,10 @@ public class ModerationService {
                 userRepository.countByBannedTrue(),
                 userRepository.countByMutedUntilAfter(Instant.now()),
                 threadRepository.countByDeletedTrue(),
-                logRepository.countBy());
+                logRepository.countBy(),
+                counters.activeBans(),
+                counters.openAppeals(),
+                counters.isolations());
     }
 
     /**
@@ -162,9 +187,9 @@ public class ModerationService {
     private ReportDto toDto(Report report) {
         Post post = report.getPost();
         return new ReportDto(report.getId(), post.getId(), post.getThread().getId(), post.getThread().getTitle(),
-                report.getReporter().getUsername(), report.getReason(), report.getStatus().name(),
-                report.getResolutionNote(), report.getHandledBy() == null ? null
-                        : report.getHandledBy().getUsername(),
+                report.getReporter().getUsername(), report.getReason(), report.getCategory(),
+                report.getStatus().name(), report.getResolutionNote(),
+                report.getHandledBy() == null ? null : report.getHandledBy().getUsername(),
                 report.getCreatedAt(), report.getHandledAt());
     }
 
@@ -174,6 +199,10 @@ public class ModerationService {
     public LogEntryDto toLogDto(ModerationLog entry) {
         return new LogEntryDto(entry.getId(), entry.getModerator().getUsername(), entry.getAction().name(),
                 entry.getTargetType(), entry.getTargetLabel(), entry.getDetail(), entry.getCreatedAt());
+    }
+
+    private String normalizeCategory(String category) {
+        return "SPAM".equalsIgnoreCase(category) ? "SPAM" : "RULE_BREAK";
     }
 
     private ReportStatus parseStatus(String status) {

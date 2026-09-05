@@ -74,6 +74,23 @@
                 <div class="dropdown-menu">
                   <input type="text" maxlength="400" placeholder="Motivo (queda en el registro)…"
                          [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
+                  <div class="isolate-row">
+                    <input type="text" maxlength="30" placeholder="Aislar del perfil…"
+                           [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
+                    <button type="button" (click)="isolate()">Aislar</button>
+                  </div>
+                  <button type="button" (click)="toggleIsolations()">
+                    Aislamientos ({{ isolations().length }})
+                  </button>
+                  @if (isolationsOpen()) {
+                    @for (iso of isolations(); track iso.id) {
+                      <button type="button" class="danger"
+                              (click)="liftIsolation(iso.targetUsername)">
+                        Retirar aislamiento de {{ iso.targetUsername }}
+                        <app-icon name="close" [size]="11" />
+                      </button>
+                    }
+                  }
                   @for (option of muteOptions; track option.hours) {
                     <button type="button" (click)="muteFor(option.hours)">{{ option.label }}</button>
                   }

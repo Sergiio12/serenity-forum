@@ -244,3 +244,132 @@
     overflow-x: auto;
   }
 }
+
+/* ---------- Consola ampliada ---------- */
+
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  margin-right: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--orange);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.tabs button.active .tab-badge {
+  background: var(--orange);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.spam-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.state-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--panel-raised);
+  color: var(--text-soft);
+  border: 1px solid var(--line);
+
+  &.active { background: var(--danger-soft); color: var(--danger); border-color: rgba(194, 46, 50, 0.3); }
+  &.lifted { background: var(--brand-soft); color: var(--brand); border-color: rgba(46, 125, 50, 0.3); }
+  &.expired { background: var(--panel-raised); color: var(--text-faint); }
+}
+
+.remaining { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
+
+tr.inactive td { opacity: 0.62; }
+
+.appeal-card .resolution + .resolution { margin-top: 6px; }
+
+.isolation-form { margin-bottom: 0.9rem; }
+
+.isolation-form h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+
+.isolation-form .muted { display: block; margin: 0 0 10px; }
+
+.isolation-fields {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+
+  input { width: 200px; }
+}
+
+/* ---------- Diálogo de sanción ---------- */
+
+.ban-dialog {
+  width: min(26rem, 100%);
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 0.8rem;
+  }
+}
+
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--text);
+
+  input { accent-color: var(--accent-bright); }
+}
+
+.duration-row {
+  display: flex;
+  gap: 8px;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.82rem;
+    color: var(--text-soft);
+  }
+
+  input {
+    width: 70px;
+  }
+}
+
+.ban-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}

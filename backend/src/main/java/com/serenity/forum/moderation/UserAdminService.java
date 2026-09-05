@@ -33,48 +33,33 @@ public class UserAdminService {
     private final ModerationService moderationService;
     private final UserMapper userMapper;
     private final NotificationService notificationService;
+    private final BanService banService;
 
     public UserAdminService(UserRepository userRepository, ModerationService moderationService,
             UserMapper userMapper, NotificationService notificationService,
-            ModerationLogRepository moderationLogRepository) {
+            ModerationLogRepository moderationLogRepository, BanService banService) {
         this.userRepository = userRepository;
         this.moderationLogRepository = moderationLogRepository;
         this.moderationService = moderationService;
         this.userMapper = userMapper;
         this.notificationService = notificationService;
+        this.banService = banService;
     }
 
     /**
-     * Suspends an account, blocking login and any content creation.
+     * Suspends an account permanently. Delegates to the ban history service.
      */
     @Transactional
     public void ban(String targetUsername, String moderatorUsername, String reason) {
-        ForumUser target = requireManageable(targetUsername, moderatorUsername);
-        if (target.isBanned()) {
-            throw new BadRequestException(target.getUsername() + " ya está suspendido.");
-        }
-        target.setBanned(true);
-        target.setBanReason(reason);
-        moderationService.log(moderatorUsername, ModAction.BAN, TARGET_USER, target.getUsername(), reason);
-        notificationService.notify(target, requireUser(moderatorUsername),
-                NotificationType.SANCTION, null, null,
-                "Tu cuenta ha sido suspendida. Motivo: " + reason);
+        banService.ban(targetUsername, moderatorUsername, reason, null);
     }
 
     /**
-     * Lifts a suspension.
+     * Lifts the active suspension of a member.
      */
     @Transactional
     public void unban(String targetUsername, String moderatorUsername) {
-        ForumUser target = requireManageable(targetUsername, moderatorUsername);
-        if (!target.isBanned()) {
-            throw new BadRequestException(target.getUsername() + " no está suspendido.");
-        }
-        target.setBanned(false);
-        target.setBanReason(null);
-        moderationService.log(moderatorUsername, ModAction.UNBAN, TARGET_USER, target.getUsername(), null);
-        notificationService.notify(target, requireUser(moderatorUsername),
-                NotificationType.SANCTION_LIFTED, null, null, "Tu suspensión ha sido levantada. Bienvenido de nuevo.");
+        banService.liftActive(targetUsername, moderatorUsername, null);
     }
 
     /**

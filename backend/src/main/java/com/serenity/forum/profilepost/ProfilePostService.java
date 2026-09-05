@@ -5,6 +5,7 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.moderation.ModAction;
+import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
@@ -31,14 +32,17 @@ public class ProfilePostService {
     private final UserService userService;
     private final NotificationService notificationService;
     private final ModerationService moderationService;
+    private final IsolationService isolationService;
 
     public ProfilePostService(ProfilePostRepository postRepository, ProfilePostLikeRepository likeRepository,
-            UserService userService, NotificationService notificationService, ModerationService moderationService) {
+            UserService userService, NotificationService notificationService, ModerationService moderationService,
+            IsolationService isolationService) {
         this.postRepository = postRepository;
         this.likeRepository = likeRepository;
         this.userService = userService;
         this.notificationService = notificationService;
         this.moderationService = moderationService;
+        this.isolationService = isolationService;
     }
 
     /**
@@ -64,6 +68,10 @@ public class ProfilePostService {
         ForumUser author = userService.requireUser(authorUsername);
         if (author.isMuted()) {
             throw new ForbiddenException("Estás silenciado y no puedes escribir en los muros.");
+        }
+        if (!owner.getId().equals(author.getId()) && isolationService.blocks(author, owner)) {
+            throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de "
+                    + owner.getUsername() + ".");
         }
         ProfilePost post = postRepository.save(new ProfilePost(owner, author, request.body().trim(), Instant.now()));
         notificationService.notify(owner, author, NotificationType.PROFILE_POST, null, null,

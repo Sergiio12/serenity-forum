@@ -200,6 +200,24 @@
     font-size: 0.85rem;
   }
 
+  .isolate-row {
+    display: flex;
+    gap: 4px;
+    margin: 2px 2px 6px;
+
+    input { margin: 0; flex: 1; min-width: 0; }
+
+    button {
+      border: none;
+      background: var(--accent-bright);
+      color: #fff;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      padding: 0.3rem 0.55rem;
+      cursor: pointer;
+    }
+  }
+
   button {
     text-align: left;
     border: none;

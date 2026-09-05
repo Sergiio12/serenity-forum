@@ -3,6 +3,7 @@ package com.serenity.forum.post;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.notification.NotificationType;
@@ -33,14 +34,17 @@ public class PostReactionService {
     private final UserRepository userRepository;
     private final TrophyService trophyService;
     private final NotificationService notificationService;
+    private final IsolationService isolationService;
 
     public PostReactionService(PostRepository postRepository, PostReactionRepository reactionRepository,
-            UserRepository userRepository, TrophyService trophyService, NotificationService notificationService) {
+            UserRepository userRepository, TrophyService trophyService, NotificationService notificationService,
+            IsolationService isolationService) {
         this.postRepository = postRepository;
         this.reactionRepository = reactionRepository;
         this.userRepository = userRepository;
         this.trophyService = trophyService;
         this.notificationService = notificationService;
+        this.isolationService = isolationService;
     }
 
     /**
@@ -58,6 +62,10 @@ public class PostReactionService {
         ForumUser author = post.getAuthor();
         if (author.getId().equals(member.getId())) {
             throw new ForbiddenException("No puedes reaccionar a tu propio mensaje.");
+        }
+        if (isolationService.blocks(member, author)) {
+            throw new ForbiddenException("Estás aislado: no puedes interactuar con "
+                    + author.getUsername() + ".");
         }
 
         var existing = reactionRepository.findByPostIdAndUserId(postId, member.getId());

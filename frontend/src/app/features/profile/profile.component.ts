@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
-import { LogEntry, MemberProfile, ProfilePost } from '../../core/models/api.models';
+import {
+  Isolation, LogEntry, MemberProfile, ProfilePost } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
@@ -253,6 +254,51 @@ export class ProfileComponent implements OnInit {
     this.closeMenus();
   }
 
+  readonly isolateTarget = signal('');
+  readonly isolations = signal<Isolation[]>([]);
+  readonly isolationsOpen = signal(false);
+
+  toggleIsolations(): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    this.isolationsOpen.update((open) => !open);
+    if (this.isolationsOpen()) {
+      this.api.userIsolations(username).subscribe((list) => this.isolations.set(list));
+    }
+  }
+
+  isolate(): void {
+    const username = this.profile()?.member.username;
+    const target = this.isolateTarget().trim();
+    if (!username || !target) {
+      return;
+    }
+    this.api.isolateUser(username, target, this.staffReason().trim() || null).subscribe({
+      next: () => {
+        this.isolateTarget.set('');
+        this.toast.info(username + ' ya no puede interactuar con ' + target + '.');
+        this.api.userIsolations(username).subscribe((list) => this.isolations.set(list));
+      },
+      error: () => this.toast.error('No se pudo crear el aislamiento.'),
+    });
+  }
+
+  liftIsolation(target: string): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    this.api.liftIsolation(username, target).subscribe({
+      next: () => {
+        this.toast.info('Aislamiento retirado.');
+        this.api.userIsolations(username).subscribe((list) => this.isolations.set(list));
+      },
+      error: () => this.toast.error('No se pudo retirar el aislamiento.'),
+    });
+  }
+
   mute(): void {
     const username = this.profile()?.member.username;
     if (!username) {
@@ -280,7 +326,7 @@ export class ProfileComponent implements OnInit {
     if (!username) {
       return;
     }
-    this.api.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas').subscribe({
+    this.api.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas', null).subscribe({
       next: () => this.afterStaffAction('Cuenta suspendida.'),
       error: () => this.toast.error('No se pudo suspender la cuenta.'),
     });

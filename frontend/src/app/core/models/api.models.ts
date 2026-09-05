@@ -20,6 +20,8 @@ export interface MemberCard {
 
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 
+export type ReportCategory = 'RULE_BREAK' | 'SPAM';
+
 export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
   | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED';
 
@@ -71,6 +73,7 @@ export interface Report {
   threadTitle: string;
   reporterUsername: string;
   reason: string;
+  category: 'RULE_BREAK' | 'SPAM';
   status: ReportStatus;
   resolutionNote: string | null;
   handledByUsername: string | null;
@@ -95,6 +98,84 @@ export interface ModerationOverview {
   mutedUsers: number;
   deletedThreads: number;
   logEntries: number;
+  activeBans: number;
+  openAppeals: number;
+  isolations: number;
+}
+
+export interface Ban {
+  id: number;
+  username: string;
+  issuedByUsername: string;
+  reason: string;
+  createdAt: string;
+  expiresAt: string | null;
+  /** -1 = permanente; 0 = ya vencida; n = segundos restantes. */
+  remainingSeconds: number;
+  liftedAt: string | null;
+  liftedByUsername: string | null;
+  liftNote: string | null;
+}
+
+export interface Appeal {
+  id: number;
+  username: string;
+  banId: number;
+  message: string;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  assignedToUsername: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  banReason: string;
+  banCreatedAt: string;
+  banExpiresAt: string | null;
+}
+
+export interface Isolation {
+  id: number;
+  username: string;
+  targetUsername: string;
+  reason: string | null;
+  issuedByUsername: string;
+  createdAt: string;
+}
+
+export interface SanctionAppeal {
+  id: number;
+  message: string;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  assignedToUsername: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface SanctionView {
+  banned: boolean;
+  reason: string | null;
+  issuedByUsername: string | null;
+  createdAt: string | null;
+  expiresAt: string | null;
+  remainingSeconds: number;
+  appeal: SanctionAppeal | null;
+  isolatedFrom: string[];
+}
+
+export interface PermissionInfo {
+  key: string;
+  label: string;
+  defaultRoles: string[];
+}
+
+export interface PermissionOverride {
+  permission: string;
+  allowed: boolean;
+}
+
+export interface UserPermissions {
+  effective: string[];
+  overrides: PermissionOverride[];
 }
 
 export interface SelfUser extends Omit<MemberCard, 'role'> {
@@ -159,6 +240,7 @@ export interface Post {
   reactionScore: number;
   myReaction: ReactionKind | null;
   reactions: ReactionCount[];
+  pinned: boolean;
 }
 
 export interface Page<T> {

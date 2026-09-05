@@ -151,6 +151,10 @@
   </div>
 </footer>
 
+@if (sanction(); as activeSanction) {
+  <app-sanction-gate [sanction]="activeSanction" (appealed)="refreshSanction()" />
+}
+
 <app-toast-outlet />
 <app-confirm-outlet />
 <app-member-hover-outlet />

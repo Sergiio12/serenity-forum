@@ -38,6 +38,9 @@ public class Report {
     @Column(nullable = false, length = 400)
     private String reason;
 
+    @Column(nullable = false, length = 20)
+    private String category = "RULE_BREAK";
+
     @Column(nullable = false, length = 12)
     @Enumerated(EnumType.STRING)
     private ReportStatus status = ReportStatus.OPEN;
@@ -77,6 +80,14 @@ public class Report {
 
     public String getReason() {
         return reason;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 
     public void setReason(String reason) {

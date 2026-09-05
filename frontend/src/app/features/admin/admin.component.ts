@@ -6,7 +6,10 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
-import { Category, CategoryGroup, MemberCard } from '../../core/models/api.models';
+import {
+  PermissionInfo,
+  PermissionOverride,
+  UserPermissions, Category, CategoryGroup, MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
@@ -33,6 +36,11 @@ export class AdminComponent {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
+
+  readonly permissionDialog = signal<{ username: string; effective: string[]; overrides: PermissionOverride[] } | null>(null);
+  readonly permissionCatalog = signal<PermissionInfo[]>([]);
+  readonly permissionDraft = signal<Record<string, boolean>>({});
+  readonly savingPermissions = signal(false);
 
   readonly tabs = [
     { id: 'users', label: 'Miembros' },
@@ -99,29 +107,82 @@ export class AdminComponent {
     this.draft.set(null);
   }
 
+  /** Opens the granular permission editor for one member. */
+  openPermissions(member: MemberCard): void {
+    this.api.permissionCatalog().subscribe({
+      next: (catalog) => {
+        this.api.userPermissions(member.username).subscribe({
+          next: (perms: UserPermissions) => {
+            const draft: Record<string, boolean> = {};
+            for (const info of catalog) {
+              draft[info.key] = perms.effective.includes(info.key);
+            }
+            this.permissionCatalog.set(catalog);
+            this.permissionDraft.set(draft);
+            this.permissionDialog.set({ username: member.username, effective: perms.effective,
+              overrides: perms.overrides });
+          },
+          error: () => this.toast.error('No se pudieron cargar los permisos.'),
+        });
+      },
+      error: () => this.toast.error('No se pudo cargar el catálogo de permisos.'),
+    });
+  }
+
+  closePermissions(): void {
+    this.permissionDialog.set(null);
+  }
+
+  togglePermission(key: string, allowed: boolean): void {
+    this.permissionDraft.update((current) => ({ ...current, [key]: allowed }));
+  }
+
+  savePermissions(): void {
+    const dialog = this.permissionDialog();
+    if (!dialog) {
+      return;
+    }
+    const grants: PermissionOverride[] = Object.entries(this.permissionDraft())
+      .map(([permission, allowed]) => ({ permission, allowed }));
+    this.savingPermissions.set(true);
+    this.api.setUserPermissions(dialog.username, grants).subscribe({
+      next: () => {
+        this.savingPermissions.set(false);
+        this.permissionDialog.set(null);
+        this.toast.info('Permisos actualizados para ' + dialog.username + '.');
+      },
+      error: () => {
+        this.savingPermissions.set(false);
+        this.toast.error('No se pudieron guardar los permisos.');
+      },
+    });
+  }
+
   async applySanction(): Promise<void> {
     const pending = this.draft();
     if (!pending) {
       return;
     }
     this.saving.set(true);
-    const request = pending.type === 'ban'
-      ? this.api.banUser(pending.username, this.draftReason().trim() || 'Sin motivo indicado')
-      : this.api.muteUser(pending.username, this.draftHours(), this.draftReason().trim() || 'Sin motivo indicado');
-    request.subscribe({
-      next: () => {
-        this.toast.info(pending.type === 'ban'
-          ? `${pending.username} suspendido.`
-          : `${pending.username} silenciado ${this.draftHours()} h.`);
-        this.saving.set(false);
-        this.cancelSanction();
-        void this.searchMembers();
-      },
-      error: () => {
-        this.toast.error('No se pudo aplicar la sanción.');
-        this.saving.set(false);
-      },
-    });
+    const onDone = () => {
+      this.saving.set(false);
+      this.toast.info(pending.type === 'ban'
+        ? `${pending.username} suspendido.`
+        : `${pending.username} silenciado ${this.draftHours()} h.`);
+      this.draft.set(null);
+      void this.searchMembers();
+    };
+    const onError = () => {
+      this.saving.set(false);
+      this.toast.error('No se pudo aplicar la sanción.');
+    };
+    if (pending.type === 'ban') {
+      this.api.banUser(pending.username, this.draftReason().trim() || 'Sin motivo indicado', null)
+        .subscribe({ next: onDone, error: onError });
+    } else {
+      this.api.muteUser(pending.username, this.draftHours(), this.draftReason().trim() || 'Sin motivo indicado')
+        .subscribe({ next: onDone, error: onError });
+    }
   }
 
   async liftSanction(username: string, kind: 'ban' | 'mute'): Promise<void> {

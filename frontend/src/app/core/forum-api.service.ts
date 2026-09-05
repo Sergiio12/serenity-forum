@@ -16,15 +16,23 @@ import {
   NewPoll,
   Poll,
   LogEntry,
+  Appeal,
+  Ban,
+  Isolation,
   MemberCard,
   MemberProfile,
+  PermissionInfo,
+  PermissionOverride,
+  Report,
+  SanctionView,
+  UserPermissions,
   ModerationOverview,
   Page,
   Post,
   ProfilePost,
   ReactionCount,
   ReactionKind,
-  Report,
+  ReportCategory,
   ReportStatus,
   SearchResults,
   SelfUser,
@@ -218,8 +226,8 @@ export class ForumApi {
 
   // ---- Reports & moderation ----
 
-  createReport(postId: number, reason: string): Observable<Report> {
-    return this.http.post<Report>('/api/reports', { postId, reason });
+  createReport(postId: number, reason: string, category: ReportCategory = 'RULE_BREAK'): Observable<Report> {
+    return this.http.post<Report>('/api/reports', { postId, reason, category });
   }
 
   reports(status: ReportStatus | 'ALL', page = 0, size = 15): Observable<Page<Report>> {
@@ -244,8 +252,79 @@ export class ForumApi {
     return this.http.get<ModerationOverview>('/api/moderation/overview');
   }
 
-  banUser(username: string, reason: string): Observable<void> {
-    return this.http.post<void>(`/api/moderation/users/${encodeURIComponent(username)}/ban`, { reason });
+  banUser(username: string, reason: string, durationSeconds: number | null): Observable<Ban> {
+    return this.http.post<Ban>(`/api/moderation/users/${encodeURIComponent(username)}/ban`,
+      { reason, durationSeconds });
+  }
+
+  bans(filter: 'active' | 'history', page = 0, size = 15): Observable<Page<Ban>> {
+    return this.http.get<Page<Ban>>('/api/moderation/bans',
+      { params: pageParams(page, size).set('filter', filter) });
+  }
+
+  liftBan(banId: number, note: string): Observable<Ban> {
+    return this.http.post<Ban>(`/api/moderation/bans/${banId}/lift`, { note });
+  }
+
+  mySanction(): Observable<SanctionView> {
+    return this.http.get<SanctionView>('/api/me/sanction');
+  }
+
+  createAppeal(message: string): Observable<Appeal> {
+    return this.http.post<Appeal>('/api/appeals', { message });
+  }
+
+  appeals(status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'ALL', page = 0, size = 15): Observable<Page<Appeal>> {
+    const params = pageParams(page, size);
+    const finalParams = status === 'ALL' ? params : params.set('status', status);
+    return this.http.get<Page<Appeal>>('/api/moderation/appeals', { params: finalParams });
+  }
+
+  assignAppeal(appealId: number, assignee: string | null): Observable<Appeal> {
+    return this.http.post<Appeal>(`/api/moderation/appeals/${appealId}/assign`, { assignee });
+  }
+
+  resolveAppeal(appealId: number, accept: boolean, note: string): Observable<Appeal> {
+    return this.http.post<Appeal>(`/api/moderation/appeals/${appealId}/resolve`, { accept, note });
+  }
+
+  isolateUser(username: string, target: string, reason: string | null): Observable<Isolation> {
+    return this.http.post<Isolation>(`/api/moderation/users/${encodeURIComponent(username)}/isolate`,
+      { target, reason });
+  }
+
+  liftIsolation(username: string, target: string): Observable<void> {
+    return this.http.delete<void>(`/api/moderation/users/${encodeURIComponent(username)}/isolate/`
+      + encodeURIComponent(target));
+  }
+
+  allIsolations(): Observable<Isolation[]> {
+    return this.http.get<Isolation[]>('/api/moderation/isolations');
+  }
+
+  userIsolations(username: string): Observable<Isolation[]> {
+    return this.http.get<Isolation[]>(`/api/moderation/users/${encodeURIComponent(username)}/isolation`);
+  }
+
+  permissionCatalog(): Observable<PermissionInfo[]> {
+    return this.http.get<PermissionInfo[]>('/api/admin/permissions');
+  }
+
+  userPermissions(username: string): Observable<UserPermissions> {
+    return this.http.get<UserPermissions>(`/api/admin/users/${encodeURIComponent(username)}/permissions`);
+  }
+
+  setUserPermissions(username: string, grants: PermissionOverride[]): Observable<UserPermissions> {
+    return this.http.put<UserPermissions>(`/api/admin/users/${encodeURIComponent(username)}/permissions`,
+      { grants });
+  }
+
+  togglePinPost(postId: number): Observable<{ postId: number; pinned: boolean }> {
+    return this.http.post<{ postId: number; pinned: boolean }>(`/api/posts/${postId}/pin`, {});
+  }
+
+  flagPostAsSpam(postId: number): Observable<Report> {
+    return this.http.post<Report>(`/api/posts/${postId}/spam`, {});
   }
 
   unbanUser(username: string): Observable<void> {

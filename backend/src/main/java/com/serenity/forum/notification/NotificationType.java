@@ -12,5 +12,7 @@ public enum NotificationType {
     SANCTION,
     SANCTION_LIFTED,
     ROLE_CHANGE,
-    REPORT_CLOSED
+    REPORT_CLOSED,
+    APPEAL_FILED,
+    APPEAL_RESOLVED
 }

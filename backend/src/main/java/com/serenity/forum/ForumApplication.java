@@ -2,6 +2,7 @@ package com.serenity.forum;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 /**
@@ -12,6 +13,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
  * trophy/title progression system.</p>
  */
 @SpringBootApplication
+@EnableScheduling
 @ConfigurationPropertiesScan
 public final class ForumApplication {
 

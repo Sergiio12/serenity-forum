@@ -77,7 +77,7 @@ public class PostService {
     public Page<PostDto> pageOfThread(ForumThread thread, int page, int size, String viewerUsername) {
         Pageable pageable = PageRequest.of(page, size);
         ForumUser viewer = findViewer(viewerUsername);
-        Page<Post> posts = postRepository.findByThreadIdOrderByCreatedAtAsc(thread.getId(), pageable);
+        Page<Post> posts = postRepository.findPageByThreadId(thread.getId(), pageable);
         List<Long> ids = posts.map(Post::getId).getContent();
         Map<Long, List<PostReaction>> grouped = postReactionService.groupByPost(ids);
         return posts.map(post -> toDto(post, viewer, grouped.getOrDefault(post.getId(), List.of())));
@@ -104,7 +104,7 @@ public class PostService {
         ReactionResultDto summary = postReactionService.summarize(post, reactions, viewer);
         return new PostDto(post.getId(), post.getContent(), post.getCreatedAt(),
                 userMapper.toCard(post.getAuthor()), post.getAuthor().getSignature(),
-                summary.reactionScore(), summary.myReaction(), summary.reactions());
+                summary.reactionScore(), summary.myReaction(), summary.reactions(), post.isPinned());
     }
 
     /**
@@ -156,7 +156,7 @@ public class PostService {
     }
 
     private void removeLikeCountersOfThread(ForumThread thread) {
-        postRepository.findByThreadIdOrderByCreatedAtAsc(thread.getId(), Pageable.ofSize(1000))
+        postRepository.listByThreadId(thread.getId(), Pageable.ofSize(1000))
                 .forEach(this::removeLikeCounters);
     }
 

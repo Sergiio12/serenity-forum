@@ -4,6 +4,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
@@ -36,15 +37,18 @@ public class ConversationService {
     private final ConversationMessageRepository messageRepository;
     private final UserService userService;
     private final NotificationService notificationService;
+    private final IsolationService isolationService;
 
     public ConversationService(ConversationRepository conversationRepository,
             ConversationParticipantRepository participantRepository, ConversationMessageRepository messageRepository,
-            UserService userService, NotificationService notificationService) {
+            UserService userService, NotificationService notificationService,
+            IsolationService isolationService) {
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
         this.messageRepository = messageRepository;
         this.userService = userService;
         this.notificationService = notificationService;
+        this.isolationService = isolationService;
     }
 
     /**
@@ -77,6 +81,12 @@ public class ConversationService {
         ForumUser viewer = userService.requireUser(viewerUsername);
         ensureCanWrite(viewer);
         List<ForumUser> recipients = resolveRecipients(viewer, request.recipients());
+        for (ForumUser recipient : recipients) {
+            if (isolationService.blocks(viewer, recipient)) {
+                throw new ForbiddenException("Estás aislado: no puedes escribir a "
+                        + recipient.getUsername() + ".");
+            }
+        }
 
         Instant now = Instant.now();
         Conversation conversation = new Conversation(request.title().trim(), viewer, now);

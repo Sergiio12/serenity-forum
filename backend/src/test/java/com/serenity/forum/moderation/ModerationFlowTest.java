@@ -33,13 +33,17 @@ class ModerationFlowTest extends BaseIntegrationTest {
                 "Contenido previo a la sancion");
 
         postAs("/api/moderation/users/" + member + "/ban", staff,
-                "{\"reason\":\"Rompe las normas repetidamente\"}").andExpect(status().isNoContent());
+                "{\"reason\":\"Rompe las normas repetidamente\"}").andExpect(status().isOk());
 
-        demoLogin(member, "Password123").andExpect(status().isForbidden());
+        // El sancionado conserva la entrada para ver su pantalla de sanción, pero no escribe.
+        demoLogin(member, "Password123").andExpect(status().isOk());
         postAs("/api/threads/" + threadId + "/posts", memberToken, "{\"content\":\"respuesta tras baneo\"}")
                 .andExpect(status().isForbidden());
+        getAs("/api/me/sanction", memberToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.banned").value(true));
 
-        postAs("/api/moderation/users/" + member + "/unban", staff, null).andExpect(status().isNoContent());
+        postAs("/api/moderation/users/" + member + "/unban", staff, null).andExpect(status().isOk());
         demoLogin(member, "Password123").andExpect(status().isOk());
     }
 
@@ -70,6 +74,8 @@ class ModerationFlowTest extends BaseIntegrationTest {
         String staff = demoToken("DraElena");
 
         postAs("/api/moderation/users/" + plain + "/ban", plainToken, "{\"reason\":\"autoinfligido\"}")
+                .andExpect(status().isForbidden());
+        postAs("/api/moderation/users/DraElena/ban", staff, "{\"reason\":\"autoinfligido del equipo\"}")
                 .andExpect(status().isBadRequest());
         postAs("/api/moderation/users/admin/ban", staff, "{\"reason\":\"intento de banear a un admin\"}")
                 .andExpect(status().isForbidden());

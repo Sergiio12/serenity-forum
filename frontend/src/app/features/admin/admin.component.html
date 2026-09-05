@@ -88,6 +88,8 @@
               }
             </td>
             <td class="actions">
+              <button class="btn btn-sm btn-ghost" type="button"
+                      (click)="openPermissions(member)">Permisos</button>
               @if (member.banned) {
                 <button class="btn btn-sm btn-ghost" type="button"
                         (click)="liftSanction(member.username, 'ban')">Levantar suspensión</button>
@@ -201,4 +203,36 @@
       </table>
     </section>
   }
+}
+
+@if (permissionDialog(); as dialog) {
+  <div class="modal-backdrop" role="presentation" (click)="closePermissions()">
+    <div class="modal-card permissions-dialog" role="dialog" aria-modal="true"
+         [attr.aria-label]="'Permisos de ' + dialog.username" (click)="$event.stopPropagation()">
+      <h3>Permisos de {{ dialog.username }}</h3>
+      <p class="muted">Los administradores siempre lo tienen todo; el equipo tiene por defecto los de
+        moderación. Marca o desmarca para crear excepciones concretas.</p>
+      <ul class="permission-list">
+        @for (info of permissionCatalog(); track info.key) {
+          <li>
+            <label class="check-line">
+              <input type="checkbox" [checked]="permissionDraft()[info.key]"
+                     (change)="togglePermission(info.key, $any($event.target).checked)" />
+              <span>
+                <strong>{{ info.label }}</strong>
+                <small>{{ info.key }}</small>
+              </span>
+            </label>
+          </li>
+        }
+      </ul>
+      <div class="ban-actions">
+        <button class="btn btn-ghost" type="button" (click)="closePermissions()">Cancelar</button>
+        <button class="btn btn-primary" type="button" (click)="savePermissions()"
+                [disabled]="savingPermissions()">
+          {{ savingPermissions() ? 'Guardando…' : 'Guardar permisos' }}
+        </button>
+      </div>
+    </div>
+  </div>
 }
