@@ -10,8 +10,8 @@
     grid-template-columns: 40px minmax(0, 1fr) 120px 110px;
   }
 
-  &:hover { background: rgba(255, 255, 255, 0.02); }
-  &.pinned { background: rgba(224, 169, 93, 0.04); }
+  &:hover { background: var(--panel-raised); }
+  &.pinned { background: var(--warn-soft); }
 }
 
 .thread-title {

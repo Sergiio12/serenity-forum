@@ -28,9 +28,9 @@ export class ThemeService {
   private restore(): ThemeName {
     try {
       const stored = this.document.defaultView?.localStorage.getItem(STORAGE_KEY);
-      return stored === 'light' ? 'light' : 'dark';
+      return stored === 'dark' ? 'dark' : 'light';
     } catch {
-      return 'dark';
+      return 'light';
     }
   }
 

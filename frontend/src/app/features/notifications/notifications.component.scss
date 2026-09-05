@@ -31,9 +31,9 @@
   gap: 0.8rem;
   width: 100%;
   text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 0.85rem 1rem;
   cursor: pointer;
   font: inherit;
@@ -44,7 +44,7 @@
 
   &.unread {
     border-left: 3px solid var(--accent);
-    background: var(--surface-raised);
+    background: var(--panel-raised);
   }
 
   .icon {
@@ -80,8 +80,8 @@
 .empty-state {
   text-align: center;
   color: var(--text-muted);
-  background: var(--surface);
-  border: 1px dashed var(--border);
-  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 2rem 1rem;
 }

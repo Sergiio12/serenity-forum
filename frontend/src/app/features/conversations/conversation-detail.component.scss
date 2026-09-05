@@ -51,7 +51,7 @@
     flex-direction: row-reverse;
 
     .bubble {
-      background: var(--surface-raised);
+      background: var(--panel-raised);
       border-color: var(--brand);
     }
 
@@ -63,10 +63,10 @@
 
 .bubble {
   max-width: 72%;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 10px 14px;
-  background: var(--surface);
+  background: var(--panel);
 
   header {
     display: flex;
@@ -88,11 +88,11 @@
 
 .left-note {
   color: var(--text-muted);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 
 .composer {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 8px;

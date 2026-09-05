@@ -6,7 +6,7 @@
   border-top: 1px solid var(--line);
   align-items: start;
 
-  &:hover { background: rgba(255, 255, 255, 0.02); }
+  &:hover { background: var(--panel-raised); }
 }
 
 .feed-main {

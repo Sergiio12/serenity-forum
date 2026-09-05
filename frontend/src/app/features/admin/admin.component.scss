@@ -15,7 +15,7 @@
   display: flex;
   gap: 0.3rem;
   margin: 1.1rem 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 
   button {
     background: none;
@@ -46,9 +46,9 @@
 }
 
 .draft-panel {
-  background: var(--surface);
-  border: 1px solid var(--warning, #e0a95d);
-  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
   padding: 1rem 1.2rem;
   margin-bottom: 1rem;
 
@@ -83,9 +83,9 @@
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   overflow: hidden;
   font-size: 0.88rem;
 
@@ -93,12 +93,12 @@
   td {
     text-align: left;
     padding: 0.6rem 0.8rem;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
     vertical-align: middle;
   }
 
   th {
-    background: var(--surface-raised);
+    background: var(--panel-raised);
     color: var(--text-muted);
     font-size: 0.78rem;
     text-transform: uppercase;
@@ -127,14 +127,13 @@
   height: 8px;
   border-radius: 50%;
   background: var(--brand);
-  box-shadow: 0 0 0 3px rgb(46 168 134 / 0.2);
 }
 
 .role-select {
-  background: var(--surface-raised);
+  background: var(--panel-raised);
   color: var(--text-strong);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 0.3rem 0.4rem;
   font: inherit;
   font-size: 0.85rem;
@@ -145,7 +144,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 0.16rem 0.5rem;
 
   &.ok {
@@ -178,9 +177,9 @@
 }
 
 .tool-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 1.1rem 1.2rem;
 
   h3 {
@@ -238,7 +237,7 @@
 }
 
 .edit-row td {
-  background: var(--surface-raised);
+  background: var(--panel-raised);
 }
 
 .edit-panel {

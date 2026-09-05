@@ -20,7 +20,7 @@
   display: flex;
   gap: 0.3rem;
   margin: 1.1rem 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 
   button {
     background: none;
@@ -47,10 +47,10 @@
 }
 
 .chip {
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
   color: var(--text-muted);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   padding: 0.3rem 0.85rem;
   font: inherit;
   font-size: 0.83rem;
@@ -64,9 +64,9 @@
 }
 
 .report-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 1rem 1.2rem;
   margin-bottom: 0.8rem;
 
@@ -114,7 +114,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 0.18rem 0.5rem;
 
   &.open {
@@ -148,9 +148,9 @@
 .log-table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   overflow: hidden;
   font-size: 0.88rem;
 
@@ -158,11 +158,11 @@
   td {
     text-align: left;
     padding: 0.6rem 0.8rem;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
   }
 
   th {
-    background: var(--surface-raised);
+    background: var(--panel-raised);
     color: var(--text-muted);
     font-size: 0.78rem;
     text-transform: uppercase;
@@ -183,7 +183,7 @@
 .action-badge {
   background: var(--accent-soft);
   color: var(--accent);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 0.16rem 0.45rem;
   font-size: 0.78rem;
   font-weight: 600;
@@ -197,9 +197,9 @@
 }
 
 .stat-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 1rem 1.1rem;
   display: flex;
   flex-direction: column;
@@ -232,9 +232,9 @@
 .empty-state {
   text-align: center;
   color: var(--text-muted);
-  background: var(--surface);
-  border: 1px dashed var(--border);
-  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 2rem 1rem;
 }
 

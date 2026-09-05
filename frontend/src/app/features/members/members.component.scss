@@ -29,7 +29,7 @@
     grid-template-columns: 42px minmax(0, 1fr) 240px;
   }
 
-  &:hover { background: rgba(255, 255, 255, 0.02); }
+  &:hover { background: var(--panel-raised); }
 }
 
 .member-id {

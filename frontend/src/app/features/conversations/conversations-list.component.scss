@@ -10,7 +10,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 18px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
   border-left: 3px solid transparent;
   text-decoration: none;
   color: inherit;
@@ -21,7 +21,7 @@
   }
 
   &:hover {
-    background: var(--surface-raised);
+    background: var(--panel-raised);
   }
 
   &.unread {
@@ -76,6 +76,6 @@
   color: #fff;
   font-size: 0.75rem;
   font-weight: 700;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   padding: 2px 8px;
 }

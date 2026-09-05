@@ -5,9 +5,9 @@
 }
 
 .pop-cover {
-  height: 62px;
-  background: linear-gradient(120deg, var(--accent), var(--brand));
-  opacity: 0.9;
+  height: 52px;
+  background: var(--panel-raised);
+  border-bottom: 1px solid var(--line);
 }
 
 .pop-head {
@@ -26,7 +26,7 @@
     position: absolute;
     right: 0;
     bottom: 2px;
-    background: var(--surface);
+    background: var(--panel);
     border-radius: 50%;
     padding: 2px;
     line-height: 0;
@@ -60,19 +60,19 @@
 }
 
 .chip {
-  border-radius: 999px;
-  padding: 1px 8px;
+  border-radius: var(--radius-sm);
+  padding: 1px 7px;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 
   &.chip-danger {
-    background: rgba(214, 69, 65, 0.14);
-    color: #d64541;
+    background: var(--danger-soft);
+    color: var(--danger);
   }
 
   &.chip-warn {
-    background: rgba(240, 173, 78, 0.18);
-    color: #b7791f;
+    background: var(--warn-soft);
+    color: var(--warn);
   }
 }
 

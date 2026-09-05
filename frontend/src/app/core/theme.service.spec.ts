@@ -8,27 +8,27 @@ describe('ThemeService', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('starts dark and persists the choice', () => {
+  it('starts light and persists the choice', () => {
     const theme = TestBed.inject(ThemeService);
-    expect(theme.theme()).toBe('dark');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(localStorage.getItem('serenity.theme')).toBe('dark');
-  });
-
-  it('toggles to light and back', () => {
-    const theme = TestBed.inject(ThemeService);
-    theme.toggle();
     expect(theme.theme()).toBe('light');
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(localStorage.getItem('serenity.theme')).toBe('light');
+  });
 
+  it('toggles to dark and back', () => {
+    const theme = TestBed.inject(ThemeService);
     theme.toggle();
     expect(theme.theme()).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(localStorage.getItem('serenity.theme')).toBe('dark');
+
+    theme.toggle();
+    expect(theme.theme()).toBe('light');
   });
 
   it('restores the stored theme on startup', () => {
-    localStorage.setItem('serenity.theme', 'light');
+    localStorage.setItem('serenity.theme', 'dark');
     const theme = TestBed.inject(ThemeService);
-    expect(theme.theme()).toBe('light');
+    expect(theme.theme()).toBe('dark');
   });
 });

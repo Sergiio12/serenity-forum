@@ -3,7 +3,7 @@
   border-top: 1px solid var(--line);
 
   &:first-child { border-top: none; }
-  &:hover { background: rgba(255, 255, 255, 0.02); }
+  &:hover { background: var(--panel-raised); }
   &.unread { border-left: 3px solid var(--accent); }
 }
 
