@@ -1,0 +1,23 @@
+import { Routes } from '@angular/router';
+
+import { authGuard } from './core/auth.guard';
+
+/**
+ * Application routes. Every feature is lazy loaded.
+ */
+export const routes: Routes = [
+  { path: '', loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent), title: 'Foro — Serenity' },
+  { path: 'login', loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent), title: 'Entrar — Serenity' },
+  { path: 'register', loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent), title: 'Registro — Serenity' },
+  { path: 'novedades', loadComponent: () => import('./features/whats-new/whats-new.component').then((m) => m.WhatsNewComponent), title: 'Novedades — Serenity' },
+  { path: 'miembros', loadComponent: () => import('./features/members/members.component').then((m) => m.MembersComponent), title: 'Miembros — Serenity' },
+  { path: 'miembros/:username', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent), title: 'Perfil — Serenity' },
+  { path: 'trofeos', loadComponent: () => import('./features/trophies/trophies.component').then((m) => m.TrophiesComponent), title: 'Trofeos — Serenity' },
+  { path: 'ayuda', loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent), title: 'Ayuda y recursos — Serenity' },
+  { path: 'busqueda', loadComponent: () => import('./features/search/search.component').then((m) => m.SearchComponent), title: 'Búsqueda — Serenity' },
+  { path: 'vigilados', canActivate: [authGuard], loadComponent: () => import('./features/watched/watched.component').then((m) => m.WatchedComponent), title: 'Hilos vigilados — Serenity' },
+  { path: 'c/:slug/nuevo', canActivate: [authGuard], loadComponent: () => import('./features/thread-editor/new-thread.component').then((m) => m.NewThreadComponent), title: 'Nuevo hilo — Serenity' },
+  { path: 'c/:slug', loadComponent: () => import('./features/category/category.component').then((m) => m.CategoryComponent), title: 'Foro — Serenity' },
+  { path: 't/:id', loadComponent: () => import('./features/thread/thread.component').then((m) => m.ThreadComponent), title: 'Hilo — Serenity' },
+  { path: '**', loadComponent: () => import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent), title: 'Página no encontrada — Serenity' },
+];

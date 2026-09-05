@@ -1,0 +1,28 @@
+<div class="auth-page">
+  <section class="card auth-card">
+    <div class="card-header"><h1>Entrar en Serenity</h1></div>
+    <div class="card-body">
+      <p class="muted">Bienvenido de nuevo. Aquí te escuchamos.</p>
+
+      <form (ngSubmit)="submit()">
+        <div class="form-field">
+          <label for="identifier">Usuario o correo</label>
+          <input id="identifier" type="text" autocomplete="username"
+                 [ngModel]="identifier()" (ngModelChange)="identifier.set($event)" name="identifier" required />
+        </div>
+
+        <div class="form-field">
+          <label for="password">Contraseña</label>
+          <input id="password" type="password" autocomplete="current-password"
+                 [ngModel]="password()" (ngModelChange)="password.set($event)" name="password" required />
+        </div>
+
+        <button class="btn btn-primary btn-block" type="submit" [disabled]="sending()">
+          {{ sending() ? 'Entrando…' : 'Entrar' }}
+        </button>
+      </form>
+
+      <p class="switch muted">¿Todavía no tienes cuenta? <a routerLink="/register">Regístrate</a></p>
+    </div>
+  </section>
+</div>

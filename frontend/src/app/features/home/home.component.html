@@ -1,0 +1,81 @@
+<div class="crisis-banner">
+  <span>💚 <strong>Aquí nadie juzga.</strong> Si pasas por un momento muy difícil, llama al <strong>024</strong>
+  (gratuita, 24h) o al <strong>112</strong>. Ver <a routerLink="/ayuda">recursos de ayuda</a>.</span>
+</div>
+
+@if (loading()) {
+  <div class="loading">Cargando el foro…</div>
+} @else {
+  <div class="home-layout">
+    <div class="board-list">
+      @for (group of groups(); track group.slug) {
+        <section class="card">
+          <div class="card-header">
+            <h2>{{ group.name }}</h2>
+          </div>
+          <p class="group-desc">{{ group.description }}</p>
+
+          @for (forum of group.forums; track forum.slug) {
+            <div class="board-row">
+              <div class="board-main">
+                <a class="board-name" [routerLink]="['/c', forum.slug]">{{ forum.name }}</a>
+                <p class="board-desc">{{ forum.description }}</p>
+              </div>
+
+              <div class="board-stats">
+                <div class="stat"><strong>{{ forum.threadsCount }}</strong><span>hilos</span></div>
+                <div class="stat"><strong>{{ forum.messagesCount }}</strong><span>mensajes</span></div>
+              </div>
+
+              <div class="board-latest">
+                @if (forum.latestPost; as latest) {
+                  <app-avatar [username]="latest.authorUsername" [size]="32" />
+                  <div class="latest-text">
+                    <a [routerLink]="['/t', latest.threadId]" class="latest-title">{{ latest.threadTitle }}</a>
+                    <span class="muted">{{ latest.authorUsername }} · {{ latest.at | timeAgo }}</span>
+                  </div>
+                } @else {
+                  <span class="muted">Sin mensajes aún</span>
+                }
+              </div>
+            </div>
+          }
+        </section>
+      }
+    </div>
+
+    <aside class="sidebar">
+      @if (stats(); as siteStats) {
+        <section class="card">
+          <div class="card-header"><h2>La comunidad</h2></div>
+          <div class="card-body stats-widget">
+            <div><strong>{{ siteStats.members }}</strong><span>miembros</span></div>
+            <div><strong>{{ siteStats.threads }}</strong><span>hilos</span></div>
+            <div><strong>{{ siteStats.messages }}</strong><span>mensajes</span></div>
+          </div>
+        </section>
+      }
+
+      <section class="card">
+        <div class="card-header"><h2>Recursos</h2></div>
+        <div class="card-body resources-widget">
+          <ul>
+            <li>📞 <strong>024</strong> — Línea de conducta suicida</li>
+            <li>📞 <strong>717 003 717</strong> — Tel. de la Esperanza</li>
+            <li>🚨 <strong>112</strong> — Emergencias</li>
+          </ul>
+          <a class="btn btn-ghost btn-sm" routerLink="/ayuda">Ver toda la ayuda</a>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2>Primeros pasos</h2></div>
+        <div class="card-body steps-widget">
+          <p>1. Lee las <a routerLink="/ayuda">normas</a> de la comunidad.</p>
+          <p>2. Preséntate en <a routerLink="/c/presentaciones">Presentaciones</a>.</p>
+          <p>3. Escribe sin miedo: aquí te escuchamos.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+}

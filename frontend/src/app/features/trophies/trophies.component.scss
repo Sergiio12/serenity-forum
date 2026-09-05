@@ -1,0 +1,27 @@
+.intro { margin-bottom: 1rem; }
+
+.ladder-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.rank-chip {
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+
+.trophy-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--line);
+  align-items: center;
+
+  .medal { font-size: 1.2rem; }
+  .trophy-main { display: grid;
+    strong { color: var(--text); } }
+
+  .pts { color: var(--warn); }
+}

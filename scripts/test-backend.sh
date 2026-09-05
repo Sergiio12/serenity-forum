@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Runs the backend test suite with the JUnit console launcher against the offline bundle.
+# Usage: scripts/test-backend.sh
+set -euo pipefail
+cd "$(dirname "$0")/../backend"
+
+JDK_DIR="${SERENITY_JDK:-/home/user/tools/jdk21}"
+LIBS_DIR="${SERENITY_LIBS:-/home/user/.m2/serenity}"
+CP="$(find "$LIBS_DIR/libs" -name '*.jar' | tr '\n' ':')target/classes:target/test-classes"
+
+if [ ! -f target/classes/com/serenity/forum/ForumApplication.class ] || [ -n "$(find src/main -newer target/classes/com/serenity/forum/ForumApplication.class -print -quit 2>/dev/null)" ]; then
+  echo "Compiling main sources first..."
+  ../scripts/build-backend.sh
+fi
+
+rm -rf target/test-classes
+mkdir -p target/test-classes
+find src/test/java -name '*.java' > target/test-sources.txt
+"$JDK_DIR/bin/javac" -encoding UTF-8 --release 21 -parameters -cp "$CP" -d target/test-classes @target/test-sources.txt
+cp -r src/test/resources/. target/test-classes/ 2>/dev/null || true
+
+mkdir -p target/test-reports
+"$JDK_DIR/bin/java" -jar "$(find "$LIBS_DIR/libs" -name 'junit-platform-console-standalone-*.jar' | head -1)" \
+  execute --class-path "$CP" --scan-class-path target/test-classes --reports-dir target/test-reports

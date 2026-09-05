@@ -1,0 +1,38 @@
+<div class="page-title"><h1>Trofeos y títulos</h1></div>
+
+<p class="muted intro">
+  Los trofeos se otorgan automáticamente al alcanzar hitos en la comunidad. Sus puntos suman y
+  desbloquean nuevos títulos junto a tu nombre, igual que en los foros clásicos.
+</p>
+
+<section class="ladder card">
+  <div class="card-header"><h2>Escalera de títulos</h2></div>
+  <div class="card-body ladder-row">
+    <span class="rank-chip">Nuevo miembro · 0</span>
+    <span class="rank-chip">Miembro activo · 15</span>
+    <span class="rank-chip">Miembro conocido · 45</span>
+    <span class="rank-chip">Veterano del foro · 90</span>
+    <span class="rank-chip">Experto del foro · 150</span>
+    <span class="rank-chip">Leyenda del foro · 250</span>
+  </div>
+</section>
+
+@if (loading()) {
+  <div class="loading">Cargando trofeos…</div>
+} @else {
+  <section class="card">
+    <div class="card-header"><h2>Catálogo de trofeos ({{ trophies().length }})</h2></div>
+    @for (trophy of trophies(); track trophy.code) {
+      <div class="trophy-row">
+        <span class="medal">🏆</span>
+        <div class="trophy-main">
+          <strong>{{ trophy.title }}</strong>
+          <span class="muted">{{ trophy.description }}</span>
+        </div>
+        <div class="trophy-req muted">
+          {{ trophy.threshold }} {{ metricLabel(trophy.metric) }} · <strong class="pts">{{ trophy.points }} pts</strong>
+        </div>
+      </div>
+    }
+  </section>
+}

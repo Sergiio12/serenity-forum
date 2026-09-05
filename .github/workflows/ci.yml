@@ -1,0 +1,68 @@
+name: CI
+
+# Verificación completa del proyecto en cada push y PR:
+#  - backend:  compilación, tests (JUnit + MockMvc) y Checkstyle
+#  - frontend: build de producción, tests (Jest) y ESLint
+on:
+  push:
+    branches:
+      - main
+      - "arena/**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Spring Boot)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build
+        run: mvn -B -f backend/pom.xml verify -DskipTests
+
+      - name: Tests
+        run: mvn -B -f backend/pom.xml test
+
+      - name: Checkstyle
+        run: mvn -B -f backend/pom.xml checkstyle:check
+
+  frontend:
+    name: Frontend (Angular)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+      - name: Tests
+        working-directory: frontend
+        run: npm test -- --ci
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint

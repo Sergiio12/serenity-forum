@@ -1,0 +1,35 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+
+import { ForumApi } from '../../core/forum-api.service';
+import { Trophy } from '../../core/models/api.models';
+
+/**
+ * Trophy catalogue help page, mirroring XenForo's trophies screen.
+ */
+@Component({
+  selector: 'app-trophies',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './trophies.component.html',
+  styleUrl: './trophies.component.scss',
+})
+export class TrophiesComponent implements OnInit {
+  private readonly api = inject(ForumApi);
+
+  readonly trophies = signal<Trophy[]>([]);
+  readonly loading = signal(true);
+
+  ngOnInit(): void {
+    this.api.trophies().subscribe({
+      next: (trophies) => {
+        this.trophies.set(trophies);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+
+  metricLabel(metric: Trophy['metric']): string {
+    return metric === 'POSTS' ? 'mensajes publicados' : 'me gusta recibidos';
+  }
+}

@@ -1,0 +1,121 @@
+@if (loading()) {
+  <div class="loading">Cargando hilo…</div>
+} @else {
+  @if (thread(); as t) {
+    <nav class="breadcrumbs">
+      <a routerLink="/">Foros</a> / <a [routerLink]="['/c', t.categorySlug]">{{ t.categoryName }}</a> /
+      <span>{{ t.title }}</span>
+    </nav>
+
+    <div class="page-title">
+      <app-thread-icons [sticky]="t.sticky" [locked]="t.locked" />
+      <h1>{{ t.title }}</h1>
+    </div>
+
+    <div class="thread-toolbar">
+      <span class="muted">{{ t.replyCount }} respuestas · {{ t.viewCount }} vistas</span>
+      <span class="spacer"></span>
+      @if (auth.isAuthenticated()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleWatch()">
+          {{ t.watching ? '👁 Vigilando' : 'Vigilar hilo' }}
+        </button>
+      }
+      @if (auth.isStaff()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="moderate(!t.sticky, t.locked)">
+          {{ t.sticky ? 'Quitar fijado' : '📌 Fijar' }}
+        </button>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="moderate(t.sticky, !t.locked)">
+          {{ t.locked ? '🔓 Abrir' : '🔒 Cerrar' }}
+        </button>
+      }
+    </div>
+
+    <section class="posts">
+      @for (post of t.posts.items; track post.id) {
+        <article class="post card">
+          <aside class="postbit">
+            <app-avatar [username]="post.author.username" [size]="48" />
+            <a class="username" [routerLink]="['/miembros', post.author.username]">{{ post.author.username }}</a>
+            <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" />
+            <dl class="postbit-stats">
+              <div><dt>Mensajes</dt><dd>{{ post.author.postCount }}</dd></div>
+              <div><dt>Me gusta</dt><dd>{{ post.author.likesReceived }}</dd></div>
+              <div><dt>Puntos</dt><dd>{{ post.author.trophyPoints }}</dd></div>
+            </dl>
+            @if (post.author.online) {
+              <span class="online">● en línea</span>
+            }
+          </aside>
+
+          <div class="post-body">
+            <div class="post-head">
+              <span class="muted">{{ post.createdAt | timeAgo }}</span>
+              <span class="spacer"></span>
+              @if (canManage(post)) {
+                @if (editingPostId() === post.id) {
+                  <button class="btn btn-brand btn-sm" type="button" (click)="saveEdit()">Guardar</button>
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()">Cancelar</button>
+                } @else {
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="startEdit(post)">Editar</button>
+                  <button class="btn btn-danger btn-sm" type="button" (click)="removePost(post)">Borrar</button>
+                }
+              }
+            </div>
+
+            @if (editingPostId() === post.id) {
+              <textarea [(ngModel)]="editBox" rows="6"></textarea>
+            } @else {
+              <div class="content">{{ post.content }}</div>
+            }
+
+            <div class="post-foot">
+              <button class="like-btn" type="button" [class.liked]="post.likedByMe"
+                      [disabled]="editingPostId() === post.id" (click)="like(post)">
+                ♥ {{ post.likeCount }}
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </section>
+
+    <div class="pagination-bar">
+      <app-pagination [currentPage]="currentPage()" [totalPages]="t.posts.totalPages"
+                      (pageSelected)="goToPage($event)" />
+    </div>
+
+    @if (t.locked) {
+      <div class="card locked-note">
+        <div class="card-body">🔒 Este hilo está cerrado y no admite nuevas respuestas.</div>
+      </div>
+    } @else if (auth.isAuthenticated()) {
+      <section class="card reply-box">
+        <div class="card-header"><h2>Responder</h2></div>
+        <div class="card-body">
+          <textarea [(ngModel)]="replyBox" rows="5" maxlength="20000"
+                    placeholder="Escribe con cariño. Recuerda: experiencias sí, diagnósticos no."></textarea>
+          <div class="reply-actions">
+            <span class="muted">Sé amable. Si alguien está en crisis, recomienda el 024.</span>
+            <span class="spacer"></span>
+            <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim()"
+                    (click)="sendReply()">
+              {{ sending() ? 'Enviando…' : 'Publicar respuesta' }}
+            </button>
+          </div>
+        </div>
+      </section>
+    } @else {
+      <div class="card">
+        <div class="card-body login-invite">
+          <a routerLink="/login">Inicia sesión</a> o <a routerLink="/register">crea una cuenta</a> para participar.
+        </div>
+      </div>
+    }
+  } @else {
+    <div class="empty-state">
+      <h3>Hilo no encontrado</h3>
+      <p>Puede que haya sido retirado por la moderación.</p>
+      <p><a routerLink="/">Volver al foro</a></p>
+    </div>
+  }
+}

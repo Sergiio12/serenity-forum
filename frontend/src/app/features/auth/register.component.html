@@ -1,0 +1,49 @@
+<div class="auth-page">
+  <section class="card auth-card">
+    <div class="card-header"><h1>Crear cuenta</h1></div>
+    <div class="card-body">
+      <p class="muted">Un apodo es suficiente: no hace falta dar datos personales.</p>
+
+      @if (error(); as message) {
+        <p class="field-error">{{ message }}</p>
+      }
+
+      <form (ngSubmit)="submit()">
+        <div class="form-field">
+          <label for="username">Apodo (3–20 caracteres)</label>
+          <input id="username" type="text" name="username" autocomplete="username"
+                 [ngModel]="username()" (ngModelChange)="username.set($event)" required />
+          @if (usernameInvalid()) {
+            <span class="field-error">El apodo debe tener entre 3 y 20 caracteres.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="email">Correo electrónico</label>
+          <input id="email" type="email" name="email" autocomplete="email"
+                 [ngModel]="email()" (ngModelChange)="email.set($event)" required />
+        </div>
+
+        <div class="form-field">
+          <label for="password">Contraseña (mínimo 8 caracteres)</label>
+          <input id="password" type="password" name="password" autocomplete="new-password"
+                 [ngModel]="password()" (ngModelChange)="password.set($event)" required />
+          @if (passwordInvalid()) {
+            <span class="field-error">La contraseña debe tener al menos 8 caracteres.</span>
+          }
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" [ngModel]="acceptsRules()" (ngModelChange)="acceptsRules.set($event)" name="rules" />
+          <span>Leo y acepto las <a routerLink="/ayuda">normas de la comunidad</a>: respeto cero juicios.</span>
+        </label>
+
+        <button class="btn btn-brand btn-block" type="submit" [disabled]="sending() || !acceptsRules()">
+          {{ sending() ? 'Creando cuenta…' : 'Crear cuenta' }}
+        </button>
+      </form>
+
+      <p class="switch muted">¿Ya tienes cuenta? <a routerLink="/login">Entrar</a></p>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,23 @@
+.help-grid {
+  display: grid;
+  gap: 1.25rem;
+
+  @media (min-width: 860px) { grid-template-columns: 1.2fr 1fr; }
+}
+
+.rules-list {
+  margin: 0;
+  padding-left: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.resource-row {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.65rem 1rem;
+  border-top: 1px solid var(--line);
+
+  strong { color: var(--text); }
+  &.urgent strong { color: var(--warn); }
+}

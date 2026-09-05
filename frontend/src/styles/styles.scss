@@ -1,0 +1,205 @@
+/* ============================================================
+   Serenity — global theme
+   Dark navy palette inspired by Hypixel's XenForo board, with a
+   calmer teal accent for a mental-health friendly tone.
+   ============================================================ */
+
+:root {
+  --bg: #0d151c;
+  --panel: #131f29;
+  --panel-raised: #182733;
+  --panel-header: #1b2c3a;
+  --line: #223140;
+  --line-strong: #2c3f50;
+
+  --text: #d7e1e9;
+  --text-soft: #9db0bd;
+  --text-faint: #6d8291;
+
+  --accent: #4ba3e3;
+  --accent-soft: rgba(75, 163, 227, 0.12);
+  --brand: #2ea886;
+  --danger: #e05252;
+  --warn: #e0a95d;
+  --like: #e0527a;
+
+  --shadow: 0 8px 24px rgba(2, 8, 12, 0.45);
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+h1, h2, h3, h4 { margin: 0 0 0.5rem; line-height: 1.25; color: var(--text); }
+h1 { font-size: 1.45rem; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1rem; }
+
+a { color: var(--accent); }
+
+p { margin: 0.35rem 0; }
+
+code, pre {
+  background: var(--panel-raised);
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+pre { padding: 0.75rem 1rem; overflow-x: auto; border: 1px solid var(--line); }
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-block;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  transition: filter 0.15s ease, background 0.15s ease;
+
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  &:hover:not(:disabled) { filter: brightness(1.1); }
+}
+
+.btn-brand {
+  background: var(--brand);
+  color: #fff;
+  &:hover:not(:disabled) { filter: brightness(1.1); }
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-soft);
+  border-color: var(--line-strong);
+  &:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+  &:hover:not(:disabled) { background: rgba(224, 82, 82, 0.12); }
+}
+
+.btn-sm { padding: 0.25rem 0.6rem; font-size: 0.8rem; }
+
+/* ---------- Cards & blocks ---------- */
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.card-header {
+  background: var(--panel-header);
+  border-bottom: 1px solid var(--line);
+  padding: 0.6rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  h2 { margin: 0; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-soft); }
+  .spacer { flex: 1; }
+}
+
+.card-body { padding: 1rem; }
+
+/* ---------- Forms ---------- */
+
+.form-field {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.9rem;
+
+  label { font-size: 0.85rem; font-weight: 600; color: var(--text-soft); }
+}
+
+input[type="text"], input[type="search"], input[type="email"], input[type="password"], textarea {
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 0.55rem 0.75rem;
+  font: inherit;
+
+  &:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+}
+
+textarea { min-height: 130px; resize: vertical; }
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+
+/* ---------- Utility ---------- */
+
+.muted { color: var(--text-faint); font-size: 0.85rem; }
+.spacer { flex: 1; }
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+
+  h1 { margin: 0; }
+}
+
+.breadcrumbs {
+  font-size: 0.85rem;
+  color: var(--text-faint);
+  margin-bottom: 0.8rem;
+
+  a { color: var(--text-soft); text-decoration: none; &:hover { color: var(--accent); } }
+}
+
+.crisis-banner {
+  background: linear-gradient(90deg, rgba(46, 168, 134, 0.14), rgba(75, 163, 227, 0.1));
+  border: 1px solid rgba(46, 168, 134, 0.35);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+
+  strong { color: var(--brand); }
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--text-faint);
+  padding: 2.5rem 1rem;
+
+  h3 { color: var(--text-soft); }
+}
+
+.loading {
+  text-align: center;
+  color: var(--text-faint);
+  padding: 2.5rem;
+}

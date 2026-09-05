@@ -1,0 +1,115 @@
+package com.serenity.forum.user;
+
+import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.post.Post;
+import com.serenity.forum.post.PostRepository;
+import com.serenity.forum.thread.ForumThread;
+import com.serenity.forum.thread.ForumThreadRepository;
+import com.serenity.forum.trophy.TrophyService;
+import com.serenity.forum.trophy.UserTrophyDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * Member directory: listings, public profiles and profile edition.
+ */
+@Service
+public class UserService {
+
+    private static final int RECENT_ACTIVITY_SIZE = 5;
+    private static final int EXCERPT_LENGTH = 140;
+
+    private final UserRepository userRepository;
+    private final UserMapper userMapper;
+    private final TrophyService trophyService;
+    private final ForumThreadRepository threadRepository;
+    private final PostRepository postRepository;
+
+    public UserService(UserRepository userRepository, UserMapper userMapper, TrophyService trophyService,
+            ForumThreadRepository threadRepository, PostRepository postRepository) {
+        this.userRepository = userRepository;
+        this.userMapper = userMapper;
+        this.trophyService = trophyService;
+        this.threadRepository = threadRepository;
+        this.postRepository = postRepository;
+    }
+
+    /**
+     * Lists members sorted by the given criterion: posts, likes, points or newest.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<MemberCardDto> listMembers(int page, int size, String sort) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sortProperty(sort)));
+        Page<MemberCardDto> cards = userRepository.findAll(pageable).map(userMapper::toCard);
+        return new PageResponse<>(cards.getContent(), cards.getNumber(), cards.getSize(), cards.getTotalElements(),
+                cards.getTotalPages());
+    }
+
+    /**
+     * Builds the full public profile of a member: stats, trophies and recent activity.
+     */
+    @Transactional(readOnly = true)
+    public MemberProfileDto getProfile(String username) {
+        ForumUser user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+        List<UserTrophyDto> trophies = trophyService.listEarnedByUser(user);
+        return new MemberProfileDto(userMapper.toCard(user), user.getBio(), trophies,
+                recentThreads(user), recentPosts(user));
+    }
+
+    /**
+     * Updates the biography of the logged-in member.
+     */
+    @Transactional
+    public SelfDto updateProfile(String username, UpdateProfileRequest request) {
+        ForumUser user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+        user.setBio(request.bio());
+        return userMapper.toSelf(user);
+    }
+
+    private List<MemberProfileDto.RecentThreadDto> recentThreads(ForumUser user) {
+        return threadRepository.findTop5ByAuthorIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(this::toRecentThread)
+                .toList();
+    }
+
+    private MemberProfileDto.RecentThreadDto toRecentThread(ForumThread thread) {
+        return new MemberProfileDto.RecentThreadDto(thread.getId(), thread.getTitle(),
+                thread.getCategory().getSlug(), thread.getCategory().getName(), thread.getReplyCount(),
+                thread.getCreatedAt());
+    }
+
+    private List<MemberProfileDto.RecentPostDto> recentPosts(ForumUser user) {
+        return postRepository.findTop5ByAuthorIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(this::toRecentPost)
+                .toList();
+    }
+
+    private MemberProfileDto.RecentPostDto toRecentPost(Post post) {
+        return new MemberProfileDto.RecentPostDto(post.getId(), post.getThread().getId(),
+                post.getThread().getTitle(), excerpt(post.getContent()), post.getCreatedAt());
+    }
+
+    private String excerpt(String content) {
+        int end = Math.min(content.length(), EXCERPT_LENGTH);
+        String text = content.substring(0, end);
+        return end < content.length() ? text + "..." : text;
+    }
+
+    private String sortProperty(String sort) {
+        return switch (sort == null ? "points" : sort) {
+            case "posts" -> "postCount";
+            case "likes" -> "likesReceived";
+            case "newest" -> "createdAt";
+            default -> "trophyPoints";
+        };
+    }
+}

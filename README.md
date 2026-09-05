@@ -36,8 +36,36 @@ docs/       Documentación de arquitectura y decisiones
 cd backend && ./mvnw spring-boot:run          # http://localhost:8080/api
 
 # Frontend
-cd frontend && npm install && npm start        # http://localhost:4200
+cd frontend && npm install && npm start        # http://localhost:4200 (proxia /api → :8080)
 ```
+
+## Cuentas de demostración
+
+Contraseña común: `Serenidad2026`.
+
+| Usuario    | Rol    | Descripción                          |
+| ---------- | ------ | ------------------------------------ |
+| `admin`    | ADMIN  | Administrador del foro.              |
+| `DraElena` | STAFF  | Psicóloga colaboradora.              |
+| `Ana` … `Marcos` | MEMBER | Miembros con trofeos variados. |
+
+## Verificación
+
+El proyecto se valida en CI (`.github/workflows/ci.yml`) y en local:
+
+```bash
+# Backend: build + tests (21) + Checkstyle
+cd backend && ./mvnw verify && ./mvnw checkstyle:check
+
+# Frontend: build de producción + Jest + ESLint
+cd frontend && npm run build && npm test && npm run lint
+```
+
+## Documentación
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — arquitectura, decisiones y estructura.
+- [`docs/API.md`](docs/API.md) — referencia de la API REST.
+
 
 > Nota: el entorno sandbox de este repositorio no tiene acceso directo a Maven Central; el
 > workflow `.github/workflows/deps-cache.yml` publica un bundle de dependencias en la rama

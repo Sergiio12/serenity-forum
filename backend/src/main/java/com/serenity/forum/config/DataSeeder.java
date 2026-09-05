@@ -1,0 +1,207 @@
+package com.serenity.forum.config;
+
+import com.serenity.forum.forum.Category;
+import com.serenity.forum.forum.CategoryRepository;
+import com.serenity.forum.post.PostService;
+import com.serenity.forum.thread.CreateThreadRequest;
+import com.serenity.forum.thread.ModerateThreadRequest;
+import com.serenity.forum.thread.ReplyRequest;
+import com.serenity.forum.thread.ThreadDetailDto;
+import com.serenity.forum.thread.ThreadService;
+import com.serenity.forum.trophy.TrophyService;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.Role;
+import com.serenity.forum.user.UserRepository;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+
+/**
+ * Seeds the board tree, the trophy catalogue and demo content on first start.
+ */
+@Component
+public class DataSeeder implements ApplicationRunner {
+
+    private final CategoryRepository categoryRepository;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final ThreadService threadService;
+    private final PostService postService;
+    private final TrophyService trophyService;
+    private final AppProperties properties;
+
+    public DataSeeder(CategoryRepository categoryRepository, UserRepository userRepository,
+            PasswordEncoder passwordEncoder, ThreadService threadService, PostService postService,
+            TrophyService trophyService, AppProperties properties) {
+        this.categoryRepository = categoryRepository;
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.threadService = threadService;
+        this.postService = postService;
+        this.trophyService = trophyService;
+        this.properties = properties;
+    }
+
+    @Override
+    @Transactional
+    public void run(ApplicationArguments args) {
+        trophyService.seedDefaultDefinitions();
+        if (!properties.seedDemoData() || userRepository.count() > 0 || categoryRepository.count() > 0) {
+            return;
+        }
+        seedBoards();
+        seedMembers();
+        seedPinnedThreads();
+        seedConversations();
+    }
+
+    private void seedBoards() {
+        Category official = group("official", "Comunicaciones oficiales",
+                "Avisos y novedades publicadas por el equipo de Serenity.", 1);
+        board("news", "Novedades y anuncios", "Anuncios importantes de la comunidad.", 1, official);
+        board("changes", "Información y cambios", "Cambios en el foro, el equipo y la moderación.", 2, official);
+
+        Category wellness = group("bienestar", "Salud y bienestar",
+                "Espacios para cuidar tu salud mental con el apoyo de la comunidad.", 2);
+        board("ansiedad", "Ansiedad y estrés", "Técnicas, experiencias y apoyo frente a la ansiedad.", 1, wellness);
+        board("animo", "Ánimo y depresión", "Cómo te sientes hoy, sin juicios.", 2, wellness);
+        board("autoestima", "Autoestima y autocuidado", "Tratarse bien a uno mismo, paso a paso.", 3, wellness);
+        board("habitos", "Hábitos y sueño", "Descanso, rutinas y hábitos saludables.", 4, wellness);
+
+        Category support = group("apoyo", "Apoyo entre iguales",
+                "Comparte lo que te preocupa y encuentra comprensión.", 3);
+        board("desahogo", "Desahogo", "Escribe lo que llevas dentro, aquí te escuchamos.", 1, support);
+        board("relaciones", "Relaciones y familia", "Vínculos, límites y convivencia.", 2, support);
+        board("estudios", "Estudios y trabajo", "Presión académica, laboral y conciliación.", 3, support);
+
+        Category community = group("comunidad", "Comunidad",
+                "Los rincones más ligeros y creativos de Serenity.", 4);
+        board("presentaciones", "Presentaciones", "Cuéntanos quién eres si quieres.", 1, community);
+        board("off-topic", "Off Topic", "Conversaciones variadas que nos sacan de la cabeza.", 2, community);
+        board("juegos", "Juegos del foro", "Dinámicas y juegos para desconectar.", 3, community);
+        board("creatividad", "Arte y creatividad", "Comparte tus creaciones: escritura, música, dibujo...", 4,
+                community);
+
+        Category help = group("ayuda", "Ayuda y soporte",
+                "Documentación de la comunidad y sugerencias para mejorar el foro.", 5);
+        board("guias", "Guías y recursos", "Guías de bienestar y líneas de ayuda oficiales.", 1, help);
+        board("sugerencias", "Sugerencias", "Propón mejoras para la comunidad.", 2, help);
+        board("normas", "Normas y avisos", "Las reglas que hacen de Serenity un lugar seguro.", 3, help);
+    }
+
+    private Category group(String slug, String name, String description, int position) {
+        return board(slug, name, description, position, null);
+    }
+
+    private Category board(String slug, String name, String description, int position, Category parent) {
+        Category category = new Category();
+        category.setSlug(slug);
+        category.setName(name);
+        category.setDescription(description);
+        category.setPosition(position);
+        category.setParent(parent);
+        return categoryRepository.save(category);
+    }
+
+    private void seedMembers() {
+        member("admin", "admin@serenity.local", Role.ADMIN, "Administrador del foro.");
+        member("DraElena", "elena@serenity.local", Role.STAFF,
+                "Psicóloga clínica. Moderadora del foro. Escuchando siempre con respeto.");
+        member("Ana", "ana@serenity.local", Role.MEMBER, "Aprendiendo a respirar más despacio.");
+        member("Carlos", "carlos@serenity.local", Role.MEMBER, "Estudiante, mucho café y demasiados exámenes.");
+        member("Lucia", "lucia@serenity.local", Role.MEMBER, "Me gusta escribir y escuchar.");
+        member("Marcos", "marcos@serenity.local", Role.MEMBER, "Un día cada vez.");
+    }
+
+    private void member(String username, String email, Role role, String bio) {
+        ForumUser user = new ForumUser();
+        user.setUsername(username);
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode("Serenidad2026"));
+        user.setRole(role);
+        user.setBio(bio);
+        user.setCreatedAt(Instant.now().minusSeconds(86400L * (10 + username.length())));
+        userRepository.save(user);
+    }
+
+    private void seedPinnedThreads() {
+        pin(threadService.create("normas", "admin", new CreateThreadRequest(
+                "Normas de la comunidad — léelas antes de escribir",
+                """
+                Bienvenido y bienvenida a Serenity. Para que este sea un espacio seguro:
+                1. Respeta siempre a los demás: sin juicios, burlas ni ataques.
+                2. No des consejos médicos sustitutivos de un profesional; comparte experiencias.
+                3. Cuida el lenguaje y la privacidad: nada de datos personales de terceros.
+                4. Si sientes que vas a hacerte daño, usa los recursos de la guía de ayuda o llama al 112.
+                5. Los mensajes de promoción o spam se eliminan sin aviso.
+                Gracias por hacer de Serenity un lugar amable.""")));
+        pin(threadService.create("guias", "DraElena", new CreateThreadRequest(
+                "Recursos y líneas de ayuda (urgencias)",
+                """
+                Si estás pasando por un mal momento intenso, no estás solo:
+                - Emergencias: 112
+                - Línea de atención a la conducta suicida: 024 (gratuita, 24h)
+                - Teléfono de la Esperanza: 717 003 717
+                - Chat de apoyo: https://www.telefonodelaesperanza.es
+                Pedir ayuda es un acto de valentía. Guarda este hilo en tus favoritos.""")));
+        pin(threadService.create("presentaciones", "admin", new CreateThreadRequest(
+                "¡Preséntate aquí!",
+                "Cuéntanos cómo te llamas (o un apodo), qué te trae por Serenity y algo que te haga "
+                        + "sonreír. Recuerda que no hace falta dar datos personales.")));
+    }
+
+    private void pin(ThreadDetailDto thread) {
+        threadService.moderate(thread.id(), "admin", new ModerateThreadRequest(true, false));
+    }
+
+    private void seedConversations() {
+        Long breathing = threadService.create("ansiedad", "DraElena", new CreateThreadRequest(
+                "Técnica 4-7-8 para calmar la respiración",
+                """
+                La respiración 4-7-8 ayuda a bajar la activación del sistema nervioso:
+                inhala por la nariz contando hasta 4, retén el aire hasta 7 y exhala por la boca hasta 8.
+                Repítela cuatro veces. A mí me gusta practicarla antes de dormir; ¿la habéis probado?"""))
+                .id();
+        replyAndLike(breathing, "Ana", "La he usado esta semana en el metro y me ha ayudado muchísimo. Gracias.");
+        replyAndLike(breathing, "Marcos", "Yo la combino con música lenta, funciona muy bien.");
+
+        Long coffee = threadService.create("habitos", "Ana", new CreateThreadRequest(
+                "Mi primera semana sin café por las tardes",
+                """
+                Llevo siete días sustituyendo el café de media tarde por infusión y la diferencia al dormir
+                es enorme. El primer día fue horrible (dolor de cabeza incluido), pero luego mejoró.
+                ¿Alguien más ha intentado bajar la cafeína?"""))
+                .id();
+        replyAndLike(coffee, "Carlos", "Yo bajé de 4 cafés a 1 y duermo como un bebé. Ánimo con ello.");
+        replyAndLike(coffee, "Lucia", "Gracias por la motivación, lo intento esta semana.");
+
+        threadService.create("desahogo", "Carlos", new CreateThreadRequest(
+                "Semana difícil con los exámenes, gracias por estar",
+                """
+                Solo quería escribirlo: llevo días durmiendo poco y hoy he llorado delante de los apuntes.
+                No busco soluciones, solo decirla en voz alta me alivia. Gracias por este sitio."""));
+        threadService.create("off-topic", "Lucia", new CreateThreadRequest(
+                "¿Qué música escucháis para relajaros?",
+                "Yo tengo una lista de piano y lluvia. Recomiendo canciones si queréis compartirlas."));
+        threadService.create("estudios", "Marcos", new CreateThreadRequest(
+                "Técnicas de concentración que os funcionen",
+                "Los pomodoros de 25 minutos me van bien, pero a los 3 bloques me disperso. "
+                        + "¿Cómo aguantáis sesiones largas de estudio?"));
+    }
+
+    private void replyAndLike(Long threadId, String username, String content) {
+        if (threadId == null) {
+            return;
+        }
+        threadService.reply(threadId, username, new ReplyRequest(content));
+        postService.toggleLike(firstPostIdOf(threadId), username);
+    }
+
+    private Long firstPostIdOf(Long threadId) {
+        return threadService.get(threadId, null, 0, 1).posts().items().iterator().next().id();
+    }
+}

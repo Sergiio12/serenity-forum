@@ -1,0 +1,26 @@
+<div class="page-title"><h1>Hilos vigilados</h1></div>
+
+<section class="card">
+  @if (loading()) {
+    <div class="loading">Cargando…</div>
+  } @else if (watched().items.length === 0) {
+    <div class="empty-state">
+      <h3>No vigilas ningún hilo</h3>
+      <p>Usa el botón «Vigilar hilo» dentro de cualquier conversación para seguir su actividad.</p>
+    </div>
+  } @else {
+    @for (entry of watched().items; track entry.thread.id) {
+      <article class="watch-row" [class.unread]="entry.hasNewActivity">
+        <div class="watch-main">
+          <div class="title-line">
+            <app-thread-icons [sticky]="entry.thread.sticky" [locked]="entry.thread.locked" />
+            <a [routerLink]="['/t', entry.thread.id]">{{ entry.thread.title }}</a>
+            @if (entry.hasNewActivity) { <span class="new-badge">NUEVO</span> }
+          </div>
+          <span class="muted">{{ entry.thread.categoryName }} · {{ entry.thread.author.username }} ·
+            {{ entry.thread.lastPostAt | timeAgo }}</span>
+        </div>
+      </article>
+    }
+  }
+</section>

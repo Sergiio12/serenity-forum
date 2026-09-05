@@ -1,0 +1,165 @@
+/**
+ * Data Transfer Objects mirroring the backend REST API responses.
+ * Kept in one place so features stay in sync with the API contract.
+ */
+
+export interface MemberCard {
+  username: string;
+  role: 'MEMBER' | 'STAFF' | 'ADMIN';
+  title: string;
+  trophyPoints: number;
+  postCount: number;
+  likesReceived: number;
+  staff: boolean;
+  online: boolean;
+  createdAt: string;
+}
+
+export interface SelfUser extends Omit<MemberCard, 'role'> {
+  id: number;
+  email: string;
+  role: 'MEMBER' | 'STAFF' | 'ADMIN';
+  bio: string | null;
+}
+
+export interface LatestPost {
+  threadId: number;
+  threadTitle: string;
+  authorUsername: string;
+  at: string;
+}
+
+export interface Category {
+  slug: string;
+  name: string;
+  description: string | null;
+  threadsCount: number;
+  messagesCount: number;
+  latestPost: LatestPost | null;
+}
+
+export interface CategoryGroup {
+  slug: string;
+  name: string;
+  description: string | null;
+  forums: Category[];
+}
+
+export interface ThreadListItem {
+  id: number;
+  title: string;
+  sticky: boolean;
+  locked: boolean;
+  replyCount: number;
+  viewCount: number;
+  createdAt: string;
+  lastPostAt: string;
+  author: MemberCard;
+  categorySlug: string;
+  categoryName: string;
+}
+
+export interface Post {
+  id: number;
+  content: string;
+  createdAt: string;
+  likeCount: number;
+  likedByMe: boolean;
+  author: MemberCard;
+}
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface ThreadDetail {
+  id: number;
+  title: string;
+  sticky: boolean;
+  locked: boolean;
+  viewCount: number;
+  replyCount: number;
+  createdAt: string;
+  author: MemberCard;
+  categorySlug: string;
+  categoryName: string;
+  watching: boolean;
+  posts: Page<Post>;
+}
+
+export interface FeedItem {
+  post: Post;
+  threadId: number;
+  threadTitle: string;
+  categorySlug: string;
+  categoryName: string;
+}
+
+export interface WatchedThread {
+  thread: ThreadListItem;
+  hasNewActivity: boolean;
+  watchingSince: string;
+}
+
+export interface Trophy {
+  code: string;
+  title: string;
+  description: string;
+  points: number;
+  metric: 'POSTS' | 'LIKES_RECEIVED';
+  threshold: number;
+}
+
+export interface UserTrophy {
+  code: string;
+  title: string;
+  points: number;
+  awardedAt: string;
+}
+
+export interface RecentThread {
+  id: number;
+  title: string;
+  categorySlug: string;
+  categoryName: string;
+  replyCount: number;
+  createdAt: string;
+}
+
+export interface RecentPost {
+  id: number;
+  threadId: number;
+  threadTitle: string;
+  excerpt: string;
+  createdAt: string;
+}
+
+export interface MemberProfile {
+  member: MemberCard;
+  bio: string | null;
+  trophies: UserTrophy[];
+  recentThreads: RecentThread[];
+  recentPosts: RecentPost[];
+}
+
+export interface SiteStats {
+  members: number;
+  threads: number;
+  messages: number;
+}
+
+export interface SearchResults {
+  query: string;
+  threads: Page<ThreadListItem>;
+  posts: Page<FeedItem>;
+  members: Page<MemberCard>;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: SelfUser;
+}

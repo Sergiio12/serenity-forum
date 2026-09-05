@@ -1,0 +1,88 @@
+@if (notFound()) {
+  <div class="empty-state">
+    <h3>Miembro no encontrado</h3>
+    <p>Puede que haya cambiado de apodo o que la comunidad le haya dicho adiós.</p>
+  </div>
+} @else {
+  @if (profile(); as p) {
+  <nav class="breadcrumbs">
+    <a routerLink="/">Foros</a> / <a routerLink="/miembros">Miembros</a> / <span>{{ p.member.username }}</span>
+  </nav>
+
+  <section class="card profile-card">
+    <div class="card-body profile-head">
+      <app-avatar [username]="p.member.username" [size]="72" />
+      <div class="identity">
+        <h1>{{ p.member.username }}</h1>
+        <app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" />
+        <p class="muted">Miembro desde hace {{ p.member.createdAt | timeAgo }}
+          @if (p.member.online) { <span class="online">· en línea</span> }
+        </p>
+        @if (p.bio) { <p class="bio">{{ p.bio }}</p> }
+      </div>
+
+      <div class="headline-stats">
+        <div class="stat"><strong>{{ p.member.trophyPoints }}</strong><span>puntos de trofeo</span></div>
+        <div class="stat"><strong>{{ p.member.postCount }}</strong><span>mensajes</span></div>
+        <div class="stat"><strong>{{ p.member.likesReceived }}</strong><span>me gusta recibidos</span></div>
+      </div>
+    </div>
+
+    @if (isOwnProfile()) {
+      <div class="card-body bio-editor">
+        <label class="muted" for="bio">Tu biografía (visible públicamente)</label>
+        <div class="bio-row">
+          <input id="bio" #bioInput type="text" maxlength="500" [value]="p.bio ?? ''"
+                 placeholder="Cuéntalgo de ti sin dar datos personales…" />
+          <button class="btn btn-ghost btn-sm" type="button" (click)="saveBio(bioInput.value)">Guardar</button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <div class="profile-grid">
+    <section class="card">
+      <div class="card-header"><h2>🏆 Trofeos ({{ p.trophies.length }})</h2></div>
+      @if (p.trophies.length === 0) {
+        <div class="card-body muted">Aún sin trofeos. Publica tu primer mensaje para conseguir el primero.</div>
+      } @else {
+        @for (trophy of p.trophies; track trophy.code) {
+          <div class="trophy-row">
+            <span class="trophy-medal">🏆</span>
+            <div>
+              <strong>{{ trophy.title }}</strong>
+              <span class="muted"> · {{ trophy.points }} puntos · {{ trophy.awardedAt | timeAgo }}</span>
+            </div>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Hilos recientes</h2></div>
+      @if (p.recentThreads.length === 0) {
+        <div class="card-body muted">Sin hilos todavía.</div>
+      }
+      @for (thread of p.recentThreads; track thread.id) {
+        <div class="activity-row">
+          <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+          <span class="muted">{{ thread.categoryName }} · {{ thread.createdAt | timeAgo }}</span>
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Mensajes recientes</h2></div>
+      @if (p.recentPosts.length === 0) {
+        <div class="card-body muted">Sin mensajes todavía.</div>
+      }
+      @for (post of p.recentPosts; track post.id) {
+        <div class="activity-row">
+          <a [routerLink]="['/t', post.threadId]">{{ post.threadTitle }}</a>
+          <span class="excerpt muted">{{ post.excerpt }}</span>
+        </div>
+      }
+    </section>
+  </div>
+}
+}

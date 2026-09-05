@@ -1,0 +1,72 @@
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" routerLink="/">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">Serenity</span>
+      <span class="brand-sub">foro de salud mental</span>
+    </a>
+
+    <nav class="main-nav" [class.open]="menuOpen()" aria-label="Navegación principal">
+      @for (link of navLinks; track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }"
+           (click)="menuOpen.set(false)">{{ link.label }}</a>
+      }
+      @if (auth.isAuthenticated()) {
+        <a routerLink="/vigilados" routerLinkActive="active" (click)="menuOpen.set(false)">Vigilados</a>
+      }
+    </nav>
+
+    <div class="header-actions">
+      <button class="icon-btn" type="button" (click)="toggleSearch()" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 1 1-4.9 14.3l-2.4 2.4-1.4-1.4 2.4-2.4A8 8 0 0 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+      </button>
+
+      <button class="icon-btn nav-toggle" type="button" (click)="toggleMenu()" aria-label="Menú">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+      </button>
+
+      @if (auth.isAuthenticated()) {
+        <div class="user-menu">
+          <button class="user-btn" type="button" (click)="toggleMenu()">
+            <app-avatar [username]="auth.user()!.username" [size]="30" />
+            <span class="user-name">{{ auth.user()!.username }}</span>
+          </button>
+          @if (menuOpen()) {
+            <div class="dropdown">
+              <a routerLink="/miembros/{{ auth.user()!.username }}" (click)="menuOpen.set(false)">Mi perfil</a>
+              <a routerLink="/vigilados" (click)="menuOpen.set(false)">Hilos vigilados</a>
+              <button type="button" (click)="logout()">Cerrar sesión</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="auth-buttons">
+          <a class="btn btn-ghost" routerLink="/login">Entrar</a>
+          <a class="btn btn-primary" routerLink="/register">Registro</a>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (searchOpen()) {
+    <div class="search-bar">
+      <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…"
+             (keyup.enter)="submitSearch(searchBox.value)" autofocus />
+      <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)">Buscar</button>
+    </div>
+  }
+</header>
+
+<main class="site-main">
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p><strong>Serenity</strong> es un espacio de apoyo entre iguales. No sustituye la atención profesional.</p>
+    <p class="crisis">¿Necesitas ayuda urgente? Llama al <strong>024</strong> (conducta suicida, 24h) o al <strong>112</strong>.</p>
+    <p class="copy">© {{ year }} Serenity — Comunidad amable, sin juicios.</p>
+  </div>
+</footer>
+
+<app-toast-outlet />

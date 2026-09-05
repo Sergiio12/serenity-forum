@@ -76,9 +76,6 @@
     <module name="OneStatementPerLine"/>
     <module name="ArrayTypeStyle"/>
     <module name="UpperEll"/>
-    <module name="AvoidInlineConditionals">
-      <property name="severity" value="warning"/>
-    </module>
 
     <!-- Braces & layout -->
     <module name="NeedBraces"/>
@@ -106,9 +103,11 @@
     <module name="ParenPad"/>
     <module name="TypecastParenPad"/>
 
-    <!-- Documentation: every public type gets a Javadoc header -->
+    <!-- Documentation: every public type gets a Javadoc header. Record components are
+         self-describing, so missing @param tags on records are accepted. -->
     <module name="JavadocType">
       <property name="scope" value="public"/>
+      <property name="allowMissingParamTags" value="true"/>
     </module>
     <module name="MissingJavadocType">
       <property name="scope" value="public"/>

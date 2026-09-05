@@ -1,0 +1,105 @@
+package com.serenity.forum.watch;
+
+import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.thread.ForumThread;
+import com.serenity.forum.thread.ThreadListItemDto;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserMapper;
+import com.serenity.forum.user.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Thread following ("watch") use cases.
+ */
+@Service
+public class WatchService {
+
+    private final ThreadWatchRepository watchRepository;
+    private final UserRepository userRepository;
+    private final UserMapper userMapper;
+
+    public WatchService(ThreadWatchRepository watchRepository, UserRepository userRepository, UserMapper userMapper) {
+        this.watchRepository = watchRepository;
+        this.userRepository = userRepository;
+        this.userMapper = userMapper;
+    }
+
+    /**
+     * Loads a member entity by username or fails with a 404.
+     */
+    @Transactional(readOnly = true)
+    public ForumUser requireUser(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+    }
+
+    /**
+     * Toggles the watch state of the member over the thread.
+     *
+     * @return {@code true} when the thread is now watched
+     */
+    @Transactional
+    public boolean toggle(ForumThread thread, ForumUser user) {
+        return watchRepository.findByThreadIdAndUserId(thread.getId(), user.getId())
+                .map(watch -> {
+                    watchRepository.delete(watch);
+                    return false;
+                })
+                .orElseGet(() -> {
+                    ThreadWatch watch = new ThreadWatch();
+                    watch.setThread(thread);
+                    watch.setUser(user);
+                    watchRepository.save(watch);
+                    return true;
+                });
+    }
+
+    /**
+     * Returns {@code true} when the member watches the thread.
+     */
+    @Transactional(readOnly = true)
+    public boolean isWatching(ForumThread thread, ForumUser user) {
+        return watchRepository.existsByThreadIdAndUserId(thread.getId(), user.getId());
+    }
+
+    /**
+     * Marks the watched thread as read up to the thread's latest activity.
+     */
+    @Transactional
+    public void markRead(ForumThread thread, ForumUser user) {
+        watchRepository.findByThreadIdAndUserId(thread.getId(), user.getId())
+                .ifPresent(watch -> {
+                    watch.setLastReadAt(thread.getLastPostAt());
+                    watchRepository.save(watch);
+                });
+    }
+
+    /**
+     * Lists the threads watched by a member with their unread flags.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<WatchedThreadDto> listWatched(ForumUser user, int page, int size) {
+        Page<WatchedThreadDto> result = watchRepository
+                .findByUserId(user.getId(), PageRequest.of(page, size))
+                .map(watch -> toDto(watch, user));
+        return new PageResponse<>(result.getContent(), result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages());
+    }
+
+    /**
+     * Renders the DTO of a watch relationship.
+     */
+    public WatchedThreadDto toDto(ThreadWatch watch, ForumUser viewer) {
+        ForumThread thread = watch.getThread();
+        ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(),
+                thread.isLocked(), thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(),
+                thread.getLastPostAt(), userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
+                thread.getCategory().getName());
+        boolean hasNew = thread.getLastPostAt().isAfter(watch.getLastReadAt());
+        return new WatchedThreadDto(item, hasNew, watch.getCreatedAt());
+    }
+}

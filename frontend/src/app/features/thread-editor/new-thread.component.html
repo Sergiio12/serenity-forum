@@ -1,0 +1,35 @@
+<nav class="breadcrumbs">
+  <a routerLink="/">Foros</a> / <a [routerLink]="['/c', board()?.slug]">{{ board()?.name }}</a> / <span>Nuevo hilo</span>
+</nav>
+
+<div class="page-title"><h1>Nuevo hilo en «{{ board()?.name }}»</h1></div>
+
+<section class="card">
+  <div class="card-body">
+    @if (error(); as message) {
+      <p class="field-error">{{ message }}</p>
+    }
+
+    <form (ngSubmit)="submit()">
+      <div class="form-field">
+        <label for="title">Título (5–150 caracteres)</label>
+        <input id="title" type="text" name="title" maxlength="150"
+               [ngModel]="title()" (ngModelChange)="title.set($event)" required />
+      </div>
+
+      <div class="form-field">
+        <label for="content">Mensaje (10–20000 caracteres)</label>
+        <textarea id="content" name="content" rows="10" maxlength="20000"
+                  [ngModel]="content()" (ngModelChange)="content.set($event)" required></textarea>
+      </div>
+
+      <div class="editor-actions">
+        <a class="btn btn-ghost" [routerLink]="['/c', board()?.slug]">Cancelar</a>
+        <span class="spacer"></span>
+        <button class="btn btn-brand" type="submit" [disabled]="sending()">
+          {{ sending() ? 'Publicando…' : 'Publicar hilo' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>

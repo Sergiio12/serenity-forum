@@ -1,0 +1,64 @@
+<nav class="breadcrumbs">
+  <a routerLink="/">Foros</a> / <span>{{ board()?.name ?? '…' }}</span>
+</nav>
+
+<div class="page-title">
+  <h1>{{ board()?.name }}</h1>
+  @if (auth.isAuthenticated()) {
+    <a class="btn btn-brand btn-sm" [routerLink]="['/c', board()?.slug, 'nuevo']">+ Nuevo hilo</a>
+  }
+</div>
+
+@if (board()?.description) {
+  <p class="muted">{{ board()!.description }}</p>
+}
+
+<section class="card">
+  <div class="card-header">
+    <h2>Hilos</h2>
+    <span class="spacer"></span>
+    <span class="muted">{{ threads().totalElements }} hilos</span>
+  </div>
+
+  @if (loading()) {
+    <div class="loading">Cargando hilos…</div>
+  } @else if (threads().items.length === 0) {
+    <div class="empty-state">
+      <h3>Aún no hay hilos aquí</h3>
+      <p>Sé la primera persona en abrir la conversación. 🌱</p>
+    </div>
+  } @else {
+    @for (thread of threads().items; track thread.id) {
+      <article class="thread-row" [class.pinned]="thread.sticky">
+        <app-avatar [username]="thread.author.username" [size]="40" />
+
+        <div class="thread-main">
+          <div class="thread-title">
+            <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
+            <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+          </div>
+          <div class="thread-meta">
+            <app-rank-badge [title]="thread.author.title" [isStaff]="thread.author.staff" />
+            <span>{{ thread.author.username }}</span>
+            <span class="dot">·</span>
+            <span>{{ thread.createdAt | timeAgo }}</span>
+          </div>
+        </div>
+
+        <div class="thread-stats">
+          <div class="stat"><strong>{{ thread.replyCount }}</strong><span>resp.</span></div>
+          <div class="stat"><strong>{{ thread.viewCount }}</strong><span>vistas</span></div>
+        </div>
+
+        <div class="thread-last muted">
+          último mensaje<br>{{ thread.lastPostAt | timeAgo }}
+        </div>
+      </article>
+    }
+
+    <div class="pagination-bar">
+      <app-pagination [currentPage]="currentPage()" [totalPages]="threads().totalPages"
+                      (pageSelected)="goToPage($event)" />
+    </div>
+  }
+</section>

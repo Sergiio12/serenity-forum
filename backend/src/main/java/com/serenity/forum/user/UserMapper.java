@@ -1,0 +1,31 @@
+package com.serenity.forum.user;
+
+import com.serenity.forum.common.FormatUtils;
+import com.serenity.forum.trophy.MemberTitle;
+import org.springframework.stereotype.Component;
+
+/**
+ * Maps {@link ForumUser} entities to their public DTO representations.
+ */
+@Component
+public class UserMapper {
+
+    /**
+     * Builds the compact card used in member lists and author chips.
+     */
+    public MemberCardDto toCard(ForumUser user) {
+        return new MemberCardDto(user.getUsername(), user.getRole().name(),
+                MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getTrophyPoints(),
+                user.getPostCount(), user.getLikesReceived(), user.isStaff(),
+                FormatUtils.isOnline(user.getLastSeenAt()), user.getCreatedAt());
+    }
+
+    /**
+     * Builds the private representation of the logged-in member.
+     */
+    public SelfDto toSelf(ForumUser user) {
+        return new SelfDto(user.getId(), user.getUsername(), user.getEmail(), user.getRole().name(),
+                MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getBio(), user.getTrophyPoints(),
+                user.getPostCount(), user.getLikesReceived(), user.getCreatedAt());
+    }
+}

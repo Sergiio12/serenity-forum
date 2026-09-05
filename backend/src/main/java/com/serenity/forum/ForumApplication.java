@@ -2,6 +2,7 @@ package com.serenity.forum;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 /**
  * Entry point of the Serenity forum REST API.
@@ -11,6 +12,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * trophy/title progression system.</p>
  */
 @SpringBootApplication
+@ConfigurationPropertiesScan
 public final class ForumApplication {
 
     private ForumApplication() {
