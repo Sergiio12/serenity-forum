@@ -1,0 +1,36 @@
+<div class="page-title">
+  <h1>⭐ Marcadores</h1>
+</div>
+
+<section class="card">
+  <div class="card-header"><h2>Hilos guardados</h2></div>
+
+  @if (loading()) {
+    <div class="loading">Cargando marcadores…</div>
+  } @else if (bookmarks().length === 0) {
+    <div class="empty-state">
+      <h3>Aún no has guardado ningún hilo</h3>
+      <p>Usa el botón <strong>☆ Guardar</strong> dentro de cualquier hilo para tenerlo siempre a mano.</p>
+      <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
+    </div>
+  } @else {
+    @for (bookmark of bookmarks(); track bookmark.thread.id) {
+      <div class="bookmark-row">
+        <app-avatar [username]="bookmark.thread.author.username" [size]="42" [appMemberCard]="bookmark.thread.author" />
+        <div class="bookmark-main">
+          <a class="bookmark-title" [routerLink]="['/t', bookmark.thread.id]">{{ bookmark.thread.title }}</a>
+          <span class="muted">
+            {{ bookmark.thread.categoryName }} · por
+            <a class="author" [routerLink]="['/miembros', bookmark.thread.author.username]"
+               [appMemberCard]="bookmark.thread.author">{{ bookmark.thread.author.username }}</a>
+            · {{ bookmark.thread.replyCount }} respuestas · {{ bookmark.thread.lastPostAt | timeAgo }}
+          </span>
+        </div>
+        <div class="bookmark-side">
+          <span class="muted">guardado {{ bookmark.savedAt | timeAgo }}</span>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="remove(bookmark)">★ Quitar</button>
+        </div>
+      </div>
+    }
+  }
+</section>

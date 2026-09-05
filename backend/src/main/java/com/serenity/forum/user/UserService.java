@@ -6,6 +6,7 @@ import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ForumThreadRepository;
+import com.serenity.forum.trophy.MemberTitle;
 import com.serenity.forum.trophy.TrophyService;
 import com.serenity.forum.trophy.UserTrophyDto;
 import org.springframework.data.domain.Page;
@@ -92,6 +93,32 @@ public class UserService {
         List<UserTrophyDto> trophies = trophyService.listEarnedByUser(user);
         return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(), trophies,
                 recentThreads(user), recentPosts(user));
+    }
+
+    /**
+     * Builds the ranking snapshot of a member: position by trophy points and
+     * the distance to the next title of the ladder.
+     */
+    @Transactional(readOnly = true)
+    public RankDto rankOf(String username) {
+        ForumUser user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+        long position = userRepository.countByTrophyPointsGreaterThan(user.getTrophyPoints()) + 1;
+        MemberTitle current = MemberTitle.resolve(user.getTrophyPoints());
+        MemberTitle next = nextTitle(current);
+        int pointsToNext = next == null ? 0 : next.getRequiredPoints() - user.getTrophyPoints();
+        return new RankDto(position, userRepository.count(), user.getTrophyPoints(), current.getDisplayName(),
+                next == null ? null : next.getDisplayName(), pointsToNext);
+    }
+
+    private MemberTitle nextTitle(MemberTitle current) {
+        MemberTitle[] ladder = MemberTitle.values();
+        for (MemberTitle title : ladder) {
+            if (title.getRequiredPoints() > current.getRequiredPoints()) {
+                return title;
+            }
+        }
+        return null;
     }
 
     /**

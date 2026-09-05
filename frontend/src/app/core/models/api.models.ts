@@ -173,7 +173,22 @@ export interface ThreadDetail {
   watching: boolean;
   deleted: boolean;
   poll: Poll | null;
+  bookmarked: boolean;
   posts: Page<Post>;
+}
+
+export interface Bookmark {
+  savedAt: string;
+  thread: ThreadListItem;
+}
+
+export interface MemberRank {
+  position: number;
+  totalMembers: number;
+  points: number;
+  title: string;
+  nextTitle: string | null;
+  pointsToNext: number;
 }
 
 export interface FeedItem {

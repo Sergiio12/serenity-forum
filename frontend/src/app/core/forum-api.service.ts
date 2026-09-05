@@ -9,7 +9,9 @@ import {
   ConversationDetail,
   ConversationMessage,
   ConversationSummary,
+  Bookmark,
   FeedItem,
+  MemberRank,
   NewConversation,
   NewPoll,
   Poll,
@@ -94,6 +96,18 @@ export class ForumApi {
 
   toggleWatch(threadId: number): Observable<{ watching: boolean }> {
     return this.http.post<{ watching: boolean }>(`/api/threads/${threadId}/watch`, {});
+  }
+
+  toggleBookmark(threadId: number): Observable<{ bookmarked: boolean }> {
+    return this.http.post<{ bookmarked: boolean }>(`/api/threads/${threadId}/bookmark`, {});
+  }
+
+  bookmarks(page = 0, size = 15): Observable<Page<Bookmark>> {
+    return this.http.get<Page<Bookmark>>('/api/bookmarks', { params: pageParams(page, size) });
+  }
+
+  memberRank(username: string): Observable<MemberRank> {
+    return this.http.get<MemberRank>(`/api/members/${encodeURIComponent(username)}/rank`);
   }
 
   // ---- Polls ----

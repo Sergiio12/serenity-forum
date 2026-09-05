@@ -34,6 +34,7 @@ const SIDE_SECTIONS = [
   { label: 'Inicio', icon: '🏠', path: '/', exact: true },
   { label: 'Novedades', icon: '⚡', path: '/novedades', exact: false },
   { label: 'Miembros', icon: '👥', path: '/miembros', exact: false },
+  { label: 'Clasificación', icon: '🥇', path: '/clasificacion', exact: false },
   { label: 'Trofeos', icon: '🏆', path: '/trofeos', exact: false },
   { label: 'Ayuda', icon: '🧭', path: '/ayuda', exact: false },
 ];

@@ -53,6 +53,14 @@ public class MembersController {
     }
 
     /**
+     * Returns the ranking position of a member and the distance to the next title.
+     */
+    @GetMapping("/{username}/rank")
+    public RankDto rank(@PathVariable String username) {
+        return userService.rankOf(username);
+    }
+
+    /**
      * Updates the logged-in member's own profile.
      */
     @PutMapping("/me")

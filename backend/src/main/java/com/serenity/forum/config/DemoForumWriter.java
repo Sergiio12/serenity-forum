@@ -3,6 +3,7 @@ package com.serenity.forum.config;
 import com.serenity.forum.conversation.ConversationDetailDto;
 import com.serenity.forum.conversation.ConversationMessageRequest;
 import com.serenity.forum.conversation.CreateConversationRequest;
+import com.serenity.forum.bookmark.BookmarkService;
 import com.serenity.forum.conversation.ConversationService;
 import com.serenity.forum.thread.ModerateThreadRequest;
 import com.serenity.forum.poll.CreatePollRequest;
@@ -35,16 +36,18 @@ public class DemoForumWriter {
     private final PollService pollService;
     private final ConversationService conversationService;
     private final ProfilePostService profilePostService;
+    private final BookmarkService bookmarkService;
 
     public DemoForumWriter(ThreadService threadService, ThreadAdminService threadAdminService,
             PostLikeService postLikeService, PollService pollService, ConversationService conversationService,
-            ProfilePostService profilePostService) {
+            ProfilePostService profilePostService, BookmarkService bookmarkService) {
         this.threadService = threadService;
         this.threadAdminService = threadAdminService;
         this.postLikeService = postLikeService;
         this.pollService = pollService;
         this.conversationService = conversationService;
         this.profilePostService = profilePostService;
+        this.bookmarkService = bookmarkService;
     }
 
     /**
@@ -114,6 +117,13 @@ public class DemoForumWriter {
             long optionId = poll.options().get(index % poll.options().size()).id();
             pollService.vote(threadId, voters.get(index), optionId);
         }
+    }
+
+    /**
+     * Saves a thread into a member's bookmarks.
+     */
+    public void seedBookmark(long threadId, String username) {
+        bookmarkService.toggle(threadId, username);
     }
 
     /**

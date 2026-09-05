@@ -16,6 +16,9 @@
       <span class="muted">{{ t.replyCount }} respuestas · {{ t.viewCount }} vistas</span>
       <span class="spacer"></span>
       @if (auth.isAuthenticated()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()">
+          {{ t.bookmarked ? '★ Guardado' : '☆ Guardar' }}
+        </button>
         <button class="btn btn-ghost btn-sm" type="button" (click)="toggleWatch()">
           {{ t.watching ? '👁 Vigilando' : 'Vigilar hilo' }}
         </button>

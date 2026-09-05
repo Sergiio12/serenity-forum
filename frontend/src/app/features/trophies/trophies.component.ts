@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { Trophy } from '../../core/models/api.models';
@@ -9,6 +10,7 @@ import { Trophy } from '../../core/models/api.models';
 @Component({
   selector: 'app-trophies',
   standalone: true,
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trophies.component.html',
   styleUrl: './trophies.component.scss',

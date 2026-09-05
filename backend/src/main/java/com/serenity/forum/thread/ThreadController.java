@@ -6,6 +6,7 @@ import com.serenity.forum.poll.PollService;
 import com.serenity.forum.poll.PollVoteRequest;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.bookmark.BookmarkService;
 import com.serenity.forum.watch.WatchService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -38,13 +39,15 @@ public class ThreadController {
     private final ThreadAdminService threadAdminService;
     private final WatchService watchService;
     private final PollService pollService;
+    private final BookmarkService bookmarkService;
 
     public ThreadController(ThreadService threadService, ThreadAdminService threadAdminService,
-            WatchService watchService, PollService pollService) {
+            WatchService watchService, PollService pollService, BookmarkService bookmarkService) {
         this.threadService = threadService;
         this.threadAdminService = threadAdminService;
         this.watchService = watchService;
         this.pollService = pollService;
+        this.bookmarkService = bookmarkService;
     }
 
     /**
@@ -74,7 +77,8 @@ public class ThreadController {
     public ThreadDetailDto get(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_SIZE) int size) {
         String viewer = principal == null ? null : principal.getUsername();
-        return threadService.get(id, viewer, page, size);
+        ThreadDetailDto detail = threadService.get(id, viewer, page, size);
+        return detail.withBookmarked(bookmarkService.isBookmarked(id, viewer));
     }
 
     /**
@@ -157,6 +161,20 @@ public class ThreadController {
         ForumThread thread = threadService.requireThread(id);
         ForumUser user = watchService.requireUser(principal.getUsername());
         return new WatchResultDto(watchService.toggle(thread, user));
+    }
+
+    /**
+     * Toggles the caller's bookmark over a thread.
+     */
+    @PostMapping("/threads/{id}/bookmark")
+    public BookmarkResultDto toggleBookmark(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
+        return new BookmarkResultDto(bookmarkService.toggle(id, principal.getUsername()));
+    }
+
+    /**
+     * Response of the bookmark toggle.
+     */
+    public record BookmarkResultDto(boolean bookmarked) {
     }
 
     /**

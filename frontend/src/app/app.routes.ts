@@ -21,6 +21,8 @@ export const routes: Routes = [
   { path: 'mensajes', canActivate: [authGuard], loadComponent: () => import('./features/conversations/conversations-list.component').then((m) => m.ConversationsListComponent), title: 'Mensajes privados — Serenity' },
   { path: 'mensajes/nueva', canActivate: [authGuard], loadComponent: () => import('./features/conversations/new-conversation.component').then((m) => m.NewConversationComponent), title: 'Nueva conversación — Serenity' },
   { path: 'mensajes/:id', canActivate: [authGuard], loadComponent: () => import('./features/conversations/conversation-detail.component').then((m) => m.ConversationDetailComponent), title: 'Conversación — Serenity' },
+  { path: 'marcadores', canActivate: [authGuard], loadComponent: () => import('./features/bookmarks/bookmarks.component').then((m) => m.BookmarksComponent), title: 'Marcadores — Serenity' },
+  { path: 'clasificacion', loadComponent: () => import('./features/leaderboard/leaderboard.component').then((m) => m.LeaderboardComponent), title: 'Clasificación — Serenity' },
   { path: 'vigilados', canActivate: [authGuard], loadComponent: () => import('./features/watched/watched.component').then((m) => m.WatchedComponent), title: 'Hilos vigilados — Serenity' },
   { path: 'c/:slug/nuevo', canActivate: [authGuard], loadComponent: () => import('./features/thread-editor/new-thread.component').then((m) => m.NewThreadComponent), title: 'Nuevo hilo — Serenity' },
   { path: 'c/:slug', loadComponent: () => import('./features/category/category.component').then((m) => m.CategoryComponent), title: 'Foro — Serenity' },

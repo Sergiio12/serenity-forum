@@ -55,6 +55,19 @@ Las tarjetas `MemberCard` incluyen presencia: `online` (activo en los últimos
 5 minutos), `lastSeenAt` (última conexión real, actualizada al navegar con la
 sesión iniciada) y los chips `banned`/`mutedUntil`.
 
+## Marcadores (`/bookmarks`)
+
+Cada miembro guarda hilos para volver a ellos. La lista es privada y el
+detalle de hilo incluye `bookmarked` según el espectador.
+
+| Método | Ruta                       | Notas                                       |
+| ------ | -------------------------- | ------------------------------------------- |
+| GET    | `/bookmarks` 🔒             | `Page<Bookmark {savedAt, thread}>` propio.  |
+| POST   | `/threads/{id}/bookmark` 🔒 | alterna el guardado → `{bookmarked}`.       |
+
+Ranking de trofeos: `GET /members/{u}/rank` → `{position, totalMembers,
+points, title, nextTitle, pointsToNext}`.
+
 ## Muro de perfil (`/members/{u}/wall`)
 
 Publicaciones cortas que los miembros dejan en el perfil de otros (estilo

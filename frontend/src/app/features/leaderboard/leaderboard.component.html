@@ -1,0 +1,67 @@
+<div class="page-title">
+  <h1>🏆 Clasificación de trofeos</h1>
+</div>
+
+@if (auth.isAuthenticated() && myRank(); as rank) {
+  <section class="card my-rank">
+    <div class="card-body my-rank-body">
+      <div class="my-position">
+        <span class="position-chip">{{ myPositionLabel() }}</span>
+        <div>
+          <strong>{{ auth.user()?.username }}</strong>
+          <span class="muted"> · {{ rank.title }} · {{ rank.points }} puntos · puesto {{ rank.position }}
+            de {{ rank.totalMembers }}</span>
+        </div>
+      </div>
+      @if (rank.nextTitle !== null) {
+        <div class="my-progress">
+          <span class="muted">Te faltan <strong>{{ rank.pointsToNext }}</strong> puntos para
+            <strong>{{ rank.nextTitle }}</strong></span>
+        </div>
+      } @else {
+        <span class="legend-chip">✨ Has alcanzado la cima: Leyenda del foro</span>
+      }
+    </div>
+  </section>
+}
+
+@if (loading()) {
+  <div class="loading">Cargando clasificación…</div>
+} @else {
+  <div class="podium">
+    @for (member of podium(); track member.username) {
+      <article class="podium-card" [class.gold]="$index === 0" [class.silver]="$index === 1"
+               [class.bronze]="$index === 2">
+        <span class="medal">{{ medalOf($index) }}</span>
+        <app-avatar [username]="member.username" [size]="64" [appMemberCard]="member" />
+        <a class="podium-name" [class.admin]="member.role === 'ADMIN'"
+           [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
+        <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
+        <span class="podium-points"><strong>{{ member.trophyPoints }}</strong> puntos</span>
+      </article>
+    }
+  </div>
+
+  <section class="card">
+    <div class="card-header"><h2>Ranking completo</h2></div>
+    @for (member of rest(); track member.username) {
+      <div class="rank-row">
+        <span class="position">{{ $index + 4 }}</span>
+        <app-avatar [username]="member.username" [size]="38" [appMemberCard]="member" />
+        <div class="who">
+          <a class="name" [class.admin]="member.role === 'ADMIN'"
+             [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
+          <span class="muted">{{ member.title }}</span>
+        </div>
+        <div class="figures">
+          <span><strong>{{ member.postCount }}</strong> mensajes</span>
+          <span><strong>{{ member.likesReceived }}</strong> reacciones</span>
+          <span class="points"><strong>{{ member.trophyPoints }}</strong> puntos</span>
+        </div>
+      </div>
+    }
+    <div class="card-body muted rank-foot">
+      ¿Quieres subir puestos? Cada mensaje y cada «me gusta» recibido suman puntos de trofeo.
+    </div>
+  </section>
+}

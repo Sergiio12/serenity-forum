@@ -114,6 +114,22 @@ export class ThreadComponent implements OnInit {
     });
   }
 
+  toggleBookmark(): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    this.api.toggleBookmark(current.id).subscribe({
+      next: (result) => {
+        current.bookmarked = result.bookmarked;
+        this.toast.info(result.bookmarked
+          ? 'Hilo guardado en "Marcadores". ⭐'
+          : 'Marcador retirado.');
+      },
+      error: () => this.toast.error('No se pudo guardar el marcador.'),
+    });
+  }
+
   moderate(sticky: boolean, locked: boolean): void {
     const current = this.thread();
     if (!current) {

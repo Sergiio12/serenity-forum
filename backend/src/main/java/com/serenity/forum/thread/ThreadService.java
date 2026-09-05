@@ -101,7 +101,8 @@ public class ThreadService {
         return new ThreadDetailDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
                 thread.getViewCount(), thread.getReplyCount(), thread.getCreatedAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName(), watching, thread.isDeleted(), poll, PageResponse.from(posts));
+                thread.getCategory().getName(), watching, thread.isDeleted(), poll, false,
+                PageResponse.from(posts));
     }
 
     /**

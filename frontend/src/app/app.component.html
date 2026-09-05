@@ -13,6 +13,7 @@
       }
       @if (auth.isAuthenticated()) {
         <a routerLink="/vigilados" routerLinkActive="active" (click)="menuOpen.set(false)">Vigilados</a>
+        <a routerLink="/marcadores" routerLinkActive="active" (click)="menuOpen.set(false)">Marcadores</a>
         <a routerLink="/mensajes" routerLinkActive="active" (click)="menuOpen.set(false)" class="mail-link">
           Mensajes
           @if (msgUnread() > 0) {

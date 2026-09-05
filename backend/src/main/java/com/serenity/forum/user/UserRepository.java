@@ -49,6 +49,12 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     long countByMutedUntilAfter(Instant instant);
 
     /**
+     * Counts the members with strictly more trophy points than the given amount,
+     * used to compute ranking positions.
+     */
+    long countByTrophyPointsGreaterThan(int points);
+
+    /**
      * Members seen inside the online window, newest activity first.
      */
     List<ForumUser> findByLastSeenAtAfterOrderByLastSeenAtDesc(Instant instant, Pageable pageable);

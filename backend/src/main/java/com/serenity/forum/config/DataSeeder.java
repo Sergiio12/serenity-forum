@@ -194,6 +194,9 @@ public class DataSeeder implements ApplicationRunner {
                                 + "me está ayudando muchísimo a seguir."},
                         new String[]{"DraElena", "Me alegra leerlo. Recuerda que aquí estamos para apoyarnos; "
                                 + "si un día lo ves negro, escribe por aquí o en el hilo de desahogo. 💚"}));
+        writer.seedBookmark(breathing, "Ana");
+        writer.seedBookmark(coffee, "Lucia");
+        writer.seedBookmark(music, "Ana");
         writer.likeWallPost(writer.seedWallPost("Ana", "Carlos",
                 "¡Ana! Pasaba a dejarte ánimo en tu muro. Sigue con la infusión, que funciona. 🌿").id(), "DraElena");
         writer.seedWallPost("Ana", "DraElena",
