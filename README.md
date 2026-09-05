@@ -40,7 +40,7 @@ docs/       Documentación de arquitectura y decisiones
 
 ```bash
 # Backend
-cd backend && ./mvnw spring-boot:run          # http://localhost:8080/api
+cd backend && mvn spring-boot:run             # http://localhost:8080/api
 
 # Frontend
 cd frontend && npm install && npm start        # http://localhost:4200 (proxia /api → :8080)
@@ -62,7 +62,7 @@ El proyecto se valida en CI (`.github/workflows/ci.yml`) y en local:
 
 ```bash
 # Backend: build + tests (21) + Checkstyle
-cd backend && ./mvnw verify && ./mvnw checkstyle:check
+cd backend && mvn verify && mvn checkstyle:check
 
 # Frontend: build de producción + Jest + ESLint
 cd frontend && npm run build && npm test && npm run lint
