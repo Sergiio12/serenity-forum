@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Subscription, interval } from 'rxjs';
-import { filter } from 'rxjs/operators';
+import { Subscription, filter, interval } from 'rxjs';
 
 import { AuthStore } from './core/auth-store';
 import { ForumApi } from './core/forum-api.service';
