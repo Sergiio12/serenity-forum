@@ -425,3 +425,13 @@ textarea {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Auth portal: when the login/register route is on screen it becomes a
+   full-bleed branded page (the layout container steps aside).
+--------------------------------------------------------------------------- */
+.site-main:has(.auth-shell) {
+  max-width: none;
+  padding: 0;
+  min-height: auto;
+}

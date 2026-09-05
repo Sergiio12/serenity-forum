@@ -12,7 +12,9 @@ interface StoredSession {
 }
 
 /**
- * Holds the authenticated session (JWT + user) and persists it in localStorage.
+ * Holds the authenticated session (JWT + user) and persists it between
+ * visits: "remember me" keeps it in localStorage, otherwise sessionStorage
+ * (cleared when the browser tab closes).
  */
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
@@ -30,23 +32,24 @@ export class AuthStore {
 
   constructor(private readonly http: HttpClient) {}
 
-  /** Creates a new account and stores the session. */
+  /** Creates a new account and stores the session (remembered by default). */
   register(username: string, email: string, password: string) {
     return this.http
       .post<AuthResponse>('/api/auth/register', { username, email, password })
-      .pipe(tap((response) => this.store(response)));
+      .pipe(tap((response) => this.store(response, true)));
   }
 
   /** Exchanges credentials for a session. */
-  login(identifier: string, password: string) {
+  login(identifier: string, password: string, remember = true) {
     return this.http
       .post<AuthResponse>('/api/auth/login', { identifier, password })
-      .pipe(tap((response) => this.store(response)));
+      .pipe(tap((response) => this.store(response, remember)));
   }
 
   /** Drops the local session. */
   logout(): void {
     localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
     this.currentUser.set(null);
     this.currentToken.set(null);
   }
@@ -55,26 +58,44 @@ export class AuthStore {
   updateUser(user: SelfUser): void {
     const session = this.restore();
     if (session) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...session, user }));
+      this.writeSession({ ...session, user });
     }
     this.currentUser.set(user);
   }
 
-  private store(response: AuthResponse): void {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ token: response.token, user: response.user }));
+  private store(response: AuthResponse, remember: boolean): void {
+    const session = { token: response.token, user: response.user };
+    if (remember) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    }
     this.currentUser.set(response.user);
     this.currentToken.set(response.token);
   }
 
+  private writeSession(session: StoredSession): void {
+    if (localStorage.getItem(STORAGE_KEY) !== null) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    } else if (sessionStorage.getItem(STORAGE_KEY) !== null) {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    }
+  }
+
   private restore(): StoredSession | null {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return null;
+    const storages = [localStorage, sessionStorage];
+    for (const storage of storages) {
+      const raw = storage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          return JSON.parse(raw) as StoredSession;
+        } catch {
+          storage.removeItem(STORAGE_KEY);
+        }
+      }
     }
-    try {
-      return JSON.parse(raw) as StoredSession;
-    } catch {
-      return null;
-    }
+    return null;
   }
 }

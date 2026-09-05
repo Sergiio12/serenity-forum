@@ -6,7 +6,8 @@ import { AuthStore } from '../../core/auth-store';
 import { ToastService } from '../../core/toast.service';
 
 /**
- * Login page.
+ * Login page in the style of a dedicated sign-in portal: brand hero,
+ * centered card and a real "remember me" choice.
  */
 @Component({
   selector: 'app-login',
@@ -23,6 +24,7 @@ export class LoginComponent {
 
   readonly identifier = signal('');
   readonly password = signal('');
+  readonly remember = signal(true);
   readonly sending = signal(false);
 
   submit(): void {
@@ -30,7 +32,7 @@ export class LoginComponent {
       return;
     }
     this.sending.set(true);
-    this.auth.login(this.identifier().trim(), this.password()).subscribe({
+    this.auth.login(this.identifier().trim(), this.password(), this.remember()).subscribe({
       next: () => {
         this.sending.set(false);
         this.toast.info('Bienvenido de nuevo 💚');
