@@ -269,3 +269,23 @@
     background: rgba(75, 163, 227, 0.08);
   }
 }
+
+.mail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mail-badge {
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  border-radius: 999px;
+  min-width: 17px;
+  height: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+}

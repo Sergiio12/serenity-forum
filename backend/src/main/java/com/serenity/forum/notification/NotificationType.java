@@ -6,6 +6,7 @@ package com.serenity.forum.notification;
 public enum NotificationType {
     REPLY,
     LIKE,
+    MESSAGE,
     THREAD_MODERATED,
     SANCTION,
     SANCTION_LIFTED,

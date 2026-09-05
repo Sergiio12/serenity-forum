@@ -15,11 +15,12 @@ export interface MemberCard {
   createdAt: string;
   banned: boolean;
   mutedUntil: string | null;
+  lastSeenAt: string | null;
 }
 
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 
-export type NotificationType = 'REPLY' | 'LIKE' | 'THREAD_MODERATED' | 'SANCTION' | 'SANCTION_LIFTED'
+export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'THREAD_MODERATED' | 'SANCTION' | 'SANCTION_LIFTED'
   | 'ROLE_CHANGE' | 'REPORT_CLOSED';
 
 export interface PollOption {
@@ -92,6 +93,7 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   email: string;
   role: 'MEMBER' | 'STAFF' | 'ADMIN';
   bio: string | null;
+  location: string | null;
 }
 
 export interface LatestPost {
@@ -215,9 +217,48 @@ export interface RecentPost {
 export interface MemberProfile {
   member: MemberCard;
   bio: string | null;
+  location: string | null;
   trophies: UserTrophy[];
   recentThreads: RecentThread[];
   recentPosts: RecentPost[];
+}
+
+export interface ConversationMessage {
+  id: number;
+  author: MemberCard;
+  body: string;
+  createdAt: string;
+}
+
+export interface ConversationPreview {
+  authorUsername: string;
+  excerpt: string;
+  at: string;
+}
+
+export interface ConversationSummary {
+  id: number;
+  title: string;
+  createdBy: MemberCard;
+  participants: MemberCard[];
+  lastMessage: ConversationPreview | null;
+  unread: number;
+  createdAt: string;
+}
+
+export interface ConversationDetail {
+  id: number;
+  title: string;
+  createdBy: MemberCard;
+  participants: MemberCard[];
+  messages: ConversationMessage[];
+  createdAt: string;
+}
+
+export interface NewConversation {
+  title: string;
+  recipients: string[];
+  message: string;
 }
 
 export interface SiteStats {

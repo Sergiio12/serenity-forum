@@ -18,7 +18,7 @@ public class UserMapper {
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getTrophyPoints(),
                 user.getPostCount(), user.getLikesReceived(), user.isStaff(),
                 FormatUtils.isOnline(user.getLastSeenAt()), user.getCreatedAt(), user.isBanned(),
-                user.getMutedUntil());
+                user.getMutedUntil(), user.getLastSeenAt());
     }
 
     /**
@@ -27,6 +27,6 @@ public class UserMapper {
     public SelfDto toSelf(ForumUser user) {
         return new SelfDto(user.getId(), user.getUsername(), user.getEmail(), user.getRole().name(),
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getBio(), user.getTrophyPoints(),
-                user.getPostCount(), user.getLikesReceived(), user.getCreatedAt());
+                user.getPostCount(), user.getLikesReceived(), user.getCreatedAt(), user.getLocation());
     }
 }

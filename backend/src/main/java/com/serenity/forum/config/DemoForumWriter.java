@@ -1,5 +1,9 @@
 package com.serenity.forum.config;
 
+import com.serenity.forum.conversation.ConversationDetailDto;
+import com.serenity.forum.conversation.ConversationMessageRequest;
+import com.serenity.forum.conversation.CreateConversationRequest;
+import com.serenity.forum.conversation.ConversationService;
 import com.serenity.forum.thread.ModerateThreadRequest;
 import com.serenity.forum.poll.CreatePollRequest;
 import com.serenity.forum.poll.PollDto;
@@ -26,13 +30,29 @@ public class DemoForumWriter {
     private final ThreadAdminService threadAdminService;
     private final PostLikeService postLikeService;
     private final PollService pollService;
+    private final ConversationService conversationService;
 
     public DemoForumWriter(ThreadService threadService, ThreadAdminService threadAdminService,
-            PostLikeService postLikeService, PollService pollService) {
+            PostLikeService postLikeService, PollService pollService, ConversationService conversationService) {
         this.threadService = threadService;
         this.threadAdminService = threadAdminService;
         this.postLikeService = postLikeService;
         this.pollService = pollService;
+        this.conversationService = conversationService;
+    }
+
+    /**
+     * Starts a private conversation for the demo and plays the given turns
+     * ({author, body} pairs); the first turn belongs to the creator.
+     */
+    public void seedConversation(String creator, List<String> recipients, String title, List<String[]> turns) {
+        ConversationDetailDto conversation = conversationService.create(creator,
+                new CreateConversationRequest(
+                        title, recipients, turns.get(0)[1]));
+        for (int index = 1; index < turns.size(); index++) {
+            conversationService.reply(turns.get(index)[0], conversation.id(),
+                    new ConversationMessageRequest(turns.get(index)[1]));
+        }
     }
 
     /**

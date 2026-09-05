@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Full public profile of a member: statistics, trophies and recent activity.
  */
-public record MemberProfileDto(MemberCardDto member, String bio, List<UserTrophyDto> trophies,
+public record MemberProfileDto(MemberCardDto member, String bio, String location, List<UserTrophyDto> trophies,
         List<RecentThreadDto> recentThreads, List<RecentPostDto> recentPosts) {
 
     /**

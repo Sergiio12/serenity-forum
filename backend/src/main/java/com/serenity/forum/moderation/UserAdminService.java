@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Member administration: suspensions, silences and role changes with hierarchy checks.
@@ -28,13 +29,16 @@ public class UserAdminService {
     private static final String TARGET_USER = "USUARIO";
 
     private final UserRepository userRepository;
+    private final ModerationLogRepository moderationLogRepository;
     private final ModerationService moderationService;
     private final UserMapper userMapper;
     private final NotificationService notificationService;
 
     public UserAdminService(UserRepository userRepository, ModerationService moderationService,
-            UserMapper userMapper, NotificationService notificationService) {
+            UserMapper userMapper, NotificationService notificationService,
+            ModerationLogRepository moderationLogRepository) {
         this.userRepository = userRepository;
+        this.moderationLogRepository = moderationLogRepository;
         this.moderationService = moderationService;
         this.userMapper = userMapper;
         this.notificationService = notificationService;
@@ -119,6 +123,18 @@ public class UserAdminService {
         notificationService.notify(target, admin, NotificationType.ROLE_CHANGE, null, null,
                 "Tu rol ahora es " + role.name() + ".");
         return userMapper.toSelf(target);
+    }
+
+    /**
+     * Lists the moderation log entries about one member, newest first.
+     */
+    @Transactional(readOnly = true)
+    public List<LogEntryDto> history(String targetUsername) {
+        requireUser(targetUsername);
+        List<ModerationLog> entries = moderationLogRepository
+                .findTop20ByTargetTypeIgnoreCaseAndTargetLabelIgnoreCaseOrderByCreatedAtDescIdDesc(
+                        TARGET_USER, targetUsername);
+        return entries.stream().map(moderationService::toLogDto).toList();
     }
 
     private ForumUser requireManageable(String targetUsername, String moderatorUsername) {

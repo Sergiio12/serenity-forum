@@ -186,6 +186,14 @@ public class DataSeeder implements ApplicationRunner {
         writer.seedPoll(music, "¿Qué te ayuda más a relajarte?",
                 List.of("Piano suave", "Ruido blanco o lluvia", "Lo-fi / instrumental", "Silencio total"),
                 List.of("Ana", "Carlos", "Marcos", "DraElena"));
+        writer.seedConversation("DraElena", List.of("Ana"), "Tu primera semana en Serenity 🌱",
+                List.of(
+                        new String[]{"DraElena", "¡Hola Ana! Vi tu hilo sobre el café y quería darte la enhorabuena "
+                                + "por tu constancia. ¿Cómo te sientes estas primeras semanas?"},
+                        new String[]{"Ana", "¡Gracias, doctora! Aún me cuesta por las tardes, pero dormir mejor "
+                                + "me está ayudando muchísimo a seguir."},
+                        new String[]{"DraElena", "Me alegra leerlo. Recuerda que aquí estamos para apoyarnos; "
+                                + "si un día lo ves negro, escribe por aquí o en el hilo de desahogo. 💚"}));
         writer.createThread("estudios", "Marcos", new CreateThreadRequest(
                 "Técnicas de concentración que os funcionen",
                 "Los pomodoros de 25 minutos me van bien, pero a los 3 bloques me disperso. "

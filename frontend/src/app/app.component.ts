@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, interval } from 'rxjs';
+import { filter } from 'rxjs/operators';
 
 import { AuthStore } from './core/auth-store';
 import { ForumApi } from './core/forum-api.service';
@@ -33,6 +34,7 @@ export class AppComponent implements OnDestroy {
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);
   readonly unread = signal(0);
+  readonly msgUnread = signal(0);
   readonly bellOpen = signal(false);
   readonly recent = signal<AppNotification[]>([]);
 
@@ -53,6 +55,8 @@ export class AppComponent implements OnDestroy {
       .map(({ path, label, exact }) => ({ path, label, exact }));
   }
 
+  private readonly navSubscription: Subscription;
+
   constructor() {
     this.refreshUnread();
     this.pollSubscription = interval(30000).subscribe(() => {
@@ -60,10 +64,14 @@ export class AppComponent implements OnDestroy {
         this.refreshUnread();
       }
     });
+    this.navSubscription = this.router.events
+      .pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe(() => this.refreshUnread());
   }
 
   ngOnDestroy(): void {
     this.pollSubscription.unsubscribe();
+    this.navSubscription.unsubscribe();
   }
 
   toggleBell(): void {
@@ -80,18 +88,27 @@ export class AppComponent implements OnDestroy {
       this.api.markNotificationRead(notification.id).subscribe(() => this.refreshUnread());
     }
     if (notification.threadId !== null) {
-      void this.router.navigate(['/t', notification.threadId]);
+      if (notification.type === 'MESSAGE') {
+        void this.router.navigate(['/mensajes', notification.threadId]);
+      } else {
+        void this.router.navigate(['/t', notification.threadId]);
+      }
     }
   }
 
   private refreshUnread(): void {
     if (!this.auth.isAuthenticated()) {
       this.unread.set(0);
+      this.msgUnread.set(0);
       return;
     }
     this.api.unreadCount().subscribe({
       next: (result) => this.unread.set(result.count),
       error: () => this.unread.set(0),
+    });
+    this.api.unreadConversations().subscribe({
+      next: (result) => this.msgUnread.set(result.count),
+      error: () => this.msgUnread.set(0),
     });
   }
 

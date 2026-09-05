@@ -1,0 +1,76 @@
+package com.serenity.forum.conversation;
+
+import com.serenity.forum.user.ForumUser;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+
+/**
+ * A private exchange between two or more members. Only the participants can
+ * read it: not even the staff team sees the contents, mirroring XenForo
+ * conversations.
+ */
+@Entity
+@Table(name = "conversations")
+public class Conversation {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 150)
+    private String title;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "created_by_id", nullable = false)
+    private ForumUser createdBy;
+
+    @Column(nullable = false)
+    private Instant createdAt = Instant.now();
+
+    @Column(nullable = false)
+    private Instant lastMessageAt = Instant.now();
+
+    public Conversation() {
+        // JPA constructor.
+    }
+
+    public Conversation(String title, ForumUser createdBy, Instant createdAt) {
+        this.title = title;
+        this.createdBy = createdBy;
+        this.createdAt = createdAt;
+        this.lastMessageAt = createdAt;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public ForumUser getCreatedBy() {
+        return createdBy;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getLastMessageAt() {
+        return lastMessageAt;
+    }
+
+    public void touch(Instant at) {
+        this.lastMessageAt = at;
+    }
+}

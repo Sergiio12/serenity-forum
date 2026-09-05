@@ -1,0 +1,65 @@
+@if (notFound()) {
+  <div class="empty-state">
+    <h3>Conversación no encontrada</h3>
+    <p>Las conversaciones privadas solo pueden leerlas sus participantes.</p>
+    <button class="btn btn-ghost" type="button" (click)="back()">Volver a la bandeja</button>
+  </div>
+} @else {
+  @if (conversation(); as c) {
+    <nav class="breadcrumbs">
+      <a routerLink="/mensajes">Mensajes privados</a> / <span>{{ c.title }}</span>
+    </nav>
+
+    <section class="card conversation-card">
+      <div class="card-header conversation-head">
+        <div class="who">
+          <h2>{{ c.title }}</h2>
+          <div class="participants">
+            @for (participant of c.participants; track participant.username) {
+              <app-avatar [username]="participant.username" [size]="26" />
+              <span class="participant" [class.me]="participant.username === auth.user()?.username">
+                {{ participant.username }}
+              </span>
+            }
+          </div>
+        </div>
+        @if (!hasLeft) {
+          <button class="btn btn-ghost btn-sm" type="button" (click)="leave()">Abandonar</button>
+        }
+      </div>
+
+      <div class="thread">
+        @for (message of c.messages; track message.id) {
+          <article class="bubble-row" [class.mine]="message.author.username === auth.user()?.username">
+            <app-avatar [username]="message.author.username" [size]="38" />
+            <div class="bubble">
+              <header>
+                <strong>{{ message.author.username }}</strong>
+                <app-rank-badge [title]="message.author.title" [isStaff]="message.author.staff" />
+                <span class="when">{{ message.createdAt | timeAgo }}</span>
+              </header>
+              <p class="body">{{ message.body }}</p>
+            </div>
+          </article>
+        }
+      </div>
+
+      @if (hasLeft) {
+        <div class="card-body left-note">
+          Has abandonado esta conversación; puedes leerla pero no escribir en ella.
+        </div>
+      } @else {
+        <div class="card-body composer">
+          <textarea rows="3" maxlength="5000" placeholder="Escribe un mensaje amable…"
+                    [ngModel]="replyBody()" (ngModelChange)="replyBody.set($event)"
+                    (keydown.control.enter)="send()"></textarea>
+          <div class="composer-foot">
+            <span class="hint">Ctrl + Intro para enviar</span>
+            <button class="btn btn-primary" type="button" [disabled]="sending() || replyBody().trim().length === 0"
+                    (click)="send()">Enviar</button>
+          </div>
+        </div>
+      }
+    </section>
+  }
+}

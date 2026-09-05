@@ -7,6 +7,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 
 const SORTS = [
   { key: 'points', label: 'Puntos de trofeo' },
@@ -21,7 +22,8 @@ const SORTS = [
 @Component({
   selector: 'app-members',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe],
+  imports: [RouterLink, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+    PresenceDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './members.component.html',
   styleUrl: './members.component.scss',

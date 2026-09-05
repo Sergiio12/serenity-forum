@@ -1,0 +1,236 @@
+package com.serenity.forum.conversation;
+
+import com.serenity.forum.common.BadRequestException;
+import com.serenity.forum.common.ForbiddenException;
+import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.MemberCardDto;
+import com.serenity.forum.user.UserService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Private conversations between members: inbox, reading, replying, marking as
+ * read and leaving. Only participants can access a conversation and staff
+ * moderation still applies to who can write (silenced members cannot).
+ */
+@Service
+public class ConversationService {
+
+    private static final int EXCERPT_LENGTH = 90;
+    private static final int MAX_MESSAGES_SHOWN = 200;
+
+    private final ConversationRepository conversationRepository;
+    private final ConversationParticipantRepository participantRepository;
+    private final ConversationMessageRepository messageRepository;
+    private final UserService userService;
+    private final NotificationService notificationService;
+
+    public ConversationService(ConversationRepository conversationRepository,
+            ConversationParticipantRepository participantRepository, ConversationMessageRepository messageRepository,
+            UserService userService, NotificationService notificationService) {
+        this.conversationRepository = conversationRepository;
+        this.participantRepository = participantRepository;
+        this.messageRepository = messageRepository;
+        this.userService = userService;
+        this.notificationService = notificationService;
+    }
+
+    /**
+     * Lists the inbox of a member, newest activity first.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<ConversationSummaryDto> list(String viewerUsername, int page, int size) {
+        ForumUser viewer = userService.requireUser(viewerUsername);
+        Page<ConversationSummaryDto> rows = participantRepository
+                .findActiveInbox(viewer.getId(), PageRequest.of(page, size))
+                .map(this::toSummary);
+        return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
+                rows.getTotalElements(), rows.getTotalPages());
+    }
+
+    /**
+     * Counts the unread messages of a member across all their conversations.
+     */
+    @Transactional(readOnly = true)
+    public long unreadCount(String viewerUsername) {
+        ForumUser viewer = userService.requireUser(viewerUsername);
+        return messageRepository.countUnreadForUser(viewer.getId(), Instant.EPOCH);
+    }
+
+    /**
+     * Starts a conversation with the given recipients and posts the opening message.
+     */
+    @Transactional
+    public ConversationDetailDto create(String viewerUsername, CreateConversationRequest request) {
+        ForumUser viewer = userService.requireUser(viewerUsername);
+        ensureCanWrite(viewer);
+        List<ForumUser> recipients = resolveRecipients(viewer, request.recipients());
+
+        Instant now = Instant.now();
+        Conversation conversation = new Conversation(request.title().trim(), viewer, now);
+        conversationRepository.save(conversation);
+        participantRepository.save(new ConversationParticipant(conversation, viewer, now));
+        for (ForumUser recipient : recipients) {
+            participantRepository.save(new ConversationParticipant(conversation, recipient, now));
+        }
+        ConversationMessage opening = saveMessage(conversation, viewer, request.message().trim());
+        for (ForumUser recipient : recipients) {
+            notificationService.notify(recipient, viewer, NotificationType.MESSAGE, conversation.getId(),
+                    conversation.getTitle(), viewer.getUsername() + " te ha escrito: "
+                            + excerpt(request.message().trim()));
+        }
+        return toDetail(conversation, List.of(opening));
+    }
+
+    /**
+     * Loads a conversation with its full message history. Only participants may read it.
+     */
+    @Transactional(readOnly = true)
+    public ConversationDetailDto detail(String viewerUsername, long conversationId) {
+        requireMembership(viewerUsername, conversationId);
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new NotFoundException("Conversación", conversationId));
+        List<ConversationMessage> messages = messageRepository.findByConversationIdOrderByIdAsc(conversationId,
+                PageRequest.of(0, MAX_MESSAGES_SHOWN));
+        return toDetail(conversation, messages);
+    }
+
+    /**
+     * Adds a reply from an active participant and notifies the other recipients.
+     */
+    @Transactional
+    public ConversationMessageDto reply(String viewerUsername, long conversationId,
+            ConversationMessageRequest request) {
+        ForumUser viewer = userService.requireUser(viewerUsername);
+        ensureCanWrite(viewer);
+        ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
+        if (participant.getLeftAt() != null) {
+            throw new ForbiddenException("Has abandonado esta conversación; no puedes volver a escribir en ella.");
+        }
+        ConversationMessage message = saveMessage(participant.getConversation(), viewer, request.body().trim());
+        notifyOtherParticipants(participant.getConversation(), viewer, message);
+        return toMessageDto(message);
+    }
+
+    /**
+     * Marks a conversation as read up to the current moment.
+     */
+    @Transactional
+    public void markRead(String viewerUsername, long conversationId) {
+        ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
+        participant.setLastReadAt(Instant.now());
+        participantRepository.save(participant);
+    }
+
+    /**
+     * Leaves a conversation: the member stops receiving messages but keeps the history.
+     */
+    @Transactional
+    public void leave(String viewerUsername, long conversationId) {
+        ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
+        participant.leave(Instant.now());
+        participantRepository.save(participant);
+    }
+
+    private ConversationParticipant requireMembership(String viewerUsername, long conversationId) {
+        ForumUser viewer = userService.requireUser(viewerUsername);
+        return participantRepository.findByConversationIdAndUserId(conversationId, viewer.getId())
+                .orElseThrow(() -> new NotFoundException("Conversación", conversationId));
+    }
+
+    private void ensureCanWrite(ForumUser user) {
+        if (user.isMuted()) {
+            throw new ForbiddenException("Estás silenciado hasta " + user.getMutedUntil()
+                    + " y no puedes escribir mensajes privados.");
+        }
+    }
+
+    private List<ForumUser> resolveRecipients(ForumUser viewer, List<String> recipients) {
+        LinkedHashSet<String> unique = new LinkedHashSet<>();
+        for (String recipient : recipients) {
+            String trimmed = recipient.trim();
+            if (trimmed.equalsIgnoreCase(viewer.getUsername())) {
+                throw new BadRequestException("No puedes iniciar una conversación contigo mismo.");
+            }
+            if (!unique.add(trimmed.toLowerCase(Locale.ROOT))) {
+                throw new BadRequestException("Hay destinatarios repetidos en la conversación.");
+            }
+        }
+        List<ForumUser> users = new ArrayList<>();
+        for (String recipient : recipients) {
+            users.add(userService.requireUser(recipient.trim()));
+        }
+        return users;
+    }
+
+    private ConversationMessage saveMessage(Conversation conversation, ForumUser author, String body) {
+        Instant now = Instant.now();
+        ConversationMessage message = new ConversationMessage(conversation, author, body, now);
+        ConversationMessage saved = messageRepository.save(message);
+        conversation.touch(now);
+        conversationRepository.save(conversation);
+        return saved;
+    }
+
+    private void notifyOtherParticipants(Conversation conversation, ForumUser author, ConversationMessage message) {
+        for (ConversationParticipant participant : participantRepository
+                .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId())) {
+            notificationService.notify(participant.getUser(), author, NotificationType.MESSAGE, conversation.getId(),
+                    conversation.getTitle(), author.getUsername() + " te ha escrito: " + excerpt(message.getBody()));
+        }
+    }
+
+    private ConversationSummaryDto toSummary(ConversationParticipant participant) {
+        Conversation conversation = participant.getConversation();
+        List<ConversationParticipant> recipients = participantRepository
+                .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId());
+        ConversationMessage last = messageRepository.findFirstByConversationIdOrderByIdDesc(conversation.getId())
+                .orElse(null);
+        long unread = messageRepository.countByConversationIdAndAuthorIdNotAndCreatedAtAfter(conversation.getId(),
+                participant.getUser().getId(), participant.getLastReadAt() == null
+                        ? Instant.EPOCH
+                        : participant.getLastReadAt());
+        ConversationSummaryDto.LastMessageDto preview = last == null
+                ? null
+                : new ConversationSummaryDto.LastMessageDto(last.getAuthor().getUsername(),
+                        excerpt(last.getBody()), last.getCreatedAt());
+        return new ConversationSummaryDto(conversation.getId(), conversation.getTitle(),
+                userService.toCard(conversation.getCreatedBy()), toCards(recipients), preview, unread,
+                conversation.getCreatedAt());
+    }
+
+    private ConversationDetailDto toDetail(Conversation conversation, List<ConversationMessage> messages) {
+        List<ConversationParticipant> recipients = participantRepository
+                .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId());
+        List<ConversationMessageDto> rendered = messages.stream().map(this::toMessageDto).toList();
+        return new ConversationDetailDto(conversation.getId(), conversation.getTitle(),
+                userService.toCard(conversation.getCreatedBy()), toCards(recipients), rendered,
+                conversation.getCreatedAt());
+    }
+
+    private List<MemberCardDto> toCards(List<ConversationParticipant> participants) {
+        return participants.stream().map(participant -> userService.toCard(participant.getUser())).toList();
+    }
+
+    private ConversationMessageDto toMessageDto(ConversationMessage message) {
+        return new ConversationMessageDto(message.getId(), userService.toCard(message.getAuthor()),
+                message.getBody(), message.getCreatedAt());
+    }
+
+    private String excerpt(String text) {
+        String singleLine = text.replaceAll("\\s+", " ").trim();
+        return singleLine.length() <= EXCERPT_LENGTH ? singleLine : singleLine.substring(0, EXCERPT_LENGTH) + "…";
+    }
+}

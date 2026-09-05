@@ -4,6 +4,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
+
 /**
  * Persistence access for {@link ModerationLog} entries.
  */
@@ -18,4 +20,10 @@ public interface ModerationLogRepository extends JpaRepository<ModerationLog, Lo
      * Counts every stored entry.
      */
     long countBy();
+
+    /**
+     * Lists the most recent log entries about one member, newest first.
+     */
+    List<ModerationLog> findTop20ByTargetTypeIgnoreCaseAndTargetLabelIgnoreCaseOrderByCreatedAtDescIdDesc(
+            String targetType, String targetLabel);
 }

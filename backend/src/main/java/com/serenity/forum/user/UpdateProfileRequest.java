@@ -7,5 +7,8 @@ import jakarta.validation.constraints.Size;
  */
 public record UpdateProfileRequest(
         @Size(max = 500, message = "la biografía no puede superar los 500 caracteres")
-        String bio) {
+        String bio,
+
+        @Size(max = 100, message = "la ubicación no puede superar los 100 caracteres")
+        String location) {
 }

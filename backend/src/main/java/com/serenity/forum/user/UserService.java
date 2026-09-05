@@ -90,18 +90,19 @@ public class UserService {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         List<UserTrophyDto> trophies = trophyService.listEarnedByUser(user);
-        return new MemberProfileDto(userMapper.toCard(user), user.getBio(), trophies,
+        return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(), trophies,
                 recentThreads(user), recentPosts(user));
     }
 
     /**
-     * Updates the biography of the logged-in member.
+     * Updates the biography and location of the logged-in member.
      */
     @Transactional
     public SelfDto updateProfile(String username, UpdateProfileRequest request) {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         user.setBio(request.bio());
+        user.setLocation(request.location());
         return userMapper.toSelf(user);
     }
 

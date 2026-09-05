@@ -13,6 +13,12 @@
       }
       @if (auth.isAuthenticated()) {
         <a routerLink="/vigilados" routerLinkActive="active" (click)="menuOpen.set(false)">Vigilados</a>
+        <a routerLink="/mensajes" routerLinkActive="active" (click)="menuOpen.set(false)" class="mail-link">
+          Mensajes
+          @if (msgUnread() > 0) {
+            <span class="mail-badge">{{ msgUnread() > 99 ? '99+' : msgUnread() }}</span>
+          }
+        </a>
       }
     </nav>
 

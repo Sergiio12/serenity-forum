@@ -48,8 +48,29 @@ la validación falla.
 | Método | Ruta                       | Respuesta                              |
 | ------ | -------------------------- | -------------------------------------- |
 | GET    | `/?sort=points\|posts\|likes\|newest&page&size` | `Page<MemberCard>` |
-| GET    | `/{username}`              | `MemberProfile` (+ actividad reciente). |
-| PUT    | `/me` 🔒✍️                  | `{bio}` → `SelfUser`.                   |
+| GET    | `/{username}`              | `MemberProfile` (+ bio, location y actividad reciente). |
+| PUT    | `/me` 🔒✍️                  | `{bio, location}` → `SelfUser`.         |
+
+Las tarjetas `MemberCard` incluyen presencia: `online` (activo en los últimos
+5 minutos), `lastSeenAt` (última conexión real, actualizada al navegar con la
+sesión iniciada) y los chips `banned`/`mutedUntil`.
+
+## Conversaciones privadas (`/conversations`)
+
+Mensajería directa entre miembros al estilo XenForo: solo los participantes
+pueden leer una conversación (el staff no accede al contenido) y los miembros
+silenciados no pueden escribir. Cada mensaje nuevo notifica al destinatario
+(tipo `MESSAGE`; en la notificación `threadId` es el id de conversación).
+
+| Método | Ruta                        | Notas                                                  |
+| ------ | --------------------------- | ------------------------------------------------------ |
+| GET    | `/conversations` 🔒          | bandeja de entrada paginada con `unread` y vista previa. |
+| POST   | `/conversations` 🔒          | `{title, recipients[1..5], message}` inicia la conversación. |
+| GET    | `/conversations/unread-count` 🔒 | `{count}` para el badge de la nav.                |
+| GET    | `/conversations/{id}` 🔒      | historial completo (404 si no eres participante).     |
+| POST   | `/conversations/{id}/messages` 🔒 | `{body}` responde (participante activo, no silenciado). |
+| POST   | `/conversations/{id}/read` 🔒 | marca la conversación como leída.                     |
+| POST   | `/conversations/{id}/leave` 🔒 | abandona: deja de recibir pero conserva la lectura.   |
 
 ## Encuestas (incluidas en `/threads/{id}`)
 
@@ -92,6 +113,7 @@ recibir un «me gusta», aplicar/levantar una sanción, moderar un hilo propio
 | POST   | `/reports/{id}/resolve` 🔒🔒       | `{note?}` marca la denuncia como resuelta.        |
 | POST   | `/reports/{id}/dismiss` 🔒🔒       | `{note?}` descarta la denuncia.                   |
 | GET    | `/moderation/log` 🔒🔒             | registro de auditoría paginado.                   |
+| GET    | `/moderation/users/{u}/history` 🔒🔒 | últimas actuaciones sobre un miembro (perfil).   |
 | GET    | `/moderation/overview` 🔒🔒        | contadores del panel (denuncias, sanciones…).     |
 | POST   | `/moderation/users/{u}/ban` 🔒🔒   | `{reason}` suspende la cuenta (bloquea login).    |
 | POST   | `/moderation/users/{u}/unban` 🔒🔒 | levanta la suspensión.                            |

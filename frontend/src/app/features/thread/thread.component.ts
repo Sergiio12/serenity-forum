@@ -11,6 +11,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { PollBoxComponent } from './poll-box.component';
 
@@ -22,6 +23,7 @@ import { PollBoxComponent } from './poll-box.component';
   selector: 'app-thread',
   standalone: true,
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+    PresenceDotComponent,
     ThreadIconsComponent, PollBoxComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread.component.html',

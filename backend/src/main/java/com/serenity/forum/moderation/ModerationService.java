@@ -168,7 +168,10 @@ public class ModerationService {
                 report.getCreatedAt(), report.getHandledAt());
     }
 
-    private LogEntryDto toLogDto(ModerationLog entry) {
+    /**
+     * Renders one audit-trail entry. Shared with the member history view.
+     */
+    public LogEntryDto toLogDto(ModerationLog entry) {
         return new LogEntryDto(entry.getId(), entry.getModerator().getUsername(), entry.getAction().name(),
                 entry.getTargetType(), entry.getTargetLabel(), entry.getDetail(), entry.getCreatedAt());
     }

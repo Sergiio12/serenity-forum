@@ -1,0 +1,133 @@
+package com.serenity.forum.conversation;
+
+import com.serenity.forum.support.BaseIntegrationTest;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Integration tests for private conversations: inbox delivery, unread
+ * counters, notifications, privacy between members and moderation rules.
+ */
+class ConversationFlowTest extends BaseIntegrationTest {
+
+    private static final String DEMO_PASSWORD = "Serenidad2026";
+
+    @Test
+    void deliversRepliesAndTracksUnreadAcrossTheInbox() throws Exception {
+        String author = registerNamed("dmwriter");
+        String authorToken = login(author, "Password123");
+        String friend = registerNamed("dmfriend");
+        String friendToken = login(friend, "Password123");
+
+        var created = jsonOf(postAs("/api/conversations", authorToken, """
+                {"title":"Plan para caminar juntos","recipients":["%s"],
+                 "message":"¿Te apuntas a caminar mañana por el parque?"}""".formatted(friend)));
+        long conversationId = created.path("id").asLong();
+        assertThat(created.path("title").asText()).isEqualTo("Plan para caminar juntos");
+        assertThat(created.path("participants")).hasSize(2);
+        assertThat(created.path("messages")).hasSize(1);
+
+        var friendInbox = jsonOf(getAs("/api/conversations", friendToken));
+        assertThat(friendInbox.path("items").get(0).path("id").asLong()).isEqualTo(conversationId);
+        assertThat(friendInbox.path("items").get(0).path("unread").asLong()).isEqualTo(1);
+        assertThat(friendInbox.path("items").get(0).path("lastMessage").path("authorUsername").asText())
+                .isEqualTo(author);
+        assertThat(jsonOf(getAs("/api/conversations/unread-count", friendToken)).path("count").asLong()).isEqualTo(1);
+
+        var notifications = jsonOf(getAs("/api/notifications", friendToken));
+        assertThat(notifications.path("items").get(0).path("type").asText()).isEqualTo("MESSAGE");
+
+        var reply = jsonOf(postAs("/api/conversations/" + conversationId + "/messages", friendToken,
+                "{\"body\":\"¡Me apunto! A las diez en la entrada principal.\"}"));
+        assertThat(reply.path("author").path("username").asText()).isEqualTo(friend);
+
+        assertThat(jsonOf(getAs("/api/conversations/unread-count", authorToken)).path("count").asLong()).isEqualTo(1);
+        postAs("/api/conversations/" + conversationId + "/read", authorToken, null);
+        assertThat(jsonOf(getAs("/api/conversations/unread-count", authorToken)).path("count").asLong()).isZero();
+
+        var detail = jsonOf(getAs("/api/conversations/" + conversationId, authorToken));
+        assertThat(detail.path("messages")).hasSize(2);
+    }
+
+    @Test
+    void keepsConversationsPrivateToTheirParticipants() throws Exception {
+        String host = registerNamed("dmhost");
+        String hostToken = login(host, "Password123");
+        String guest = registerNamed("dmguest");
+        String guestToken = login(guest, "Password123");
+        String outsider = registerNamed("dmoutsider");
+        String outsiderToken = login(outsider, "Password123");
+
+        var created = jsonOf(postAs("/api/conversations", hostToken, """
+                {"title":"Charla privada","recipients":["%s"],"message":"Solo para nosotros dos."}"""
+                .formatted(guest)));
+        long conversationId = created.path("id").asLong();
+
+        getAs("/api/conversations/" + conversationId, outsiderToken).andExpect(status().isNotFound());
+        postAs("/api/conversations/" + conversationId + "/messages", outsiderToken,
+                "{\"body\":\"Me he colado\"}").andExpect(status().isNotFound());
+
+        var outsiderInbox = jsonOf(getAs("/api/conversations", outsiderToken));
+        assertThat(outsiderInbox.path("items").size()).isZero();
+
+        postAs("/api/conversations", hostToken,
+                "{\"title\":\"Auto charla\",\"recipients\":[\"" + host + "\"],\"message\":\"hola\"}")
+                .andExpect(status().isBadRequest());
+        postAs("/api/conversations", hostToken,
+                "{\"title\":\"Fantasma\",\"recipients\":[\"nadie-existe\"],\"message\":\"hola\"}")
+                .andExpect(status().isNotFound());
+
+        getAs("/api/conversations/" + conversationId, guestToken).andExpect(status().isOk());
+        getAs("/api/conversations/" + conversationId, hostToken).andExpect(status().isOk());
+    }
+
+    @Test
+    void silenceBlocksPrivateMessagesAndStaffAuditsTheHistory() throws Exception {
+        String member = registerNamed("dmmember");
+        String memberToken = login(member, "Password123");
+        String peer = registerNamed("dmpeer");
+        String staff = demoToken("DraElena");
+
+        var created = jsonOf(postAs("/api/conversations", memberToken, """
+                {"title":"Consulta rápida","recipients":["%s"],"message":"¿Vienes al grupo de apoyo?"}"""
+                .formatted(peer)));
+        long conversationId = created.path("id").asLong();
+
+        postAs("/api/moderation/users/" + member + "/mute", staff, "{\"hours\":1,\"reason\":\"Faltas de respeto\"}")
+                .andExpect(status().isNoContent());
+
+        postAs("/api/conversations/" + conversationId + "/messages", memberToken,
+                "{\"body\":\"otro mensaje\"}").andExpect(status().isForbidden());
+        postAs("/api/conversations", memberToken,
+                "{\"title\":\"Nueva conversación\",\"recipients\":[\"" + peer + "\"],\"message\":\"hola\"}")
+                .andExpect(status().isForbidden());
+
+        var history = jsonOf(getAs("/api/moderation/users/" + member + "/history", staff));
+        assertThat(history.get(0).path("action").asText()).isEqualTo("MUTE");
+
+        putAs("/api/members/me", memberToken,
+                "{\"bio\":\"Aprendiendo a respirar\",\"location\":\"Extremadura\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.location").value("Extremadura"));
+        var profile = jsonOf(getAs("/api/members/" + member, null));
+        assertThat(profile.path("location").asText()).isEqualTo("Extremadura");
+        assertThat(profile.path("member").path("lastSeenAt").isNull()).isFalse();
+
+        leaveAndStillReadHistory(memberToken, conversationId);
+    }
+
+    private void leaveAndStillReadHistory(String memberToken, long conversationId) throws Exception {
+        postAs("/api/conversations/" + conversationId + "/leave", memberToken, null)
+                .andExpect(status().isNoContent());
+        postAs("/api/conversations/" + conversationId + "/messages", memberToken,
+                "{\"body\":\"¿sigue esto abierto?\"}").andExpect(status().isForbidden());
+        getAs("/api/conversations/" + conversationId, memberToken).andExpect(status().isOk());
+    }
+
+    private String demoToken(String username) throws Exception {
+        return login(username, DEMO_PASSWORD);
+    }
+}

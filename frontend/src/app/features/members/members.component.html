@@ -20,8 +20,11 @@
         <div class="member-id">
           <a class="username" [routerLink]="['/miembros', member.username]">{{ member.username }}</a>
           <app-rank-badge [title]="member.title" [isStaff]="member.staff" />
-          <span class="muted">se unió {{ member.createdAt | timeAgo }}</span>
-          @if (member.online) { <span class="online">● en línea</span> }
+          @if (member.online) {
+            <span class="online"><app-presence-dot [online]="true" /> en línea ahora</span>
+          } @else {
+            <span class="muted">visto {{ member.lastSeenAt | timeAgo }}</span>
+          }
         </div>
         <div class="member-stats">
           <div class="stat"><strong>{{ member.trophyPoints }}</strong><span>puntos</span></div>

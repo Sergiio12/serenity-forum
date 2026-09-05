@@ -6,7 +6,11 @@ import {
   AppNotification,
   CategoryGroup,
   Category,
+  ConversationDetail,
+  ConversationMessage,
+  ConversationSummary,
   FeedItem,
+  NewConversation,
   NewPoll,
   Poll,
   LogEntry,
@@ -130,8 +134,42 @@ export class ForumApi {
     return this.http.get<MemberProfile>(`/api/members/${encodeURIComponent(username)}`);
   }
 
-  updateProfile(bio: string): Observable<SelfUser> {
-    return this.http.put<SelfUser>('/api/members/me', { bio });
+  updateProfile(bio: string | null, location: string | null): Observable<SelfUser> {
+    return this.http.put<SelfUser>('/api/members/me', { bio, location });
+  }
+
+  moderationHistory(username: string): Observable<LogEntry[]> {
+    return this.http.get<LogEntry[]>(`/api/moderation/users/${encodeURIComponent(username)}/history`);
+  }
+
+  // ---- Conversations ----
+
+  conversations(page = 0, size = 20): Observable<Page<ConversationSummary>> {
+    return this.http.get<Page<ConversationSummary>>('/api/conversations', { params: pageParams(page, size) });
+  }
+
+  conversation(id: number): Observable<ConversationDetail> {
+    return this.http.get<ConversationDetail>(`/api/conversations/${id}`);
+  }
+
+  createConversation(payload: NewConversation): Observable<ConversationDetail> {
+    return this.http.post<ConversationDetail>('/api/conversations', payload);
+  }
+
+  replyConversation(id: number, body: string): Observable<ConversationMessage> {
+    return this.http.post<ConversationMessage>(`/api/conversations/${id}/messages`, { body });
+  }
+
+  markConversationRead(id: number): Observable<void> {
+    return this.http.post<void>(`/api/conversations/${id}/read`, {});
+  }
+
+  leaveConversation(id: number): Observable<void> {
+    return this.http.post<void>(`/api/conversations/${id}/leave`, {});
+  }
+
+  unreadConversations(): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>('/api/conversations/unread-count');
   }
 
   // ---- Watched ----

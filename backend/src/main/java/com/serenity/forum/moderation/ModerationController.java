@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * Moderation endpoints: report queue, audit trail and member administration.
  * Staff-only checks live in the services so every entry point stays audited.
@@ -76,6 +78,16 @@ public class ModerationController {
     public ReportDto dismissReport(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody ResolutionRequest request) {
         return moderationService.dismiss(id, principal.getUsername(), request.note());
+    }
+
+    /**
+     * Lists the moderation history of one member. Staff only.
+     */
+    @GetMapping("/moderation/users/{username}/history")
+    public List<LogEntryDto> memberHistory(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal) {
+        requireStaff(principal.getUsername());
+        return userAdminService.history(username);
     }
 
     /**

@@ -37,6 +37,9 @@ public class ForumUser {
     @Column(length = 500)
     private String bio;
 
+    @Column(length = 100)
+    private String location;
+
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private Role role = Role.MEMBER;
@@ -102,6 +105,17 @@ public class ForumUser {
 
     public void setBio(String bio) {
         this.bio = bio;
+    }
+
+    /**
+     * @return the public location (city/region) the member chose to share.
+     */
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
     }
 
     public Role getRole() {

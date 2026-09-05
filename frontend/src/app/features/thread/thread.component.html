@@ -82,9 +82,14 @@
               <div><dt>Me gusta</dt><dd>{{ post.author.likesReceived }}</dd></div>
               <div><dt>Puntos</dt><dd>{{ post.author.trophyPoints }}</dd></div>
             </dl>
-            @if (post.author.online) {
-              <span class="online">● en línea</span>
-            }
+            <span class="presence-chip" [class.online]="post.author.online">
+              <app-presence-dot [online]="post.author.online" />
+              @if (post.author.online) {
+                en línea ahora
+              } @else {
+                visto {{ post.author.lastSeenAt | timeAgo }}
+              }
+            </span>
           </aside>
 
           <div class="post-body">
