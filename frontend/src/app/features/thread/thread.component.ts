@@ -12,6 +12,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
+import { PollBoxComponent } from './poll-box.component';
 
 /**
  * Thread page: chronological messages with author cards, likes, replies,
@@ -21,7 +22,7 @@ import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.com
   selector: 'app-thread',
   standalone: true,
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
-    ThreadIconsComponent],
+    ThreadIconsComponent, PollBoxComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread.component.html',
   styleUrl: './thread.component.scss',

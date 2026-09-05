@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Seeds the board tree, the trophy catalogue and demo content on first start.
@@ -178,9 +179,13 @@ public class DataSeeder implements ApplicationRunner {
                 """
                 Solo quería escribirlo: llevo días durmiendo poco y hoy he llorado delante de los apuntes.
                 No busco soluciones, solo decirla en voz alta me alivia. Gracias por este sitio."""));
-        writer.createThread("off-topic", "Lucia", new CreateThreadRequest(
+        Long music = writer.createThread("off-topic", "Lucia", new CreateThreadRequest(
                 "¿Qué música escucháis para relajaros?",
-                "Yo tengo una lista de piano y lluvia. Recomiendo canciones si queréis compartirlas."));
+                "Yo tengo una lista de piano y lluvia. Recomiendo canciones si queréis compartirlas. "
+                        + "He abierto una encuesta para ver qué funciona mejor.")).id();
+        writer.seedPoll(music, "¿Qué te ayuda más a relajarte?",
+                List.of("Piano suave", "Ruido blanco o lluvia", "Lo-fi / instrumental", "Silencio total"),
+                List.of("Ana", "Carlos", "Marcos", "DraElena"));
         writer.createThread("estudios", "Marcos", new CreateThreadRequest(
                 "Técnicas de concentración que os funcionen",
                 "Los pomodoros de 25 minutos me van bien, pero a los 3 bloques me disperso. "

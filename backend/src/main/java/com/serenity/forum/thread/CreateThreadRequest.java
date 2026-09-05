@@ -1,10 +1,13 @@
 package com.serenity.forum.thread;
 
+import com.serenity.forum.poll.CreatePollRequest;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Payload for opening a new thread: a title plus the content of its first message.
+ * Payload for opening a new thread: a title, the content of its first message
+ * and an optional poll.
  */
 public record CreateThreadRequest(
         @NotBlank
@@ -13,5 +16,15 @@ public record CreateThreadRequest(
 
         @NotBlank
         @Size(min = 10, max = 20000, message = "el mensaje debe tener entre 10 y 20000 caracteres")
-        String content) {
+        String content,
+
+        @Valid
+        CreatePollRequest poll) {
+
+    /**
+     * Convenience constructor for threads without a poll.
+     */
+    public CreateThreadRequest(String title, String content) {
+        this(title, content, null);
+    }
 }

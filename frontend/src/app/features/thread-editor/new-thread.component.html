@@ -23,6 +23,38 @@
                   [ngModel]="content()" (ngModelChange)="content.set($event)" required></textarea>
       </div>
 
+      <div class="form-field poll-toggle">
+        <label class="check-label">
+          <input type="checkbox" [checked]="pollEnabled()" (change)="togglePoll()" />
+          📊 Añadir una encuesta al hilo
+        </label>
+      </div>
+
+      @if (pollEnabled()) {
+        <div class="poll-editor">
+          <div class="form-field">
+            <label for="poll-question">Pregunta de la encuesta (3–200 caracteres)</label>
+            <input id="poll-question" type="text" name="pollQuestion" maxlength="200"
+                   [ngModel]="pollQuestion()" (ngModelChange)="pollQuestion.set($event)"
+                   placeholder="p. ej. ¿Qué te ayuda más cuando estás ansioso/a?" />
+          </div>
+          <p class="poll-hint">Entre 2 y 10 opciones. Puedes permitir cambiar el voto hasta cerrarla.</p>
+          @for (option of pollOptions(); track $index) {
+            <div class="poll-option-row">
+              <input type="text" maxlength="120" [ngModel]="option" (ngModelChange)="writePollOption($index, $event)"
+                     [placeholder]="'Opción ' + ($index + 1)" [attr.aria-label]="'Opción ' + ($index + 1)" />
+              @if (pollOptions().length > 2) {
+                <button class="btn btn-ghost btn-sm" type="button" (click)="removePollOption($index)"
+                        [attr.aria-label]="'Quitar opción ' + ($index + 1)">✕</button>
+              }
+            </div>
+          }
+          @if (pollOptions().length < 10) {
+            <button class="btn btn-ghost btn-sm" type="button" (click)="addPollOption()">+ Añadir opción</button>
+          }
+        </div>
+      }
+
       <div class="editor-actions">
         <a class="btn btn-ghost" [routerLink]="['/c', board()?.slug]">Cancelar</a>
         <span class="spacer"></span>

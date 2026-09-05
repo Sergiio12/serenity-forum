@@ -29,6 +29,7 @@ Flyway · H2. Paquetes por dominio:
 | `post`       | Mensajes: responder, editar, borrar, «me gusta».                              |
 | `watch`      | Suscripciones de usuario a hilos.                                             |
 | `trophy`     | Catálogo de trofeos, concesión automática por hitos, escalera de títulos.     |
+| `poll`       | Encuestas de hilo: creación, voto único cambiable, cierre y resultados.       |
 | `search`     | Búsqueda unificada de hilos, mensajes y miembros.                             |
 | `stats`      | Métricas globales del sitio (miembros, hilos, mensajes).                      |
 | `moderation` | Denuncias (cola de revisión), registro de auditoría y sanciones de miembros.  |
@@ -39,10 +40,12 @@ Flyway · H2. Paquetes por dominio:
 ### Decisiones clave
 
 - **Esquema gestionado por Flyway** (`V1__init.sql`, `V2__moderation.sql`,
-  `V3__notifications.sql`): tablas `users`, `categories`, `forums`, `threads`,
-  `posts`, `post_likes`, `thread_watches`, `trophies`, `user_trophies`,
-  `reports`, `moderation_log`, `notifications`. Índices en claves de ordenación
-  (último mensaje, fijados, estado de denuncia, destinatario).
+  `V3__notifications.sql`, `V4__polls.sql`): tablas `users`, `categories`,
+  `forums`, `threads`, `posts`, `post_likes`, `thread_watches`, `trophies`,
+  `user_trophies`, `reports`, `moderation_log`, `notifications`, `polls`,
+  `poll_options`, `poll_votes` (un voto por miembro y encuesta, cambiable).
+  Índices en claves de ordenación (último mensaje, fijados, estado de denuncia,
+  destinatario).
 - **JWT sin estado**: el token lleva `sub` (username) y `role`; el filtro
   `JwtAuthenticationFilter` reconstruye la autenticación en cada petición.
 - **Contadores desnormalizados** (`reply_count`, `like_count`, `view_count`…) para

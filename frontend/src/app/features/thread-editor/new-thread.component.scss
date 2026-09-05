@@ -5,3 +5,42 @@ form { max-width: 720px; }
   align-items: center;
   gap: 0.5rem;
 }
+
+.poll-toggle .check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: var(--text-strong);
+  font-weight: 600;
+
+  input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+  }
+}
+
+.poll-editor {
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+  background: var(--panel-raised);
+
+  .poll-hint {
+    color: var(--text-faint);
+    font-size: 0.82rem;
+    margin: 0.2rem 0 0.7rem;
+  }
+
+  .poll-option-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+
+    input {
+      flex: 1;
+    }
+  }
+}

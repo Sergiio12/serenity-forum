@@ -38,6 +38,11 @@
       }
     </div>
 
+    @if (t.poll; as poll) {
+      <app-poll-box [poll]="poll" [threadId]="t.id"
+                    [canManage]="auth.isStaff() || auth.user()?.username === t.author.username" />
+    }
+
     @if (auth.isStaff() && staffPanelOpen()) {
       <div class="card staff-panel">
         <div class="card-body">

@@ -22,6 +22,27 @@ export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 export type NotificationType = 'REPLY' | 'LIKE' | 'THREAD_MODERATED' | 'SANCTION' | 'SANCTION_LIFTED'
   | 'ROLE_CHANGE' | 'REPORT_CLOSED';
 
+export interface PollOption {
+  id: number;
+  label: string;
+  votes: number;
+}
+
+export interface Poll {
+  id: number;
+  question: string;
+  closed: boolean;
+  options: PollOption[];
+  myVotedOptionId: number | null;
+  totalVotes: number;
+  canVote: boolean;
+}
+
+export interface NewPoll {
+  question: string;
+  options: string[];
+}
+
 export interface AppNotification {
   id: number;
   actorUsername: string | null;
@@ -140,6 +161,7 @@ export interface ThreadDetail {
   categoryName: string;
   watching: boolean;
   deleted: boolean;
+  poll: Poll | null;
   posts: Page<Post>;
 }
 

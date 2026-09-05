@@ -1,6 +1,9 @@
 package com.serenity.forum.thread;
 
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.poll.PollDto;
+import com.serenity.forum.poll.PollService;
+import com.serenity.forum.poll.PollVoteRequest;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.watch.WatchService;
@@ -34,12 +37,14 @@ public class ThreadController {
     private final ThreadService threadService;
     private final ThreadAdminService threadAdminService;
     private final WatchService watchService;
+    private final PollService pollService;
 
     public ThreadController(ThreadService threadService, ThreadAdminService threadAdminService,
-            WatchService watchService) {
+            WatchService watchService, PollService pollService) {
         this.threadService = threadService;
         this.threadAdminService = threadAdminService;
         this.watchService = watchService;
+        this.pollService = pollService;
     }
 
     /**
@@ -125,6 +130,23 @@ public class ThreadController {
     @PostMapping("/threads/{id}/restore")
     public ThreadListItemDto restore(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
         return threadAdminService.restore(id, principal.getUsername());
+    }
+
+    /**
+     * Casts or changes the caller's vote on the thread poll.
+     */
+    @PostMapping("/threads/{id}/poll/vote")
+    public PollDto vote(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody PollVoteRequest request) {
+        return pollService.vote(id, principal.getUsername(), request.optionId());
+    }
+
+    /**
+     * Closes the thread poll. Thread author or staff only.
+     */
+    @PostMapping("/threads/{id}/poll/close")
+    public PollDto closePoll(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
+        return pollService.close(id, principal.getUsername());
     }
 
     /**

@@ -20,5 +20,6 @@ public enum ModAction {
     DISMISS_REPORT,
     CREATE_CATEGORY,
     CREATE_FORUM,
-    UPDATE_FORUM
+    UPDATE_FORUM,
+    CLOSE_POLL
 }

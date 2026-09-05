@@ -55,6 +55,22 @@ public class UserService {
     }
 
     /**
+     * Loads a member entity by username or fails with a 404.
+     */
+    @Transactional(readOnly = true)
+    public ForumUser requireUser(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+    }
+
+    /**
+     * Builds the compact card of a member for listings and author chips.
+     */
+    public MemberCardDto toCard(ForumUser user) {
+        return userMapper.toCard(user);
+    }
+
+    /**
      * Lists the members seen inside the online window, capped for the home widget.
      */
     @Transactional(readOnly = true)

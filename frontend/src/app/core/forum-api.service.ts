@@ -7,6 +7,8 @@ import {
   CategoryGroup,
   Category,
   FeedItem,
+  NewPoll,
+  Poll,
   LogEntry,
   MemberCard,
   MemberProfile,
@@ -57,8 +59,8 @@ export class ForumApi {
     return this.http.get<ThreadDetail>(`/api/threads/${id}`, { params: pageParams(page, size) });
   }
 
-  createThread(slug: string, title: string, content: string): Observable<ThreadDetail> {
-    return this.http.post<ThreadDetail>(`/api/categories/${slug}/threads`, { title, content });
+  createThread(slug: string, title: string, content: string, poll?: NewPoll): Observable<ThreadDetail> {
+    return this.http.post<ThreadDetail>(`/api/categories/${slug}/threads`, { title, content, poll });
   }
 
   reply(threadId: number, content: string): Observable<Post> {
@@ -87,6 +89,16 @@ export class ForumApi {
 
   toggleWatch(threadId: number): Observable<{ watching: boolean }> {
     return this.http.post<{ watching: boolean }>(`/api/threads/${threadId}/watch`, {});
+  }
+
+  // ---- Polls ----
+
+  votePoll(threadId: number, optionId: number): Observable<Poll> {
+    return this.http.post<Poll>(`/api/threads/${threadId}/poll/vote`, { optionId });
+  }
+
+  closePoll(threadId: number): Observable<Poll> {
+    return this.http.post<Poll>(`/api/threads/${threadId}/poll/close`, {});
   }
 
   // ---- Messages ----

@@ -1,6 +1,9 @@
 package com.serenity.forum.config;
 
 import com.serenity.forum.thread.ModerateThreadRequest;
+import com.serenity.forum.poll.CreatePollRequest;
+import com.serenity.forum.poll.PollDto;
+import com.serenity.forum.poll.PollService;
 import com.serenity.forum.post.PostLikeService;
 import com.serenity.forum.thread.CreateThreadRequest;
 import com.serenity.forum.thread.ReplyRequest;
@@ -9,6 +12,8 @@ import com.serenity.forum.thread.ThreadDetailDto;
 import com.serenity.forum.thread.ThreadListItemDto;
 import com.serenity.forum.thread.ThreadService;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * Facade the demo data seeder uses to build threads and interactions. It keeps the seeder
@@ -20,12 +25,14 @@ public class DemoForumWriter {
     private final ThreadService threadService;
     private final ThreadAdminService threadAdminService;
     private final PostLikeService postLikeService;
+    private final PollService pollService;
 
     public DemoForumWriter(ThreadService threadService, ThreadAdminService threadAdminService,
-            PostLikeService postLikeService) {
+            PostLikeService postLikeService, PollService pollService) {
         this.threadService = threadService;
         this.threadAdminService = threadAdminService;
         this.postLikeService = postLikeService;
+        this.pollService = pollService;
     }
 
     /**
@@ -54,6 +61,18 @@ public class DemoForumWriter {
      */
     public void likeFirstPost(long threadId, String username) {
         postLikeService.toggleLike(firstPostIdOf(threadId), username);
+    }
+
+    /**
+     * Attaches a poll to a seeded thread and makes the given members vote in order.
+     */
+    public void seedPoll(long threadId, String question, List<String> options, List<String> voters) {
+        var thread = threadService.requireThread(threadId);
+        PollDto poll = pollService.create(thread, new CreatePollRequest(question, options));
+        for (int index = 0; index < voters.size(); index++) {
+            long optionId = poll.options().get(index % poll.options().size()).id();
+            pollService.vote(threadId, voters.get(index), optionId);
+        }
     }
 
     /**

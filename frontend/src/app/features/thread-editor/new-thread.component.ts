@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
-import { Category } from '../../core/models/api.models';
+import { Category, NewPoll } from '../../core/models/api.models';
 
 /**
  * New thread editor for a board.
@@ -28,6 +28,25 @@ export class NewThreadComponent implements OnInit {
   readonly content = signal('');
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
+  readonly pollEnabled = signal(false);
+  readonly pollQuestion = signal('');
+  readonly pollOptions = signal<string[]>(['', '']);
+
+  togglePoll(): void {
+    this.pollEnabled.update((enabled) => !enabled);
+  }
+
+  writePollOption(index: number, value: string): void {
+    this.pollOptions.update((options) => options.map((option, position) => (position === index ? value : option)));
+  }
+
+  addPollOption(): void {
+    this.pollOptions.update((options) => (options.length >= 10 ? options : [...options, '']));
+  }
+
+  removePollOption(index: number): void {
+    this.pollOptions.update((options) => (options.length <= 2 ? options : options.filter((_, position) => position !== index)));
+  }
 
   ngOnInit(): void {
     const slug = this.route.snapshot.paramMap.get('slug') ?? '';
@@ -50,9 +69,19 @@ export class NewThreadComponent implements OnInit {
       this.error.set('El título necesita al menos 5 caracteres y el mensaje al menos 10.');
       return;
     }
+    let poll: NewPoll | undefined;
+    if (this.pollEnabled()) {
+      const options = this.pollOptions().map((option) => option.trim()).filter((option) => option.length > 0);
+      const question = this.pollQuestion().trim();
+      if (question.length < 3 || options.length < 2) {
+        this.error.set('La encuesta necesita una pregunta (3+ caracteres) y al menos 2 opciones.');
+        return;
+      }
+      poll = { question, options };
+    }
     this.sending.set(true);
     this.error.set(null);
-    this.api.createThread(board.slug, title, content).subscribe({
+    this.api.createThread(board.slug, title, content, poll).subscribe({
       next: (thread) => {
         this.sending.set(false);
         this.toast.info('Hilo publicado. ¡Gracias por compartir! 💚');

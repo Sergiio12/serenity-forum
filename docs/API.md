@@ -51,6 +51,17 @@ la validación falla.
 | GET    | `/{username}`              | `MemberProfile` (+ actividad reciente). |
 | PUT    | `/me` 🔒✍️                  | `{bio}` → `SelfUser`.                   |
 
+## Encuestas (incluidas en `/threads/{id}`)
+
+El `ThreadDetail` incluye `poll` (o `null`) con `{question, closed, options[{id,label,votes}],
+myVotedOptionId, totalVotes, canVote}`.
+
+| Método | Ruta                          | Notas                                            |
+| ------ | ----------------------------- | ------------------------------------------------ |
+| POST   | `/categories/{slug}/threads` 🔒 | cuerpo con `poll: {question, options[2..10]}` opcional. |
+| POST   | `/threads/{id}/poll/vote` 🔒   | `{optionId}` emite o cambia el voto (mientras esté abierta). |
+| POST   | `/threads/{id}/poll/close` 🔒  | cierra la encuesta (autor del hilo o staff).     |
+
 ## Notificaciones (`/notifications`)
 
 | Método | Ruta                      | Respuesta                                        |

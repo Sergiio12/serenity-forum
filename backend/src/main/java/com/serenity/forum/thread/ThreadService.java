@@ -5,13 +5,14 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.forum.Category;
 import com.serenity.forum.forum.CategoryRepository;
+import com.serenity.forum.poll.PollDto;
+import com.serenity.forum.poll.PollService;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.post.PostService;
 import com.serenity.forum.trophy.TrophyService;
 import com.serenity.forum.user.ForumUser;
-import com.serenity.forum.user.UserMapper;
-import com.serenity.forum.user.UserRepository;
+import com.serenity.forum.user.UserService;
 import com.serenity.forum.watch.WatchService;
 import com.serenity.forum.common.WriteAccess;
 import org.springframework.data.domain.Page;
@@ -32,21 +33,21 @@ public class ThreadService {
     private final ForumThreadRepository threadRepository;
     private final CategoryRepository categoryRepository;
     private final PostService postService;
-    private final UserRepository userRepository;
-    private final UserMapper userMapper;
+    private final UserService userService;
     private final TrophyService trophyService;
     private final WatchService watchService;
+    private final PollService pollService;
 
     public ThreadService(ForumThreadRepository threadRepository, CategoryRepository categoryRepository,
-            PostService postService, UserRepository userRepository, UserMapper userMapper,
-            TrophyService trophyService, WatchService watchService) {
+            PostService postService, UserService userService, TrophyService trophyService,
+            WatchService watchService, PollService pollService) {
         this.threadRepository = threadRepository;
         this.categoryRepository = categoryRepository;
         this.postService = postService;
-        this.userRepository = userRepository;
-        this.userMapper = userMapper;
+        this.userService = userService;
         this.trophyService = trophyService;
         this.watchService = watchService;
+        this.pollService = pollService;
     }
 
     /**
@@ -67,7 +68,7 @@ public class ThreadService {
     public ThreadDetailDto create(String categorySlug, String username, CreateThreadRequest request) {
         Category category = categoryRepository.findBySlug(categorySlug)
                 .orElseThrow(() -> new NotFoundException("Foro", categorySlug));
-        ForumUser author = requireUser(username);
+        ForumUser author = userService.requireUser(username);
         WriteAccess.requireWritable(author);
         ForumThread thread = new ForumThread();
         thread.setCategory(category);
@@ -75,6 +76,9 @@ public class ThreadService {
         thread.setTitle(request.title());
         threadRepository.save(thread);
         saveFirstPost(thread, author, request.content());
+        if (request.poll() != null) {
+            pollService.create(thread, request.poll());
+        }
         author.setPostCount(author.getPostCount() + 1);
         trophyService.awardNewTrophies(author);
         return get(thread.getId(), username, 0, DEFAULT_PAGE_SIZE);
@@ -93,10 +97,11 @@ public class ThreadService {
         Page<PostDto> posts = postService.pageOfThread(thread, page, size, viewerUsername);
         boolean watching = isWatching(thread, viewerUsername);
         markWatchedAsRead(thread, viewerUsername);
+        PollDto poll = pollService.getForThread(threadId, viewerUsername).orElse(null);
         return new ThreadDetailDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
                 thread.getViewCount(), thread.getReplyCount(), thread.getCreatedAt(),
-                userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName(), watching, thread.isDeleted(), PageResponse.from(posts));
+                userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
+                thread.getCategory().getName(), watching, thread.isDeleted(), poll, PageResponse.from(posts));
     }
 
     /**
@@ -140,7 +145,7 @@ public class ThreadService {
     public ThreadListItemDto toListItem(ForumThread thread) {
         return new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
                 thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(), thread.getLastPostAt(),
-                userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
+                userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName());
     }
 
@@ -176,32 +181,24 @@ public class ThreadService {
         if (viewerUsername == null) {
             return false;
         }
-        ForumUser viewer = userRepository.findByUsername(viewerUsername).orElse(null);
-        if (viewer == null) {
-            return false;
-        }
-        return watchService.isWatching(thread, viewer);
+        return watchService.isWatching(thread, userService.requireUser(viewerUsername));
     }
 
     private void markWatchedAsRead(ForumThread thread, String viewerUsername) {
         if (viewerUsername == null) {
             return;
         }
-        ForumUser viewer = userRepository.findByUsername(viewerUsername).orElse(null);
-        if (viewer != null) {
-            watchService.markRead(thread, viewer);
-        }
+        watchService.markRead(thread, userService.requireUser(viewerUsername));
     }
 
     private ForumUser requireUser(String username) {
-        return userRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException("Usuario", username));
+        return userService.requireUser(username);
     }
 
     private boolean isStaff(String username) {
         if (username == null) {
             return false;
         }
-        return userRepository.findByUsername(username).map(ForumUser::isStaff).orElse(false);
+        return userService.requireUser(username).isStaff();
     }
 }
