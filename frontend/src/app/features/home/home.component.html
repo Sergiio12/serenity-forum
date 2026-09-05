@@ -10,7 +10,7 @@
       @for (section of sideSections; track section.path) {
         <a class="side-item" [routerLink]="section.path" routerLinkActive="active"
            [routerLinkActiveOptions]="{ exact: section.exact }">
-          <span class="side-icon" aria-hidden="true">{{ section.icon }}</span>
+          <app-icon class="side-icon" [name]="section.icon" [size]="15" />
           {{ section.label }}
         </a>
       }
@@ -20,27 +20,27 @@
       <div class="side-group">
         <span class="side-label">Tu espacio</span>
         <a class="side-item" routerLink="/mensajes" routerLinkActive="active">
-          <span class="side-icon" aria-hidden="true">✉️</span> Mensajes
+          <app-icon class="side-icon" name="mail" [size]="15" /> Mensajes
         </a>
         <a class="side-item" routerLink="/notificaciones" routerLinkActive="active">
-          <span class="side-icon" aria-hidden="true">🔔</span> Notificaciones
+          <app-icon class="side-icon" name="bell" [size]="15" /> Notificaciones
         </a>
         <a class="side-item" routerLink="/vigilados" routerLinkActive="active">
-          <span class="side-icon" aria-hidden="true">👀</span> Vigilados
+          <app-icon class="side-icon" name="eye" [size]="15" /> Vigilados
         </a>
         <a class="side-item" routerLink="/marcadores" routerLinkActive="active">
-          <span class="side-icon" aria-hidden="true">⭐</span> Marcadores
+          <app-icon class="side-icon" name="star" [size]="15" /> Marcadores
         </a>
       </div>
       @if (auth.isStaff()) {
         <div class="side-group">
           <span class="side-label">Equipo</span>
           <a class="side-item" routerLink="/moderacion" routerLinkActive="active">
-            <span class="side-icon" aria-hidden="true">🛡️</span> Moderación
+            <app-icon class="side-icon" name="shield" [size]="15" /> Moderación
           </a>
           @if (auth.isAdmin()) {
             <a class="side-item" routerLink="/admin" routerLinkActive="active">
-              <span class="side-icon" aria-hidden="true">👑</span> Administración
+              <app-icon class="side-icon" name="crown" [size]="15" /> Administración
             </a>
           }
         </div>
@@ -53,12 +53,12 @@
     <section class="card head-panel">
       <form class="head-search" (submit)="submitSearch(searchBox.value); $event.preventDefault()">
         <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…" aria-label="Buscar" />
-        <button class="head-search-btn" type="submit" aria-label="Buscar">🔍</button>
+        <button class="head-search-btn" type="submit" aria-label="Buscar"><app-icon name="search" [size]="15" /></button>
       </form>
 
       <div class="head-actions">
         @if (auth.isAuthenticated()) {
-          <a class="btn btn-brand" routerLink="/mensajes/nueva">✉ Iniciar conversación</a>
+          <a class="btn btn-brand" routerLink="/mensajes/nueva"><app-icon name="mail" [size]="13" /> Iniciar conversación</a>
         } @else {
           <a class="btn cta-gold" routerLink="/register">Únete a Serenity</a>
           <a class="btn btn-ghost" routerLink="/login">Entrar</a>
@@ -92,7 +92,7 @@
 
             @for (forum of group.forums; track forum.slug) {
               <div class="board-row">
-                <span class="board-icon" aria-hidden="true">{{ iconOf(forum.slug) }}</span>
+                <span class="board-icon" aria-hidden="true"><app-icon [name]="iconOf(forum.slug)" [size]="20" /></span>
 
                 <div class="board-main">
                   <a class="board-name" [routerLink]="['/c', forum.slug]">{{ forum.name }}</a>
@@ -133,7 +133,7 @@
   <!-- Widget rail -->
   <aside class="right-rail">
     <section class="promo-talk">
-      <h3>¿Te apetece hablar? 💬</h3>
+      <h3>¿Te apetece hablar?</h3>
       <p>Alguien del foro está conectado ahora mismo.</p>
       @if (auth.isAuthenticated()) {
         <a class="promo-btn" routerLink="/mensajes/nueva">Escribir un mensaje</a>
@@ -145,7 +145,7 @@
     <section class="card team-card">
       <div class="card-header"><h2>Equipo en línea</h2></div>
       @if (teamOnline().length === 0) {
-        <div class="card-body muted">El equipo está descansando ahora mismo 💤 — la cola de moderación sigue atendida.</div>
+        <div class="card-body muted">El equipo está descansando ahora mismo; la cola de moderación sigue atendida.</div>
       }
       @for (member of teamOnline(); track member.username) {
         <div class="team-row">
@@ -154,7 +154,7 @@
             <a class="team-name" [class.admin]="member.role === 'ADMIN'" [routerLink]="['/miembros', member.username]"
                [appMemberCard]="member">{{ member.username }}</a>
             <span class="team-role">
-              @if (member.role === 'ADMIN') { ⚡ Administración ⚡ } @else { Equipo de apoyo }
+              @if (member.role === 'ADMIN') { Administración } @else { Equipo de apoyo }
             </span>
           </div>
         </div>

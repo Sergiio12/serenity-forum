@@ -54,7 +54,7 @@
       </a>
       @if (canMessage) {
         <a class="btn btn-primary btn-sm" [routerLink]="['/mensajes/nueva']" [queryParams]="{ to: state.username }"
-           (click)="goMessage.emit()">✉ Mensaje privado</a>
+           (click)="goMessage.emit()"><app-icon name="mail" [size]="13" /> Mensaje privado</a>
       }
     </div>
   }

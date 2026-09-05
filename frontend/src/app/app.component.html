@@ -23,30 +23,27 @@
       }
     </nav>
 
+    <form class="header-search" (submit)="submitSearch(searchDesk.value); $event.preventDefault()">
+      <app-icon name="search" [size]="14" />
+      <input #searchDesk type="search" placeholder="Buscar hilos, mensajes y miembros…"
+             aria-label="Buscar en el foro" />
+      <button class="btn btn-primary btn-sm" type="submit">Buscar</button>
+    </form>
+
     <div class="header-actions">
       <button class="icon-btn" type="button" (click)="theme.toggle()"
               [attr.aria-label]="theme.theme() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'">
         @if (theme.theme() === 'dark') {
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10
-            A5 5 0 0 0 12 7zm0-5h0a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 18a1 1 0 0 1 1 1v1a1 1 0
-            1 1-2 0v-1a1 1 0 0 1 1-1zm10-9a1 1 0 0 1-1 1h-2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zM6 12a1 1 0 0
-            1-1 1H3a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zm12.07 7.07a1 1 0 0 1-1.41 0l-1.42-1.41a1 1 0 0 1
-            1.42-1.42l1.41 1.42a1 1 0 0 1 0 1.41zM8.76 8.76a1 1 0 0 1-1.42 0L5.93 7.34a1 1 0 0 1
-            1.42-1.42l1.41 1.42a1 1 0 0 1 0 1.42zm9.31-9.31zM7.34 18.66a1 1 0 0 1 0 1.41l-1.41 1.42a1 1 0
-            1 1-1.42-1.42l1.42-1.41a1 1 0 0 1 1.41 0zm9.9-10.31a1 1 0 0 1 0-1.42l1.42-1.41a1 1 0 1 1
-            1.41 1.41l-1.41 1.42a1 1 0 0 1-1.42 0z"/></svg>
+          <app-icon name="sun" [size]="17" />
         } @else {
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1
-            11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <app-icon name="moon" [size]="17" />
         }
       </button>
 
       @if (auth.isAuthenticated()) {
         <div class="bell-menu">
           <button class="icon-btn bell-btn" type="button" (click)="toggleBell()" aria-label="Notificaciones">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0
-              2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm8-5v1H4v-1l2-2v-5a6 6 0 0 1 4-5.65V4a2 2 0 1 1 4 0v.35A6 6 0
-              0 1 18 10v5l2 2z"/></svg>
+            <app-icon name="bell" [size]="17" />
             @if (unread() > 0) {
               <span class="bell-badge">{{ unread() > 99 ? '99+' : unread() }}</span>
             }
@@ -71,12 +68,12 @@
         </div>
       }
 
-      <button class="icon-btn" type="button" (click)="toggleSearch()" aria-label="Buscar">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 1 1-4.9 14.3l-2.4 2.4-1.4-1.4 2.4-2.4A8 8 0 0 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+      <button class="icon-btn search-toggle" type="button" (click)="toggleSearch()" aria-label="Buscar">
+        <app-icon name="search" [size]="17" />
       </button>
 
       <button class="icon-btn nav-toggle" type="button" (click)="toggleMenu()" aria-label="Menú">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+        <app-icon name="menu" [size]="17" />
       </button>
 
       @if (auth.isAuthenticated()) {
@@ -116,9 +113,40 @@
 </main>
 
 <footer class="site-footer">
+  <div class="footer-cols">
+    <div>
+      <p class="footer-brand"><strong>Serenity</strong></p>
+      <p>Comunidad de apoyo entre iguales. Comparte, escucha y cuida tu bienestar. No sustituye la atención profesional.</p>
+    </div>
+    <div>
+      <h4>Comunidad</h4>
+      <ul>
+        <li><a routerLink="/">Foros</a></li>
+        <li><a routerLink="/miembros">Miembros</a></li>
+        <li><a routerLink="/clasificacion">Clasificación</a></li>
+        <li><a routerLink="/trofeos">Trofeos</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Ayuda</h4>
+      <ul>
+        <li><a routerLink="/ayuda">Recursos y líneas de ayuda</a></li>
+        <li><a routerLink="/novedades">Novedades</a></li>
+        <li><a routerLink="/busqueda">Buscar</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Tu cuenta</h4>
+      <ul>
+        <li><a routerLink="/login">Iniciar sesión</a></li>
+        <li><a routerLink="/register">Crear cuenta</a></li>
+        <li><a routerLink="/notificaciones">Notificaciones</a></li>
+      </ul>
+    </div>
+  </div>
   <div class="footer-inner">
-    <p><strong>Serenity</strong> es un espacio de apoyo entre iguales. No sustituye la atención profesional.</p>
-    <p class="crisis">¿Necesitas ayuda urgente? Llama al <strong>024</strong> (conducta suicida, 24h) o al <strong>112</strong>.</p>
+    <p class="crisis">¿Necesitas ayuda urgente? Llama al <strong>024</strong> (conducta suicida, 24h) o al
+      <strong>112</strong>.</p>
     <p class="copy">© {{ year }} Serenity — Comunidad amable, sin juicios.</p>
   </div>
 </footer>

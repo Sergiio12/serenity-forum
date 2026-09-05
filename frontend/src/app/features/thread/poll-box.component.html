@@ -2,10 +2,10 @@
   <section class="card poll-card">
     <div class="card-body">
       <div class="poll-head">
-        <h2>📊 {{ p.question }}</h2>
+        <h2>{{ p.question }}</h2>
         <span class="poll-meta">
           @if (p.closed) {
-            🔒 Encuesta cerrada · {{ p.totalVotes }} voto{{ p.totalVotes === 1 ? '' : 's' }}
+            <app-icon name="lock" [size]="13" /> Encuesta cerrada · {{ p.totalVotes }} voto{{ p.totalVotes === 1 ? '' : 's' }}
           } @else {
             {{ p.totalVotes }} voto{{ p.totalVotes === 1 ? '' : 's' }}
             @if (p.myVotedOptionId !== null) {
@@ -27,7 +27,7 @@
                 <span class="bar" [style.width.%]="percent(option.votes)" aria-hidden="true"></span>
                 <span class="label">
                   @if (p.myVotedOptionId === option.id) {
-                    <span class="check">✓</span>
+                    <span class="check"><app-icon name="check" [size]="12" /></span>
                   }
                   {{ option.label }}
                 </span>
@@ -38,7 +38,7 @@
                 <span class="bar" [style.width.%]="percent(option.votes)" aria-hidden="true"></span>
                 <span class="label">
                   @if (p.myVotedOptionId === option.id) {
-                    <span class="check">✓</span>
+                    <span class="check"><app-icon name="check" [size]="12" /></span>
                   }
                   {{ option.label }}
                 </span>
@@ -50,7 +50,7 @@
       </ul>
 
       @if (!p.closed && p.totalVotes === 0) {
-        <p class="poll-hint">Sé el primero en votar 👇</p>
+        <p class="poll-hint">Sé el primero en votar.</p>
       }
     </div>
   </section>

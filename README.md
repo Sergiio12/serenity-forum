@@ -31,6 +31,10 @@ docs/       Documentación de arquitectura y decisiones
   silencios con jerarquía de roles, renombrar/mover/eliminar-restaurar hilos
   (borrado suave), creación y edición de foros, registro de auditoría y panel
   de resumen en `/moderacion` y `/admin`.
+- **Sistema de diseño Stacks** (estética Stack Overflow): iconografía SVG plana
+  propia (cero emojis en la interfaz), buscador global siempre visible en la
+  cabecera, diseño fluido a todo el ancho, diálogos modales accesibles y
+  densidad visual tipo tabla.
 - Interfaz pulida: tema claro/oscuro persistente, migas de pan estilo XenForo,
   esqueletos de carga, modales de confirmación, denunciar mensajes, widget de
   miembros conectados y `Ctrl+Enter` para publicar.

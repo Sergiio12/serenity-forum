@@ -1,6 +1,6 @@
 <div class="page-title">
   <h1>Trofeos y títulos</h1>
-  <a class="btn btn-ghost btn-sm" routerLink="/clasificacion">Ver clasificación 🥇</a>
+  <a class="btn btn-ghost btn-sm" routerLink="/clasificacion">Ver clasificación</a>
 </div>
 
 <p class="muted intro">
@@ -27,7 +27,7 @@
     <div class="card-header"><h2>Catálogo de trofeos ({{ trophies().length }})</h2></div>
     @for (trophy of trophies(); track trophy.code) {
       <div class="trophy-row">
-        <span class="medal">🏆</span>
+        <span class="medal"><app-icon name="trophy" [size]="18" /></span>
         <div class="trophy-main">
           <strong>{{ trophy.title }}</strong>
           <span class="muted">{{ trophy.description }}</span>

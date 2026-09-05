@@ -7,8 +7,8 @@ import { MemberCard, MemberRank } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
-const PODIUM_MEDALS = ['🥇', '🥈', '🥉'];
 
 /**
  * Trophy leaderboard in the spirit of the CubeCraft league: podium for the
@@ -18,7 +18,7 @@ const PODIUM_MEDALS = ['🥇', '🥈', '🥉'];
 @Component({
   selector: 'app-leaderboard',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, RankBadgeComponent, MemberHoverDirective],
+  imports: [AppIconComponent, RouterLink, AvatarComponent, RankBadgeComponent, MemberHoverDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './leaderboard.component.html',
   styleUrl: './leaderboard.component.scss',
@@ -40,9 +40,6 @@ export class LeaderboardComponent implements OnInit {
   });
 
   /** Medal of a podium position, with a fallback for small boards. */
-  medalOf(index: number): string {
-    return PODIUM_MEDALS[index] ?? '🏅';
-  }
 
   ngOnInit(): void {
     this.api.members(0, 25, 'points').subscribe({

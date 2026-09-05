@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { Trophy } from '../../core/models/api.models';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Trophy catalogue help page, mirroring XenForo's trophies screen.
@@ -10,7 +11,7 @@ import { Trophy } from '../../core/models/api.models';
 @Component({
   selector: 'app-trophies',
   standalone: true,
-  imports: [RouterLink],
+  imports: [AppIconComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trophies.component.html',
   styleUrl: './trophies.component.scss',

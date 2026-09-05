@@ -10,6 +10,7 @@ import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.c
 import { ToastOutletComponent } from './shared/toast-outlet/toast-outlet.component';
 import { MemberHoverOutletComponent } from './shared/member-hover/member-hover-outlet.component';
 import { AvatarComponent } from './shared/avatar/avatar.component';
+import { AppIconComponent } from './shared/icon/icon.component';
 
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
@@ -19,7 +20,8 @@ import { AvatarComponent } from './shared/avatar/avatar.component';
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, ToastOutletComponent,
     MemberHoverOutletComponent,
-    AvatarComponent],
+    AvatarComponent,
+    AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',

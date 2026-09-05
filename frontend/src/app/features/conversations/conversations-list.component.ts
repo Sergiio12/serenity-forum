@@ -7,6 +7,7 @@ import { ConversationSummary, MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Inbox of private conversations, newest activity first.
@@ -14,7 +15,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 @Component({
   selector: 'app-conversations-list',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, RankBadgeComponent, RelativeTimePipe],
+  imports: [AppIconComponent, RouterLink, AvatarComponent, RankBadgeComponent, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conversations-list.component.html',
   styleUrl: './conversations-list.component.scss',

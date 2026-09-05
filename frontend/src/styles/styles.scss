@@ -42,6 +42,11 @@
   --shadow-pop: 0 2px 8px rgba(12, 16, 20, 0.14);
 
   --font-mono: Consolas, Menlo, Monaco, "Courier New", monospace;
+
+  /* Elevation layers: nav < popovers < modals */
+  --z-nav: 50;
+  --z-pop: 100;
+  --z-modal: 300;
 }
 
 /* ---------- Stacks dark ---------- */
@@ -189,19 +194,31 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 
 .btn-sm { padding: 0.22rem 0.5rem; min-height: 24px; font-size: 0.85rem; }
 
+.btn app-icon { color: currentColor; }
+.btn-primary app-icon, .btn-brand app-icon { color: #fff; }
+
 /* ---------- Cards & blocks ---------- */
 
 .card {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  overflow: hidden;
 }
+
+/* Without overflow:hidden (it clipped popovers/menus), first/last children
+   carry the rounded corners explicitly. */
+.card > .card-header { border-radius: var(--radius) var(--radius) 0 0; }
+.card > :last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.card > :first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.card > :last-child:first-child { border-radius: var(--radius); }
 
 .card-header {
   background: var(--panel-header);
   border-bottom: 1px solid var(--line);
   padding: 0.5rem 0.75rem;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -299,7 +316,12 @@ textarea { min-height: 120px; resize: vertical; }
   margin-bottom: 0.75rem;
   flex-wrap: wrap;
 
-  h1 { margin: 0; }
+  h1 {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
 }
 
 .breadcrumbs {
@@ -420,6 +442,41 @@ textarea {
 }
 
 /* ---------------------------------------------------------------------------
+   Modal dialogs: shared backdrop + sheet used by confirmations and inline
+   dialogs (reports, etc.) so they always render above everything.
+--------------------------------------------------------------------------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgba(12, 16, 20, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  animation: fade-in 0.15s ease-out;
+}
+
+.modal-card {
+  width: min(30rem, 100%);
+  max-height: calc(100vh - 4rem);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  padding: 1rem 1.1rem;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------
    Auth portal: when the login/register route is on screen it becomes a
    full-bleed page (the layout container steps aside).
 --------------------------------------------------------------------------- */
@@ -427,11 +484,4 @@ textarea {
   max-width: none;
   padding: 0;
   min-height: auto;
-}
-
-/* ---------------------------------------------------------------------------
-   Forum index: the three-column board gets a wider canvas.
---------------------------------------------------------------------------- */
-.site-main:has(.forum-shell) {
-  max-width: 1400px;
 }

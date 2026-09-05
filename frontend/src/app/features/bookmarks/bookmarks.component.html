@@ -1,5 +1,5 @@
 <div class="page-title">
-  <h1>⭐ Marcadores</h1>
+  <h1>Marcadores</h1>
 </div>
 
 <section class="card">
@@ -10,7 +10,7 @@
   } @else if (bookmarks().length === 0) {
     <div class="empty-state">
       <h3>Aún no has guardado ningún hilo</h3>
-      <p>Usa el botón <strong>☆ Guardar</strong> dentro de cualquier hilo para tenerlo siempre a mano.</p>
+      <p>Usa el botón <strong>Guardar</strong> dentro de cualquier hilo para tenerlo siempre a mano.</p>
       <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
     </div>
   } @else {
@@ -28,7 +28,7 @@
         </div>
         <div class="bookmark-side">
           <span class="muted">guardado {{ bookmark.savedAt | timeAgo }}</span>
-          <button class="btn btn-ghost btn-sm" type="button" (click)="remove(bookmark)">★ Quitar</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="remove(bookmark)">Quitar</button>
         </div>
       </div>
     }

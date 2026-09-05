@@ -40,18 +40,17 @@ import { ConfirmService } from '../../core/confirm.service';
       z-index: 300;
       display: grid;
       place-items: center;
-      background: rgb(4 8 15 / 0.66);
-      backdrop-filter: blur(4px);
+      background: rgb(12 16 20 / 0.45);
       padding: 1rem;
       animation: confirm-fade 0.18s ease-out;
     }
 
     .confirm-dialog {
       width: min(26rem, 100%);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.5rem 1.6rem 1.4rem;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.2rem;
       box-shadow: var(--shadow-pop);
       text-align: center;
       animation: confirm-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.25);

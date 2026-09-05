@@ -26,7 +26,7 @@
       <div class="form-field poll-toggle">
         <label class="check-label">
           <input type="checkbox" [checked]="pollEnabled()" (change)="togglePoll()" />
-          📊 Añadir una encuesta al hilo
+          <app-icon name="chart" [size]="13" /> Añadir una encuesta al hilo
         </label>
       </div>
 
@@ -45,7 +45,7 @@
                      [placeholder]="'Opción ' + ($index + 1)" [attr.aria-label]="'Opción ' + ($index + 1)" />
               @if (pollOptions().length > 2) {
                 <button class="btn btn-ghost btn-sm" type="button" (click)="removePollOption($index)"
-                        [attr.aria-label]="'Quitar opción ' + ($index + 1)">✕</button>
+                        [attr.aria-label]="'Quitar opción ' + ($index + 1)"><app-icon name="close" [size]="11" /></button>
               }
             </div>
           }

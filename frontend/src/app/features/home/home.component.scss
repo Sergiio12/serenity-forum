@@ -73,7 +73,9 @@
   text-decoration: none;
   transition: background 0.14s ease, color 0.14s ease;
 
-  .side-icon { font-size: 0.95rem; width: 1.2rem; text-align: center; }
+  .side-icon { width: 1.2rem; justify-content: center; color: var(--text-faint); }
+
+  &.active .side-icon { color: var(--orange); }
 
   &:hover { color: var(--text); background: var(--panel-raised); }
 
@@ -236,7 +238,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.3rem;
+  color: var(--text-soft);
   border-radius: var(--radius);
   background: var(--panel-raised);
   border: 1px solid var(--line);

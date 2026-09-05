@@ -17,26 +17,41 @@
       <span class="spacer"></span>
       @if (auth.isAuthenticated()) {
         <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()">
-          {{ t.bookmarked ? '★ Guardado' : '☆ Guardar' }}
+          @if (t.bookmarked) {
+            <app-icon name="bookmark-filled" [size]="13" />
+          } @else {
+            <app-icon name="bookmark" [size]="13" />
+          }
+          {{ t.bookmarked ? 'Guardado' : 'Guardar' }}
         </button>
         <button class="btn btn-ghost btn-sm" type="button" (click)="toggleWatch()">
-          {{ t.watching ? '👁 Vigilando' : 'Vigilar hilo' }}
+          <app-icon name="eye" [size]="13" />
+          {{ t.watching ? 'Vigilando' : 'Vigilar hilo' }}
         </button>
       }
       @if (auth.isStaff()) {
         <button class="btn btn-ghost btn-sm" type="button" (click)="moderate(!t.sticky, t.locked)">
-          {{ t.sticky ? 'Quitar fijado' : '📌 Fijar' }}
+          <app-icon name="pin" [size]="13" />
+          {{ t.sticky ? 'Quitar fijado' : 'Fijar' }}
         </button>
         <button class="btn btn-ghost btn-sm" type="button" (click)="moderate(t.sticky, !t.locked)">
-          {{ t.locked ? '🔓 Abrir' : '🔒 Cerrar' }}
+          @if (t.locked) {
+            <app-icon name="unlock" [size]="13" /> Abrir
+          } @else {
+            <app-icon name="lock" [size]="13" /> Cerrar
+          }
         </button>
         <button class="btn btn-ghost btn-sm" type="button" (click)="toggleStaffPanel()">
-          ⚙ Gestionar
+          <app-icon name="gear" [size]="13" /> Gestionar
         </button>
         @if (t.deleted) {
-          <button class="btn btn-sm" type="button" (click)="restoreThread()">♻ Restaurar</button>
+          <button class="btn btn-sm" type="button" (click)="restoreThread()">
+            <app-icon name="restore" [size]="13" /> Restaurar
+          </button>
         } @else {
-          <button class="btn btn-danger btn-sm" type="button" (click)="removeThread()">🗑 Eliminar hilo</button>
+          <button class="btn btn-danger btn-sm" type="button" (click)="removeThread()">
+            <app-icon name="trash" [size]="13" /> Eliminar hilo
+          </button>
         }
       }
     </div>
@@ -134,7 +149,10 @@
                 @if (auth.isAuthenticated()) {
                   <span class="picker-anchor">
                     <button class="picker-btn" type="button" (click)="togglePicker(post)"
-                            [attr.aria-expanded]="reactionPickerFor() === post.id">🙂+</button>
+                            [attr.aria-expanded]="reactionPickerFor() === post.id"
+                            aria-label="Añadir reacción">
+                      <app-icon name="smile-plus" [size]="15" />
+                    </button>
                     @if (reactionPickerFor() === post.id) {
                       <span class="picker">
                         @for (kind of reactionKinds; track kind) {
@@ -149,10 +167,14 @@
                 }
               </div>
               @if (auth.isAuthenticated()) {
-                <button class="report-btn" type="button" (click)="quotePost(post)">↩ Citar</button>
+                <button class="report-btn" type="button" (click)="quotePost(post)">
+                  <app-icon name="quote" [size]="13" /> Citar
+                </button>
               }
               @if (reportingPostId() !== post.id) {
-                <button class="report-btn" type="button" (click)="askReport(post)">⚑ Denunciar</button>
+                <button class="report-btn" type="button" (click)="askReport(post)">
+                  <app-icon name="flag" [size]="13" /> Denunciar
+                </button>
               }
             </div>
           </div>
@@ -167,7 +189,8 @@
 
     @if (t.locked) {
       <div class="card locked-note">
-        <div class="card-body">🔒 Este hilo está cerrado y no admite nuevas respuestas.</div>
+        <div class="card-body locked-line"><app-icon name="lock" [size]="14" />
+          Este hilo está cerrado y no admite nuevas respuestas.</div>
       </div>
     } @else if (auth.isAuthenticated()) {
       <section class="card reply-box">
@@ -204,10 +227,10 @@
 }
 
 @if (reportingPostId() !== null) {
-  <div class="confirm-backdrop" role="presentation" (click)="cancelReport()">
-    <div class="report-dialog" role="dialog" aria-modal="true" aria-label="Denunciar mensaje"
+  <div class="modal-backdrop" role="presentation" (click)="cancelReport()">
+    <div class="modal-card report-dialog" role="dialog" aria-modal="true" aria-label="Denunciar mensaje"
          (click)="$event.stopPropagation()">
-      <h3>⚑ Denunciar mensaje</h3>
+      <h3><app-icon name="flag" [size]="15" /> Denunciar mensaje</h3>
       <p class="muted">
         El equipo de moderación revisará este mensaje. Tu nombre no se muestra al autor.
       </p>

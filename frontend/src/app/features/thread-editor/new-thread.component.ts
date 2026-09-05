@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
 import { Category, NewPoll } from '../../core/models/api.models';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
  * New thread editor for a board.
@@ -12,7 +13,7 @@ import { Category, NewPoll } from '../../core/models/api.models';
 @Component({
   selector: 'app-new-thread',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [AppIconComponent, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-thread.component.html',
   styleUrl: './new-thread.component.scss',

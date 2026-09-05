@@ -11,6 +11,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { ToastService } from '../../core/toast.service';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 const MUTE_OPTIONS = [
   { hours: 1, label: 'Silenciar 1 hora' },
@@ -32,7 +33,7 @@ type ProfileTab = 'publicaciones' | 'actividad' | 'trofeos' | 'acerca';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
+  imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
     MemberHoverDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',

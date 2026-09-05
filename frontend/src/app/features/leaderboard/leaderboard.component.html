@@ -1,5 +1,5 @@
 <div class="page-title">
-  <h1>🏆 Clasificación de trofeos</h1>
+  <h1>Clasificación de trofeos</h1>
 </div>
 
 @if (auth.isAuthenticated() && myRank(); as rank) {
@@ -19,7 +19,7 @@
             <strong>{{ rank.nextTitle }}</strong></span>
         </div>
       } @else {
-        <span class="legend-chip">✨ Has alcanzado la cima: Leyenda del foro</span>
+        <span class="legend-chip"><app-icon name="star" [size]="13" /> Has alcanzado la cima: Leyenda del foro</span>
       }
     </div>
   </section>
@@ -32,7 +32,7 @@
     @for (member of podium(); track member.username) {
       <article class="podium-card" [class.gold]="$index === 0" [class.silver]="$index === 1"
                [class.bronze]="$index === 2">
-        <span class="medal">{{ medalOf($index) }}</span>
+        <span class="medal"><app-icon name="medal" [size]="24" /></span>
         <app-avatar [username]="member.username" [size]="64" [appMemberCard]="member" />
         <a class="podium-name" [class.admin]="member.role === 'ADMIN'"
            [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>

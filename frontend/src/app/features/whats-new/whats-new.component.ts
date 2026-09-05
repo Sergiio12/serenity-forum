@@ -6,6 +6,7 @@ import { FeedItem, Page } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
  * "What's new" feed: the latest messages across every board.
@@ -13,7 +14,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 @Component({
   selector: 'app-whats-new',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe],
+  imports: [AppIconComponent, RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './whats-new.component.html',
   styleUrl: './whats-new.component.scss',

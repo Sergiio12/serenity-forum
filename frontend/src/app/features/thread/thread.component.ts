@@ -14,6 +14,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 import { PollBoxComponent } from './poll-box.component';
 
 /**
@@ -36,7 +37,7 @@ const REACTION_KINDS: ReactionKind[] = ['LIKE', 'LOVE', 'HAHA', 'WOW', 'SAD', 'A
   standalone: true,
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     PresenceDotComponent, MemberHoverDirective,
-    ThreadIconsComponent, PollBoxComponent],
+    ThreadIconsComponent, PollBoxComponent, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread.component.html',
   styleUrl: './thread.component.scss',

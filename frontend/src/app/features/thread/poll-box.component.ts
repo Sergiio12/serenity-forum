@@ -3,6 +3,7 @@ import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
 import { Poll } from '../../core/models/api.models';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Thread poll card: question, votable options with result bars, vote changes
@@ -11,6 +12,7 @@ import { Poll } from '../../core/models/api.models';
 @Component({
   selector: 'app-poll-box',
   standalone: true,
+  imports: [AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './poll-box.component.html',
   styleUrl: './poll-box.component.scss',

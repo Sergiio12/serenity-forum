@@ -32,7 +32,7 @@
     @if (reports(); as page) {
     @if (page.items.length === 0) {
       <div class="empty-state">
-        <p>No hay denuncias en esta cola. La comunidad está tranquila. ✨</p>
+        <p>No hay denuncias en esta cola. La comunidad está tranquila.</p>
       </div>
     }
     @for (report of page.items; track report.id) {

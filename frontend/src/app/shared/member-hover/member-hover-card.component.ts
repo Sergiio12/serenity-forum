@@ -8,6 +8,7 @@ import { AvatarComponent } from '../avatar/avatar.component';
 import { PresenceDotComponent } from '../presence-dot/presence-dot.component';
 import { RankBadgeComponent } from '../rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../relative-time/relative-time.pipe';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
  * The floating quick-profile card itself: cover, avatar, badges, presence,
@@ -16,7 +17,7 @@ import { RelativeTimePipe } from '../relative-time/relative-time.pipe';
 @Component({
   selector: 'app-member-hover-card',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent],
+  imports: [AppIconComponent, RouterLink, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-hover-card.component.html',
   styleUrl: './member-hover-card.component.scss',

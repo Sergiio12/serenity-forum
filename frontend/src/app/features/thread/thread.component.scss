@@ -23,6 +23,7 @@
 .postbit {
   background: var(--panel-header);
   border-right: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
   padding: 1rem;
   display: grid;
   gap: 0.4rem;
@@ -39,6 +40,7 @@
 
   @media (min-width: 820px) {
     grid-template-columns: 1fr;
+    border-radius: var(--radius) 0 0 var(--radius);
   }
 }
 
@@ -201,6 +203,12 @@
 
 .locked-note .card-body { color: var(--text-faint); }
 
+.locked-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .reply-box textarea { width: 100%; }
 
 .reply-actions {
@@ -238,6 +246,9 @@
 }
 
 .report-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: none;
   border: none;
   color: var(--text-faint);
@@ -254,14 +265,10 @@
 }
 
 .report-dialog {
-  width: min(27rem, 100%);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 1rem 1.1rem;
-  box-shadow: var(--shadow-pop);
-
   h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin: 0 0 0.4rem;
     color: var(--text-strong);
   }

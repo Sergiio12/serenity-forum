@@ -87,6 +87,14 @@
   &.gold { border-color: rgba(169, 138, 1, 0.55); background: var(--warn-soft); }
   &.silver { border-color: rgba(176, 190, 205, 0.6); }
   &.bronze { border-color: rgba(205, 127, 50, 0.55); }
+
+  .medal {
+    color: var(--text-faint);
+
+    .gold & { color: #a98a01; }
+    .silver & { color: #8a9ba8; }
+    .bronze & { color: #b06a2f; }
+  }
 }
 
 .rank-row {

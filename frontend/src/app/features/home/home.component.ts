@@ -8,35 +8,36 @@ import { CategoryGroup, MemberCard, SiteStats } from '../../core/models/api.mode
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
-/** Friendly glyph per board, shown in the round icon chips of the index. */
+/** Flat icon per board, shown in the square chips of the index. */
 const BOARD_ICONS: Record<string, string> = {
-  news: '📢',
-  changes: '🛠️',
-  ansiedad: '🌫️',
-  animo: '🌤️',
-  autoestima: '🪞',
-  habitos: '🌙',
-  desahogo: '🌧️',
-  relaciones: '🤝',
-  estudios: '📚',
-  presentaciones: '👋',
-  'off-topic': '🎧',
-  juegos: '🎲',
-  creatividad: '🎨',
-  guias: '📖',
-  sugerencias: '💡',
-  normas: '🛡️',
+  news: 'megaphone',
+  changes: 'gear',
+  ansiedad: 'heart',
+  animo: 'heart',
+  autoestima: 'heart',
+  habitos: 'heart',
+  desahogo: 'heart',
+  relaciones: 'heart',
+  estudios: 'book',
+  presentaciones: 'users',
+  'off-topic': 'message',
+  juegos: 'message',
+  creatividad: 'message',
+  guias: 'book',
+  sugerencias: 'star',
+  normas: 'shield',
 };
 
 /** Section navigation shown in the left sidebar of the index. */
 const SIDE_SECTIONS = [
-  { label: 'Inicio', icon: '🏠', path: '/', exact: true },
-  { label: 'Novedades', icon: '⚡', path: '/novedades', exact: false },
-  { label: 'Miembros', icon: '👥', path: '/miembros', exact: false },
-  { label: 'Clasificación', icon: '🥇', path: '/clasificacion', exact: false },
-  { label: 'Trofeos', icon: '🏆', path: '/trofeos', exact: false },
-  { label: 'Ayuda', icon: '🧭', path: '/ayuda', exact: false },
+  { label: 'Inicio', icon: 'home', path: '/', exact: true },
+  { label: 'Novedades', icon: 'clock', path: '/novedades', exact: false },
+  { label: 'Miembros', icon: 'users', path: '/miembros', exact: false },
+  { label: 'Clasificación', icon: 'medal', path: '/clasificacion', exact: false },
+  { label: 'Trofeos', icon: 'trophy', path: '/trofeos', exact: false },
+  { label: 'Ayuda', icon: 'heart', path: '/ayuda', exact: false },
 ];
 
 /**
@@ -47,7 +48,7 @@ const SIDE_SECTIONS = [
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, AvatarComponent, RelativeTimePipe, MemberHoverDirective],
+  imports: [AppIconComponent, RouterLink, RouterLinkActive, AvatarComponent, RelativeTimePipe, MemberHoverDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
