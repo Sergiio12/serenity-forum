@@ -1,6 +1,7 @@
 package com.serenity.forum.auth;
 
 import com.serenity.forum.common.ConflictException;
+import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.Role;
@@ -80,6 +81,20 @@ public class AuthService {
         ForumUser user = requireUser(username);
         user.setLastSeenAt(Instant.now());
         return userMapper.toSelf(user);
+    }
+
+    /**
+     * Changes the password of the logged-in member after verifying the
+     * current one.
+     */
+    @Transactional
+    public void changePassword(String username, ChangePasswordRequest request) {
+        ForumUser user = requireUser(username);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("La contraseña actual no es correcta.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
     }
 
     /**

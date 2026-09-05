@@ -517,3 +517,25 @@
 
   .meta { margin-left: auto; color: var(--text-faint); white-space: nowrap; }
 }
+
+
+/* Portadas personalizables (ajustes → apariencia) */
+.cover-AURORA {
+  background: linear-gradient(120deg, #0a95ff 0%, #2e7d32 100%);
+}
+
+.cover-EMBER {
+  background: linear-gradient(120deg, #f48024 0%, #c22e32 100%);
+}
+
+.cover-OCEAN {
+  background: linear-gradient(120deg, #005a9e 0%, #0a95ff 55%, #00b8d9 100%);
+}
+
+.cover-FOREST {
+  background: linear-gradient(120deg, #2e7d32 0%, #558b2f 60%, #8bc34a 100%);
+}
+
+.cover-SLATE {
+  background: linear-gradient(120deg, #4a5568 0%, #2d2d2d 100%);
+}

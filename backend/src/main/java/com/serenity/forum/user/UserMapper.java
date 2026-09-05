@@ -10,15 +10,31 @@ import org.springframework.stereotype.Component;
 @Component
 public class UserMapper {
 
+    private final SettingsService settingsService;
+
+    public UserMapper(SettingsService settingsService) {
+        this.settingsService = settingsService;
+    }
+
     /**
-     * Builds the compact card used in member lists and author chips.
+     * Builds the compact card used in member lists and author chips,
+     * hiding presence when the member chose to browse privately.
      */
     public MemberCardDto toCard(ForumUser user) {
+        boolean presenceVisible = settingsService.isOnlineVisible(user);
         return new MemberCardDto(user.getUsername(), user.getRole().name(),
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getTrophyPoints(),
                 user.getPostCount(), user.getLikesReceived(), user.isStaff(),
-                FormatUtils.isOnline(user.getLastSeenAt()), user.getCreatedAt(), user.isBanned(),
-                user.getMutedUntil(), user.getLastSeenAt());
+                presenceVisible && FormatUtils.isOnline(user.getLastSeenAt()), user.getCreatedAt(),
+                user.isBanned(), user.getMutedUntil(), presenceVisible ? user.getLastSeenAt() : null);
+    }
+
+    /**
+     * The signature rendered under this member's messages, or null when
+     * the member disabled it.
+     */
+    public String signatureOf(ForumUser user) {
+        return settingsService.signatureOf(user);
     }
 
     /**

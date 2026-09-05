@@ -1,0 +1,198 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { AuthStore } from '../../core/auth-store';
+import { ContactPolicy, CoverStyle, UserSettings } from '../../core/models/api.models';
+import { ForumApi } from '../../core/forum-api.service';
+import { ThemeService } from '../../core/theme.service';
+import { ToastService } from '../../core/toast.service';
+import { AppIconComponent } from '../../shared/icon/icon.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { renderRichText } from '../../shared/rich-text';
+
+type SettingsTab = 'cuenta' | 'perfil' | 'notificaciones' | 'privacidad' | 'apariencia';
+
+interface ToggleOption {
+  key: keyof UserSettings;
+  label: string;
+  hint: string;
+}
+
+interface PolicyOption {
+  value: ContactPolicy;
+  label: string;
+  hint: string;
+}
+
+interface CoverOption {
+  value: CoverStyle;
+  label: string;
+}
+
+/**
+ * Member settings center: account, public profile and signature,
+ * notification preferences, privacy policies and appearance.
+ */
+@Component({
+  selector: 'app-settings',
+  standalone: true,
+  imports: [BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './settings.component.html',
+  styleUrl: './settings.component.scss',
+})
+export class SettingsComponent implements OnInit {
+  private readonly api = inject(ForumApi);
+  private readonly toast = inject(ToastService);
+  readonly auth = inject(AuthStore);
+  readonly theme = inject(ThemeService);
+
+  readonly tab = signal<SettingsTab>('cuenta');
+  readonly settings = signal<UserSettings | null>(null);
+  readonly loading = signal(true);
+  protected readonly renderRichText = renderRichText;
+
+  readonly tabs: ReadonlyArray<{ id: SettingsTab; label: string; icon: string }> = [
+    { id: 'cuenta', label: 'Cuenta', icon: 'lock' },
+    { id: 'perfil', label: 'Perfil y firma', icon: 'edit' },
+    { id: 'notificaciones', label: 'Notificaciones', icon: 'bell' },
+    { id: 'privacidad', label: 'Privacidad', icon: 'shield' },
+    { id: 'apariencia', label: 'Apariencia', icon: 'sun' },
+  ];
+
+  readonly coverOptions: ReadonlyArray<CoverOption> = [
+    { value: 'AURORA', label: 'Aurora' },
+    { value: 'EMBER', label: 'Brasa' },
+    { value: 'OCEAN', label: 'Océano' },
+    { value: 'FOREST', label: 'Bosque' },
+    { value: 'SLATE', label: 'Pizarra' },
+  ];
+
+  readonly policyOptions: ReadonlyArray<PolicyOption> = [
+    { value: 'EVERYONE', label: 'Todos los miembros', hint: 'Cualquiera puede escribirte.' },
+    { value: 'FOLLOWING', label: 'Solo quien yo sigo', hint: 'Únicamente los perfiles que tú sigues.' },
+    { value: 'NOBODY', label: 'Nadie', hint: 'Bloquea todo contacto por esta vía.' },
+  ];
+
+  readonly notificationToggles: ReadonlyArray<ToggleOption> = [
+    { key: 'notifyReplies', label: 'Respuestas', hint: 'Cuando alguien responde a tus hilos o a los que vigilas.' },
+    { key: 'notifyMentions', label: 'Menciones', hint: 'Cuando alguien te nombra con @tu-usuario.' },
+    { key: 'notifyLikes', label: 'Reacciones', hint: 'Cuando reaccionan a tus mensajes o publicaciones.' },
+    { key: 'notifyMessages', label: 'Mensajes privados', hint: 'Cuando te escriben por mensaje interno.' },
+    { key: 'notifyFollows', label: 'Seguidores', hint: 'Cuando alguien empieza a seguirte.' },
+  ];
+
+  readonly signature = signal('');
+  readonly bio = signal('');
+  readonly location = signal('');
+  readonly signaturePreview = computed(() => renderRichText(this.signature()));
+
+  readonly currentPassword = signal('');
+  readonly newPassword = signal('');
+  readonly repeatedPassword = signal('');
+  readonly savingPassword = signal(false);
+
+  ngOnInit(): void {
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    this.api.mySettings().subscribe({
+      next: (settings) => {
+        this.settings.set(settings);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.toast.error('No se pudieron cargar tus ajustes.');
+        this.loading.set(false);
+      },
+    });
+    const self = this.auth.user();
+    this.bio.set(self?.bio ?? '');
+    this.location.set(self?.location ?? '');
+    this.signature.set(self?.signature ?? '');
+  }
+
+  selectTab(tab: SettingsTab): void {
+    this.tab.set(tab);
+  }
+
+  toggle(key: keyof UserSettings): void {
+    const current = this.settings();
+    if (!current) {
+      return;
+    }
+    this.settings.set({ ...current, [key]: !current[key] });
+    this.save(current, { [key]: !current[key] });
+  }
+
+  setPolicy(key: 'dmPolicy' | 'wallPolicy', value: string): void {
+    const current = this.settings();
+    if (!current) {
+      return;
+    }
+    this.settings.set({ ...current, [key]: value });
+    this.save(current, { [key]: value });
+  }
+
+  pickCover(cover: CoverStyle): void {
+    const current = this.settings();
+    if (!current) {
+      return;
+    }
+    this.settings.set({ ...current, coverStyle: cover });
+    this.save(current, { coverStyle: cover });
+  }
+
+  saveProfile(): void {
+    this.api.updateProfile(this.bio().trim(), this.location().trim(), this.signature()).subscribe({
+      next: () => this.toast.info('Perfil público actualizado.'),
+      error: () => this.toast.error('No se pudo guardar el perfil.'),
+    });
+  }
+
+  savePassword(): void {
+    if (this.savingPassword()) {
+      return;
+    }
+    const current = this.currentPassword();
+    const next = this.newPassword();
+    const repeated = this.repeatedPassword();
+    if (next.length < 8) {
+      this.toast.error('La nueva contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    if (next !== repeated) {
+      this.toast.error('Las dos contraseñas nuevas no coinciden.');
+      return;
+    }
+    this.savingPassword.set(true);
+    this.api.changePassword(current, next).subscribe({
+      next: () => {
+        this.savingPassword.set(false);
+        this.currentPassword.set('');
+        this.newPassword.set('');
+        this.repeatedPassword.set('');
+        this.toast.info('Contraseña actualizada. Úsala la próxima vez que entres.');
+      },
+      error: () => {
+        this.savingPassword.set(false);
+        this.toast.error('No se pudo cambiar la contraseña: revisa la actual.');
+      },
+    });
+  }
+
+  setTheme(name: 'dark' | 'light'): void {
+    this.theme.setTheme(name);
+  }
+
+  private save(current: UserSettings, changes: Partial<UserSettings>): void {
+    this.api.updateSettings(changes).subscribe({
+      next: () => this.toast.info('Ajustes guardados.'),
+      error: () => {
+        this.settings.set(current);
+        this.toast.error('No se pudieron guardar los ajustes.');
+      },
+    });
+  }
+}

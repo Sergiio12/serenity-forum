@@ -28,24 +28,24 @@ public class ProfilePostService {
 
     private static final int EXCERPT_LENGTH = 120;
 
-    private final ProfilePostRepository postRepository;
-    private final ProfilePostLikeRepository likeRepository;
+    private final WallStores stores;
     private final UserService userService;
     private final NotificationService notificationService;
     private final ModerationService moderationService;
     private final IsolationService isolationService;
     private final MentionService mentionService;
+    private final com.serenity.forum.user.SettingsService settingsService;
 
-    public ProfilePostService(ProfilePostRepository postRepository, ProfilePostLikeRepository likeRepository,
-            UserService userService, NotificationService notificationService, ModerationService moderationService,
-            IsolationService isolationService, MentionService mentionService) {
-        this.postRepository = postRepository;
-        this.likeRepository = likeRepository;
+    public ProfilePostService(WallStores stores, UserService userService, NotificationService notificationService,
+            ModerationService moderationService, IsolationService isolationService, MentionService mentionService,
+            com.serenity.forum.user.SettingsService settingsService) {
+        this.stores = stores;
         this.userService = userService;
         this.notificationService = notificationService;
         this.moderationService = moderationService;
         this.isolationService = isolationService;
         this.mentionService = mentionService;
+        this.settingsService = settingsService;
     }
 
     /**
@@ -54,7 +54,7 @@ public class ProfilePostService {
     @Transactional(readOnly = true)
     public PageResponse<ProfilePostDto> list(String ownerUsername, String viewerUsername, int page, int size) {
         userService.requireUser(ownerUsername);
-        Page<ProfilePostDto> rows = postRepository
+        Page<ProfilePostDto> rows = stores.posts()
                 .findByOwnerUsernameOrderByCreatedAtDescIdDesc(ownerUsername, PageRequest.of(page, size))
                 .map(post -> toDto(post, viewer(viewerUsername)));
         return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
@@ -76,7 +76,10 @@ public class ProfilePostService {
             throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de "
                     + owner.getUsername() + ".");
         }
-        ProfilePost post = postRepository.save(new ProfilePost(owner, author, request.body().trim(), Instant.now()));
+        if (!settingsService.acceptsWallPosts(owner, author)) {
+            throw new ForbiddenException(owner.getUsername() + " no acepta publicaciones en su muro.");
+        }
+        ProfilePost post = stores.posts().save(new ProfilePost(owner, author, request.body().trim(), Instant.now()));
         notificationService.notify(owner, author, NotificationType.PROFILE_POST, null, null,
                 author.getUsername() + " ha escrito en tu perfil: " + excerpt(post.getBody()));
         mentionService.notifyMentions(post.getBody(), author, null, null);
@@ -90,17 +93,17 @@ public class ProfilePostService {
     public ProfilePostDto toggleLike(long postId, String username) {
         ProfilePost post = requirePost(postId);
         ForumUser user = userService.requireUser(username);
-        var existing = likeRepository.findByPostIdAndUserId(postId, user.getId());
+        var existing = stores.likes().findByPostIdAndUserId(postId, user.getId());
         if (existing.isPresent()) {
-            likeRepository.delete(existing.get());
+            stores.likes().delete(existing.get());
             post.setLikeCount(Math.max(0, post.getLikeCount() - 1));
         } else {
-            likeRepository.save(new ProfilePostLike(post, user, Instant.now()));
+            stores.likes().save(new ProfilePostLike(post, user, Instant.now()));
             post.setLikeCount(post.getLikeCount() + 1);
             notificationService.notify(post.getOwner(), user, NotificationType.LIKE, null, null,
                     "A " + user.getUsername() + " le gusta tu publicación en el perfil.");
         }
-        postRepository.save(post);
+        stores.posts().save(post);
         return toDto(post, user);
     }
 
@@ -116,8 +119,8 @@ public class ProfilePostService {
         if (!isAuthor && !requester.isStaff()) {
             throw new ForbiddenException("Solo el autor o el equipo pueden eliminar esta publicación.");
         }
-        likeRepository.deleteByPostId(postId);
-        postRepository.delete(post);
+        stores.likes().deleteByPostId(postId);
+        stores.posts().delete(post);
         if (!isAuthor) {
             moderationService.log(requesterUsername, ModAction.DELETE_PROFILE_POST, "MURO",
                     post.getOwner().getUsername(), "Publicación de " + post.getAuthor().getUsername());
@@ -129,13 +132,13 @@ public class ProfilePostService {
     }
 
     private ProfilePost requirePost(long postId) {
-        return postRepository.findById(postId)
+        return stores.posts().findById(postId)
                 .orElseThrow(() -> new NotFoundException("Publicación", postId));
     }
 
     private ProfilePostDto toDto(ProfilePost post, ForumUser viewer) {
         boolean likedByMe = viewer != null
-                && likeRepository.findByPostIdAndUserId(post.getId(), viewer.getId()).isPresent();
+                && stores.likes().findByPostIdAndUserId(post.getId(), viewer.getId()).isPresent();
         MemberCardDto author = userService.toCard(post.getAuthor());
         return new ProfilePostDto(post.getId(), author, post.getBody(), post.getLikeCount(), likedByMe,
                 post.getCreatedAt());

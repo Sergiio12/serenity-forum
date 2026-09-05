@@ -10,7 +10,7 @@
   </nav>
 
   <section class="card profile-hero">
-    <div class="cover">
+    <div class="cover" [class]="'cover cover-' + (p.coverStyle || 'AURORA')">
       <div class="cover-line">
         <span class="cover-title">{{ p.member.title }}</span>
         @if (p.location) { <span class="cover-sep">·</span><span>Desde {{ p.location }}</span> }
@@ -56,6 +56,7 @@
         <div class="hero-actions">
           @if (isOwnProfile()) {
             <button class="btn btn-ghost pill" type="button" (click)="startEdit()"><app-icon name="edit" [size]="13" /> Editar perfil</button>
+            <a class="btn btn-ghost pill" routerLink="/ajustes"><app-icon name="gear" [size]="13" /> Ajustes</a>
           } @else {
             <button class="btn pill" [class.btn-primary]="!p.viewerFollows" [class.btn-ghost]="p.viewerFollows"
                     type="button" (click)="toggleFollow()">

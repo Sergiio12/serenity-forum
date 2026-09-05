@@ -5,6 +5,8 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
+import com.serenity.forum.user.UserSettings;
+import com.serenity.forum.user.UserSettingsRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -22,10 +24,13 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
+    private final UserSettingsRepository settingsRepository;
 
-    public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository) {
+    public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
+            UserSettingsRepository settingsRepository) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
+        this.settingsRepository = settingsRepository;
     }
 
     /**
@@ -37,6 +42,9 @@ public class NotificationService {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
             return;
         }
+        if (!wantsNotification(recipient, type)) {
+            return;
+        }
         Notification notification = new Notification();
         notification.setRecipient(recipient);
         notification.setActor(actor);
@@ -45,6 +53,25 @@ public class NotificationService {
         notification.setThreadTitle(truncate(threadTitle, 150));
         notification.setMessage(truncate(message, MAX_MESSAGE_LENGTH));
         notificationRepository.save(notification);
+    }
+
+    /**
+     * Honors the notification preferences of the recipient. Safety notices
+     * (sanctions, warnings, role changes, moderation) are always delivered.
+     */
+    private boolean wantsNotification(ForumUser recipient, NotificationType type) {
+        UserSettings settings = settingsRepository.findByUserId(recipient.getId()).orElse(null);
+        if (settings == null) {
+            return true;
+        }
+        return switch (type) {
+            case REPLY -> settings.isNotifyReplies();
+            case MENTION -> settings.isNotifyMentions();
+            case LIKE -> settings.isNotifyLikes();
+            case MESSAGE -> settings.isNotifyMessages();
+            case FOLLOW -> settings.isNotifyFollows();
+            default -> true;
+        };
     }
 
     /**

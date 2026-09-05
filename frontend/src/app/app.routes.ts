@@ -17,6 +17,7 @@ export const routes: Routes = [
   { path: 'admin', canActivate: [adminGuard], loadComponent: () => import('./features/admin/admin.component').then((m) => m.AdminComponent), title: 'Administración — Serenity' },
   { path: 'ayuda', loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent), title: 'Ayuda y recursos — Serenity' },
   { path: 'busqueda', loadComponent: () => import('./features/search/search.component').then((m) => m.SearchComponent), title: 'Búsqueda — Serenity' },
+  { path: 'ajustes', canActivate: [authGuard], loadComponent: () => import('./features/settings/settings.component').then((m) => m.SettingsComponent), title: 'Ajustes — Serenity' },
   { path: 'notificaciones', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications.component').then((m) => m.NotificationsComponent), title: 'Notificaciones — Serenity' },
   { path: 'mensajes', canActivate: [authGuard], loadComponent: () => import('./features/conversations/conversations-list.component').then((m) => m.ConversationsListComponent), title: 'Mensajes privados — Serenity' },
   { path: 'mensajes/nueva', canActivate: [authGuard], loadComponent: () => import('./features/conversations/new-conversation.component').then((m) => m.NewConversationComponent), title: 'Nueva conversación — Serenity' },

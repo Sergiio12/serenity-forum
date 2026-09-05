@@ -25,6 +25,11 @@ export class ThemeService {
     this.apply(this.current() === 'dark' ? 'light' : 'dark');
   }
 
+  /** Applies a concrete palette. */
+  setTheme(name: ThemeName): void {
+    this.apply(name);
+  }
+
   private restore(): ThemeName {
     try {
       const stored = this.document.defaultView?.localStorage.getItem(STORAGE_KEY);

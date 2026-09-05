@@ -341,6 +341,24 @@ export interface MemberProfile {
   followersCount: number;
   followingCount: number;
   viewerFollows: boolean;
+  coverStyle: CoverStyle;
+}
+
+export type CoverStyle = 'AURORA' | 'EMBER' | 'OCEAN' | 'FOREST' | 'SLATE';
+
+export type ContactPolicy = 'EVERYONE' | 'FOLLOWING' | 'NOBODY';
+
+export interface UserSettings {
+  showOnline: boolean;
+  dmPolicy: ContactPolicy;
+  wallPolicy: ContactPolicy;
+  notifyReplies: boolean;
+  notifyMentions: boolean;
+  notifyLikes: boolean;
+  notifyMessages: boolean;
+  notifyFollows: boolean;
+  signatureEnabled: boolean;
+  coverStyle: CoverStyle;
 }
 
 export interface Warning {

@@ -35,15 +35,18 @@ public class UserService {
     private final ForumThreadRepository threadRepository;
     private final PostRepository postRepository;
     private final FollowService followService;
+    private final SettingsService settingsService;
 
     public UserService(UserRepository userRepository, UserMapper userMapper, TrophyService trophyService,
-            ForumThreadRepository threadRepository, PostRepository postRepository, FollowService followService) {
+            ForumThreadRepository threadRepository, PostRepository postRepository, FollowService followService,
+            SettingsService settingsService) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.trophyService = trophyService;
         this.threadRepository = threadRepository;
         this.postRepository = postRepository;
         this.followService = followService;
+        this.settingsService = settingsService;
     }
 
     /**
@@ -81,6 +84,7 @@ public class UserService {
         Instant threshold = Instant.now().minus(Duration.ofMinutes(15));
         return userRepository.findByLastSeenAtAfterOrderByLastSeenAtDesc(threshold, PageRequest.of(0, 50))
                 .stream()
+                .filter(settingsService::isOnlineVisible)
                 .map(userMapper::toCard)
                 .toList();
     }
@@ -98,7 +102,7 @@ public class UserService {
                 && followService.isFollowing(viewerUsername, username);
         return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(), trophies,
                 recentThreads(user), recentPosts(user), followService.followerCount(username),
-                followService.followingCount(username), viewerFollows);
+                followService.followingCount(username), viewerFollows, settingsService.coverStyleOf(user));
     }
 
     /**

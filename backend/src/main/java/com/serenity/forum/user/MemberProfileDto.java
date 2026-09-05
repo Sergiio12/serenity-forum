@@ -10,7 +10,7 @@ import java.util.List;
  */
 public record MemberProfileDto(MemberCardDto member, String bio, String location, List<UserTrophyDto> trophies,
         List<RecentThreadDto> recentThreads, List<RecentPostDto> recentPosts, long followersCount,
-        long followingCount, boolean viewerFollows) {
+        long followingCount, boolean viewerFollows, String coverStyle) {
 
     /**
      * A thread recently created by the member.

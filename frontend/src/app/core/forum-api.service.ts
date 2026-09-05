@@ -34,6 +34,7 @@ import {
   ReactionKind,
   ReportCategory,
   ReportStatus,
+  UserSettings,
   Warning,
   SearchResults,
   SelfUser,
@@ -242,6 +243,18 @@ export class ForumApi {
   }
 
   // ---- Reports & moderation ----
+
+  mySettings(): Observable<UserSettings> {
+    return this.http.get<UserSettings>('/api/members/me/settings');
+  }
+
+  updateSettings(changes: Partial<UserSettings>): Observable<UserSettings> {
+    return this.http.put<UserSettings>('/api/members/me/settings', changes);
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.post<void>('/api/auth/change-password', { currentPassword, newPassword });
+  }
 
   warnUser(username: string, reason: string, points: number): Observable<Warning> {
     return this.http.post<Warning>(`/api/moderation/users/${encodeURIComponent(username)}/warn`, { reason, points });

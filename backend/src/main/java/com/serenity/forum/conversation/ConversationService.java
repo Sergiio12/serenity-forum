@@ -38,17 +38,19 @@ public class ConversationService {
     private final UserService userService;
     private final NotificationService notificationService;
     private final IsolationService isolationService;
+    private final com.serenity.forum.user.SettingsService settingsService;
 
     public ConversationService(ConversationRepository conversationRepository,
             ConversationParticipantRepository participantRepository, ConversationMessageRepository messageRepository,
             UserService userService, NotificationService notificationService,
-            IsolationService isolationService) {
+            IsolationService isolationService, com.serenity.forum.user.SettingsService settingsService) {
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
         this.messageRepository = messageRepository;
         this.userService = userService;
         this.notificationService = notificationService;
         this.isolationService = isolationService;
+        this.settingsService = settingsService;
     }
 
     /**
@@ -85,6 +87,10 @@ public class ConversationService {
             if (isolationService.blocks(viewer, recipient)) {
                 throw new ForbiddenException("Estás aislado: no puedes escribir a "
                         + recipient.getUsername() + ".");
+            }
+            if (!settingsService.acceptsDirectMessages(recipient, viewer)) {
+                throw new ForbiddenException(recipient.getUsername()
+                        + " no acepta conversaciones privadas.");
             }
         }
 

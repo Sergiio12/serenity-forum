@@ -103,7 +103,7 @@ public class PostService {
     private PostDto toDto(Post post, ForumUser viewer, List<PostReaction> reactions) {
         ReactionResultDto summary = postReactionService.summarize(post, reactions, viewer);
         return new PostDto(post.getId(), post.getContent(), post.getCreatedAt(),
-                userMapper.toCard(post.getAuthor()), post.getAuthor().getSignature(),
+                userMapper.toCard(post.getAuthor()), userMapper.signatureOf(post.getAuthor()),
                 summary.reactionScore(), summary.myReaction(), summary.reactions(), post.isPinned());
     }
 

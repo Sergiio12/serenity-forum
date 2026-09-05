@@ -27,10 +27,12 @@ public class MembersController {
 
     private final UserService userService;
     private final FollowService followService;
+    private final SettingsService settingsService;
 
-    public MembersController(UserService userService, FollowService followService) {
+    public MembersController(UserService userService, FollowService followService, SettingsService settingsService) {
         this.userService = userService;
         this.followService = followService;
+        this.settingsService = settingsService;
     }
 
     /**
@@ -111,5 +113,22 @@ public class MembersController {
     public SelfDto updateMe(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody UpdateProfileRequest request) {
         return userService.updateProfile(principal.getUsername(), request);
+    }
+
+    /**
+     * Returns the settings of the logged-in member.
+     */
+    @GetMapping("/me/settings")
+    public UserSettingsDto mySettings(@AuthenticationPrincipal UserDetails principal) {
+        return settingsService.dtoOf(principal.getUsername());
+    }
+
+    /**
+     * Updates the settings of the logged-in member.
+     */
+    @PutMapping("/me/settings")
+    public UserSettingsDto updateMySettings(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody UpdateUserSettingsRequest request) {
+        return settingsService.update(principal.getUsername(), request);
     }
 }

@@ -85,6 +85,7 @@
           @if (menuOpen()) {
             <div class="dropdown">
               <a routerLink="/miembros/{{ auth.user()!.username }}" (click)="menuOpen.set(false)">Mi perfil</a>
+              <a routerLink="/ajustes" (click)="menuOpen.set(false)">Ajustes</a>
               <a routerLink="/vigilados" (click)="menuOpen.set(false)">Hilos vigilados</a>
               <button type="button" (click)="logout()">Cerrar sesión</button>
             </div>
