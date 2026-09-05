@@ -43,9 +43,9 @@ Flyway · H2. Paquetes por dominio:
 ### Decisiones clave
 
 - **Esquema gestionado por Flyway** (`V1__init.sql`, `V2__moderation.sql`,
-  `V3__notifications.sql`, `V4__polls.sql`, `V5__profiles_conversations.sql`, `V6__profile_posts.sql`, `V7__bookmarks.sql`): tablas `users`, `categories`,
+  `V3__notifications.sql`, `V4__polls.sql`, `V5__profiles_conversations.sql`, `V6__profile_posts.sql`, `V7__bookmarks.sql`, `V8__reactions_signatures.sql`): tablas `users`, `categories`,
   `forums`, `threads`, `posts`, `post_likes`, `thread_watches`, `trophies`,
-  `user_trophies`, `reports`, `moderation_log`, `notifications`, `conversations`, `conversation_participants`, `conversation_messages`, `profile_posts`, `profile_post_likes`, `bookmarks`, `polls`,
+  `user_trophies`, `reports`, `moderation_log`, `notifications`, `conversations`, `conversation_participants`, `conversation_messages`, `profile_posts`, `profile_post_likes`, `bookmarks`, `post_reactions`, `polls`,
   `poll_options`, `poll_votes` (un voto por miembro y encuesta, cambiable).
   Índices en claves de ordenación (último mensaje, fijados, estado de denuncia,
   destinatario).

@@ -10,5 +10,8 @@ public record UpdateProfileRequest(
         String bio,
 
         @Size(max = 100, message = "la ubicación no puede superar los 100 caracteres")
-        String location) {
+        String location,
+
+        @Size(max = 300, message = "la firma no puede superar los 300 caracteres")
+        String signature) {
 }

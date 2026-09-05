@@ -1,5 +1,6 @@
 package com.serenity.forum.post;
 
+import jakarta.validation.constraints.Size;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,19 +22,27 @@ import org.springframework.web.bind.annotation.RestController;
 public class PostController {
 
     private final PostService postService;
-    private final PostLikeService postLikeService;
+    private final PostReactionService postReactionService;
 
-    public PostController(PostService postService, PostLikeService postLikeService) {
+    public PostController(PostService postService, PostReactionService postReactionService) {
         this.postService = postService;
-        this.postLikeService = postLikeService;
+        this.postReactionService = postReactionService;
     }
 
     /**
-     * Toggles the caller's like on a message.
+     * Sets, switches or removes the caller's reaction on a message.
      */
-    @PostMapping("/{id}/like")
-    public LikeResultDto toggleLike(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
-        return postLikeService.toggleLike(id, principal.getUsername());
+    @PostMapping("/{id}/react")
+    public ReactionResultDto react(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody ReactRequest request) {
+        ReactionType type = ReactionType.fromName(request.type());
+        return postReactionService.react(id, principal.getUsername(), type);
+    }
+
+    /**
+     * Reaction payload.
+     */
+    public record ReactRequest(@Size(max = 20) String type) {
     }
 
     /**

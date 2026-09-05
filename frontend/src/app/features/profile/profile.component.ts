@@ -72,6 +72,7 @@ export class ProfileComponent implements OnInit {
   readonly editing = signal(false);
   readonly editBio = signal('');
   readonly editLocation = signal('');
+  readonly editSignature = signal('');
 
   /** Staff viewing somebody else can moderate from the profile itself. */
   readonly canManage = computed(() => {
@@ -205,7 +206,8 @@ export class ProfileComponent implements OnInit {
     if (!username) {
       return;
     }
-    this.api.updateProfile(this.editBio().trim() || null, this.editLocation().trim() || null).subscribe({
+    this.api.updateProfile(this.editBio().trim() || null, this.editLocation().trim() || null,
+      this.editSignature().trim() || null).subscribe({
       next: (user) => {
         this.auth.updateUser(user);
         this.editing.set(false);
@@ -220,6 +222,7 @@ export class ProfileComponent implements OnInit {
     const current = this.profile();
     this.editBio.set(current?.bio ?? '');
     this.editLocation.set(current?.location ?? '');
+    this.editSignature.set(this.auth.user()?.signature ?? '');
     this.editing.set(true);
     this.openTab('acerca');
   }

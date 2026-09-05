@@ -272,6 +272,8 @@
               <div><dt>Última conexión</dt>
                 <dd>@if (p.member.online) { En línea ahora } @else { {{ p.member.lastSeenAt | timeAgo }} }</dd></div>
               <div><dt>Ubicación</dt><dd>{{ p.location || '—' }}</dd></div>
+              <div><dt>Firma</dt><dd>{{ auth.user()?.username === p.member.username
+                ? (auth.user()?.signature || '—') : '—' }}</dd></div>
               <div><dt>Mensajes</dt><dd>{{ p.member.postCount }}</dd></div>
               <div><dt>Reacciones recibidas</dt><dd>{{ p.member.likesReceived }}</dd></div>
             </dl>
@@ -295,6 +297,10 @@
               <label for="edit-location">Ubicación (opcional)</label>
               <input id="edit-location" type="text" maxlength="100" placeholder="Tu ciudad o región…"
                      [ngModel]="editLocation()" (ngModelChange)="editLocation.set($event)" />
+              <label for="edit-signature">Firma (aparece bajo tus mensajes)</label>
+              <input id="edit-signature" type="text" maxlength="300"
+                     placeholder="Una frase con la que te identifiques…"
+                     [ngModel]="editSignature()" (ngModelChange)="editSignature.set($event)" />
               <div class="edit-actions">
                 <button class="btn btn-primary btn-sm" type="button" (click)="saveProfile()">Guardar cambios</button>
               </div>

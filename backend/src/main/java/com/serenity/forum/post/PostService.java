@@ -15,6 +15,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * Message use cases: rendering thread pages, replying, liking, editing and moderation.
  */
@@ -22,17 +25,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class PostService {
 
     private final PostRepository postRepository;
-    private final PostLikeRepository postLikeRepository;
+    private final PostReactionRepository postReactionRepository;
+    private final PostReactionService postReactionService;
     private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final ThreadWatchRepository watchRepository;
 
-    public PostService(PostRepository postRepository, PostLikeRepository postLikeRepository,
-            ForumThreadRepository threadRepository, UserRepository userRepository, UserMapper userMapper,
-            ThreadWatchRepository watchRepository) {
+    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository,
+            PostReactionService postReactionService, ForumThreadRepository threadRepository,
+            UserRepository userRepository, UserMapper userMapper, ThreadWatchRepository watchRepository) {
         this.postRepository = postRepository;
-        this.postLikeRepository = postLikeRepository;
+        this.postReactionRepository = postReactionRepository;
+        this.postReactionService = postReactionService;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
         this.userMapper = userMapper;
@@ -66,14 +71,16 @@ public class PostService {
     }
 
     /**
-     * Renders one page of messages of a thread, annotating whether the caller liked each message.
+     * Renders one page of messages of a thread with its reaction summary.
      */
     @Transactional(readOnly = true)
     public Page<PostDto> pageOfThread(ForumThread thread, int page, int size, String viewerUsername) {
         Pageable pageable = PageRequest.of(page, size);
         ForumUser viewer = findViewer(viewerUsername);
-        return postRepository.findByThreadIdOrderByCreatedAtAsc(thread.getId(), pageable)
-                .map(post -> toDto(post, viewer));
+        Page<Post> posts = postRepository.findByThreadIdOrderByCreatedAtAsc(thread.getId(), pageable);
+        List<Long> ids = posts.map(Post::getId).getContent();
+        Map<Long, List<PostReaction>> grouped = postReactionService.groupByPost(ids);
+        return posts.map(post -> toDto(post, viewer, grouped.getOrDefault(post.getId(), List.of())));
     }
 
     /**
@@ -85,14 +92,19 @@ public class PostService {
     }
 
     /**
-     * Builds the DTO of a single message.
+     * Builds the DTO of a single message, loading its reactions on the fly.
      */
     @Transactional(readOnly = true)
     public PostDto toDto(Post post, ForumUser viewer) {
-        boolean likedByMe = viewer != null
-                && postLikeRepository.existsByPostIdAndUserId(post.getId(), viewer.getId());
-        return new PostDto(post.getId(), post.getContent(), post.getCreatedAt(), post.getLikeCount(), likedByMe,
-                userMapper.toCard(post.getAuthor()));
+        List<PostReaction> reactions = postReactionRepository.findByPostIdIn(List.of(post.getId()));
+        return toDto(post, viewer, reactions);
+    }
+
+    private PostDto toDto(Post post, ForumUser viewer, List<PostReaction> reactions) {
+        ReactionResultDto summary = postReactionService.summarize(post, reactions, viewer);
+        return new PostDto(post.getId(), post.getContent(), post.getCreatedAt(),
+                userMapper.toCard(post.getAuthor()), post.getAuthor().getSignature(),
+                summary.reactionScore(), summary.myReaction(), summary.reactions());
     }
 
     /**
@@ -137,7 +149,7 @@ public class PostService {
 
     private void deleteSinglePost(ForumThread thread, Post post) {
         removeLikeCounters(post);
-        postLikeRepository.deleteByPostId(post.getId());
+        postReactionRepository.deleteByPostId(post.getId());
         post.getAuthor().setPostCount(Math.max(0, post.getAuthor().getPostCount() - 1));
         thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
         postRepository.delete(post);

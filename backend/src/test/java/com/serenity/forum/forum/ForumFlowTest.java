@@ -35,7 +35,7 @@ class ForumFlowTest extends BaseIntegrationTest {
                 "{\"content\":\"una respuesta de apoyo\"}").andExpect(status().isCreated());
 
         long firstPostId = firstPostId(threadId);
-        postAs("/api/posts/" + firstPostId + "/like", replier, null).andExpect(status().isOk());
+        postAs("/api/posts/" + firstPostId + "/react", replier, "{\"type\":\"LIKE\"}").andExpect(status().isOk());
 
         var detail = jsonOf(getAs("/api/threads/" + threadId, null));
         assertThat(detail.path("replyCount").asLong()).isEqualTo(1);
@@ -43,11 +43,14 @@ class ForumFlowTest extends BaseIntegrationTest {
         assertThat(detail.path("posts").path("totalElements").asLong()).isEqualTo(2);
 
         var firstPost = detail.path("posts").path("items").get(0);
-        assertThat(firstPost.path("likeCount").asInt()).isEqualTo(1);
+        assertThat(firstPost.path("reactionScore").asInt()).isEqualTo(1);
 
-        postAs("/api/posts/" + firstPostId + "/like", replier, null).andExpect(status().isOk());
+        var replierView = jsonOf(getAs("/api/threads/" + threadId, replier));
+        assertThat(replierView.path("posts").path("items").get(0).path("myReaction").asText()).isEqualTo("LIKE");
+
+        postAs("/api/posts/" + firstPostId + "/react", replier, "{\"type\":\"LIKE\"}").andExpect(status().isOk());
         var afterUnlike = jsonOf(getAs("/api/threads/" + threadId, null));
-        assertThat(afterUnlike.path("posts").path("items").get(0).path("likeCount").asInt()).isZero();
+        assertThat(afterUnlike.path("posts").path("items").get(0).path("reactionScore").asInt()).isZero();
     }
 
     @Test

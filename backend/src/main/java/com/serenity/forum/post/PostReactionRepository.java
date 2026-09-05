@@ -1,0 +1,47 @@
+package com.serenity.forum.post;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Persistence access for {@link PostReaction} rows.
+ */
+public interface PostReactionRepository extends JpaRepository<PostReaction, Long> {
+
+    /**
+     * Finds the reaction of a member on one message.
+     */
+    Optional<PostReaction> findByPostIdAndUserId(Long postId, Long userId);
+
+    /**
+     * Removes the reaction of a member on one message.
+     */
+    @Modifying
+    @Query("delete from PostReaction r where r.post.id = :postId and r.user.id = :userId")
+    void deleteByPostIdAndUserId(@Param("postId") Long postId, @Param("userId") Long userId);
+
+    /**
+     * Removes every reaction received by a message, used when the message is removed.
+     */
+    @Modifying
+    @Query("delete from PostReaction r where r.post.id = :postId")
+    void deleteByPostId(@Param("postId") Long postId);
+
+    /**
+     * Removes every reaction received by the messages of a thread, used on thread removal.
+     */
+    @Modifying
+    @Query("delete from PostReaction r where r.post.thread.id = :threadId")
+    void deleteByThreadId(@Param("threadId") Long threadId);
+
+    /**
+     * Loads every reaction of the given messages, used to render whole pages.
+     */
+    List<PostReaction> findByPostIdIn(Collection<Long> postIds);
+}

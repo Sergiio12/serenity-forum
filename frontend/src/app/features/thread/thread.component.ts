@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
-import { CategoryGroup, Post, ThreadDetail } from '../../core/models/api.models';
+import { CategoryGroup, Post, ThreadDetail, ReactionKind } from '../../core/models/api.models';
 import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
@@ -20,6 +20,17 @@ import { PollBoxComponent } from './poll-box.component';
  * Thread page: chronological messages with author cards, likes, replies,
  * watching and staff moderation — the heart of the XenForo experience.
  */
+const REACTION_META: Record<ReactionKind, { emoji: string; label: string }> = {
+  LIKE: { emoji: '❤️', label: 'Me gusta' },
+  LOVE: { emoji: '💖', label: 'Me encanta' },
+  HAHA: { emoji: '😂', label: 'Jaja' },
+  WOW: { emoji: '😮', label: 'Guau' },
+  SAD: { emoji: '😢', label: 'Triste' },
+  ANGRY: { emoji: '😡', label: 'Enfadado' },
+};
+
+const REACTION_KINDS: ReactionKind[] = ['LIKE', 'LOVE', 'HAHA', 'WOW', 'SAD', 'ANGRY'];
+
 @Component({
   selector: 'app-thread',
   standalone: true,
@@ -38,6 +49,9 @@ export class ThreadComponent implements OnInit {
   private readonly confirm = inject(ConfirmService);
 
   readonly auth = inject(AuthStore);
+
+  readonly reactionKinds = REACTION_KINDS;
+  readonly reactionPickerFor = signal<number | null>(null);
 
   readonly thread = signal<ThreadDetail | null>(null);
   readonly currentPage = signal(0);
@@ -65,18 +79,46 @@ export class ThreadComponent implements OnInit {
     }
   }
 
-  like(post: Post): void {
+  react(post: Post, type: ReactionKind): void {
     if (!this.auth.isAuthenticated()) {
       void this.router.navigate(['/login']);
       return;
     }
-    this.api.like(post.id).subscribe({
+    this.api.react(post.id, type).subscribe({
       next: (result) => {
-        post.likedByMe = result.liked;
-        post.likeCount = result.likeCount;
+        post.reactionScore = result.reactionScore;
+        post.myReaction = result.myReaction;
+        post.reactions = result.reactions;
+        this.reactionPickerFor.set(null);
       },
-      error: () => this.toast.error('No se pudo registrar el me gusta.'),
+      error: () => this.toast.error('No se pudo registrar la reacción.'),
     });
+  }
+
+  /** Emoji shown for a reaction kind. */
+  emojiOf(type: string): string {
+    return REACTION_META[type as ReactionKind]?.emoji ?? '🙂';
+  }
+
+  /** Visible label of a reaction kind. */
+  labelOf(type: string): string {
+    return REACTION_META[type as ReactionKind]?.label ?? type;
+  }
+
+  /** Count of one reaction kind inside a post (0 when absent). */
+  countOf(post: Post, type: ReactionKind): number {
+    return post.reactions.find((entry) => entry.type === type)?.count ?? 0;
+  }
+
+  togglePicker(post: Post): void {
+    this.reactionPickerFor.update((current) => current === post.id ? null : post.id);
+  }
+
+  /** Fills the composer quoting the given message. */
+  quotePost(post: Post): void {
+    const quoted = post.content.split('\n').map((line) => '> ' + line).join('\n');
+    this.replyBox.set('> @' + post.author.username + ' escribió:\n' + quoted + '\n\n');
+    document.getElementById('reply-textarea')?.focus();
   }
 
   sendReply(): void {

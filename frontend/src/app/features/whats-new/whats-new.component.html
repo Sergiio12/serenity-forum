@@ -24,7 +24,7 @@
           <p class="excerpt">{{ item.post.content }}</p>
           <span class="muted">{{ item.categoryName }} · {{ item.post.createdAt | timeAgo }}</span>
         </div>
-        <div class="feed-like muted">♥ {{ item.post.likeCount }}</div>
+        <div class="feed-like muted" title="Puntuación de reacciones">⭐ {{ item.post.reactionScore }}</div>
       </article>
     }
 

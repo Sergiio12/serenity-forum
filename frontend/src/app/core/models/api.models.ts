@@ -103,6 +103,7 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   role: 'MEMBER' | 'STAFF' | 'ADMIN';
   bio: string | null;
   location: string | null;
+  signature: string | null;
 }
 
 export interface LatestPost {
@@ -142,13 +143,22 @@ export interface ThreadListItem {
   categoryName: string;
 }
 
+export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';
+
+export interface ReactionCount {
+  type: ReactionKind;
+  count: number;
+}
+
 export interface Post {
   id: number;
   content: string;
   createdAt: string;
-  likeCount: number;
-  likedByMe: boolean;
   author: MemberCard;
+  authorSignature: string | null;
+  reactionScore: number;
+  myReaction: ReactionKind | null;
+  reactions: ReactionCount[];
 }
 
 export interface Page<T> {

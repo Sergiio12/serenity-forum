@@ -130,6 +130,7 @@ public class UserService {
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         user.setBio(request.bio());
         user.setLocation(request.location());
+        user.setSignature(request.signature());
         return userMapper.toSelf(user);
     }
 

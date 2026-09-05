@@ -117,11 +117,40 @@
               <div class="content">{{ post.content }}</div>
             }
 
+            @if (post.authorSignature && editingPostId() !== post.id) {
+              <div class="signature">{{ post.authorSignature }}</div>
+            }
+
             <div class="post-foot">
-              <button class="like-btn" type="button" [class.liked]="post.likedByMe"
-                      [disabled]="editingPostId() === post.id" (click)="like(post)">
-                ♥ {{ post.likeCount }}
-              </button>
+              <div class="reaction-zone">
+                @for (reaction of post.reactions; track reaction.type) {
+                  <button class="reaction-chip" type="button" [class.mine]="post.myReaction === reaction.type"
+                          (click)="react(post, reaction.type)">
+                    {{ emojiOf(reaction.type) }} {{ reaction.count }}
+                  </button>
+                }
+                <span class="score" [class.positive]="post.reactionScore > 0"
+                      [class.negative]="post.reactionScore < 0">Puntuación: {{ post.reactionScore }}</span>
+                @if (auth.isAuthenticated()) {
+                  <span class="picker-anchor">
+                    <button class="picker-btn" type="button" (click)="togglePicker(post)"
+                            [attr.aria-expanded]="reactionPickerFor() === post.id">🙂+</button>
+                    @if (reactionPickerFor() === post.id) {
+                      <span class="picker">
+                        @for (kind of reactionKinds; track kind) {
+                          <button type="button" class="picker-option"
+                                  [class.mine]="post.myReaction === kind" (click)="react(post, kind)">
+                            {{ emojiOf(kind) }}<span>{{ labelOf(kind) }}</span>
+                          </button>
+                        }
+                      </span>
+                    }
+                  </span>
+                }
+              </div>
+              @if (auth.isAuthenticated()) {
+                <button class="report-btn" type="button" (click)="quotePost(post)">↩ Citar</button>
+              }
               @if (reportingPostId() !== post.id) {
                 <button class="report-btn" type="button" (click)="askReport(post)">⚑ Denunciar</button>
               }
@@ -144,7 +173,7 @@
       <section class="card reply-box">
         <div class="card-header"><h2>Responder</h2></div>
         <div class="card-body">
-          <textarea [(ngModel)]="replyBox" rows="5" maxlength="20000"
+          <textarea id="reply-textarea" [(ngModel)]="replyBox" rows="5" maxlength="20000"
                     (keydown)="onReplyKeydown($event)"
                     placeholder="Escribe con cariño. Recuerda: experiencias sí, diagnósticos no."></textarea>
           <div class="reply-actions">

@@ -12,7 +12,8 @@ import com.serenity.forum.poll.PollService;
 import com.serenity.forum.profilepost.CreateProfilePostRequest;
 import com.serenity.forum.profilepost.ProfilePostDto;
 import com.serenity.forum.profilepost.ProfilePostService;
-import com.serenity.forum.post.PostLikeService;
+import com.serenity.forum.post.PostReactionService;
+import com.serenity.forum.post.ReactionType;
 import com.serenity.forum.thread.CreateThreadRequest;
 import com.serenity.forum.thread.ReplyRequest;
 import com.serenity.forum.thread.ThreadAdminService;
@@ -32,18 +33,18 @@ public class DemoForumWriter {
 
     private final ThreadService threadService;
     private final ThreadAdminService threadAdminService;
-    private final PostLikeService postLikeService;
+    private final PostReactionService postReactionService;
     private final PollService pollService;
     private final ConversationService conversationService;
     private final ProfilePostService profilePostService;
     private final BookmarkService bookmarkService;
 
     public DemoForumWriter(ThreadService threadService, ThreadAdminService threadAdminService,
-            PostLikeService postLikeService, PollService pollService, ConversationService conversationService,
+            PostReactionService postReactionService, PollService pollService, ConversationService conversationService,
             ProfilePostService profilePostService, BookmarkService bookmarkService) {
         this.threadService = threadService;
         this.threadAdminService = threadAdminService;
-        this.postLikeService = postLikeService;
+        this.postReactionService = postReactionService;
         this.pollService = pollService;
         this.conversationService = conversationService;
         this.profilePostService = profilePostService;
@@ -104,7 +105,7 @@ public class DemoForumWriter {
      * Makes one member like the first message of a thread.
      */
     public void likeFirstPost(long threadId, String username) {
-        postLikeService.toggleLike(firstPostIdOf(threadId), username);
+        postReactionService.react(firstPostIdOf(threadId), username, ReactionType.LIKE);
     }
 
     /**

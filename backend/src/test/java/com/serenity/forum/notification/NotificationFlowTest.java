@@ -58,7 +58,7 @@ class NotificationFlowTest extends BaseIntegrationTest {
 
         String liker = registerNamed("liker");
         String likerToken = login(liker, "Password123");
-        postAs("/api/posts/" + postId + "/like", likerToken, null).andExpect(status().isOk());
+        postAs("/api/posts/" + postId + "/react", likerToken, "{\"type\":\"LIKE\"}").andExpect(status().isOk());
 
         var notifications = jsonOf(getAs("/api/notifications", authorToken));
         assertThat(notifications.path("items").get(0).path("type").asText()).isEqualTo("LIKE");

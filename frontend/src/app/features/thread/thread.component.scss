@@ -83,6 +83,105 @@
   gap: 0.4rem;
 }
 
+.signature {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  color: var(--text-faint);
+  font-size: 0.82rem;
+  font-style: italic;
+  white-space: pre-wrap;
+}
+
+.reaction-zone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  background: var(--panel-raised);
+  color: var(--text-muted);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.22rem 0.7rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+
+  &:hover { border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
+
+  &.mine {
+    border-color: var(--brand);
+    color: var(--brand);
+    background: var(--brand-soft);
+  }
+}
+
+.score {
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  margin: 0 4px;
+
+  &.positive { color: var(--brand); font-weight: 700; }
+  &.negative { color: var(--danger); font-weight: 700; }
+}
+
+.picker-anchor { position: relative; display: inline-flex; }
+
+.picker-btn {
+  border: 1px solid var(--border);
+  background: var(--panel-raised);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  padding: 0.22rem 0.6rem;
+  cursor: pointer;
+
+  &:hover { border-color: var(--accent); color: var(--accent); }
+}
+
+.picker {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-pop);
+  padding: 6px;
+  animation: fade-up 0.15s ease-out;
+}
+
+.picker-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  font-size: 1.15rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+
+  span { font-size: 0.62rem; color: var(--text-faint); }
+
+  &:hover { background: var(--accent-soft); }
+
+  &.mine { background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
+}
+
 .like-btn {
   background: rgba(224, 82, 122, 0.08);
   color: var(--like);

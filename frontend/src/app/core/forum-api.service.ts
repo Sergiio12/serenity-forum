@@ -22,6 +22,8 @@ import {
   Page,
   Post,
   ProfilePost,
+  ReactionCount,
+  ReactionKind,
   Report,
   ReportStatus,
   SearchResults,
@@ -122,8 +124,10 @@ export class ForumApi {
 
   // ---- Messages ----
 
-  like(postId: number): Observable<{ liked: boolean; likeCount: number }> {
-    return this.http.post<{ liked: boolean; likeCount: number }>(`/api/posts/${postId}/like`, {});
+  react(postId: number, type: ReactionKind): Observable<{ reactionScore: number; myReaction: ReactionKind | null;
+    reactions: ReactionCount[] }> {
+    return this.http.post<{ reactionScore: number; myReaction: ReactionKind | null;
+      reactions: ReactionCount[] }>(`/api/posts/${postId}/react`, { type });
   }
 
   editPost(postId: number, content: string): Observable<Post> {
@@ -149,8 +153,8 @@ export class ForumApi {
     return this.http.get<MemberProfile>(`/api/members/${encodeURIComponent(username)}`);
   }
 
-  updateProfile(bio: string | null, location: string | null): Observable<SelfUser> {
-    return this.http.put<SelfUser>('/api/members/me', { bio, location });
+  updateProfile(bio: string | null, location: string | null, signature: string | null): Observable<SelfUser> {
+    return this.http.put<SelfUser>('/api/members/me', { bio, location, signature });
   }
 
   moderationHistory(username: string): Observable<LogEntry[]> {

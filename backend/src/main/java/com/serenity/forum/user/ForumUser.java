@@ -40,6 +40,9 @@ public class ForumUser {
     @Column(length = 100)
     private String location;
 
+    @Column(length = 300)
+    private String signature;
+
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private Role role = Role.MEMBER;
@@ -116,6 +119,17 @@ public class ForumUser {
 
     public void setLocation(String location) {
         this.location = location;
+    }
+
+    /**
+     * @return the short signature shown under this member's messages.
+     */
+    public String getSignature() {
+        return signature;
+    }
+
+    public void setSignature(String signature) {
+        this.signature = signature;
     }
 
     public Role getRole() {

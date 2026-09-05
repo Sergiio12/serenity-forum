@@ -55,6 +55,21 @@ Las tarjetas `MemberCard` incluyen presencia: `online` (activo en los últimos
 5 minutos), `lastSeenAt` (última conexión real, actualizada al navegar con la
 sesión iniciada) y los chips `banned`/`mutedUntil`.
 
+## Reacciones y mensajes (`/posts`)
+
+Los mensajes admiten **6 reacciones estilo XenForo** (LIKE, LOVE, HAHA, WOW,
+SAD, ANGRY) con puntuación ponderada (+1, +1, +1, +1, 0, −1). Una por miembro
+y mensaje; reaccionar lo mismo de nuevo la retira. `PostDto` incluye
+`authorSignature`, `reactionScore`, `myReaction` y el detalle por tipo.
+Los miembros pueden mostrar una **firma** (≤300) bajo sus mensajes.
+
+| Método | Ruta                    | Notas                                            |
+| ------ | ----------------------- | ------------------------------------------------ |
+| POST   | `/posts/{id}/react` 🔒   | `{type}` setea/cambia/quita → resumen actualizado. |
+| PUT    | `/posts/{id}` 🔒✍️        | edición (autor o staff).                         |
+| DELETE | `/posts/{id}` 🔒✍️        | borrado (autor o staff).                         |
+| PUT    | `/members/me` 🔒✍️        | ahora acepta `signature`.                        |
+
 ## Marcadores (`/bookmarks`)
 
 Cada miembro guarda hilos para volver a ellos. La lista es privada y el
