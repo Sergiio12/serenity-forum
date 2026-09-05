@@ -435,3 +435,10 @@ textarea {
   padding: 0;
   min-height: auto;
 }
+
+/* ---------------------------------------------------------------------------
+   Forum index: the three-column board gets a wider canvas.
+--------------------------------------------------------------------------- */
+.site-main:has(.forum-shell) {
+  max-width: 1400px;
+}

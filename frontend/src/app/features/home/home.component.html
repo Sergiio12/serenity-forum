@@ -1,76 +1,194 @@
-<div class="crisis-banner">
-  <span>💚 <strong>Aquí nadie juzga.</strong> Si pasas por un momento muy difícil, llama al <strong>024</strong>
-  (gratuita, 24h) o al <strong>112</strong>. Ver <a routerLink="/ayuda">recursos de ayuda</a>.</span>
-</div>
+<div class="forum-shell">
+  <!-- Left section navigation -->
+  <aside class="side-nav card" aria-label="Secciones del foro">
+    <div class="side-brand">
+      <span class="side-dot" aria-hidden="true"></span>
+      Serenity
+    </div>
 
-@if (loading()) {
-  <div class="loading">Cargando el foro…</div>
-} @else {
-  <div class="home-layout">
-    <div class="board-list">
+    <nav class="side-group">
+      @for (section of sideSections; track section.path) {
+        <a class="side-item" [routerLink]="section.path" routerLinkActive="active"
+           [routerLinkActiveOptions]="{ exact: section.exact }">
+          <span class="side-icon" aria-hidden="true">{{ section.icon }}</span>
+          {{ section.label }}
+        </a>
+      }
+    </nav>
+
+    @if (auth.isAuthenticated()) {
+      <div class="side-group">
+        <span class="side-label">Tu espacio</span>
+        <a class="side-item" routerLink="/mensajes" routerLinkActive="active">
+          <span class="side-icon" aria-hidden="true">✉️</span> Mensajes
+        </a>
+        <a class="side-item" routerLink="/notificaciones" routerLinkActive="active">
+          <span class="side-icon" aria-hidden="true">🔔</span> Notificaciones
+        </a>
+        <a class="side-item" routerLink="/vigilados" routerLinkActive="active">
+          <span class="side-icon" aria-hidden="true">👀</span> Vigilados
+        </a>
+      </div>
+      @if (auth.isStaff()) {
+        <div class="side-group">
+          <span class="side-label">Equipo</span>
+          <a class="side-item" routerLink="/moderacion" routerLinkActive="active">
+            <span class="side-icon" aria-hidden="true">🛡️</span> Moderación
+          </a>
+          @if (auth.isAdmin()) {
+            <a class="side-item" routerLink="/admin" routerLinkActive="active">
+              <span class="side-icon" aria-hidden="true">👑</span> Administración
+            </a>
+          }
+        </div>
+      }
+    }
+  </aside>
+
+  <!-- Central column -->
+  <div class="forum-main">
+    <section class="card head-panel">
+      <form class="head-search" (submit)="submitSearch(searchBox.value); $event.preventDefault()">
+        <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…" aria-label="Buscar" />
+        <button class="head-search-btn" type="submit" aria-label="Buscar">🔍</button>
+      </form>
+
+      <div class="head-actions">
+        @if (auth.isAuthenticated()) {
+          <a class="btn btn-brand" routerLink="/mensajes/nueva">✉ Iniciar conversación</a>
+        } @else {
+          <a class="btn cta-gold" routerLink="/register">Únete a Serenity</a>
+          <a class="btn btn-ghost" routerLink="/login">Entrar</a>
+        }
+      </div>
+
+      <nav class="head-tabs" aria-label="Vistas del foro">
+        <a routerLink="/novedades" routerLinkActive="active">Novedades</a>
+        <a routerLink="/miembros" routerLinkActive="active">Miembros</a>
+        @if (auth.isAuthenticated()) {
+          <a routerLink="/vigilados" routerLinkActive="active">Vigilados</a>
+        }
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+           class="active">Lista de foros</a>
+      </nav>
+    </section>
+
+    @if (loading()) {
+      <div class="loading">Cargando el foro…</div>
+    } @else {
       @for (group of groups(); track group.slug) {
         <section class="card group-card">
-          <div class="card-header">
+          <header class="group-header" role="button" tabindex="0"
+                  (click)="toggleGroup(group.slug)" (keydown.enter)="toggleGroup(group.slug)"
+                  [attr.aria-expanded]="!collapsed()[group.slug]">
             <h2>{{ group.name }}</h2>
-          </div>
-          <p class="group-desc">{{ group.description }}</p>
+            <span class="chevron" [class.folded]="collapsed()[group.slug]" aria-hidden="true">⌃</span>
+          </header>
 
-          @for (forum of group.forums; track forum.slug) {
-            <div class="board-row">
-              <span class="board-icon" aria-hidden="true">{{ iconOf(forum.slug) }}</span>
+          @if (!collapsed()[group.slug]) {
+            <p class="group-desc">{{ group.description }}</p>
 
-              <div class="board-main">
-                <a class="board-name" [routerLink]="['/c', forum.slug]">{{ forum.name }}</a>
-                <p class="board-desc">{{ forum.description }}</p>
-              </div>
+            @for (forum of group.forums; track forum.slug) {
+              <div class="board-row">
+                <span class="board-icon" aria-hidden="true">{{ iconOf(forum.slug) }}</span>
 
-              <div class="board-stats">
-                <div class="stat"><strong>{{ forum.threadsCount }}</strong><span>hilos</span></div>
-                <div class="stat"><strong>{{ forum.messagesCount }}</strong><span>mensajes</span></div>
-              </div>
-
-              <div class="board-latest">
-                @if (forum.latestPost; as latest) {
-                  <app-avatar [username]="latest.authorUsername" [size]="32" [appMemberCard]="latest.authorUsername" />
-                  <div class="latest-text">
-                    <a [routerLink]="['/t', latest.threadId]" class="latest-title">{{ latest.threadTitle }}</a>
-                    <span class="muted"><a class="username-link" [routerLink]="['/miembros', latest.authorUsername]"
-                       [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
+                <div class="board-main">
+                  <a class="board-name" [routerLink]="['/c', forum.slug]">{{ forum.name }}</a>
+                  <p class="board-desc">{{ forum.description }}</p>
+                  <div class="board-links">
+                    <a [routerLink]="['/c', forum.slug]">Ver hilos</a>
+                    <span class="dot-sep" aria-hidden="true">·</span>
+                    <a [routerLink]="['/c', forum.slug, 'nuevo']">Publicar</a>
                   </div>
-                } @else {
-                  <span class="muted">Sin mensajes aún</span>
-                }
+                </div>
+
+                <div class="board-stats">
+                  <div class="stat"><strong>{{ forum.threadsCount }}</strong><span>hilos</span></div>
+                  <div class="stat"><strong>{{ forum.messagesCount }}</strong><span>mensajes</span></div>
+                </div>
+
+                <div class="board-latest">
+                  @if (forum.latestPost; as latest) {
+                    <app-avatar [username]="latest.authorUsername" [size]="34"
+                               [appMemberCard]="latest.authorUsername" />
+                    <div class="latest-text">
+                      <a [routerLink]="['/t', latest.threadId]" class="latest-title">{{ latest.threadTitle }}</a>
+                      <span class="muted"><a class="username-link" [routerLink]="['/miembros', latest.authorUsername]"
+                         [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
+                    </div>
+                  } @else {
+                    <span class="muted">Sin mensajes aún</span>
+                  }
+                </div>
               </div>
-            </div>
+            }
           }
         </section>
       }
-    </div>
+    }
+  </div>
 
-    <aside class="sidebar">
-      <section class="card stats-card">
-        <div class="card-header"><h2>Comunidad</h2></div>
-        <div class="card-body stats-grid">
-          <div class="stat"><strong>{{ stats()?.members ?? '—' }}</strong><span>miembros</span></div>
-          <div class="stat"><strong>{{ stats()?.threads ?? '—' }}</strong><span>hilos</span></div>
-          <div class="stat"><strong>{{ stats()?.messages ?? '—' }}</strong><span>mensajes</span></div>
-        </div>
-      </section>
+  <!-- Widget rail -->
+  <aside class="right-rail">
+    <section class="promo-talk">
+      <h3>¿Te apetece hablar? 💬</h3>
+      <p>Alguien del foro está conectado ahora mismo.</p>
+      @if (auth.isAuthenticated()) {
+        <a class="promo-btn" routerLink="/mensajes/nueva">Escribir un mensaje</a>
+      } @else {
+        <a class="promo-btn" routerLink="/register">Únete y participa</a>
+      }
+    </section>
 
-      <section class="card">
-        <div class="card-header"><h2>En línea ahora</h2></div>
-        <div class="card-body online-widget">
-          <span class="count">{{ online().length }} miembro(s) activos</span>
-          <div class="online-avatars">
-            @for (member of online().slice(0, 12); track member.username) {
-              <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"
-                 class="online-avatar">
-                <app-avatar [username]="member.username" [size]="34" />
-              </a>
-            }
+    <section class="card team-card">
+      <div class="card-header"><h2>Equipo en línea</h2></div>
+      @if (teamOnline().length === 0) {
+        <div class="card-body muted">El equipo está descansando ahora mismo 💤 — la cola de moderación sigue atendida.</div>
+      }
+      @for (member of teamOnline(); track member.username) {
+        <div class="team-row">
+          <app-avatar [username]="member.username" [size]="38" [appMemberCard]="member" />
+          <div>
+            <a class="team-name" [class.admin]="member.role === 'ADMIN'" [routerLink]="['/miembros', member.username]"
+               [appMemberCard]="member">{{ member.username }}</a>
+            <span class="team-role">
+              @if (member.role === 'ADMIN') { ⚡ Administración ⚡ } @else { Equipo de apoyo }
+            </span>
           </div>
         </div>
-      </section>
-    </aside>
-  </div>
-}
+      }
+    </section>
+
+    <section class="card resources-card">
+      <div class="resources-body">
+        <h3>¿Necesitas ayuda urgente?</h3>
+        <p>Llama al <strong>024</strong> (24 h, gratuita) o al <strong>112</strong>.</p>
+        <a class="promo-btn promo-btn--light" routerLink="/ayuda">Ver recursos</a>
+      </div>
+    </section>
+
+    <section class="card stats-card">
+      <div class="card-header"><h2>Comunidad</h2></div>
+      <div class="card-body stats-grid">
+        <div class="stat"><strong>{{ stats()?.members ?? '—' }}</strong><span>miembros</span></div>
+        <div class="stat"><strong>{{ stats()?.threads ?? '—' }}</strong><span>hilos</span></div>
+        <div class="stat"><strong>{{ stats()?.messages ?? '—' }}</strong><span>mensajes</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>En línea ahora</h2></div>
+      <div class="card-body online-widget">
+        <span class="count">{{ membersOnlineOnly().length }} miembro(s) conectados</span>
+        <div class="online-avatars">
+          @for (member of membersOnlineOnly().slice(0, 12); track member.username) {
+            <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"
+               class="online-avatar">
+              <app-avatar [username]="member.username" [size]="34" />
+            </a>
+          }
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
