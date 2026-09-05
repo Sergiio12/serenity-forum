@@ -4,6 +4,9 @@ import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
+import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { renderRichText } from '../../shared/rich-text';
+import { MemberCard, Warning } from '../../core/models/api.models';
 import {
   Isolation, LogEntry, MemberProfile, ProfilePost } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -34,7 +37,7 @@ type ProfileTab = 'publicaciones' | 'actividad' | 'trofeos' | 'acerca';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
+  imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent, PostEditorComponent,
     MemberHoverDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
@@ -254,6 +257,8 @@ export class ProfileComponent implements OnInit {
     this.closeMenus();
   }
 
+  protected readonly renderRichText = renderRichText;
+
   readonly isolateTarget = signal('');
   readonly isolations = signal<Isolation[]>([]);
   readonly isolationsOpen = signal(false);
@@ -282,6 +287,85 @@ export class ProfileComponent implements OnInit {
         this.api.userIsolations(username).subscribe((list) => this.isolations.set(list));
       },
       error: () => this.toast.error('No se pudo crear el aislamiento.'),
+    });
+  }
+
+  // ---- Social graph: seguir / dejar de seguir ----
+  readonly socialDialog = signal<'followers' | 'following' | null>(null);
+  readonly socialMembers = signal<MemberCard[]>([]);
+
+  toggleFollow(): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login']);
+      return;
+    }
+    const request = this.profile()?.viewerFollows
+      ? this.api.unfollowUser(username)
+      : this.api.followUser(username);
+    request.subscribe({
+      next: () => this.reload(username),
+      error: () => this.toast.error('No se pudo actualizar el seguimiento.'),
+    });
+  }
+
+  openSocial(kind: 'followers' | 'following'): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    this.socialDialog.set(kind);
+    const request = kind === 'followers' ? this.api.followers(username) : this.api.following(username);
+    request.subscribe((list) => this.socialMembers.set(list));
+  }
+
+  closeSocial(): void {
+    this.socialDialog.set(null);
+  }
+
+  // ---- Avisos formales (staff) ----
+  readonly warnings = signal<Warning[]>([]);
+  readonly warningsOpen = signal(false);
+  readonly warnDialogOpen = signal(false);
+  readonly warnReason = signal('');
+  readonly warnPoints = signal(2);
+
+  toggleWarnings(): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    this.warningsOpen.update((open) => !open);
+    if (this.warningsOpen()) {
+      this.api.userWarnings(username).subscribe((list) => this.warnings.set(list));
+    }
+  }
+
+  openWarnDialog(): void {
+    this.warnDialogOpen.set(true);
+    this.warnReason.set('');
+    this.warnPoints.set(2);
+  }
+
+  sendWarn(): void {
+    const username = this.profile()?.member.username;
+    const reason = this.warnReason().trim();
+    if (!username || reason.length < 5) {
+      this.toast.error('Explica el motivo del aviso (mínimo 5 caracteres).');
+      return;
+    }
+    this.api.warnUser(username, reason, this.warnPoints()).subscribe({
+      next: () => {
+        this.warnDialogOpen.set(false);
+        this.toast.info('Aviso enviado a ' + username + '.');
+        if (this.warningsOpen()) {
+          this.api.userWarnings(username).subscribe((list) => this.warnings.set(list));
+        }
+      },
+      error: () => this.toast.error('No se pudo enviar el aviso.'),
     });
   }
 

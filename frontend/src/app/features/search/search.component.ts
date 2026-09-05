@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ForumApi } from '../../core/forum-api.service';
 import { SearchResults as SearchResultsModel } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 
 /**
@@ -13,7 +14,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, RelativeTimePipe],
+  imports: [RouterLink, FormsModule, AvatarComponent, RelativeTimePipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',

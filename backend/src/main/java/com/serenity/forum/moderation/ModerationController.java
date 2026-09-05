@@ -33,22 +33,18 @@ public class ModerationController {
 
     private final ModerationService moderationService;
     private final UserAdminService userAdminService;
-    private final BanService banService;
-    private final AppealService appealService;
-    private final IsolationService isolationService;
     private final PermissionService permissionService;
     private final PostModerationService postModerationService;
+    private final StaffTools staff;
 
     public ModerationController(ModerationService moderationService, UserAdminService userAdminService,
-            BanService banService, AppealService appealService, IsolationService isolationService,
-            PermissionService permissionService, PostModerationService postModerationService) {
+            PermissionService permissionService, PostModerationService postModerationService,
+            StaffTools staff) {
         this.moderationService = moderationService;
         this.userAdminService = userAdminService;
-        this.banService = banService;
-        this.appealService = appealService;
-        this.isolationService = isolationService;
         this.permissionService = permissionService;
         this.postModerationService = postModerationService;
+        this.staff = staff;
     }
 
     /**
@@ -95,6 +91,38 @@ public class ModerationController {
     /**
      * Lists the moderation history of one member. Requires the audit permission.
      */
+    /**
+     * Issues a formal warning with escalation points. Requires the warnings permission.
+     */
+    @PostMapping("/moderation/users/{username}/warn")
+    public WarningDto warn(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody WarnRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.WARNINGS);
+        return staff.warnings().warn(username, principal.getUsername(), request);
+    }
+
+    /**
+     * Lists the warnings of one member. Requires the warnings permission.
+     */
+    @GetMapping("/moderation/users/{username}/warnings")
+    public List<WarningDto> warningsOf(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.WARNINGS);
+        return staff.warnings().listFor(username);
+    }
+
+    /**
+     * Lists every recent warning, for the console tab. Requires the warnings permission.
+     */
+    @GetMapping("/moderation/warnings")
+    public List<WarningDto> allWarnings(@AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.WARNINGS);
+        return staff.warnings().listAll();
+    }
+
+    /**
+     * Lists the moderation history of one member. Requires the audit permission.
+     */
     @GetMapping("/moderation/users/{username}/history")
     public List<LogEntryDto> memberHistory(@PathVariable String username,
             @AuthenticationPrincipal UserDetails principal) {
@@ -128,7 +156,7 @@ public class ModerationController {
     public BanDto ban(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody BanRequest request) {
         permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
-        return banService.ban(username, principal.getUsername(), request.reason(), request.durationSeconds());
+        return staff.bans().ban(username, principal.getUsername(), request.reason(), request.durationSeconds());
     }
 
     /**
@@ -137,7 +165,7 @@ public class ModerationController {
     @PostMapping("/moderation/users/{username}/unban")
     public BanDto unban(@PathVariable String username, @AuthenticationPrincipal UserDetails principal) {
         permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
-        return banService.liftActive(username, principal.getUsername(), null);
+        return staff.bans().liftActive(username, principal.getUsername(), null);
     }
 
     /**
@@ -148,7 +176,7 @@ public class ModerationController {
             @RequestParam(defaultValue = "active") String filter,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size) {
         permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
-        return banService.list(filter, page, size);
+        return staff.bans().list(filter, page, size);
     }
 
     /**
@@ -158,7 +186,7 @@ public class ModerationController {
     public BanDto liftBan(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody LiftBanRequest request) {
         permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
-        return banService.lift(id, principal.getUsername(), request.note());
+        return staff.bans().lift(id, principal.getUsername(), request.note());
     }
 
     /**
@@ -167,7 +195,7 @@ public class ModerationController {
      */
     @GetMapping("/me/sanction")
     public SanctionViewDto mySanction(@AuthenticationPrincipal UserDetails principal) {
-        return banService.sanctionViewFor(principal.getUsername());
+        return staff.bans().sanctionViewFor(principal.getUsername());
     }
 
     /**
@@ -177,7 +205,7 @@ public class ModerationController {
     @ResponseStatus(HttpStatus.CREATED)
     public AppealDto createAppeal(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody AppealRequest request) {
-        return appealService.create(principal.getUsername(), request.message());
+        return staff.appeals().create(principal.getUsername(), request.message());
     }
 
     /**
@@ -188,7 +216,7 @@ public class ModerationController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size) {
         permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
-        return appealService.list(status, page, size);
+        return staff.appeals().list(status, page, size);
     }
 
     /**
@@ -198,7 +226,7 @@ public class ModerationController {
     public AppealDto assignAppeal(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody AppealAssignRequest request) {
         permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
-        return appealService.assign(id, principal.getUsername(), request.assignee());
+        return staff.appeals().assign(id, principal.getUsername(), request.assignee());
     }
 
     /**
@@ -208,7 +236,7 @@ public class ModerationController {
     public AppealDto resolveAppeal(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody AppealResolveRequest request) {
         permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
-        return appealService.resolve(id, principal.getUsername(), request.accept(), request.note());
+        return staff.appeals().resolve(id, principal.getUsername(), request.accept(), request.note());
     }
 
     /**
@@ -218,7 +246,7 @@ public class ModerationController {
     public IsolationDto isolate(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody IsolationRequest request) {
         permissionService.require(principal.getUsername(), PermissionCatalog.ISOLATION);
-        return isolationService.isolate(username, principal.getUsername(), request.target(), request.reason());
+        return staff.isolations().isolate(username, principal.getUsername(), request.target(), request.reason());
     }
 
     /**
@@ -229,7 +257,7 @@ public class ModerationController {
     public void liftIsolation(@PathVariable String username, @PathVariable String target,
             @AuthenticationPrincipal UserDetails principal) {
         permissionService.require(principal.getUsername(), PermissionCatalog.ISOLATION);
-        isolationService.lift(username, principal.getUsername(), target);
+        staff.isolations().lift(username, principal.getUsername(), target);
     }
 
     /**
@@ -238,7 +266,7 @@ public class ModerationController {
     @GetMapping("/moderation/isolations")
     public List<IsolationDto> isolations(@AuthenticationPrincipal UserDetails principal) {
         permissionService.require(principal.getUsername(), PermissionCatalog.ISOLATION);
-        return isolationService.listAll();
+        return staff.isolations().listAll();
     }
 
     /**
@@ -248,7 +276,7 @@ public class ModerationController {
     public List<IsolationDto> isolation(@PathVariable String username,
             @AuthenticationPrincipal UserDetails principal) {
         permissionService.require(principal.getUsername(), PermissionCatalog.ISOLATION);
-        return isolationService.listFor(username);
+        return staff.isolations().listFor(username);
     }
 
     /**

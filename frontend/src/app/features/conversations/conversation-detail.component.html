@@ -50,9 +50,8 @@
         </div>
       } @else {
         <div class="card-body composer">
-          <textarea rows="3" maxlength="5000" placeholder="Escribe un mensaje amable…"
-                    [ngModel]="replyBody()" (ngModelChange)="replyBody.set($event)"
-                    (keydown.control.enter)="send()"></textarea>
+          <app-post-editor [(value)]="replyBody" [rows]="3" (saveShortcut)="send()"
+                           placeholder="Escribe un mensaje amable…" />
           <div class="composer-foot">
             <span class="hint">Ctrl + Intro para enviar</span>
             <button class="btn btn-primary" type="button" [disabled]="sending() || replyBody().trim().length === 0"

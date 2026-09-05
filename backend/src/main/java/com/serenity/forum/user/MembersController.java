@@ -4,10 +4,14 @@ import com.serenity.forum.common.PageResponse;
 import jakarta.validation.Valid;
 
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,9 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class MembersController {
 
     private final UserService userService;
+    private final FollowService followService;
 
-    public MembersController(UserService userService) {
+    public MembersController(UserService userService, FollowService followService) {
         this.userService = userService;
+        this.followService = followService;
     }
 
     /**
@@ -45,11 +51,49 @@ public class MembersController {
     }
 
     /**
-     * Returns the public profile of a member.
+     * Returns the public profile of a member, enriched with the social graph
+     * from the point of view of the caller.
      */
     @GetMapping("/{username}")
-    public MemberProfileDto profile(@PathVariable String username) {
-        return userService.getProfile(username);
+    public MemberProfileDto profile(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails viewer) {
+        return userService.getProfile(username, viewer == null ? null : viewer.getUsername());
+    }
+
+    /**
+     * Makes the logged-in member follow another member.
+     */
+    @PostMapping("/{username}/follow")
+    public ResponseEntity<Void> follow(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal) {
+        followService.follow(principal.getUsername(), username);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    /**
+     * Undoes the follow of another member.
+     */
+    @DeleteMapping("/{username}/follow")
+    public ResponseEntity<Void> unfollow(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal) {
+        followService.unfollow(principal.getUsername(), username);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Lists the followers of a member.
+     */
+    @GetMapping("/{username}/followers")
+    public List<MemberCardDto> followers(@PathVariable String username) {
+        return followService.followers(username);
+    }
+
+    /**
+     * Lists the members this member follows.
+     */
+    @GetMapping("/{username}/following")
+    public List<MemberCardDto> following(@PathVariable String username) {
+        return followService.following(username);
     }
 
     /**

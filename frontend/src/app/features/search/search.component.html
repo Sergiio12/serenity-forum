@@ -46,6 +46,10 @@
     }
   </section>
 } @else if (searched()) {
-  <div class="empty-state"><h3>Sin resultados</h3><p>Prueba con otras palabras clave.</p></div>
+  <div class="empty-state">
+      <h3><app-icon name="search" [size]="15" /> Sin resultados</h3>
+      <p>Prueba con otras palabras clave o revisa la ortografía.</p>
+      <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
+    </div>
 }
 }

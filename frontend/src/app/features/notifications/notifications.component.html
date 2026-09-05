@@ -23,7 +23,7 @@
           <li>
             <button type="button" class="notification" [class.unread]="!notification.read"
                     (click)="open(notification)">
-              <span class="icon" aria-hidden="true">{{ meta(notification.type).icon }}</span>
+              <span class="icon" aria-hidden="true"><app-icon [name]="meta(notification.type).icon" [size]="15" /></span>
               <span class="body">
                 <span class="message">{{ notification.message }}</span>
                 <span class="meta">

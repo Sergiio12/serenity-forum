@@ -34,6 +34,12 @@
       </div>
 
       <div class="hero-stats">
+        <button class="stat stat-link" type="button" (click)="openSocial('followers')">
+          <span>Seguidores</span><strong>{{ p.followersCount }}</strong>
+        </button>
+        <button class="stat stat-link" type="button" (click)="openSocial('following')">
+          <span>Siguiendo</span><strong>{{ p.followingCount }}</strong>
+        </button>
         <div class="stat"><span>Mensajes</span><strong>{{ p.member.postCount }}</strong></div>
         <div class="stat"><span>Reacciones</span><strong>{{ p.member.likesReceived }}</strong></div>
         <div class="stat"><span>Puntos de trofeo</span><strong>{{ p.member.trophyPoints }}</strong></div>
@@ -51,6 +57,11 @@
           @if (isOwnProfile()) {
             <button class="btn btn-ghost pill" type="button" (click)="startEdit()"><app-icon name="edit" [size]="13" /> Editar perfil</button>
           } @else {
+            <button class="btn pill" [class.btn-primary]="!p.viewerFollows" [class.btn-ghost]="p.viewerFollows"
+                    type="button" (click)="toggleFollow()">
+              <app-icon [name]="p.viewerFollows ? 'check' : 'users'" [size]="13" />
+              {{ p.viewerFollows ? 'Siguiendo' : 'Seguir' }}
+            </button>
             <button class="btn btn-primary pill" type="button" (click)="startConversation()"><app-icon name="mail" [size]="13" /> Iniciar conversación</button>
           }
 
@@ -79,9 +90,22 @@
                            [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
                     <button type="button" (click)="isolate()">Aislar</button>
                   </div>
+                  <button type="button" (click)="openWarnDialog()">
+                    Avisar (…)
+                  </button>
                   <button type="button" (click)="toggleIsolations()">
                     Aislamientos ({{ isolations().length }})
                   </button>
+                  <button type="button" (click)="toggleWarnings()">
+                    Historial de avisos ({{ warnings().length }})
+                  </button>
+                  @if (warningsOpen()) {
+                    @for (warning of warnings(); track warning.id) {
+                      <span class="warn-line">
+                        +{{ warning.points }} pts · {{ warning.reason }}
+                      </span>
+                    }
+                  }
                   @if (isolationsOpen()) {
                     @for (iso of isolations(); track iso.id) {
                       <button type="button" class="danger"
@@ -180,8 +204,8 @@
         @if (auth.isAuthenticated()) {
           <div class="wall-composer">
             <app-avatar [username]="auth.user()!.username" [size]="44" />
-            <textarea rows="2" maxlength="1000" [placeholder]="'Escribe algo en el perfil de ' + p.member.username + '…'"
-                      [ngModel]="composer()" (ngModelChange)="composer.set($event)"></textarea>
+            <app-post-editor [(value)]="composer" [rows]="2"
+                             [placeholder]="'Escribe algo en el perfil de ' + p.member.username + '…'" />
             <button class="btn btn-primary btn-sm" type="button"
                     [disabled]="wallSending() || composer().trim().length === 0" (click)="publish()">
               {{ wallSending() ? 'Publicando…' : 'Publicar' }}
@@ -201,7 +225,7 @@
                 <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" [role]="post.author.role" />
                 <span class="when">{{ post.createdAt | timeAgo }}</span>
               </header>
-              <p class="wall-body">{{ post.body }}</p>
+              <p class="wall-body rich-text" [innerHTML]="renderRichText(post.body)"></p>
               <footer>
                 <button class="wall-like" type="button" [class.liked]="post.likedByMe" (click)="like(post)">
                   <app-icon name="heart" [size]="12" /> {{ post.likeCount }}
@@ -328,4 +352,67 @@
     }
   }
 }
+}
+
+@if (profile(); as p) {
+  @if (socialDialog() !== null) {
+    <div class="modal-backdrop" role="presentation" (click)="closeSocial()">
+    <div class="modal-card social-dialog" role="dialog" aria-modal="true"
+         [attr.aria-label]="socialDialog() === 'followers' ? 'Seguidores' : 'Siguiendo'"
+         (click)="$event.stopPropagation()">
+      <h3>
+        <app-icon name="users" [size]="15" />
+        {{ socialDialog() === 'followers' ? 'Seguidores de ' + p.member.username : p.member.username + ' sigue a' }}
+      </h3>
+      @if (socialMembers().length === 0) {
+        <p class="muted empty-hint">
+          <app-icon name="users" [size]="16" />
+          @if (socialDialog() === 'followers') {
+            Todavía nadie sigue a este miembro.
+          } @else {
+            Este miembro aún no sigue a nadie.
+          }
+        </p>
+      }
+      <ul class="social-list">
+        @for (member of socialMembers(); track member.username) {
+          <li>
+            <app-avatar [username]="member.username" [size]="30" />
+            <div class="social-member">
+              <a routerLink="/miembros/{{ member.username }}">{{ member.username }}</a>
+              <span class="muted">{{ member.title }}</span>
+            </div>
+            <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
+          </li>
+        }
+      </ul>
+    </div>
+    </div>
+  }
+}
+
+@if (profile(); as p) {
+  @if (warnDialogOpen()) {
+  <div class="modal-backdrop" role="presentation" (click)="warnDialogOpen.set(false)">
+    <div class="modal-card warn-dialog" role="dialog" aria-modal="true" aria-label="Emitir aviso"
+         (click)="$event.stopPropagation()">
+      <h3><app-icon name="warn" [size]="15" /> Avisar a {{ p.member.username }}</h3>
+      <p class="muted">
+        El miembro verá el aviso en sus notificaciones; el punto queda en su historial y en el registro.
+      </p>
+      <textarea rows="3" maxlength="300" placeholder="Motivo del aviso (mínimo 5 caracteres)"
+                [ngModel]="warnReason()" (ngModelChange)="warnReason.set($event)"></textarea>
+      <div class="warn-points">
+        <span>Puntos (1–10):</span>
+        <input type="number" min="1" max="10" [ngModel]="warnPoints()" (ngModelChange)="warnPoints.set($any($event).valueAsNumber)" />
+      </div>
+      <div class="warn-actions">
+        <button class="btn btn-ghost" type="button" (click)="warnDialogOpen.set(false)">Cancelar</button>
+        <button class="btn btn-danger" type="button" (click)="sendWarn()">
+          <app-icon name="warn" [size]="13" /> Enviar aviso
+        </button>
+      </div>
+    </div>
+    </div>
+  }
 }

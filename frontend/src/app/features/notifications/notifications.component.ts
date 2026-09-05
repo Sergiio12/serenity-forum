@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../shared/icon/icon.component';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -10,13 +11,20 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 
 /** Icon and label per notification type. */
 const TYPE_META: Record<string, { icon: string; label: string }> = {
-  REPLY: { icon: '💬', label: 'Respuesta' },
-  LIKE: { icon: '❤️', label: 'Me gusta' },
-  THREAD_MODERATED: { icon: '🛡️', label: 'Moderación' },
-  SANCTION: { icon: '⛔', label: 'Sanción' },
-  SANCTION_LIFTED: { icon: '✅', label: 'Sanción levantada' },
-  ROLE_CHANGE: { icon: '🎖️', label: 'Rol' },
-  REPORT_CLOSED: { icon: '⚑', label: 'Denuncia' },
+  REPLY: { icon: 'reply', label: 'Respuesta' },
+  LIKE: { icon: 'heart', label: 'Me gusta' },
+  MESSAGE: { icon: 'mail', label: 'Mensaje privado' },
+  PROFILE_POST: { icon: 'message', label: 'Tu perfil' },
+  THREAD_MODERATED: { icon: 'shield', label: 'Moderación' },
+  SANCTION: { icon: 'lock', label: 'Sanción' },
+  SANCTION_LIFTED: { icon: 'unlock', label: 'Sanción levantada' },
+  ROLE_CHANGE: { icon: 'medal', label: 'Rol' },
+  REPORT_CLOSED: { icon: 'flag', label: 'Denuncia' },
+  MENTION: { icon: 'at', label: 'Mención' },
+  FOLLOW: { icon: 'users', label: 'Seguidor' },
+  WARNING: { icon: 'warn', label: 'Aviso' },
+  APPEAL_FILED: { icon: 'restore', label: 'Apelación' },
+  APPEAL_RESOLVED: { icon: 'check', label: 'Apelación resuelta' },
 };
 
 /**
@@ -25,7 +33,7 @@ const TYPE_META: Record<string, { icon: string; label: string }> = {
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [BreadcrumbsComponent, PaginationComponent, RelativeTimePipe],
+  imports: [AppIconComponent, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',
@@ -58,7 +66,7 @@ export class NotificationsComponent {
   }
 
   meta(type: string): { icon: string; label: string } {
-    return TYPE_META[type] ?? { icon: '🔔', label: 'Aviso' };
+    return TYPE_META[type] ?? { icon: 'bell', label: 'Aviso' };
   }
 
   open(notification: AppNotification): void {

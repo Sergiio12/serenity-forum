@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter, interval } from 'rxjs';
 
@@ -19,7 +19,7 @@ import { SanctionGateComponent } from './features/sanction/sanction-gate.compone
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, ToastOutletComponent,
+  imports: [AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, ToastOutletComponent,
     MemberHoverOutletComponent,
     AvatarComponent,
     AppIconComponent,
@@ -29,6 +29,17 @@ import { SanctionGateComponent } from './features/sanction/sanction-gate.compone
   styleUrl: './app.component.scss',
 })
 export class AppComponent implements OnDestroy {
+
+  readonly showBackToTop = signal(false);
+
+  @HostListener('window:scroll')
+  onScroll(): void {
+    this.showBackToTop.set(window.scrollY > 400);
+  }
+
+  scrollTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   private readonly router = inject(Router);
   private readonly api = inject(ForumApi);
   private readonly pollSubscription: Subscription;

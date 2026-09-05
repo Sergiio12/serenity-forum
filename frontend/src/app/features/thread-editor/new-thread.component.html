@@ -19,8 +19,8 @@
 
       <div class="form-field">
         <label for="content">Mensaje (10–20000 caracteres)</label>
-        <textarea id="content" name="content" rows="10" maxlength="20000"
-                  [ngModel]="content()" (ngModelChange)="content.set($event)" required></textarea>
+        <app-post-editor [(value)]="content" [rows]="10"
+                         placeholder="Cuenta qué llevas dentro. Experiencias sí, diagnósticos no." />
       </div>
 
       <div class="form-field poll-toggle">

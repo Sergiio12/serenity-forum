@@ -8,6 +8,12 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
  *   <app-icon name="bookmark" [size]="14" />
  */
 const ICONS: Record<string, string> = {
+  bold:
+    'M7 5h5.5a4 4 0 0 1 2.6 7 4 4 0 0 1-2.1 7H7V5zm2 2v4h3.5a2 2 0 0 0 0-4H9zm0 6v4h3.5a2 2 0 0 0 0-4H9z',
+  italic: 'M10 5h8v2h-2.6l-2.8 10H15v2H7v-2h2.6l2.8-10H10V5z',
+  code: 'M9.5 7.3 4.8 12l4.7 4.7 1.4-1.4L7.6 12l3.3-3.3-1.4-1.4zm5 0-1.4 1.4 3.3 3.3-3.3 3.3 1.4 1.4 4.7-4.7-4.7-4.7z',
+  list: 'M4 5h3v3H4V5zm5 0h11v2H9V5zM4 10.5h3v3H4v-3zM9 11h11v2H9v-2zM4 16h3v3H4v-3zm5 1h11v2H9v-2z',
+  at: 'M12 2a10 10 0 1 0 5.7 18.2l-1.1-1.6A8 8 0 1 1 20 12v1a1.5 1.5 0 0 1-3 0V7h-2v1.2A4.5 4.5 0 1 0 12 16.5c1 0 2-.4 2.8-1a3.5 3.5 0 0 0 6.2-2.2V12A10 10 0 0 0 12 2zm0 12.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z',
   search:
     'M10 2a8 8 0 1 0 4.9 14.3l3.4 3.4 1.4-1.4-3.4-3.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z',
   bell:

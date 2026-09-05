@@ -15,6 +15,8 @@ import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.com
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { renderRichText } from '../../shared/rich-text';
 import { PollBoxComponent } from './poll-box.component';
 
 /**
@@ -47,7 +49,7 @@ const REPORT_CATEGORIES: ReadonlyArray<{
   standalone: true,
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     PresenceDotComponent, MemberHoverDirective,
-    ThreadIconsComponent, PollBoxComponent, AppIconComponent],
+    ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread.component.html',
   styleUrl: './thread.component.scss',
@@ -79,6 +81,7 @@ export class ThreadComponent implements OnInit {
   readonly reportReason = signal('');
   readonly reportCategory = signal<ReportCategory>('RULE_BREAK');
   readonly reportCategories = REPORT_CATEGORIES;
+  protected readonly renderRichText = renderRichText;
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -320,12 +323,6 @@ export class ThreadComponent implements OnInit {
       },
       error: () => this.toast.error('No se pudo enviar la denuncia.'),
     });
-  }
-
-  onReplyKeydown(event: KeyboardEvent): void {
-    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-      this.sendReply();
-    }
   }
 
   startEdit(post: Post): void {

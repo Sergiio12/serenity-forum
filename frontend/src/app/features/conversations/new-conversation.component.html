@@ -36,8 +36,8 @@
            [ngModel]="title()" (ngModelChange)="title.set($event)" />
 
     <label for="body">Mensaje</label>
-    <textarea id="body" rows="6" maxlength="5000" placeholder="Escribe con cariño; al otro lado hay una persona…"
-              [ngModel]="message()" (ngModelChange)="message.set($event)"></textarea>
+    <app-post-editor id="body" [(value)]="message" [rows]="6"
+                     placeholder="Escribe con cariño; al otro lado hay una persona…" />
 
     <div class="actions">
       <button class="btn btn-primary" type="button" [disabled]="sending()" (click)="send()">

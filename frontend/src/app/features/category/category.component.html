@@ -21,7 +21,10 @@
   </div>
 
   @if (loading()) {
-    <div class="loading">Cargando hilos…</div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
   } @else if (threads().items.length === 0) {
     <div class="empty-state">
       <h3>Aún no hay hilos aquí</h3>

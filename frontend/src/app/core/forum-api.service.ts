@@ -34,6 +34,7 @@ import {
   ReactionKind,
   ReportCategory,
   ReportStatus,
+  Warning,
   SearchResults,
   SelfUser,
   SiteStats,
@@ -161,6 +162,22 @@ export class ForumApi {
     return this.http.get<MemberProfile>(`/api/members/${encodeURIComponent(username)}`);
   }
 
+  followUser(username: string): Observable<void> {
+    return this.http.post<void>(`/api/members/${encodeURIComponent(username)}/follow`, {});
+  }
+
+  unfollowUser(username: string): Observable<void> {
+    return this.http.delete<void>(`/api/members/${encodeURIComponent(username)}/follow`);
+  }
+
+  followers(username: string): Observable<MemberCard[]> {
+    return this.http.get<MemberCard[]>(`/api/members/${encodeURIComponent(username)}/followers`);
+  }
+
+  following(username: string): Observable<MemberCard[]> {
+    return this.http.get<MemberCard[]>(`/api/members/${encodeURIComponent(username)}/following`);
+  }
+
   updateProfile(bio: string | null, location: string | null, signature: string | null): Observable<SelfUser> {
     return this.http.put<SelfUser>('/api/members/me', { bio, location, signature });
   }
@@ -225,6 +242,18 @@ export class ForumApi {
   }
 
   // ---- Reports & moderation ----
+
+  warnUser(username: string, reason: string, points: number): Observable<Warning> {
+    return this.http.post<Warning>(`/api/moderation/users/${encodeURIComponent(username)}/warn`, { reason, points });
+  }
+
+  userWarnings(username: string): Observable<Warning[]> {
+    return this.http.get<Warning[]>(`/api/moderation/users/${encodeURIComponent(username)}/warnings`);
+  }
+
+  allWarnings(): Observable<Warning[]> {
+    return this.http.get<Warning[]>('/api/moderation/warnings');
+  }
 
   createReport(postId: number, reason: string, category: ReportCategory = 'RULE_BREAK'): Observable<Report> {
     return this.http.post<Report>('/api/reports', { postId, reason, category });

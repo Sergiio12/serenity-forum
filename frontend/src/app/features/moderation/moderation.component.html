@@ -48,6 +48,10 @@
         <span class="value">{{ snapshot.isolations }}</span>
         <span class="label">Aislamientos</span>
       </button>
+      <button type="button" class="stat-card warning" (click)="selectTab('bans')">
+        <span class="value">{{ snapshot.warnings }}</span>
+        <span class="label">Avisos emitidos</span>
+      </button>
       <div class="stat-card warning">
         <span class="value">{{ snapshot.mutedUsers }}</span>
         <span class="label">Miembros silenciados</span>
@@ -187,6 +191,29 @@
     }
   }
 }
+
+@if (activeTab() === 'bans' && warnings().length > 0) {
+  <section class="warn-panel">
+    <h3><app-icon name="warn" [size]="14" /> Últimos avisos ({{ warnings().length }})</h3>
+    <table class="data-table">
+      <thead>
+        <tr><th>Miembro</th><th>Motivo</th><th>Puntos</th><th>Por</th><th>Cuándo</th></tr>
+      </thead>
+      <tbody>
+        @for (warning of warnings(); track warning.id) {
+          <tr>
+            <td><a routerLink="/miembros/{{ warning.username }}">{{ warning.username }}</a></td>
+            <td>{{ warning.reason }}</td>
+            <td><span class="points-badge">+{{ warning.points }}</span></td>
+            <td>{{ warning.issuedByUsername }}</td>
+            <td class="muted">{{ warning.createdAt | timeAgo }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
 
 @if (activeTab() === 'appeals') {
   <div class="filter-row">

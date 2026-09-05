@@ -18,6 +18,8 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
      */
     Optional<ForumUser> findByUsername(String username);
 
+    List<ForumUser> findByUsernameIn(List<String> usernames);
+
     /**
      * Finds a member by username or email, used for logins.
      */

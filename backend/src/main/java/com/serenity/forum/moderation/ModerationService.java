@@ -144,7 +144,8 @@ public class ModerationService {
                 logRepository.countBy(),
                 counters.activeBans(),
                 counters.openAppeals(),
-                counters.isolations());
+                counters.isolations(),
+                counters.warnings());
     }
 
     /**

@@ -23,7 +23,7 @@ export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 export type ReportCategory = 'RULE_BREAK' | 'SPAM';
 
 export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
-  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED';
+  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING';
 
 export interface ProfilePost {
   id: number;
@@ -101,6 +101,7 @@ export interface ModerationOverview {
   activeBans: number;
   openAppeals: number;
   isolations: number;
+  warnings: number;
 }
 
 export interface Ban {
@@ -337,6 +338,18 @@ export interface MemberProfile {
   trophies: UserTrophy[];
   recentThreads: RecentThread[];
   recentPosts: RecentPost[];
+  followersCount: number;
+  followingCount: number;
+  viewerFollows: boolean;
+}
+
+export interface Warning {
+  id: number;
+  username: string;
+  issuedByUsername: string;
+  reason: string;
+  points: number;
+  createdAt: string;
 }
 
 export interface ConversationMessage {

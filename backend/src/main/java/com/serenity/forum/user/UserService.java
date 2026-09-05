@@ -34,14 +34,16 @@ public class UserService {
     private final TrophyService trophyService;
     private final ForumThreadRepository threadRepository;
     private final PostRepository postRepository;
+    private final FollowService followService;
 
     public UserService(UserRepository userRepository, UserMapper userMapper, TrophyService trophyService,
-            ForumThreadRepository threadRepository, PostRepository postRepository) {
+            ForumThreadRepository threadRepository, PostRepository postRepository, FollowService followService) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.trophyService = trophyService;
         this.threadRepository = threadRepository;
         this.postRepository = postRepository;
+        this.followService = followService;
     }
 
     /**
@@ -87,12 +89,16 @@ public class UserService {
      * Builds the full public profile of a member: stats, trophies and recent activity.
      */
     @Transactional(readOnly = true)
-    public MemberProfileDto getProfile(String username) {
+    public MemberProfileDto getProfile(String username, String viewerUsername) {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         List<UserTrophyDto> trophies = trophyService.listEarnedByUser(user);
+        boolean viewerFollows = viewerUsername != null
+                && !viewerUsername.equals(username)
+                && followService.isFollowing(viewerUsername, username);
         return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(), trophies,
-                recentThreads(user), recentPosts(user));
+                recentThreads(user), recentPosts(user), followService.followerCount(username),
+                followService.followingCount(username), viewerFollows);
     }
 
     /**

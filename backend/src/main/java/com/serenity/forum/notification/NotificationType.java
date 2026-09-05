@@ -14,5 +14,8 @@ public enum NotificationType {
     ROLE_CHANGE,
     REPORT_CLOSED,
     APPEAL_FILED,
-    APPEAL_RESOLVED
+    APPEAL_RESOLVED,
+    MENTION,
+    FOLLOW,
+    WARNING
 }

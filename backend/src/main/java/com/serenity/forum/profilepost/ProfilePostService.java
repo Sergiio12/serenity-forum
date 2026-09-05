@@ -6,6 +6,7 @@ import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.IsolationService;
+import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
@@ -33,16 +34,18 @@ public class ProfilePostService {
     private final NotificationService notificationService;
     private final ModerationService moderationService;
     private final IsolationService isolationService;
+    private final MentionService mentionService;
 
     public ProfilePostService(ProfilePostRepository postRepository, ProfilePostLikeRepository likeRepository,
             UserService userService, NotificationService notificationService, ModerationService moderationService,
-            IsolationService isolationService) {
+            IsolationService isolationService, MentionService mentionService) {
         this.postRepository = postRepository;
         this.likeRepository = likeRepository;
         this.userService = userService;
         this.notificationService = notificationService;
         this.moderationService = moderationService;
         this.isolationService = isolationService;
+        this.mentionService = mentionService;
     }
 
     /**
@@ -76,6 +79,7 @@ public class ProfilePostService {
         ProfilePost post = postRepository.save(new ProfilePost(owner, author, request.body().trim(), Instant.now()));
         notificationService.notify(owner, author, NotificationType.PROFILE_POST, null, null,
                 author.getUsername() + " ha escrito en tu perfil: " + excerpt(post.getBody()));
+        mentionService.notifyMentions(post.getBody(), author, null, null);
         return toDto(post, author);
     }
 

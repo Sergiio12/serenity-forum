@@ -1,10 +1,10 @@
 package com.serenity.forum.thread;
 
 import com.serenity.forum.common.BadRequestException;
+import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.forum.Category;
-import com.serenity.forum.forum.CategoryRepository;
 import com.serenity.forum.poll.PollDto;
 import com.serenity.forum.poll.PollService;
 import com.serenity.forum.post.Post;
@@ -30,24 +30,24 @@ public class ThreadService {
 
     static final int DEFAULT_PAGE_SIZE = 15;
 
-    private final ForumThreadRepository threadRepository;
-    private final CategoryRepository categoryRepository;
+    private final ThreadStores stores;
     private final PostService postService;
     private final UserService userService;
     private final TrophyService trophyService;
     private final WatchService watchService;
     private final PollService pollService;
+    private final MentionService mentionService;
 
-    public ThreadService(ForumThreadRepository threadRepository, CategoryRepository categoryRepository,
-            PostService postService, UserService userService, TrophyService trophyService,
-            WatchService watchService, PollService pollService) {
-        this.threadRepository = threadRepository;
-        this.categoryRepository = categoryRepository;
+    public ThreadService(ThreadStores stores, PostService postService, UserService userService,
+            TrophyService trophyService, WatchService watchService, PollService pollService,
+            MentionService mentionService) {
+        this.stores = stores;
         this.postService = postService;
         this.userService = userService;
         this.trophyService = trophyService;
         this.watchService = watchService;
         this.pollService = pollService;
+        this.mentionService = mentionService;
     }
 
     /**
@@ -55,7 +55,7 @@ public class ThreadService {
      */
     @Transactional(readOnly = true)
     public PageResponse<ThreadListItemDto> listByCategory(String slug, int page, int size) {
-        Page<ThreadListItemDto> threads = threadRepository.findByCategorySlug(slug, PageRequest.of(page, size))
+        Page<ThreadListItemDto> threads = stores.threads().findByCategorySlug(slug, PageRequest.of(page, size))
                 .map(this::toListItem);
         return new PageResponse<>(threads.getContent(), threads.getNumber(), threads.getSize(),
                 threads.getTotalElements(), threads.getTotalPages());
@@ -66,7 +66,7 @@ public class ThreadService {
      */
     @Transactional
     public ThreadDetailDto create(String categorySlug, String username, CreateThreadRequest request) {
-        Category category = categoryRepository.findBySlug(categorySlug)
+        Category category = stores.categories().findBySlug(categorySlug)
                 .orElseThrow(() -> new NotFoundException("Foro", categorySlug));
         ForumUser author = userService.requireUser(username);
         WriteAccess.requireWritable(author);
@@ -74,7 +74,7 @@ public class ThreadService {
         thread.setCategory(category);
         thread.setAuthor(author);
         thread.setTitle(request.title());
-        threadRepository.save(thread);
+        stores.threads().save(thread);
         saveFirstPost(thread, author, request.content());
         if (request.poll() != null) {
             pollService.create(thread, request.poll());
@@ -135,7 +135,7 @@ public class ThreadService {
      */
     @Transactional(readOnly = true)
     public ForumThread requireThread(Long threadId) {
-        return threadRepository.findById(threadId)
+        return stores.threads().findById(threadId)
                 .orElseThrow(() -> new NotFoundException("Hilo", threadId));
     }
 
@@ -160,6 +160,7 @@ public class ThreadService {
         author.setPostCount(author.getPostCount() + 1);
         trophyService.awardNewTrophies(author);
         watchService.notifyActivity(thread, author);
+        mentionService.notifyMentions(content, author, thread.getId(), thread.getTitle());
         return postService.toDto(post, author);
     }
 
@@ -169,6 +170,7 @@ public class ThreadService {
     public void saveFirstPost(ForumThread thread, ForumUser author, String content) {
         postService.createStarterPost(thread, author, content);
         thread.setLastPostAt(Instant.now());
+        mentionService.notifyMentions(content, author, thread.getId(), thread.getTitle());
     }
 
     private FeedItemDto toFeedItem(Post post) {

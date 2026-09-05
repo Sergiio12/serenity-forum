@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
 import { ConfirmService } from '../../core/confirm.service';
-import { Appeal, Ban, Isolation, LogEntry, ModerationOverview, Page, Report, ReportStatus } from
+import { Appeal, Ban, Isolation, LogEntry, ModerationOverview, Page, Report, ReportStatus, Warning } from
   '../../core/models/api.models';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -92,6 +92,7 @@ export class ModerationComponent {
   readonly appeals = signal<Page<Appeal> | null>(null);
   readonly appealFilter = signal<'PENDING' | 'ACCEPTED' | 'REJECTED' | 'ALL'>('PENDING');
   readonly isolations = signal<Isolation[] | null>(null);
+  readonly warnings = signal<Warning[]>([]);
   readonly loading = signal(true);
   readonly reportPage = signal(0);
   readonly logPage = signal(0);

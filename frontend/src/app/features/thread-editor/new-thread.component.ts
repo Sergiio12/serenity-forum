@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
 import { Category, NewPoll } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 
 /**
  * New thread editor for a board.
@@ -13,7 +14,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-new-thread',
   standalone: true,
-  imports: [AppIconComponent, FormsModule, RouterLink],
+  imports: [AppIconComponent, FormsModule, RouterLink, PostEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-thread.component.html',
   styleUrl: './new-thread.component.scss',
@@ -26,7 +27,7 @@ export class NewThreadComponent implements OnInit {
 
   readonly board = signal<Category | null>(null);
   readonly title = signal('');
-  readonly content = signal('');
+  readonly content = model('');
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
   readonly pollEnabled = signal(false);

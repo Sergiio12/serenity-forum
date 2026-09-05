@@ -15,12 +15,14 @@ public class ModerationCounters {
     private final BanRepository banRepository;
     private final AppealRepository appealRepository;
     private final UserIsolationRepository isolationRepository;
+    private final UserWarningRepository warningRepository;
 
     public ModerationCounters(BanRepository banRepository, AppealRepository appealRepository,
-            UserIsolationRepository isolationRepository) {
+            UserIsolationRepository isolationRepository, UserWarningRepository warningRepository) {
         this.banRepository = banRepository;
         this.appealRepository = appealRepository;
         this.isolationRepository = isolationRepository;
+        this.warningRepository = warningRepository;
     }
 
     /**
@@ -45,5 +47,13 @@ public class ModerationCounters {
     @Transactional(readOnly = true)
     public long isolations() {
         return isolationRepository.count();
+    }
+
+    /**
+     * Counts every warning ever issued.
+     */
+    @Transactional(readOnly = true)
+    public long warnings() {
+        return warningRepository.count();
     }
 }

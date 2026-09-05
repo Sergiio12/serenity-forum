@@ -28,6 +28,9 @@ public final class PermissionCatalog {
     /** Read the staff audit trail and member moderation history. */
     public static final String AUDIT = "moderation.audit";
 
+    /** Issue formal warnings to members. */
+    public static final String WARNINGS = "moderation.warnings";
+
     /** Assign roles and granular permissions to other members. */
     public static final String ADMIN_PERMISSIONS = "admin.permissions";
 
@@ -45,6 +48,7 @@ public final class PermissionCatalog {
                 new UserPermissionInfoDto(ISOLATION, "Aislar interacciones entre perfiles", Set.of(Role.STAFF)),
                 new UserPermissionInfoDto(POSTS, "Fijar mensajes y marcar spam", Set.of(Role.STAFF)),
                 new UserPermissionInfoDto(AUDIT, "Consultar la auditoría del equipo", Set.of(Role.STAFF)),
+                new UserPermissionInfoDto(WARNINGS, "Emitir avisos formales a miembros", Set.of(Role.STAFF)),
                 new UserPermissionInfoDto(ADMIN_PERMISSIONS, "Asignar roles y permisos", Set.of()));
     }
 

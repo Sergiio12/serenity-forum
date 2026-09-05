@@ -158,3 +158,8 @@
 <app-toast-outlet />
 <app-confirm-outlet />
 <app-member-hover-outlet />
+
+<button class="back-to-top" type="button" [class.visible]="showBackToTop()"
+        (click)="scrollTop()" aria-label="Volver arriba">
+  <app-icon name="chevron-down" [size]="16" class="upside" />
+</button>

@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
 import { MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
+import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 
 /**
  * "Start a conversation" form: recipients, subject and opening message.
@@ -13,7 +14,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 @Component({
   selector: 'app-new-conversation',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent],
+  imports: [PostEditorComponent, RouterLink, FormsModule, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-conversation.component.html',
   styleUrl: './new-conversation.component.scss',

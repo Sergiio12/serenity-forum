@@ -1,5 +1,8 @@
 @if (loading()) {
-  <div class="loading">Cargando hilo…</div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
 } @else {
   @if (thread(); as t) {
     <nav class="breadcrumbs">
@@ -139,9 +142,9 @@
             </div>
 
             @if (editingPostId() === post.id) {
-              <textarea [(ngModel)]="editBox" rows="6"></textarea>
+              <app-post-editor [(value)]="editBox" [rows]="6" (saveShortcut)="saveEdit()" />
             } @else {
-              <div class="content">{{ post.content }}</div>
+              <div class="content rich-text" [innerHTML]="renderRichText(post.content)"></div>
             }
 
             @if (post.authorSignature && editingPostId() !== post.id) {
@@ -208,9 +211,8 @@
       <section class="card reply-box">
         <div class="card-header"><h2>Responder</h2></div>
         <div class="card-body">
-          <textarea id="reply-textarea" [(ngModel)]="replyBox" rows="5" maxlength="20000"
-                    (keydown)="onReplyKeydown($event)"
-                    placeholder="Escribe con cariño. Recuerda: experiencias sí, diagnósticos no."></textarea>
+          <app-post-editor [(value)]="replyBox" [rows]="5" (saveShortcut)="sendReply()"
+                           placeholder="Escribe con cariño. Recuerda: experiencias sí, diagnósticos no." />
           <div class="reply-actions">
             <span class="muted">Sé amable. Si alguien está en crisis, recomienda el 024.
               Ctrl+Enter para publicar · {{ replyBox().length }}/20000</span>
