@@ -31,20 +31,27 @@ Flyway · H2. Paquetes por dominio:
 | `trophy`     | Catálogo de trofeos, concesión automática por hitos, escalera de títulos.     |
 | `search`     | Búsqueda unificada de hilos, mensajes y miembros.                             |
 | `stats`      | Métricas globales del sitio (miembros, hilos, mensajes).                      |
-| `common`     | DTO de error ProblemDetail, excepciones, utilidades compartidas.              |
+| `moderation` | Denuncias (cola de revisión), registro de auditoría y sanciones de miembros.  |
+| `common`     | DTO de error ProblemDetail, excepciones, utilidades compartidas, guard de escritura. |
 | `config`     | Seguridad (filtros JWT, reglas de acceso), propiedades tipadas, semilla demo. |
 
 ### Decisiones clave
 
-- **Esquema gestionado por Flyway** (`V1__init.sql`): tablas `users`, `categories`,
-  `forums`, `threads`, `posts`, `post_likes`, `thread_watches`, `trophies`,
-  `user_trophies`. Índices en claves de ordenación (último mensaje, fijados).
+- **Esquema gestionado por Flyway** (`V1__init.sql`, `V2__moderation.sql`): tablas
+  `users`, `categories`, `forums`, `threads`, `posts`, `post_likes`,
+  `thread_watches`, `trophies`, `user_trophies`, `reports`, `moderation_log`.
+  Índices en claves de ordenación (último mensaje, fijados, estado de denuncia).
 - **JWT sin estado**: el token lleva `sub` (username) y `role`; el filtro
   `JwtAuthenticationFilter` reconstruye la autenticación en cada petición.
 - **Contadores desnormalizados** (`reply_count`, `like_count`, `view_count`…) para
   reproducir el renderizado instantáneo de XenForo sin `COUNT(*)` por fila.
 - **Trofeos evaluados al vuelo**: al publicar/valorar se comprueban los umbrales
   del catálogo y se otorgan los que falten (`points` acumulables → título).
+- **Sanciones con jerarquía**: STAFF sanciona a MEMBER; solo ADMIN sanciona a
+  STAFF/ADMIN o cambia roles. Baneo bloquea login y escritura; el silencio solo
+  la escritura y expira solo (`muted_until`). Todo queda en `moderation_log`.
+- **Borrado suave de hilos**: `deleted=true` los oculta de listados, feed,
+  búsqueda y perfiles; el staff puede verlos y restaurarlos.
 - **Semilla de datos demo** (`config/DemoDataSeeder`, activable con
   `serenity.seed-demo-data=true`): 5 categorías, 16 foros, hilos de ejemplo y
   miembros de prueba (contraseña `Serenidad2026`).
@@ -67,6 +74,8 @@ SCSS. Rutas perezosas (`loadComponent`) definidas en `app.routes.ts`.
 | `/busqueda`           | `SearchComponent`         | Búsqueda unificada con pestañas.              |
 | `/vigilados`          | `WatchedComponent`        | Hilos vigilados con badge de nuevos.          |
 | `/ayuda`              | `HelpComponent`           | Normas + líneas de crisis (024, 112, 717…).   |
+| `/moderacion`         | `ModerationComponent`     | Cola de denuncias, auditoría, resumen (staff).|
+| `/admin`              | `AdminComponent`          | Miembros (sanciones/roles) y foros (admin).   |
 | `/login`, `/register` | `AuthComponents`          | Autenticación JWT.                            |
 
 - `core/forum-api.service.ts`: única puerta tipada hacia la API REST.

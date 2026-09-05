@@ -203,3 +203,81 @@ textarea { min-height: 130px; resize: vertical; }
   color: var(--text-faint);
   padding: 2.5rem;
 }
+
+/* ---------------------------------------------------------------------------
+   Semantic aliases (used by feature styles) + light theme + shared helpers.
+--------------------------------------------------------------------------- */
+:root {
+  --surface: var(--panel);
+  --surface-raised: var(--panel-raised);
+  --border: var(--line);
+  --text-strong: var(--text);
+  --text-muted: var(--text-soft);
+  --warning: var(--warn);
+}
+
+html[data-theme='light'] {
+  --bg: #eef2f6;
+  --panel: #ffffff;
+  --panel-raised: #f2f6f9;
+  --panel-header: #e8eff5;
+  --line: #d7dfe7;
+  --line-strong: #c0cdd9;
+
+  --text: #1c2a35;
+  --text-soft: #47606f;
+  --text-faint: #7c90a0;
+
+  --accent: #2b7fc2;
+  --accent-soft: rgba(43, 127, 194, 0.1);
+  --brand: #1f8f70;
+  --danger: #c43d3d;
+  --warn: #b57f33;
+  --like: #c74e70;
+
+  --shadow: 0 8px 24px rgba(35, 55, 75, 0.12);
+}
+
+.skeleton-block {
+  height: 3.4rem;
+  border-radius: var(--radius);
+  margin-bottom: 0.8rem;
+  background: linear-gradient(100deg, var(--panel) 40%, var(--panel-raised) 50%, var(--panel) 60%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+a,
+button,
+input,
+select,
+textarea {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block {
+    animation: none;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    transition: none;
+  }
+}

@@ -1,0 +1,143 @@
+<app-breadcrumbs [items]="[{ label: 'Moderación' }]" />
+
+<div class="page-head">
+  <div>
+    <h1>Moderación</h1>
+    <p class="subtitle">Cola de denuncias, registro de acciones y estado del equipo.</p>
+  </div>
+</div>
+
+<nav class="tabs" role="tablist">
+  @for (tab of tabs; track tab.id) {
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
+            [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
+      {{ tab.label }}
+    </button>
+  }
+</nav>
+
+@if (activeTab() === 'reports') {
+  <div class="filter-row">
+    @for (option of filters; track option) {
+      <button type="button" class="chip" [class.active]="filter() === option" (click)="setFilter(option)">
+        {{ filterLabels[option] }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else {
+    @if (reports(); as page) {
+    @if (page.items.length === 0) {
+      <div class="empty-state">
+        <p>No hay denuncias en esta cola. La comunidad está tranquila. ✨</p>
+      </div>
+    }
+    @for (report of page.items; track report.id) {
+      <article class="report-card" [class.resolved]="report.status !== 'OPEN'">
+        <header>
+          <span class="status-badge" [class]="'status-badge ' + report.status.toLowerCase()">
+            {{ filterLabels[report.status] }}
+          </span>
+          <span class="meta">Denuncia #{{ report.id }} · {{ report.createdAt | timeAgo }}</span>
+        </header>
+        <p class="reason">«{{ report.reason }}»</p>
+        <p class="target">
+          Denunciado por <strong>{{ report.reporterUsername }}</strong> en
+          <a routerLink="/t/{{ report.threadId }}">{{ report.threadTitle }}</a>
+        </p>
+        @if (report.status === 'OPEN') {
+          <div class="resolution">
+            <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"
+                   [value]="note(report.id)" (input)="writeNote(report.id, $any($event.target).value)" />
+            <button class="btn btn-primary" type="button" (click)="resolve(report)">Resolver</button>
+            <button class="btn btn-ghost" type="button" (click)="dismiss(report)">Descartar</button>
+          </div>
+        } @else {
+          <p class="handled">
+            {{ report.status === 'RESOLVED' ? 'Resuelta' : 'Descartada' }}
+            @if (report.handledByUsername) {
+              por <strong>{{ report.handledByUsername }}</strong>
+            } @if (report.handledAt) {
+              · {{ report.handledAt | timeAgo }}
+            }
+            @if (report.resolutionNote) {
+              — «{{ report.resolutionNote }}»
+            }
+          </p>
+        }
+      </article>
+    }
+    @if (page.totalPages > 1) {
+      <app-pagination [currentPage]="reportPage()" [totalPages]="page.totalPages"
+                      (pageSelected)="goToReportPage($event)" />
+    }
+    }
+  }
+}
+
+@if (activeTab() === 'log') {
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else {
+    @if (log(); as page) {
+    @if (page.items.length === 0) {
+      <div class="empty-state"><p>Aún no hay acciones registradas.</p></div>
+    } @else {
+      <table class="log-table">
+        <thead>
+          <tr><th>Acción</th><th>Objetivo</th><th>Detalle</th><th>Moderador</th><th>Cuándo</th></tr>
+        </thead>
+        <tbody>
+          @for (entry of page.items; track entry.id) {
+            <tr>
+              <td><span class="action-badge">{{ actionLabel(entry.action) }}</span></td>
+              <td>{{ entry.targetLabel }}</td>
+              <td class="detail">{{ entry.detail || '—' }}</td>
+              <td>{{ entry.moderatorUsername }}</td>
+              <td>{{ entry.createdAt | timeAgo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (page.totalPages > 1) {
+        <app-pagination [currentPage]="logPage()" [totalPages]="page.totalPages"
+                        (pageSelected)="goToLogPage($event)" />
+      }
+    }
+    }
+  }
+}
+
+@if (activeTab() === 'overview') {
+  @if (overview(); as snapshot) {
+    <div class="overview-grid">
+      <div class="stat-card attention">
+        <span class="value">{{ snapshot.openReports }}</span>
+        <span class="label">Denuncias abiertas</span>
+      </div>
+      <div class="stat-card">
+        <span class="value">{{ snapshot.resolvedReports }}</span>
+        <span class="label">Denuncias resueltas</span>
+      </div>
+      <div class="stat-card danger">
+        <span class="value">{{ snapshot.bannedUsers }}</span>
+        <span class="label">Cuentas suspendidas</span>
+      </div>
+      <div class="stat-card warning">
+        <span class="value">{{ snapshot.mutedUsers }}</span>
+        <span class="label">Miembros silenciados</span>
+      </div>
+      <div class="stat-card">
+        <span class="value">{{ snapshot.deletedThreads }}</span>
+        <span class="label">Hilos eliminados</span>
+      </div>
+      <div class="stat-card">
+        <span class="value">{{ snapshot.logEntries }}</span>
+        <span class="label">Acciones registradas</span>
+      </div>
+    </div>
+  }
+}

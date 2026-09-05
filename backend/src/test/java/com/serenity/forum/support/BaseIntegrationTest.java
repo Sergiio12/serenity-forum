@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Base class for API integration tests: shared MockMvc helpers and auth utilities.
@@ -49,6 +50,35 @@ public abstract class BaseIntegrationTest {
                         .content(body))
                 .andReturn();
         assertThat(result.getResponse().getStatus()).as("register %s", username).isEqualTo(201);
+        return objectMapper.readTree(result.getResponse().getContentAsString()).path("token").asText();
+    }
+
+    /**
+     * Registers a fresh member and returns the generated username.
+     */
+    protected String registerNamed(String prefix) throws Exception {
+        String username = prefix + SEQUENCE.incrementAndGet();
+        String body = """
+                {"username":"%s","email":"%s@test.local","password":"Password123"}
+                """.formatted(username, username);
+        MvcResult result = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andReturn();
+        assertThat(objectMapper.readTree(result.getResponse().getContentAsString()).path("user")
+                .path("username").asText()).isEqualTo(username);
+        return username;
+    }
+
+    /**
+     * Logs a member in by username and returns their bearer token.
+     */
+    protected String login(String username, String password) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"%s\",\"password\":\"%s\"}".formatted(username, password)))
+                .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).path("token").asText();
     }
 

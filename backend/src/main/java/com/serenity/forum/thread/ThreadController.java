@@ -5,11 +5,14 @@ import com.serenity.forum.post.PostDto;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.watch.WatchService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,10 +32,13 @@ public class ThreadController {
     private static final String DEFAULT_SIZE = "15";
 
     private final ThreadService threadService;
+    private final ThreadAdminService threadAdminService;
     private final WatchService watchService;
 
-    public ThreadController(ThreadService threadService, WatchService watchService) {
+    public ThreadController(ThreadService threadService, ThreadAdminService threadAdminService,
+            WatchService watchService) {
         this.threadService = threadService;
+        this.threadAdminService = threadAdminService;
         this.watchService = watchService;
     }
 
@@ -82,7 +88,43 @@ public class ThreadController {
     @PostMapping("/threads/{id}/moderate")
     public ThreadListItemDto moderate(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody ModerateThreadRequest request) {
-        return threadService.moderate(id, principal.getUsername(), request);
+        return threadAdminService.moderate(id, principal.getUsername(), request);
+    }
+
+    /**
+     * Renames a thread. Staff only.
+     */
+    @PostMapping("/threads/{id}/rename")
+    public ThreadDetailDto rename(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody RenameThreadRequest request) {
+        return threadAdminService.rename(id, principal.getUsername(), request.title());
+    }
+
+    /**
+     * Moves a thread to another board. Staff only.
+     */
+    @PostMapping("/threads/{id}/move")
+    public ThreadDetailDto move(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody MoveThreadRequest request) {
+        return threadAdminService.move(id, principal.getUsername(), request.categorySlug());
+    }
+
+    /**
+     * Soft deletes a thread (hidden for members, restorable). Staff only.
+     */
+    @DeleteMapping("/threads/{id}")
+    public ThreadListItemDto delete(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+            @RequestBody(required = false) DeleteThreadRequest request) {
+        String reason = request == null ? null : request.reason();
+        return threadAdminService.softDelete(id, principal.getUsername(), reason);
+    }
+
+    /**
+     * Restores a soft deleted thread. Staff only.
+     */
+    @PostMapping("/threads/{id}/restore")
+    public ThreadListItemDto restore(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
+        return threadAdminService.restore(id, principal.getUsername());
     }
 
     /**
@@ -99,5 +141,23 @@ public class ThreadController {
      * Response of the watch toggle.
      */
     public record WatchResultDto(boolean watching) {
+    }
+
+    /**
+     * Payload for renaming a thread.
+     */
+    public record RenameThreadRequest(@NotBlank @Size(max = 150) String title) {
+    }
+
+    /**
+     * Payload for moving a thread between boards.
+     */
+    public record MoveThreadRequest(@NotBlank String categorySlug) {
+    }
+
+    /**
+     * Optional payload explaining a thread removal.
+     */
+    public record DeleteThreadRequest(String reason) {
     }
 }

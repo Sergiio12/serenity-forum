@@ -2,12 +2,8 @@ package com.serenity.forum.config;
 
 import com.serenity.forum.forum.Category;
 import com.serenity.forum.forum.CategoryRepository;
-import com.serenity.forum.post.PostService;
 import com.serenity.forum.thread.CreateThreadRequest;
-import com.serenity.forum.thread.ModerateThreadRequest;
-import com.serenity.forum.thread.ReplyRequest;
 import com.serenity.forum.thread.ThreadDetailDto;
-import com.serenity.forum.thread.ThreadService;
 import com.serenity.forum.trophy.TrophyService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.Role;
@@ -29,19 +25,17 @@ public class DataSeeder implements ApplicationRunner {
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final ThreadService threadService;
-    private final PostService postService;
+    private final DemoForumWriter writer;
     private final TrophyService trophyService;
     private final AppProperties properties;
 
     public DataSeeder(CategoryRepository categoryRepository, UserRepository userRepository,
-            PasswordEncoder passwordEncoder, ThreadService threadService, PostService postService,
-            TrophyService trophyService, AppProperties properties) {
+            PasswordEncoder passwordEncoder, DemoForumWriter writer, TrophyService trophyService,
+            AppProperties properties) {
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.threadService = threadService;
-        this.postService = postService;
+        this.writer = writer;
         this.trophyService = trophyService;
         this.properties = properties;
     }
@@ -129,7 +123,7 @@ public class DataSeeder implements ApplicationRunner {
     }
 
     private void seedPinnedThreads() {
-        pin(threadService.create("normas", "admin", new CreateThreadRequest(
+        pin(writer.createThread("normas", "admin", new CreateThreadRequest(
                 "Normas de la comunidad — léelas antes de escribir",
                 """
                 Bienvenido y bienvenida a Serenity. Para que este sea un espacio seguro:
@@ -139,7 +133,7 @@ public class DataSeeder implements ApplicationRunner {
                 4. Si sientes que vas a hacerte daño, usa los recursos de la guía de ayuda o llama al 112.
                 5. Los mensajes de promoción o spam se eliminan sin aviso.
                 Gracias por hacer de Serenity un lugar amable.""")));
-        pin(threadService.create("guias", "DraElena", new CreateThreadRequest(
+        pin(writer.createThread("guias", "DraElena", new CreateThreadRequest(
                 "Recursos y líneas de ayuda (urgencias)",
                 """
                 Si estás pasando por un mal momento intenso, no estás solo:
@@ -148,18 +142,18 @@ public class DataSeeder implements ApplicationRunner {
                 - Teléfono de la Esperanza: 717 003 717
                 - Chat de apoyo: https://www.telefonodelaesperanza.es
                 Pedir ayuda es un acto de valentía. Guarda este hilo en tus favoritos.""")));
-        pin(threadService.create("presentaciones", "admin", new CreateThreadRequest(
+        pin(writer.createThread("presentaciones", "admin", new CreateThreadRequest(
                 "¡Preséntate aquí!",
                 "Cuéntanos cómo te llamas (o un apodo), qué te trae por Serenity y algo que te haga "
                         + "sonreír. Recuerda que no hace falta dar datos personales.")));
     }
 
     private void pin(ThreadDetailDto thread) {
-        threadService.moderate(thread.id(), "admin", new ModerateThreadRequest(true, false));
+        writer.pinThread(thread.id());
     }
 
     private void seedConversations() {
-        Long breathing = threadService.create("ansiedad", "DraElena", new CreateThreadRequest(
+        Long breathing = writer.createThread("ansiedad", "DraElena", new CreateThreadRequest(
                 "Técnica 4-7-8 para calmar la respiración",
                 """
                 La respiración 4-7-8 ayuda a bajar la activación del sistema nervioso:
@@ -169,7 +163,7 @@ public class DataSeeder implements ApplicationRunner {
         replyAndLike(breathing, "Ana", "La he usado esta semana en el metro y me ha ayudado muchísimo. Gracias.");
         replyAndLike(breathing, "Marcos", "Yo la combino con música lenta, funciona muy bien.");
 
-        Long coffee = threadService.create("habitos", "Ana", new CreateThreadRequest(
+        Long coffee = writer.createThread("habitos", "Ana", new CreateThreadRequest(
                 "Mi primera semana sin café por las tardes",
                 """
                 Llevo siete días sustituyendo el café de media tarde por infusión y la diferencia al dormir
@@ -179,15 +173,15 @@ public class DataSeeder implements ApplicationRunner {
         replyAndLike(coffee, "Carlos", "Yo bajé de 4 cafés a 1 y duermo como un bebé. Ánimo con ello.");
         replyAndLike(coffee, "Lucia", "Gracias por la motivación, lo intento esta semana.");
 
-        threadService.create("desahogo", "Carlos", new CreateThreadRequest(
+        writer.createThread("desahogo", "Carlos", new CreateThreadRequest(
                 "Semana difícil con los exámenes, gracias por estar",
                 """
                 Solo quería escribirlo: llevo días durmiendo poco y hoy he llorado delante de los apuntes.
                 No busco soluciones, solo decirla en voz alta me alivia. Gracias por este sitio."""));
-        threadService.create("off-topic", "Lucia", new CreateThreadRequest(
+        writer.createThread("off-topic", "Lucia", new CreateThreadRequest(
                 "¿Qué música escucháis para relajaros?",
                 "Yo tengo una lista de piano y lluvia. Recomiendo canciones si queréis compartirlas."));
-        threadService.create("estudios", "Marcos", new CreateThreadRequest(
+        writer.createThread("estudios", "Marcos", new CreateThreadRequest(
                 "Técnicas de concentración que os funcionen",
                 "Los pomodoros de 25 minutos me van bien, pero a los 3 bloques me disperso. "
                         + "¿Cómo aguantáis sesiones largas de estudio?"));
@@ -197,11 +191,8 @@ public class DataSeeder implements ApplicationRunner {
         if (threadId == null) {
             return;
         }
-        threadService.reply(threadId, username, new ReplyRequest(content));
-        postService.toggleLike(firstPostIdOf(threadId), username);
+        writer.reply(threadId, username, content);
+        writer.likeFirstPost(threadId, username);
     }
 
-    private Long firstPostIdOf(Long threadId) {
-        return threadService.get(threadId, null, 0, 1).posts().items().iterator().next().id();
-    }
 }

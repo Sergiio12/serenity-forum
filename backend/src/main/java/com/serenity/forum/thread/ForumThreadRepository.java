@@ -16,21 +16,21 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     /**
      * Lists the threads of a board, fixed threads first, then by latest activity.
      */
-    @Query("select t from ForumThread t where t.category.slug = :slug "
+    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false "
             + "order by t.sticky desc, t.lastPostAt desc")
     Page<ForumThread> findByCategorySlug(String slug, Pageable pageable);
 
     /**
      * Finds the latest active thread of a board, used for the "latest post" preview.
      */
-    Optional<ForumThread> findFirstByCategoryIdOrderByLastPostAtDesc(Long categoryId);
+    Optional<ForumThread> findFirstByCategoryIdAndDeletedFalseOrderByLastPostAtDesc(Long categoryId);
 
     /**
      * Aggregated thread and message totals per board for the forum index.
      */
     @Query("select t.category.id as categoryId, count(t.id) as threadCount, "
             + "coalesce(sum(t.replyCount), 0) + count(t.id) as messageCount "
-            + "from ForumThread t group by t.category.id")
+            + "from ForumThread t where t.deleted = false group by t.category.id")
     List<CategoryTotals> totalsPerCategory();
 
     /**
@@ -48,11 +48,16 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     /**
      * Finds the threads created by a member, most recent first.
      */
-    List<ForumThread> findTop5ByAuthorIdOrderByCreatedAtDesc(Long authorId);
+    List<ForumThread> findTop5ByAuthorIdAndDeletedFalseOrderByCreatedAtDesc(Long authorId);
 
     /**
      * Searches threads by title, case insensitive.
      */
-    @Query("select t from ForumThread t where lower(t.title) like lower(:pattern)")
+    @Query("select t from ForumThread t where t.deleted = false and lower(t.title) like lower(:pattern)")
     Page<ForumThread> searchByTitle(String pattern, Pageable pageable);
+
+    /**
+     * Counts threads currently soft deleted, shown in the moderation dashboard.
+     */
+    long countByDeletedTrue();
 }

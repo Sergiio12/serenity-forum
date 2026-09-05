@@ -45,6 +45,23 @@
     </div>
 
     <aside class="sidebar">
+      @if (online().length > 0) {
+        <section class="card">
+          <div class="card-header"><h2>Conectados ahora</h2></div>
+          <div class="card-body online-widget">
+            <span class="count">{{ online().length }} miembro(s) activos</span>
+            <div class="online-avatars">
+              @for (member of online().slice(0, 12); track member.username) {
+                <a routerLink="/miembros/{{ member.username }}" [title]="member.username"
+                   class="online-avatar">
+                  <app-avatar [username]="member.username" [size]="34" />
+                </a>
+              }
+            </div>
+          </div>
+        </section>
+      }
+
       @if (stats(); as siteStats) {
         <section class="card">
           <div class="card-header"><h2>La comunidad</h2></div>

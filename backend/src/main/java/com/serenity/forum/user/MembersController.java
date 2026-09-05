@@ -2,6 +2,8 @@ package com.serenity.forum.user;
 
 import com.serenity.forum.common.PageResponse;
 import jakarta.validation.Valid;
+
+import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,6 +34,14 @@ public class MembersController {
     public PageResponse<MemberCardDto> members(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) String sort) {
         return userService.listMembers(page, size, sort);
+    }
+
+    /**
+     * Lists the members seen recently, for the "members online" widget.
+     */
+    @GetMapping("/online")
+    public List<MemberCardDto> online() {
+        return userService.listOnline();
     }
 
     /**

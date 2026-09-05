@@ -1,6 +1,12 @@
 package com.serenity.forum.forum;
 
+import com.serenity.forum.common.ForbiddenException;
+import com.serenity.forum.common.FormatUtils;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.moderation.ModAction;
+import com.serenity.forum.moderation.ModerationService;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.thread.ForumThreadRepository.CategoryTotals;
@@ -20,10 +26,15 @@ public class ForumService {
 
     private final CategoryRepository categoryRepository;
     private final ForumThreadRepository threadRepository;
+    private final UserRepository userRepository;
+    private final ModerationService moderationService;
 
-    public ForumService(CategoryRepository categoryRepository, ForumThreadRepository threadRepository) {
+    public ForumService(CategoryRepository categoryRepository, ForumThreadRepository threadRepository,
+            UserRepository userRepository, ModerationService moderationService) {
         this.categoryRepository = categoryRepository;
         this.threadRepository = threadRepository;
+        this.userRepository = userRepository;
+        this.moderationService = moderationService;
     }
 
     /**
@@ -52,12 +63,81 @@ public class ForumService {
     }
 
     /**
+     * Creates a top level category group. Administrator only.
+     */
+    @Transactional
+    public CategoryGroupDto createCategory(String adminUsername, CreateCategoryRequest request) {
+        requireAdmin(adminUsername);
+        Category category = new Category();
+        category.setName(request.name());
+        category.setDescription(request.description());
+        category.setSlug(uniqueSlug(request.slug(), request.name()));
+        category.setPosition(categoryRepository.findAllByParentIsNullOrderByPositionAsc().size());
+        categoryRepository.save(category);
+        moderationService.log(adminUsername, ModAction.CREATE_CATEGORY, "CATEGORIA", category.getName(), null);
+        return toGroup(category, totalsByCategory());
+    }
+
+    /**
+     * Creates a child board inside a category group. Administrator only.
+     */
+    @Transactional
+    public CategoryDto createForum(String parentSlug, String adminUsername, CreateCategoryRequest request) {
+        requireAdmin(adminUsername);
+        Category parent = requireCategory(parentSlug);
+        Category forum = new Category();
+        forum.setName(request.name());
+        forum.setDescription(request.description());
+        forum.setSlug(uniqueSlug(request.slug(), request.name()));
+        forum.setParent(parent);
+        forum.setPosition(categoryRepository.findAllByParentOrderByPositionAsc(parent).size());
+        categoryRepository.save(forum);
+        moderationService.log(adminUsername, ModAction.CREATE_FORUM, "FORO", forum.getName(),
+                "en " + parent.getName());
+        return toBoard(forum, totalsByCategory());
+    }
+
+    /**
+     * Updates the name or description of any board. Administrator only.
+     */
+    @Transactional
+    public CategoryDto updateCategory(String slug, String adminUsername, UpdateCategoryRequest request) {
+        requireAdmin(adminUsername);
+        Category category = requireCategory(slug);
+        if (request.name() != null && !request.name().isBlank()) {
+            category.setName(request.name());
+        }
+        category.setDescription(request.description());
+        categoryRepository.save(category);
+        moderationService.log(adminUsername, ModAction.UPDATE_FORUM, "FORO", category.getName(), null);
+        return toBoard(category, totalsByCategory());
+    }
+
+    /**
      * Loads a board entity by slug or fails with a 404.
      */
     @Transactional(readOnly = true)
     public Category requireCategory(String slug) {
         return categoryRepository.findBySlug(slug)
                 .orElseThrow(() -> new NotFoundException("Foro", slug));
+    }
+
+    private void requireAdmin(String username) {
+        ForumUser admin = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+        if (!admin.isAdmin()) {
+            throw new ForbiddenException("Solo un administrador puede gestionar la estructura del foro.");
+        }
+    }
+
+    private String uniqueSlug(String requestedSlug, String name) {
+        String candidate = requestedSlug == null || requestedSlug.isBlank()
+                ? FormatUtils.toSlug(name)
+                : FormatUtils.toSlug(requestedSlug);
+        while (categoryRepository.existsBySlug(candidate)) {
+            candidate = candidate + "-2";
+        }
+        return candidate;
     }
 
     private CategoryGroupDto toGroup(Category group, Map<Long, CategoryTotals> totals) {
@@ -76,7 +156,7 @@ public class ForumService {
     }
 
     private LatestPostDto latestPostOf(Category board) {
-        return threadRepository.findFirstByCategoryIdOrderByLastPostAtDesc(board.getId())
+        return threadRepository.findFirstByCategoryIdAndDeletedFalseOrderByLastPostAtDesc(board.getId())
                 .map(this::toLatestPost)
                 .orElse(null);
     }

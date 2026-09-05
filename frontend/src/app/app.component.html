@@ -7,7 +7,7 @@
     </a>
 
     <nav class="main-nav" [class.open]="menuOpen()" aria-label="Navegación principal">
-      @for (link of navLinks; track link.path) {
+      @for (link of visibleLinks(); track link.path) {
         <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }"
            (click)="menuOpen.set(false)">{{ link.label }}</a>
       }
@@ -17,6 +17,23 @@
     </nav>
 
     <div class="header-actions">
+      <button class="icon-btn" type="button" (click)="theme.toggle()"
+              [attr.aria-label]="theme.theme() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'">
+        @if (theme.theme() === 'dark') {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10
+            A5 5 0 0 0 12 7zm0-5h0a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 18a1 1 0 0 1 1 1v1a1 1 0
+            1 1-2 0v-1a1 1 0 0 1 1-1zm10-9a1 1 0 0 1-1 1h-2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zM6 12a1 1 0 0
+            1-1 1H3a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1zm12.07 7.07a1 1 0 0 1-1.41 0l-1.42-1.41a1 1 0 0 1
+            1.42-1.42l1.41 1.42a1 1 0 0 1 0 1.41zM8.76 8.76a1 1 0 0 1-1.42 0L5.93 7.34a1 1 0 0 1
+            1.42-1.42l1.41 1.42a1 1 0 0 1 0 1.42zm9.31-9.31zM7.34 18.66a1 1 0 0 1 0 1.41l-1.41 1.42a1 1 0
+            1 1-1.42-1.42l1.42-1.41a1 1 0 0 1 1.41 0zm9.9-10.31a1 1 0 0 1 0-1.42l1.42-1.41a1 1 0 1 1
+            1.41 1.41l-1.41 1.42a1 1 0 0 1-1.42 0z"/></svg>
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1
+            11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        }
+      </button>
+
       <button class="icon-btn" type="button" (click)="toggleSearch()" aria-label="Buscar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 1 1-4.9 14.3l-2.4 2.4-1.4-1.4 2.4-2.4A8 8 0 0 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
       </button>
@@ -70,3 +87,4 @@
 </footer>
 
 <app-toast-outlet />
+<app-confirm-outlet />

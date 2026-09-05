@@ -2,6 +2,7 @@ package com.serenity.forum.post;
 
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.trophy.TrophyService;
@@ -46,6 +47,7 @@ public class PostService {
      */
     @Transactional
     public Post createStarterPost(ForumThread thread, ForumUser author, String content) {
+        WriteAccess.requireWritable(author);
         return saveNewPost(thread, author, content);
     }
 
@@ -54,6 +56,7 @@ public class PostService {
      */
     @Transactional
     public Post createReply(ForumThread thread, ForumUser author, String content) {
+        WriteAccess.requireWritable(author);
         return saveNewPost(thread, author, content);
     }
 
@@ -103,6 +106,7 @@ public class PostService {
         Post post = postRepository.findWithRelationsById(postId)
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
         ForumUser liker = requireUser(username);
+        WriteAccess.requireWritable(liker);
         boolean liked = postLikeRepository.existsByPostIdAndUserId(post.getId(), liker.getId());
         ForumUser author = post.getAuthor();
         if (liked) {
@@ -130,6 +134,7 @@ public class PostService {
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
         ForumUser editor = requireUser(username);
         requireAuthorOrStaff(post, editor);
+        WriteAccess.requireWritable(editor);
         post.setContent(request.content());
         return toDto(post, editor);
     }

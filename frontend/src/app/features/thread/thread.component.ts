@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
+import { CategoryGroup, Post, ThreadDetail } from '../../core/models/api.models';
+import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { ToastService } from '../../core/toast.service';
-import { Post, ThreadDetail } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
@@ -30,6 +31,7 @@ export class ThreadComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
 
   readonly auth = inject(AuthStore);
 
@@ -40,6 +42,12 @@ export class ThreadComponent implements OnInit {
   readonly editingPostId = signal<number | null>(null);
   readonly editBox = signal('');
   readonly sending = signal(false);
+  readonly staffPanelOpen = signal(false);
+  readonly renameBox = signal('');
+  readonly boards = signal<CategoryGroup[]>([]);
+  readonly moveTarget = signal('');
+  readonly reportingPostId = signal<number | null>(null);
+  readonly reportReason = signal('');
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -48,6 +56,9 @@ export class ThreadComponent implements OnInit {
         this.load(id, 0);
       }
     });
+    if (this.auth.isStaff()) {
+      this.api.categories().subscribe((tree) => this.boards.set(tree));
+    }
   }
 
   like(post: Post): void {
@@ -110,6 +121,118 @@ export class ThreadComponent implements OnInit {
     });
   }
 
+  toggleStaffPanel(): void {
+    const current = this.thread();
+    this.staffPanelOpen.update((open) => !open);
+    this.renameBox.set(current?.title ?? '');
+    this.moveTarget.set(current?.categorySlug ?? '');
+  }
+
+  applyRename(): void {
+    const current = this.thread();
+    const title = this.renameBox().trim();
+    if (!current || title.length < 5) {
+      this.toast.error('El título necesita al menos 5 caracteres.');
+      return;
+    }
+    this.api.renameThread(current.id, title).subscribe({
+      next: (updated) => {
+        this.staffPanelOpen.set(false);
+        this.toast.info('Hilo renombrado.');
+        this.thread.set(updated);
+      },
+      error: () => this.toast.error('No se pudo renombrar el hilo.'),
+    });
+  }
+
+  applyMove(): void {
+    const current = this.thread();
+    const target = this.moveTarget();
+    if (!current || !target || target === current.categorySlug) {
+      return;
+    }
+    this.api.moveThread(current.id, target).subscribe({
+      next: () => {
+        this.staffPanelOpen.set(false);
+        this.toast.info('Hilo movido de foro.');
+        this.load(current.id, this.currentPage());
+      },
+      error: () => this.toast.error('No se pudo mover el hilo.'),
+    });
+  }
+
+  async removeThread(): Promise<void> {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    const confirmed = await this.confirm.confirm({
+      title: 'Eliminar hilo',
+      message: 'El hilo desaparecerá para los miembros, pero podrás restaurarlo desde aquí.',
+      confirmLabel: 'Eliminar',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.api.deleteThread(current.id, 'Eliminado desde el hilo').subscribe({
+      next: () => {
+        this.toast.info('Hilo eliminado. Puedes restaurarlo.');
+        this.load(current.id, this.currentPage());
+      },
+      error: () => this.toast.error('No se pudo eliminar el hilo.'),
+    });
+  }
+
+  restoreThread(): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    this.api.restoreThread(current.id).subscribe({
+      next: () => {
+        this.toast.info('Hilo restaurado.');
+        this.load(current.id, this.currentPage());
+      },
+      error: () => this.toast.error('No se pudo restaurar el hilo.'),
+    });
+  }
+
+  askReport(post: Post): void {
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login']);
+      return;
+    }
+    this.reportingPostId.set(post.id);
+    this.reportReason.set('');
+  }
+
+  cancelReport(): void {
+    this.reportingPostId.set(null);
+  }
+
+  sendReport(): void {
+    const postId = this.reportingPostId();
+    const reason = this.reportReason().trim();
+    if (postId === null || reason.length < 5) {
+      this.toast.error('Explica el motivo con al menos 5 caracteres.');
+      return;
+    }
+    this.api.createReport(postId, reason).subscribe({
+      next: () => {
+        this.reportingPostId.set(null);
+        this.toast.info('Denuncia enviada. El equipo la revisará pronto.');
+      },
+      error: () => this.toast.error('No se pudo enviar la denuncia.'),
+    });
+  }
+
+  onReplyKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      this.sendReply();
+    }
+  }
+
   startEdit(post: Post): void {
     this.editingPostId.set(post.id);
     this.editBox.set(post.content);
@@ -135,9 +258,18 @@ export class ThreadComponent implements OnInit {
     this.editingPostId.set(null);
   }
 
-  removePost(post: Post): void {
+  async removePost(post: Post): Promise<void> {
     const current = this.thread();
-    if (!current || !confirm('¿Eliminar este mensaje? Si es el único, se borrará el hilo completo.')) {
+    if (!current) {
+      return;
+    }
+    const confirmed = await this.confirm.confirm({
+      title: 'Eliminar mensaje',
+      message: 'Si es el único mensaje del hilo, se eliminará el hilo completo.',
+      confirmLabel: 'Eliminar',
+      danger: true,
+    });
+    if (!confirmed) {
       return;
     }
     this.api.deletePost(post.id).subscribe({

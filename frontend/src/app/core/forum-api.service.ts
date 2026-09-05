@@ -4,11 +4,16 @@ import { Observable } from 'rxjs';
 
 import {
   CategoryGroup,
+  Category,
   FeedItem,
+  LogEntry,
   MemberCard,
   MemberProfile,
+  ModerationOverview,
   Page,
   Post,
+  Report,
+  ReportStatus,
   SearchResults,
   SelfUser,
   SiteStats,
@@ -63,6 +68,22 @@ export class ForumApi {
     return this.http.post<ThreadListItem>(`/api/threads/${threadId}/moderate`, { sticky, locked });
   }
 
+  renameThread(threadId: number, title: string): Observable<ThreadDetail> {
+    return this.http.post<ThreadDetail>(`/api/threads/${threadId}/rename`, { title });
+  }
+
+  moveThread(threadId: number, categorySlug: string): Observable<ThreadDetail> {
+    return this.http.post<ThreadDetail>(`/api/threads/${threadId}/move`, { categorySlug });
+  }
+
+  deleteThread(threadId: number, reason: string): Observable<ThreadListItem> {
+    return this.http.delete<ThreadListItem>(`/api/threads/${threadId}`, { body: { reason } });
+  }
+
+  restoreThread(threadId: number): Observable<ThreadListItem> {
+    return this.http.post<ThreadListItem>(`/api/threads/${threadId}/restore`, {});
+  }
+
   toggleWatch(threadId: number): Observable<{ watching: boolean }> {
     return this.http.post<{ watching: boolean }>(`/api/threads/${threadId}/watch`, {});
   }
@@ -104,6 +125,74 @@ export class ForumApi {
 
   watched(page = 0, size = 15): Observable<Page<WatchedThread>> {
     return this.http.get<Page<WatchedThread>>('/api/watched', { params: pageParams(page, size) });
+  }
+
+  // ---- Reports & moderation ----
+
+  createReport(postId: number, reason: string): Observable<Report> {
+    return this.http.post<Report>('/api/reports', { postId, reason });
+  }
+
+  reports(status: ReportStatus | 'ALL', page = 0, size = 15): Observable<Page<Report>> {
+    const params = pageParams(page, size);
+    const finalParams = status === 'ALL' ? params : params.set('status', status);
+    return this.http.get<Page<Report>>('/api/reports', { params: finalParams });
+  }
+
+  resolveReport(reportId: number, note: string): Observable<Report> {
+    return this.http.post<Report>(`/api/reports/${reportId}/resolve`, { note });
+  }
+
+  dismissReport(reportId: number, note: string): Observable<Report> {
+    return this.http.post<Report>(`/api/reports/${reportId}/dismiss`, { note });
+  }
+
+  moderationLog(page = 0, size = 15): Observable<Page<LogEntry>> {
+    return this.http.get<Page<LogEntry>>('/api/moderation/log', { params: pageParams(page, size) });
+  }
+
+  moderationOverview(): Observable<ModerationOverview> {
+    return this.http.get<ModerationOverview>('/api/moderation/overview');
+  }
+
+  banUser(username: string, reason: string): Observable<void> {
+    return this.http.post<void>(`/api/moderation/users/${encodeURIComponent(username)}/ban`, { reason });
+  }
+
+  unbanUser(username: string): Observable<void> {
+    return this.http.post<void>(`/api/moderation/users/${encodeURIComponent(username)}/unban`, {});
+  }
+
+  muteUser(username: string, hours: number, reason: string): Observable<void> {
+    return this.http.post<void>(`/api/moderation/users/${encodeURIComponent(username)}/mute`, { hours, reason });
+  }
+
+  unmuteUser(username: string): Observable<void> {
+    return this.http.post<void>(`/api/moderation/users/${encodeURIComponent(username)}/unmute`, {});
+  }
+
+  changeRole(username: string, role: MemberCard['role']): Observable<SelfUser> {
+    return this.http.put<SelfUser>(`/api/moderation/users/${encodeURIComponent(username)}/role`, { role });
+  }
+
+  // ---- Board administration ----
+
+  createCategory(name: string, description: string): Observable<CategoryGroup> {
+    return this.http.post<CategoryGroup>('/api/categories', { name, description });
+  }
+
+  createForum(parentSlug: string, name: string, description: string): Observable<Category> {
+    return this.http.post<Category>(`/api/categories/${parentSlug}/forums`, { name, description });
+  }
+
+  updateCategory(slug: string, name: string, description: string): Observable<Category> {
+    return this.http.put<Category>(`/api/categories/${encodeURIComponent(slug)}`, { name, description });
+  }
+
+  // ---- Online ----
+
+  membersOnline(): Observable<MemberCard[]> {
+    return this.http.get<MemberCard[]>('/api/members/online');
   }
 
   // ---- Misc ----

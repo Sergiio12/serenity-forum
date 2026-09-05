@@ -55,6 +55,9 @@ public class ForumThread {
     @Column(nullable = false)
     private Instant lastPostAt = Instant.now();
 
+    @Column(nullable = false)
+    private boolean deleted = false;
+
     public Long getId() {
         return id;
     }
@@ -129,5 +132,13 @@ public class ForumThread {
 
     public void setLastPostAt(Instant lastPostAt) {
         this.lastPostAt = lastPostAt;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
     }
 }

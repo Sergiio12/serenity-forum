@@ -27,8 +27,43 @@
         <button class="btn btn-ghost btn-sm" type="button" (click)="moderate(t.sticky, !t.locked)">
           {{ t.locked ? '🔓 Abrir' : '🔒 Cerrar' }}
         </button>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleStaffPanel()">
+          ⚙ Gestionar
+        </button>
+        @if (t.deleted) {
+          <button class="btn btn-sm" type="button" (click)="restoreThread()">♻ Restaurar</button>
+        } @else {
+          <button class="btn btn-danger btn-sm" type="button" (click)="removeThread()">🗑 Eliminar hilo</button>
+        }
       }
     </div>
+
+    @if (auth.isStaff() && staffPanelOpen()) {
+      <div class="card staff-panel">
+        <div class="card-body">
+          <h3>Herramientas del hilo</h3>
+          <label>
+            Nuevo título
+            <input type="text" maxlength="150" [value]="renameBox()"
+                   (input)="renameBox.set($any($event.target).value)" />
+          </label>
+          <button class="btn btn-primary btn-sm" type="button" (click)="applyRename()">Renombrar</button>
+          <label>
+            Mover al foro
+            <select [value]="moveTarget()" (change)="moveTarget.set($any($event.target).value)">
+              @for (group of boards(); track group.slug) {
+                <optgroup [label]="group.name">
+                  @for (forum of group.forums; track forum.slug) {
+                    <option [value]="forum.slug">{{ forum.name }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </label>
+          <button class="btn btn-primary btn-sm" type="button" (click)="applyMove()">Mover</button>
+        </div>
+      </div>
+    }
 
     <section class="posts">
       @for (post of t.posts.items; track post.id) {
@@ -73,6 +108,9 @@
                       [disabled]="editingPostId() === post.id" (click)="like(post)">
                 ♥ {{ post.likeCount }}
               </button>
+              @if (reportingPostId() !== post.id) {
+                <button class="report-btn" type="button" (click)="askReport(post)">⚑ Denunciar</button>
+              }
             </div>
           </div>
         </article>
@@ -93,9 +131,11 @@
         <div class="card-header"><h2>Responder</h2></div>
         <div class="card-body">
           <textarea [(ngModel)]="replyBox" rows="5" maxlength="20000"
+                    (keydown)="onReplyKeydown($event)"
                     placeholder="Escribe con cariño. Recuerda: experiencias sí, diagnósticos no."></textarea>
           <div class="reply-actions">
-            <span class="muted">Sé amable. Si alguien está en crisis, recomienda el 024.</span>
+            <span class="muted">Sé amable. Si alguien está en crisis, recomienda el 024.
+              Ctrl+Enter para publicar · {{ replyBox().length }}/20000</span>
             <span class="spacer"></span>
             <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim()"
                     (click)="sendReply()">
@@ -118,4 +158,22 @@
       <p><a routerLink="/">Volver al foro</a></p>
     </div>
   }
+}
+
+@if (reportingPostId() !== null) {
+  <div class="confirm-backdrop" role="presentation" (click)="cancelReport()">
+    <div class="report-dialog" role="dialog" aria-modal="true" aria-label="Denunciar mensaje"
+         (click)="$event.stopPropagation()">
+      <h3>⚑ Denunciar mensaje</h3>
+      <p class="muted">
+        El equipo de moderación revisará este mensaje. Tu nombre no se muestra al autor.
+      </p>
+      <textarea rows="4" maxlength="400" placeholder="¿Qué ocurre? (mínimo 5 caracteres)"
+                [value]="reportReason()" (input)="reportReason.set($any($event.target).value)"></textarea>
+      <div class="report-actions">
+        <button class="btn btn-ghost" type="button" (click)="cancelReport()">Cancelar</button>
+        <button class="btn btn-primary" type="button" (click)="sendReport()">Enviar denuncia</button>
+      </div>
+    </div>
+  </div>
 }

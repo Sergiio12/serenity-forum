@@ -1,7 +1,6 @@
 package com.serenity.forum.thread;
 
 import com.serenity.forum.common.BadRequestException;
-import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.forum.Category;
@@ -14,6 +13,7 @@ import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.watch.WatchService;
+import com.serenity.forum.common.WriteAccess;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -27,7 +27,7 @@ import java.time.Instant;
 @Service
 public class ThreadService {
 
-    private static final int DEFAULT_PAGE_SIZE = 15;
+    static final int DEFAULT_PAGE_SIZE = 15;
 
     private final ForumThreadRepository threadRepository;
     private final CategoryRepository categoryRepository;
@@ -68,6 +68,7 @@ public class ThreadService {
         Category category = categoryRepository.findBySlug(categorySlug)
                 .orElseThrow(() -> new NotFoundException("Foro", categorySlug));
         ForumUser author = requireUser(username);
+        WriteAccess.requireWritable(author);
         ForumThread thread = new ForumThread();
         thread.setCategory(category);
         thread.setAuthor(author);
@@ -85,6 +86,9 @@ public class ThreadService {
     @Transactional
     public ThreadDetailDto get(Long threadId, String viewerUsername, int page, int size) {
         ForumThread thread = requireThread(threadId);
+        if (thread.isDeleted() && !isStaff(viewerUsername)) {
+            throw new NotFoundException("Hilo", threadId);
+        }
         thread.setViewCount(thread.getViewCount() + 1);
         Page<PostDto> posts = postService.pageOfThread(thread, page, size, viewerUsername);
         boolean watching = isWatching(thread, viewerUsername);
@@ -92,7 +96,7 @@ public class ThreadService {
         return new ThreadDetailDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
                 thread.getViewCount(), thread.getReplyCount(), thread.getCreatedAt(),
                 userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName(), watching, PageResponse.from(posts));
+                thread.getCategory().getName(), watching, thread.isDeleted(), PageResponse.from(posts));
     }
 
     /**
@@ -105,20 +109,8 @@ public class ThreadService {
             throw new BadRequestException("El hilo está cerrado y no admite respuestas.");
         }
         ForumUser author = requireUser(username);
+        WriteAccess.requireWritable(author);
         return saveReply(thread, author, request.content());
-    }
-
-    /**
-     * Applies a moderation action (fix or close) over a thread.
-     */
-    @Transactional
-    public ThreadListItemDto moderate(Long threadId, String username, ModerateThreadRequest request) {
-        ForumThread thread = requireThread(threadId);
-        ForumUser staff = requireUser(username);
-        requireStaff(staff);
-        thread.setSticky(request.sticky());
-        thread.setLocked(request.locked());
-        return toListItem(thread);
     }
 
     /**
@@ -205,9 +197,10 @@ public class ThreadService {
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 
-    private void requireStaff(ForumUser user) {
-        if (!user.isStaff()) {
-            throw new ForbiddenException("Solo el equipo de moderación puede moderar hilos.");
+    private boolean isStaff(String username) {
+        if (username == null) {
+            return false;
         }
+        return userRepository.findByUsername(username).map(ForumUser::isStaff).orElse(false);
     }
 }

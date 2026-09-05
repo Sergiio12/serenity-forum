@@ -27,6 +27,13 @@ docs/       Documentación de arquitectura y decisiones
 - Trofeos automáticos por hitos (mensajes, me gusta recibidos) y escalera de títulos por puntos.
 - Registro/login con JWT, roles de usuario (`MEMBER`, `STAFF`, `ADMIN`) y moderación básica.
 - Seguimiento de hilos, feed de «Novedades» y buscador (hilos, mensajes y miembros).
+- **Kit de moderación completo**: denuncias con cola de revisión, suspensiones y
+  silencios con jerarquía de roles, renombrar/mover/eliminar-restaurar hilos
+  (borrado suave), creación y edición de foros, registro de auditoría y panel
+  de resumen en `/moderacion` y `/admin`.
+- Interfaz pulida: tema claro/oscuro persistente, migas de pan estilo XenForo,
+  esqueletos de carga, modales de confirmación, denunciar mensajes, widget de
+  miembros conectados y `Ctrl+Enter` para publicar.
 - Sección de recursos y líneas de ayuda enfocadas a la salud mental.
 
 ## Desarrollo

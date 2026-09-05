@@ -1,0 +1,204 @@
+<app-breadcrumbs [items]="[{ label: 'Administración' }]" />
+
+<div class="page-head">
+  <div>
+    <h1>Administración</h1>
+    <p class="subtitle">Gestión de miembros, sanciones y estructura del foro.</p>
+  </div>
+</div>
+
+<nav class="tabs" role="tablist">
+  @for (tab of tabs; track tab.id) {
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
+            [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
+      {{ tab.label }}
+    </button>
+  }
+</nav>
+
+@if (activeTab() === 'users') {
+  <div class="search-row">
+    <input type="search" placeholder="Buscar miembro por nombre…" [value]="query()"
+           (input)="query.set($any($event.target).value)" (keyup.enter)="searchMembers()" />
+    <button class="btn btn-primary" type="button" (click)="searchMembers()">Buscar</button>
+  </div>
+
+  @if (draft(); as pending) {
+    <div class="draft-panel">
+      <h3>
+        {{ pending.type === 'ban' ? 'Suspender a' : 'Silenciar a' }} {{ pending.username }}
+      </h3>
+      <label>
+        Motivo (visible para el equipo)
+        <input type="text" maxlength="400" placeholder="Motivo de la sanción"
+               [value]="draftReason()" (input)="draftReason.set($any($event.target).value)" />
+      </label>
+      @if (pending.type === 'mute') {
+        <label>
+          Duración del silencio (horas)
+          <input type="number" min="1" max="8760" [value]="draftHours()"
+                 (input)="draftHours.set($any($event.target).valueAsNumber || 24)" />
+        </label>
+      }
+      <div class="draft-actions">
+        <button class="btn btn-ghost" type="button" (click)="cancelSanction()">Cancelar</button>
+        <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="applySanction()">
+          {{ pending.type === 'ban' ? 'Suspender cuenta' : 'Aplicar silencio' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else {
+    <table class="admin-table">
+      <thead>
+        <tr><th>Miembro</th><th>Rango</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr>
+      </thead>
+      <tbody>
+        @for (member of members(); track member.username) {
+          <tr>
+            <td>
+              <a class="member-cell" routerLink="/miembros/{{ member.username }}">
+                <app-avatar [username]="member.username" [size]="30" />
+                <span>{{ member.username }}</span>
+                @if (member.online) {
+                  <span class="online-dot" title="Conectado ahora"></span>
+                }
+              </a>
+            </td>
+            <td><app-rank-badge [title]="member.title" [isStaff]="member.staff" /></td>
+            <td>
+              <select class="role-select" [value]="member.role"
+                      [disabled]="member.username === auth.user()?.username"
+                      (change)="changeRole(member, $event)">
+                <option value="MEMBER">Miembro</option>
+                <option value="STAFF">Staff</option>
+                <option value="ADMIN">Admin</option>
+              </select>
+            </td>
+            <td>
+              @if (member.banned) {
+                <span class="state banned">Suspendido</span>
+              } @else if (member.mutedUntil) {
+                <span class="state muted">Silenciado</span>
+              } @else {
+                <span class="state ok">Activo</span>
+              }
+            </td>
+            <td class="actions">
+              @if (member.banned) {
+                <button class="btn btn-sm btn-ghost" type="button"
+                        (click)="liftSanction(member.username, 'ban')">Levantar suspensión</button>
+              } @else {
+                <button class="btn btn-sm btn-danger" type="button"
+                        (click)="startSanction(member.username, 'ban')">Suspender</button>
+              }
+              @if (member.mutedUntil) {
+                <button class="btn btn-sm btn-ghost" type="button"
+                        (click)="liftSanction(member.username, 'mute')">Levantar silencio</button>
+              } @else {
+                <button class="btn btn-sm" type="button"
+                        (click)="startSanction(member.username, 'mute')">Silenciar…</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}
+
+@if (activeTab() === 'forums') {
+  <div class="forum-tools">
+    <div class="tool-card">
+      <h3>Crear subforo</h3>
+      <label>
+        Categoría contenedora
+        <select [value]="newForumParent()" (change)="newForumParent.set($any($event.target).value)">
+          <option value="">— elige una categoría —</option>
+          @for (group of groups(); track group.slug) {
+            <option [value]="group.slug">{{ group.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Nombre del foro
+        <input type="text" maxlength="80" placeholder="p. ej. Meditación y mindfulness"
+               [value]="newForumName()" (input)="newForumName.set($any($event.target).value)" />
+      </label>
+      <label>
+        Descripción
+        <input type="text" maxlength="400" placeholder="Qué se habla en este foro"
+               [value]="newForumDescription()" (input)="newForumDescription.set($any($event.target).value)" />
+      </label>
+      <button class="btn btn-primary" type="button" (click)="createForum()">Crear foro</button>
+    </div>
+
+    <div class="tool-card">
+      <h3>Crear categoría</h3>
+      <label>
+        Nombre de la categoría
+        <input type="text" maxlength="80" placeholder="p. ej. Recursos profesionales"
+               [value]="newCategoryName()" (input)="newCategoryName.set($any($event.target).value)" />
+      </label>
+      <label>
+        Descripción
+        <input type="text" maxlength="400" placeholder="Propósito de la categoría"
+               [value]="newCategoryDescription()"
+               (input)="newCategoryDescription.set($any($event.target).value)" />
+      </label>
+      <button class="btn btn-primary" type="button" (click)="createCategory()">Crear categoría</button>
+    </div>
+  </div>
+
+  @for (group of groups(); track group.slug) {
+    <section class="board-group">
+      <h2>{{ group.name }}</h2>
+      <table class="admin-table">
+        <thead>
+          <tr><th>Foro</th><th>Descripción</th><th>Hilos</th><th>Mensajes</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (forum of group.forums; track forum.slug) {
+            <tr>
+              <td class="forum-name">
+                <a routerLink="/c/{{ forum.slug }}">{{ forum.name }}</a>
+                <code>{{ forum.slug }}</code>
+              </td>
+              <td class="forum-desc">{{ forum.description }}</td>
+              <td>{{ forum.threadsCount }}</td>
+              <td>{{ forum.messagesCount }}</td>
+              <td>
+                <button class="btn btn-sm" type="button" (click)="startEdit(forum)">Editar</button>
+              </td>
+            </tr>
+            @if (editing()?.slug === forum.slug) {
+              <tr class="edit-row">
+                <td colspan="5">
+                  <div class="edit-panel">
+                    <label>
+                      Nombre
+                      <input type="text" maxlength="80" [value]="editName()"
+                             (input)="editName.set($any($event.target).value)" />
+                    </label>
+                    <label>
+                      Descripción
+                      <input type="text" maxlength="400" [value]="editDescription()"
+                             (input)="editDescription.set($any($event.target).value)" />
+                    </label>
+                    <div class="draft-actions">
+                      <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()">Cancelar</button>
+                      <button class="btn btn-primary btn-sm" type="button" (click)="saveEdit()">Guardar</button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+}

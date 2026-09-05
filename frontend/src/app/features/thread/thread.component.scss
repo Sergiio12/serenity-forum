@@ -102,3 +102,74 @@
 }
 
 .login-invite { text-align: center; color: var(--text-soft); }
+
+.staff-panel {
+  margin: 0.8rem 0 1.2rem;
+
+  h3 {
+    margin: 0 0 0.7rem;
+    font-size: 0.95rem;
+    color: var(--text-strong);
+  }
+
+  label {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0 0.7rem 0.5rem 0;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+
+    input,
+    select {
+      min-width: 15rem;
+    }
+  }
+}
+
+.report-btn {
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
+
+  &:hover {
+    color: var(--warning);
+    background: rgb(224 169 93 / 0.1);
+  }
+}
+
+.report-dialog {
+  width: min(27rem, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.4rem 1.5rem;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+
+  h3 {
+    margin: 0 0 0.4rem;
+    color: var(--text-strong);
+  }
+
+  .muted {
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  textarea {
+    width: 100%;
+    margin-top: 0.6rem;
+  }
+}
+
+.report-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}

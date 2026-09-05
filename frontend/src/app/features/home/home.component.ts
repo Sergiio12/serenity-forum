@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 
 
 import { ForumApi } from '../../core/forum-api.service';
-import { CategoryGroup, SiteStats } from '../../core/models/api.models';
+import { CategoryGroup, MemberCard, SiteStats } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 
@@ -24,6 +24,7 @@ export class HomeComponent {
 
   readonly groups = signal<CategoryGroup[]>([]);
   readonly stats = signal<SiteStats | null>(null);
+  readonly online = signal<MemberCard[]>([]);
   readonly loading = signal(true);
 
   constructor() {
@@ -32,5 +33,6 @@ export class HomeComponent {
       this.loading.set(false);
     });
     this.api.stats().subscribe((stats) => this.stats.set(stats));
+    this.api.membersOnline().subscribe((members) => this.online.set(members));
   }
 }

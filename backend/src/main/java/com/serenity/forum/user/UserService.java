@@ -15,6 +15,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -53,6 +55,18 @@ public class UserService {
     }
 
     /**
+     * Lists the members seen inside the online window, capped for the home widget.
+     */
+    @Transactional(readOnly = true)
+    public List<MemberCardDto> listOnline() {
+        Instant threshold = Instant.now().minus(Duration.ofMinutes(15));
+        return userRepository.findByLastSeenAtAfterOrderByLastSeenAtDesc(threshold, PageRequest.of(0, 50))
+                .stream()
+                .map(userMapper::toCard)
+                .toList();
+    }
+
+    /**
      * Builds the full public profile of a member: stats, trophies and recent activity.
      */
     @Transactional(readOnly = true)
@@ -76,7 +90,7 @@ public class UserService {
     }
 
     private List<MemberProfileDto.RecentThreadDto> recentThreads(ForumUser user) {
-        return threadRepository.findTop5ByAuthorIdOrderByCreatedAtDesc(user.getId()).stream()
+        return threadRepository.findTop5ByAuthorIdAndDeletedFalseOrderByCreatedAtDesc(user.getId()).stream()
                 .map(this::toRecentThread)
                 .toList();
     }
@@ -88,7 +102,7 @@ public class UserService {
     }
 
     private List<MemberProfileDto.RecentPostDto> recentPosts(ForumUser user) {
-        return postRepository.findTop5ByAuthorIdOrderByCreatedAtDesc(user.getId()).stream()
+        return postRepository.findTop5ByAuthorIdAndThreadDeletedFalseOrderByCreatedAtDesc(user.getId()).stream()
                 .map(this::toRecentPost)
                 .toList();
     }

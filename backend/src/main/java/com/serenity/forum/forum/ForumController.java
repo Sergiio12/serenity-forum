@@ -1,8 +1,16 @@
 package com.serenity.forum.forum;
 
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -34,5 +42,34 @@ public class ForumController {
     @GetMapping("/{slug}")
     public CategoryGroupDto detail(@PathVariable String slug) {
         return forumService.getCategoryDetail(slug);
+    }
+
+    /**
+     * Creates a top level category group. Administrator only.
+     */
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public CategoryGroupDto createCategory(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody CreateCategoryRequest request) {
+        return forumService.createCategory(principal.getUsername(), request);
+    }
+
+    /**
+     * Creates a child board inside a category group. Administrator only.
+     */
+    @PostMapping("/{parentSlug}/forums")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CategoryDto createForum(@PathVariable String parentSlug,
+            @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody CreateCategoryRequest request) {
+        return forumService.createForum(parentSlug, principal.getUsername(), request);
+    }
+
+    /**
+     * Updates the name or description of a board. Administrator only.
+     */
+    @PutMapping("/{slug}")
+    public CategoryDto updateCategory(@PathVariable String slug, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody UpdateCategoryRequest request) {
+        return forumService.updateCategory(slug, principal.getUsername(), request);
     }
 }

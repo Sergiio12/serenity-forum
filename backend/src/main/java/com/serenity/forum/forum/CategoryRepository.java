@@ -24,4 +24,9 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
      * Finds a board by its slug.
      */
     Optional<Category> findBySlug(String slug);
+
+    /**
+     * Checks whether a slug is already taken by any board.
+     */
+    boolean existsBySlug(String slug);
 }

@@ -1,0 +1,268 @@
+.page-head {
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: var(--text-strong);
+  }
+
+  .subtitle {
+    margin: 0.3rem 0 0;
+    color: var(--text-muted);
+  }
+}
+
+.tabs {
+  display: flex;
+  gap: 0.3rem;
+  margin: 1.1rem 0;
+  border-bottom: 1px solid var(--border);
+
+  button {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-weight: 600;
+    padding: 0.55rem 0.9rem;
+    cursor: pointer;
+
+    &.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+  }
+}
+
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  input {
+    flex: 1;
+    max-width: 26rem;
+  }
+}
+
+.draft-panel {
+  background: var(--surface);
+  border: 1px solid var(--warning, #e0a95d);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+
+  h3 {
+    margin: 0 0 0.7rem;
+    color: var(--text-strong);
+    font-size: 1rem;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.6rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+
+    input {
+      margin-top: 0.25rem;
+      width: 100%;
+      max-width: 24rem;
+      display: block;
+    }
+  }
+}
+
+.draft-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 0.88rem;
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  th {
+    background: var(--surface-raised);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.member-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-strong);
+  text-decoration: none;
+
+  &:hover span {
+    color: var(--accent);
+  }
+}
+
+.online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 3px rgb(46 168 134 / 0.2);
+}
+
+.role-select {
+  background: var(--surface-raised);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.3rem 0.4rem;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.state {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 6px;
+  padding: 0.16rem 0.5rem;
+
+  &.ok {
+    background: rgb(46 168 134 / 0.15);
+    color: var(--brand);
+  }
+
+  &.banned {
+    background: rgb(231 76 60 / 0.16);
+    color: var(--danger);
+  }
+
+  &.muted {
+    background: rgb(224 169 93 / 0.18);
+    color: var(--warning);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.forum-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.2rem;
+}
+
+.tool-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+
+  h3 {
+    margin: 0 0 0.8rem;
+    font-size: 1rem;
+    color: var(--text-strong);
+  }
+
+  label {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin-bottom: 0.6rem;
+
+    input,
+    select {
+      display: block;
+      width: 100%;
+      margin-top: 0.25rem;
+    }
+  }
+}
+
+.board-group {
+  margin-bottom: 1.4rem;
+
+  h2 {
+    font-size: 1.05rem;
+    color: var(--text-strong);
+    margin: 0 0 0.5rem;
+  }
+}
+
+.forum-name {
+  a {
+    color: var(--text-strong);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+
+  code {
+    display: block;
+    color: var(--text-faint);
+    font-size: 0.75rem;
+  }
+}
+
+.forum-desc {
+  color: var(--text-muted);
+  max-width: 24rem;
+}
+
+.edit-row td {
+  background: var(--surface-raised);
+}
+
+.edit-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: flex-end;
+  padding: 0.4rem 0;
+
+  label {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+
+    input {
+      display: block;
+      margin-top: 0.25rem;
+      min-width: 14rem;
+    }
+  }
+}
+
+@media (max-width: 720px) {
+  .admin-table {
+    display: block;
+    overflow-x: auto;
+  }
+}

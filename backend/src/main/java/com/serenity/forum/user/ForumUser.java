@@ -56,6 +56,18 @@ public class ForumUser {
     @Column(nullable = false)
     private int trophyPoints = 0;
 
+    @Column(nullable = false)
+    private boolean banned = false;
+
+    @Column(length = 300)
+    private String banReason;
+
+    @Column
+    private Instant mutedUntil;
+
+    @Column(length = 300)
+    private String mutedReason;
+
     public Long getId() {
         return id;
     }
@@ -145,5 +157,51 @@ public class ForumUser {
      */
     public boolean isStaff() {
         return role == Role.STAFF || role == Role.ADMIN;
+    }
+
+    /**
+     * @return {@code true} when the member holds the highest role.
+     */
+    public boolean isAdmin() {
+        return role == Role.ADMIN;
+    }
+
+    public boolean isBanned() {
+        return banned;
+    }
+
+    public void setBanned(boolean banned) {
+        this.banned = banned;
+    }
+
+    public String getBanReason() {
+        return banReason;
+    }
+
+    public void setBanReason(String banReason) {
+        this.banReason = banReason;
+    }
+
+    public Instant getMutedUntil() {
+        return mutedUntil;
+    }
+
+    public void setMutedUntil(Instant mutedUntil) {
+        this.mutedUntil = mutedUntil;
+    }
+
+    public String getMutedReason() {
+        return mutedReason;
+    }
+
+    public void setMutedReason(String mutedReason) {
+        this.mutedReason = mutedReason;
+    }
+
+    /**
+     * @return {@code true} while an active silence is in force.
+     */
+    public boolean isMuted() {
+        return mutedUntil != null && mutedUntil.isAfter(Instant.now());
     }
 }

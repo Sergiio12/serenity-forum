@@ -28,14 +28,15 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     /**
      * Global feed of the latest messages, used by the "what's new" page.
      */
-    @Query(value = "select p from Post p join fetch p.thread join fetch p.author order by p.createdAt desc",
-            countQuery = "select count(p.id) from Post p")
+    @Query(value = "select p from Post p join fetch p.thread join fetch p.author "
+            + "where p.thread.deleted = false order by p.createdAt desc",
+            countQuery = "select count(p.id) from Post p where p.thread.deleted = false")
     Page<Post> findLatest(Pageable pageable);
 
     /**
      * Finds the latest messages written by a member.
      */
-    List<Post> findTop5ByAuthorIdOrderByCreatedAtDesc(Long authorId);
+    List<Post> findTop5ByAuthorIdAndThreadDeletedFalseOrderByCreatedAtDesc(Long authorId);
 
     /**
      * Counts the messages of a thread.
@@ -58,7 +59,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      * Searches messages by content, case insensitive.
      */
     @Query(value = "select p from Post p join fetch p.thread join fetch p.author "
-            + "where lower(p.content) like lower(:pattern)",
-            countQuery = "select count(p.id) from Post p where lower(p.content) like lower(:pattern)")
+            + "where p.thread.deleted = false and lower(p.content) like lower(:pattern)",
+            countQuery = "select count(p.id) from Post p "
+                    + "where p.thread.deleted = false and lower(p.content) like lower(:pattern)")
     Page<Post> searchByContent(String pattern, Pageable pageable);
 }

@@ -13,6 +13,43 @@ export interface MemberCard {
   staff: boolean;
   online: boolean;
   createdAt: string;
+  banned: boolean;
+  mutedUntil: string | null;
+}
+
+export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
+
+export interface Report {
+  id: number;
+  postId: number;
+  threadId: number;
+  threadTitle: string;
+  reporterUsername: string;
+  reason: string;
+  status: ReportStatus;
+  resolutionNote: string | null;
+  handledByUsername: string | null;
+  createdAt: string;
+  handledAt: string | null;
+}
+
+export interface LogEntry {
+  id: number;
+  moderatorUsername: string;
+  action: string;
+  targetType: string;
+  targetLabel: string;
+  detail: string | null;
+  createdAt: string;
+}
+
+export interface ModerationOverview {
+  openReports: number;
+  resolvedReports: number;
+  bannedUsers: number;
+  mutedUsers: number;
+  deletedThreads: number;
+  logEntries: number;
 }
 
 export interface SelfUser extends Omit<MemberCard, 'role'> {
@@ -88,6 +125,7 @@ export interface ThreadDetail {
   categorySlug: string;
   categoryName: string;
   watching: boolean;
+  deleted: boolean;
   posts: Page<Post>;
 }
 

@@ -26,6 +26,7 @@ export class AuthStore {
     const role = this.currentUser()?.role;
     return role === 'STAFF' || role === 'ADMIN';
   });
+  readonly isAdmin = computed(() => this.currentUser()?.role === 'ADMIN');
 
   constructor(private readonly http: HttpClient) {}
 

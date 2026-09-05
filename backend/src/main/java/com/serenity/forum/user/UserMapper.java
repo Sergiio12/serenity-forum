@@ -17,7 +17,8 @@ public class UserMapper {
         return new MemberCardDto(user.getUsername(), user.getRole().name(),
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getTrophyPoints(),
                 user.getPostCount(), user.getLikesReceived(), user.isStaff(),
-                FormatUtils.isOnline(user.getLastSeenAt()), user.getCreatedAt());
+                FormatUtils.isOnline(user.getLastSeenAt()), user.getCreatedAt(), user.isBanned(),
+                user.getMutedUntil());
     }
 
     /**

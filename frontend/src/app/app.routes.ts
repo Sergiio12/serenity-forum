@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard } from './core/auth.guard';
+import { adminGuard, authGuard, staffGuard } from './core/auth.guard';
 
 /**
  * Application routes. Every feature is lazy loaded.
@@ -13,6 +13,8 @@ export const routes: Routes = [
   { path: 'miembros', loadComponent: () => import('./features/members/members.component').then((m) => m.MembersComponent), title: 'Miembros — Serenity' },
   { path: 'miembros/:username', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent), title: 'Perfil — Serenity' },
   { path: 'trofeos', loadComponent: () => import('./features/trophies/trophies.component').then((m) => m.TrophiesComponent), title: 'Trofeos — Serenity' },
+  { path: 'moderacion', canActivate: [staffGuard], loadComponent: () => import('./features/moderation/moderation.component').then((m) => m.ModerationComponent), title: 'Moderación — Serenity' },
+  { path: 'admin', canActivate: [adminGuard], loadComponent: () => import('./features/admin/admin.component').then((m) => m.AdminComponent), title: 'Administración — Serenity' },
   { path: 'ayuda', loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent), title: 'Ayuda y recursos — Serenity' },
   { path: 'busqueda', loadComponent: () => import('./features/search/search.component').then((m) => m.SearchComponent), title: 'Búsqueda — Serenity' },
   { path: 'vigilados', canActivate: [authGuard], loadComponent: () => import('./features/watched/watched.component').then((m) => m.WatchedComponent), title: 'Hilos vigilados — Serenity' },

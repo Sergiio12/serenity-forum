@@ -4,6 +4,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -35,4 +37,19 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
      * Searches members by username, case insensitive.
      */
     Page<ForumUser> findByUsernameContainingIgnoreCase(String query, Pageable pageable);
+
+    /**
+     * Counts currently suspended accounts, used by the moderation dashboard.
+     */
+    long countByBannedTrue();
+
+    /**
+     * Counts accounts under an active silence at the given instant.
+     */
+    long countByMutedUntilAfter(Instant instant);
+
+    /**
+     * Members seen inside the online window, newest activity first.
+     */
+    List<ForumUser> findByLastSeenAtAfterOrderByLastSeenAtDesc(Instant instant, Pageable pageable);
 }

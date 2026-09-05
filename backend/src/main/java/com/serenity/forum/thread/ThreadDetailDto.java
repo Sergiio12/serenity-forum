@@ -11,5 +11,5 @@ import java.time.Instant;
  */
 public record ThreadDetailDto(Long id, String title, boolean sticky, boolean locked, long viewCount,
         long replyCount, Instant createdAt, MemberCardDto author, String categorySlug, String categoryName,
-        boolean watching, PageResponse<PostDto> posts) {
+        boolean watching, boolean deleted, PageResponse<PostDto> posts) {
 }

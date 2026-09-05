@@ -59,4 +59,35 @@ la validación falla.
 | GET    | `/search?q=...` | `SearchResults {threads, posts, members}`.   |
 | GET    | `/stats`        | `{members, threads, posts, online?}`.        |
 
-Leyenda: 🔒 requiere token · 🔒🔒 requiere STAFF/ADMIN · ✍️ autor o staff.
+## Denuncias y moderación (`/reports`, `/moderation`)
+
+| Método | Ruta                              | Notas                                             |
+| ------ | --------------------------------- | ------------------------------------------------- |
+| POST   | `/reports` 🔒                     | `{postId, reason}` denuncia un mensaje.           |
+| GET    | `/reports?status=OPEN\|RESOLVED\|DISMISSED` 🔒🔒 | cola de revisión paginada.           |
+| POST   | `/reports/{id}/resolve` 🔒🔒       | `{note?}` marca la denuncia como resuelta.        |
+| POST   | `/reports/{id}/dismiss` 🔒🔒       | `{note?}` descarta la denuncia.                   |
+| GET    | `/moderation/log` 🔒🔒             | registro de auditoría paginado.                   |
+| GET    | `/moderation/overview` 🔒🔒        | contadores del panel (denuncias, sanciones…).     |
+| POST   | `/moderation/users/{u}/ban` 🔒🔒   | `{reason}` suspende la cuenta (bloquea login).    |
+| POST   | `/moderation/users/{u}/unban` 🔒🔒 | levanta la suspensión.                            |
+| POST   | `/moderation/users/{u}/mute` 🔒🔒  | `{hours, reason}` silencia la escritura.          |
+| POST   | `/moderation/users/{u}/unmute` 🔒🔒| levanta el silencio.                              |
+| PUT    | `/moderation/users/{u}/role` 🔒👑  | `{role}` cambia MEMBER/STAFF/ADMIN.               |
+
+## Gestión de hilos y foros (staff/admin)
+
+| Método | Ruta                        | Notas                                          |
+| ------ | --------------------------- | ---------------------------------------------- |
+| POST   | `/threads/{id}/rename` 🔒🔒  | `{title}` renombra el hilo.                    |
+| POST   | `/threads/{id}/move` 🔒🔒    | `{categorySlug}` mueve el hilo de foro.        |
+| DELETE | `/threads/{id}` 🔒🔒         | borrado suave (oculto, recuperable) `{reason}`.|
+| POST   | `/threads/{id}/restore` 🔒🔒 | restaura un hilo eliminado.                     |
+| POST   | `/api/categories` 🔒👑       | crea una categoría (slug automático).          |
+| POST   | `/categories/{parent}/forums` 🔒👑 | crea un subforo.                         |
+| PUT    | `/categories/{slug}` 🔒👑    | renombra/edita la descripción de un foro.      |
+| GET    | `/members/online`           | miembros activos en los últimos 15 minutos.    |
+
+Leyenda: 🔒 requiere token · 🔒🔒 requiere STAFF/ADMIN · 🔒👑 requiere ADMIN ·
+✍️ autor o staff. Cada acción de staff queda registrada en el log de auditoría.
+
