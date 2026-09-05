@@ -22,7 +22,7 @@
           <app-presence-dot [online]="p.member.online" />
         </h1>
         <div class="badges">
-          <app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" />
+          <app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" [role]="p.member.role" />
           @if (p.member.banned) { <span class="chip chip-danger">Suspendido</span> }
           @if (isMutedNow()) { <span class="chip chip-warn">Silenciado</span> }
         </div>

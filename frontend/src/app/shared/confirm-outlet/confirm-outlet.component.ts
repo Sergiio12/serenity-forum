@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ConfirmService } from '../../core/confirm.service';
 
 /**
- * Renders the pending confirmation dialog of {@link ConfirmService}.
+ * Renders the pending confirmation dialog of {@link ConfirmService}:
+ * a centered card with a tone icon, soft blurred backdrop and a spring pop-in.
  */
 @Component({
   selector: 'app-confirm-outlet',
@@ -14,6 +15,9 @@ import { ConfirmService } from '../../core/confirm.service';
       <div class="confirm-backdrop" role="presentation" (click)="confirm.settle(false)">
         <div class="confirm-dialog" role="alertdialog" aria-modal="true" [attr.aria-label]="request.title"
              (click)="$event.stopPropagation()">
+          <span class="confirm-glyph" [class.danger]="request.danger" aria-hidden="true">
+            {{ request.danger ? '⚠' : '?' }}
+          </span>
           <h3>{{ request.title }}</h3>
           <p>{{ request.message }}</p>
           <div class="confirm-actions">
@@ -33,12 +37,13 @@ import { ConfirmService } from '../../core/confirm.service';
     .confirm-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 90;
+      z-index: 300;
       display: grid;
       place-items: center;
       background: rgb(4 8 15 / 0.66);
-      backdrop-filter: blur(3px);
+      backdrop-filter: blur(4px);
       padding: 1rem;
+      animation: confirm-fade 0.18s ease-out;
     }
 
     .confirm-dialog {
@@ -46,18 +51,41 @@ import { ConfirmService } from '../../core/confirm.service';
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 1.4rem 1.5rem;
-      box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+      padding: 1.5rem 1.6rem 1.4rem;
+      box-shadow: var(--shadow-pop);
+      text-align: center;
+      animation: confirm-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+    }
+
+    .confirm-glyph {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-bottom: 0.6rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(75, 163, 227, 0.4);
+
+      &.danger {
+        background: var(--danger-soft);
+        color: var(--danger);
+        border-color: rgba(224, 82, 82, 0.4);
+      }
     }
 
     h3 {
       margin: 0 0 0.5rem;
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       color: var(--text-strong);
     }
 
     p {
-      margin: 0 0 1.2rem;
+      margin: 0 0 1.3rem;
       color: var(--text-muted);
       line-height: 1.55;
       overflow-wrap: anywhere;
@@ -65,8 +93,22 @@ import { ConfirmService } from '../../core/confirm.service';
 
     .confirm-actions {
       display: flex;
-      justify-content: flex-end;
+      justify-content: center;
       gap: 0.6rem;
+    }
+
+    @keyframes confirm-fade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes confirm-pop {
+      from { opacity: 0; transform: scale(0.92) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .confirm-backdrop, .confirm-dialog { animation: none; }
     }
   `,
 })

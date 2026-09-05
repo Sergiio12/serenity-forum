@@ -35,7 +35,7 @@
             <div class="bubble">
               <header>
                 <strong [appMemberCard]="message.author">{{ message.author.username }}</strong>
-                <app-rank-badge [title]="message.author.title" [isStaff]="message.author.staff" />
+                <app-rank-badge [title]="message.author.title" [isStaff]="message.author.staff" [role]="message.author.role" />
                 <span class="when">{{ message.createdAt | timeAgo }}</span>
               </header>
               <p class="body">{{ message.body }}</p>

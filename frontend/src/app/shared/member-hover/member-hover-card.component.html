@@ -14,7 +14,7 @@
       </a>
       @if (display; as d) {
         <div class="pop-badges">
-          <app-rank-badge [title]="d.title" [isStaff]="d.staff" />
+          <app-rank-badge [title]="d.title" [isStaff]="d.staff" [role]="d.role" />
           @if (d.banned) { <span class="chip chip-danger">Suspendido</span> }
           @if (d.mutedUntil) { <span class="chip chip-warn">Silenciado</span> }
         </div>

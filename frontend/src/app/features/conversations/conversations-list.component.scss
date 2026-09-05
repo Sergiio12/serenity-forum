@@ -11,9 +11,10 @@
   gap: 12px;
   padding: 12px 18px;
   border-bottom: 1px solid var(--border);
+  border-left: 3px solid transparent;
   text-decoration: none;
   color: inherit;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-left-color 0.15s ease;
 
   &:last-of-type {
     border-bottom: none;
@@ -21,6 +22,11 @@
 
   &:hover {
     background: var(--surface-raised);
+  }
+
+  &.unread {
+    border-left-color: var(--brand);
+    background: var(--brand-soft);
   }
 
   &.unread .conversation-title {

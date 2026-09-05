@@ -9,6 +9,9 @@
 .posts { display: grid; gap: 0.9rem; }
 
 .post {
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+
+  &:hover { border-color: var(--line-strong); box-shadow: var(--shadow-soft); }
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 

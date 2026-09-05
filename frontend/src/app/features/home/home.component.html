@@ -9,7 +9,7 @@
   <div class="home-layout">
     <div class="board-list">
       @for (group of groups(); track group.slug) {
-        <section class="card">
+        <section class="card group-card">
           <div class="card-header">
             <h2>{{ group.name }}</h2>
           </div>
@@ -17,6 +17,8 @@
 
           @for (forum of group.forums; track forum.slug) {
             <div class="board-row">
+              <span class="board-icon" aria-hidden="true">{{ iconOf(forum.slug) }}</span>
+
               <div class="board-main">
                 <a class="board-name" [routerLink]="['/c', forum.slug]">{{ forum.name }}</a>
                 <p class="board-desc">{{ forum.description }}</p>
@@ -29,11 +31,11 @@
 
               <div class="board-latest">
                 @if (forum.latestPost; as latest) {
-                  <app-avatar [username]="latest.authorUsername" [size]="32" />
+                  <app-avatar [username]="latest.authorUsername" [size]="32" [appMemberCard]="latest.authorUsername" />
                   <div class="latest-text">
                     <a [routerLink]="['/t', latest.threadId]" class="latest-title">{{ latest.threadTitle }}</a>
                     <span class="muted"><a class="username-link" [routerLink]="['/miembros', latest.authorUsername]"
-                 [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
+                       [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
                   </div>
                 } @else {
                   <span class="muted">Sin mensajes aún</span>
@@ -46,52 +48,27 @@
     </div>
 
     <aside class="sidebar">
-      @if (online().length > 0) {
-        <section class="card">
-          <div class="card-header"><h2>Conectados ahora</h2></div>
-          <div class="card-body online-widget">
-            <span class="count">{{ online().length }} miembro(s) activos</span>
-            <div class="online-avatars">
-              @for (member of online().slice(0, 12); track member.username) {
-                <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"
-                   class="online-avatar">
-                  <app-avatar [username]="member.username" [size]="34" />
-                </a>
-              }
-            </div>
-          </div>
-        </section>
-      }
-
-      @if (stats(); as siteStats) {
-        <section class="card">
-          <div class="card-header"><h2>La comunidad</h2></div>
-          <div class="card-body stats-widget">
-            <div><strong>{{ siteStats.members }}</strong><span>miembros</span></div>
-            <div><strong>{{ siteStats.threads }}</strong><span>hilos</span></div>
-            <div><strong>{{ siteStats.messages }}</strong><span>mensajes</span></div>
-          </div>
-        </section>
-      }
-
-      <section class="card">
-        <div class="card-header"><h2>Recursos</h2></div>
-        <div class="card-body resources-widget">
-          <ul>
-            <li>📞 <strong>024</strong> — Línea de conducta suicida</li>
-            <li>📞 <strong>717 003 717</strong> — Tel. de la Esperanza</li>
-            <li>🚨 <strong>112</strong> — Emergencias</li>
-          </ul>
-          <a class="btn btn-ghost btn-sm" routerLink="/ayuda">Ver toda la ayuda</a>
+      <section class="card stats-card">
+        <div class="card-header"><h2>Comunidad</h2></div>
+        <div class="card-body stats-grid">
+          <div class="stat"><strong>{{ stats()?.members ?? '—' }}</strong><span>miembros</span></div>
+          <div class="stat"><strong>{{ stats()?.threads ?? '—' }}</strong><span>hilos</span></div>
+          <div class="stat"><strong>{{ stats()?.messages ?? '—' }}</strong><span>mensajes</span></div>
         </div>
       </section>
 
       <section class="card">
-        <div class="card-header"><h2>Primeros pasos</h2></div>
-        <div class="card-body steps-widget">
-          <p>1. Lee las <a routerLink="/ayuda">normas</a> de la comunidad.</p>
-          <p>2. Preséntate en <a routerLink="/c/presentaciones">Presentaciones</a>.</p>
-          <p>3. Escribe sin miedo: aquí te escuchamos.</p>
+        <div class="card-header"><h2>En línea ahora</h2></div>
+        <div class="card-body online-widget">
+          <span class="count">{{ online().length }} miembro(s) activos</span>
+          <div class="online-avatars">
+            @for (member of online().slice(0, 12); track member.username) {
+              <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"
+                 class="online-avatar">
+                <app-avatar [username]="member.username" [size]="34" />
+              </a>
+            }
+          </div>
         </div>
       </section>
     </aside>

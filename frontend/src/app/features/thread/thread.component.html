@@ -77,7 +77,7 @@
             <app-avatar [username]="post.author.username" [size]="48" [appMemberCard]="post.author" />
             <a class="username" [routerLink]="['/miembros', post.author.username]"
                [appMemberCard]="post.author">{{ post.author.username }}</a>
-            <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" />
+            <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" [role]="post.author.role" />
             <dl class="postbit-stats">
               <div><dt>Mensajes</dt><dd>{{ post.author.postCount }}</dd></div>
               <div><dt>Me gusta</dt><dd>{{ post.author.likesReceived }}</dd></div>

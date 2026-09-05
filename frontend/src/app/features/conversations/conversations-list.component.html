@@ -25,7 +25,7 @@
         }
         <div class="conversation-main">
           <span class="conversation-title">{{ conversation.title }}</span>
-          <app-rank-badge [title]="conversation.createdBy.title" [isStaff]="conversation.createdBy.staff" />
+          <app-rank-badge [title]="conversation.createdBy.title" [isStaff]="conversation.createdBy.staff" [role]="conversation.createdBy.role" />
           <span class="preview">{{ previewOf(conversation) }}</span>
         </div>
         <div class="conversation-side">

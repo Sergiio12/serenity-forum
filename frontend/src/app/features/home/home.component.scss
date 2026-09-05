@@ -3,8 +3,12 @@
   gap: 1.25rem;
 
   @media (min-width: 900px) {
-    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-columns: minmax(0, 1fr) 290px;
   }
+}
+
+.group-card {
+  margin-bottom: 1.25rem;
 }
 
 .group-desc {
@@ -16,17 +20,54 @@
 
 .board-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.4rem 1rem;
-  padding: 0.85rem 1rem;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 0.4rem 0.9rem;
+  padding: 0.9rem 1rem;
   border-top: 1px solid var(--line);
+  position: relative;
+  transition: background 0.16s ease;
 
   @media (min-width: 760px) {
-    grid-template-columns: minmax(0, 2fr) 130px minmax(0, 1.4fr);
+    grid-template-columns: 52px minmax(0, 2fr) 150px minmax(0, 1.5fr);
     align-items: center;
   }
 
-  &:hover { background: rgba(255, 255, 255, 0.02); }
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--accent), var(--brand));
+    opacity: 0;
+    transition: opacity 0.16s ease;
+  }
+
+  &:hover {
+    background: var(--accent-soft);
+
+    &::before { opacity: 1; }
+
+    .board-icon {
+      transform: scale(1.08) rotate(-3deg);
+      border-color: var(--accent);
+    }
+  }
+}
+
+.board-icon {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--panel-header), var(--panel-raised));
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: transform 0.18s ease, border-color 0.18s ease;
 }
 
 .board-name {
@@ -60,23 +101,30 @@
 .board-latest {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
   min-width: 0;
 
   .latest-text {
     display: grid;
     min-width: 0;
+  }
 
-    .latest-title {
-      color: var(--text-soft);
-      text-decoration: none;
-      font-size: 0.85rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+  .latest-title {
+    color: var(--text-soft);
+    font-size: 0.85rem;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 
-      &:hover { color: var(--accent); }
-    }
+    &:hover { color: var(--accent); }
+  }
+
+  .username-link {
+    color: var(--text-faint);
+    text-decoration: none;
+
+    &:hover { color: var(--accent); }
   }
 }
 
@@ -86,40 +134,45 @@
   align-content: start;
 }
 
-.stats-widget, .resources-widget, .steps-widget {
+.stats-grid {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.4rem;
 
-  div { display: flex; justify-content: space-between; align-items: baseline; }
-  span { color: var(--text-faint); font-size: 0.8rem; }
+  .stat {
+    display: grid;
+    text-align: center;
+    padding: 0.35rem 0;
+    border-radius: 8px;
+    transition: background 0.15s ease;
 
-  ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 0.45rem; }
-  p { margin: 0.2rem 0; }
+    &:hover { background: var(--panel-raised); }
+
+    strong { font-size: 1.15rem; color: var(--text); }
+    span { font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+  }
 }
 
 .online-widget {
   .count {
-    display: block;
     color: var(--text-muted);
     font-size: 0.85rem;
-    margin-bottom: 0.6rem;
   }
+}
 
-  .online-avatars {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
+.online-avatars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 0.6rem;
+}
 
-  .online-avatar {
-    display: inline-flex;
-    border-radius: 50%;
-    outline: 2px solid transparent;
-    transition: outline-color 0.15s ease, transform 0.15s ease;
+.online-avatar {
+  border-radius: 50%;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 
-    &:hover {
-      outline-color: var(--brand);
-      transform: translateY(-2px);
-    }
+  &:hover {
+    transform: translateY(-2px) scale(1.06);
+    box-shadow: 0 0 0 2px var(--brand);
   }
 }
