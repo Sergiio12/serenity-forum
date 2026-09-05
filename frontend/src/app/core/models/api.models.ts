@@ -20,8 +20,17 @@ export interface MemberCard {
 
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 
-export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'THREAD_MODERATED' | 'SANCTION' | 'SANCTION_LIFTED'
-  | 'ROLE_CHANGE' | 'REPORT_CLOSED';
+export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
+  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED';
+
+export interface ProfilePost {
+  id: number;
+  author: MemberCard;
+  body: string;
+  likeCount: number;
+  likedByMe: boolean;
+  createdAt: string;
+}
 
 export interface PollOption {
   id: number;

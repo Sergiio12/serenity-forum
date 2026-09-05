@@ -4,30 +4,36 @@ import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
-import { LogEntry, MemberProfile } from '../../core/models/api.models';
+import { LogEntry, MemberProfile, ProfilePost } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { ToastService } from '../../core/toast.service';
 
-/** Choices offered to staff for temporary silences. */
 const MUTE_OPTIONS = [
-  { hours: 1, label: '1 hora' },
-  { hours: 24, label: '24 horas' },
-  { hours: 168, label: '7 días' },
-  { hours: 720, label: '30 días' },
+  { hours: 1, label: 'Silenciar 1 hora' },
+  { hours: 24, label: 'Silenciar 24 horas' },
+  { hours: 168, label: 'Silenciar 7 días' },
+  { hours: 720, label: 'Silenciar 30 días' },
 ];
 
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+type ProfileTab = 'publicaciones' | 'actividad' | 'trofeos' | 'acerca';
+
 /**
- * Public member profile in the XenForo style: presence header, statistics,
- * about section, recent activity, trophies and a staff-only moderation panel
- * with the member's sanction history.
+ * Member profile in the style of the CubeCraft member page: banner with an
+ * overlay rank line, stats row, join/last-seen info, quick actions with
+ * dropdown menus, tabs (wall, activity, trophies, about) and a public wall
+ * where members leave short posts.
  */
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent],
+  imports: [RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
+    MemberHoverDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -44,17 +50,28 @@ export class ProfileComponent implements OnInit {
   readonly notFound = signal(false);
   readonly isOwnProfile = signal(false);
 
-  readonly editing = signal(false);
-  readonly editBio = signal('');
-  readonly editLocation = signal('');
+  readonly tab = signal<ProfileTab>('publicaciones');
+  readonly activityFilter = signal<'hilos' | 'mensajes'>('hilos');
 
+  readonly wallPosts = signal<ProfilePost[]>([]);
+  readonly wallTotal = signal(0);
+  readonly wallPage = signal(0);
+  readonly wallComplete = computed(() => this.wallPosts().length >= this.wallTotal());
+  readonly composer = signal('');
+  readonly wallSending = signal(false);
+
+  readonly contentMenuOpen = signal(false);
+  readonly modMenuOpen = signal(false);
   readonly staffPanelOpen = signal(false);
   readonly history = signal<LogEntry[]>([]);
   readonly muteOptions = MUTE_OPTIONS;
   readonly muteHours = signal(24);
   readonly staffReason = signal('');
   readonly staffRole = signal<'MEMBER' | 'STAFF' | 'ADMIN'>('MEMBER');
-  readonly busy = signal(false);
+
+  readonly editing = signal(false);
+  readonly editBio = signal('');
+  readonly editLocation = signal('');
 
   /** Staff viewing somebody else can moderate from the profile itself. */
   readonly canManage = computed(() => {
@@ -75,11 +92,111 @@ export class ProfileComponent implements OnInit {
       const username = params.get('username');
       if (username) {
         this.isOwnProfile.set(this.auth.user()?.username === username);
+        this.tab.set('publicaciones');
+        this.closeMenus();
         this.staffPanelOpen.set(false);
         this.history.set([]);
+        this.wallPosts.set([]);
+        this.wallPage.set(0);
         this.reload(username);
       }
     });
+  }
+
+  /** Short absolute date (e.g. "8 jun 2020") for the joined line. */
+  shortDate(iso: string): string {
+    const date = new Date(iso);
+    return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  }
+
+  openTab(tab: ProfileTab): void {
+    this.tab.set(tab);
+    this.closeMenus();
+    if (tab === 'publicaciones' && this.wallPosts().length === 0) {
+      this.loadWall(true);
+    }
+  }
+
+  loadWall(reset: boolean): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    const page = reset ? 0 : this.wallPage();
+    this.api.profileWall(username, page).subscribe({
+      next: (result) => {
+        this.wallPage.set(page + 1);
+        this.wallTotal.set(result.totalElements);
+        this.wallPosts.update((posts) => reset ? result.items : [...posts, ...result.items]);
+      },
+      error: () => this.toast.error('No se pudo cargar el muro.'),
+    });
+  }
+
+  publish(): void {
+    const username = this.profile()?.member.username;
+    const body = this.composer().trim();
+    if (!username || body.length === 0 || this.wallSending()) {
+      return;
+    }
+    this.wallSending.set(true);
+    this.api.writeOnWall(username, body).subscribe({
+      next: (post) => {
+        this.wallPosts.update((posts) => [post, ...posts]);
+        this.wallTotal.update((total) => total + 1);
+        this.composer.set('');
+        this.wallSending.set(false);
+      },
+      error: () => {
+        this.wallSending.set(false);
+        this.toast.error('No se pudo publicar en el muro.');
+      },
+    });
+  }
+
+  like(post: ProfilePost): void {
+    this.api.likeProfilePost(post.id).subscribe({
+      next: (fresh) => this.replacePost(fresh),
+      error: () => this.toast.error('No se pudo registrar el «me gusta».'),
+    });
+  }
+
+  remove(post: ProfilePost): void {
+    this.api.deleteProfilePost(post.id).subscribe({
+      next: () => {
+        this.wallPosts.update((posts) => posts.filter((candidate) => candidate.id !== post.id));
+        this.wallTotal.update((total) => Math.max(0, total - 1));
+      },
+      error: () => this.toast.error('No se pudo eliminar la publicación.'),
+    });
+  }
+
+  /** True when the reader can delete the wall post (author or staff). */
+  canDelete(post: ProfilePost): boolean {
+    return this.auth.isStaff() || post.author.username === this.auth.user()?.username;
+  }
+
+  closeMenus(): void {
+    this.contentMenuOpen.set(false);
+    this.modMenuOpen.set(false);
+  }
+
+  toggleContentMenu(): void {
+    this.modMenuOpen.set(false);
+    this.contentMenuOpen.update((open) => !open);
+  }
+
+  toggleModMenu(): void {
+    this.contentMenuOpen.set(false);
+    this.modMenuOpen.update((open) => !open);
+    if (this.modMenuOpen() && this.history().length === 0) {
+      this.loadHistory();
+    }
+  }
+
+  findContent(kind: 'hilos' | 'mensajes'): void {
+    this.activityFilter.set(kind);
+    this.openTab('actividad');
   }
 
   /** Persists the biography and location of the logged-in member. */
@@ -104,6 +221,7 @@ export class ProfileComponent implements OnInit {
     this.editBio.set(current?.bio ?? '');
     this.editLocation.set(current?.location ?? '');
     this.editing.set(true);
+    this.openTab('acerca');
   }
 
   /** Opens the private conversation composer addressed to this member. */
@@ -111,14 +229,6 @@ export class ProfileComponent implements OnInit {
     const username = this.profile()?.member.username;
     if (username) {
       void this.router.navigate(['/mensajes/nueva'], { queryParams: { to: username } });
-    }
-  }
-
-  toggleStaffPanel(): void {
-    const opening = !this.staffPanelOpen();
-    this.staffPanelOpen.set(opening);
-    if (opening && this.history().length === 0) {
-      this.loadHistory();
     }
   }
 
@@ -133,26 +243,10 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  async ban(): Promise<void> {
-    const username = this.profile()?.member.username;
-    if (!username) {
-      return;
-    }
-    this.api.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas').subscribe({
-      next: () => this.afterStaffAction('Cuenta suspendida.'),
-      error: () => this.toast.error('No se pudo suspender la cuenta.'),
-    });
-  }
-
-  unban(): void {
-    const username = this.profile()?.member.username;
-    if (!username) {
-      return;
-    }
-    this.api.unbanUser(username).subscribe({
-      next: () => this.afterStaffAction('Suspensión levantada.'),
-      error: () => this.toast.error('No se pudo levantar la suspensión.'),
-    });
+  muteFor(hours: number): void {
+    this.muteHours.set(hours);
+    this.mute();
+    this.closeMenus();
   }
 
   mute(): void {
@@ -177,6 +271,28 @@ export class ProfileComponent implements OnInit {
     });
   }
 
+  ban(): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    this.api.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas').subscribe({
+      next: () => this.afterStaffAction('Cuenta suspendida.'),
+      error: () => this.toast.error('No se pudo suspender la cuenta.'),
+    });
+  }
+
+  unban(): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    this.api.unbanUser(username).subscribe({
+      next: () => this.afterStaffAction('Suspensión levantada.'),
+      error: () => this.toast.error('No se pudo levantar la suspensión.'),
+    });
+  }
+
   changeRole(): void {
     const username = this.profile()?.member.username;
     if (!username) {
@@ -190,6 +306,7 @@ export class ProfileComponent implements OnInit {
 
   private afterStaffAction(message: string): void {
     this.staffReason.set('');
+    this.closeMenus();
     this.toast.info(message);
     this.loadHistory();
     const username = this.profile()?.member.username;
@@ -198,12 +315,15 @@ export class ProfileComponent implements OnInit {
     }
   }
 
+  private replacePost(fresh: ProfilePost): void {
+    this.wallPosts.update((posts) => posts.map((post) => post.id === fresh.id ? fresh : post));
+  }
+
   private reload(username: string): void {
     this.api.member(username).subscribe({
       next: (profile) => {
         this.profile.set(profile);
-        const role = profile.member.role;
-        this.staffRole.set(role);
+        this.staffRole.set(profile.member.role);
       },
       error: () => this.notFound.set(true),
     });

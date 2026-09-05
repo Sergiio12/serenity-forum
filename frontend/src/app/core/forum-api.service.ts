@@ -19,6 +19,7 @@ import {
   ModerationOverview,
   Page,
   Post,
+  ProfilePost,
   Report,
   ReportStatus,
   SearchResults,
@@ -140,6 +141,25 @@ export class ForumApi {
 
   moderationHistory(username: string): Observable<LogEntry[]> {
     return this.http.get<LogEntry[]>(`/api/moderation/users/${encodeURIComponent(username)}/history`);
+  }
+
+  // ---- Profile wall ----
+
+  profileWall(username: string, page = 0, size = 10): Observable<Page<ProfilePost>> {
+    return this.http.get<Page<ProfilePost>>(`/api/members/${encodeURIComponent(username)}/wall`,
+      { params: pageParams(page, size) });
+  }
+
+  writeOnWall(username: string, body: string): Observable<ProfilePost> {
+    return this.http.post<ProfilePost>(`/api/members/${encodeURIComponent(username)}/wall`, { body });
+  }
+
+  likeProfilePost(id: number): Observable<ProfilePost> {
+    return this.http.post<ProfilePost>(`/api/profile-posts/${id}/like`, {});
+  }
+
+  deleteProfilePost(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/profile-posts/${id}`);
   }
 
   // ---- Conversations ----

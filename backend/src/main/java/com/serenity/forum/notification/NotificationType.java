@@ -7,6 +7,7 @@ public enum NotificationType {
     REPLY,
     LIKE,
     MESSAGE,
+    PROFILE_POST,
     THREAD_MODERATED,
     SANCTION,
     SANCTION_LIFTED,

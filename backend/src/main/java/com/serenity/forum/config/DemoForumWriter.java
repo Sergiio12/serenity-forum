@@ -8,6 +8,9 @@ import com.serenity.forum.thread.ModerateThreadRequest;
 import com.serenity.forum.poll.CreatePollRequest;
 import com.serenity.forum.poll.PollDto;
 import com.serenity.forum.poll.PollService;
+import com.serenity.forum.profilepost.CreateProfilePostRequest;
+import com.serenity.forum.profilepost.ProfilePostDto;
+import com.serenity.forum.profilepost.ProfilePostService;
 import com.serenity.forum.post.PostLikeService;
 import com.serenity.forum.thread.CreateThreadRequest;
 import com.serenity.forum.thread.ReplyRequest;
@@ -31,14 +34,32 @@ public class DemoForumWriter {
     private final PostLikeService postLikeService;
     private final PollService pollService;
     private final ConversationService conversationService;
+    private final ProfilePostService profilePostService;
 
     public DemoForumWriter(ThreadService threadService, ThreadAdminService threadAdminService,
-            PostLikeService postLikeService, PollService pollService, ConversationService conversationService) {
+            PostLikeService postLikeService, PollService pollService, ConversationService conversationService,
+            ProfilePostService profilePostService) {
         this.threadService = threadService;
         this.threadAdminService = threadAdminService;
         this.postLikeService = postLikeService;
         this.pollService = pollService;
         this.conversationService = conversationService;
+        this.profilePostService = profilePostService;
+    }
+
+    /**
+     * Writes a message on a member's profile wall.
+     */
+    public ProfilePostDto seedWallPost(String owner, String author, String body) {
+        return profilePostService.write(owner, author,
+                new CreateProfilePostRequest(body));
+    }
+
+    /**
+     * Makes one member like a profile post.
+     */
+    public void likeWallPost(long postId, String username) {
+        profilePostService.toggleLike(postId, username);
     }
 
     /**

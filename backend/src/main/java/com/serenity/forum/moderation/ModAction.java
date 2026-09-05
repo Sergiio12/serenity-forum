@@ -21,5 +21,6 @@ public enum ModAction {
     CREATE_CATEGORY,
     CREATE_FORUM,
     UPDATE_FORUM,
-    CLOSE_POLL
+    CLOSE_POLL,
+    DELETE_PROFILE_POST
 }

@@ -55,6 +55,20 @@ Las tarjetas `MemberCard` incluyen presencia: `online` (activo en los últimos
 5 minutos), `lastSeenAt` (última conexión real, actualizada al navegar con la
 sesión iniciada) y los chips `banned`/`mutedUntil`.
 
+## Muro de perfil (`/members/{u}/wall`)
+
+Publicaciones cortas que los miembros dejan en el perfil de otros (estilo
+XenForo): públicas para leer, con «me gusta» y borrado por autor o staff
+(el borrado de staff queda auditado como `DELETE_PROFILE_POST`). Los
+miembros silenciados no pueden escribir.
+
+| Método | Ruta                        | Notas                                            |
+| ------ | --------------------------- | ------------------------------------------------ |
+| GET    | `/members/{u}/wall`         | `Page<ProfilePost>` público (`likedByMe` del espectador). |
+| POST   | `/members/{u}/wall` 🔒       | `{body ≤ 1000}` publica en el muro (notifica al dueño). |
+| POST   | `/profile-posts/{id}/like` 🔒 | alterna el «me gusta» → `{likeCount, likedByMe}`. |
+| DELETE | `/profile-posts/{id}` 🔒     | solo autor o staff (staff audita).               |
+
 ## Conversaciones privadas (`/conversations`)
 
 Mensajería directa entre miembros al estilo XenForo: solo los participantes

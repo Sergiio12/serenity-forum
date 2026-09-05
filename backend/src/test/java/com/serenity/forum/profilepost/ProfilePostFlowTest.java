@@ -1,0 +1,104 @@
+package com.serenity.forum.profilepost;
+
+import com.serenity.forum.support.BaseIntegrationTest;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Integration tests for the profile wall: public writing, likes, deletion
+ * permissions and moderation rules.
+ */
+class ProfilePostFlowTest extends BaseIntegrationTest {
+
+    private static final String DEMO_PASSWORD = "Serenidad2026";
+
+    @Test
+    void deliversWallPostsAndTracksLikes() throws Exception {
+        String owner = registerNamed("wallowner");
+        String author = registerNamed("wallauthor");
+        String authorToken = login(author, "Password123");
+
+        var created = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
+                "{\"body\":\"¡Bienvenido al foro! Pasa por presentaciones cuando quieras.\"}"));
+        long postId = created.path("id").asLong();
+        assertThat(created.path("author").path("username").asText()).isEqualTo(author);
+        assertThat(created.path("likeCount").asLong()).isZero();
+
+        var notifications = jsonOf(getAs("/api/notifications", login(owner, "Password123")));
+        assertThat(notifications.path("items").get(0).path("type").asText()).isEqualTo("PROFILE_POST");
+
+        var anonymousWall = jsonOf(getAs("/api/members/" + owner + "/wall", null));
+        assertThat(anonymousWall.path("items").get(0).path("body").asText()).contains("Bienvenido al foro");
+        assertThat(anonymousWall.path("items").get(0).path("likedByMe").asBoolean()).isFalse();
+
+        var liked = jsonOf(postAs("/api/profile-posts/" + postId + "/like", authorToken, null));
+        assertThat(liked.path("likeCount").asLong()).isEqualTo(1);
+        assertThat(liked.path("likedByMe").asBoolean()).isTrue();
+
+        var unliked = jsonOf(postAs("/api/profile-posts/" + postId + "/like", authorToken, null));
+        assertThat(unliked.path("likeCount").asLong()).isZero();
+        assertThat(unliked.path("likedByMe").asBoolean()).isFalse();
+
+        var wall = jsonOf(getAs("/api/members/" + owner + "/wall", null));
+        assertThat(wall.path("totalElements").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void silenceBlocksWritingAndDeletionRespectsPermissions() throws Exception {
+        String owner = registerNamed("wallowner2");
+        String author = registerNamed("wallauthor2");
+        String authorToken = login(author, "Password123");
+        String outsider = registerNamed("walloutsider");
+        String outsiderToken = login(outsider, "Password123");
+        String staff = login("DraElena", DEMO_PASSWORD);
+
+        var created = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
+                "{\"body\":\"Mensaje pendiente de revisión.\"}"));
+        long postId = created.path("id").asLong();
+
+        postAs("/api/moderation/users/" + author + "/mute", staff, "{\"hours\":1,\"reason\":\"Faltas\"}")
+                .andExpect(status().isNoContent());
+        postAs("/api/members/" + owner + "/wall", authorToken, "{\"body\":\"otro\"}")
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/profile-posts/" + postId)
+                        .header("Authorization", "Bearer " + outsiderToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/profile-posts/" + postId)
+                        .header("Authorization", "Bearer " + staff))
+                .andExpect(status().isNoContent());
+
+        var history = jsonOf(getAs("/api/moderation/users/" + author + "/history", staff));
+        assertThat(history.get(0).path("action").asText()).isEqualTo("MUTE");
+
+        var wall = jsonOf(getAs("/api/members/" + owner + "/wall", null));
+        assertThat(wall.path("totalElements").asLong()).isZero();
+    }
+
+    @Test
+    void authorCanDeleteOwnPostAndValidationHolds() throws Exception {
+        String owner = registerNamed("wallowner3");
+        String author = registerNamed("wallauthor3");
+        String authorToken = login(author, "Password123");
+
+        postAs("/api/members/" + owner + "/wall", authorToken, "{\"body\":\"   \"}")
+                .andExpect(status().isBadRequest());
+        postAs("/api/members/" + owner + "/wall", authorToken,
+                "{\"body\":\"" + "x".repeat(1001) + "\"}").andExpect(status().isBadRequest());
+
+        var own = jsonOf(postAs("/api/members/" + author + "/wall", authorToken,
+                "{\"body\":\"Recordatorio para mí: respirar. 🌬️\"}"));
+        assertThat(own.path("author").path("username").asText()).isEqualTo(author);
+
+        mockMvc.perform(delete("/api/profile-posts/" + own.path("id").asLong())
+                        .header("Authorization", "Bearer " + authorToken))
+                .andExpect(status().isNoContent());
+
+        var wall = jsonOf(getAs("/api/members/" + author + "/wall", null));
+        assertThat(wall.path("totalElements").asLong()).isZero();
+    }
+}

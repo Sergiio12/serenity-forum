@@ -194,6 +194,11 @@ public class DataSeeder implements ApplicationRunner {
                                 + "me está ayudando muchísimo a seguir."},
                         new String[]{"DraElena", "Me alegra leerlo. Recuerda que aquí estamos para apoyarnos; "
                                 + "si un día lo ves negro, escribe por aquí o en el hilo de desahogo. 💚"}));
+        writer.likeWallPost(writer.seedWallPost("Ana", "Carlos",
+                "¡Ana! Pasaba a dejarte ánimo en tu muro. Sigue con la infusión, que funciona. 🌿").id(), "DraElena");
+        writer.seedWallPost("Ana", "DraElena",
+                "Gracias por compartir tanto en el foro: tu constancia anima a más gente de la que imaginas.");
+        writer.seedWallPost("Carlos", "Lucia", "¡Bien visto lo de los pomodoros! Los probaré esta semana.");
         writer.createThread("estudios", "Marcos", new CreateThreadRequest(
                 "Técnicas de concentración que os funcionen",
                 "Los pomodoros de 25 minutos me van bien, pero a los 3 bloques me disperso. "
