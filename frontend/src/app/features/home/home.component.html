@@ -32,7 +32,8 @@
                   <app-avatar [username]="latest.authorUsername" [size]="32" />
                   <div class="latest-text">
                     <a [routerLink]="['/t', latest.threadId]" class="latest-title">{{ latest.threadTitle }}</a>
-                    <span class="muted">{{ latest.authorUsername }} · {{ latest.at | timeAgo }}</span>
+                    <span class="muted"><a class="username-link" [routerLink]="['/miembros', latest.authorUsername]"
+                 [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
                   </div>
                 } @else {
                   <span class="muted">Sin mensajes aún</span>
@@ -52,7 +53,7 @@
             <span class="count">{{ online().length }} miembro(s) activos</span>
             <div class="online-avatars">
               @for (member of online().slice(0, 12); track member.username) {
-                <a routerLink="/miembros/{{ member.username }}" [title]="member.username"
+                <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"
                    class="online-avatar">
                   <app-avatar [username]="member.username" [size]="34" />
                 </a>

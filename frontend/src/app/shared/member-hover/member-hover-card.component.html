@@ -1,0 +1,61 @@
+<div class="member-pop">
+  <div class="pop-cover"></div>
+
+  <div class="pop-head">
+    <div class="pop-avatar">
+      <app-avatar [username]="state.username" [size]="64" />
+      @if (display; as d) {
+        <span class="pop-presence"><app-presence-dot [online]="d.online" /></span>
+      }
+    </div>
+    <div class="pop-id">
+      <a class="pop-username" [routerLink]="['/miembros', state.username]" (click)="goProfile.emit()">
+        {{ state.username }}
+      </a>
+      @if (display; as d) {
+        <div class="pop-badges">
+          <app-rank-badge [title]="d.title" [isStaff]="d.staff" />
+          @if (d.banned) { <span class="chip chip-danger">Suspendido</span> }
+          @if (d.mutedUntil) { <span class="chip chip-warn">Silenciado</span> }
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="pop-body">
+    @if (display; as d) {
+      <p class="pop-role">
+        {{ d.title }}@if (location) {<span> · Desde {{ location }}</span>}
+      </p>
+      <p class="pop-meta">Miembro desde hace {{ d.createdAt | timeAgo }}</p>
+      <p class="pop-meta presence" [class.online]="d.online">
+        @if (d.online) {
+          En línea ahora
+        } @else {
+          Visto por última vez {{ d.lastSeenAt | timeAgo }}
+        }
+      </p>
+      @if (bio) { <p class="pop-bio">{{ bio }}</p> }
+    } @else {
+      <p class="pop-meta">Cargando perfil…</p>
+    }
+  </div>
+
+  @if (display; as d) {
+    <div class="pop-stats">
+      <div class="pop-stat"><strong>{{ d.postCount }}</strong><span>Mensajes</span></div>
+      <div class="pop-stat"><strong>{{ d.likesReceived }}</strong><span>Reacciones</span></div>
+      <div class="pop-stat"><strong>{{ d.trophyPoints }}</strong><span>Puntos</span></div>
+    </div>
+
+    <div class="pop-actions">
+      <a class="btn btn-ghost btn-sm" [routerLink]="['/miembros', state.username]" (click)="goProfile.emit()">
+        Ver perfil
+      </a>
+      @if (canMessage) {
+        <a class="btn btn-primary btn-sm" [routerLink]="['/mensajes/nueva']" [queryParams]="{ to: state.username }"
+           (click)="goMessage.emit()">✉ Mensaje privado</a>
+      }
+    </div>
+  }
+</div>

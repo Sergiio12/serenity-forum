@@ -15,7 +15,7 @@
     <div class="loading">Cargando miembros…</div>
   } @else {
     @for (member of members().items; track member.username) {
-      <article class="member-row">
+      <article class="member-row" [appMemberCard]="member">
         <app-avatar [username]="member.username" [size]="42" />
         <div class="member-id">
           <a class="username" [routerLink]="['/miembros', member.username]">{{ member.username }}</a>

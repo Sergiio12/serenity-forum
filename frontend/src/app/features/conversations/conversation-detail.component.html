@@ -31,10 +31,10 @@
       <div class="thread">
         @for (message of c.messages; track message.id) {
           <article class="bubble-row" [class.mine]="message.author.username === auth.user()?.username">
-            <app-avatar [username]="message.author.username" [size]="38" />
+            <app-avatar [username]="message.author.username" [size]="38" [appMemberCard]="message.author" />
             <div class="bubble">
               <header>
-                <strong>{{ message.author.username }}</strong>
+                <strong [appMemberCard]="message.author">{{ message.author.username }}</strong>
                 <app-rank-badge [title]="message.author.title" [isStaff]="message.author.staff" />
                 <span class="when">{{ message.createdAt | timeAgo }}</span>
               </header>

@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { CategoryGroup, MemberCard, SiteStats } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 
 /**
  * Forum index: board tree with counters and latest-message previews, plus
@@ -14,7 +15,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, RelativeTimePipe],
+  imports: [RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',

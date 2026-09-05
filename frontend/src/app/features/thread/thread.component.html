@@ -74,8 +74,9 @@
       @for (post of t.posts.items; track post.id) {
         <article class="post card">
           <aside class="postbit">
-            <app-avatar [username]="post.author.username" [size]="48" />
-            <a class="username" [routerLink]="['/miembros', post.author.username]">{{ post.author.username }}</a>
+            <app-avatar [username]="post.author.username" [size]="48" [appMemberCard]="post.author" />
+            <a class="username" [routerLink]="['/miembros', post.author.username]"
+               [appMemberCard]="post.author">{{ post.author.username }}</a>
             <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" />
             <dl class="postbit-stats">
               <div><dt>Mensajes</dt><dd>{{ post.author.postCount }}</dd></div>
