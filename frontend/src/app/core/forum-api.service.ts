@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import {
+  AppNotification,
   CategoryGroup,
   Category,
   FeedItem,
@@ -187,6 +188,24 @@ export class ForumApi {
 
   updateCategory(slug: string, name: string, description: string): Observable<Category> {
     return this.http.put<Category>(`/api/categories/${encodeURIComponent(slug)}`, { name, description });
+  }
+
+  // ---- Notifications ----
+
+  notifications(page = 0, size = 10): Observable<Page<AppNotification>> {
+    return this.http.get<Page<AppNotification>>('/api/notifications', { params: pageParams(page, size) });
+  }
+
+  unreadCount(): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>('/api/notifications/unread-count');
+  }
+
+  markNotificationRead(id: number): Observable<void> {
+    return this.http.post<void>(`/api/notifications/${id}/read`, {});
+  }
+
+  markAllNotificationsRead(): Observable<void> {
+    return this.http.post<void>('/api/notifications/read-all', {});
   }
 
   // ---- Online ----

@@ -1,6 +1,8 @@
 package com.serenity.forum.watch;
 
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ThreadListItemDto;
@@ -18,14 +20,33 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class WatchService {
 
+    private static final int MAX_WATCHER_NOTIFICATIONS = 30;
+
     private final ThreadWatchRepository watchRepository;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final NotificationService notificationService;
 
-    public WatchService(ThreadWatchRepository watchRepository, UserRepository userRepository, UserMapper userMapper) {
+    public WatchService(ThreadWatchRepository watchRepository, UserRepository userRepository, UserMapper userMapper,
+            NotificationService notificationService) {
         this.watchRepository = watchRepository;
         this.userRepository = userRepository;
         this.userMapper = userMapper;
+        this.notificationService = notificationService;
+    }
+
+    /**
+     * Notifies the thread author and every watcher (except the replier) about a new reply.
+     */
+    @Transactional
+    public void notifyActivity(ForumThread thread, ForumUser replier) {
+        notificationService.notify(thread.getAuthor(), replier, NotificationType.REPLY, thread.getId(),
+                thread.getTitle(), replier.getUsername() + " respondió en «" + thread.getTitle() + "».");
+        for (ThreadWatch watch : watchRepository.findByThreadId(thread.getId(),
+                PageRequest.of(0, MAX_WATCHER_NOTIFICATIONS))) {
+            notificationService.notify(watch.getUser(), replier, NotificationType.REPLY, thread.getId(),
+                    thread.getTitle(), replier.getUsername() + " respondió en «" + thread.getTitle() + "».");
+        }
     }
 
     /**

@@ -21,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PostController {
 
     private final PostService postService;
+    private final PostLikeService postLikeService;
 
-    public PostController(PostService postService) {
+    public PostController(PostService postService, PostLikeService postLikeService) {
         this.postService = postService;
+        this.postLikeService = postLikeService;
     }
 
     /**
@@ -31,7 +33,7 @@ public class PostController {
      */
     @PostMapping("/{id}/like")
     public LikeResultDto toggleLike(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
-        return postService.toggleLike(id, principal.getUsername());
+        return postLikeService.toggleLike(id, principal.getUsername());
     }
 
     /**

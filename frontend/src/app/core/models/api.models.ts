@@ -19,6 +19,20 @@ export interface MemberCard {
 
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 
+export type NotificationType = 'REPLY' | 'LIKE' | 'THREAD_MODERATED' | 'SANCTION' | 'SANCTION_LIFTED'
+  | 'ROLE_CHANGE' | 'REPORT_CLOSED';
+
+export interface AppNotification {
+  id: number;
+  actorUsername: string | null;
+  type: NotificationType;
+  threadId: number | null;
+  threadTitle: string | null;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
 export interface Report {
   id: number;
   postId: number;

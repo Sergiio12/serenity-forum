@@ -32,15 +32,17 @@ Flyway · H2. Paquetes por dominio:
 | `search`     | Búsqueda unificada de hilos, mensajes y miembros.                             |
 | `stats`      | Métricas globales del sitio (miembros, hilos, mensajes).                      |
 | `moderation` | Denuncias (cola de revisión), registro de auditoría y sanciones de miembros.  |
+| `notification`| Campana de avisos: respuestas vigiladas, likes, sanciones y moderación.      |
 | `common`     | DTO de error ProblemDetail, excepciones, utilidades compartidas, guard de escritura. |
 | `config`     | Seguridad (filtros JWT, reglas de acceso), propiedades tipadas, semilla demo. |
 
 ### Decisiones clave
 
-- **Esquema gestionado por Flyway** (`V1__init.sql`, `V2__moderation.sql`): tablas
-  `users`, `categories`, `forums`, `threads`, `posts`, `post_likes`,
-  `thread_watches`, `trophies`, `user_trophies`, `reports`, `moderation_log`.
-  Índices en claves de ordenación (último mensaje, fijados, estado de denuncia).
+- **Esquema gestionado por Flyway** (`V1__init.sql`, `V2__moderation.sql`,
+  `V3__notifications.sql`): tablas `users`, `categories`, `forums`, `threads`,
+  `posts`, `post_likes`, `thread_watches`, `trophies`, `user_trophies`,
+  `reports`, `moderation_log`, `notifications`. Índices en claves de ordenación
+  (último mensaje, fijados, estado de denuncia, destinatario).
 - **JWT sin estado**: el token lleva `sub` (username) y `role`; el filtro
   `JwtAuthenticationFilter` reconstruye la autenticación en cada petición.
 - **Contadores desnormalizados** (`reply_count`, `like_count`, `view_count`…) para
@@ -74,6 +76,7 @@ SCSS. Rutas perezosas (`loadComponent`) definidas en `app.routes.ts`.
 | `/busqueda`           | `SearchComponent`         | Búsqueda unificada con pestañas.              |
 | `/vigilados`          | `WatchedComponent`        | Hilos vigilados con badge de nuevos.          |
 | `/ayuda`              | `HelpComponent`           | Normas + líneas de crisis (024, 112, 717…).   |
+| `/notificaciones`     | `NotificationsComponent`  | Lista completa con marcadores de lectura.     |
 | `/moderacion`         | `ModerationComponent`     | Cola de denuncias, auditoría, resumen (staff).|
 | `/admin`              | `AdminComponent`          | Miembros (sanciones/roles) y foros (admin).   |
 | `/login`, `/register` | `AuthComponents`          | Autenticación JWT.                            |
@@ -85,8 +88,9 @@ SCSS. Rutas perezosas (`loadComponent`) definidas en `app.routes.ts`.
 - `shared/`: `avatar` (iniciales + gradiente determinista), `rank-badge`,
   `relative-time` (tiempo relativo en español), `pagination`, `thread-icons`,
   `toast-outlet`.
-- Tema oscuro navy con variables CSS en `styles.scss`; acento `#4ba3e3`,
-  marca `#2ea886`.
+- Tema oscuro/claro con variables CSS en `styles.scss` (atributo `data-theme`);
+  acento `#4ba3e3`, marca `#2ea886`. La campana del shell consulta
+  `unread-count` cada 30 s y muestra las últimas novedades.
 
 ## Verificación local
 

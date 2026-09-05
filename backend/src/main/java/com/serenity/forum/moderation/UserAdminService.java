@@ -3,6 +3,8 @@ package com.serenity.forum.moderation;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.Role;
 import com.serenity.forum.user.SelfDto;
@@ -28,12 +30,14 @@ public class UserAdminService {
     private final UserRepository userRepository;
     private final ModerationService moderationService;
     private final UserMapper userMapper;
+    private final NotificationService notificationService;
 
     public UserAdminService(UserRepository userRepository, ModerationService moderationService,
-            UserMapper userMapper) {
+            UserMapper userMapper, NotificationService notificationService) {
         this.userRepository = userRepository;
         this.moderationService = moderationService;
         this.userMapper = userMapper;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -48,6 +52,9 @@ public class UserAdminService {
         target.setBanned(true);
         target.setBanReason(reason);
         moderationService.log(moderatorUsername, ModAction.BAN, TARGET_USER, target.getUsername(), reason);
+        notificationService.notify(target, requireUser(moderatorUsername),
+                NotificationType.SANCTION, null, null,
+                "Tu cuenta ha sido suspendida. Motivo: " + reason);
     }
 
     /**
@@ -62,6 +69,8 @@ public class UserAdminService {
         target.setBanned(false);
         target.setBanReason(null);
         moderationService.log(moderatorUsername, ModAction.UNBAN, TARGET_USER, target.getUsername(), null);
+        notificationService.notify(target, requireUser(moderatorUsername),
+                NotificationType.SANCTION_LIFTED, null, null, "Tu suspensión ha sido levantada. Bienvenido de nuevo.");
     }
 
     /**
@@ -74,6 +83,9 @@ public class UserAdminService {
         target.setMutedReason(reason);
         moderationService.log(moderatorUsername, ModAction.MUTE, TARGET_USER, target.getUsername(),
                 hours + " h. " + nullToBlank(reason));
+        notificationService.notify(target, requireUser(moderatorUsername),
+                NotificationType.SANCTION, null, null,
+                "Has sido silenciado durante " + hours + " h. Motivo: " + nullToBlank(reason));
     }
 
     /**
@@ -88,6 +100,8 @@ public class UserAdminService {
         target.setMutedUntil(null);
         target.setMutedReason(null);
         moderationService.log(moderatorUsername, ModAction.UNMUTE, TARGET_USER, target.getUsername(), null);
+        notificationService.notify(target, requireUser(moderatorUsername),
+                NotificationType.SANCTION_LIFTED, null, null, "Tu silencio ha sido levantado.");
     }
 
     /**
@@ -102,6 +116,8 @@ public class UserAdminService {
         ForumUser target = requireManageable(targetUsername, adminUsername);
         target.setRole(role);
         moderationService.log(adminUsername, ModAction.CHANGE_ROLE, TARGET_USER, target.getUsername(), role.name());
+        notificationService.notify(target, admin, NotificationType.ROLE_CHANGE, null, null,
+                "Tu rol ahora es " + role.name() + ".");
         return userMapper.toSelf(target);
     }
 

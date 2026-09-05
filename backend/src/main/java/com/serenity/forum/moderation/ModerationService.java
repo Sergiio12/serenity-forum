@@ -6,6 +6,8 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
+import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
@@ -29,14 +31,17 @@ public class ModerationService {
     private final PostRepository postRepository;
     private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public ModerationService(ReportRepository reportRepository, ModerationLogRepository logRepository,
-            PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository) {
+            PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository,
+            NotificationService notificationService) {
         this.reportRepository = reportRepository;
         this.logRepository = logRepository;
         this.postRepository = postRepository;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -147,6 +152,11 @@ public class ModerationService {
         report.setHandledBy(requireUser(moderatorUsername));
         report.setHandledAt(Instant.now());
         reportRepository.save(report);
+        String verdict = status == ReportStatus.RESOLVED
+                ? "Tu denuncia sobre «" + report.getPost().getThread().getTitle() + "» fue resuelta."
+                : "Tu denuncia sobre «" + report.getPost().getThread().getTitle() + "» fue descartada.";
+        notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
+                report.getPost().getThread().getId(), report.getPost().getThread().getTitle(), verdict);
     }
 
     private ReportDto toDto(Report report) {

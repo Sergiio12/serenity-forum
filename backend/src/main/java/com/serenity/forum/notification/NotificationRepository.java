@@ -1,0 +1,34 @@
+package com.serenity.forum.notification;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+
+/**
+ * Persistence access for {@link Notification} entities.
+ */
+public interface NotificationRepository extends JpaRepository<Notification, Long> {
+
+    /**
+     * Lists the notifications of a member, newest first.
+     */
+    Page<Notification> findByRecipientUsernameOrderByCreatedAtDesc(String username, Pageable pageable);
+
+    /**
+     * Counts the unread notifications of a member.
+     */
+    long countByRecipientUsernameAndReadAtIsNull(String username);
+
+    /**
+     * Marks every notification of a member as read.
+     */
+    @Modifying
+    @Query("update Notification n set n.readAt = :now "
+            + "where n.recipient.id = :userId and n.readAt is null")
+    void markAllAsRead(@Param("userId") Long userId, @Param("now") Instant now);
+}

@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Subscription, interval } from 'rxjs';
 
 import { AuthStore } from './core/auth-store';
+import { ForumApi } from './core/forum-api.service';
+import { AppNotification, Page } from './core/models/api.models';
 import { ThemeService } from './core/theme.service';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
 import { ToastOutletComponent } from './shared/toast-outlet/toast-outlet.component';
@@ -19,13 +22,19 @@ import { AvatarComponent } from './shared/avatar/avatar.component';
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
-export class AppComponent {
+export class AppComponent implements OnDestroy {
   private readonly router = inject(Router);
+  private readonly api = inject(ForumApi);
+  private readonly pollSubscription: Subscription;
+
   readonly auth = inject(AuthStore);
   readonly theme = inject(ThemeService);
   readonly year = new Date().getFullYear();
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);
+  readonly unread = signal(0);
+  readonly bellOpen = signal(false);
+  readonly recent = signal<AppNotification[]>([]);
 
   readonly navLinks = [
     { path: '/', label: 'Foros', exact: true },
@@ -42,6 +51,48 @@ export class AppComponent {
       .filter((link) => link.staffOnly === undefined
         || (link.staffOnly ? this.auth.isStaff() : this.auth.isAdmin()))
       .map(({ path, label, exact }) => ({ path, label, exact }));
+  }
+
+  constructor() {
+    this.refreshUnread();
+    this.pollSubscription = interval(30000).subscribe(() => {
+      if (this.auth.isAuthenticated() && !this.bellOpen()) {
+        this.refreshUnread();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.pollSubscription.unsubscribe();
+  }
+
+  toggleBell(): void {
+    this.bellOpen.update((open) => !open);
+    if (this.bellOpen()) {
+      this.menuOpen.set(false);
+      this.api.notifications(0, 8).subscribe((page: Page<AppNotification>) => this.recent.set(page.items));
+    }
+  }
+
+  openNotification(notification: AppNotification): void {
+    this.bellOpen.set(false);
+    if (!notification.read) {
+      this.api.markNotificationRead(notification.id).subscribe(() => this.refreshUnread());
+    }
+    if (notification.threadId !== null) {
+      void this.router.navigate(['/t', notification.threadId]);
+    }
+  }
+
+  private refreshUnread(): void {
+    if (!this.auth.isAuthenticated()) {
+      this.unread.set(0);
+      return;
+    }
+    this.api.unreadCount().subscribe({
+      next: (result) => this.unread.set(result.count),
+      error: () => this.unread.set(0),
+    });
   }
 
   toggleMenu(): void {

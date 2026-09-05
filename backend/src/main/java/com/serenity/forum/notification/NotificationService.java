@@ -1,0 +1,110 @@
+package com.serenity.forum.notification;
+
+import com.serenity.forum.common.ForbiddenException;
+import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * In-app notification delivery: creation helpers for every trigger plus the
+ * reading endpoints used by the header bell.
+ */
+@Service
+public class NotificationService {
+
+    private static final int MAX_MESSAGE_LENGTH = 300;
+
+    private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
+
+    public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository) {
+        this.notificationRepository = notificationRepository;
+        this.userRepository = userRepository;
+    }
+
+    /**
+     * Delivers a notification unless the recipient is the actor themselves.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void notify(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId,
+            String threadTitle, String message) {
+        if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        Notification notification = new Notification();
+        notification.setRecipient(recipient);
+        notification.setActor(actor);
+        notification.setType(type);
+        notification.setThreadId(threadId);
+        notification.setThreadTitle(truncate(threadTitle, 150));
+        notification.setMessage(truncate(message, MAX_MESSAGE_LENGTH));
+        notificationRepository.save(notification);
+    }
+
+    /**
+     * Lists the notifications of a member, newest first.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<NotificationDto> list(String username, int page, int size) {
+        Page<NotificationDto> notifications = notificationRepository
+                .findByRecipientUsernameOrderByCreatedAtDesc(username, PageRequest.of(page, size))
+                .map(this::toDto);
+        return new PageResponse<>(notifications.getContent(), notifications.getNumber(), notifications.getSize(),
+                notifications.getTotalElements(), notifications.getTotalPages());
+    }
+
+    /**
+     * Counts the unread notifications of a member.
+     */
+    @Transactional(readOnly = true)
+    public long unreadCount(String username) {
+        return notificationRepository.countByRecipientUsernameAndReadAtIsNull(username);
+    }
+
+    /**
+     * Marks one notification as read. Only the recipient may do so.
+     */
+    @Transactional
+    public void markRead(long notificationId, String username) {
+        Notification notification = notificationRepository.findById(notificationId)
+                .orElseThrow(() -> new NotFoundException("Notificación", notificationId));
+        if (!notification.getRecipient().getUsername().equals(username)) {
+            throw new ForbiddenException("Esa notificación no es tuya.");
+        }
+        notification.setReadAt(notification.getReadAt() == null ? java.time.Instant.now() : notification.getReadAt());
+        notificationRepository.save(notification);
+    }
+
+    /**
+     * Marks every notification of a member as read.
+     */
+    @Transactional
+    public void markAllRead(String username) {
+        ForumUser user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+        notificationRepository.markAllAsRead(user.getId(), java.time.Instant.now());
+    }
+
+    /**
+     * Renders the DTO of a stored notification.
+     */
+    public NotificationDto toDto(Notification notification) {
+        return new NotificationDto(notification.getId(),
+                notification.getActor() == null ? null : notification.getActor().getUsername(),
+                notification.getType().name(), notification.getThreadId(), notification.getThreadTitle(),
+                notification.getMessage(), notification.getReadAt() != null, notification.getCreatedAt());
+    }
+
+    private String truncate(String text, int maxLength) {
+        if (text == null) {
+            return null;
+        }
+        return text.length() <= maxLength ? text : text.substring(0, maxLength);
+    }
+}

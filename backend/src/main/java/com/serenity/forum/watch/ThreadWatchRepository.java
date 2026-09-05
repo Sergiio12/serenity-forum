@@ -31,6 +31,11 @@ public interface ThreadWatchRepository extends JpaRepository<ThreadWatch, Long> 
     Page<ThreadWatch> findByUserId(Long userId, Pageable pageable);
 
     /**
+     * Lists the watchers of a thread, oldest first, capped by the caller.
+     */
+    Page<ThreadWatch> findByThreadId(Long threadId, Pageable pageable);
+
+    /**
      * Deletes every watch of a thread, used when the thread is removed.
      */
     @Modifying

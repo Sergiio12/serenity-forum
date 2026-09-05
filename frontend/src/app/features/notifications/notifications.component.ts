@@ -1,0 +1,87 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+
+import { ForumApi } from '../../core/forum-api.service';
+import { ToastService } from '../../core/toast.service';
+import { AppNotification, Page } from '../../core/models/api.models';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+
+/** Icon and label per notification type. */
+const TYPE_META: Record<string, { icon: string; label: string }> = {
+  REPLY: { icon: '💬', label: 'Respuesta' },
+  LIKE: { icon: '❤️', label: 'Me gusta' },
+  THREAD_MODERATED: { icon: '🛡️', label: 'Moderación' },
+  SANCTION: { icon: '⛔', label: 'Sanción' },
+  SANCTION_LIFTED: { icon: '✅', label: 'Sanción levantada' },
+  ROLE_CHANGE: { icon: '🎖️', label: 'Rol' },
+  REPORT_CLOSED: { icon: '⚑', label: 'Denuncia' },
+};
+
+/**
+ * Full notifications page: chronological list with read markers and bulk actions.
+ */
+@Component({
+  selector: 'app-notifications',
+  standalone: true,
+  imports: [BreadcrumbsComponent, PaginationComponent, RelativeTimePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './notifications.component.html',
+  styleUrl: './notifications.component.scss',
+})
+export class NotificationsComponent {
+  private readonly api = inject(ForumApi);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
+  readonly page = signal<Page<AppNotification> | null>(null);
+  readonly currentPage = signal(0);
+  readonly loading = signal(true);
+
+  constructor() {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.api.notifications(this.currentPage(), 15).subscribe({
+      next: (page) => {
+        this.page.set(page);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.toast.error('No se pudieron cargar las notificaciones.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  meta(type: string): { icon: string; label: string } {
+    return TYPE_META[type] ?? { icon: '🔔', label: 'Aviso' };
+  }
+
+  open(notification: AppNotification): void {
+    if (!notification.read) {
+      this.api.markNotificationRead(notification.id).subscribe(() => this.load());
+    }
+    if (notification.threadId !== null) {
+      void this.router.navigate(['/t', notification.threadId]);
+    }
+  }
+
+  markAll(): void {
+    this.api.markAllNotificationsRead().subscribe({
+      next: () => {
+        this.toast.info('Todas las notificaciones marcadas como leídas.');
+        this.load();
+      },
+      error: () => this.toast.error('No se pudieron marcar las notificaciones.'),
+    });
+  }
+
+  goToPage(page: number): void {
+    this.currentPage.set(page);
+    this.load();
+  }
+}

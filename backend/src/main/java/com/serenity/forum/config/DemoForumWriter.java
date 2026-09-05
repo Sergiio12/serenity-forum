@@ -1,7 +1,7 @@
 package com.serenity.forum.config;
 
 import com.serenity.forum.thread.ModerateThreadRequest;
-import com.serenity.forum.post.PostService;
+import com.serenity.forum.post.PostLikeService;
 import com.serenity.forum.thread.CreateThreadRequest;
 import com.serenity.forum.thread.ReplyRequest;
 import com.serenity.forum.thread.ThreadAdminService;
@@ -19,13 +19,13 @@ public class DemoForumWriter {
 
     private final ThreadService threadService;
     private final ThreadAdminService threadAdminService;
-    private final PostService postService;
+    private final PostLikeService postLikeService;
 
     public DemoForumWriter(ThreadService threadService, ThreadAdminService threadAdminService,
-            PostService postService) {
+            PostLikeService postLikeService) {
         this.threadService = threadService;
         this.threadAdminService = threadAdminService;
-        this.postService = postService;
+        this.postLikeService = postLikeService;
     }
 
     /**
@@ -53,7 +53,7 @@ public class DemoForumWriter {
      * Makes one member like the first message of a thread.
      */
     public void likeFirstPost(long threadId, String username) {
-        postService.toggleLike(firstPostIdOf(threadId), username);
+        postLikeService.toggleLike(firstPostIdOf(threadId), username);
     }
 
     /**

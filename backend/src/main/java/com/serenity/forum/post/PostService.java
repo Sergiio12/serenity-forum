@@ -5,7 +5,6 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ForumThreadRepository;
-import com.serenity.forum.trophy.TrophyService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
@@ -27,18 +26,16 @@ public class PostService {
     private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
-    private final TrophyService trophyService;
     private final ThreadWatchRepository watchRepository;
 
     public PostService(PostRepository postRepository, PostLikeRepository postLikeRepository,
             ForumThreadRepository threadRepository, UserRepository userRepository, UserMapper userMapper,
-            TrophyService trophyService, ThreadWatchRepository watchRepository) {
+            ThreadWatchRepository watchRepository) {
         this.postRepository = postRepository;
         this.postLikeRepository = postLikeRepository;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
         this.userMapper = userMapper;
-        this.trophyService = trophyService;
         this.watchRepository = watchRepository;
     }
 
@@ -96,33 +93,6 @@ public class PostService {
                 && postLikeRepository.existsByPostIdAndUserId(post.getId(), viewer.getId());
         return new PostDto(post.getId(), post.getContent(), post.getCreatedAt(), post.getLikeCount(), likedByMe,
                 userMapper.toCard(post.getAuthor()));
-    }
-
-    /**
-     * Toggles the caller's like on a message and updates all affected counters and trophies.
-     */
-    @Transactional
-    public LikeResultDto toggleLike(Long postId, String username) {
-        Post post = postRepository.findWithRelationsById(postId)
-                .orElseThrow(() -> new NotFoundException("Mensaje", postId));
-        ForumUser liker = requireUser(username);
-        WriteAccess.requireWritable(liker);
-        boolean liked = postLikeRepository.existsByPostIdAndUserId(post.getId(), liker.getId());
-        ForumUser author = post.getAuthor();
-        if (liked) {
-            postLikeRepository.deleteByPostId(post.getId());
-            post.setLikeCount(post.getLikeCount() - 1);
-            author.setLikesReceived(author.getLikesReceived() - 1);
-        } else {
-            PostLike like = new PostLike();
-            like.setPost(post);
-            like.setUser(liker);
-            postLikeRepository.save(like);
-            post.setLikeCount(post.getLikeCount() + 1);
-            author.setLikesReceived(author.getLikesReceived() + 1);
-        }
-        trophyService.awardNewTrophies(author);
-        return new LikeResultDto(!liked, post.getLikeCount());
     }
 
     /**

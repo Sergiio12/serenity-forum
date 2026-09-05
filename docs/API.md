@@ -51,6 +51,19 @@ la validación falla.
 | GET    | `/{username}`              | `MemberProfile` (+ actividad reciente). |
 | PUT    | `/me` 🔒✍️                  | `{bio}` → `SelfUser`.                   |
 
+## Notificaciones (`/notifications`)
+
+| Método | Ruta                      | Respuesta                                        |
+| ------ | ------------------------- | ------------------------------------------------ |
+| GET    | `/notifications` 🔒        | `Page<AppNotification>` (recibidas, newest first).|
+| GET    | `/notifications/unread-count` 🔒 | `{count}` para el badge de la campana.     |
+| POST   | `/notifications/{id}/read` 🔒 | marca una notificación como leída.            |
+| POST   | `/notifications/read-all` 🔒 | marca todas como leídas.                      |
+
+Se generan automáticamente al: responder en un hilo vigilado (o propio),
+recibir un «me gusta», aplicar/levantar una sanción, moderar un hilo propio
+(renombrar, mover, eliminar), cerrar una denuncia propia y cambiar de rol.
+
 ## Trofeos, búsqueda y estadísticas
 
 | Método | Ruta            | Respuesta                                    |

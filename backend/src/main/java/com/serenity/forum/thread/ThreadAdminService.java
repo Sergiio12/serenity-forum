@@ -6,6 +6,8 @@ import com.serenity.forum.forum.Category;
 import com.serenity.forum.forum.CategoryRepository;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
+import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.stereotype.Service;
@@ -24,14 +26,17 @@ public class ThreadAdminService {
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final ModerationService moderationService;
+    private final NotificationService notificationService;
     private final ThreadService threadService;
 
     public ThreadAdminService(ForumThreadRepository threadRepository, CategoryRepository categoryRepository,
-            UserRepository userRepository, ModerationService moderationService, ThreadService threadService) {
+            UserRepository userRepository, ModerationService moderationService,
+            NotificationService notificationService, ThreadService threadService) {
         this.threadRepository = threadRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
+        this.notificationService = notificationService;
         this.threadService = threadService;
     }
 
@@ -60,6 +65,8 @@ public class ThreadAdminService {
         thread.setTitle(title);
         moderationService.log(username, ModAction.RENAME_THREAD, TARGET_THREAD, thread.getId() + "",
                 "\"" + previous + "\" → \"" + title + "\"");
+        notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
+                "Tu hilo «" + previous + "» ha sido renombrado a «" + title + "».");
         return threadService.get(threadId, username, 0, ThreadService.DEFAULT_PAGE_SIZE);
     }
 
@@ -75,6 +82,8 @@ public class ThreadAdminService {
         thread.setCategory(destination);
         moderationService.log(username, ModAction.MOVE_THREAD, TARGET_THREAD, thread.getTitle(),
                 "→ " + destination.getName());
+        notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
+                "Tu hilo «" + thread.getTitle() + "» se ha movido a " + destination.getName() + ".");
         return threadService.get(threadId, username, 0, ThreadService.DEFAULT_PAGE_SIZE);
     }
 
@@ -87,6 +96,8 @@ public class ThreadAdminService {
         requireStaff(username);
         thread.setDeleted(true);
         moderationService.log(username, ModAction.DELETE_THREAD, TARGET_THREAD, thread.getTitle(), reason);
+        notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
+                "Tu hilo «" + thread.getTitle() + "» ha sido eliminado por la moderación.");
         return threadService.toListItem(thread);
     }
 
@@ -100,6 +111,12 @@ public class ThreadAdminService {
         thread.setDeleted(false);
         moderationService.log(username, ModAction.RESTORE_THREAD, TARGET_THREAD, thread.getTitle(), null);
         return threadService.toListItem(thread);
+    }
+
+    private void notifyAuthor(ForumThread thread, String moderatorUsername, NotificationType type,
+            String message) {
+        notificationService.notify(thread.getAuthor(), userRepository.findByUsername(moderatorUsername)
+                .orElse(null), type, thread.getId(), thread.getTitle(), message);
     }
 
     private ForumThread requireThread(Long threadId) {

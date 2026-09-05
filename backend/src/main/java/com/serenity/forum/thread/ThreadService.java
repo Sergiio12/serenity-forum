@@ -153,6 +153,7 @@ public class ThreadService {
         thread.setLastPostAt(Instant.now());
         author.setPostCount(author.getPostCount() + 1);
         trophyService.awardNewTrophies(author);
+        watchService.notifyActivity(thread, author);
         return postService.toDto(post, author);
     }
 

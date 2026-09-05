@@ -34,6 +34,36 @@
         }
       </button>
 
+      @if (auth.isAuthenticated()) {
+        <div class="bell-menu">
+          <button class="icon-btn bell-btn" type="button" (click)="toggleBell()" aria-label="Notificaciones">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0
+              2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm8-5v1H4v-1l2-2v-5a6 6 0 0 1 4-5.65V4a2 2 0 1 1 4 0v.35A6 6 0
+              0 1 18 10v5l2 2z"/></svg>
+            @if (unread() > 0) {
+              <span class="bell-badge">{{ unread() > 99 ? '99+' : unread() }}</span>
+            }
+          </button>
+          @if (bellOpen()) {
+            <div class="dropdown bell-dropdown">
+              <div class="bell-head">
+                <strong>Notificaciones</strong>
+                <a routerLink="/notificaciones" (click)="bellOpen.set(false)">Ver todas</a>
+              </div>
+              @if (recent().length === 0) {
+                <p class="bell-empty">Sin novedades por ahora.</p>
+              }
+              @for (notification of recent(); track notification.id) {
+                <button type="button" class="bell-item" [class.unread]="!notification.read"
+                        (click)="openNotification(notification)">
+                  {{ notification.message }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
       <button class="icon-btn" type="button" (click)="toggleSearch()" aria-label="Buscar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 1 1-4.9 14.3l-2.4 2.4-1.4-1.4 2.4-2.4A8 8 0 0 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
       </button>
