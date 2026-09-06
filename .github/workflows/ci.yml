@@ -37,7 +37,7 @@ jobs:
           if ! mvn -B -f backend/pom.xml test; then
             echo "::error::Tests fallidos; volcado del resumen de Surefire:"
             if ls backend/target/surefire-reports/*.txt >/dev/null 2>&1; then
-              grep -hE "Tests run|<<< (FAILURE|ERROR)!|\[ERROR\].*(Expected|but was|at com\.serenity)" \
+              grep -hE "Tests run|<<< (FAILURE|ERROR)!|(org|java)\.[a-z.]*[A-Z][a-zA-Z]*(Error|Exception): " \
                 backend/target/surefire-reports/*.txt | head -60 | while IFS= read -r line; do
                 echo "::error::${line:0:350}"
               done
