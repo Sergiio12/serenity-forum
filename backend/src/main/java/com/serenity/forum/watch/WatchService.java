@@ -4,6 +4,8 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.prefix.PrefixDto;
+import com.serenity.forum.tag.TagService;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ThreadListItemDto;
 import com.serenity.forum.user.ForumUser;
@@ -26,13 +28,15 @@ public class WatchService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final NotificationService notificationService;
+    private final TagService tagService;
 
     public WatchService(ThreadWatchRepository watchRepository, UserRepository userRepository, UserMapper userMapper,
-            NotificationService notificationService) {
+            NotificationService notificationService, TagService tagService) {
         this.watchRepository = watchRepository;
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.notificationService = notificationService;
+        this.tagService = tagService;
     }
 
     /**
@@ -119,7 +123,9 @@ public class WatchService {
         ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(),
                 thread.isLocked(), thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(),
                 thread.getLastPostAt(), userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName(), thread.getBestAnswerPostId() != null);
+                thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
+                thread.getPrefix() == null ? null : PrefixDto.from(thread.getPrefix()),
+                tagService.tagsOf(thread));
         boolean hasNew = thread.getLastPostAt().isAfter(watch.getLastReadAt());
         return new WatchedThreadDto(item, hasNew, watch.getCreatedAt());
     }

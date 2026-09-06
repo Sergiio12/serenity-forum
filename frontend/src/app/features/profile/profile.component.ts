@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { IgnoreService } from '../../core/ignore.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
@@ -46,6 +47,7 @@ type ProfileTab = 'publicaciones' | 'actividad' | 'trofeos' | 'acerca';
 })
 export class ProfileComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly ignore = inject(IgnoreService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -304,6 +306,36 @@ export class ProfileComponent implements OnInit {
   // ---- Social graph: seguir / dejar de seguir ----
   readonly socialDialog = signal<'followers' | 'following' | null>(null);
   readonly socialMembers = signal<MemberCard[]>([]);
+
+  // ---- Ignorar miembro (solo afecta a quien ignora) ----
+
+  /** Whether the viewer may ignore this member. */
+  canIgnore(): boolean {
+    const current = this.profile();
+    return !!current && this.auth.isAuthenticated() && !this.isOwnProfile() && !current.member.staff;
+  }
+
+  /** Ignores or unignores the member and refreshes the profile state. */
+  toggleIgnore(): void {
+    const username = this.profile()?.member.username;
+    if (!username) {
+      return;
+    }
+    if (this.profile()?.viewerIgnores) {
+      this.ignore.unignore(username).subscribe({
+        next: () => this.reload(username),
+        error: () => this.toast.error('No se pudo dejar de ignorar.'),
+      });
+    } else {
+      this.ignore.ignore(username).subscribe({
+        next: () => {
+          this.reload(username);
+          this.toast.info('Ahora los mensajes de este miembro aparecen ocultos para ti.');
+        },
+        error: () => this.toast.error('No se pudo ignorar al miembro.'),
+      });
+    }
+  }
 
   toggleFollow(): void {
     const username = this.profile()?.member.username;

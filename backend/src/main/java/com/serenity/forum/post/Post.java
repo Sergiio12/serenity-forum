@@ -48,6 +48,12 @@ public class Post {
     @Column
     private Instant pinnedAt;
 
+    @Column(name = "edit_count", nullable = false)
+    private int editCount = 0;
+
+    @Column(name = "edit_reason", length = 200)
+    private String editReason;
+
     public Long getId() {
         return id;
     }
@@ -58,6 +64,22 @@ public class Post {
 
     public void setPinned(boolean pinned) {
         this.pinned = pinned;
+    }
+
+    public int getEditCount() {
+        return editCount;
+    }
+
+    public void setEditCount(int editCount) {
+        this.editCount = editCount;
+    }
+
+    public String getEditReason() {
+        return editReason;
+    }
+
+    public void setEditReason(String editReason) {
+        this.editReason = editReason;
     }
 
     public Instant getPinnedAt() {

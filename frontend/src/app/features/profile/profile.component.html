@@ -64,6 +64,13 @@
               {{ p.viewerFollows ? 'Siguiendo' : 'Seguir' }}
             </button>
             <button class="btn btn-primary pill" type="button" (click)="startConversation()"><app-icon name="mail" [size]="13" /> Iniciar conversación</button>
+            @if (canIgnore()) {
+              <button class="btn btn-ghost pill" type="button" (click)="toggleIgnore()"
+                      [title]="p.viewerIgnores ? 'Dejar de ocultar sus mensajes' : 'Ocultar sus mensajes para ti'">
+                <app-icon [name]="p.viewerIgnores ? 'eye' : 'eye-off'" [size]="13" />
+                {{ p.viewerIgnores ? 'Dejar de ignorar' : 'Ignorar' }}
+              </button>
+            }
           }
 
           @if (!isOwnProfile()) {

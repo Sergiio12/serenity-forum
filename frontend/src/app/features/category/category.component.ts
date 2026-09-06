@@ -3,7 +3,7 @@ import { RouterLink, ActivatedRoute } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
-import { Category, Page, ThreadListItem } from '../../core/models/api.models';
+import { Category, Page, ThreadListItem, ThreadPrefix } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
@@ -11,6 +11,8 @@ import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.com
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
+import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 
 /**
  * Board page: the thread list with sticky threads first, XenForo style.
@@ -18,7 +20,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 @Component({
   selector: 'app-category',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective ],
+  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective, PrefixBadgeComponent, TagChipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category.component.html',
   styleUrl: './category.component.scss',
@@ -33,6 +35,8 @@ export class CategoryComponent implements OnInit {
   readonly currentPage = signal(0);
   readonly loading = signal(true);
   readonly sort = signal<'last' | 'replies' | 'views' | 'new'>('last');
+  readonly prefixOptions = signal<ThreadPrefix[]>([]);
+  readonly prefixFilter = signal('');
 
   readonly sortOptions: ReadonlyArray<{ value: 'last' | 'replies' | 'views' | 'new'; label: string }> = [
     { value: 'last', label: 'Actividad reciente' },
@@ -42,12 +46,22 @@ export class CategoryComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.api.prefixes().subscribe((prefixes) => this.prefixOptions.set(prefixes));
     this.route.paramMap.subscribe((params) => {
       const slug = params.get('slug');
       if (slug) {
         this.loadBoard(slug, 0);
       }
     });
+  }
+
+  /** Filters the board listing by prefix, XenForo style. */
+  setPrefixFilter(prefix: string): void {
+    this.prefixFilter.set(prefix);
+    const slug = this.board()?.slug;
+    if (slug) {
+      this.loadBoard(slug, 0);
+    }
   }
 
   setSort(sort: 'last' | 'replies' | 'views' | 'new'): void {
@@ -74,7 +88,7 @@ export class CategoryComponent implements OnInit {
         this.board.set(single ? { ...single, slug: group.slug, name: group.name } : null);
       },
     });
-    this.api.threadsOf(slug, page, 15, this.sort()).subscribe({
+    this.api.threadsOf(slug, page, 15, this.sort(), this.prefixFilter() || undefined).subscribe({
       next: (threads) => {
         this.threads.set(threads);
         this.loading.set(false);

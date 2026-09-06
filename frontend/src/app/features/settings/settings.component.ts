@@ -4,9 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AuthStore } from '../../core/auth-store';
 import { ContactPolicy, CoverStyle, UserSettings } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
+import { IgnoreService } from '../../core/ignore.service';
 import { ThemeService } from '../../core/theme.service';
 import { ToastService } from '../../core/toast.service';
+import { MemberCard } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
@@ -37,7 +40,7 @@ interface CoverOption {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent],
+  imports: [BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
@@ -93,10 +96,14 @@ export class SettingsComponent implements OnInit {
   readonly repeatedPassword = signal('');
   readonly savingPassword = signal(false);
 
+  readonly ignoredMembers = signal<MemberCard[]>([]);
+  private readonly ignore = inject(IgnoreService);
+
   ngOnInit(): void {
     if (!this.auth.isAuthenticated()) {
       return;
     }
+    this.reloadIgnored();
     this.api.mySettings().subscribe({
       next: (settings) => {
         this.settings.set(settings);
@@ -193,6 +200,22 @@ export class SettingsComponent implements OnInit {
         this.settings.set(current);
         this.toast.error('No se pudieron guardar los ajustes.');
       },
+    });
+  }
+
+  /** Reloads the ignored-members list of the privacy tab. */
+  reloadIgnored(): void {
+    this.ignore.list().subscribe((members) => this.ignoredMembers.set(members));
+  }
+
+  /** Stops ignoring a member from the settings list. */
+  unignore(username: string): void {
+    this.ignore.unignore(username).subscribe({
+      next: () => {
+        this.ignoredMembers.update((members) => members.filter((member) => member.username !== username));
+        this.toast.info('Has dejado de ignorar a ' + username + '.');
+      },
+      error: () => this.toast.error('No se pudo dejar de ignorar a ' + username + '.'),
     });
   }
 }

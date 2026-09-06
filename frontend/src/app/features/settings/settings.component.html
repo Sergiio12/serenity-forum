@@ -113,6 +113,23 @@
           @case ('privacidad') {
             <h2>Privacidad</h2>
             <p class="muted">Decide qué ven los demás y quién puede contactarte.</p>
+            <div class="settings-block">
+              <h3><app-icon name="eye-off" [size]="13" /> Miembros ignorados</h3>
+              <p class="muted">Sus mensajes aparecen ocultos para ti. Ellos nunca lo sabrán.</p>
+              @if (ignoredMembers().length === 0) {
+                <p class="muted">No estás ignorando a nadie.</p>
+              }
+              @for (member of ignoredMembers(); track member.username) {
+                <div class="ignored-row">
+                  <app-avatar [username]="member.username" [size]="30" />
+                  <strong>{{ member.username }}</strong>
+                  <span class="spacer"></span>
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="unignore(member.username)">
+                    Dejar de ignorar
+                  </button>
+                </div>
+              }
+            </div>
             <div class="setting-row">
               <div>
                 <strong>Mostrar cuando estoy en línea</strong>

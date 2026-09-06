@@ -4,10 +4,14 @@ import { Observable } from 'rxjs';
 
 import {
   AppNotification,
+  PresenceSummary,
+  Tag,
+  ThreadPrefix,
   CategoryGroup,
   Category,
   ConversationDetail,
   ConversationMessage,
+  EditRevision,
   ConversationSummary,
   Bookmark,
   FeedItem,
@@ -68,9 +72,37 @@ export class ForumApi {
     return this.http.get<CategoryGroup>(`/api/categories/${slug}`);
   }
 
-  threadsOf(slug: string, page = 0, size = 15, sort = 'last'): Observable<Page<ThreadListItem>> {
-    const params = pageParams(page, size).set('sort', sort);
+  threadsOf(slug: string, page = 0, size = 15, sort = 'last', prefix?: string): Observable<Page<ThreadListItem>> {
+    let params = pageParams(page, size).set('sort', sort);
+    if (prefix) {
+      params = params.set('prefix', prefix);
+    }
     return this.http.get<Page<ThreadListItem>>(`/api/categories/${slug}/threads`, { params });
+  }
+
+  /** The public catalog of thread prefixes. */
+  prefixes(): Observable<ThreadPrefix[]> {
+    return this.http.get<ThreadPrefix[]>('/api/prefixes');
+  }
+
+  /** The most used tags, for clouds and sidebars. */
+  tagCloud(limit = 24): Observable<Tag[]> {
+    return this.http.get<Tag[]>('/api/tags', { params: { limit } });
+  }
+
+  /** Suggests tags for autocomplete while typing. */
+  tagSuggestions(query: string, limit = 8): Observable<Tag[]> {
+    return this.http.get<Tag[]>('/api/tags/search', { params: { q: query, limit } });
+  }
+
+  /** One tag by its slug. */
+  tagBySlug(slug: string): Observable<Tag> {
+    return this.http.get<Tag>(`/api/tags/${slug}`);
+  }
+
+  /** One page of the threads wearing a tag. */
+  threadsByTag(slug: string, page = 0, size = 15): Observable<Page<ThreadListItem>> {
+    return this.http.get<Page<ThreadListItem>>(`/api/tags/${slug}/threads`, { params: pageParams(page, size) });
   }
 
   trending(): Observable<ThreadListItem[]> {
@@ -93,8 +125,19 @@ export class ForumApi {
     return this.http.get<ThreadDetail>(`/api/threads/${id}`, { params: pageParams(page, size) });
   }
 
-  createThread(slug: string, title: string, content: string, poll?: NewPoll): Observable<ThreadDetail> {
-    return this.http.post<ThreadDetail>(`/api/categories/${slug}/threads`, { title, content, poll });
+  createThread(slug: string, title: string, content: string, poll?: NewPoll, prefix?: string | null,
+          tags?: string[]): Observable<ThreadDetail> {
+    return this.http.post<ThreadDetail>(`/api/categories/${slug}/threads`, { title, content, poll, prefix, tags });
+  }
+
+  /** Replaces the tags of a thread (its author or the staff). */
+  setThreadTags(threadId: number, tags: string[]): Observable<Tag[]> {
+    return this.http.put<Tag[]>(`/api/threads/${threadId}/tags`, { tags });
+  }
+
+  /** Sets or clears the prefix of a thread (its author or the staff). */
+  setThreadPrefix(threadId: number, prefix: string | null): Observable<ThreadPrefix | null> {
+    return this.http.put<ThreadPrefix | null>(`/api/threads/${threadId}/prefix`, { prefix });
   }
 
   reply(threadId: number, content: string): Observable<Post> {
@@ -155,8 +198,8 @@ export class ForumApi {
       reactions: ReactionCount[] }>(`/api/posts/${postId}/react`, { type });
   }
 
-  editPost(postId: number, content: string): Observable<Post> {
-    return this.http.put<Post>(`/api/posts/${postId}`, { content });
+  editPost(postId: number, content: string, reason?: string): Observable<Post> {
+    return this.http.put<Post>(`/api/posts/${postId}`, { content, reason });
   }
 
   deletePost(postId: number): Observable<void> {
@@ -184,6 +227,36 @@ export class ForumApi {
 
   unfollowUser(username: string): Observable<void> {
     return this.http.delete<void>(`/api/members/${encodeURIComponent(username)}/follow`);
+  }
+
+  /** Ignores a member: their messages collapse for you only. */
+  ignoreUser(username: string): Observable<void> {
+    return this.http.put<void>(`/api/members/${username}/ignore`, {});
+  }
+
+  /** Stops ignoring a member. */
+  unignoreUser(username: string): Observable<void> {
+    return this.http.delete<void>(`/api/members/${username}/ignore`);
+  }
+
+  /** The members you ignore. */
+  ignoredMembers(): Observable<MemberCard[]> {
+    return this.http.get<MemberCard[]>('/api/members/me/ignored');
+  }
+
+  /** The who-is-online summary. */
+  presenceOnline(limit = 60): Observable<PresenceSummary> {
+    return this.http.get<PresenceSummary>('/api/presence/online', { params: { limit } });
+  }
+
+  /** Every saved revision of a message, newest first. */
+  editHistory(postId: number): Observable<EditRevision[]> {
+    return this.http.get<EditRevision[]>(`/api/posts/${postId}/edit-history`);
+  }
+
+  /** Restores one revision of a message (its author or the staff). */
+  restoreRevision(postId: number, revisionId: number): Observable<Post> {
+    return this.http.post<Post>(`/api/posts/${postId}/edit-history/${revisionId}/restore`, {});
   }
 
   followers(username: string): Observable<MemberCard[]> {

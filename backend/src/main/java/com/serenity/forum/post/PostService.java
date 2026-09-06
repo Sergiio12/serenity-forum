@@ -3,10 +3,10 @@ package com.serenity.forum.post;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.edithistory.EditHistoryService;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.user.ForumUser;
-import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.watch.ThreadWatchRepository;
 import org.springframework.data.domain.Page;
@@ -14,9 +14,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * Message use cases: rendering thread pages, replying, liking, editing and moderation.
@@ -26,22 +23,22 @@ public class PostService {
 
     private final PostRepository postRepository;
     private final PostReactionRepository postReactionRepository;
-    private final PostReactionService postReactionService;
     private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
-    private final UserMapper userMapper;
     private final ThreadWatchRepository watchRepository;
+    private final EditHistoryService editHistory;
+    private final PostDtoAssembler assembler;
 
     public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository,
-            PostReactionService postReactionService, ForumThreadRepository threadRepository,
-            UserRepository userRepository, UserMapper userMapper, ThreadWatchRepository watchRepository) {
+            ForumThreadRepository threadRepository, UserRepository userRepository,
+            ThreadWatchRepository watchRepository, EditHistoryService editHistory, PostDtoAssembler assembler) {
         this.postRepository = postRepository;
         this.postReactionRepository = postReactionRepository;
-        this.postReactionService = postReactionService;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
-        this.userMapper = userMapper;
         this.watchRepository = watchRepository;
+        this.editHistory = editHistory;
+        this.assembler = assembler;
     }
 
     /**
@@ -78,9 +75,7 @@ public class PostService {
         Pageable pageable = PageRequest.of(page, size);
         ForumUser viewer = findViewer(viewerUsername);
         Page<Post> posts = postRepository.findPageByThreadId(thread.getId(), pageable);
-        List<Long> ids = posts.map(Post::getId).getContent();
-        Map<Long, List<PostReaction>> grouped = postReactionService.groupByPost(ids);
-        return posts.map(post -> toDto(post, viewer, grouped.getOrDefault(post.getId(), List.of())));
+        return assembler.toPage(posts, viewer);
     }
 
     /**
@@ -96,19 +91,12 @@ public class PostService {
      */
     @Transactional(readOnly = true)
     public PostDto toDto(Post post, ForumUser viewer) {
-        List<PostReaction> reactions = postReactionRepository.findByPostIdIn(List.of(post.getId()));
-        return toDto(post, viewer, reactions);
-    }
-
-    private PostDto toDto(Post post, ForumUser viewer, List<PostReaction> reactions) {
-        ReactionResultDto summary = postReactionService.summarize(post, reactions, viewer);
-        return new PostDto(post.getId(), post.getContent(), post.getCreatedAt(),
-                userMapper.toCard(post.getAuthor()), userMapper.signatureOf(post.getAuthor()),
-                summary.reactionScore(), summary.myReaction(), summary.reactions(), post.isPinned());
+        return assembler.toDto(post, viewer);
     }
 
     /**
-     * Edits a message. Only its author or a staff member may edit it.
+     * Edits a message. Only its author or a staff member may edit it. The
+     * previous content is snapshotted into the edit history.
      */
     @Transactional
     public PostDto edit(Long postId, String username, EditPostRequest request) {
@@ -117,6 +105,7 @@ public class PostService {
         ForumUser editor = requireUser(username);
         requireAuthorOrStaff(post, editor);
         WriteAccess.requireWritable(editor);
+        editHistory.recordPreviousContent(post, editor, request.reason());
         post.setContent(request.content());
         return toDto(post, editor);
     }

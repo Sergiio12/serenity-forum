@@ -102,7 +102,7 @@ public class UserService {
                 && followService.isFollowing(viewerUsername, username);
         return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(), trophies,
                 recentThreads(user), recentPosts(user), followService.followerCount(username),
-                followService.followingCount(username), viewerFollows, settingsService.coverStyleOf(user));
+                followService.followingCount(username), viewerFollows, false, settingsService.coverStyleOf(user));
     }
 
     /**

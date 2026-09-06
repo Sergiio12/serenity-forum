@@ -1,0 +1,38 @@
+<div class="history-card" role="dialog" aria-modal="true" aria-label="Historial de ediciones"
+     (keydown.escape)="closed.emit()">
+  <div class="history-head">
+    <app-icon name="clock" [size]="15" /> Historial de ediciones
+    <span class="spacer"></span>
+    <button class="btn btn-ghost btn-sm" type="button" (click)="closed.emit()" aria-label="Cerrar historial">
+      <app-icon name="close" [size]="13" />
+    </button>
+  </div>
+  <div class="history-body">
+    @if (loading()) {
+      <div class="skeleton-block" aria-hidden="true"></div>
+    } @else if (!hasRevisions()) {
+      <p class="revision-empty muted">Este mensaje todavía no tiene ediciones guardadas.</p>
+    }
+    @for (revision of revisions(); track revision.id) {
+      <article class="revision">
+        <div class="revision-head">
+          <app-avatar [username]="revision.editor.username" [size]="22" />
+          <strong>{{ revision.editor.username }}</strong>
+          <span class="muted">guardó esta versión {{ revision.editedAt | timeAgo }}</span>
+          @if (revision.editReason) {
+            <span class="muted">· «{{ revision.editReason }}»</span>
+          }
+          <span class="spacer"></span>
+          @if (canRestore()) {
+            <button class="btn btn-ghost btn-sm" type="button" [disabled]="restoringId() !== null"
+                    (click)="restore(revision)">
+              <app-icon name="restore" [size]="12" />
+              {{ restoringId() === revision.id ? 'Restaurando…' : 'Restaurar' }}
+            </button>
+          }
+        </div>
+        <div class="revision-content rich-text" [innerHTML]="renderRichText(revision.previousContent)"></div>
+      </article>
+    }
+  </div>
+</div>

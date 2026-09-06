@@ -1,0 +1,64 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+
+import { ForumApi } from '../../core/forum-api.service';
+import { Page, Tag, ThreadListItem } from '../../core/models/api.models';
+import { AppIconComponent } from '../../shared/icon/icon.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
+import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
+import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+
+/**
+ * The threads wearing one tag: a focused listing like XenForo's tag pages.
+ */
+@Component({
+  selector: 'app-tag-threads',
+  standalone: true,
+  imports: [RouterLink, AppIconComponent, BreadcrumbsComponent, RelativeTimePipe,
+    PrefixBadgeComponent, TagChipComponent, ThreadIconsComponent, PaginationComponent, MemberHoverDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './tag-threads.component.html',
+  styleUrl: './tag-threads.component.scss',
+})
+export class TagThreadsComponent implements OnInit {
+  private readonly api = inject(ForumApi);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly slug = signal('');
+  readonly tag = signal<Tag | null>(null);
+  readonly page = signal<Page<ThreadListItem> | null>(null);
+  readonly loading = signal(true);
+
+  ngOnInit(): void {
+    this.route.paramMap.subscribe((params) => {
+      const slug = params.get('slug') ?? '';
+      this.slug.set(slug);
+      this.load(0);
+    });
+  }
+
+  goToPage(page: number): void {
+    this.load(page);
+  }
+
+  private load(page: number): void {
+    this.loading.set(true);
+    this.api.tagBySlug(this.slug()).subscribe({
+      next: (tag) => this.tag.set(tag),
+      error: () => this.tag.set(null),
+    });
+    this.api.threadsByTag(this.slug(), page).subscribe({
+      next: (result) => {
+        this.page.set(result);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+      },
+    });
+  }
+}

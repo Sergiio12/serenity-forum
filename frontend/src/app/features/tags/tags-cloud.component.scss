@@ -1,0 +1,36 @@
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: baseline;
+}
+
+.cloud-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(10 149 255 / 8%);
+  color: var(--accent);
+  font-weight: 600;
+  line-height: 1.6;
+  text-decoration: none;
+  transition: background 0.15s, transform 0.15s;
+
+  &:hover {
+    background: rgb(10 149 255 / 16%);
+    transform: translateY(-1px);
+  }
+}
+
+.cloud-count {
+  font-size: 0.7em;
+  font-weight: 500;
+  color: var(--muted, #67707a);
+}
+
+.empty-cloud {
+  text-align: center;
+  padding: 24px 0;
+}

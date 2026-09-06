@@ -12,6 +12,7 @@
 
     <div class="page-title">
       <app-thread-icons [sticky]="t.sticky" [locked]="t.locked" />
+      <app-prefix-badge [prefix]="t.prefix" />
       <h1>{{ t.title }}</h1>
     </div>
 
@@ -30,6 +31,12 @@
         <button class="btn btn-ghost btn-sm" type="button" (click)="toggleWatch()">
           <app-icon name="eye" [size]="13" />
           {{ t.watching ? 'Vigilando' : 'Vigilar hilo' }}
+        </button>
+      }
+      @if (canDecorate()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="openDecorate()">
+          <app-icon name="tag" [size]="13" />
+          Prefijo y etiquetas
         </button>
       }
       @if (auth.isStaff()) {
@@ -58,6 +65,14 @@
         }
       }
     </div>
+
+    @if (t.tags.length > 0) {
+      <div class="thread-tags" aria-label="Etiquetas del hilo">
+        @for (tag of t.tags; track tag.slug) {
+          <app-tag-chip [tag]="tag" />
+        }
+      </div>
+    }
 
     @if (t.poll; as poll) {
       <app-poll-box [poll]="poll" [threadId]="t.id"
@@ -123,6 +138,13 @@
               @if (t.bestAnswerPostId === post.id) {
                 <span class="solved-badge"><app-icon name="check" [size]="12" /> Solución</span>
               }
+              @if (post.editCount > 0) {
+                <button class="edit-note" type="button" (click)="openHistory(post)"
+                        [title]="post.editReason ? 'Motivo: ' + post.editReason : 'Ver historial de ediciones'">
+                  <app-icon name="edit" [size]="11" />
+                  Editado ({{ post.editCount }}) · ver historial
+                </button>
+              }
               <span class="spacer"></span>
               @if (auth.isStaff()) {
                 <button class="btn btn-ghost btn-sm" type="button" (click)="togglePin(post)">
@@ -149,8 +171,17 @@
               }
             </div>
 
-            @if (editingPostId() === post.id) {
+            @if (post.ignoredByViewer && !isRevealed(post)) {
+              <div class="ignored-note" role="note">
+                <app-icon name="eye-off" [size]="14" />
+                Estás ignorando a {{ post.author.username }}, así que has ocultado este mensaje.
+                <button class="btn btn-ghost btn-sm" type="button" (click)="revealIgnored(post)">Mostrar igualmente</button>
+              </div>
+            } @else if (editingPostId() === post.id) {
               <app-post-editor [(value)]="editBox" [rows]="6" (saveShortcut)="saveEdit()" />
+              <input class="edit-reason" type="text" maxlength="200"
+                     placeholder="Motivo de la edición (público, opcional)"
+                     [value]="editReasonBox()" (input)="editReasonBox.set($any($event.target).value)" />
             } @else {
               <div class="content rich-text" [innerHTML]="renderRichText(post.content)"></div>
             }
@@ -198,6 +229,11 @@
                 <button class="report-btn" type="button" (click)="quotePost(post)">
                   <app-icon name="quote" [size]="13" /> Citar
                 </button>
+                <button class="report-btn" type="button" (click)="toggleQuoted(post)"
+                        [class.active]="multiQuote.has(post.id)"
+                        [attr.aria-pressed]="multiQuote.has(post.id)">
+                  <app-icon name="plus" [size]="13" /> {{ multiQuote.has(post.id) ? 'Citado' : 'Añadir a cita' }}
+                </button>
                 <button class="report-btn" type="button" (click)="sharePost(post)" aria-label="Copiar enlace al mensaje">
                   <app-icon name="bookmark" [size]="13" /> Enlazar
                 </button>
@@ -227,6 +263,17 @@
       <section class="card reply-box">
         <div class="card-header"><h2>Responder</h2></div>
         <div class="card-body">
+          @if (multiQuote.count() > 0) {
+            <div class="quote-bar" role="status">
+              <app-icon name="quote" [size]="14" />
+              <strong>{{ multiQuote.count() }}</strong> mensaje(s) seleccionados para citar.
+              <span class="spacer"></span>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="multiQuote.clear()">Quitar selección</button>
+              <button class="btn btn-primary btn-sm" type="button" (click)="insertQuotes()">
+                <app-icon name="reply" [size]="12" /> Insertar citas
+              </button>
+            </div>
+          }
           <app-post-editor [value]="replyBox()" (valueChange)="onReplyInput($event)" [rows]="5"
                            (saveShortcut)="sendReply()"
                            placeholder="Escribe con cariño. Recuerda: experiencias sí, diagnósticos no." />
@@ -281,6 +328,51 @@
       <div class="report-actions">
         <button class="btn btn-ghost" type="button" (click)="cancelReport()">Cancelar</button>
         <button class="btn btn-primary" type="button" (click)="sendReport()">Enviar denuncia</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (historyPostId() !== null) {
+  <app-edit-history-dialog [postId]="historyPostId()!"
+                           [canRestore]="auth.isAuthenticated()"
+                           (closed)="historyPostId.set(null)"
+                           (restored)="onRevisionRestored($event)" />
+}
+
+@if (decorateOpen()) {
+  <div class="modal-backdrop" role="presentation" (click)="decorateOpen.set(false)">
+    <div class="modal-card decorate-dialog" role="dialog" aria-modal="true" aria-label="Prefijo y etiquetas del hilo"
+         (click)="$event.stopPropagation()">
+      <h3><app-icon name="tag" [size]="15" /> Prefijo y etiquetas</h3>
+      <p class="muted">Elige cómo se lee tu hilo en los listados del foro.</p>
+      <div class="form-field">
+        <label for="decorate-prefix">Prefijo</label>
+        <select id="decorate-prefix" [value]="prefixChoice()"
+                (change)="prefixChoice.set($any($event.target).value)">
+          <option value="">Sin prefijo</option>
+          @for (option of prefixOptions(); track option.key) {
+            <option [value]="option.key">{{ option.title }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="decorate-tags">Etiquetas (hasta 5, separadas por comas)</label>
+        <input id="decorate-tags" type="text" maxlength="200" autocomplete="off"
+               [value]="tagBox()" (input)="onDecorateTagInput($any($event.target).value)"
+               placeholder="p. ej. ansiedad, respiración" list="decorate-tag-suggestions" />
+        <datalist id="decorate-tag-suggestions">
+          @for (suggestion of tagSuggestions(); track suggestion.slug) {
+            <option [value]="suggestion.title">{{ suggestion.useCount }} usos</option>
+          }
+        </datalist>
+        @if (decorateTooManyTags) {
+          <p class="field-error">Has llegado al límite de 5 etiquetas por hilo.</p>
+        }
+      </div>
+      <div class="report-actions">
+        <button class="btn btn-ghost" type="button" (click)="decorateOpen.set(false)">Cancelar</button>
+        <button class="btn btn-primary" type="button" (click)="saveDecorate()">Guardar</button>
       </div>
     </div>
   </div>

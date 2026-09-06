@@ -18,6 +18,15 @@
     <h2>Hilos</h2>
     <span class="spacer"></span>
     <label class="sort-box">
+      <span class="muted">Prefijo</span>
+      <select (change)="setPrefixFilter($any($event.target).value)" aria-label="Filtrar por prefijo">
+        <option value="">Todos</option>
+        @for (option of prefixOptions(); track option.key) {
+          <option value="{{ option.key }}" [selected]="prefixFilter() === option.key">{{ option.title }}</option>
+        }
+      </select>
+    </label>
+    <label class="sort-box">
       <span class="muted">Ordenar por</span>
       <select (change)="setSort($any($event.target).value)" aria-label="Ordenar hilos">
         @for (option of sortOptions; track option.value) {
@@ -46,8 +55,16 @@
         <div class="thread-main">
           <div class="thread-title">
             <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
+            <app-prefix-badge [prefix]="thread.prefix" />
             <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
           </div>
+          @if (thread.tags.length > 0) {
+            <div class="thread-row-tags">
+              @for (tag of thread.tags; track tag.slug) {
+                <app-tag-chip [tag]="tag" [small]="true" />
+              }
+            </div>
+          }
           <div class="thread-meta">
             @if (thread.solved) {
               <span class="solved-chip"><app-icon name="check" [size]="11" /> Resuelto</span>

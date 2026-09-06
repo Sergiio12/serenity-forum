@@ -4,7 +4,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
-import { Category, NewPoll, ThreadListItem } from '../../core/models/api.models';
+import { TagService } from '../../core/tag.service';
+import { Category, NewPoll, Tag, ThreadListItem, ThreadPrefix } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { DraftStore } from '../../core/draft-store';
@@ -25,6 +26,7 @@ export class NewThreadComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly tagService = inject(TagService);
 
   readonly board = signal<Category | null>(null);
   readonly title = signal('');
@@ -35,11 +37,43 @@ export class NewThreadComponent implements OnInit {
   readonly pollQuestion = signal('');
   readonly pollOptions = signal<string[]>(['', '']);
   readonly similar = signal<ThreadListItem[]>([]);
+  readonly prefixList = signal<ThreadPrefix[]>([]);
+  readonly prefix = signal('');
+  readonly tagBox = signal('');
+  readonly tagSuggestions = signal<Tag[]>([]);
   private readonly drafts = inject(DraftStore);
   private similarToken = 0;
 
   togglePoll(): void {
     this.pollEnabled.update((enabled) => !enabled);
+  }
+
+  /** Live suggestions while typing a tag. */
+  onTagInput(value: string): void {
+    this.tagBox.set(value);
+    const term = value.split(',').pop()?.trim() ?? '';
+    this.tagService.suggest(term).subscribe((tags) => {
+      const chosen = this.tagService.parse(value).map((tag) => tag.toLowerCase());
+      this.tagSuggestions.set(tags.filter((tag) => !chosen.includes(tag.slug)));
+    });
+  }
+
+  /** Appends a suggestion to the comma-separated tag input. */
+  chooseSuggestion(tag: Tag): void {
+    const parts = this.tagBox().split(',').map((part) => part.trim()).filter((part) => part.length > 0);
+    if (parts.length >= this.tagService.maxTagsPerThread) {
+      return;
+    }
+    if (parts.length > 0 && !this.tagBox().trimEnd().endsWith(',')) {
+      parts.pop();
+    }
+    parts.push(tag.title);
+    this.onTagInput(parts.join(', ') + ', ');
+  }
+
+  /** True when the typed tags exceed the per-thread limit. */
+  get tooManyTags(): boolean {
+    return this.tagService.parse(this.tagBox()).length >= this.tagService.maxTagsPerThread;
   }
 
   writePollOption(index: number, value: string): void {
@@ -56,6 +90,7 @@ export class NewThreadComponent implements OnInit {
 
   ngOnInit(): void {
     const slug = this.route.snapshot.paramMap.get('slug') ?? '';
+    this.api.prefixes().subscribe((prefixes) => this.prefixList.set(prefixes));
     this.api.category(slug).subscribe({
       next: (group) => {
         const single = group.forums[0] ?? null;
@@ -121,7 +156,8 @@ export class NewThreadComponent implements OnInit {
     }
     this.sending.set(true);
     this.error.set(null);
-    this.api.createThread(board.slug, title, content, poll).subscribe({
+    const tags = this.tagService.parse(this.tagBox());
+    this.api.createThread(board.slug, title, content, poll, this.prefix() || null, tags).subscribe({
       next: (thread) => {
         this.drafts.save('new.' + board.slug + '.title', '');
         this.drafts.save('new.' + board.slug + '.body', '');

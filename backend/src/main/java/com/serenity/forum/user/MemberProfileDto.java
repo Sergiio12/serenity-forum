@@ -10,7 +10,15 @@ import java.util.List;
  */
 public record MemberProfileDto(MemberCardDto member, String bio, String location, List<UserTrophyDto> trophies,
         List<RecentThreadDto> recentThreads, List<RecentPostDto> recentPosts, long followersCount,
-        long followingCount, boolean viewerFollows, String coverStyle) {
+        long followingCount, boolean viewerFollows, boolean viewerIgnores, String coverStyle) {
+
+    /**
+     * Returns a copy of this profile with the ignore flag set.
+     */
+    public MemberProfileDto withViewerIgnores(boolean ignored) {
+        return new MemberProfileDto(member, bio, location, trophies, recentThreads, recentPosts,
+                followersCount, followingCount, viewerFollows, ignored, coverStyle);
+    }
 
     /**
      * A thread recently created by the member.

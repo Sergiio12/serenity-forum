@@ -1,0 +1,58 @@
+<app-breadcrumbs [items]="[{ label: 'Etiquetas', link: '/etiquetas' }, { label: tag()?.title ?? slug() }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="tag" [size]="18" /> {{ tag()?.title ?? '#' + slug() }}</h1>
+    <p class="subtitle">
+      @if (page(); as result) {
+        {{ result.totalElements }} hilo(s) llevan esta etiqueta.
+      }
+    </p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+} @else {
+  @if (page(); as result) {
+    @if (result.items.length === 0) {
+      <div class="empty-state">
+        <h3>Nadie ha usado esta etiqueta todavía</h3>
+        <p><a routerLink="/etiquetas">Explora otras etiquetas</a></p>
+      </div>
+    }
+    <section class="thread-list">
+      @for (thread of result.items; track thread.id) {
+        <article class="card thread-row">
+          <div class="row-main">
+            <div class="row-title">
+              <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
+              <app-prefix-badge [prefix]="thread.prefix" />
+              <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+            </div>
+            <div class="row-tags">
+              @for (tag of thread.tags; track tag.slug) {
+                <app-tag-chip [tag]="tag" [small]="true" />
+              }
+            </div>
+            <span class="muted">
+              por <a class="username-link" [routerLink]="['/miembros', thread.author.username]"
+                 [appMemberCard]="thread.author">{{ thread.author.username }}</a>
+              · {{ thread.lastPostAt | timeAgo }}
+            </span>
+          </div>
+          <div class="row-stats">
+            <span><strong>{{ thread.replyCount }}</strong> resp.</span>
+            <span><strong>{{ thread.viewCount }}</strong> vistas</span>
+          </div>
+        </article>
+      }
+    </section>
+
+    <div class="pagination-bar">
+      <app-pagination [currentPage]="result.page" [totalPages]="result.totalPages"
+                      (pageSelected)="goToPage($event)" />
+    </div>
+  }
+}

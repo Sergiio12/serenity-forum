@@ -20,6 +20,13 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     Page<ForumThread> findByCategorySlug(String slug, Pageable pageable);
 
     /**
+     * Lists the threads of a board wearing a prefix, same ordering contract.
+     */
+    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false "
+            + "and t.prefix.prefixKey = :prefixKey")
+    Page<ForumThread> findByCategorySlugAndPrefixKey(String slug, String prefixKey, Pageable pageable);
+
+    /**
      * The most active threads of the last week, for the trending widget.
      */
     @Query("select t from ForumThread t where t.deleted = false and t.lastPostAt > :since "

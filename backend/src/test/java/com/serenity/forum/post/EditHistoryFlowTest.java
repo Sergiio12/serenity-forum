@@ -1,0 +1,80 @@
+package com.serenity.forum.post;
+
+import com.serenity.forum.support.BaseIntegrationTest;
+import org.junit.jupiter.api.Test;
+
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Integration tests for the edit history: revisions are recorded on every
+ * edit, listed newest first and restorable by the author or the staff.
+ */
+class EditHistoryFlowTest extends BaseIntegrationTest {
+
+    @Test
+    void editingRecordsRevisionsAndRestoreBringsTheOldContentBack() throws Exception {
+        String author = registerNamed("writer");
+        String token = login(author, "Password123");
+        long threadId = createThread(token, "autoestima", "Hilo para editar con calma",
+                "Esta es la redacción original del mensaje");
+        long postId = firstPostId(threadId, token);
+
+        // First edit with a public reason.
+        putAs("/api/posts/" + postId, token,
+                "{\"content\":\"Esta es la redacción corregida del mensaje\",\"reason\":\"Corregidas las palabras\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.editCount").value(1))
+                .andExpect(jsonPath("$.editReason").value("Corregidas las palabras"));
+
+        var history = getAs("/api/posts/" + postId + "/edit-history", token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        long revisionId = jsonOf(history).get(0).path("id").asLong();
+        String strangerToken = login(registerNamed("reader"), "Password123");
+
+        // A stranger cannot restore; the author can, and the old content returns.
+        postAs("/api/posts/" + postId + "/edit-history/" + revisionId + "/restore", strangerToken, null)
+                .andExpect(status().isForbidden());
+
+        postAs("/api/posts/" + postId + "/edit-history/" + revisionId + "/restore", token, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").value("Esta es la redacción original del mensaje"))
+                .andExpect(jsonPath("$.editCount").value(2))
+                .andExpect(jsonPath("$.editReason").value("Restauración de una edición anterior"));
+
+        getAs("/api/posts/" + postId + "/edit-history", token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        // An unknown message simply has no revisions.
+        getAs("/api/posts/999999/edit-history", token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void editingWithoutReasonKeepsTheCounterNullFree() throws Exception {
+        String author = registerNamed("silent");
+        String token = login(author, "Password123");
+        long threadId = createThread(token, "habitos", "Ediciones sin motivo",
+                "Edito el mensaje sin declarar un motivo esta vez");
+        long postId = firstPostId(threadId, token);
+
+        putAs("/api/posts/" + postId, token, "{\"content\":\"Edito el mensaje sin declarar motivo alguno\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.editCount").value(1))
+                .andExpect(jsonPath("$.editReason").doesNotExist());
+
+        getAs("/api/posts/" + postId + "/edit-history", token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].editReason").doesNotExist())
+                .andExpect(jsonPath("$[0].editor.username").value(author));
+    }
+
+    private long firstPostId(long threadId, String token) throws Exception {
+        return jsonOf(getAs("/api/threads/" + threadId, token)).path("posts").path("items").get(0)
+                .path("id").asLong();
+    }
+}

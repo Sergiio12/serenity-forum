@@ -4,7 +4,8 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
-import { CategoryGroup, MemberCard, SiteStats, ThreadListItem } from '../../core/models/api.models';
+import { TagService } from '../../core/tag.service';
+import { CategoryGroup, MemberCard, SiteStats, Tag, ThreadListItem } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
@@ -35,6 +36,8 @@ const SIDE_SECTIONS = [
   { label: 'Inicio', icon: 'home', path: '/', exact: true },
   { label: 'Novedades', icon: 'clock', path: '/novedades', exact: false },
   { label: 'Miembros', icon: 'users', path: '/miembros', exact: false },
+  { label: 'Conectados', icon: 'clock', path: '/conectados', exact: false },
+  { label: 'Etiquetas', icon: 'tag', path: '/etiquetas', exact: false },
   { label: 'Clasificación', icon: 'medal', path: '/clasificacion', exact: false },
   { label: 'Trofeos', icon: 'trophy', path: '/trofeos', exact: false },
   { label: 'Ayuda', icon: 'heart', path: '/ayuda', exact: false },
@@ -58,10 +61,13 @@ export class HomeComponent {
   private readonly router = inject(Router);
   readonly auth = inject(AuthStore);
 
+  private readonly tagService = inject(TagService);
+
   readonly groups = signal<CategoryGroup[]>([]);
   readonly stats = signal<SiteStats | null>(null);
   readonly online = signal<MemberCard[]>([]);
   readonly trending = signal<ThreadListItem[]>([]);
+  readonly tagCloud = signal<Tag[]>([]);
   readonly loading = signal(true);
   readonly collapsed = signal<Record<string, boolean>>({});
 
@@ -75,6 +81,7 @@ export class HomeComponent {
     this.api.stats().subscribe((stats) => this.stats.set(stats));
     this.api.membersOnline().subscribe((members) => this.online.set(members));
     this.api.trending().subscribe((threads) => this.trending.set(threads));
+    this.tagService.cloud(14).subscribe((tags) => this.tagCloud.set(tags));
   }
 
   /** Glyph of a board, with a calm speech-bubble fallback. */

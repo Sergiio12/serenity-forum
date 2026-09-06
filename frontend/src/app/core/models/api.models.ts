@@ -211,6 +211,20 @@ export interface CategoryGroup {
   forums: Category[];
 }
 
+/** Label a thread can wear, with its own visual styling (XenForo prefixes). */
+export interface ThreadPrefix {
+  key: string;
+  title: string;
+  cssClass: string;
+}
+
+/** Free-form keyword attached to threads. */
+export interface Tag {
+  slug: string;
+  title: string;
+  useCount: number;
+}
+
 export interface ThreadListItem {
   id: number;
   title: string;
@@ -224,6 +238,8 @@ export interface ThreadListItem {
   author: MemberCard;
   categorySlug: string;
   categoryName: string;
+  prefix: ThreadPrefix | null;
+  tags: Tag[];
 }
 
 export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';
@@ -243,6 +259,18 @@ export interface Post {
   myReaction: ReactionKind | null;
   reactions: ReactionCount[];
   pinned: boolean;
+  editCount: number;
+  editReason: string | null;
+  ignoredByViewer: boolean;
+}
+
+/** One saved revision of the edit history of a message. */
+export interface EditRevision {
+  id: number;
+  editor: MemberCard;
+  editedAt: string;
+  previousContent: string;
+  editReason: string | null;
 }
 
 export interface Page<T> {
@@ -269,6 +297,8 @@ export interface ThreadDetail {
   poll: Poll | null;
   bookmarked: boolean;
   bestAnswerPostId: number | null;
+  prefix: ThreadPrefix | null;
+  tags: Tag[];
   posts: Page<Post>;
 }
 
@@ -343,6 +373,7 @@ export interface MemberProfile {
   followersCount: number;
   followingCount: number;
   viewerFollows: boolean;
+  viewerIgnores: boolean;
   coverStyle: CoverStyle;
 }
 
@@ -426,4 +457,17 @@ export interface SearchResults {
 export interface AuthResponse {
   token: string;
   user: SelfUser;
+}
+
+/** A member seen recently, flagged when it belongs to the staff. */
+export interface OnlineMember {
+  card: MemberCard;
+  staff: boolean;
+}
+
+/** The who-is-online summary behind the online page and widget. */
+export interface PresenceSummary {
+  members: OnlineMember[];
+  total: number;
+  staff: number;
 }

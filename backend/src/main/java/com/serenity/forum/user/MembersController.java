@@ -1,6 +1,7 @@
 package com.serenity.forum.user;
 
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.ignore.IgnoreService;
 import jakarta.validation.Valid;
 
 import java.util.List;
@@ -28,11 +29,14 @@ public class MembersController {
     private final UserService userService;
     private final FollowService followService;
     private final SettingsService settingsService;
+    private final IgnoreService ignoreService;
 
-    public MembersController(UserService userService, FollowService followService, SettingsService settingsService) {
+    public MembersController(UserService userService, FollowService followService, SettingsService settingsService,
+            IgnoreService ignoreService) {
         this.userService = userService;
         this.followService = followService;
         this.settingsService = settingsService;
+        this.ignoreService = ignoreService;
     }
 
     /**
@@ -59,7 +63,11 @@ public class MembersController {
     @GetMapping("/{username}")
     public MemberProfileDto profile(@PathVariable String username,
             @AuthenticationPrincipal UserDetails viewer) {
-        return userService.getProfile(username, viewer == null ? null : viewer.getUsername());
+        String viewerName = viewer == null ? null : viewer.getUsername();
+        MemberProfileDto profile = userService.getProfile(username, viewerName);
+        boolean ignoring = viewerName != null && !viewerName.equals(username)
+                && ignoreService.isIgnoring(viewerName, username);
+        return profile.withViewerIgnores(ignoring);
     }
 
     /**

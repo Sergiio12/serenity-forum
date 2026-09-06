@@ -2,11 +2,21 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
-import { CategoryGroup, Post, ReportCategory, ThreadDetail, ReactionKind } from '../../core/models/api.models';
+import {
+  CategoryGroup,
+  Post,
+  ReportCategory,
+  Tag,
+  ThreadDetail,
+  ThreadPrefix,
+  ReactionKind,
+} from '../../core/models/api.models';
 import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { ToastService } from '../../core/toast.service';
+import { TagService } from '../../core/tag.service';
+import { MultiQuoteService } from '../../core/multi-quote.service';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
@@ -19,6 +29,9 @@ import { DraftStore } from '../../core/draft-store';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
 import { PollBoxComponent } from './poll-box.component';
+import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
+import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
+import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edit-history-dialog.component';
 
 /**
  * Thread page: chronological messages with author cards, likes, replies,
@@ -50,7 +63,8 @@ const REPORT_CATEGORIES: ReadonlyArray<{
   standalone: true,
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     PresenceDotComponent, MemberHoverDirective,
-    ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent],
+    ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
+    TagChipComponent, EditHistoryDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread.component.html',
   styleUrl: './thread.component.scss',
@@ -64,9 +78,18 @@ export class ThreadComponent implements OnInit {
 
   readonly auth = inject(AuthStore);
   private readonly drafts = inject(DraftStore);
+  private readonly tagService = inject(TagService);
+  readonly multiQuote = inject(MultiQuoteService);
 
   readonly reactionKinds = REACTION_KINDS;
   readonly reactionPickerFor = signal<number | null>(null);
+  readonly prefixOptions = signal<ThreadPrefix[]>([]);
+  readonly decorateOpen = signal(false);
+  readonly prefixChoice = signal('');
+  readonly tagBox = signal('');
+  readonly tagSuggestions = signal<Tag[]>([]);
+  readonly revealedIgnored = signal<ReadonlySet<number>>(new Set());
+  readonly historyPostId = signal<number | null>(null);
 
   readonly thread = signal<ThreadDetail | null>(null);
   readonly currentPage = signal(0);
@@ -74,6 +97,7 @@ export class ThreadComponent implements OnInit {
   readonly replyBox = signal('');
   readonly editingPostId = signal<number | null>(null);
   readonly editBox = signal('');
+  readonly editReasonBox = signal('');
   readonly sending = signal(false);
   readonly staffPanelOpen = signal(false);
   readonly renameBox = signal('');
@@ -95,6 +119,108 @@ export class ThreadComponent implements OnInit {
     if (this.auth.isStaff()) {
       this.api.categories().subscribe((tree) => this.boards.set(tree));
     }
+    this.api.prefixes().subscribe((prefixes) => this.prefixOptions.set(prefixes));
+  }
+
+  // ---- Prefijo y etiquetas del hilo (autor o equipo) ----
+
+  /** Whether the viewer may change the prefix and the tags of the thread. */
+  canDecorate(): boolean {
+    const current = this.thread();
+    return !!current && (this.auth.isStaff() || this.auth.user()?.username === current.author.username);
+  }
+
+  /** Opens the decoration editor with the current values. */
+  openDecorate(): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    this.prefixChoice.set(current.prefix?.key ?? '');
+    this.tagBox.set(this.tagService.format(current.tags.map((tag) => tag.title)));
+    this.decorateOpen.set(true);
+  }
+
+  /** Live suggestions for the tag input of the editor. */
+  onDecorateTagInput(value: string): void {
+    this.tagBox.set(value);
+    const term = value.split(',').pop()?.trim() ?? '';
+    this.tagService.suggest(term).subscribe((tags) => {
+      const chosen = this.tagService.parse(value).map((tag) => tag.toLowerCase());
+      this.tagSuggestions.set(tags.filter((tag) => !chosen.includes(tag.slug)));
+    });
+  }
+
+  /** Saves prefix and tags and refreshes the thread header. */
+  saveDecorate(): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    const prefix = this.prefixChoice() || null;
+    const tags = this.tagService.parse(this.tagBox());
+    this.api.setThreadPrefix(current.id, prefix).subscribe({
+      next: () => {
+        this.api.setThreadTags(current.id, tags).subscribe({
+          next: () => {
+            this.decorateOpen.set(false);
+            this.toast.info('Apariencia del hilo actualizada.');
+            this.load(current.id, this.currentPage());
+          },
+          error: (error) => this.toast.error(this.messageOf(error, 'No se pudieron guardar las etiquetas.')),
+        });
+      },
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo guardar el prefijo.')),
+    });
+  }
+
+  /** True when the decoration editor holds more tags than allowed. */
+  get decorateTooManyTags(): boolean {
+    return this.tagService.parse(this.tagBox()).length >= this.tagService.maxTagsPerThread;
+  }
+
+  // ---- Multi-cita (respuesta múltiple) ----
+
+  /** Toggles a message inside the multi-quote selection. */
+  toggleQuoted(post: Post): void {
+    this.multiQuote.toggle(post);
+  }
+
+  /** Pours every selected message into the composer as quotes. */
+  insertQuotes(): void {
+    const quotes = this.multiQuote.renderQuotes();
+    if (!quotes) {
+      return;
+    }
+    const existing = this.replyBox();
+    this.replyBox.set(existing.trim().length > 0 ? existing + '\n' + quotes : quotes);
+    this.multiQuote.clear();
+    document.getElementById('reply-textarea')?.focus();
+  }
+
+  // ---- Miembros ignorados ----
+
+  /** Whether a collapsed (ignored) message is temporarily revealed. */
+  isRevealed(post: Post): boolean {
+    return this.revealedIgnored().has(post.id);
+  }
+
+  /** Shows an ignored message after its placeholder. */
+  revealIgnored(post: Post): void {
+    this.revealedIgnored.update((current) => new Set(current).add(post.id));
+  }
+
+  // ---- Historial de ediciones ----
+
+  /** Opens the edit history dialog of a message. */
+  openHistory(post: Post): void {
+    this.historyPostId.set(post.id);
+  }
+
+  /** Applies a restored revision to the visible page. */
+  onRevisionRestored(updated: Post): void {
+    this.replacePost(updated);
+    this.historyPostId.set(null);
   }
 
   /** Staff: pins/unpins the message; pinned posts lead the thread. */
@@ -421,6 +547,7 @@ export class ThreadComponent implements OnInit {
   startEdit(post: Post): void {
     this.editingPostId.set(post.id);
     this.editBox.set(post.content);
+    this.editReasonBox.set('');
   }
 
   saveEdit(): void {
@@ -429,7 +556,7 @@ export class ThreadComponent implements OnInit {
     if (id === null || !content) {
       return;
     }
-    this.api.editPost(id, content).subscribe({
+    this.api.editPost(id, content, this.editReasonBox().trim() || undefined).subscribe({
       next: (updated) => {
         this.editingPostId.set(null);
         this.toast.info('Mensaje editado.');

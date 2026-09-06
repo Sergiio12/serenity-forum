@@ -1,7 +1,7 @@
 package com.serenity.forum.thread;
 
 import com.serenity.forum.common.BadRequestException;
-import com.serenity.forum.mention.MentionService;
+import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.forum.Category;
@@ -10,7 +10,9 @@ import com.serenity.forum.poll.PollService;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.post.PostService;
-import com.serenity.forum.trophy.TrophyService;
+import com.serenity.forum.prefix.PrefixDto;
+import com.serenity.forum.tag.TagDto;
+import com.serenity.forum.tag.ThreadTag;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserService;
 import com.serenity.forum.watch.WatchService;
@@ -21,6 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Thread use cases: board listings, thread creation and rendering, replies and moderation.
@@ -33,33 +37,42 @@ public class ThreadService {
     private final ThreadStores stores;
     private final PostService postService;
     private final UserService userService;
-    private final TrophyService trophyService;
     private final WatchService watchService;
     private final PollService pollService;
-    private final MentionService mentionService;
+    private final ThreadMetadata metadata;
+    private final ReplyPublisher publisher;
 
     public ThreadService(ThreadStores stores, PostService postService, UserService userService,
-            TrophyService trophyService, WatchService watchService, PollService pollService,
-            MentionService mentionService) {
+            WatchService watchService, PollService pollService, ThreadMetadata metadata,
+            ReplyPublisher publisher) {
         this.stores = stores;
         this.postService = postService;
         this.userService = userService;
-        this.trophyService = trophyService;
         this.watchService = watchService;
         this.pollService = pollService;
-        this.mentionService = mentionService;
+        this.metadata = metadata;
+        this.publisher = publisher;
     }
 
     /**
-     * Lists the threads of a board, fixed threads first.
+     * Lists the threads of a board, fixed threads first, optionally filtered
+     * by prefix.
      */
     @Transactional(readOnly = true)
-    public PageResponse<ThreadListItemDto> listByCategory(String slug, int page, int size, String sort) {
-        Page<ThreadListItemDto> threads = stores.threads()
-                .findByCategorySlug(slug, PageRequest.of(page, size, sortOf(sort)))
-                .map(this::toListItem);
-        return new PageResponse<>(threads.getContent(), threads.getNumber(), threads.getSize(),
-                threads.getTotalElements(), threads.getTotalPages());
+    public PageResponse<ThreadListItemDto> listByCategory(String slug, int page, int size, String sort,
+            String prefixKey) {
+        Page<ForumThread> threads;
+        if (prefixKey == null || prefixKey.isBlank()) {
+            threads = stores.threads().findByCategorySlug(slug, PageRequest.of(page, size, sortOf(sort)));
+        } else {
+            var prefix = metadata.resolvePrefix(prefixKey);
+            threads = stores.threads().findByCategorySlugAndPrefixKey(slug, prefix.getPrefixKey(),
+                    PageRequest.of(page, size, sortOf(sort)));
+        }
+        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
+        Page<ThreadListItemDto> items = threads.map(thread -> toListItem(thread, tags.get(thread.getId())));
+        return new PageResponse<>(items.getContent(), items.getNumber(), items.getSize(),
+                items.getTotalElements(), items.getTotalPages());
     }
 
     /**
@@ -79,9 +92,11 @@ public class ThreadService {
      * The most active threads of the last seven days, newest activity first.
      */
     @Transactional(readOnly = true)
-    public java.util.List<ThreadListItemDto> trending(int limit) {
-        return stores.threads().findTrending(java.time.Instant.now().minus(java.time.Duration.ofDays(7)),
-                PageRequest.of(0, limit)).stream().map(this::toListItem).toList();
+    public List<ThreadListItemDto> trending(int limit) {
+        List<ForumThread> threads = stores.threads().findTrending(
+                Instant.now().minus(java.time.Duration.ofDays(7)), PageRequest.of(0, limit));
+        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads);
+        return threads.stream().map(thread -> toListItem(thread, tags.get(thread.getId()))).toList();
     }
 
     /**
@@ -97,13 +112,13 @@ public class ThreadService {
         thread.setCategory(category);
         thread.setAuthor(author);
         thread.setTitle(request.title());
+        thread.setPrefix(metadata.resolvePrefix(request.prefix()));
         stores.threads().save(thread);
-        saveFirstPost(thread, author, request.content());
+        metadata.attachTags(thread, request.tags());
+        publisher.publishFirstPost(thread, author, request.content());
         if (request.poll() != null) {
             pollService.create(thread, request.poll());
         }
-        author.setPostCount(author.getPostCount() + 1);
-        trophyService.awardNewTrophies(author);
         return get(thread.getId(), username, 0, DEFAULT_PAGE_SIZE);
     }
 
@@ -125,7 +140,30 @@ public class ThreadService {
                 thread.getViewCount(), thread.getReplyCount(), thread.getCreatedAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), watching, thread.isDeleted(), poll, false,
-                thread.getBestAnswerPostId(), PageResponse.from(posts));
+                thread.getBestAnswerPostId(), metadata.prefixOf(thread), metadata.tagsOf(thread),
+                PageResponse.from(posts));
+    }
+
+    /**
+     * Replaces the tags of a thread. Only its author or the staff.
+     */
+    @Transactional
+    public List<TagDto> setTags(Long threadId, String username, List<String> tags) {
+        ForumThread thread = requireThread(threadId);
+        requireAuthorOrStaff(thread, username);
+        return metadata.attachTags(thread, tags);
+    }
+
+    /**
+     * Sets or clears the prefix of a thread. Only its author or the staff.
+     */
+    @Transactional
+    public PrefixDto setPrefix(Long threadId, String username, String prefixKey) {
+        ForumThread thread = requireThread(threadId);
+        requireAuthorOrStaff(thread, username);
+        var prefix = metadata.resolvePrefix(prefixKey);
+        thread.setPrefix(prefix);
+        return prefix == null ? null : PrefixDto.from(prefix);
     }
 
     /**
@@ -137,9 +175,9 @@ public class ThreadService {
         if (thread.isLocked()) {
             throw new BadRequestException("El hilo está cerrado y no admite respuestas.");
         }
-        ForumUser author = requireUser(username);
+        ForumUser author = userService.requireUser(username);
         WriteAccess.requireWritable(author);
-        return saveReply(thread, author, request.content());
+        return publisher.publishReply(thread, author, request.content());
     }
 
     /**
@@ -163,37 +201,35 @@ public class ThreadService {
     }
 
     /**
-     * Renders the compact representation of a thread.
+     * One page of the threads wearing a tag, newest activity first.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<ThreadListItemDto> listByTag(String slug, int page, int size) {
+        Page<ForumThread> threads = stores.threadTags().pageByTagSlug(slug, PageRequest.of(page, size))
+                .map(ThreadTag::getThread);
+        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
+        Page<ThreadListItemDto> items = threads.map(thread -> toListItem(thread, tags.get(thread.getId())));
+        return new PageResponse<>(items.getContent(), items.getNumber(), items.getSize(),
+                items.getTotalElements(), items.getTotalPages());
+    }
+
+    /**
+     * Renders the compact representation of a thread, loading its tags.
      */
     @Transactional(readOnly = true)
     public ThreadListItemDto toListItem(ForumThread thread) {
+        return toListItem(thread, metadata.tagsOf(thread));
+    }
+
+    /**
+     * Renders the compact representation with a preloaded tag list.
+     */
+    public ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags) {
         return new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
                 thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(), thread.getLastPostAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName(), thread.getBestAnswerPostId() != null);
-    }
-
-    /**
-     * Saves a reply updating thread, author counters and trophies.
-     */
-    public PostDto saveReply(ForumThread thread, ForumUser author, String content) {
-        Post post = postService.createReply(thread, author, content);
-        thread.setReplyCount(thread.getReplyCount() + 1);
-        thread.setLastPostAt(Instant.now());
-        author.setPostCount(author.getPostCount() + 1);
-        trophyService.awardNewTrophies(author);
-        watchService.notifyActivity(thread, author);
-        mentionService.notifyMentions(content, author, thread.getId(), thread.getTitle());
-        return postService.toDto(post, author);
-    }
-
-    /**
-     * Saves the first message of a newly created thread.
-     */
-    public void saveFirstPost(ForumThread thread, ForumUser author, String content) {
-        postService.createStarterPost(thread, author, content);
-        thread.setLastPostAt(Instant.now());
-        mentionService.notifyMentions(content, author, thread.getId(), thread.getTitle());
+                thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
+                metadata.prefixOf(thread), tags == null ? List.of() : tags);
     }
 
     private FeedItemDto toFeedItem(Post post) {
@@ -201,6 +237,17 @@ public class ThreadService {
         ForumThread thread = post.getThread();
         return new FeedItemDto(postDto, thread.getId(), thread.getTitle(), thread.getCategory().getSlug(),
                 thread.getCategory().getName());
+    }
+
+    /**
+     * Only the author of the thread or the staff may change its tags or prefix.
+     */
+    private void requireAuthorOrStaff(ForumThread thread, String username) {
+        ForumUser user = userService.requireUser(username);
+        boolean author = thread.getAuthor().getId().equals(user.getId());
+        if (!author && !user.isStaff()) {
+            throw new ForbiddenException("Solo el autor del hilo o el equipo pueden hacerlo.");
+        }
     }
 
     private boolean isWatching(ForumThread thread, String viewerUsername) {
@@ -215,10 +262,6 @@ public class ThreadService {
             return;
         }
         watchService.markRead(thread, userService.requireUser(viewerUsername));
-    }
-
-    private ForumUser requireUser(String username) {
-        return userService.requireUser(username);
     }
 
     private boolean isStaff(String username) {

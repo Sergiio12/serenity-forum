@@ -36,6 +36,30 @@
                          placeholder="Cuenta qué llevas dentro. Experiencias sí, diagnósticos no." />
       </div>
 
+      <div class="form-grid-2">
+        <div class="form-field">
+          <label for="prefix">Prefijo del hilo (opcional)</label>
+          <select id="prefix" name="prefix" [ngModel]="prefix()" (ngModelChange)="prefix.set($event)">
+            <option value="">Sin prefijo</option>
+            @for (option of prefixList(); track option.key) {
+              <option [value]="option.key">{{ option.title }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="tags">Etiquetas (hasta 5, separadas por comas)</label>
+          <input id="tags" type="text" name="tags" autocomplete="off" [ngModel]="tagBox()"
+                 (ngModelChange)="onTagInput($event)"
+                 placeholder="p. ej. ansiedad, respiración, hábitos" list="tag-suggestions" />
+          <datalist id="tag-suggestions">
+            @for (suggestion of tagSuggestions(); track suggestion.slug) {
+              <option [value]="suggestion.title">{{ suggestion.useCount }} usos</option>
+            }
+          </datalist>
+        </div>
+      </div>
+
       <div class="form-field poll-toggle">
         <label class="check-label">
           <input type="checkbox" [checked]="pollEnabled()" (change)="togglePoll()" />

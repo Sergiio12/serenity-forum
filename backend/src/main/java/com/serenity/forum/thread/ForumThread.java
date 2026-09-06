@@ -1,6 +1,7 @@
 package com.serenity.forum.thread;
 
 import com.serenity.forum.forum.Category;
+import com.serenity.forum.prefix.ThreadPrefix;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -61,6 +62,10 @@ public class ForumThread {
     @Column(name = "best_answer_post_id")
     private Long bestAnswerPostId;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "prefix_id")
+    private ThreadPrefix prefix;
+
     public Long getId() {
         return id;
     }
@@ -71,6 +76,14 @@ public class ForumThread {
 
     public void setBestAnswerPostId(Long bestAnswerPostId) {
         this.bestAnswerPostId = bestAnswerPostId;
+    }
+
+    public ThreadPrefix getPrefix() {
+        return prefix;
+    }
+
+    public void setPrefix(ThreadPrefix prefix) {
+        this.prefix = prefix;
     }
 
     public Category getCategory() {

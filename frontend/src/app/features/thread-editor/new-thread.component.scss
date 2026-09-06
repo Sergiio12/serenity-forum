@@ -77,3 +77,13 @@ form { max-width: 720px; }
     }
   }
 }
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) 1fr;
+  gap: 14px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}

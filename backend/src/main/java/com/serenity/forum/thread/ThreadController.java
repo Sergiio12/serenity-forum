@@ -5,6 +5,8 @@ import com.serenity.forum.poll.PollDto;
 import com.serenity.forum.poll.PollService;
 import com.serenity.forum.poll.PollVoteRequest;
 import com.serenity.forum.post.PostDto;
+import com.serenity.forum.prefix.PrefixDto;
+import com.serenity.forum.tag.TagDto;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.bookmark.BookmarkService;
 import com.serenity.forum.watch.WatchService;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -59,8 +62,9 @@ public class ThreadController {
     @GetMapping("/categories/{slug}/threads")
     public PageResponse<ThreadListItemDto> listByCategory(@PathVariable String slug,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_SIZE) int size,
-            @RequestParam(defaultValue = "last") String sort) {
-        return threadService.listByCategory(slug, page, size, sort);
+            @RequestParam(defaultValue = "last") String sort,
+            @RequestParam(required = false) String prefix) {
+        return threadService.listByCategory(slug, page, size, sort, prefix);
     }
 
     /**
@@ -119,6 +123,24 @@ public class ThreadController {
     public PostDto reply(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody ReplyRequest request) {
         return threadService.reply(id, principal.getUsername(), request);
+    }
+
+    /**
+     * Replaces the tags of a thread. Only its author or the staff.
+     */
+    @PutMapping("/threads/{id}/tags")
+    public java.util.List<TagDto> setTags(@PathVariable Long id,
+            @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody SetTagsRequest request) {
+        return threadService.setTags(id, principal.getUsername(), request.tags());
+    }
+
+    /**
+     * Sets or clears the prefix of a thread. Only its author or the staff.
+     */
+    @PutMapping("/threads/{id}/prefix")
+    public PrefixDto setPrefix(@PathVariable Long id,
+            @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody SetPrefixRequest request) {
+        return threadService.setPrefix(id, principal.getUsername(), request.prefix());
     }
 
     /**
