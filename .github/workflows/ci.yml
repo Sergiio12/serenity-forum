@@ -33,7 +33,19 @@ jobs:
         run: mvn -B -f backend/pom.xml verify -DskipTests
 
       - name: Tests
-        run: mvn -B -f backend/pom.xml test
+        run: |
+          if ! mvn -B -f backend/pom.xml test; then
+            echo "::error::Tests fallidos; volcado del resumen de Surefire:"
+            if ls backend/target/surefire-reports/*.txt >/dev/null 2>&1; then
+              grep -hE "Tests run|<<< (FAILURE|ERROR)!|\[ERROR\].*(Expected|but was|at com\.serenity)" \
+                backend/target/surefire-reports/*.txt | head -60 | while IFS= read -r line; do
+                echo "::error::${line:0:350}"
+              done
+            else
+              echo "::error::Sin informes de Surefire: el fallo ocurrió antes de ejecutar tests."
+            fi
+            exit 1
+          fi
 
   frontend:
     name: Frontend (Angular)
