@@ -6,26 +6,34 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Full public profile of a member: statistics, trophies and recent activity.
- * The viewer-relative flags are authoritative: the API decides whether the
- * current viewer may ignore or report this member, so staff authority is
- * enforced even if the client renders the wrong buttons.
+ * Full public profile of a member, modeled after the classic XenForo member
+ * page: identity line (role, gender, age, location), latest wall status,
+ * statistics, trophies and recent activity. The viewer-relative flags are
+ * authoritative: the API decides what the current viewer may do.
  */
 public record MemberProfileDto(MemberCardDto member, String bio, String location, java.time.LocalDate birthDate,
-        List<UserTrophyDto> trophies, List<RecentThreadDto> recentThreads, List<RecentPostDto> recentPosts,
-        long followersCount, long followingCount, boolean viewerFollows, boolean viewerIgnores,
-        boolean birthdayToday, String coverStyle, boolean viewerCanIgnore, boolean viewerCanReport) {
+        String gender, Integer age, StatusDto status, List<UserTrophyDto> trophies,
+        List<RecentThreadDto> recentThreads, List<RecentPostDto> recentPosts,
+        long followersCount, long followingCount, boolean viewerFollows, boolean followsYou,
+        boolean viewerIgnores, boolean birthdayToday, String lastSection, String coverStyle,
+        boolean viewerCanIgnore, boolean viewerCanReport) {
 
     /**
      * Returns a copy of this profile with the viewer-relative flags set:
      * whether the viewer ignores the member and whether today is their
-     * birthday. The authority flags (can ignore / can report) are kept as
-     * computed when the profile was built.
+     * birthday. Everything else stays as computed when the profile was built.
      */
     public MemberProfileDto withViewerContext(boolean ignored, boolean birthdayToday) {
-        return new MemberProfileDto(member, bio, location, birthDate, trophies, recentThreads, recentPosts,
-                followersCount, followingCount, viewerFollows, ignored, birthdayToday, coverStyle,
-                viewerCanIgnore, viewerCanReport);
+        return new MemberProfileDto(member, bio, location, birthDate, gender, age, status, trophies,
+                recentThreads, recentPosts, followersCount, followingCount, viewerFollows, followsYou,
+                ignored, birthdayToday, lastSection, coverStyle, viewerCanIgnore, viewerCanReport);
+    }
+
+    /**
+     * The latest wall post on the member's own profile, shown as their status
+     * under the username, XenForo style.
+     */
+    public record StatusDto(String message, Instant createdAt) {
     }
 
     /**

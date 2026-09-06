@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Profile wall: members write short public posts on each other's profile,
@@ -27,6 +28,9 @@ import java.time.Instant;
 public class ProfilePostService {
 
     private static final int EXCERPT_LENGTH = 120;
+
+    /** Usernames shown in the "… likes this." strip before collapsing to a count. */
+    private static final int LIKER_NAMES_SHOWN = 5;
 
     private final WallStores stores;
     private final UserService userService;
@@ -108,6 +112,56 @@ public class ProfilePostService {
     }
 
     /**
+     * Comments on a wall post. Silenced or isolated members cannot comment
+     * and the post author is notified (unless the commenter is the author).
+     */
+    @Transactional
+    public ProfilePostDto comment(long postId, String commenterUsername, CreateProfileCommentRequest request) {
+        ProfilePost post = requirePost(postId);
+        ForumUser commenter = userService.requireUser(commenterUsername);
+        if (commenter.isMuted()) {
+            throw new ForbiddenException("Estás silenciado y no puedes comentar en los muros.");
+        }
+        ForumUser postAuthor = post.getAuthor();
+        if (!postAuthor.getId().equals(commenter.getId())
+                && isolationService.blocks(commenter, postAuthor)) {
+            throw new ForbiddenException("No puedes comentar en esta publicación.");
+        }
+        ProfilePostComment saved = stores.comments()
+                .save(new ProfilePostComment(post, commenter, request.body().trim(), Instant.now()));
+        if (!postAuthor.getId().equals(commenter.getId())) {
+            notificationService.notify(postAuthor, commenter, NotificationType.PROFILE_REPLY, null, null,
+                    commenter.getUsername() + " ha comentado tu publicación: " + excerpt(saved.getBody()));
+        }
+        mentionService.notifyMentions(saved.getBody(), commenter, null, null);
+        return toDto(post, commenter);
+    }
+
+    /**
+     * Toggles the like of the logged-in member on a wall post comment.
+     */
+    @Transactional
+    public ProfilePostCommentDto toggleCommentLike(long commentId, String username) {
+        ProfilePostComment comment = stores.comments().findById(commentId)
+                .orElseThrow(() -> new NotFoundException("Comentario", commentId));
+        ForumUser user = userService.requireUser(username);
+        var existing = stores.commentLikes().findByCommentIdAndUserId(commentId, user.getId());
+        if (existing.isPresent()) {
+            stores.commentLikes().delete(existing.get());
+            comment.setLikeCount(Math.max(0, comment.getLikeCount() - 1));
+        } else {
+            stores.commentLikes().save(new ProfilePostCommentLike(comment, user, Instant.now()));
+            comment.setLikeCount(comment.getLikeCount() + 1);
+            if (!comment.getAuthor().getId().equals(user.getId())) {
+                notificationService.notify(comment.getAuthor(), user, NotificationType.LIKE, null, null,
+                        "A " + user.getUsername() + " le gusta tu comentario.");
+            }
+        }
+        stores.comments().save(comment);
+        return toCommentDto(comment, user);
+    }
+
+    /**
      * Removes a profile post: its author or a staff member. Staff deletions
      * are audited in the moderation log.
      */
@@ -120,6 +174,10 @@ public class ProfilePostService {
             throw new ForbiddenException("Solo el autor o el equipo pueden eliminar esta publicación.");
         }
         stores.likes().deleteByPostId(postId);
+        for (ProfilePostComment comment : stores.comments().findByPostIdOrderByCreatedAtAscIdAsc(postId)) {
+            stores.commentLikes().deleteByCommentId(comment.getId());
+        }
+        stores.comments().deleteByPostId(postId);
         stores.posts().delete(post);
         if (!isAuthor) {
             moderationService.log(requesterUsername, ModAction.DELETE_PROFILE_POST, "MURO",
@@ -140,8 +198,30 @@ public class ProfilePostService {
         boolean likedByMe = viewer != null
                 && stores.likes().findByPostIdAndUserId(post.getId(), viewer.getId()).isPresent();
         MemberCardDto author = userService.toCard(post.getAuthor());
+        List<ProfilePostCommentDto> comments = stores.comments()
+                .findByPostIdOrderByCreatedAtAscIdAsc(post.getId()).stream()
+                .map(comment -> toCommentDto(comment, viewer))
+                .toList();
         return new ProfilePostDto(post.getId(), author, post.getBody(), post.getLikeCount(), likedByMe,
-                post.getCreatedAt());
+                likerUsernames(post.getId()), comments, post.getCreatedAt());
+    }
+
+    /** Usernames that liked a post, oldest first, capped for the summary strip. */
+    private List<String> likerUsernames(long postId) {
+        return stores.likes().findLikerUsernames(postId).stream()
+                .limit(LIKER_NAMES_SHOWN)
+                .toList();
+    }
+
+    private ProfilePostCommentDto toCommentDto(ProfilePostComment comment, ForumUser viewer) {
+        boolean likedByMe = viewer != null
+                && stores.commentLikes().findByCommentIdAndUserId(comment.getId(), viewer.getId()).isPresent();
+        return new ProfilePostCommentDto(comment.getId(), userService.toCard(comment.getAuthor()),
+                comment.getBody(), comment.getLikeCount(), likedByMe,
+                stores.commentLikes().findLikerUsernames(comment.getId()).stream()
+                        .limit(LIKER_NAMES_SHOWN)
+                        .toList(),
+                comment.getCreatedAt());
     }
 
     private String excerpt(String text) {

@@ -53,6 +53,14 @@ public class ForumUser {
     @Column(nullable = false)
     private Instant lastSeenAt = Instant.now();
 
+    /** Self-described gender: MALE, FEMALE, OTHER or null when undisclosed. */
+    @Column(length = 10)
+    private String gender;
+
+    /** Section of the forum the member is currently viewing, for "viewing X". */
+    @Column(length = 80)
+    private String lastSection;
+
     /**
      * Tombstone of a deleted account: non null once an administrator has
      * removed the account. Deleted members cannot log in and disappear from
@@ -156,6 +164,22 @@ public class ForumUser {
 
     public void setDeletedAt(Instant deletedAt) {
         this.deletedAt = deletedAt;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
+    }
+
+    public String getLastSection() {
+        return lastSection;
+    }
+
+    public void setLastSection(String lastSection) {
+        this.lastSection = lastSection;
     }
 
     /** Whether an administrator has deleted this account. */

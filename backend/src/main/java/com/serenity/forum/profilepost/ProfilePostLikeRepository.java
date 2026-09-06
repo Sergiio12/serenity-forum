@@ -18,4 +18,12 @@ public interface ProfilePostLikeRepository extends JpaRepository<ProfilePostLike
      * Removes every like of a post, used before deleting the post itself.
      */
     void deleteByPostId(Long postId);
+
+    /**
+     * The usernames that liked a post, oldest like first; the wall shows the
+     * first ones in its "… likes this" summary.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "select u.username from ProfilePostLike l join l.user u where l.post.id = ?1 order by l.createdAt asc")
+    java.util.List<String> findLikerUsernames(Long postId);
 }

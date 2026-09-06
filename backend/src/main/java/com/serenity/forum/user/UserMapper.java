@@ -44,6 +44,6 @@ public class UserMapper {
         return new SelfDto(user.getId(), user.getUsername(), user.getEmail(), user.getRole().name(),
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getBio(), user.getTrophyPoints(),
                 user.getPostCount(), user.getLikesReceived(), user.getCreatedAt(), user.getLocation(),
-                user.getSignature(), user.getBirthDate());
+                user.getSignature(), user.getBirthDate(), user.getGender());
     }
 }

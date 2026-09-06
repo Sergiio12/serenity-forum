@@ -7,7 +7,10 @@ import org.springframework.stereotype.Component;
  *
  * @param posts wall posts
  * @param likes wall post likes
+ * @param comments wall post comments
+ * @param commentLikes wall comment likes
  */
 @Component
-public record WallStores(ProfilePostRepository posts, ProfilePostLikeRepository likes) {
+public record WallStores(ProfilePostRepository posts, ProfilePostLikeRepository likes,
+        ProfilePostCommentRepository comments, ProfilePostCommentLikeRepository commentLikes) {
 }

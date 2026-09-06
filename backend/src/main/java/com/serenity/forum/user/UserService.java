@@ -3,9 +3,7 @@ package com.serenity.forum.user;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
-import com.serenity.forum.post.PostRepository;
 import com.serenity.forum.thread.ForumThread;
-import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.trophy.MemberTitle;
 import com.serenity.forum.trophy.TrophyService;
 import com.serenity.forum.trophy.UserTrophyDto;
@@ -18,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.List;
 
 /**
@@ -32,21 +32,18 @@ public class UserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final TrophyService trophyService;
-    private final ForumThreadRepository threadRepository;
-    private final PostRepository postRepository;
     private final FollowService followService;
     private final SettingsService settingsService;
+    private final UserViewStores stores;
 
     public UserService(UserRepository userRepository, UserMapper userMapper, TrophyService trophyService,
-            ForumThreadRepository threadRepository, PostRepository postRepository, FollowService followService,
-            SettingsService settingsService) {
+            FollowService followService, SettingsService settingsService, UserViewStores stores) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.trophyService = trophyService;
-        this.threadRepository = threadRepository;
-        this.postRepository = postRepository;
         this.followService = followService;
         this.settingsService = settingsService;
+        this.stores = stores;
     }
 
     /**
@@ -100,14 +97,33 @@ public class UserService {
         boolean selfView = viewerUsername == null || viewerUsername.equals(username);
         ForumUser viewer = selfView ? null : userRepository.findByUsername(viewerUsername).orElse(null);
         boolean viewerFollows = !selfView && followService.isFollowing(viewerUsername, username);
+        boolean followsYou = !selfView && followService.isFollowing(username, viewerUsername);
         // Authority rules of the community: the team can neither be ignored
         // nor reported, and the staff ignores nobody.
         boolean viewerCanIgnore = viewer != null && !viewer.isStaff() && !user.isStaff();
         boolean viewerCanReport = viewer != null && !user.isStaff();
+        Integer age = ageOf(user);
+        MemberProfileDto.StatusDto status = latestStatus(user);
         return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(),
-                user.getBirthDate(), trophies, recentThreads(user), recentPosts(user),
-                followService.followerCount(username), followService.followingCount(username), viewerFollows,
-                false, false, settingsService.coverStyleOf(user), viewerCanIgnore, viewerCanReport);
+                user.getBirthDate(), user.getGender(), age, status, trophies, recentThreads(user),
+                recentPosts(user), followService.followerCount(username), followService.followingCount(username),
+                viewerFollows, followsYou, false, false, user.getLastSection(),
+                settingsService.coverStyleOf(user), viewerCanIgnore, viewerCanReport);
+    }
+
+    /** Age in whole years from the public birth date, or null when undisclosed. */
+    private static Integer ageOf(ForumUser user) {
+        LocalDate birth = user.getBirthDate();
+        return birth == null ? null : Period.between(birth, LocalDate.now()).getYears();
+    }
+
+    /** The latest post on the member's own wall, shown as their status. */
+    private MemberProfileDto.StatusDto latestStatus(ForumUser user) {
+        return stores.wall().findByOwnerUsernameOrderByCreatedAtDescIdDesc(user.getUsername(),
+                PageRequest.of(0, 1)).getContent().stream()
+                .findFirst()
+                .map(post -> new MemberProfileDto.StatusDto(post.getBody(), post.getCreatedAt()))
+                .orElse(null);
     }
 
     /**
@@ -147,11 +163,17 @@ public class UserService {
         user.setLocation(request.location());
         user.setSignature(request.signature());
         user.setBirthDate(BirthdayService.parseBirthDate(request.birthDate()));
+        user.setGender(parseGender(request.gender()));
         return userMapper.toSelf(user);
     }
 
+    /** Normalizes the gender choice; blank clears it. */
+    private static String parseGender(String gender) {
+        return gender == null || gender.isBlank() ? null : gender.trim();
+    }
+
     private List<MemberProfileDto.RecentThreadDto> recentThreads(ForumUser user) {
-        return threadRepository.findTop5ByAuthorIdAndDeletedFalseOrderByCreatedAtDesc(user.getId()).stream()
+        return stores.threads().findTop5ByAuthorIdAndDeletedFalseOrderByCreatedAtDesc(user.getId()).stream()
                 .map(this::toRecentThread)
                 .toList();
     }
@@ -163,7 +185,7 @@ public class UserService {
     }
 
     private List<MemberProfileDto.RecentPostDto> recentPosts(ForumUser user) {
-        return postRepository.findTop5ByAuthorIdAndThreadDeletedFalseOrderByCreatedAtDesc(user.getId()).stream()
+        return stores.posts().findTop5ByAuthorIdAndThreadDeletedFalseOrderByCreatedAtDesc(user.getId()).stream()
                 .map(this::toRecentPost)
                 .toList();
     }

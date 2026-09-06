@@ -17,5 +17,9 @@ public record UpdateProfileRequest(
 
         @jakarta.validation.constraints.Pattern(regexp = "^$|^\\d{4}-\\d{2}-\\d{2}$",
                 message = "la fecha de nacimiento debe tener el formato yyyy-MM-dd")
-        String birthDate) {
+        String birthDate,
+
+        @jakarta.validation.constraints.Pattern(regexp = "^$|MALE|FEMALE|OTHER",
+                message = "el género indicado no es válido")
+        String gender) {
 }

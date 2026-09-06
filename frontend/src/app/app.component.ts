@@ -40,6 +40,59 @@ export class AppComponent implements OnDestroy {
     this.showBackToTop.set(window.scrollY > 400);
   }
 
+  /** Human label of the section behind a router URL, for "viewing …". */
+  private sectionLabel(url: string): string {
+    if (url === '/' || url.startsWith('/?')) {
+      return 'la portada del foro';
+    }
+    if (url.startsWith('/miembros')) {
+      return url.split('/').length > 2 ? 'un perfil de miembro' : 'la lista de miembros';
+    }
+    if (url.startsWith('/t/')) {
+      return 'un hilo';
+    }
+    if (url.startsWith('/mensajes') || url.startsWith('/conversaciones')) {
+      return 'la mensajería privada';
+    }
+    if (url.startsWith('/buscar')) {
+      return 'el buscador';
+    }
+    if (url.startsWith('/notificaciones')) {
+      return 'sus notificaciones';
+    }
+    if (url.startsWith('/novedades')) {
+      return 'las novedades';
+    }
+    if (url.startsWith('/vigilados')) {
+      return 'sus hilos vigilados';
+    }
+    if (url.startsWith('/marcadores')) {
+      return 'sus marcadores';
+    }
+    if (url.startsWith('/lideres') || url.startsWith('/trofeos')) {
+      return 'la tabla de líderes';
+    }
+    if (url.startsWith('/conectados')) {
+      return 'quién está en línea';
+    }
+    if (url.startsWith('/etiquetas')) {
+      return 'las etiquetas';
+    }
+    if (url.startsWith('/ayuda')) {
+      return 'la página de ayuda';
+    }
+    if (url.startsWith('/admin') || url.startsWith('/moderacion')) {
+      return 'el panel de administración';
+    }
+    if (url.startsWith('/ajustes')) {
+      return 'sus ajustes';
+    }
+    if (url.startsWith('/c/')) {
+      return 'un foro';
+    }
+    return 'el foro';
+  }
+
   /** Pressing "/" anywhere jumps to the search box, like Discourse. */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
@@ -115,6 +168,11 @@ export class AppComponent implements OnDestroy {
       .subscribe(() => {
         this.refreshUnread();
         this.refreshSanction();
+        // Presence heartbeat: tell the server which section we are viewing so
+        // profiles can show "viewing …" like classic XenForo.
+        if (this.auth.isAuthenticated()) {
+          this.api.ping(this.sectionLabel(this.router.url)).subscribe({ error: () => undefined });
+        }
       });
   this.api.site().subscribe({
     next: (config) => this.site.set(config),

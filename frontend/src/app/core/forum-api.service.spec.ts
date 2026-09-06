@@ -74,6 +74,44 @@ describe('ForumApi birthdays', () => {
     expect(done).toBe(true);
   });
 
+  it('comments on wall posts and likes those comments', () => {
+    let post: unknown;
+    api.commentOnWallPost(7, 'Buen comentario').subscribe((value) => (post = value));
+
+    const req = http.expectOne('/api/profile-posts/7/comments');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ body: 'Buen comentario' });
+    req.flush({ id: 7, comments: [{ id: 3 }] });
+    expect((post as { id: number }).id).toBe(7);
+
+    let comment: unknown;
+    api.likeWallComment(3).subscribe((value) => (comment = value));
+
+    const like = http.expectOne('/api/profile-posts/comments/3/like');
+    expect(like.request.method).toBe('POST');
+    like.flush({ id: 3, likeCount: 1, likedByMe: true });
+    expect((comment as { likeCount: number }).likeCount).toBe(1);
+  });
+
+  it('pings the section the member is viewing', () => {
+    let done = false;
+    api.ping('la portada del foro').subscribe(() => (done = true));
+
+    const req = http.expectOne('/api/presence/ping');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ section: 'la portada del foro' });
+    req.flush(null);
+    expect(done).toBe(true);
+  });
+
+  it('sends the gender when updating the profile', () => {
+    api.updateProfile('bio', null, null, null, 'FEMALE').subscribe();
+
+    const req = http.expectOne('/api/members/me');
+    expect(req.request.body.gender).toBe('FEMALE');
+    req.flush({ gender: 'FEMALE' });
+  });
+
   it('clears the birthday with a null birth date', () => {
     api.updateProfile(null, null, null, null).subscribe();
 

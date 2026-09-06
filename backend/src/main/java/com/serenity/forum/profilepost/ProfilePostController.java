@@ -51,6 +51,25 @@ public class ProfilePostController {
     }
 
     /**
+     * Comments on a profile wall post.
+     */
+    @PostMapping("/profile-posts/{id}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProfilePostDto comment(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody CreateProfileCommentRequest request) {
+        return profilePostService.comment(id, principal.getUsername(), request);
+    }
+
+    /**
+     * Toggles the like of the logged-in member on a profile post comment.
+     */
+    @PostMapping("/profile-posts/comments/{commentId}/like")
+    public ProfilePostCommentDto likeComment(@PathVariable long commentId,
+            @AuthenticationPrincipal UserDetails principal) {
+        return profilePostService.toggleCommentLike(commentId, principal.getUsername());
+    }
+
+    /**
      * Toggles the like of the logged-in member on a profile post.
      */
     @PostMapping("/profile-posts/{id}/like")

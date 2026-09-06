@@ -25,12 +25,25 @@ export type ReportCategory = 'RULE_BREAK' | 'SPAM';
 export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
   | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING';
 
+/** A comment under a profile wall post, likeable on its own. */
+export interface ProfilePostComment {
+  id: number;
+  author: MemberCard;
+  body: string;
+  likeCount: number;
+  likedByMe: boolean;
+  likesUsernames: string[];
+  createdAt: string;
+}
+
 export interface ProfilePost {
   id: number;
   author: MemberCard;
   body: string;
   likeCount: number;
   likedByMe: boolean;
+  likesUsernames: string[];
+  comments: ProfilePostComment[];
   createdAt: string;
 }
 
@@ -187,6 +200,7 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   location: string | null;
   signature: string | null;
   birthDate: string | null;
+  gender: string | null;
 }
 
 /** A member with an upcoming birthday, for the widget. */
@@ -390,6 +404,16 @@ export interface MemberProfile {
   /** Server-authoritative: the team cannot be ignored nor reported. */
   viewerCanIgnore: boolean;
   viewerCanReport: boolean;
+  /** Self-described gender: MALE, FEMALE, OTHER or null. */
+  gender: string | null;
+  /** Age in whole years, computed from the public birth date. */
+  age: number | null;
+  /** Latest post on the member's own wall, shown under the username. */
+  status: { message: string; createdAt: string } | null;
+  /** Whether this member follows the viewer ("te sigue"). */
+  followsYou: boolean;
+  /** Section of the forum the member is viewing right now. */
+  lastSection: string | null;
 }
 
 /** Public configuration of the board (footer, help pages, register gate). */

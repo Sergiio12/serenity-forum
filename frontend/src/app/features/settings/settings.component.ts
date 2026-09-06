@@ -90,6 +90,7 @@ export class SettingsComponent implements OnInit {
   readonly bio = signal('');
   readonly location = signal('');
   readonly birthDate = signal('');
+  readonly gender = signal('');
   readonly signaturePreview = computed(() => renderRichText(this.signature()));
 
   readonly currentPassword = signal('');
@@ -120,6 +121,7 @@ export class SettingsComponent implements OnInit {
     this.location.set(self?.location ?? '');
     this.signature.set(self?.signature ?? '');
     this.birthDate.set(self?.birthDate ?? '');
+    this.gender.set(self?.gender ?? '');
   }
 
   selectTab(tab: SettingsTab): void {
@@ -155,7 +157,7 @@ export class SettingsComponent implements OnInit {
 
   saveProfile(): void {
     this.api.updateProfile(this.bio().trim(), this.location().trim(), this.signature(),
-      this.birthDate() || null).subscribe({
+      this.birthDate() || null, this.gender() || null).subscribe({
       next: () => this.toast.info('Perfil público actualizado.'),
       error: () => this.toast.error('No se pudo guardar el perfil.'),
     });

@@ -36,6 +36,7 @@ import {
   Page,
   Post,
   ProfilePost,
+  ProfilePostComment,
   ReactionCount,
   ReactionKind,
   ReportCategory,
@@ -246,6 +247,21 @@ export class ForumApi {
     return this.http.get<MemberCard[]>('/api/members/me/ignored');
   }
 
+  /** Comments on a profile wall post and returns the post with its thread. */
+  commentOnWallPost(postId: number, body: string): Observable<ProfilePost> {
+    return this.http.post<ProfilePost>(`/api/profile-posts/${postId}/comments`, { body });
+  }
+
+  /** Toggles the viewer's like on a wall comment and returns it fresh. */
+  likeWallComment(commentId: number): Observable<ProfilePostComment> {
+    return this.http.post<ProfilePostComment>(`/api/profile-posts/comments/${commentId}/like`, {});
+  }
+
+  /** Heartbeat: tells the server which section the viewer is browsing. */
+  ping(section: string): Observable<void> {
+    return this.http.post<void>('/api/presence/ping', { section });
+  }
+
   /** Birthdays celebrated today or inside the coming days. */
   birthdays(windowDays = 7): Observable<BirthdayEntry[]> {
     return this.http.get<BirthdayEntry[]>('/api/members/birthdays', { params: { windowDays } });
@@ -290,8 +306,8 @@ export class ForumApi {
   }
 
   updateProfile(bio: string | null, location: string | null, signature: string | null,
-          birthDate?: string | null): Observable<SelfUser> {
-    return this.http.put<SelfUser>('/api/members/me', { bio, location, signature, birthDate });
+          birthDate?: string | null, gender?: string | null): Observable<SelfUser> {
+    return this.http.put<SelfUser>('/api/members/me', { bio, location, signature, birthDate, gender });
   }
 
   moderationHistory(username: string): Observable<LogEntry[]> {

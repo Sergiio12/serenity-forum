@@ -10,7 +10,7 @@ import { PostEditorComponent } from '../../shared/post-editor/post-editor.compon
 import { renderRichText } from '../../shared/rich-text';
 import { MemberCard, Warning } from '../../core/models/api.models';
 import {
-  Isolation, LogEntry, MemberProfile, ProfilePost } from '../../core/models/api.models';
+  Isolation, LogEntry, MemberProfile, ProfilePost, ProfilePostComment } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
@@ -28,7 +28,7 @@ const MUTE_OPTIONS = [
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
-type ProfileTab = 'publicaciones' | 'actividad' | 'trofeos' | 'acerca';
+type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 
 /**
  * Member profile in the style of the CubeCraft member page: banner with an
@@ -59,7 +59,7 @@ export class ProfileComponent implements OnInit {
   readonly notFound = signal(false);
   readonly isOwnProfile = signal(false);
 
-  readonly tab = signal<ProfileTab>('publicaciones');
+  readonly tab = signal<ProfileTab>('muro');
   readonly activityFilter = signal<'hilos' | 'mensajes'>('hilos');
 
   readonly wallPosts = signal<ProfilePost[]>([]);
@@ -68,6 +68,14 @@ export class ProfileComponent implements OnInit {
   readonly wallComplete = computed(() => this.wallPosts().length >= this.wallTotal());
   readonly composer = signal('');
   readonly wallSending = signal(false);
+
+  // ---- Comments under wall posts (XenForo profile posts) ----
+  readonly commentingOn = signal<number | null>(null);
+  readonly commentDraft = signal('');
+
+  // ---- Sidebar social previews (avatar grids) ----
+  readonly followingPreview = signal<MemberCard[]>([]);
+  readonly followersPreview = signal<MemberCard[]>([]);
 
   readonly contentMenuOpen = signal(false);
   readonly modMenuOpen = signal(false);
@@ -102,7 +110,7 @@ export class ProfileComponent implements OnInit {
       const username = params.get('username');
       if (username) {
         this.isOwnProfile.set(this.auth.user()?.username === username);
-        this.tab.set('publicaciones');
+        this.tab.set('muro');
         this.closeMenus();
         this.staffPanelOpen.set(false);
         this.history.set([]);
@@ -122,7 +130,7 @@ export class ProfileComponent implements OnInit {
   openTab(tab: ProfileTab): void {
     this.tab.set(tab);
     this.closeMenus();
-    if (tab === 'publicaciones' && this.wallPosts().length === 0) {
+    if (tab === 'muro' && this.wallPosts().length === 0) {
       this.loadWall(true);
     }
   }
@@ -216,7 +224,8 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.api.updateProfile(this.editBio().trim() || null, this.editLocation().trim() || null,
-      this.editSignature().trim() || null, this.profile()?.birthDate ?? null).subscribe({
+      this.editSignature().trim() || null, this.profile()?.birthDate ?? null,
+      this.profile()?.gender ?? null).subscribe({
       next: (user) => {
         this.auth.updateUser(user);
         this.editing.set(false);
@@ -233,7 +242,7 @@ export class ProfileComponent implements OnInit {
     this.editLocation.set(current?.location ?? '');
     this.editSignature.set(this.auth.user()?.signature ?? '');
     this.editing.set(true);
-    this.openTab('acerca');
+    this.openTab('info');
   }
 
   /** Opens the private conversation composer addressed to this member. */
@@ -580,5 +589,150 @@ export class ProfileComponent implements OnInit {
       },
       error: () => this.notFound.set(true),
     });
+    this.api.following(username).subscribe({
+      next: (list) => this.followingPreview.set(list.slice(0, 9)),
+      error: () => this.followingPreview.set([]),
+    });
+    this.api.followers(username).subscribe({
+      next: (list) => this.followersPreview.set(list.slice(0, 9)),
+      error: () => this.followersPreview.set([]),
+    });
   }
+
+  // ---- Comentarios del muro ----
+
+  /** Opens (or closes) the inline comment composer of a wall post. */
+  openComment(post: ProfilePost): void {
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login']);
+      return;
+    }
+    if (this.commentingOn() === post.id) {
+      this.commentingOn.set(null);
+    } else {
+      this.commentingOn.set(post.id);
+      this.commentDraft.set('');
+    }
+  }
+
+  /** Posts the draft comment and refreshes the post thread. */
+  submitComment(post: ProfilePost): void {
+    const body = this.commentDraft().trim();
+    if (body.length === 0) {
+      return;
+    }
+    this.api.commentOnWallPost(post.id, body).subscribe({
+      next: (fresh) => {
+        this.replacePost(fresh);
+        this.commentingOn.set(null);
+        this.commentDraft.set('');
+      },
+      error: () => this.toast.error('No se pudo publicar el comentario.'),
+    });
+  }
+
+  /** Toggles the viewer's like on a comment and updates the post thread. */
+  likeComment(post: ProfilePost, comment: ProfilePostComment): void {
+    this.api.likeWallComment(comment.id).subscribe({
+      next: (freshComment) => {
+        this.wallPosts.update((posts) => posts.map((candidate) => candidate.id === post.id
+          ? { ...candidate, comments: candidate.comments.map((c) => c.id === freshComment.id ? freshComment : c) }
+          : candidate));
+      },
+      error: () => this.toast.error('No se pudo registrar el «me gusta».'),
+    });
+  }
+
+  /** "A X le gusta esto." / "A X y Y les gusta esto." with a count suffix. */
+  likeSummary(usernames: string[], total: number): string {
+    if (usernames.length === 0) {
+      return '';
+    }
+    const listed = usernames.length === 1
+      ? usernames[0]
+      : usernames.slice(0, -1).join(', ') + ' y ' + usernames[usernames.length - 1];
+    const verb = usernames.length === 1 ? 'le gusta esto.' : 'les gusta esto.';
+    const extra = total > usernames.length ? ' y a ' + (total - usernames.length) + ' persona(s) más' : '';
+    return 'A ' + listed + ' ' + verb + (extra ? ' ' + extra.trim() + '.' : '');
+  }
+
+  /** XenForo style timestamp: "Hoy a las 20:15", "Ayer a las 10:27", "12 sep 2025 a las 09:30". */
+  xenDate(iso: string): string {
+    const date = new Date(iso);
+    const time = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const today = new Date();
+    const dayOf = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
+    const diff = dayOf(today) - dayOf(date);
+    if (diff === 0) {
+      return 'Hoy a las ' + time;
+    }
+    if (diff === 1) {
+      return 'Ayer a las ' + time;
+    }
+    const day = date.getDate() + ' ' + MONTHS[date.getMonth()];
+    return date.getFullYear() === today.getFullYear()
+      ? day + ' a las ' + time
+      : day + ' ' + date.getFullYear() + ' a las ' + time;
+  }
+
+  /** Spanish label of the stored gender choice. */
+  genderLabel(): string {
+    const gender = this.profile()?.gender;
+    if (gender === 'FEMALE') {
+      return 'Femenino';
+    }
+    if (gender === 'MALE') {
+      return 'Masculino';
+    }
+    if (gender === 'OTHER') {
+      return 'Otro';
+    }
+    return '';
+  }
+
+  /** The XenForo identity line: "Título, Género, 27, desde Cáceres". */
+  identityLine(): string {
+    const current = this.profile();
+    if (!current) {
+      return '';
+    }
+    const parts: string[] = [current.member.title];
+    const gender = this.genderLabel();
+    if (gender) {
+      parts.push(gender);
+    }
+    if (current.age != null) {
+      parts.push(String(current.age));
+    }
+    let line = parts.join(', ');
+    if (current.location) {
+      line += ' · desde ' + current.location;
+    }
+    return line;
+  }
+
+  /** Merged, newest-first feed of the member's recent threads and posts. */
+  readonly activityFeed = computed(() => {
+    const current = this.profile();
+    if (!current) {
+      return [];
+    }
+    const feed = [
+      ...current.recentThreads.map((thread) => ({
+        kind: 'thread' as const,
+        id: thread.id,
+        title: thread.title,
+        detail: thread.categoryName,
+        when: thread.createdAt,
+      })),
+      ...current.recentPosts.map((post) => ({
+        kind: 'post' as const,
+        id: post.threadId,
+        title: post.threadTitle,
+        detail: post.excerpt,
+        when: post.createdAt,
+      })),
+    ];
+    return feed.sort((left, right) => new Date(right.when).getTime() - new Date(left.when).getTime());
+  });
 }

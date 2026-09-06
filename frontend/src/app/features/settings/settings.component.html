@@ -63,6 +63,15 @@
                 <span>Fecha de nacimiento (pública; la comunidad felicitará el día)</span>
                 <input type="date" [(ngModel)]="birthDate" />
               </label>
+              <label class="field">
+                <span>Género (opcional)</span>
+                <select [(ngModel)]="gender">
+                  <option value="">Prefiero no decirlo</option>
+                  <option value="FEMALE">Femenino</option>
+                  <option value="MALE">Masculino</option>
+                  <option value="OTHER">Otro</option>
+                </select>
+              </label>
             </div>
             <div class="settings-block">
               <h3><app-icon name="quote" [size]="13" /> Firma</h3>

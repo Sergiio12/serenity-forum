@@ -59,6 +59,19 @@ public class PresenceService {
         return new PresenceSummaryDto(members, visible.size(), staff);
     }
 
+    /**
+     * Marks the section the member is viewing right now ("viewing …") and
+     * refreshes their presence timestamp.
+     */
+    @Transactional
+    public void ping(String username, String section) {
+        users.findByUsername(username).ifPresent(user -> {
+            user.setLastSection(section.trim());
+            user.setLastSeenAt(Instant.now());
+            users.save(user);
+        });
+    }
+
     private List<ForumUser> visibleOnlineUsers() {
         Instant threshold = Instant.now().minus(ONLINE_WINDOW);
         return users.findByLastSeenAtAfterOrderByLastSeenAtDesc(threshold, PageRequest.of(0, 300)).stream()
