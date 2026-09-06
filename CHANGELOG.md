@@ -65,10 +65,13 @@ repositorio) y las rondas R15–R20.
 
 ### Corregido
 
-- CI: el paso de tests del backend fallaba en GitHub Actions desde R15 por el conflicto entre
-  `junit-platform-console-standalone` (test scope) y Jupiter 5.12 de `spring-boot-starter-test`
-  bajo Surefire; se retira el lanzador del `pom.xml` y los scripts lo toman del bundle de
-  herramientas. Añadido `scripts/bootstrap-deps.sh` para reconstruir el entorno offline.
+- CI: el paso de tests del backend fallaba en GitHub Actions desde R15 por dos motivos
+  encadenados: el conflicto entre `junit-platform-console-standalone` (test scope) y Jupiter 5.12
+  de `spring-boot-starter-test` bajo Surefire (se retira el lanzador del `pom.xml`; los scripts lo
+  toman del bundle de herramientas) y una aserción frágil en `ForumFlowTest` que dependía del
+  orden de ejecución de las clases de test (`fix(tests)`). El pipeline además publica el resumen
+  de Surefire como anotaciones cuando falla, para diagnosticar sin descargar logs.
+- Añadido `scripts/bootstrap-deps.sh` para reconstruir el entorno de dependencias offline.
 
 ### Cambiado
 
