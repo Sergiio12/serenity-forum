@@ -1,7 +1,7 @@
 name: CI
 
 # Verificación completa del proyecto en cada push y PR:
-#  - backend:  compilación, tests (JUnit + MockMvc) y Checkstyle
+#  - backend:  compilación, tests (JUnit + MockMvc vía Surefire) y Checkstyle
 #  - frontend: build de producción, tests (Jest) y ESLint
 on:
   push:
@@ -17,37 +17,36 @@ jobs:
   backend:
     name: Backend (Spring Boot)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
 
-      - name: Build
+      - name: Build (sin tests, con Checkstyle en validate)
         run: mvn -B -f backend/pom.xml verify -DskipTests
 
       - name: Tests
         run: mvn -B -f backend/pom.xml test
 
-      - name: Checkstyle
-        run: mvn -B -f backend/pom.xml checkstyle:check
-
   frontend:
     name: Frontend (Angular)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
