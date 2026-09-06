@@ -6,7 +6,7 @@ Salvo que se indique lo contrario, los `GET` de lectura pública son anónimos; 
 Errores en formato RFC 7807 (`application/problem+json`) con `title`, `detail` y, en validaciones,
 `errors[]`.
 
-Esquema de base: migraciones Flyway `V1`–`V16` (ver `ARCHITECTURE.md`).
+Esquema de base: migraciones Flyway `V1`–`V17` (ver `ARCHITECTURE.md`).
 
 ---
 
@@ -68,7 +68,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | ------ | --------------------------------- | ----------------------------------------------- |
 | GET    | `/members?query&page&sort`        | Directorio (staff primero)                      |
 | GET    | `/members/online`                 | Conectados ahora (staff destacado)              |
-| GET    | `/members/{username}`             | Perfil completo; incluye **birthDate** y **birthdayToday** |
+| GET    | `/members/{username}`             | Perfil completo: birthDate, birthdayToday, **gender**, **age**, **status** (última publicación del propio muro), **followsYou** y **lastSection** («viendo …») |
 | GET    | `/members/birthdays?windowDays=7` | **Widget de cumpleaños** (público): `[{card, birthDate, birthdayToday, daysUntilBirthday, turningAge}]` — hoy primero, orden por días y nombre; 29-F se celebra el 28 en años no bisiestos |
 | PUT    | `/members/me`                     | Actualizar perfil `{bio, location, signature, birthDate}` — `birthDate` `yyyy-MM-dd` o `""`/`null` para quitar; rechaza fechas futuras o anteriores a 1900 |
 | GET/PUT| `/members/me/settings`            | Preferencias del miembro                        |
@@ -82,8 +82,10 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                                | Descripción                        |
 | ------ | ----------------------------------- | ---------------------------------- |
-| GET    | `/members/{username}/wall`          | Publicaciones del muro             |
+| GET    | `/members/{username}/wall`          | Publicaciones con **comentarios anidados** y `likesUsernames` (para «A X le gusta esto.») |
 | POST   | `/members/{username}/wall`          | Publicar en el muro                |
+| POST   | `/profile-posts/{id}/comments`      | Comentar una publicación del muro  |
+| POST   | `/profile-posts/comments/{id}/like` | Me gusta en un comentario          |
 | POST   | `/profile-posts/{id}/like`          | Me gusta                           |
 | DELETE | `/profile-posts/{id}`               | Borrar (autor/STAFF)               |
 
@@ -126,6 +128,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas |
 | PUT    | `/tags/{slug}`                          | Renombrar/describir (STAFF)         |
 | GET    | `/presence/online?limit=`               | Sesiones activas                    |
+| POST   | `/presence/ping` `{section}`            | Latido autenticado: marca la sección que está viendo el miembro (aparece en su perfil como «viendo …») |
 
 ## Moderación y administración
 

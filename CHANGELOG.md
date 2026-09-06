@@ -4,6 +4,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [1.2.0] — 2026-09-06
+
+### Añadido — R22: página de miembro réplica XenForo (estilo CubeCraft)
+
+- **Maquetación clásica de miembro**: barra lateral (avatar grande, estadísticas en filas,
+  rejillas de avatares «Siguiendo»/«Seguidores» con contador y «Mostrar todos», bloque de
+  información con género, cumpleaños y ubicación) y columna principal con cabecera de identidad,
+  pestañas y muro. Misma estructura que la captura de referencia, con la paleta oscura del foro.
+- **Cabecera de identidad**: línea «Título, Género, Edad · desde Ubicación», galones de
+  autoridad, **estado** en cursiva (última publicación del propio muro) y línea «Fue visto por
+  última vez: viendo …, hace X» alimentada por un latido de presencia (`POST /api/presence/ping`)
+  que registra la sección visitada en cada navegación. El botón «Seguir» muestra «Te sigue /
+  No te sigue».
+- **Comentarios en el muro**: cada publicación admite comentarios anidados (`V17`,
+  `profile_post_comments`) con autor, fecha al estilo «Hoy a las 20:15» y **likes propios**
+  (`profile_post_comment_likes`); cajas «A X (y N más) les gusta esto.» en publicaciones y
+  comentarios, con nombres visibles. Notificaciones al autor del post/comentario.
+- **Género** opcional (Femenino/Masculino/Otro) configurable en Ajustes → Perfil, expuesto con
+  la edad calculada en la línea de identidad (`users.gender`, `age`).
+- Pestañas del perfil renombradas al modelo XenForo: Mensajes del perfil · Actividad reciente
+  (feed mezclado por fecha) · Mensajes (hilos/mensajes) · Información (ficha completa y
+  edición rápida).
+
 ## [1.1.0] — 2026-09-06
 
 ### Añadido — R21: autoridad del staff y perfiles por rol

@@ -37,6 +37,7 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | V13 | Historial de ediciones inmutable | Cada edición crea una revisión (`edithistory`); restaurar crea una revisión nueva, nunca borra historia. |
 | V15 | Bajas como tumbas | Eliminar una cuenta marca `deleted_at`: sin login, invisible en listados y con perfil 404, pero sus mensajes conservan el historial y su nombre queda reservado. El filtro JWT invalida sus tokens y la protección abarca a todo el equipo. |
 | V16 | Configuración en tabla clave/valor | Nombre, lema, normas y apertura del registro viven en `site_settings`: la administración los cambia sin redeploy y el registro cerrado se aplica en el endpoint de alta. |
+| V17 | Muro con conversación | Cada publicación del muro admite comentarios anidados con likes propios; los DTOs traen `likesUsernames` para las cajas «A X le gusta esto.» y el borrado de un post limpia sus comentarios. |
 | V14 | Cumpleaños con cálculo en memoria | `birth_date DATE` en `users`; `BirthdayService` calcula próximo aniversario (clamp 29-F→28-F) y ordena hoy primero. El RSS (`feed`) es solo lectura sobre datos existentes. |
 
 ## Paquetes del backend (`com.serenity.forum`)
@@ -104,6 +105,7 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | V14     | `users.birth_date DATE` + backfill de las cuentas de demostración (idempotente: `IF NOT EXISTS` y guardas `WHERE birth_date IS NULL`). |
 | V15     | `users.deleted_at TIMESTAMP`: baja lógica de cuentas (tumba). |
 | V16     | Tabla `site_settings` clave/valor sembrada con la configuración inicial del foro. |
+| V17     | Página de miembro XenForo: `users.gender`, `users.last_section`, `profile_post_comments` y `profile_post_comment_likes`. |
 
 Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V15`.
 

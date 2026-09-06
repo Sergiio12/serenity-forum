@@ -54,7 +54,7 @@ scripts/bootstrap-deps.sh
 
 scripts/build-backend.sh        # compila a backend/target/classes
 scripts/run-backend.sh 8080     # arranca la API en el puerto 8080
-scripts/test-backend.sh         # 72 tests de integración
+scripts/test-backend.sh         # 76 tests de integración
 scripts/checkstyle-backend.sh   # estilo de código
 ```
 
@@ -108,9 +108,16 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Comunidad y perfiles
 
-- **Perfil completo XenForo**: portada personalizable, avatar, rango con color, estadísticas
-  (mensajes, puntos de trofeo, reacciones), pestañas (muro, hilos, seguidores…) y **muro con
-  publicaciones y comentarios**.
+- **Perfil completo XenForo** (réplica de la página de miembro clásica): barra lateral con el
+  avatar grande, estadísticas en filas, rejillas de avatares de «Siguiendo» y «Seguidores» con
+  contador y «Mostrar todos», y bloque de información (género, cumpleaños con edad, ubicación);
+  cabecera con nombre, línea de identidad (título, género, edad y «desde …»), galones del equipo,
+  **estado** (su última publicación del muro en cursiva), «Fue visto por última vez: viendo …»
+  (latido de presencia por navegación) y botón «Seguir» con la nota «Te sigue / No te sigue».
+  Pestañas: **Mensajes del perfil** (muro con publicaciones, **comentarios anidados** y cajas de
+  «A X le gusta esto.» también en comentarios), **Actividad reciente** (hilos y mensajes
+  mezclados por fecha), **Mensajes** (hilos o mensajes, con enlace a todo su contenido) e
+  **Información** (ficha completa + edición rápida del propio perfil).
 - **Cumpleaños**: cada miembro puede publicar su fecha de nacimiento; el día de su cumpleaños su
   perfil muestra el aviso «¡Hoy es su cumpleaños!» y la portada lista los próximos en el widget
   «Cumpleaños» (hoy primero, con la edad que cumplen).
@@ -242,9 +249,9 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ## Calidad y CI
 
-- **Backend**: 72 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
+- **Backend**: 76 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
   Checkstyle estricto (Sun checks, sin avisos).
-- **Frontend**: build de producción sin warnings, 45 tests (Jest) y ESLint sin errores.
+- **Frontend**: build de producción sin warnings, 48 tests (Jest) y ESLint sin errores.
 - **GitHub Actions**: cada push compila backend y frontend, ejecuta tests y linters
   (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en la rama
   `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.
