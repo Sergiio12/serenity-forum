@@ -14,6 +14,7 @@ Esquema de base: migraciones Flyway `V1`–`V17` (ver `ARCHITECTURE.md`).
 
 | Método | Ruta               | Cuerpo                                  | Respuesta                              |
 | ------ | ------------------ | --------------------------------------- | -------------------------------------- |
+| GET    | `/auth/username-available?username=` | Comprobación en vivo de unicidad: `{available, reason}`; rechaza duplicados y nombres reservados |
 | POST   | `/auth/register`   | `{username, email, password}`           | `201 SelfUser` + token                 |
 | POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser}`       |
 | GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**) |

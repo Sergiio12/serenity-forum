@@ -54,7 +54,7 @@ scripts/bootstrap-deps.sh
 
 scripts/build-backend.sh        # compila a backend/target/classes
 scripts/run-backend.sh 8080     # arranca la API en el puerto 8080
-scripts/test-backend.sh         # 76 tests de integración
+scripts/test-backend.sh         # 79 tests de integración
 scripts/checkstyle-backend.sh   # estilo de código
 ```
 
@@ -80,9 +80,9 @@ Otras órdenes útiles: `npm run build` (build de producción), `npm test` (Jest
 | Usuario    | Contraseña      | Rol    | Notas                                   |
 | ---------- | --------------- | ------ | --------------------------------------- |
 | `admin`    | `Serenidad2026` | ADMIN  | Acceso al panel de administración       |
-| `DraElena` | `Serenidad2026` | STAFF  | Miembro del equipo, cola de moderación  |
-| `Ana`      | `Serenidad2026` | MEMBER | Cumple años **hoy** (para el widget)    |
-| `Carlos`   | `Serenidad2026` | MEMBER | Cumple años dentro de 3 días            |
+| `EquipoSerenidad` | `Serenidad2026` | STAFF  | Miembro del equipo, cola de moderación  |
+| `nube_tinta`      | `Serenidad2026` | MEMBER | Cumple años **hoy** (para el widget)    |
+| `apuntes_y_cafe`   | `Serenidad2026` | MEMBER | Cumple años dentro de 3 días            |
 
 ---
 
@@ -144,9 +144,13 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Moderación y administración
 
+- **Consola de moderación** con lenguaje de centro de control: cabecera con contador en vivo
+  (denuncias, sanciones, apelaciones), pestañas con icono y conteo, tarjetas de resumen
+  navegables, filas de miembros con avatar y estados codificados por color.
 - **Denuncias** de hilos, mensajes y muros con motivo; cola de revisión para el staff con
   confirmación en cada acción.
-- **Sanciones**: avisos, suspensión temporal y baneo con registro visible.
+- **Sanciones**: avisos con puntos, suspensión temporal (presets de 1 h a 30 días o duración
+  exacta) y permanente, con levantado anotado y registro visible.
 - **Edición y borrado** de contenido con motivos; cierre y fijado de hilos.
 - **Panel de administración**: gestión de categorías, prefijos, avisos y revisión de denuncias.
 - **Eliminar cuentas (ADMIN)**: la cuenta queda marcada como eliminada —sin login, sin perfil y
@@ -171,6 +175,12 @@ Todo lo siguiente está operativo y verificado por los tests.
 ### Cuentas y privacidad
 
 - **Registro y login** con JWT; contraseñas con BCrypt; roles `MEMBER`, `STAFF`, `ADMIN`.
+- **Nombre de usuario único e identificador principal**: obligatorio al crear la cuenta, es el
+  nombre que se muestra en todo el foro (publicaciones, likes, sanciones, notificaciones…), no
+  se puede repetir (único e insensitive a mayúsculas) ni cambiar, y el formulario comprueba la
+  disponibilidad en vivo mientras se escribe (`GET /api/auth/username-available`). Los nombres
+  que suplantarían al equipo o a la infraestructura (`staff`, `admin…`) están reservados. Nada
+  de nombres reales: un apodo es toda la identidad.
 - **Centro de ajustes** del miembro: perfil (bio, ubicación, firma, fecha de nacimiento),
   preferencias, seguridad y privacidad efectiva (miembros ignorados).
 - **Privacidad efectiva**: las validaciones del backend tienen en cuenta al espectador (si te
@@ -249,9 +259,9 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ## Calidad y CI
 
-- **Backend**: 76 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
+- **Backend**: 79 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
   Checkstyle estricto (Sun checks, sin avisos).
-- **Frontend**: build de producción sin warnings, 48 tests (Jest) y ESLint sin errores.
+- **Frontend**: build de producción sin warnings, 49 tests (Jest) y ESLint sin errores.
 - **GitHub Actions**: cada push compila backend y frontend, ejecuta tests y linters
   (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en la rama
   `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.

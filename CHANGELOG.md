@@ -4,6 +4,33 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [1.3.0] — 2026-09-06
+
+### Cambiado — identidad por nombre de usuario único
+
+- **El nombre de usuario es el identificador principal**: obligatorio al registrarse, único en
+  todo el foro (insensitive a mayúsculas, verificado también a nivel de base de datos) y es el
+  nombre que se muestra en publicaciones, likes, sanciones, notificaciones y auditoría. No hay
+  nombres reales en ningún punto del sistema.
+- **Comprobación de disponibilidad en vivo** al registrarse (`GET /api/auth/username-available`):
+  avisa de duplicados, formato inválido y nombres reservados del equipo mientras se escribe.
+- Nombres reservados (`staff`, `moderador`, `administrador`, `serenity`, `soporte`…) para que
+  nadie suplante al equipo ni a la infraestructura.
+- Mundo demo renombrado a apodos seudónimos (`EquipoSerenidad`, `nube_tinta`, `apuntes_y_cafe`,
+  `piano_y_lluvia`, `paso_a_paso`) y emojis decorativos sustituidos por iconos SVG del foro.
+
+### Mejorado — consola de moderación y administración
+
+- **Centro de moderación** rediseñado como consola de control: cabecera con contadores en vivo,
+  pestañas con icono y conteo, tarjetas de resumen navegables, denuncias y apelaciones con borde
+  de estado, filas de sanciones/aislamientos con avatar, diálogos con encabezado dedicado y
+  presets de duración (1 h, 24 h, 7 días, 30 días).
+- **Administración** rediseñada con el mismo lenguaje: búsqueda con icono, estados de cuenta
+  codificados (Activo / Silenciado / Suspendido) con iconografía, acciones por miembro con
+  iconos (permisos, suspender, silenciar, eliminar), borrador de sanción destacado, panel de
+  configuración en bloques (identidad, altas, normas) y diálogo de permisos con cabecera.
+- Corregido: el muro del perfil no cargaba sus publicaciones hasta que se pulsaba la pestaña.
+
 ## [1.2.0] — 2026-09-06
 
 ### Añadido — R22: página de miembro réplica XenForo (estilo CubeCraft)
