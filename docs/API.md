@@ -1,181 +1,154 @@
 # API REST — Serenity Forum
 
-Base URL: `/api`. Autenticación: cabecera `Authorization: Bearer <jwt>`
-(todos los endpoints salvo los marcados como públicos funcionan igual con o
-sin token; el token desbloquea acciones de escritura y datos privados).
+Contrato completo de la API. Base: `http://localhost:8080/api`. Autenticación por
+**JWT Bearer** (cabecera `Authorization: Bearer <token>`), emitido por `POST /auth/login`.
+Salvo que se indique lo contrario, los `GET` de lectura pública son anónimos; escribir exige sesión.
+Errores en formato RFC 7807 (`application/problem+json`) con `title`, `detail` y, en validaciones,
+`errors[]`.
 
-Errores: `application/problem+json` (ProblemDetail) con lista `errors` cuando
-la validación falla.
+Esquema de base: migraciones Flyway `V1`–`V14` (ver `ARCHITECTURE.md`).
 
-## Autenticación (`/auth`)
+---
 
-| Método | Ruta       | Cuerpo                                  | Respuesta          |
-| ------ | ---------- | --------------------------------------- | ------------------ |
-| POST   | `/register`| `{username, email, password}`           | `200` `{token, user}` |
-| POST   | `/login`   | `{identifier, password}` (nombre o email)| `200` `{token, user}` |
-| GET    | `/me`      | —                                       | `200` `SelfUser`   |
+## Autenticación — `/auth`
 
-## Categorías y foros (`/categories`)
+| Método | Ruta               | Cuerpo                                  | Respuesta                              |
+| ------ | ------------------ | --------------------------------------- | -------------------------------------- |
+| POST   | `/auth/register`   | `{username, email, password}`           | `201 SelfUser` + token                 |
+| POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser}`       |
+| GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**) |
+| POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`                                  |
 
-| Método | Ruta                        | Respuesta                              |
-| ------ | --------------------------- | -------------------------------------- |
-| GET    | `/`                         | `CategoryGroup[]` (con foros y últimos mensajes) |
-| GET    | `/{slug}`                   | `CategoryGroup` (slug de categoría o foro) |
-| GET    | `/{slug}/threads?page&size` | `Page<ThreadListItem>`                 |
-| POST   | `/{slug}/threads` 🔒        | `201` `ThreadDetail`                   |
+Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
-## Hilos y mensajes (`/threads`, `/posts`)
+## Foros y categorías — `/categories`
 
-| Método | Ruta                       | Notas                                        |
-| ------ | -------------------------- | -------------------------------------------- |
-| GET    | `/threads/{id}`            | `ThreadDetail` + primera página de mensajes. |
-| POST   | `/threads/{id}/posts` 🔒   | `{content}` → respuesta.                     |
-| POST   | `/threads/{id}/watch` 🔒   | alterna la vigilancia → `{watching}`.        |
-| PATCH  | `/threads/{id}/moderate` 🔒🔒| `{pinned?, locked?}` (STAFF/ADMIN).        |
-| PUT    | `/posts/{id}` 🔒✍️          | `{content}` (autor o staff).                 |
-| DELETE | `/posts/{id}` 🔒✍️          | borra el mensaje.                            |
-| POST   | `/posts/{id}/like` 🔒      | alterna «me gusta» → `{liked, likeCount}`.   |
+| Método | Ruta                          | Descripción                                    |
+| ------ | ----------------------------- | ---------------------------------------------- |
+| GET    | `/categories`                 | Árbol con contadores y último mensaje          |
+| GET    | `/categories/{slug}`          | Un foro con sus subforos                       |
+| POST   | `/categories/{parentSlug}/forums` | Crear subforo (STAFF) `{name, description}` |
+| PUT    | `/categories/{slug}`          | Editar/reordenar (STAFF)                       |
 
-## Feed y vigilados
+## Hilos — `/threads` (rutas bajo `/api`)
 
-| Método | Ruta           | Respuesta                                    |
-| ------ | -------------- | -------------------------------------------- |
-| GET    | `/whats-new`   | `FeedItem[]` (mensajes recientes).           |
-| GET    | `/watched` 🔒  | `Page<WatchedThread>` con badge de novedades.|
+| Método | Ruta                                | Descripción                                    |
+| ------ | ----------------------------------- | ---------------------------------------------- |
+| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`     |
+| POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}` |
+| GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos  |
+| GET    | `/threads/trending`                 | Tendencias por actividad reciente               |
+| POST   | `/threads/{id}/posts`               | Responder (con `quotes[]` opcional)             |
+| PUT    | `/threads/{id}/tags`                | Etiquetas `{tags: []}` (autor/STAFF, máx. 5)    |
+| PUT    | `/threads/{id}/prefix`              | Prefijo `{prefix}`                              |
+| POST   | `/threads/{id}/best-answer/{postId}` | Marcar mejor respuesta (autor)                 |
+| DELETE | `/threads/{id}/best-answer`         | Quitar mejor respuesta                          |
+| POST   | `/threads/{id}/moderate`            | Sticky/lock/mover (STAFF)                       |
+| POST   | `/threads/{id}/rename`, `/move`     | Renombrar y mover de foro                       |
+| DELETE | `/threads/{id}`                     | Borrado lógico (autor/STAFF)                    |
+| POST   | `/threads/{id}/restore`             | Restaurar borrado (STAFF)                       |
+| POST   | `/threads/{id}/poll/vote`, `/poll/close` | Votar/cerrar encuesta                       |
+| POST   | `/threads/{id}/watch`               | Vigilar/ dejar de vigilar                       |
+| POST   | `/threads/{id}/bookmark`            | Marcador                                        |
 
-## Miembros (`/members`)
+## Mensajes — `/posts`
 
-| Método | Ruta                       | Respuesta                              |
-| ------ | -------------------------- | -------------------------------------- |
-| GET    | `/?sort=points\|posts\|likes\|newest&page&size` | `Page<MemberCard>` |
-| GET    | `/{username}`              | `MemberProfile` (+ bio, location y actividad reciente). |
-| PUT    | `/me` 🔒✍️                  | `{bio, location}` → `SelfUser`.         |
+| Método | Ruta                        | Descripción                                       |
+| ------ | --------------------------- | ------------------------------------------------- |
+| POST   | `/posts/{id}/react`         | Me gusta / quitar                                 |
+| PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión       |
+| DELETE | `/posts/{id}`               | Borrar con motivo                                 |
+| POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |
+| GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}`                        |
+| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión           |
 
-Las tarjetas `MemberCard` incluyen presencia: `online` (activo en los últimos
-5 minutos), `lastSeenAt` (última conexión real, actualizada al navegar con la
-sesión iniciada) y los chips `banned`/`mutedUntil`.
+## Miembros — `/members`
 
-## Reacciones y mensajes (`/posts`)
+| Método | Ruta                              | Descripción                                     |
+| ------ | --------------------------------- | ----------------------------------------------- |
+| GET    | `/members?query&page&sort`        | Directorio (staff primero)                      |
+| GET    | `/members/online`                 | Conectados ahora (staff destacado)              |
+| GET    | `/members/{username}`             | Perfil completo; incluye **birthDate** y **birthdayToday** |
+| GET    | `/members/birthdays?windowDays=7` | **Widget de cumpleaños** (público): `[{card, birthDate, birthdayToday, daysUntilBirthday, turningAge}]` — hoy primero, orden por días y nombre; 29-F se celebra el 28 en años no bisiestos |
+| PUT    | `/members/me`                     | Actualizar perfil `{bio, location, signature, birthDate}` — `birthDate` `yyyy-MM-dd` o `""`/`null` para quitar; rechaza fechas futuras o anteriores a 1900 |
+| GET/PUT| `/members/me/settings`            | Preferencias del miembro                        |
+| POST/DELETE | `/members/{username}/follow` | Seguir / dejar de seguir                        |
+| GET    | `/members/{username}/followers`, `/following` | Grafos sociales                      |
+| GET    | `/members/{username}/rank`        | Título y trofeos del miembro                    |
+| GET    | `/members/me/ignored`             | Lista de ignorados                              |
+| PUT/DELETE | `/members/{username}/ignore`  | Ignorar / dejar de ignorar (afecta visibilidad en ambos sentidos) |
 
-Los mensajes admiten **6 reacciones estilo XenForo** (LIKE, LOVE, HAHA, WOW,
-SAD, ANGRY) con puntuación ponderada (+1, +1, +1, +1, 0, −1). Una por miembro
-y mensaje; reaccionar lo mismo de nuevo la retira. `PostDto` incluye
-`authorSignature`, `reactionScore`, `myReaction` y el detalle por tipo.
-Los miembros pueden mostrar una **firma** (≤300) bajo sus mensajes.
+## Muro del perfil
 
-| Método | Ruta                    | Notas                                            |
-| ------ | ----------------------- | ------------------------------------------------ |
-| POST   | `/posts/{id}/react` 🔒   | `{type}` setea/cambia/quita → resumen actualizado. |
-| PUT    | `/posts/{id}` 🔒✍️        | edición (autor o staff).                         |
-| DELETE | `/posts/{id}` 🔒✍️        | borrado (autor o staff).                         |
-| PUT    | `/members/me` 🔒✍️        | ahora acepta `signature`.                        |
+| Método | Ruta                                | Descripción                        |
+| ------ | ----------------------------------- | ---------------------------------- |
+| GET    | `/members/{username}/wall`          | Publicaciones del muro             |
+| POST   | `/members/{username}/wall`          | Publicar en el muro                |
+| POST   | `/profile-posts/{id}/like`          | Me gusta                           |
+| DELETE | `/profile-posts/{id}`               | Borrar (autor/STAFF)               |
 
-## Marcadores (`/bookmarks`)
+## Mensajería privada — `/conversations`
 
-Cada miembro guarda hilos para volver a ellos. La lista es privada y el
-detalle de hilo incluye `bookmarked` según el espectador.
-
-| Método | Ruta                       | Notas                                       |
+| Método | Ruta                       | Descripción                                 |
 | ------ | -------------------------- | ------------------------------------------- |
-| GET    | `/bookmarks` 🔒             | `Page<Bookmark {savedAt, thread}>` propio.  |
-| POST   | `/threads/{id}/bookmark` 🔒 | alterna el guardado → `{bookmarked}`.       |
+| GET    | `/conversations`           | Bandeja con no leídos                       |
+| GET    | `/conversations/unread-count` | Contador para la campana                 |
+| GET    | `/conversations/{id}`      | Mensajes de la conversación                 |
+| POST   | `/conversations`           | Iniciar `{participants[], title, message}`  |
+| POST   | `/conversations/{id}/messages` | Responder                               |
+| POST   | `/conversations/{id}/read` | Marcar leída                                |
+| POST   | `/conversations/{id}/leave`| Abandonar                                   |
 
-Ranking de trofeos: `GET /members/{u}/rank` → `{position, totalMembers,
-points, title, nextTitle, pointsToNext}`.
+## Notificaciones, menciones, social
 
-## Muro de perfil (`/members/{u}/wall`)
+| Método | Ruta                                   | Descripción                       |
+| ------ | -------------------------------------- | --------------------------------- |
+| GET    | `/notifications`, `…/unread-count`     | Campana                           |
+| POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
+| GET    | `/search?q=&type=`                     | Hilos, mensajes, miembros         |
+| GET    | `/whats-new`                           | Novedades desde la última visita  |
+| GET    | `/watched`                             | Hilos vigilados                   |
+| GET    | `/bookmarks`                           | Marcadores                        |
 
-Publicaciones cortas que los miembros dejan en el perfil de otros (estilo
-XenForo): públicas para leer, con «me gusta» y borrado por autor o staff
-(el borrado de staff queda auditado como `DELETE_PROFILE_POST`). Los
-miembros silenciados no pueden escribir.
+## Trofeos y estadísticas
 
-| Método | Ruta                        | Notas                                            |
-| ------ | --------------------------- | ------------------------------------------------ |
-| GET    | `/members/{u}/wall`         | `Page<ProfilePost>` público (`likedByMe` del espectador). |
-| POST   | `/members/{u}/wall` 🔒       | `{body ≤ 1000}` publica en el muro (notifica al dueño). |
-| POST   | `/profile-posts/{id}/like` 🔒 | alterna el «me gusta» → `{likeCount, likedByMe}`. |
-| DELETE | `/profile-posts/{id}` 🔒     | solo autor o staff (staff audita).               |
+| Método | Ruta                  | Descripción                                        |
+| ------ | --------------------- | -------------------------------------------------- |
+| GET    | `/trophies`           | Catálogo con tiers (bronce/plata/oro/diamante) y progresos |
+| GET    | `/leaderboard`        | Top por puntos de trofeo y mensajes                |
+| GET    | `/stats`              | Estadísticas del sitio (miembros, hilos, mensajes, conectados) |
 
-## Conversaciones privadas (`/conversations`)
+## Prefijos, etiquetas y presencia (lectura pública)
 
-Mensajería directa entre miembros al estilo XenForo: solo los participantes
-pueden leer una conversación (el staff no accede al contenido) y los miembros
-silenciados no pueden escribir. Cada mensaje nuevo notifica al destinatario
-(tipo `MESSAGE`; en la notificación `threadId` es el id de conversación).
+| Método | Ruta                                    | Descripción                         |
+| ------ | --------------------------------------- | ----------------------------------- |
+| GET    | `/prefixes`                             | Prefijos por foro (para filtros)    |
+| GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas |
+| PUT    | `/tags/{slug}`                          | Renombrar/describir (STAFF)         |
+| GET    | `/presence/online?limit=`               | Sesiones activas                    |
 
-| Método | Ruta                        | Notas                                                  |
-| ------ | --------------------------- | ------------------------------------------------------ |
-| GET    | `/conversations` 🔒          | bandeja de entrada paginada con `unread` y vista previa. |
-| POST   | `/conversations` 🔒          | `{title, recipients[1..5], message}` inicia la conversación. |
-| GET    | `/conversations/unread-count` 🔒 | `{count}` para el badge de la nav.                |
-| GET    | `/conversations/{id}` 🔒      | historial completo (404 si no eres participante).     |
-| POST   | `/conversations/{id}/messages` 🔒 | `{body}` responde (participante activo, no silenciado). |
-| POST   | `/conversations/{id}/read` 🔒 | marca la conversación como leída.                     |
-| POST   | `/conversations/{id}/leave` 🔒 | abandona: deja de recibir pero conserva la lectura.   |
+## Moderación y administración
 
-## Encuestas (incluidas en `/threads/{id}`)
+| Método | Ruta                                            | Descripción                        |
+| ------ | ----------------------------------------------- | ---------------------------------- |
+| POST   | `/reports`                                      | Denunciar hilo/mensaje/muro        |
+| GET    | `/reports`                                      | Cola del staff                     |
+| POST   | `/reports/{id}/resolve`, `/dismiss`             | Resolver/descartar                 |
+| POST   | `/moderation/users/{u}/warn`                    | Aviso formal                       |
+| GET    | `/moderation/users/{u}/warnings`, `/history`    | Historial del miembro              |
+| POST   | `/moderation/users/{u}/ban`, `/unban`           | Baneo temporal o permanente        |
+| GET    | `/moderation/bans`, `POST /moderation/bans/{id}/lift` | Gestión de baneos            |
+| POST   | `/moderation/users/{u}/mute`, `/unmute`         | Silenciar                          |
+| POST   | `/moderation/users/{u}/isolate`, `DELETE …/isolate/{target}` | Aislamiento de miembros |
+| PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN)                |
+| GET    | `/me/sanction`                                  | Sanción activa del espectador      |
+| POST   | `/appeals`, `GET /moderation/appeals`, `POST …/{id}/assign|resolve` | Recursos de sanción |
+| GET    | `/moderation/log`, `/moderation/overview`       | Registro y panel                   |
+| GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (ADMIN)        |
 
-El `ThreadDetail` incluye `poll` (o `null`) con `{question, closed, options[{id,label,votes}],
-myVotedOptionId, totalVotes, canVote}`.
+## Salud y sindicación
 
-| Método | Ruta                          | Notas                                            |
-| ------ | ----------------------------- | ------------------------------------------------ |
-| POST   | `/categories/{slug}/threads` 🔒 | cuerpo con `poll: {question, options[2..10]}` opcional. |
-| POST   | `/threads/{id}/poll/vote` 🔒   | `{optionId}` emite o cambia el voto (mientras esté abierta). |
-| POST   | `/threads/{id}/poll/close` 🔒  | cierra la encuesta (autor del hilo o staff).     |
-
-## Notificaciones (`/notifications`)
-
-| Método | Ruta                      | Respuesta                                        |
-| ------ | ------------------------- | ------------------------------------------------ |
-| GET    | `/notifications` 🔒        | `Page<AppNotification>` (recibidas, newest first).|
-| GET    | `/notifications/unread-count` 🔒 | `{count}` para el badge de la campana.     |
-| POST   | `/notifications/{id}/read` 🔒 | marca una notificación como leída.            |
-| POST   | `/notifications/read-all` 🔒 | marca todas como leídas.                      |
-
-Se generan automáticamente al: responder en un hilo vigilado (o propio),
-recibir un «me gusta», aplicar/levantar una sanción, moderar un hilo propio
-(renombrar, mover, eliminar), cerrar una denuncia propia y cambiar de rol.
-
-## Trofeos, búsqueda y estadísticas
-
-| Método | Ruta            | Respuesta                                    |
-| ------ | --------------- | -------------------------------------------- |
-| GET    | `/trophies`     | `Trophy[]` catálogo (público).               |
-| GET    | `/search?q=...` | `SearchResults {threads, posts, members}`.   |
-| GET    | `/stats`        | `{members, threads, posts, online?}`.        |
-
-## Denuncias y moderación (`/reports`, `/moderation`)
-
-| Método | Ruta                              | Notas                                             |
-| ------ | --------------------------------- | ------------------------------------------------- |
-| POST   | `/reports` 🔒                     | `{postId, reason}` denuncia un mensaje.           |
-| GET    | `/reports?status=OPEN\|RESOLVED\|DISMISSED` 🔒🔒 | cola de revisión paginada.           |
-| POST   | `/reports/{id}/resolve` 🔒🔒       | `{note?}` marca la denuncia como resuelta.        |
-| POST   | `/reports/{id}/dismiss` 🔒🔒       | `{note?}` descarta la denuncia.                   |
-| GET    | `/moderation/log` 🔒🔒             | registro de auditoría paginado.                   |
-| GET    | `/moderation/users/{u}/history` 🔒🔒 | últimas actuaciones sobre un miembro (perfil).   |
-| GET    | `/moderation/overview` 🔒🔒        | contadores del panel (denuncias, sanciones…).     |
-| POST   | `/moderation/users/{u}/ban` 🔒🔒   | `{reason}` suspende la cuenta (bloquea login).    |
-| POST   | `/moderation/users/{u}/unban` 🔒🔒 | levanta la suspensión.                            |
-| POST   | `/moderation/users/{u}/mute` 🔒🔒  | `{hours, reason}` silencia la escritura.          |
-| POST   | `/moderation/users/{u}/unmute` 🔒🔒| levanta el silencio.                              |
-| PUT    | `/moderation/users/{u}/role` 🔒👑  | `{role}` cambia MEMBER/STAFF/ADMIN.               |
-
-## Gestión de hilos y foros (staff/admin)
-
-| Método | Ruta                        | Notas                                          |
-| ------ | --------------------------- | ---------------------------------------------- |
-| POST   | `/threads/{id}/rename` 🔒🔒  | `{title}` renombra el hilo.                    |
-| POST   | `/threads/{id}/move` 🔒🔒    | `{categorySlug}` mueve el hilo de foro.        |
-| DELETE | `/threads/{id}` 🔒🔒         | borrado suave (oculto, recuperable) `{reason}`.|
-| POST   | `/threads/{id}/restore` 🔒🔒 | restaura un hilo eliminado.                     |
-| POST   | `/api/categories` 🔒👑       | crea una categoría (slug automático).          |
-| POST   | `/categories/{parent}/forums` 🔒👑 | crea un subforo.                         |
-| PUT    | `/categories/{slug}` 🔒👑    | renombra/edita la descripción de un foro.      |
-| GET    | `/members/online`           | miembros activos en los últimos 15 minutos.    |
-
-Leyenda: 🔒 requiere token · 🔒🔒 requiere STAFF/ADMIN · 🔒👑 requiere ADMIN ·
-✍️ autor o staff. Cada acción de staff queda registrada en el log de auditoría.
-
+| Método | Ruta                   | Descripción                                                     |
+| ------ | ---------------------- | --------------------------------------------------------------- |
+| GET    | `/health`              | Estado del servicio                                             |
+| GET    | `/feed/rss.xml`        | **RSS 2.0** (público, `application/rss+xml`): 20 últimos hilos por actividad; `title/link/guid/pubDate (RFC 822 GMT)/description` con extracto de 280 caracteres del primer mensaje. El host público se configura con `serenity.public-base-url` |

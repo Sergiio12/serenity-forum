@@ -1,0 +1,81 @@
+# Changelog
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
+[SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
+proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
+
+## [1.0.0] — 2026-09-06
+
+Primera versión pública completa del foro. Incluye la base (rondas R1–R14, commit inicial del
+repositorio) y las rondas R15–R20.
+
+### Añadido — Base del foro (R1–R14)
+
+- Foro XenForo completo: categorías con subforos, hilos fijados/cerrados, respuestas con
+  multi-cita, me gusta y paginación.
+- Registro/login JWT con roles `MEMBER`, `STAFF`, `ADMIN` y BCrypt.
+- Trofeos automáticos por hitos, puntos y escalera de títulos; tabla de líderes.
+- Perfiles XenForo con portada, estadísticas, muro con publicaciones y comentarios.
+- Seguimiento de hilos («watch»), feed de novedades y buscador global.
+- Mensajería privada (conversaciones), menciones `@usuario` y notificaciones.
+- Encuestas embebidas en hilos con cierre por fecha.
+- Kit de moderación: denuncias con cola, avisos, silencios, baneos, aislamientos, recursos y
+  registro; panel de administración con gestión de categorías y permisos.
+- Marcadores, presencia («conectados ahora»), estadísticas del sitio y páginas de ayuda.
+- Sistema de diseño propio (tema oscuro, tokens SCSS, iconos SVG inline) y editor de textos
+  con barra de formato al estilo XenForo.
+
+### Añadido — R15: capa social
+
+- Seguir miembros con muro de actividad, seguidores/seguidos.
+- Avisos del staff destacados para toda la comunidad.
+- Editor de mensajes enriquecido con previsualización y citas acumulativas entre hilos.
+
+### Añadido — R16: centro de ajustes y privacidad
+
+- «Ajustes» unificado: perfil, preferencias, seguridad y privacidad.
+- Privacidad efectiva: los miembros ignorados desaparecen de tu experiencia en ambos sentidos.
+- Perfil personalizable (bio, ubicación, firma) con vista previa.
+
+### Añadido — R17: calidad de conversación
+
+- Mejor respuesta: el autor marca la solución; el hilo pasa a «resuelto».
+- Borradores automáticos al responder o crear hilos.
+- Ordenación de listados (recientes, populares, sin responder) y enlaces permanentes limpios.
+
+### Añadido — R18: usabilidad social
+
+- Tarjeta de miembro al pasar el cursor (avatar, rango, estadísticas, acciones).
+- Confirmación modal en todas las acciones destructivas de moderación.
+
+### Añadido — R19: clasificación y comunidad
+
+- Prefijos de hilo por foro con filtrado de listados.
+- Etiquetas (máx. 5) con autocompletado, nube de etiquetas y páginas por etiqueta.
+- Historial de ediciones: cada edición guarda revisión con motivo; restauración no destructiva.
+- Lista de ignorados gestionable y widget de «conectados ahora» con staff destacado.
+
+### Añadido — R20: comunidad y sindicación
+
+- **Cumpleaños**: fecha de nacimiento pública opcional; aviso «¡Hoy es su cumpleaños!» en el
+  perfil y widget de próximos cumpleaños en portada (hoy primero, con edad que cumplen;
+  29-F se celebra el 28 en años no bisiestos). Migración `V14` con backfill idempotente.
+- **RSS**: `GET /api/feed/rss.xml` público con los 20 últimos hilos activos (RSS 2.0, fechas
+  RFC 822 GMT, extractos de 280 caracteres); enlace «RSS del foro» en la portada.
+
+### Corregido
+
+- CI: el paso de tests del backend fallaba en GitHub Actions desde R15 por el conflicto entre
+  `junit-platform-console-standalone` (test scope) y Jupiter 5.12 de `spring-boot-starter-test`
+  bajo Surefire; se retira el lanzador del `pom.xml` y los scripts lo toman del bundle de
+  herramientas. Añadido `scripts/bootstrap-deps.sh` para reconstruir el entorno offline.
+
+### Cambiado
+
+- Versionado del proyecto unificado a SemVer con etiquetas Git por versión; políticas de
+  dependencias (versiones exactas, `npm ci`, actualizaciones deliberadas) documentadas en
+  `README.md`.
+- Documentación regenerada: `README.md` (instalación paso a paso y funcionalidades),
+  `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
+
+[1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0

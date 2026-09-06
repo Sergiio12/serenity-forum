@@ -1,113 +1,123 @@
-# Arquitectura de Serenity Forum
+# Arquitectura — Serenity Forum
 
-Foro de salud mental con la estructura y estética de un foro XenForo (estilo Hypixel).
-Monorepo con dos aplicaciones independientes que se comunican por HTTP/JSON.
+Decisiones de diseño del proyecto: cómo está organizado, por qué, y cómo evoluciona.
+Complemento de `README.md` (instalación y funcionalidades) y `API.md` (contrato REST).
+
+## Visión general
 
 ```
-┌────────────┐   /api/** (JSON + JWT)   ┌─────────────────────┐
-│  Angular 19 │ ───────────────────────► │  Spring Boot 3.5    │
-│  (puerto    │   proxy dev → :8080      │  (puerto 8080)      │
-│   4200)     │ ◄─────────────────────── │  Tomcat embebido    │
-└────────────┘                           └────────┬────────────┘
-                                                  │ JPA / Flyway
-                                           ┌──────▼──────┐
-                                           │  H2 (file)  │
-                                           └─────────────┘
+Navegador (Angular 19, SPA)
+   │  /api/** vía proxy de desarrollo (proxy.conf.json)
+   ▼
+Spring Boot 3.5 (Tomcat embebido, :8080)
+   │  Controladores REST → Servicios (@Transactional) → Repositorios (Spring Data JPA)
+   │                                                    │
+   │  Spring Security: filtro JWT + reglas por ruta     ▼
+   │  Flyway: migraciones V1–V14                H2 embebida (fichero)
+   ▼
+Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 ```
 
-## Backend (`backend/`)
+## Decisiones fundamentales
 
-Java 21 · Spring Boot 3.5 · Spring Security (JWT, HS512) · Spring Data JPA ·
-Flyway · H2. Paquetes por dominio:
+| #  | Decisión | Justificación |
+| -- | -------- | ------------- |
+| V1 | Monolito Spring Boot único | Un foro comunitario no necesita microservicios; un despliegue, una base, cero orquestación. |
+| V2 | Java 21 LTS + Spring Boot 3.5 | Soporte largo plazo; el stack más maduro para APIs transaccionales. |
+| V3 | Angular 19 standalone + signals | Componentes sin módulos Ng, estado reactivo sin librerías externas. |
+| V4 | H2 embebida en fichero | Cero infraestructura: la base vive en `backend/data/`, se copia y se borra sin ceremonia. El dialecto `MODE=LEGACY` mantiene compatibilidad. |
+| V5 | Flyway con migraciones inmutables | El esquema evoluciona con ficheros `V{n}__*.sql` que nunca se editan tras aplicarse: cualquier base antigua se pone al día sola al arrancar. |
+| V6 | JWT sin estado + BCrypt | Escala sin sesiones de servidor; contraseñas con factor de trabajo estándar. |
+| V7 | Paquetes por dominio | `auth`, `thread`, `post`, `user`, `moderation`… cada paquete contiene sus controladores, servicios, repositorios y DTOs: un cambio de una funcionalidad toca un paquete. |
+| V8 | DTOs explícitos (records) | La API nunca expone entidades JPA: contratos estables y sin lazy-loading accidental. |
+| V9 | Tests de integración MockMvc | Cada flujo se prueba sobre el contexto real con H2 en memoria: la cobertura no depende de mocks frágiles. |
+| V10 | Sistema de diseño propio (SCSS, tokens) | Estética XenForo/oscura con variables CSS (`--panel`, `--brand`…), sin frameworks CSS. |
+| V11 | Iconos SVG inline propios | Sin dependencias de iconos: un componente `IconComponent` con paths con nombre. |
+| V12 | Presencia por heartbeat | El usuario marca actividad al pedir datos; `presence` calcula conectados con ventana de minutos. |
+| V13 | Historial de ediciones inmutable | Cada edición crea una revisión (`edithistory`); restaurar crea una revisión nueva, nunca borra historia. |
+| V14 | Cumpleaños con cálculo en memoria | `birth_date DATE` en `users`; `BirthdayService` calcula próximo aniversario (clamp 29-F→28-F) y ordena hoy primero. El RSS (`feed`) es solo lectura sobre datos existentes. |
 
-| Paquete      | Responsabilidad                                                              |
-| ------------ | ---------------------------------------------------------------------------- |
-| `auth`       | Registro, login, emisión/validación de JWT, `UserDetailsService`.            |
-| `user`       | Entidad `AppUser`, roles, títulos, perfiles públicos, lista de miembros.      |
-| `forum`      | Categorías y foros (lectura), contadores estilo XenForo, último mensaje.      |
-| `thread`     | Hilos (crear, fijar, cerrar, paginar), feed de «Novedades», vigilados.        |
-| `post`       | Mensajes: responder, editar, borrar, «me gusta».                              |
-| `watch`      | Suscripciones de usuario a hilos.                                             |
-| `trophy`     | Catálogo de trofeos, concesión automática por hitos, escalera de títulos.     |
-| `conversation` | Mensajes privados entre miembros: bandeja, historial, unread y abandono.    |
-| `profilepost` | Muro de perfil: publicaciones cortas con «me gusta» y borrado moderado.     |
-| `bookmark`   | Hilos guardados por cada miembro (lista privada) y ranking de trofeos.       |
-| `poll`       | Encuestas de hilo: creación, voto único cambiable, cierre y resultados.       |
-| `search`     | Búsqueda unificada de hilos, mensajes y miembros.                             |
-| `stats`      | Métricas globales del sitio (miembros, hilos, mensajes).                      |
-| `moderation` | Denuncias (cola de revisión), registro de auditoría y sanciones de miembros.  |
-| `notification`| Campana de avisos: respuestas vigiladas, likes, sanciones y moderación.      |
-| `common`     | DTO de error ProblemDetail, excepciones, utilidades compartidas, guard de escritura. |
-| `config`     | Seguridad (filtros JWT, reglas de acceso), propiedades tipadas, semilla demo. |
+## Paquetes del backend (`com.serenity.forum`)
 
-### Decisiones clave
+| Paquete        | Responsabilidad |
+| -------------- | --------------- |
+| `auth`         | Registro, login, JWT, cambio de contraseña, roles. |
+| `forum`        | Categorías y subforos con contadores. |
+| `thread`       | Hilos, prefijos, etiquetas de hilo, vigilados, novedades, tendencias, encuestas asociadas. |
+| `post`         | Mensajes, reacciones, citas, borrado con motivo. |
+| `edithistory`  | Revisiones de mensajes y restauración. |
+| `poll`         | Encuestas: opciones, votos, cierre. |
+| `user`         | Miembros, perfiles, ajustes, seguidores, **cumpleaños** (`BirthdayService`). |
+| `ignore`       | Miembros ignorados (afecta consultas de visibilidad). |
+| `profilepost`  | Muro del perfil y sus comentarios. |
+| `conversation` | Mensajería privada multi-participante. |
+| `mention`      | Menciones `@usuario`. |
+| `notification` | Notificaciones unificadas. |
+| `trophy`       | Trofeos automáticos, puntos, títulos por tier. |
+| `moderation`   | Denuncias, avisos, sanciones, baneos, aislamientos, permisos, registro. |
+| `bookmark`     | Marcadores privados. |
+| `watch`        | Hilos vigilados con aviso de respuesta. |
+| `presence`     | Conectados ahora. |
+| `search`       | Búsqueda global. |
+| `stats`        | Estadísticas del sitio. |
+| `feed`         | RSS 2.0 (`RssFeedService`, `RssFeedController`). |
+| `prefix`, `tag`| Metadatos de clasificación de hilos. |
+| `common`       | Utilidades compartidas (paginación, slug, extraacción). |
+| `config`       | Seguridad, semilla de datos de demostración (`DataSeeder`). |
+| `health`       | Sondeo de estado. |
 
-- **Esquema gestionado por Flyway** (`V1__init.sql`, `V2__moderation.sql`,
-  `V3__notifications.sql`, `V4__polls.sql`, `V5__profiles_conversations.sql`, `V6__profile_posts.sql`, `V7__bookmarks.sql`, `V8__reactions_signatures.sql`): tablas `users`, `categories`,
-  `forums`, `threads`, `posts`, `post_likes`, `thread_watches`, `trophies`,
-  `user_trophies`, `reports`, `moderation_log`, `notifications`, `conversations`, `conversation_participants`, `conversation_messages`, `profile_posts`, `profile_post_likes`, `bookmarks`, `post_reactions`, `polls`,
-  `poll_options`, `poll_votes` (un voto por miembro y encuesta, cambiable).
-  Índices en claves de ordenación (último mensaje, fijados, estado de denuncia,
-  destinatario).
-- **JWT sin estado**: el token lleva `sub` (username) y `role`; el filtro
-  `JwtAuthenticationFilter` reconstruye la autenticación en cada petición.
-- **Contadores desnormalizados** (`reply_count`, `like_count`, `view_count`…) para
-  reproducir el renderizado instantáneo de XenForo sin `COUNT(*)` por fila.
-- **Trofeos evaluados al vuelo**: al publicar/valorar se comprueban los umbrales
-  del catálogo y se otorgan los que falten (`points` acumulables → título).
-- **Sanciones con jerarquía**: STAFF sanciona a MEMBER; solo ADMIN sanciona a
-  STAFF/ADMIN o cambia roles. Baneo bloquea login y escritura; el silencio solo
-  la escritura y expira solo (`muted_until`). Todo queda en `moderation_log`.
-- **Borrado suave de hilos**: `deleted=true` los oculta de listados, feed,
-  búsqueda y perfiles; el staff puede verlos y restaurarlos.
-- **Semilla de datos demo** (`config/DemoDataSeeder`, activable con
-  `serenity.seed-demo-data=true`): 5 categorías, 16 foros, hilos de ejemplo y
-  miembros de prueba (contraseña `Serenidad2026`).
+## Frontend (`frontend/src/app`)
 
-## Frontend (`frontend/`)
+- **`core/`**: `ForumApi` (capa tipada sobre el REST), `AuthStore` (signals), modelos TS
+  espejo de los DTO, y servicios de dominio (tags, citas múltiples, tema, toasts…).
+- **`features/`**: una carpeta por pantalla: `home`, `category`, `thread`, `thread-editor`,
+  `profile`, `members`, `settings`, `conversations`, `notifications`, `search`, `whats-new`,
+  `watched`, `bookmarks`, `leaderboard`, `trophies`, `help`, `admin`, `moderation`, `sanction`,
+  `auth`, `not-found`, `tags`, `online`.
+- **`shared/`**: bloques reutilizables: `avatar`, `breadcrumbs`, `icon` (SVG), `confirm-outlet`
+  (confirmaciones modales), `member-hover` (tarjeta de miembro), `pagination`,
+  `post-editor` (editor con citas), `presence-dot`, `rank-badge`, `relative-time`,
+  `thread-icons`, `toast-outlet`, `tag-chip`, `prefix-badge`, `edit-history-dialog`.
+- Estilos: tokens SCSS/CSS compartidos; tema oscuro sereno; sin frameworks CSS ni de iconos.
 
-Angular 19 standalone · signals · `input()`/`output()` · bloques `@if`/`@for` ·
-SCSS. Rutas perezosas (`loadComponent`) definidas en `app.routes.ts`.
+## Seguridad
 
-| Ruta                  | Componente                | Función                                       |
-| --------------------- | ------------------------- | --------------------------------------------- |
-| `/`                   | `HomeComponent`           | Bloques de categorías estilo XenForo.         |
-| `/c/:slug`            | `CategoryComponent`       | Lista de hilos del foro/categoría.            |
-| `/c/:slug/nuevo`      | `NewThreadComponent`      | Editor de hilo nuevo (guard autenticación).   |
-| `/t/:id`              | `ThreadComponent`         | Hilo con postbit, likes, moderación, reply.   |
-| `/novedades`          | `WhatsNewComponent`       | Feed de mensajes recientes.                   |
-| `/miembros`           | `MembersComponent`        | Directorio con ordenaciones.                  |
-| `/miembros/:username` | `ProfileComponent`        | Perfil, bio editable, trofeos, actividad.     |
-| `/trofeos`            | `TrophiesComponent`       | Escalera de títulos y catálogo de trofeos.    |
-| `/busqueda`           | `SearchComponent`         | Búsqueda unificada con pestañas.              |
-| `/vigilados`          | `WatchedComponent`        | Hilos vigilados con badge de nuevos.          |
-| `/ayuda`              | `HelpComponent`           | Normas + líneas de crisis (024, 112, 717…).   |
-| `/notificaciones`     | `NotificationsComponent`  | Lista completa con marcadores de lectura.     |
-| `/moderacion`         | `ModerationComponent`     | Cola de denuncias, auditoría, resumen (staff).|
-| `/admin`              | `AdminComponent`          | Miembros (sanciones/roles) y foros (admin).   |
-| `/login`, `/register` | `AuthComponents`          | Autenticación JWT.                            |
+- `SecurityConfig`: rutas públicas de lectura (`GET /api/categories/**`, `GET /api/threads/**`,
+  `GET /api/members/**`, `GET /api/prefixes`, `GET /api/tags/**`, `GET /api/presence/**`,
+  `GET /api/feed/**`, `GET /api/stats`…) y el resto autenticado; roles STAFF/ADMIN para
+  moderación y administración.
+- `JwtAuthenticationFilter` valida el token en cada petición; el espectador (viewer) se propaga
+  a los servicios para **privacidad efectiva** (ignorados, sanciones, muros privados).
 
-- `core/forum-api.service.ts`: única puerta tipada hacia la API REST.
-- `core/auth-store.ts`: señal `user()` + persistencia en `localStorage`
-  (`serenity.session`); `auth.interceptor` añade el token; `auth.guard`
-  protege rutas de escritura.
-- `shared/`: `avatar` (iniciales + gradiente determinista), `rank-badge`,
-  `relative-time` (tiempo relativo en español), `pagination`, `thread-icons`,
-  `toast-outlet`.
-- Tema oscuro/claro con variables CSS en `styles.scss` (atributo `data-theme`);
-  acento `#4ba3e3`, marca `#2ea886`. La campana del shell consulta
-  `unread-count` cada 30 s y muestra las últimas novedades.
+## Datos: migraciones (Flyway)
 
-## Verificación local
+| Versión | Contenido |
+| ------- | --------- |
+| V1–V3   | Usuarios, categorías, hilos, mensajes, base del foro. |
+| V4–V6   | Trofeos, seguimiento de hilos, notificaciones. |
+| V7–V9   | Mensajería, menciones, muro del perfil. |
+| V10–V12 | Encuestas, moderación, marcadores y presencia. |
+| V13     | Prefijos, etiquetas, historial de ediciones, ignorados. |
+| V14     | `users.birth_date DATE` + backfill de las cuentas de demostración (idempotente: `IF NOT EXISTS` y guardas `WHERE birth_date IS NULL`). |
 
-```bash
-# Backend: build + 21 tests + checkstyle
-cd backend && ./mvnw verify && ./mvnw checkstyle:check
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V15`.
 
-# Frontend: build + tests + lint
-cd frontend && npm ci && npm run build && npm test && npm run lint
+## Estrategia anti-obsolescencia
 
-# E2E manual: levanta ambos y ejercita el ciclo registro→hilo→respuesta→like
-../scripts/run-backend.sh 8080 &   # desde backend/
-cd frontend && npm start           # http://localhost:4200
-```
+1. **Versiones exactas en todo**: Maven sin rangos, `package-lock.json` + `npm ci`, `engines`
+   Node 22. El build de hoy debe ser idéntico al de dentro de dos años.
+2. **Bundle offline**: `scripts/bootstrap-deps.sh` restaura JARs y JDK desde la rama
+   `ci/deps-cache`; el proyecto compila incluso sin acceso a Maven Central.
+3. **Solo pilares estables**: Spring Boot LTS-aligned y Angular; nada de librerías de moda.
+   Añadir una dependencia exige justificación en el commit.
+4. **Actualizaciones espaciadas y probadas**: subidas deliberadas (seguridad/bug) con la batería
+   completa de tests antes de aceptar el cambio.
+5. **Scripts como contrato**: `scripts/build-backend.sh`, `test-backend.sh`,
+   `checkstyle-backend.sh` y `run-backend.sh` funcionan con o sin Maven; la CI usa los mismos.
+
+## CI/CD
+
+- `ci.yml`: en cada push — backend (compilación, 67 tests, checkstyle) y frontend
+  (build sin warnings, 43 tests Jest, ESLint), con Node 22 y timeouts explícitos.
+- `deps-cache.yml`: mantiene el bundle de dependencias en la rama `ci/deps-cache`.
+- Cada versión publicada recibe etiqueta Git anotada (`v1.0.0`); ver `CHANGELOG.md`.
