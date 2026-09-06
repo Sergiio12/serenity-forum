@@ -216,7 +216,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.api.updateProfile(this.editBio().trim() || null, this.editLocation().trim() || null,
-      this.editSignature().trim() || null).subscribe({
+      this.editSignature().trim() || null, this.profile()?.birthDate ?? null).subscribe({
       next: (user) => {
         this.auth.updateUser(user);
         this.editing.set(false);
@@ -301,6 +301,25 @@ export class ProfileComponent implements OnInit {
       },
       error: () => this.toast.error('No se pudo crear el aislamiento.'),
     });
+  }
+
+  // ---- Cumpleaños ----
+
+  /** Short human date (day + month name) of the member's birth date. */
+  birthdayLabel(): string {
+    const birth = this.profile()?.birthDate;
+    if (!birth) {
+      return '';
+    }
+    const date = new Date(birth + 'T00:00:00');
+    const day = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long' }).format(date);
+    const age = Math.floor((Date.now() - date.getTime()) / (365.25 * 24 * 3600 * 1000));
+    return day + ' · ' + age + ' años';
+  }
+
+  /** Whether the member has a public birth date at all. */
+  hasBirthday(): boolean {
+    return !!this.profile()?.birthDate;
   }
 
   // ---- Social graph: seguir / dejar de seguir ----

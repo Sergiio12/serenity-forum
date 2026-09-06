@@ -100,9 +100,10 @@ public class UserService {
         boolean viewerFollows = viewerUsername != null
                 && !viewerUsername.equals(username)
                 && followService.isFollowing(viewerUsername, username);
-        return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(), trophies,
-                recentThreads(user), recentPosts(user), followService.followerCount(username),
-                followService.followingCount(username), viewerFollows, false, settingsService.coverStyleOf(user));
+        return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(),
+                user.getBirthDate(), trophies, recentThreads(user), recentPosts(user),
+                followService.followerCount(username), followService.followingCount(username), viewerFollows,
+                false, false, settingsService.coverStyleOf(user));
     }
 
     /**
@@ -141,6 +142,7 @@ public class UserService {
         user.setBio(request.bio());
         user.setLocation(request.location());
         user.setSignature(request.signature());
+        user.setBirthDate(BirthdayService.parseBirthDate(request.birthDate()));
         return userMapper.toSelf(user);
     }
 

@@ -53,6 +53,9 @@ public class ForumUser {
     @Column(nullable = false)
     private Instant lastSeenAt = Instant.now();
 
+    @Column(name = "birth_date")
+    private java.time.LocalDate birthDate;
+
     @Column(nullable = false)
     private long postCount = 0;
 
@@ -150,6 +153,14 @@ public class ForumUser {
 
     public Instant getLastSeenAt() {
         return lastSeenAt;
+    }
+
+    public java.time.LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(java.time.LocalDate birthDate) {
+        this.birthDate = birthDate;
     }
 
     public void setLastSeenAt(Instant lastSeenAt) {

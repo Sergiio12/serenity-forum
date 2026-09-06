@@ -539,3 +539,16 @@
 .cover-SLATE {
   background: linear-gradient(120deg, #4a5568 0%, #2d2d2d 100%);
 }
+
+.birthday-today {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+}

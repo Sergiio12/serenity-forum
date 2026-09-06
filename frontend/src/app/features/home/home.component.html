@@ -16,6 +16,13 @@
       }
     </nav>
 
+    <div class="side-group">
+      <a class="side-item" href="/api/feed/rss.xml" target="_blank" rel="noopener"
+         title="Sindicación RSS de la actividad reciente">
+        <app-icon class="side-icon" name="rss" [size]="15" /> RSS del foro
+      </a>
+    </div>
+
     @if (auth.isAuthenticated()) {
       <div class="side-group">
         <span class="side-label">Tu espacio</span>
@@ -204,6 +211,29 @@
         <div class="stat"><strong>{{ stats()?.messages ?? '—' }}</strong><span>mensajes</span></div>
       </div>
     </section>
+
+    @if (birthdays().length > 0) {
+      <section class="card birthdays-card">
+        <div class="card-header">
+          <h2><app-icon name="cake" [size]="15" /> Cumpleaños</h2>
+        </div>
+        <ul class="birthday-list">
+          @for (entry of birthdays(); track entry.card.username) {
+            <li>
+              <a routerLink="/miembros/{{ entry.card.username }}" [appMemberCard]="entry.card">
+                {{ entry.card.username }}
+              </a>
+              @if (entry.birthdayToday) {
+                <span class="birthday-flag">¡CUMPLE {{ entry.turningAge }} AÑOS HOY!</span>
+              } @else {
+                <span class="muted">cumple {{ entry.turningAge }} años en
+                  {{ entry.daysUntilBirthday }} día(s)</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
 
     @if (tagCloud().length > 0) {
       <section class="card tags-widget-card">

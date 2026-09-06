@@ -49,6 +49,12 @@
       <div class="hero-foot">
         <p class="meta">
           Se unió: <strong>{{ shortDate(p.member.createdAt) }}</strong>
+          @if (hasBirthday()) {
+            · Cumpleaños: <strong>{{ birthdayLabel() }}</strong>
+            @if (p.birthdayToday) {
+              <span class="birthday-today"><app-icon name="cake" [size]="13" /> ¡Hoy es su cumpleaños!</span>
+            }
+          }
           · @if (p.member.online) { <span class="online-label"><app-presence-dot [online]="true" /> En línea ahora</span>
           } @else { Última conexión: <strong>{{ p.member.lastSeenAt | timeAgo }}</strong> }
         </p>

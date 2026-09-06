@@ -23,6 +23,7 @@ import {
   Appeal,
   Ban,
   Isolation,
+  BirthdayEntry,
   MemberCard,
   MemberProfile,
   PermissionInfo,
@@ -244,6 +245,11 @@ export class ForumApi {
     return this.http.get<MemberCard[]>('/api/members/me/ignored');
   }
 
+  /** Birthdays celebrated today or inside the coming days. */
+  birthdays(windowDays = 7): Observable<BirthdayEntry[]> {
+    return this.http.get<BirthdayEntry[]>('/api/members/birthdays', { params: { windowDays } });
+  }
+
   /** The who-is-online summary. */
   presenceOnline(limit = 60): Observable<PresenceSummary> {
     return this.http.get<PresenceSummary>('/api/presence/online', { params: { limit } });
@@ -267,8 +273,9 @@ export class ForumApi {
     return this.http.get<MemberCard[]>(`/api/members/${encodeURIComponent(username)}/following`);
   }
 
-  updateProfile(bio: string | null, location: string | null, signature: string | null): Observable<SelfUser> {
-    return this.http.put<SelfUser>('/api/members/me', { bio, location, signature });
+  updateProfile(bio: string | null, location: string | null, signature: string | null,
+          birthDate?: string | null): Observable<SelfUser> {
+    return this.http.put<SelfUser>('/api/members/me', { bio, location, signature, birthDate });
   }
 
   moderationHistory(username: string): Observable<LogEntry[]> {

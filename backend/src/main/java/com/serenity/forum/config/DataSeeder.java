@@ -108,13 +108,15 @@ public class DataSeeder implements ApplicationRunner {
         member("admin", "admin@serenity.local", Role.ADMIN, "Administrador del foro.");
         member("DraElena", "elena@serenity.local", Role.STAFF,
                 "Psicóloga clínica. Moderadora del foro. Escuchando siempre con respeto.");
-        member("Ana", "ana@serenity.local", Role.MEMBER, "Aprendiendo a respirar más despacio.");
-        member("Carlos", "carlos@serenity.local", Role.MEMBER, "Estudiante, mucho café y demasiados exámenes.");
+        member("Ana", "ana@serenity.local", Role.MEMBER, "Aprendiendo a respirar más despacio.")
+                .setBirthDate(java.time.LocalDate.now().minusYears(27));
+        member("Carlos", "carlos@serenity.local", Role.MEMBER, "Estudiante, mucho café y demasiados exámenes.")
+                .setBirthDate(java.time.LocalDate.now().plusDays(3).minusYears(21));
         member("Lucia", "lucia@serenity.local", Role.MEMBER, "Me gusta escribir y escuchar.");
         member("Marcos", "marcos@serenity.local", Role.MEMBER, "Un día cada vez.");
     }
 
-    private void member(String username, String email, Role role, String bio) {
+    private ForumUser member(String username, String email, Role role, String bio) {
         ForumUser user = new ForumUser();
         user.setUsername(username);
         user.setEmail(email);
@@ -123,6 +125,7 @@ public class DataSeeder implements ApplicationRunner {
         user.setBio(bio);
         user.setCreatedAt(Instant.now().minusSeconds(86400L * (10 + username.length())));
         userRepository.save(user);
+        return user;
     }
 
     private void seedPinnedThreads() {

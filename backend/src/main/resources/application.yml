@@ -26,6 +26,8 @@ server:
     include-message: always
 
 serenity:
+  # Public URL of the web client, used to build the links of the RSS feed.
+  public-base-url: http://localhost:4200
   jwt:
     # 64-byte secret for HMAC-SHA256 signing. Overridable via SERENITY_JWT_SECRET.
     secret: ${SERENITY_JWT_SECRET:Y2hhbmdlLW1lLWluLXByb2R1Y3Rpb24tcGxlYXNlLWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9uLXNoYQ}

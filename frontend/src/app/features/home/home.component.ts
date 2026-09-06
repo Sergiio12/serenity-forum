@@ -5,7 +5,14 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { TagService } from '../../core/tag.service';
-import { CategoryGroup, MemberCard, SiteStats, Tag, ThreadListItem } from '../../core/models/api.models';
+import {
+  BirthdayEntry,
+  CategoryGroup,
+  MemberCard,
+  SiteStats,
+  Tag,
+  ThreadListItem,
+} from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
@@ -68,6 +75,7 @@ export class HomeComponent {
   readonly online = signal<MemberCard[]>([]);
   readonly trending = signal<ThreadListItem[]>([]);
   readonly tagCloud = signal<Tag[]>([]);
+  readonly birthdays = signal<BirthdayEntry[]>([]);
   readonly loading = signal(true);
   readonly collapsed = signal<Record<string, boolean>>({});
 
@@ -82,6 +90,7 @@ export class HomeComponent {
     this.api.membersOnline().subscribe((members) => this.online.set(members));
     this.api.trending().subscribe((threads) => this.trending.set(threads));
     this.tagService.cloud(14).subscribe((tags) => this.tagCloud.set(tags));
+    this.api.birthdays(7).subscribe((entries) => this.birthdays.set(entries));
   }
 
   /** Glyph of a board, with a calm speech-bubble fallback. */

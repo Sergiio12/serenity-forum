@@ -13,6 +13,8 @@ import java.util.Optional;
  */
 public interface UserRepository extends JpaRepository<ForumUser, Long> {
 
+    java.util.List<ForumUser> findByBirthDateIsNotNull();
+
     /**
      * Finds a member by their unique username (case sensitive).
      */

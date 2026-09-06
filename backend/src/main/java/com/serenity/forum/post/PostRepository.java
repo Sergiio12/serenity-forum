@@ -22,6 +22,11 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             + "ORDER BY p.pinned DESC, p.createdAt ASC")
     Page<Post> findPageByThreadId(@Param("threadId") Long threadId, Pageable pageable);
 
+    /**
+     * The opening message of a thread, used by the RSS feed excerpt.
+     */
+    java.util.Optional<Post> findFirstByThreadIdOrderByCreatedAtAsc(Long threadId);
+
     @Query("SELECT p FROM Post p WHERE p.thread.id = :threadId "
             + "ORDER BY p.pinned DESC, p.createdAt ASC")
     List<Post> listByThreadId(@Param("threadId") Long threadId, Pageable pageable);

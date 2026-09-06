@@ -47,7 +47,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/threads/**", "/api/members/**",
                                 "/api/search", "/api/whats-new", "/api/trophies/**", "/api/stats", "/api/health",
-                                "/api/prefixes", "/api/tags/**", "/api/presence/**")
+                                "/api/prefixes", "/api/tags/**", "/api/presence/**", "/api/feed/**")
                         .permitAll()
                         .requestMatchers("/api/auth/register", "/api/auth/login")
                         .permitAll()

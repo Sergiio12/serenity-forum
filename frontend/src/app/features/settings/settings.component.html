@@ -59,6 +59,10 @@
                 <span>Ubicación</span>
                 <input type="text" maxlength="100" [(ngModel)]="location" placeholder="Ciudad, país…" />
               </label>
+              <label class="field">
+                <span>Fecha de nacimiento (pública; la comunidad felicitará el día)</span>
+                <input type="date" [(ngModel)]="birthDate" />
+              </label>
             </div>
             <div class="settings-block">
               <h3><app-icon name="quote" [size]="13" /> Firma</h3>

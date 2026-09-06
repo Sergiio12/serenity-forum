@@ -186,6 +186,16 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   bio: string | null;
   location: string | null;
   signature: string | null;
+  birthDate: string | null;
+}
+
+/** A member with an upcoming birthday, for the widget. */
+export interface BirthdayEntry {
+  card: MemberCard;
+  birthDate: string;
+  birthdayToday: boolean;
+  daysUntilBirthday: number;
+  turningAge: number;
 }
 
 export interface LatestPost {
@@ -374,6 +384,8 @@ export interface MemberProfile {
   followingCount: number;
   viewerFollows: boolean;
   viewerIgnores: boolean;
+  birthdayToday: boolean;
+  birthDate: string | null;
   coverStyle: CoverStyle;
 }
 

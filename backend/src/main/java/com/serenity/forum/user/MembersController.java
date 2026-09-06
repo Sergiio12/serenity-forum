@@ -30,13 +30,15 @@ public class MembersController {
     private final FollowService followService;
     private final SettingsService settingsService;
     private final IgnoreService ignoreService;
+    private final BirthdayService birthdays;
 
     public MembersController(UserService userService, FollowService followService, SettingsService settingsService,
-            IgnoreService ignoreService) {
+            IgnoreService ignoreService, BirthdayService birthdays) {
         this.userService = userService;
         this.followService = followService;
         this.settingsService = settingsService;
         this.ignoreService = ignoreService;
+        this.birthdays = birthdays;
     }
 
     /**
@@ -67,7 +69,17 @@ public class MembersController {
         MemberProfileDto profile = userService.getProfile(username, viewerName);
         boolean ignoring = viewerName != null && !viewerName.equals(username)
                 && ignoreService.isIgnoring(viewerName, username);
-        return profile.withViewerIgnores(ignoring);
+        boolean birthdayToday = birthdays.isBirthday(profile.birthDate());
+        return profile.withViewerContext(ignoring, birthdayToday);
+    }
+
+    /**
+     * The members whose birthday is today or falls inside the coming days.
+     */
+    @GetMapping("/birthdays")
+    public java.util.List<BirthdayDto> birthdays(
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "7") int windowDays) {
+        return birthdays.upcoming(windowDays);
     }
 
     /**

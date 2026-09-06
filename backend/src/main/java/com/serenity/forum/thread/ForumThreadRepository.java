@@ -74,4 +74,9 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
      * Counts threads currently soft deleted, shown in the moderation dashboard.
      */
     long countByDeletedTrue();
+
+    /**
+     * The threads with the latest activity, for the public RSS feed.
+     */
+    java.util.List<ForumThread> findTop20ByDeletedFalseOrderByLastPostAtDesc();
 }
