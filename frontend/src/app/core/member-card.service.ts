@@ -13,6 +13,8 @@ export interface MemberCardPopup {
   card: MemberCard | null;
   profile: MemberProfile | null;
   loading: boolean;
+  /** True when the card was opened by a click and stays until dismissed. */
+  pinned: boolean;
   top: number;
   left: number;
   placement: 'below' | 'above';
@@ -57,11 +59,84 @@ export class MemberCardService {
   }
 
   /**
+   * Opens the card pinned to the screen (click on a username): it stays
+   * until the member closes it, presses Escape or clicks somewhere else.
+   */
+  openPinned(member: MemberCard | string, anchor: HTMLElement): void {
+    this.cancelShow();
+    this.cancelHide();
+    const username = typeof member === 'string' ? member : member.username;
+    this.show(username, member, anchor, true);
+  }
+
+  /**
+   * Opens the pinned card for the member, or closes it when the same
+   * member's card is already pinned (second click on the same name).
+   */
+  togglePinned(member: MemberCard | string, anchor: HTMLElement): void {
+    const username = typeof member === 'string' ? member : member.username;
+    const current = this.popup();
+    if (current?.pinned && current.username === username) {
+      this.hideNow();
+      return;
+    }
+    this.openPinned(member, anchor);
+  }
+
+  /**
+   * Closes a pinned card when the member clicks anywhere outside it.
+   */
+  closeIfOutside(target: EventTarget | null): void {
+    const current = this.popup();
+    if (!current?.pinned) {
+      return;
+    }
+    const node = target instanceof HTMLElement ? target : null;
+    if (node && node.closest('.hover-layer')) {
+      return;
+    }
+    this.hideNow();
+  }
+
+  /**
+   * Follows or unfollows the member shown in the popup and keeps the
+   * cache in sync.
+   */
+  toggleFollow(): void {
+    const state = this.popup();
+    const profile = state?.profile;
+    if (!state || !profile) {
+      return;
+    }
+    const request = profile.viewerFollows
+      ? this.api.unfollowUser(state.username)
+      : this.api.followUser(state.username);
+    request.subscribe({
+      next: () => {
+        const updated: MemberProfile = {
+          ...profile,
+          viewerFollows: !profile.viewerFollows,
+          followersCount: profile.followersCount + (profile.viewerFollows ? -1 : 1),
+        };
+        this.cache.set(state.username.toLowerCase(), { profile: updated, at: Date.now() });
+        const current = this.popup();
+        if (current?.username === state.username) {
+          this.popup.set({ ...current, profile: updated });
+        }
+      },
+    });
+  }
+
+  /**
    * Starts the short countdown that closes the popup, so moving the pointer
-   * between the trigger and the card does not flicker it away.
+   * between the trigger and the card does not flicker it away. Pinned cards
+   * ignore hover-out and stay open.
    */
   leave(): void {
     this.cancelShow();
+    if (this.popup()?.pinned) {
+      return;
+    }
     if (this.popup() === null || this.hideTimer !== null) {
       return;
     }
@@ -87,7 +162,7 @@ export class MemberCardService {
     this.popup.set(null);
   }
 
-  private show(username: string, member: MemberCard | string, anchor: HTMLElement): void {
+  private show(username: string, member: MemberCard | string, anchor: HTMLElement, pinned = false): void {
     const cached = this.cache.get(username.toLowerCase());
     const cachedProfile = cached !== undefined && Date.now() - cached.at < CACHE_TTL_MS ? cached.profile : null;
     this.popup.set({
@@ -95,6 +170,7 @@ export class MemberCardService {
       card: typeof member === 'string' ? null : member,
       profile: cachedProfile,
       loading: cachedProfile === null,
+      pinned,
       ...this.positionOf(anchor),
     });
     if (cachedProfile !== null) {

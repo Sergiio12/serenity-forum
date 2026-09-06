@@ -45,6 +45,7 @@
     <div class="pop-stats">
       <div class="pop-stat"><strong>{{ d.postCount }}</strong><span>Mensajes</span></div>
       <div class="pop-stat"><strong>{{ d.likesReceived }}</strong><span>Reacciones</span></div>
+      <div class="pop-stat"><strong>{{ followersCount }}</strong><span>Seguidores</span></div>
       <div class="pop-stat"><strong>{{ d.trophyPoints }}</strong><span>Puntos</span></div>
     </div>
 
@@ -52,9 +53,17 @@
       <a class="btn btn-ghost btn-sm" [routerLink]="['/miembros', state.username]" (click)="goProfile.emit()">
         Ver perfil
       </a>
+      @if (canFollow) {
+        <button class="btn btn-sm follow-btn" type="button"
+                [class.btn-ghost]="viewerFollows" [class.btn-primary]="!viewerFollows"
+                (click)="follow()">
+          <app-icon [name]="viewerFollows ? 'check' : 'users'" [size]="13" />
+          {{ viewerFollows ? 'Siguiendo' : 'Seguir' }}
+        </button>
+      }
       @if (canMessage) {
-        <a class="btn btn-primary btn-sm" [routerLink]="['/mensajes/nueva']" [queryParams]="{ to: state.username }"
-           (click)="goMessage.emit()"><app-icon name="mail" [size]="13" /> Mensaje privado</a>
+        <a class="btn btn-ghost btn-sm" [routerLink]="['/mensajes/nueva']" [queryParams]="{ to: state.username }"
+           (click)="goMessage.emit()" aria-label="Mensaje privado"><app-icon name="mail" [size]="13" /></a>
       }
     </div>
   }

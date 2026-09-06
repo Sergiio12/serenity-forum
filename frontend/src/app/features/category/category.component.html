@@ -53,7 +53,7 @@
               <span class="solved-chip"><app-icon name="check" [size]="11" /> Resuelto</span>
             }
             <app-rank-badge [title]="thread.author.title" [isStaff]="thread.author.staff" />
-            <span>{{ thread.author.username }}</span>
+            <a [routerLink]="['/miembros', thread.author.username]" [appMemberCard]="thread.author">{{ thread.author.username }}</a>
             <span class="dot">·</span>
             <span>{{ thread.createdAt | timeAgo }}</span>
           </div>

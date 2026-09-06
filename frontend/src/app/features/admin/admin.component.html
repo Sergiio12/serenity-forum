@@ -60,7 +60,7 @@
         @for (member of members(); track member.username) {
           <tr>
             <td>
-              <a class="member-cell" routerLink="/miembros/{{ member.username }}">
+              <a class="member-cell" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
                 <app-avatar [username]="member.username" [size]="30" />
                 <span>{{ member.username }}</span>
                 @if (member.online) {

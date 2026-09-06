@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject
 import { RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
-import { MemberCardPopup } from '../../core/member-card.service';
+import { MemberCardPopup, MemberCardService } from '../../core/member-card.service';
 import { MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../avatar/avatar.component';
 import { PresenceDotComponent } from '../presence-dot/presence-dot.component';
@@ -28,6 +28,7 @@ export class MemberHoverCardComponent {
   @Output() goMessage = new EventEmitter<void>();
 
   private readonly auth = inject(AuthStore);
+  private readonly cards = inject(MemberCardService);
 
   /** Compact data available instantly; falls back to the enriched profile. */
   get display(): MemberCard | null {
@@ -45,5 +46,22 @@ export class MemberHoverCardComponent {
   /** Private messaging is offered to logged-in members on other profiles. */
   get canMessage(): boolean {
     return this.auth.isAuthenticated() && this.auth.user()?.username !== this.state.username;
+  }
+
+  /** The follow button appears for logged-in members on other profiles. */
+  get canFollow(): boolean {
+    return this.auth.isAuthenticated() && this.auth.user()?.username !== this.state.username;
+  }
+
+  get followersCount(): number {
+    return this.state.profile?.followersCount ?? 0;
+  }
+
+  get viewerFollows(): boolean {
+    return this.state.profile?.viewerFollows ?? false;
+  }
+
+  follow(): void {
+    this.cards.toggleFollow();
   }
 }

@@ -17,7 +17,7 @@
             <a [routerLink]="['/t', entry.thread.id]">{{ entry.thread.title }}</a>
             @if (entry.hasNewActivity) { <span class="new-badge">NUEVO</span> }
           </div>
-          <span class="muted">{{ entry.thread.categoryName }} · {{ entry.thread.author.username }} ·
+          <span class="muted">{{ entry.thread.categoryName }} · <a [routerLink]="['/miembros', entry.thread.author.username]" [appMemberCard]="entry.thread.author">{{ entry.thread.author.username }}</a> ·
             {{ entry.thread.lastPostAt | timeAgo }}</span>
         </div>
       </article>

@@ -7,6 +7,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 
 /**
  * "What's new" feed: the latest messages across every board.
@@ -14,7 +15,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-whats-new',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe],
+  imports: [AppIconComponent, RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, MemberHoverDirective ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './whats-new.component.html',
   styleUrl: './whats-new.component.scss',

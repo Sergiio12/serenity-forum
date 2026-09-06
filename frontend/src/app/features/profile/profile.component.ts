@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
+import { ConfirmService } from '../../core/confirm.service';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
 import { MemberCard, Warning } from '../../core/models/api.models';
@@ -50,6 +51,7 @@ export class ProfileComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly auth = inject(AuthStore);
+  private readonly confirm = inject(ConfirmService);
 
   readonly profile = signal<MemberProfile | null>(null);
   readonly notFound = signal(false);
@@ -274,7 +276,16 @@ export class ProfileComponent implements OnInit {
     }
   }
 
-  isolate(): void {
+  async isolate(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Aislar perfiles',
+      message: 'El miembro dejará de poder interactuar con el perfil indicado.',
+      confirmLabel: 'Aislar',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
     const username = this.profile()?.member.username;
     const target = this.isolateTarget().trim();
     if (!username || !target) {
@@ -350,7 +361,16 @@ export class ProfileComponent implements OnInit {
     this.warnPoints.set(2);
   }
 
-  sendWarn(): void {
+  async sendWarn(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Enviar aviso formal',
+      message: 'El miembro recibirá el aviso con sus puntos y quedará en su historial.',
+      confirmLabel: 'Enviar aviso',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
     const username = this.profile()?.member.username;
     const reason = this.warnReason().trim();
     if (!username || reason.length < 5) {
@@ -369,7 +389,16 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  liftIsolation(target: string): void {
+  async liftIsolation(target: string): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Retirar aislamiento',
+      message: 'El miembro volverá a poder interactuar con el perfil indicado.',
+      confirmLabel: 'Retirar',
+      danger: false,
+    });
+    if (!confirmed) {
+      return;
+    }
     const username = this.profile()?.member.username;
     if (!username) {
       return;
@@ -383,7 +412,16 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  mute(): void {
+  async mute(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Silenciar miembro',
+      message: 'El miembro no podrá escribir en hilos, muros ni conversaciones durante el tiempo indicado.',
+      confirmLabel: 'Silenciar',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
     const username = this.profile()?.member.username;
     if (!username) {
       return;
@@ -394,7 +432,16 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  unmute(): void {
+  async unmute(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Levantar silencio',
+      message: 'El miembro recuperará la palabra en todo el foro.',
+      confirmLabel: 'Levantar',
+      danger: false,
+    });
+    if (!confirmed) {
+      return;
+    }
     const username = this.profile()?.member.username;
     if (!username) {
       return;
@@ -427,7 +474,16 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  changeRole(): void {
+  async changeRole(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Cambiar rol',
+      message: 'El nuevo rol se aplicará al miembro y quedará en el registro de moderación.',
+      confirmLabel: 'Cambiar rol',
+      danger: false,
+    });
+    if (!confirmed) {
+      return;
+    }
     const username = this.profile()?.member.username;
     if (!username) {
       return;

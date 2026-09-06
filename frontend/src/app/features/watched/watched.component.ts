@@ -5,6 +5,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { Page, WatchedThread as WatchedThreadModel } from '../../core/models/api.models';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 
 /**
  * Watched threads list with unread indicators.
@@ -12,7 +13,7 @@ import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.com
 @Component({
   selector: 'app-watched',
   standalone: true,
-  imports: [RouterLink, RelativeTimePipe, ThreadIconsComponent],
+  imports: [RouterLink, RelativeTimePipe, ThreadIconsComponent, MemberHoverDirective ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './watched.component.html',
   styleUrl: './watched.component.scss',

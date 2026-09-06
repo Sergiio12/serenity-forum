@@ -17,7 +17,7 @@
         <app-avatar [username]="item.post.author.username" [size]="38" />
         <div class="feed-main">
           <div class="feed-line">
-            <strong>{{ item.post.author.username }}</strong>
+            <a [routerLink]="['/miembros', item.post.author.username]" [appMemberCard]="item.post.author"><strong>{{ item.post.author.username }}</strong></a>
             <span class="muted">respondió en</span>
             <a [routerLink]="['/t', item.threadId]">{{ item.threadTitle }}</a>
           </div>

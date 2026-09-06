@@ -13,6 +13,7 @@ import {
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -26,7 +27,7 @@ interface SanctionDraft {
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent],
+  imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
@@ -137,9 +138,17 @@ export class AdminComponent {
     this.permissionDraft.update((current) => ({ ...current, [key]: allowed }));
   }
 
-  savePermissions(): void {
+  async savePermissions(): Promise<void> {
     const dialog = this.permissionDialog();
     if (!dialog) {
+      return;
+    }
+    const confirmed = await this.confirm.confirm({
+      title: 'Guardar permisos',
+      message: 'Se actualizarán los permisos de ' + dialog.username + '. Los cambios son inmediatos.',
+      confirmLabel: 'Guardar',
+    });
+    if (!confirmed) {
       return;
     }
     const grants: PermissionOverride[] = Object.entries(this.permissionDraft())
@@ -161,6 +170,17 @@ export class AdminComponent {
   async applySanction(): Promise<void> {
     const pending = this.draft();
     if (!pending) {
+      return;
+    }
+    const confirmed = await this.confirm.confirm({
+      title: pending.type === 'ban' ? 'Suspender miembro' : 'Silenciar miembro',
+      message: pending.type === 'ban'
+        ? 'El acceso de ' + pending.username + ' quedará bloqueado según la duración indicada.'
+        : pending.username + ' no podrá escribir durante ' + this.draftHours() + ' horas.',
+      confirmLabel: pending.type === 'ban' ? 'Suspender' : 'Silenciar',
+      danger: true,
+    });
+    if (!confirmed) {
       return;
     }
     this.saving.set(true);

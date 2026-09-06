@@ -23,7 +23,8 @@ function cardOf(username: string): MemberCard {
 
 function profileOf(username: string): MemberProfile {
   return { member: cardOf(username), bio: 'Respiro despacio', location: 'Madrid', trophies: [],
-    recentThreads: [], recentPosts: [] };
+    recentThreads: [], recentPosts: [], followersCount: 3, followingCount: 1, viewerFollows: false,
+    coverStyle: 'AURORA' };
 }
 
 describe('MemberCardService', () => {
@@ -92,5 +93,66 @@ describe('MemberCardService', () => {
     expect(popup?.placement).toBe('below');
     expect(popup!.left).toBeGreaterThanOrEqual(10);
     expect(popup!.top).toBeGreaterThanOrEqual(10);
+  });
+
+  it('pins the card open on click and keeps it open on hover-out', () => {
+    service.openPinned('Ana', anchor);
+    const popup = service.popup();
+    expect(popup?.pinned).toBe(true);
+    expect(popup?.username).toBe('Ana');
+    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+
+    jest.advanceTimersByTime(500);
+    expect(service.popup()?.username).toBe('Ana');
+
+    service.leave();
+    jest.advanceTimersByTime(500);
+    expect(service.popup()?.username).toBe('Ana');
+  });
+
+  it('toggles the pinned card off when clicking the same member again', () => {
+    service.togglePinned('Ana', anchor);
+    expect(service.popup()?.pinned).toBe(true);
+    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+
+    service.togglePinned('Ana', anchor);
+    expect(service.popup()).toBeNull();
+  });
+
+  it('closes a pinned card on outside clicks but not on card clicks', () => {
+    service.openPinned('Ana', anchor);
+    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+
+    const inside = document.createElement('button');
+    document.body.appendChild(inside);
+    const layer = document.createElement('div');
+    layer.className = 'hover-layer';
+    layer.appendChild(inside);
+    document.body.appendChild(layer);
+    service.closeIfOutside(inside);
+    expect(service.popup()?.username).toBe('Ana');
+
+    service.closeIfOutside(document.body);
+    expect(service.popup()).toBeNull();
+    layer.remove();
+  });
+
+  it('follows and unfollows from the card keeping the cache in sync', () => {
+    service.openPinned('Ana', anchor);
+    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+
+    service.toggleFollow();
+    const follow = http.expectOne('/api/members/Ana/follow');
+    expect(follow.request.method).toBe('POST');
+    follow.flush(null);
+    expect(service.popup()?.profile?.viewerFollows).toBe(true);
+    expect(service.popup()?.profile?.followersCount).toBe(4);
+
+    service.toggleFollow();
+    const unfollow = http.expectOne('/api/members/Ana/follow');
+    expect(unfollow.request.method).toBe('DELETE');
+    unfollow.flush(null);
+    expect(service.popup()?.profile?.viewerFollows).toBe(false);
+    expect(service.popup()?.profile?.followersCount).toBe(3);
   });
 });

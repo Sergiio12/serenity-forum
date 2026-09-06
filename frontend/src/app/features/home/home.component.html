@@ -155,7 +155,9 @@
               <span class="trend-rank">{{ i + 1 }}</span>
               <div class="trend-main">
                 <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
-                <span class="muted">{{ thread.author.username }} · {{ thread.lastPostAt | timeAgo }}</span>
+                <span class="muted">
+                  <a [routerLink]="['/miembros', thread.author.username]" [appMemberCard]="thread.author">{{ thread.author.username }}</a>
+                  · {{ thread.lastPostAt | timeAgo }}</span>
               </div>
               <div class="trend-stats">
                 <span><strong>{{ thread.replyCount }}</strong> resp.</span>

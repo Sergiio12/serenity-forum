@@ -11,6 +11,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 
 type QueueFilter = ReportStatus | 'ALL';
 type BanTab = 'overview' | 'reports' | 'bans' | 'appeals' | 'isolations' | 'log';
@@ -53,7 +54,7 @@ const ACTION_LABELS: Record<string, string> = {
   selector: 'app-moderation',
   standalone: true,
   imports: [FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe,
-    AppIconComponent],
+    AppIconComponent, MemberHoverDirective ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
@@ -264,7 +265,15 @@ export class ModerationComponent {
     this.assignees.update((current) => ({ ...current, [appealId]: value }));
   }
 
-  resolve(report: Report): void {
+  async resolve(report: Report): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Resolver denuncia',
+      message: 'La denuncia de «' + report.threadTitle + '» se cerrará como contenido que rompió las normas.',
+      confirmLabel: 'Resolver',
+    });
+    if (!ok) {
+      return;
+    }
     this.api.resolveReport(report.id, this.note(report.id)).subscribe({
       next: () => {
         this.toast.info('Denuncia marcada como resuelta.');
@@ -275,7 +284,15 @@ export class ModerationComponent {
     });
   }
 
-  dismiss(report: Report): void {
+  async dismiss(report: Report): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Descartar denuncia',
+      message: 'La denuncia de «' + report.threadTitle + '» se archivará sin sanción.',
+      confirmLabel: 'Descartar',
+    });
+    if (!ok) {
+      return;
+    }
     this.api.dismissReport(report.id, this.note(report.id)).subscribe({
       next: () => {
         this.toast.info('Denuncia descartada.');
@@ -405,7 +422,18 @@ export class ModerationComponent {
     });
   }
 
-  resolveAppeal(appeal: Appeal, accept: boolean): void {
+  async resolveAppeal(appeal: Appeal, accept: boolean): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: accept ? 'Aceptar apelación' : 'Rechazar apelación',
+      message: accept
+        ? 'Se levantará la sanción de ' + appeal.username + ' y quedará registrada la decisión.'
+        : 'La sanción de ' + appeal.username + ' seguirá en vigor.',
+      confirmLabel: accept ? 'Aceptar' : 'Rechazar',
+      danger: !accept,
+    });
+    if (!ok) {
+      return;
+    }
     this.api.resolveAppeal(appeal.id, accept, this.appealNote(appeal.id)).subscribe({
       next: () => {
         this.toast.info(accept ? 'Apelación aceptada: sanción levantada.' : 'Apelación rechazada.');

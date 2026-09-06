@@ -15,6 +15,9 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
   standalone: true,
   imports: [MemberHoverCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'closeIfOutside($event.target)',
+  },
   template: `
     @if (service.popup(); as state) {
       <div class="hover-layer" [class.above]="state.placement === 'above'"
@@ -59,6 +62,11 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
 })
 export class MemberHoverOutletComponent implements OnInit, OnDestroy {
   readonly service = inject(MemberCardService);
+
+  /** Clicks outside a pinned card close it (trigger clicks stop propagation). */
+  closeIfOutside(target: EventTarget | null): void {
+    this.service.closeIfOutside(target);
+  }
   private readonly router = inject(Router);
   private readonly navigationSubscription: Subscription;
 

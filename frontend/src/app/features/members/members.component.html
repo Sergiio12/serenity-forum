@@ -18,7 +18,7 @@
       <article class="member-row" [appMemberCard]="member">
         <app-avatar [username]="member.username" [size]="42" />
         <div class="member-id">
-          <a class="username" [routerLink]="['/miembros', member.username]">{{ member.username }}</a>
+          <a class="username" [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
           <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
           @if (member.online) {
             <span class="online"><app-presence-dot [online]="true" /> en línea ahora</span>

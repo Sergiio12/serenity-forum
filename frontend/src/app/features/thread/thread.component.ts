@@ -98,7 +98,17 @@ export class ThreadComponent implements OnInit {
   }
 
   /** Staff: pins/unpins the message; pinned posts lead the thread. */
-  togglePin(post: Post): void {
+  async togglePin(post: Post): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: post.pinned ? 'Desanclar mensaje' : 'Anclar mensaje',
+      message: post.pinned
+        ? 'El mensaje volverá a su posición cronológica.'
+        : 'El mensaje quedará fijado al principio del hilo para todos.',
+      confirmLabel: post.pinned ? 'Desanclar' : 'Anclar',
+    });
+    if (!confirmed) {
+      return;
+    }
     this.api.togglePinPost(post.id).subscribe({
       next: (result) => {
         post.pinned = result.pinned;
@@ -109,7 +119,16 @@ export class ThreadComponent implements OnInit {
   }
 
   /** Staff: quick action that sends the message to the queue as spam. */
-  flagSpam(post: Post): void {
+  async flagSpam(post: Post): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Marcar como spam',
+      message: 'Se abrirá una denuncia automática y el mensaje quedará señalado para el equipo.',
+      confirmLabel: 'Marcar spam',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
     this.api.flagPostAsSpam(post.id).subscribe({
       next: () => this.toast.info('Mensaje marcado como spam y enviado a la cola de revisión.'),
       error: () => this.toast.error('No se pudo marcar como spam.'),
@@ -210,7 +229,17 @@ export class ThreadComponent implements OnInit {
     });
   }
 
-  moderate(sticky: boolean, locked: boolean): void {
+  async moderate(sticky: boolean, locked: boolean): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: sticky ? 'Fijar hilo' : 'Dejar de fijar',
+      message: locked
+        ? 'Además, el hilo quedará cerrado y no admitirá más respuestas.'
+        : 'El hilo se mostrará al principio de su foro.',
+      confirmLabel: 'Aplicar',
+    });
+    if (!confirmed) {
+      return;
+    }
     const current = this.thread();
     if (!current) {
       return;
@@ -284,7 +313,15 @@ export class ThreadComponent implements OnInit {
     });
   }
 
-  restoreThread(): void {
+  async restoreThread(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Restaurar hilo',
+      message: 'El hilo volverá a ser visible para todos los miembros.',
+      confirmLabel: 'Restaurar',
+    });
+    if (!confirmed) {
+      return;
+    }
     const current = this.thread();
     if (!current) {
       return;

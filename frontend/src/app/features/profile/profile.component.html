@@ -380,7 +380,7 @@
           <li>
             <app-avatar [username]="member.username" [size]="30" />
             <div class="social-member">
-              <a routerLink="/miembros/{{ member.username }}">{{ member.username }}</a>
+              <a routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">{{ member.username }}</a>
               <span class="muted">{{ member.title }}</span>
             </div>
             <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />

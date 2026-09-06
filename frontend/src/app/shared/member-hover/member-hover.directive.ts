@@ -35,8 +35,21 @@ export class MemberHoverDirective {
     this.memberCardService.leave();
   }
 
-  @HostListener('click')
-  onClick(): void {
-    this.memberCardService.hideNow();
+  /**
+   * A plain click pins the card open (perfect for touch screens, where
+   * there is no hover); Ctrl/Cmd/Shift/middle click keep the native
+   * navigation to the full profile.
+   */
+  @HostListener('click', ['$event'])
+  onClick(event: MouseEvent): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    if (this.member === null) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    this.memberCardService.togglePinned(this.member, this.element.nativeElement as HTMLElement);
   }
 }

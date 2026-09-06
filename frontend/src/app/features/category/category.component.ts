@@ -10,6 +10,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 
 /**
  * Board page: the thread list with sticky threads first, XenForo style.
@@ -17,7 +18,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-category',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent],
+  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category.component.html',
   styleUrl: './category.component.scss',
