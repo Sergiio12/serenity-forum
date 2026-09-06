@@ -53,6 +53,14 @@ public class ModerationService {
     public ReportDto create(String reporterUsername, CreateReportRequest request) {
         Post post = postRepository.findWithRelationsById(request.postId())
                 .orElseThrow(() -> new NotFoundException("Mensaje", request.postId()));
+        if (post.getAuthor().isStaff()) {
+            throw new BadRequestException(
+                    "Los mensajes del equipo del foro no se pueden denunciar. Escribe a la administración"
+                            + " si consideras que un miembro del equipo ha actuado incorrectamente.");
+        }
+        if (post.getAuthor().getUsername().equals(reporterUsername)) {
+            throw new BadRequestException("No puedes denunciar tus propios mensajes.");
+        }
         if (!reportRepository.findByReporterUsernameAndPostIdAndStatus(reporterUsername, post.getId(),
                 ReportStatus.OPEN).isEmpty()) {
             throw new ConflictException("Ya denunciaste este mensaje y sigue pendiente de revisión.");

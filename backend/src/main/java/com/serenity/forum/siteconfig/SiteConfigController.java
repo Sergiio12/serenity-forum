@@ -1,0 +1,51 @@
+package com.serenity.forum.siteconfig;
+
+import com.serenity.forum.moderation.PermissionCatalog;
+import com.serenity.forum.moderation.PermissionService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Public configuration of the board and the administrator entry point that
+ * changes it.
+ */
+@RestController
+@RequestMapping("/api")
+public class SiteConfigController {
+
+    private final SiteConfigService siteConfig;
+    private final PermissionService permissions;
+
+    public SiteConfigController(SiteConfigService siteConfig, PermissionService permissions) {
+        this.siteConfig = siteConfig;
+        this.permissions = permissions;
+    }
+
+    /**
+     * The board configuration as the whole community sees it.
+     */
+    @GetMapping("/site")
+    public SiteConfigDto site() {
+        return siteConfig.current();
+    }
+
+    /**
+     * Updates the board configuration. Administrators only.
+     */
+    @PutMapping("/admin/site")
+    @ResponseStatus(HttpStatus.OK)
+    public SiteConfigDto update(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody UpdateSiteConfigRequest request) {
+        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        siteConfig.update(request);
+        return siteConfig.current();
+    }
+}

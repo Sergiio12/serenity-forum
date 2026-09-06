@@ -16,6 +16,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -105,6 +106,13 @@ public abstract class BaseIntegrationTest {
      */
     protected ResultActions putAs(String uri, String token, String jsonBody) throws Exception {
         return mockMvc.perform(withToken(put(uri).contentType(MediaType.APPLICATION_JSON).content(jsonBody), token));
+    }
+
+    /**
+     * Performs an authenticated DELETE request.
+     */
+    protected ResultActions deleteAs(String uri, String token) throws Exception {
+        return mockMvc.perform(withToken(delete(uri), token));
     }
 
     /**

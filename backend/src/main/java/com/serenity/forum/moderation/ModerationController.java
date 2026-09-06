@@ -308,6 +308,16 @@ public class ModerationController {
     }
 
     /**
+     * Deletes a member account. Administrator only; the account is
+     * tombstoned, never physically removed.
+     */
+    @DeleteMapping("/admin/users/{username}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAccount(@PathVariable String username, @AuthenticationPrincipal UserDetails principal) {
+        userAdminService.deleteAccount(username, principal.getUsername());
+    }
+
+    /**
      * Permission catalogue for the admin console.
      */
     @GetMapping("/admin/permissions")

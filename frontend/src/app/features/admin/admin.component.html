@@ -104,6 +104,11 @@
                 <button class="btn btn-sm" type="button"
                         (click)="startSanction(member.username, 'mute')">Silenciar…</button>
               }
+              @if (!member.staff) {
+                <button class="btn btn-sm btn-danger" type="button" title="Eliminar cuenta"
+                        [disabled]="deleting() === member.username"
+                        (click)="deleteAccount(member)">Eliminar</button>
+              }
             </td>
           </tr>
         }
@@ -235,4 +240,47 @@
       </div>
     </div>
   </div>
+}
+
+
+@if (activeTab() === 'settings') {
+  <section class="panel site-config">
+    <h2 class="panel-title"><app-icon name="gear" [size]="15" /> Configuración del foro</h2>
+    <p class="panel-hint">La configuración se aplica al instante: identidad del foro, registro y normas de la comunidad.</p>
+
+    <div class="config-grid">
+      <label class="field">
+        <span>Nombre del foro</span>
+        <input type="text" maxlength="60" [value]="siteName()"
+               (input)="siteName.set($any($event.target).value)" />
+      </label>
+      <label class="field">
+        <span>Lema (bajo el nombre, en el pie de página)</span>
+        <input type="text" maxlength="140" [value]="siteTagline()"
+               (input)="siteTagline.set($any($event.target).value)" />
+      </label>
+    </div>
+
+    <label class="switch-row">
+      <input type="checkbox" [checked]="siteRegistrationOpen()"
+             (change)="siteRegistrationOpen.set($any($event.target).checked)" />
+      <span>
+        <strong>Registro abierto</strong>
+        <small>Si se desactiva, nadie podrá crear una cuenta hasta que se vuelva a abrir.</small>
+      </span>
+    </label>
+
+    <label class="field">
+      <span>Normas de la comunidad (se muestran en la página de ayuda; vacío usa las normas integradas)</span>
+      <textarea rows="6" maxlength="2000" [value]="siteRules()"
+                (input)="siteRules.set($any($event.target).value)"></textarea>
+    </label>
+
+    <div class="config-actions">
+      <button class="btn btn-primary" type="button" [disabled]="savingSite()"
+              (click)="saveSiteConfig()">
+        {{ savingSite() ? 'Guardando…' : 'Guardar configuración' }}
+      </button>
+    </div>
+  </section>
 }

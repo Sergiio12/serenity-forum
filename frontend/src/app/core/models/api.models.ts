@@ -387,6 +387,17 @@ export interface MemberProfile {
   birthdayToday: boolean;
   birthDate: string | null;
   coverStyle: CoverStyle;
+  /** Server-authoritative: the team cannot be ignored nor reported. */
+  viewerCanIgnore: boolean;
+  viewerCanReport: boolean;
+}
+
+/** Public configuration of the board (footer, help pages, register gate). */
+export interface SiteConfig {
+  siteName: string;
+  tagline: string;
+  registrationOpen: boolean;
+  rulesText: string;
 }
 
 export type CoverStyle = 'AURORA' | 'EMBER' | 'OCEAN' | 'FOREST' | 'SLATE';

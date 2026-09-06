@@ -94,6 +94,38 @@ public class UserAdminService {
     }
 
     /**
+     * Deletes a member account. Administrator only; administration accounts
+     * themselves can never be deleted. The account is tombstoned: it cannot
+     * log in, disappears from every listing and its profile returns 404,
+     * while its posts keep the public thread history. Reserved usernames
+     * cannot be re-registered.
+     */
+    @Transactional
+    public void deleteAccount(String targetUsername, String adminUsername) {
+        ForumUser admin = requireUser(adminUsername);
+        if (!admin.isAdmin()) {
+            throw new ForbiddenException("Solo un administrador puede eliminar cuentas.");
+        }
+        ForumUser target = userRepository.findByUsernameIncludingDeleted(targetUsername)
+                .orElseThrow(() -> new NotFoundException("Usuario", targetUsername));
+        if (target.isStaff()) {
+            throw new BadRequestException(
+                    "Las cuentas del equipo de administración no se pueden eliminar.");
+        }
+        if (target.isDeleted()) {
+            throw new BadRequestException("Esa cuenta ya fue eliminada.");
+        }
+        target.setDeletedAt(Instant.now());
+        target.setBio(null);
+        target.setLocation(null);
+        target.setSignature(null);
+        target.setBirthDate(null);
+        userRepository.save(target);
+        moderationService.log(adminUsername, ModAction.DELETE_ACCOUNT, TARGET_USER, target.getUsername(),
+                "Cuenta eliminada por la administración");
+    }
+
+    /**
      * Changes the role of a member. Administrator only.
      */
     @Transactional

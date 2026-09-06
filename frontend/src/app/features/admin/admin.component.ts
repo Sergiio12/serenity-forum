@@ -9,11 +9,12 @@ import { ToastService } from '../../core/toast.service';
 import {
   PermissionInfo,
   PermissionOverride,
-  UserPermissions, Category, CategoryGroup, MemberCard } from '../../core/models/api.models';
+  UserPermissions, Category, CategoryGroup, MemberCard, SiteConfig } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -27,7 +28,8 @@ interface SanctionDraft {
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective ],
+  imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
+    AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
@@ -46,6 +48,7 @@ export class AdminComponent {
   readonly tabs = [
     { id: 'users', label: 'Miembros' },
     { id: 'forums', label: 'Estructura del foro' },
+    { id: 'settings', label: 'Configuración' },
   ] as const;
   readonly activeTab = signal<(typeof this.tabs)[number]['id']>('users');
 
@@ -67,9 +70,90 @@ export class AdminComponent {
   readonly newCategoryName = signal('');
   readonly newCategoryDescription = signal('');
 
+  readonly siteConfig = signal<SiteConfig | null>(null);
+  readonly siteName = signal('');
+  readonly siteTagline = signal('');
+  readonly siteRules = signal('');
+  readonly siteRegistrationOpen = signal(true);
+  readonly savingSite = signal(false);
+  readonly deleting = signal('');
+
   constructor() {
     void this.searchMembers();
     void this.loadGroups();
+    void this.loadSiteConfig();
+  }
+
+  // ---- Configuración del foro ----
+
+  /** Loads the public board configuration into the editable draft. */
+  loadSiteConfig(): void {
+    this.api.site().subscribe({
+      next: (config) => {
+        this.siteConfig.set(config);
+        this.siteName.set(config.siteName);
+        this.siteTagline.set(config.tagline);
+        this.siteRules.set(config.rulesText);
+        this.siteRegistrationOpen.set(config.registrationOpen);
+      },
+      error: () => this.toast.error('No se pudo cargar la configuración del foro.'),
+    });
+  }
+
+  /** Persists the board configuration draft. */
+  async saveSiteConfig(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Guardar configuración',
+      message: 'Los cambios se aplican al instante para toda la comunidad.',
+      confirmLabel: 'Guardar',
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.savingSite.set(true);
+    this.api.updateSite({
+      siteName: this.siteName().trim(),
+      tagline: this.siteTagline().trim(),
+      registrationOpen: this.siteRegistrationOpen(),
+      rulesText: this.siteRules().trim(),
+    }).subscribe({
+      next: (config) => {
+        this.savingSite.set(false);
+        this.siteConfig.set(config);
+        this.toast.info('Configuración del foro guardada.');
+      },
+      error: () => {
+        this.savingSite.set(false);
+        this.toast.error('No se pudo guardar la configuración.');
+      },
+    });
+  }
+
+  /** Deletes a member account after explicit confirmation. Team accounts are
+   * protected by the backend and hidden here. */
+  async deleteAccount(member: MemberCard): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Eliminar cuenta',
+      message: 'La cuenta de ' + member.username + ' quedará eliminada: no podrá iniciar sesión, '
+          + 'su perfil desaparecerá y su nombre no podrá registrarse de nuevo. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar cuenta',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.deleting.set(member.username);
+    this.api.deleteAccount(member.username).subscribe({
+      next: () => {
+        this.deleting.set('');
+        this.toast.info('Cuenta de ' + member.username + ' eliminada.');
+        void this.searchMembers();
+      },
+      error: () => {
+        this.deleting.set('');
+        this.toast.error('No se pudo eliminar la cuenta.');
+      },
+    });
   }
 
   selectTab(tab: (typeof this.tabs)[number]['id']): void {

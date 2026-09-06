@@ -21,3 +21,10 @@
   strong { color: var(--text); }
   &.urgent strong { color: var(--warn); }
 }
+
+
+.custom-rules {
+  white-space: pre-line;
+  line-height: 1.6;
+  font-size: 14px;
+}

@@ -7,6 +7,7 @@ import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.Role;
 import com.serenity.forum.user.SelfDto;
 import com.serenity.forum.user.UserMapper;
+import com.serenity.forum.siteconfig.SiteConfigService;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,13 +26,15 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final UserMapper userMapper;
+    private final SiteConfigService siteConfig;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-            UserMapper userMapper) {
+            UserMapper userMapper, SiteConfigService siteConfig) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.userMapper = userMapper;
+        this.siteConfig = siteConfig;
     }
 
     /**
@@ -39,6 +42,9 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse register(RegisterRequest request) {
+        if (!siteConfig.registrationOpen()) {
+            throw new BadRequestException("El registro está cerrado temporalmente. Vuelve a intentarlo más tarde.");
+        }
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
             throw new ConflictException("Ese nombre de usuario ya está en uso.");
         }
@@ -65,7 +71,7 @@ public class AuthService {
         ForumUser user = userRepository
                 .findByUsernameIgnoreCaseOrEmailIgnoreCase(request.identifier(), request.identifier())
                 .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas."));
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash()) || user.isDeleted()) {
             throw new BadCredentialsException("Credenciales incorrectas.");
         }
         user.setLastSeenAt(Instant.now());

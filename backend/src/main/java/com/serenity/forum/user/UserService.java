@@ -55,7 +55,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public PageResponse<MemberCardDto> listMembers(int page, int size, String sort) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sortProperty(sort)));
-        Page<MemberCardDto> cards = userRepository.findAll(pageable).map(userMapper::toCard);
+        Page<MemberCardDto> cards = userRepository.findAllActive(pageable).map(userMapper::toCard);
         return new PageResponse<>(cards.getContent(), cards.getNumber(), cards.getSize(), cards.getTotalElements(),
                 cards.getTotalPages());
     }
@@ -97,13 +97,17 @@ public class UserService {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         List<UserTrophyDto> trophies = trophyService.listEarnedByUser(user);
-        boolean viewerFollows = viewerUsername != null
-                && !viewerUsername.equals(username)
-                && followService.isFollowing(viewerUsername, username);
+        boolean selfView = viewerUsername == null || viewerUsername.equals(username);
+        ForumUser viewer = selfView ? null : userRepository.findByUsername(viewerUsername).orElse(null);
+        boolean viewerFollows = !selfView && followService.isFollowing(viewerUsername, username);
+        // Authority rules of the community: the team can neither be ignored
+        // nor reported, and the staff ignores nobody.
+        boolean viewerCanIgnore = viewer != null && !viewer.isStaff() && !user.isStaff();
+        boolean viewerCanReport = viewer != null && !user.isStaff();
         return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(),
                 user.getBirthDate(), trophies, recentThreads(user), recentPosts(user),
                 followService.followerCount(username), followService.followingCount(username), viewerFollows,
-                false, false, settingsService.coverStyleOf(user));
+                false, false, settingsService.coverStyleOf(user), viewerCanIgnore, viewerCanReport);
     }
 
     /**
@@ -118,8 +122,8 @@ public class UserService {
         MemberTitle current = MemberTitle.resolve(user.getTrophyPoints());
         MemberTitle next = nextTitle(current);
         int pointsToNext = next == null ? 0 : next.getRequiredPoints() - user.getTrophyPoints();
-        return new RankDto(position, userRepository.count(), user.getTrophyPoints(), current.getDisplayName(),
-                next == null ? null : next.getDisplayName(), pointsToNext);
+        return new RankDto(position, userRepository.countByDeletedAtIsNull(), user.getTrophyPoints(),
+                current.getDisplayName(), next == null ? null : next.getDisplayName(), pointsToNext);
     }
 
     private MemberTitle nextTitle(MemberTitle current) {

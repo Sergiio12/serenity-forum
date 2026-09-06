@@ -32,11 +32,17 @@ public class IgnoreService {
     }
 
     /**
-     * Makes one member ignore another. Self-ignores and ignoring staff are
-     * not allowed; ignoring twice is a conflict.
+     * Makes one member ignore another. Self-ignores are not allowed, the
+     * staff cannot be ignored and the staff cannot ignore anyone: the team
+     * must see the whole community to moderate it. Ignoring twice is a
+     * conflict.
      */
     @Transactional
     public void ignore(ForumUser ignorer, String targetUsername) {
+        if (ignorer.isStaff()) {
+            throw new BadRequestException(
+                    "El equipo del foro no ignora a miembros: su deber es ver y moderar toda la comunidad.");
+        }
         ForumUser target = requireTarget(ignorer, targetUsername);
         if (ignores.existsByIgnorerIdAndIgnoredId(ignorer.getId(), target.getId())) {
             throw new ConflictException("Ya estás ignorando a " + target.getUsername() + ".");

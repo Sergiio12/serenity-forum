@@ -238,7 +238,8 @@
                   <app-icon name="bookmark" [size]="13" /> Enlazar
                 </button>
               }
-              @if (reportingPostId() !== post.id) {
+              @if (reportingPostId() !== post.id && !post.author.staff
+                   && auth.user()?.username !== post.author.username) {
                 <button class="report-btn" type="button" (click)="askReport(post)">
                   <app-icon name="flag" [size]="13" /> Denunciar
                 </button>

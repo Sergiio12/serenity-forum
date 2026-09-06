@@ -26,6 +26,7 @@ import {
   BirthdayEntry,
   MemberCard,
   MemberProfile,
+  SiteConfig,
   PermissionInfo,
   PermissionOverride,
   Report,
@@ -248,6 +249,21 @@ export class ForumApi {
   /** Birthdays celebrated today or inside the coming days. */
   birthdays(windowDays = 7): Observable<BirthdayEntry[]> {
     return this.http.get<BirthdayEntry[]>('/api/members/birthdays', { params: { windowDays } });
+  }
+
+  /** Public configuration of the board (name, tagline, register switch, rules). */
+  site(): Observable<SiteConfig> {
+    return this.http.get<SiteConfig>('/api/site');
+  }
+
+  /** Updates the board configuration. Administrators only. */
+  updateSite(config: SiteConfig): Observable<SiteConfig> {
+    return this.http.put<SiteConfig>('/api/admin/site', config);
+  }
+
+  /** Deletes a member account. Administrators only; the team is protected. */
+  deleteAccount(username: string): Observable<void> {
+    return this.http.delete<void>('/api/admin/users/' + username);
   }
 
   /** The who-is-online summary. */

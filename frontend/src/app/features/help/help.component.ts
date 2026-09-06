@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+
+import { ForumApi } from '../../core/forum-api.service';
 import { RouterLink } from '@angular/router';
 
 /**
@@ -13,6 +15,18 @@ import { RouterLink } from '@angular/router';
   styleUrl: './help.component.scss',
 })
 export class HelpComponent {
+  private readonly api = inject(ForumApi);
+
+  /** Rules written by the administration, once loaded. */
+  readonly customRules = signal('');
+
+  constructor() {
+    this.api.site().subscribe({
+      next: (config) => this.customRules.set(config.rulesText.trim()),
+      error: () => undefined,
+    });
+  }
+
   readonly rules = [
     'Respeta siempre a las demás personas: sin juicios, burlas ni ataques.',
     'Comparte experiencias, no diagnósticos ni tratamientos: eso lo hace el personal sanitario.',

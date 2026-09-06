@@ -116,8 +116,9 @@
 <footer class="site-footer">
   <div class="footer-cols">
     <div>
-      <p class="footer-brand"><strong>Serenity</strong></p>
-      <p>Comunidad de apoyo entre iguales. Comparte, escucha y cuida tu bienestar. No sustituye la atención profesional.</p>
+      <p class="footer-brand"><strong>{{ site()?.siteName || 'Serenity' }}</strong></p>
+      <p>{{ site()?.tagline || 'Comunidad de apoyo entre iguales' }}. Comparte, escucha y cuida tu bienestar.
+        No sustituye la atención profesional.</p>
     </div>
     <div>
       <h4>Comunidad</h4>

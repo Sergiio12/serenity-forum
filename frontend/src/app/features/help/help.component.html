@@ -8,11 +8,15 @@
 <div class="help-grid">
   <section class="card">
     <div class="card-header"><h2>Normas de la comunidad</h2></div>
-    <ol class="rules-list card-body">
-      @for (rule of rules; track rule) {
-        <li>{{ rule }}</li>
-      }
-    </ol>
+    @if (customRules()) {
+      <div class="card-body custom-rules">{{ customRules() }}</div>
+    } @else {
+      <ol class="rules-list card-body">
+        @for (rule of rules; track rule) {
+          <li>{{ rule }}</li>
+        }
+      </ol>
+    }
   </section>
 
   <section class="card">

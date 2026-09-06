@@ -13,22 +13,43 @@ import java.util.Optional;
  */
 public interface UserRepository extends JpaRepository<ForumUser, Long> {
 
+    /**
+     * Members with a public birth date, for the birthday widget; deleted
+     * accounts never appear.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.birthDate is not null and u.deletedAt is null")
     java.util.List<ForumUser> findByBirthDateIsNotNull();
 
     /**
-     * Finds a member by their unique username (case sensitive).
+     * Finds an active member by their unique username (case sensitive).
+     * Deleted accounts are invisible through this method: profiles, follows,
+     * mentions and moderation lookups all treat them as non-existent.
      */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.username = ?1 and u.deletedAt is null")
     Optional<ForumUser> findByUsername(String username);
+
+    /**
+     * Finds any account by username, including deleted ones; used by the
+     * administrator account-deletion flow only.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where lower(u.username) = lower(?1)")
+    Optional<ForumUser> findByUsernameIncludingDeleted(String username);
 
     List<ForumUser> findByUsernameIn(List<String> usernames);
 
     /**
-     * Finds a member by username or email, used for logins.
+     * Finds a member by username or email, used for logins. Deleted accounts
+     * are still returned so the authentication layer can reject them with a
+     * neutral message instead of leaking whether they existed.
      */
     Optional<ForumUser> findByUsernameIgnoreCaseOrEmailIgnoreCase(String username, String email);
 
     /**
-     * Checks whether a username is already taken.
+     * Checks whether a username is already taken. Deleted accounts keep their
+     * username reserved so nobody can impersonate them.
      */
     boolean existsByUsernameIgnoreCase(String username);
 
@@ -38,9 +59,18 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     boolean existsByEmailIgnoreCase(String email);
 
     /**
-     * Searches members by username, case insensitive.
+     * Searches active members by username, case insensitive; used by the
+     * members directory and the search page.
      */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where lower(u.username) like lower(concat('%', ?1, '%'))"
+                    + " and u.deletedAt is null")
     Page<ForumUser> findByUsernameContainingIgnoreCase(String query, Pageable pageable);
+
+    /**
+     * Number of active (non deleted) accounts; the public member total.
+     */
+    long countByDeletedAtIsNull();
 
     /**
      * Counts currently suspended accounts, used by the moderation dashboard.
@@ -53,13 +83,26 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     long countByMutedUntilAfter(Instant instant);
 
     /**
-     * Counts the members with strictly more trophy points than the given amount,
-     * used to compute ranking positions.
+     * Counts the active members with strictly more trophy points than the
+     * given amount, used to compute ranking positions.
      */
+    @org.springframework.data.jpa.repository.Query(
+            "select count(u) from ForumUser u where u.trophyPoints > ?1 and u.deletedAt is null")
     long countByTrophyPointsGreaterThan(int points);
 
     /**
-     * Members seen inside the online window, newest activity first.
+     * Active members seen inside the online window, newest activity first.
      */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.lastSeenAt > ?1 and u.deletedAt is null"
+                    + " order by u.lastSeenAt desc")
     List<ForumUser> findByLastSeenAtAfterOrderByLastSeenAtDesc(Instant instant, Pageable pageable);
+
+    /**
+     * Active members with paging and sorting, for the public directory;
+     * deleted accounts never appear.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.deletedAt is null")
+    Page<ForumUser> findAllActive(Pageable pageable);
 }

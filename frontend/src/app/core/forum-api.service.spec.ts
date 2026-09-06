@@ -44,6 +44,36 @@ describe('ForumApi birthdays', () => {
     expect(result).toBeTruthy();
   });
 
+  it('reads and updates the site configuration', () => {
+    let config: unknown;
+    api.site().subscribe((value) => (config = value));
+
+    const req = http.expectOne('/api/site');
+    expect(req.request.method).toBe('GET');
+    req.flush({ siteName: 'Serenity', tagline: 'Foro', registrationOpen: true, rulesText: '' });
+    expect((config as { siteName: string }).siteName).toBe('Serenity');
+
+    let saved: unknown;
+    api.updateSite({ siteName: 'Nuevo', tagline: 'Lema', registrationOpen: false, rulesText: 'Normas' })
+      .subscribe((value) => (saved = value));
+
+    const put = http.expectOne('/api/admin/site');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ siteName: 'Nuevo', tagline: 'Lema', registrationOpen: false, rulesText: 'Normas' });
+    put.flush({ siteName: 'Nuevo', tagline: 'Lema', registrationOpen: false, rulesText: 'Normas' });
+    expect((saved as { registrationOpen: boolean }).registrationOpen).toBe(false);
+  });
+
+  it('deletes accounts through the admin endpoint', () => {
+    let done = false;
+    api.deleteAccount('condenado').subscribe(() => (done = true));
+
+    const req = http.expectOne('/api/admin/users/condenado');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null);
+    expect(done).toBe(true);
+  });
+
   it('clears the birthday with a null birth date', () => {
     api.updateProfile(null, null, null, null).subscribe();
 

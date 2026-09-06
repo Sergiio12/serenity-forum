@@ -328,10 +328,22 @@ export class ProfileComponent implements OnInit {
 
   // ---- Ignorar miembro (solo afecta a quien ignora) ----
 
-  /** Whether the viewer may ignore this member. */
+  /** Whether the viewer may ignore this member, as decided by the API:
+   * the team cannot be ignored and the team ignores nobody. */
   canIgnore(): boolean {
     const current = this.profile();
-    return !!current && this.auth.isAuthenticated() && !this.isOwnProfile() && !current.member.staff;
+    return !!current && this.auth.isAuthenticated() && current.viewerCanIgnore;
+  }
+
+  /** Whether this member belongs to the moderation team or administration. */
+  isAuthority(): boolean {
+    return !!this.profile()?.member.staff;
+  }
+
+  /** Label of the authority ribbon: administration for admins, team for staff. */
+  authorityLabel(): string {
+    const role = this.profile()?.member.role;
+    return role === 'ADMIN' ? 'ADMINISTRACIÓN' : 'EQUIPO DE MODERACIÓN';
   }
 
   /** Ignores or unignores the member and refreshes the profile state. */

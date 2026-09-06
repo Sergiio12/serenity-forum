@@ -28,6 +28,7 @@ public class StatsService {
      */
     @Transactional(readOnly = true)
     public SiteStatsDto siteTotals() {
-        return new SiteStatsDto(userRepository.count(), threadRepository.count(), postRepository.count());
+        return new SiteStatsDto(userRepository.countByDeletedAtIsNull(), threadRepository.count(),
+                postRepository.count());
     }
 }

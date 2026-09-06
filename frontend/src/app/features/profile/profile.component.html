@@ -24,7 +24,14 @@
           <span class="presence"><app-presence-dot [online]="p.member.online" /></span>
         </div>
         <div class="identity">
-          <h1>{{ p.member.username }}</h1>
+          <h1>
+            {{ p.member.username }}
+            @if (isAuthority()) {
+              <span class="authority-ribbon" [class.admin]="p.member.role === 'ADMIN'">
+                <app-icon name="shield" [size]="12" /> {{ authorityLabel() }}
+              </span>
+            }
+          </h1>
           <div class="badges">
             <app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" [role]="p.member.role" />
             @if (p.member.banned) { <span class="chip chip-danger">Suspendido</span> }
@@ -151,6 +158,18 @@
       </div>
     </div>
   </section>
+
+  @if (isAuthority()) {
+    <section class="card authority-card">
+      <h3><app-icon name="shield" [size]="14" /> Miembro del equipo</h3>
+      <p>
+        Forma parte del equipo de moderación de Serenity: vela porque la comunidad sea un espacio
+        seguro y respetuoso. Su labor goza de la confianza de la administración, por lo que no puede
+        ser ignorado por otros miembros ni recibir denuncias; cualquier incidencia con el equipo se
+        comunica directamente a la administración.
+      </p>
+    </section>
+  }
 
   @if (staffPanelOpen() && canManage()) {
     <section class="card staff-panel">

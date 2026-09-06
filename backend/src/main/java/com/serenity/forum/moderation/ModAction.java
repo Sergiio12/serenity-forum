@@ -9,6 +9,7 @@ public enum ModAction {
     MUTE,
     UNMUTE,
     CHANGE_ROLE,
+    DELETE_ACCOUNT,
     RENAME_THREAD,
     MOVE_THREAD,
     DELETE_THREAD,

@@ -53,6 +53,13 @@ public class ForumUser {
     @Column(nullable = false)
     private Instant lastSeenAt = Instant.now();
 
+    /**
+     * Tombstone of a deleted account: non null once an administrator has
+     * removed the account. Deleted members cannot log in and disappear from
+     * every listing while their posts keep the thread history.
+     */
+    private Instant deletedAt;
+
     @Column(name = "birth_date")
     private java.time.LocalDate birthDate;
 
@@ -141,6 +148,19 @@ public class ForumUser {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(Instant deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    /** Whether an administrator has deleted this account. */
+    public boolean isDeleted() {
+        return deletedAt != null;
     }
 
     public Instant getCreatedAt() {

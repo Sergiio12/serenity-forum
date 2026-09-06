@@ -4,7 +4,7 @@ import { Subscription, filter, interval } from 'rxjs';
 
 import { AuthStore } from './core/auth-store';
 import { ForumApi } from './core/forum-api.service';
-import { AppNotification, Page, SanctionView } from './core/models/api.models';
+import { AppNotification, Page, SanctionView, SiteConfig } from './core/models/api.models';
 import { ThemeService } from './core/theme.service';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
 import { ToastOutletComponent } from './shared/toast-outlet/toast-outlet.component';
@@ -31,6 +31,9 @@ import { SanctionGateComponent } from './features/sanction/sanction-gate.compone
 export class AppComponent implements OnDestroy {
 
   readonly showBackToTop = signal(false);
+
+  /** Identity of the board, editable by the administration. */
+  readonly site = signal<SiteConfig | null>(null);
 
   @HostListener('window:scroll')
   onScroll(): void {
@@ -113,6 +116,10 @@ export class AppComponent implements OnDestroy {
         this.refreshUnread();
         this.refreshSanction();
       });
+  this.api.site().subscribe({
+    next: (config) => this.site.set(config),
+    error: () => undefined,
+  });
   }
 
   ngOnDestroy(): void {
