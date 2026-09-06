@@ -35,6 +35,8 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | V11 | Iconos SVG inline propios | Sin dependencias de iconos: un componente `IconComponent` con paths con nombre. |
 | V12 | Presencia por heartbeat | El usuario marca actividad al pedir datos; `presence` calcula conectados con ventana de minutos. |
 | V13 | Historial de ediciones inmutable | Cada edición crea una revisión (`edithistory`); restaurar crea una revisión nueva, nunca borra historia. |
+| V15 | Bajas como tumbas | Eliminar una cuenta marca `deleted_at`: sin login, invisible en listados y con perfil 404, pero sus mensajes conservan el historial y su nombre queda reservado. El filtro JWT invalida sus tokens y la protección abarca a todo el equipo. |
+| V16 | Configuración en tabla clave/valor | Nombre, lema, normas y apertura del registro viven en `site_settings`: la administración los cambia sin redeploy y el registro cerrado se aplica en el endpoint de alta. |
 | V14 | Cumpleaños con cálculo en memoria | `birth_date DATE` en `users`; `BirthdayService` calcula próximo aniversario (clamp 29-F→28-F) y ordena hoy primero. El RSS (`feed`) es solo lectura sobre datos existentes. |
 
 ## Paquetes del backend (`com.serenity.forum`)
@@ -61,6 +63,7 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | `search`       | Búsqueda global. |
 | `stats`        | Estadísticas del sitio. |
 | `feed`         | RSS 2.0 (`RssFeedService`, `RssFeedController`). |
+| `siteconfig`   | Configuración pública del foro (`GET /api/site`) editable por la administración (`PUT /api/admin/site`). |
 | `prefix`, `tag`| Metadatos de clasificación de hilos. |
 | `common`       | Utilidades compartidas (paginación, slug, extraacción). |
 | `config`       | Seguridad, semilla de datos de demostración (`DataSeeder`). |
@@ -99,6 +102,8 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | V10–V12 | Encuestas, moderación, marcadores y presencia. |
 | V13     | Prefijos, etiquetas, historial de ediciones, ignorados. |
 | V14     | `users.birth_date DATE` + backfill de las cuentas de demostración (idempotente: `IF NOT EXISTS` y guardas `WHERE birth_date IS NULL`). |
+| V15     | `users.deleted_at TIMESTAMP`: baja lógica de cuentas (tumba). |
+| V16     | Tabla `site_settings` clave/valor sembrada con la configuración inicial del foro. |
 
 Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V15`.
 

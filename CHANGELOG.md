@@ -4,6 +4,33 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [1.1.0] — 2026-09-06
+
+### Añadido — R21: autoridad del staff y perfiles por rol
+
+- **Autoridad del equipo**: el staff y la administración no pueden ser ignorados ni recibir
+  denuncias, y el equipo no puede ignorar a nadie. Las reglas viven en el backend
+  (`IgnoreService`, `ModerationService`) y el perfil expone `viewerCanIgnore`/`viewerCanReport`
+  para que la interfaz las refleje siempre.
+- **Estética de autoridad en los perfiles**: galones «EQUIPO DE MODERACIÓN» / «ADMINISTRACIÓN»
+  en el encabezado y tarjeta «Miembro del equipo» con la explicación de su papel.
+- **Denuncias con criterio**: tampoco se pueden denunciar los mensajes propios.
+- **Configuración del foro (ADMIN)**: nombre, lema, normas de la comunidad y apertura del
+  registro (`GET /api/site` público, `PUT /api/admin/site`), con migración `V16`
+  (`site_settings`). El registro cerrado se aplica en el alta; el nombre y el lema se muestran
+  en el pie de página y las normas, en la ayuda.
+- **Baja de cuentas (ADMIN)**: `DELETE /api/admin/users/{username}` con migración `V15`
+  (`users.deleted_at`). La cuenta no puede iniciar sesión (su token deja de autenticar),
+  desaparece de directorio/online/cumpleaños/ranking/estadísticas y su perfil responde 404;
+  sus mensajes conservan el historial y su nombre queda reservado. Las cuentas del equipo
+  no se pueden eliminar.
+- Administración → nueva pestaña «Configuración» y acción «Eliminar cuenta» con confirmación.
+
+### Corregido
+
+- El directorio de miembros excluye ahora las cuentas eliminadas y el listado de conectados
+  recuperó su ordenación explícita por última actividad al migrar la consulta a JPQL.
+
 ## [1.0.0] — 2026-09-06
 
 Primera versión pública completa del foro. Incluye la base (rondas R1–R14, commit inicial del

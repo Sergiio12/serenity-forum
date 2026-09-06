@@ -54,7 +54,7 @@ scripts/bootstrap-deps.sh
 
 scripts/build-backend.sh        # compila a backend/target/classes
 scripts/run-backend.sh 8080     # arranca la API en el puerto 8080
-scripts/test-backend.sh         # 67 tests de integración
+scripts/test-backend.sh         # 72 tests de integración
 scripts/checkstyle-backend.sh   # estilo de código
 ```
 
@@ -117,6 +117,10 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Seguir / seguidores** con muro de actividad del miembro seguido.
 - **Ignorar miembros**: lo ignorado no aparece en tu experiencia y no puede interactuar contigo;
   gestión desde Ajustes → Privacidad.
+- **Autoridad del equipo**: el staff y la administración no pueden ser ignorados ni denunciados
+  (regla aplicada por la API y reflejada en la interfaz), y el equipo no puede ignorar a nadie:
+  su deber es ver toda la comunidad. Sus perfiles llevan galones («Equipo de moderación» /
+  «Administración») y una tarjeta que explica su papel.
 - **Tarjeta de miembro** al pasar el cursor: avatar, rango, estadísticas y accesos rápidos.
 - **Rachas de trofeos**: los trofeos se otorgan solos por hitos (mensajes, me gusta recibidos,
   tiempo de registro…), con escalera de títulos por puntos y página pública de trofeos.
@@ -138,6 +142,12 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Sanciones**: avisos, suspensión temporal y baneo con registro visible.
 - **Edición y borrado** de contenido con motivos; cierre y fijado de hilos.
 - **Panel de administración**: gestión de categorías, prefijos, avisos y revisión de denuncias.
+- **Eliminar cuentas (ADMIN)**: la cuenta queda marcada como eliminada —sin login, sin perfil y
+  con su nombre reservado— conservando los mensajes para no romper el historial de los hilos.
+  Las cuentas del equipo no se pueden eliminar.
+- **Configuración del foro (ADMIN)**: nombre, lema, normas de la comunidad y apertura del
+  registro (al cerrarlo, nadie puede crear cuenta hasta reabrirlo). Se edita desde
+  Administración → Configuración y se refleja en el pie de página y la ayuda.
 
 ### Descubrimiento y actividad
 
@@ -220,6 +230,8 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 | Mensajes        | `POST/PUT/DELETE /posts/{id}`, likes, citas, edit-history      |
 | Miembros        | `GET /members`, `/members/{username}`, `PUT /members/me`       |
 | Cumpleaños      | `GET /members/birthdays?windowDays=7`                          |
+| Foro (config)   | `GET /site` (público), `PUT /admin/site` (ADMIN)               |
+| Baja de cuentas | `DELETE /admin/users/{username}` (ADMIN; el equipo protegido)  |
 | Social          | `follow`, `ignore`, menciones, muro (`/members/{u}/posts`)     |
 | Mensajería      | `GET/POST /conversations`, `POST …/messages`                   |
 | Notificaciones  | `GET /notifications`, `POST …/read`                            |
@@ -230,9 +242,9 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ## Calidad y CI
 
-- **Backend**: 67 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
+- **Backend**: 72 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
   Checkstyle estricto (Sun checks, sin avisos).
-- **Frontend**: build de producción sin warnings, 43 tests (Jest) y ESLint sin errores.
+- **Frontend**: build de producción sin warnings, 45 tests (Jest) y ESLint sin errores.
 - **GitHub Actions**: cada push compila backend y frontend, ejecuta tests y linters
   (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en la rama
   `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.

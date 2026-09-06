@@ -6,7 +6,7 @@ Salvo que se indique lo contrario, los `GET` de lectura pública son anónimos; 
 Errores en formato RFC 7807 (`application/problem+json`) con `title`, `detail` y, en validaciones,
 `errors[]`.
 
-Esquema de base: migraciones Flyway `V1`–`V14` (ver `ARCHITECTURE.md`).
+Esquema de base: migraciones Flyway `V1`–`V16` (ver `ARCHITECTURE.md`).
 
 ---
 
@@ -145,6 +145,19 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | POST   | `/appeals`, `GET /moderation/appeals`, `POST …/{id}/assign|resolve` | Recursos de sanción |
 | GET    | `/moderation/log`, `/moderation/overview`       | Registro y panel                   |
 | GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (ADMIN)        |
+
+## Configuración del foro y administración de cuentas
+
+| Método | Ruta                        | Descripción                                                     |
+| ------ | --------------------------- | --------------------------------------------------------------- |
+| GET    | `/site`                     | Configuración pública: `{siteName, tagline, registrationOpen, rulesText}` |
+| PUT    | `/admin/site`               | Actualiza la configuración (ADMIN)                              |
+| DELETE | `/admin/users/{username}`   | Elimina una cuenta (ADMIN): sin login, perfil 404, nombre reservado; las cuentas del equipo devuelven 400 |
+
+Reglas de autoridad: los miembros del equipo (STAFF/ADMIN) no pueden ser ignorados
+(`PUT /members/{u}/ignore` → 400) ni denunciados (`POST /reports` sobre sus mensajes → 400), y el
+equipo no puede ignorar a nadie. El perfil expone `viewerCanIgnore` y `viewerCanReport` para que
+la interfaz refleje siempre la decisión del servidor.
 
 ## Salud y sindicación
 
