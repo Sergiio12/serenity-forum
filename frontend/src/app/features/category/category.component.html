@@ -17,6 +17,14 @@
   <div class="card-header">
     <h2>Hilos</h2>
     <span class="spacer"></span>
+    <label class="sort-box">
+      <span class="muted">Ordenar por</span>
+      <select (change)="setSort($any($event.target).value)" aria-label="Ordenar hilos">
+        @for (option of sortOptions; track option.value) {
+          <option value="{{ option.value }}" [selected]="sort() === option.value">{{ option.label }}</option>
+        }
+      </select>
+    </label>
     <span class="muted">{{ threads().totalElements }} hilos</span>
   </div>
 
@@ -41,6 +49,9 @@
             <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
           </div>
           <div class="thread-meta">
+            @if (thread.solved) {
+              <span class="solved-chip"><app-icon name="check" [size]="11" /> Resuelto</span>
+            }
             <app-rank-badge [title]="thread.author.title" [isStaff]="thread.author.staff" />
             <span>{{ thread.author.username }}</span>
             <span class="dot">·</span>

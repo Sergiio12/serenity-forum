@@ -40,14 +40,17 @@ public class ThreadController {
     private final WatchService watchService;
     private final PollService pollService;
     private final BookmarkService bookmarkService;
+    private final com.serenity.forum.post.PostModerationService postModerationService;
 
     public ThreadController(ThreadService threadService, ThreadAdminService threadAdminService,
-            WatchService watchService, PollService pollService, BookmarkService bookmarkService) {
+            WatchService watchService, PollService pollService, BookmarkService bookmarkService,
+            com.serenity.forum.post.PostModerationService postModerationService) {
         this.threadService = threadService;
         this.threadAdminService = threadAdminService;
         this.watchService = watchService;
         this.pollService = pollService;
         this.bookmarkService = bookmarkService;
+        this.postModerationService = postModerationService;
     }
 
     /**
@@ -55,8 +58,35 @@ public class ThreadController {
      */
     @GetMapping("/categories/{slug}/threads")
     public PageResponse<ThreadListItemDto> listByCategory(@PathVariable String slug,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_SIZE) int size) {
-        return threadService.listByCategory(slug, page, size);
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_SIZE) int size,
+            @RequestParam(defaultValue = "last") String sort) {
+        return threadService.listByCategory(slug, page, size, sort);
+    }
+
+    /**
+     * The most active threads of the last seven days, for the trending widget.
+     */
+    @GetMapping("/threads/trending")
+    public java.util.List<ThreadListItemDto> trending() {
+        return threadService.trending(8);
+    }
+
+    /**
+     * Marks the best answer of a thread (thread author or staff).
+     */
+    @PostMapping("/threads/{id}/best-answer/{postId}")
+    public BestAnswerDto setBestAnswer(@PathVariable long id, @PathVariable long postId,
+            @AuthenticationPrincipal UserDetails principal) {
+        return postModerationService.setBestAnswer(id, postId, principal.getUsername());
+    }
+
+    /**
+     * Clears the best answer of a thread.
+     */
+    @DeleteMapping("/threads/{id}/best-answer")
+    public BestAnswerDto clearBestAnswer(@PathVariable long id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return postModerationService.clearBestAnswer(id, principal.getUsername());
     }
 
     /**

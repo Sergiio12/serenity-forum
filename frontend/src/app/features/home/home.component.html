@@ -142,6 +142,31 @@
       }
     </section>
 
+    @if (trending().length > 0) {
+      <section class="card trending-card">
+        <div class="card-header">
+          <h2><app-icon name="chart" [size]="15" /> Tendencias de la semana</h2>
+          <span class="spacer"></span>
+          <span class="muted">Lo más activo ahora mismo</span>
+        </div>
+        <ol class="trending-list">
+          @for (thread of trending(); track thread.id; let i = $index) {
+            <li>
+              <span class="trend-rank">{{ i + 1 }}</span>
+              <div class="trend-main">
+                <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+                <span class="muted">{{ thread.author.username }} · {{ thread.lastPostAt | timeAgo }}</span>
+              </div>
+              <div class="trend-stats">
+                <span><strong>{{ thread.replyCount }}</strong> resp.</span>
+                <span><strong>{{ thread.viewCount }}</strong> vistas</span>
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
     <section class="card team-card">
       <div class="card-header"><h2>Equipo en línea</h2></div>
       @if (teamOnline().length === 0) {

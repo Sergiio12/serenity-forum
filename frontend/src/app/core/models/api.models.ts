@@ -220,6 +220,7 @@ export interface ThreadListItem {
   viewCount: number;
   createdAt: string;
   lastPostAt: string;
+  solved: boolean;
   author: MemberCard;
   categorySlug: string;
   categoryName: string;
@@ -267,6 +268,7 @@ export interface ThreadDetail {
   deleted: boolean;
   poll: Poll | null;
   bookmarked: boolean;
+  bestAnswerPostId: number | null;
   posts: Page<Post>;
 }
 

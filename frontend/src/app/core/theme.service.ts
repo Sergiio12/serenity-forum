@@ -14,6 +14,11 @@ export class ThemeService {
   private readonly document = inject(DOCUMENT);
   private readonly current = signal<ThemeName>(this.restore());
 
+  /** The window, when running in the browser. */
+  window(): Window | null {
+    return this.document.defaultView;
+  }
+
   readonly theme = computed(() => this.current());
 
   constructor() {

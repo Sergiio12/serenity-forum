@@ -93,7 +93,7 @@
 
     <section class="posts">
       @for (post of t.posts.items; track post.id) {
-        <article class="post card">
+        <article class="post card" [id]="'post-' + post.id">
           <aside class="postbit">
             <app-avatar [username]="post.author.username" [size]="48" [appMemberCard]="post.author" />
             <a class="username" [routerLink]="['/miembros', post.author.username]"
@@ -120,6 +120,9 @@
               @if (post.pinned) {
                 <span class="pinned-badge"><app-icon name="pin" [size]="12" /> Fijado</span>
               }
+              @if (t.bestAnswerPostId === post.id) {
+                <span class="solved-badge"><app-icon name="check" [size]="12" /> Solución</span>
+              }
               <span class="spacer"></span>
               @if (auth.isStaff()) {
                 <button class="btn btn-ghost btn-sm" type="button" (click)="togglePin(post)">
@@ -129,6 +132,11 @@
                 <button class="btn btn-ghost btn-sm" type="button" (click)="flagSpam(post)">
                   <app-icon name="warn" [size]="13" /> Spam
                 </button>
+                @if (t.bestAnswerPostId !== null) {
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="clearSolution()">
+                    <app-icon name="restore" [size]="13" /> Quitar solución
+                  </button>
+                }
               }
               @if (canManage(post)) {
                 @if (editingPostId() === post.id) {
@@ -181,9 +189,17 @@
                   </span>
                 }
               </div>
+              @if (canSolve(post)) {
+                <button class="report-btn solve" type="button" (click)="markSolution(post)">
+                  <app-icon name="check" [size]="13" /> Marcar solución
+                </button>
+              }
               @if (auth.isAuthenticated()) {
                 <button class="report-btn" type="button" (click)="quotePost(post)">
                   <app-icon name="quote" [size]="13" /> Citar
+                </button>
+                <button class="report-btn" type="button" (click)="sharePost(post)" aria-label="Copiar enlace al mensaje">
+                  <app-icon name="bookmark" [size]="13" /> Enlazar
                 </button>
               }
               @if (reportingPostId() !== post.id) {
@@ -211,7 +227,8 @@
       <section class="card reply-box">
         <div class="card-header"><h2>Responder</h2></div>
         <div class="card-body">
-          <app-post-editor [(value)]="replyBox" [rows]="5" (saveShortcut)="sendReply()"
+          <app-post-editor [value]="replyBox()" (valueChange)="onReplyInput($event)" [rows]="5"
+                           (saveShortcut)="sendReply()"
                            placeholder="Escribe con cariño. Recuerda: experiencias sí, diagnósticos no." />
           <div class="reply-actions">
             <span class="muted">Sé amable. Si alguien está en crisis, recomienda el 024.

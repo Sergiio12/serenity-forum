@@ -14,12 +14,25 @@
       <div class="form-field">
         <label for="title">Título (5–150 caracteres)</label>
         <input id="title" type="text" name="title" maxlength="150"
-               [ngModel]="title()" (ngModelChange)="title.set($event)" required />
+               [ngModel]="title()" (ngModelChange)="onTitleInput($event)" required />
       </div>
+
+      @if (similar().length > 0) {
+        <div class="similar-threads" role="note">
+          <h4><app-icon name="book" [size]="13" /> Hilos similares</h4>
+          <p class="muted">Quizá tu duda ya tenga respuesta en estos hilos:</p>
+          <ul>
+            @for (item of similar(); track item.id) {
+              <li><a [routerLink]="['/t', item.id]">{{ item.title }}</a>
+                <span class="muted">· {{ item.replyCount }} respuestas</span></li>
+            }
+          </ul>
+        </div>
+      }
 
       <div class="form-field">
         <label for="content">Mensaje (10–20000 caracteres)</label>
-        <app-post-editor [(value)]="content" [rows]="10"
+        <app-post-editor [value]="content()" (valueChange)="onContentInput($event)" [rows]="10"
                          placeholder="Cuenta qué llevas dentro. Experiencias sí, diagnósticos no." />
       </div>
 

@@ -4,7 +4,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
-import { CategoryGroup, MemberCard, SiteStats } from '../../core/models/api.models';
+import { CategoryGroup, MemberCard, SiteStats, ThreadListItem } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
@@ -61,6 +61,7 @@ export class HomeComponent {
   readonly groups = signal<CategoryGroup[]>([]);
   readonly stats = signal<SiteStats | null>(null);
   readonly online = signal<MemberCard[]>([]);
+  readonly trending = signal<ThreadListItem[]>([]);
   readonly loading = signal(true);
   readonly collapsed = signal<Record<string, boolean>>({});
 
@@ -73,11 +74,12 @@ export class HomeComponent {
     });
     this.api.stats().subscribe((stats) => this.stats.set(stats));
     this.api.membersOnline().subscribe((members) => this.online.set(members));
+    this.api.trending().subscribe((threads) => this.trending.set(threads));
   }
 
   /** Glyph of a board, with a calm speech-bubble fallback. */
   iconOf(slug: string): string {
-    return BOARD_ICONS[slug] ?? '💬';
+    return BOARD_ICONS[slug] ?? 'heart';
   }
 
   /** Folds or unfolds a category panel. */

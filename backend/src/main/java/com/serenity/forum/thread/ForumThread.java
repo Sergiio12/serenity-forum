@@ -58,8 +58,19 @@ public class ForumThread {
     @Column(nullable = false)
     private boolean deleted = false;
 
+    @Column(name = "best_answer_post_id")
+    private Long bestAnswerPostId;
+
     public Long getId() {
         return id;
+    }
+
+    public Long getBestAnswerPostId() {
+        return bestAnswerPostId;
+    }
+
+    public void setBestAnswerPostId(Long bestAnswerPostId) {
+        this.bestAnswerPostId = bestAnswerPostId;
     }
 
     public Category getCategory() {

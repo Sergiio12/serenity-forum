@@ -31,5 +31,6 @@ public enum ModAction {
     SPAM_FLAG,
     PERMISSION_CHANGE,
     BAN_EXPIRED,
-    WARN
+    WARN,
+    BEST_ANSWER
 }

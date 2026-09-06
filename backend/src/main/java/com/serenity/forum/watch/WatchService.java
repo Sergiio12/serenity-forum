@@ -119,7 +119,7 @@ public class WatchService {
         ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(),
                 thread.isLocked(), thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(),
                 thread.getLastPostAt(), userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName());
+                thread.getCategory().getName(), thread.getBestAnswerPostId() != null);
         boolean hasNew = thread.getLastPostAt().isAfter(watch.getLastReadAt());
         return new WatchedThreadDto(item, hasNew, watch.getCreatedAt());
     }

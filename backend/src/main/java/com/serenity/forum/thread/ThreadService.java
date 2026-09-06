@@ -54,11 +54,34 @@ public class ThreadService {
      * Lists the threads of a board, fixed threads first.
      */
     @Transactional(readOnly = true)
-    public PageResponse<ThreadListItemDto> listByCategory(String slug, int page, int size) {
-        Page<ThreadListItemDto> threads = stores.threads().findByCategorySlug(slug, PageRequest.of(page, size))
+    public PageResponse<ThreadListItemDto> listByCategory(String slug, int page, int size, String sort) {
+        Page<ThreadListItemDto> threads = stores.threads()
+                .findByCategorySlug(slug, PageRequest.of(page, size, sortOf(sort)))
                 .map(this::toListItem);
         return new PageResponse<>(threads.getContent(), threads.getNumber(), threads.getSize(),
                 threads.getTotalElements(), threads.getTotalPages());
+    }
+
+    /**
+     * Maps the public sort key to a JPA sort: fixed threads always lead.
+     */
+    private org.springframework.data.domain.Sort sortOf(String sort) {
+        org.springframework.data.domain.Sort secondary = switch (sort == null ? "last" : sort) {
+            case "replies" -> org.springframework.data.domain.Sort.by("replyCount").descending();
+            case "views" -> org.springframework.data.domain.Sort.by("viewCount").descending();
+            case "new" -> org.springframework.data.domain.Sort.by("createdAt").descending();
+            default -> org.springframework.data.domain.Sort.by("lastPostAt").descending();
+        };
+        return org.springframework.data.domain.Sort.by("sticky").descending().and(secondary);
+    }
+
+    /**
+     * The most active threads of the last seven days, newest activity first.
+     */
+    @Transactional(readOnly = true)
+    public java.util.List<ThreadListItemDto> trending(int limit) {
+        return stores.threads().findTrending(java.time.Instant.now().minus(java.time.Duration.ofDays(7)),
+                PageRequest.of(0, limit)).stream().map(this::toListItem).toList();
     }
 
     /**
@@ -102,7 +125,7 @@ public class ThreadService {
                 thread.getViewCount(), thread.getReplyCount(), thread.getCreatedAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), watching, thread.isDeleted(), poll, false,
-                PageResponse.from(posts));
+                thread.getBestAnswerPostId(), PageResponse.from(posts));
     }
 
     /**
@@ -147,7 +170,7 @@ public class ThreadService {
         return new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
                 thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(), thread.getLastPostAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName());
+                thread.getCategory().getName(), thread.getBestAnswerPostId() != null);
     }
 
     /**

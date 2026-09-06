@@ -17,5 +17,6 @@ public enum NotificationType {
     APPEAL_RESOLVED,
     MENTION,
     FOLLOW,
-    WARNING
+    WARNING,
+    SOLUTION
 }

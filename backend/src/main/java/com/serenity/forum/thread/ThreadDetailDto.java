@@ -16,13 +16,14 @@ import java.time.Instant;
  */
 public record ThreadDetailDto(Long id, String title, boolean sticky, boolean locked, long viewCount,
         long replyCount, Instant createdAt, MemberCardDto author, String categorySlug, String categoryName,
-        boolean watching, boolean deleted, PollDto poll, boolean bookmarked, PageResponse<PostDto> posts) {
+        boolean watching, boolean deleted, PollDto poll, boolean bookmarked, Long bestAnswerPostId,
+        PageResponse<PostDto> posts) {
 
     /**
      * Returns a copy of this detail with the bookmark flag set.
      */
     public ThreadDetailDto withBookmarked(boolean bookmarked) {
         return new ThreadDetailDto(id, title, sticky, locked, viewCount, replyCount, createdAt, author,
-                categorySlug, categoryName, watching, deleted, poll, bookmarked, posts);
+                categorySlug, categoryName, watching, deleted, poll, bookmarked, bestAnswerPostId, posts);
     }
 }

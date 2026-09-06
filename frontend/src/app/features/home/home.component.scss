@@ -460,3 +460,72 @@
 
   &:hover { box-shadow: 0 0 0 2px var(--accent-bright); }
 }
+
+
+.trending-card .card-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trending-list {
+  margin: 0;
+  padding: 0.4rem 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 1.2rem;
+    border-bottom: 1px solid var(--line);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+}
+
+.trend-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft, rgba(0, 116, 204, 0.1));
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.trend-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+
+  a {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  span {
+    font-size: 0.74rem;
+  }
+}
+
+.trend-stats {
+  display: flex;
+  gap: 10px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+
+  strong {
+    color: var(--text);
+  }
+}

@@ -15,6 +15,7 @@ import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.com
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { DraftStore } from '../../core/draft-store';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
 import { PollBoxComponent } from './poll-box.component';
@@ -62,6 +63,7 @@ export class ThreadComponent implements OnInit {
   private readonly confirm = inject(ConfirmService);
 
   readonly auth = inject(AuthStore);
+  private readonly drafts = inject(DraftStore);
 
   readonly reactionKinds = REACTION_KINDS;
   readonly reactionPickerFor = signal<number | null>(null);
@@ -165,6 +167,7 @@ export class ThreadComponent implements OnInit {
     this.sending.set(true);
     this.api.reply(current.id, content).subscribe({
       next: () => {
+        this.drafts.save('reply.' + current.id, '');
         this.replyBox.set('');
         this.sending.set(false);
         this.toast.info('Mensaje publicado.');
@@ -325,6 +328,59 @@ export class ThreadComponent implements OnInit {
     });
   }
 
+  // ---- Mejor respuesta (hilo resuelto) ----
+  canSolve(post: Post): boolean {
+    const current = this.thread();
+    if (!current || current.bestAnswerPostId === post.id || current.posts.items[0]?.id === post.id) {
+      return false;
+    }
+    return this.auth.isStaff() || this.auth.user()?.username === current.author.username;
+  }
+
+  markSolution(post: Post): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    this.api.setBestAnswer(current.id, post.id).subscribe({
+      next: () => {
+        this.toast.info('Respuesta marcada como solución.');
+        this.load(current.id, this.currentPage());
+      },
+      error: () => this.toast.error('No se pudo marcar la solución.'),
+    });
+  }
+
+  clearSolution(): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    this.api.clearBestAnswer(current.id).subscribe({
+      next: () => {
+        this.toast.info('Solución retirada.');
+        this.load(current.id, this.currentPage());
+      },
+      error: () => this.toast.error('No se pudo retirar la solución.'),
+    });
+  }
+
+  // ---- Enlace permanente al mensaje ----
+  sharePost(post: Post): void {
+    const url = window.location.origin + window.location.pathname + '#post-' + post.id;
+    void navigator.clipboard?.writeText(url);
+    this.toast.info('Enlace del mensaje copiado.');
+  }
+
+  // ---- Borrador de respuesta ----
+  onReplyInput(text: string): void {
+    this.replyBox.set(text);
+    const current = this.thread();
+    if (current) {
+      this.drafts.save('reply.' + current.id, text);
+    }
+  }
+
   startEdit(post: Post): void {
     this.editingPostId.set(post.id);
     this.editBox.set(post.content);
@@ -410,12 +466,33 @@ export class ThreadComponent implements OnInit {
       next: (thread) => {
         this.thread.set(thread);
         this.loading.set(false);
+        const draft = this.drafts.load('reply.' + id);
+        if (draft && !this.replyBox().trim()) {
+          this.replyBox.set(draft);
+          this.toast.info('Hemos recuperado el borrador que dejaste a medio escribir.');
+        }
+        this.scrollToHash();
       },
       error: () => {
         this.loading.set(false);
         this.toast.error('Hilo no encontrado.');
       },
     });
+  }
+
+  private scrollToHash(): void {
+    const hash = window.location.hash;
+    if (!hash.startsWith('#post-')) {
+      return;
+    }
+    setTimeout(() => {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('post-highlight');
+        setTimeout(() => target.classList.remove('post-highlight'), 2400);
+      }
+    }, 120);
   }
 
   private messageOf(error: unknown, fallback: string): string {

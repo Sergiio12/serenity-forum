@@ -9,6 +9,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Board page: the thread list with sticky threads first, XenForo style.
@@ -16,7 +17,7 @@ import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component
 @Component({
   selector: 'app-category',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent],
+  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category.component.html',
   styleUrl: './category.component.scss',
@@ -30,6 +31,14 @@ export class CategoryComponent implements OnInit {
   readonly threads = signal<Page<ThreadListItem>>({ items: [], page: 0, size: 15, totalElements: 0, totalPages: 0 });
   readonly currentPage = signal(0);
   readonly loading = signal(true);
+  readonly sort = signal<'last' | 'replies' | 'views' | 'new'>('last');
+
+  readonly sortOptions: ReadonlyArray<{ value: 'last' | 'replies' | 'views' | 'new'; label: string }> = [
+    { value: 'last', label: 'Actividad reciente' },
+    { value: 'new', label: 'Más nuevos' },
+    { value: 'replies', label: 'Más respuestas' },
+    { value: 'views', label: 'Más vistos' },
+  ];
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -38,6 +47,14 @@ export class CategoryComponent implements OnInit {
         this.loadBoard(slug, 0);
       }
     });
+  }
+
+  setSort(sort: 'last' | 'replies' | 'views' | 'new'): void {
+    this.sort.set(sort);
+    const slug = this.board()?.slug;
+    if (slug) {
+      this.loadBoard(slug, 0);
+    }
   }
 
   goToPage(page: number): void {
@@ -56,7 +73,7 @@ export class CategoryComponent implements OnInit {
         this.board.set(single ? { ...single, slug: group.slug, name: group.name } : null);
       },
     });
-    this.api.threadsOf(slug, page).subscribe({
+    this.api.threadsOf(slug, page, 15, this.sort()).subscribe({
       next: (threads) => {
         this.threads.set(threads);
         this.loading.set(false);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter, interval } from 'rxjs';
 
@@ -36,6 +36,25 @@ export class AppComponent implements OnDestroy {
   onScroll(): void {
     this.showBackToTop.set(window.scrollY > 400);
   }
+
+  /** Pressing "/" anywhere jumps to the search box, like Discourse. */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      return;
+    }
+    const box = this.searchBox()?.nativeElement;
+    if (box) {
+      event.preventDefault();
+      box.focus();
+    }
+  }
+
+  private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('searchDesk');
 
   scrollTop(): void {
     window.scrollTo({ top: 0, behavior: 'smooth' });

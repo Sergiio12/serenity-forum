@@ -16,9 +16,16 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     /**
      * Lists the threads of a board, fixed threads first, then by latest activity.
      */
-    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false "
-            + "order by t.sticky desc, t.lastPostAt desc")
+    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false")
     Page<ForumThread> findByCategorySlug(String slug, Pageable pageable);
+
+    /**
+     * The most active threads of the last week, for the trending widget.
+     */
+    @Query("select t from ForumThread t where t.deleted = false and t.lastPostAt > :since "
+            + "order by t.replyCount desc, t.lastPostAt desc")
+    java.util.List<ForumThread> findTrending(@org.springframework.data.repository.query.Param("since")
+            java.time.Instant since, Pageable limit);
 
     /**
      * Finds the latest active thread of a board, used for the "latest post" preview.

@@ -68,8 +68,23 @@ export class ForumApi {
     return this.http.get<CategoryGroup>(`/api/categories/${slug}`);
   }
 
-  threadsOf(slug: string, page = 0, size = 15): Observable<Page<ThreadListItem>> {
-    return this.http.get<Page<ThreadListItem>>(`/api/categories/${slug}/threads`, { params: pageParams(page, size) });
+  threadsOf(slug: string, page = 0, size = 15, sort = 'last'): Observable<Page<ThreadListItem>> {
+    const params = pageParams(page, size).set('sort', sort);
+    return this.http.get<Page<ThreadListItem>>(`/api/categories/${slug}/threads`, { params });
+  }
+
+  trending(): Observable<ThreadListItem[]> {
+    return this.http.get<ThreadListItem[]>('/api/threads/trending');
+  }
+
+  setBestAnswer(threadId: number, postId: number): Observable<{ threadId: number; bestAnswerPostId: number }> {
+    return this.http.post<{ threadId: number; bestAnswerPostId: number }>(
+      `/api/threads/${threadId}/best-answer/${postId}`, {});
+  }
+
+  clearBestAnswer(threadId: number): Observable<{ threadId: number; bestAnswerPostId: number | null }> {
+    return this.http.delete<{ threadId: number; bestAnswerPostId: number | null }>(
+      `/api/threads/${threadId}/best-answer`);
   }
 
   // ---- Threads ----

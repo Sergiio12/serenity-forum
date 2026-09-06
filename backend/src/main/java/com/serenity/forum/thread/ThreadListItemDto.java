@@ -9,5 +9,5 @@ import java.time.Instant;
  */
 public record ThreadListItemDto(Long id, String title, boolean sticky, boolean locked, long replyCount,
         long viewCount, Instant createdAt, Instant lastPostAt, MemberCardDto author, String categorySlug,
-        String categoryName) {
+        String categoryName, boolean solved) {
 }

@@ -4,9 +4,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
-import { Category, NewPoll } from '../../core/models/api.models';
+import { Category, NewPoll, ThreadListItem } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { DraftStore } from '../../core/draft-store';
 
 /**
  * New thread editor for a board.
@@ -33,6 +34,9 @@ export class NewThreadComponent implements OnInit {
   readonly pollEnabled = signal(false);
   readonly pollQuestion = signal('');
   readonly pollOptions = signal<string[]>(['', '']);
+  readonly similar = signal<ThreadListItem[]>([]);
+  private readonly drafts = inject(DraftStore);
+  private similarToken = 0;
 
   togglePoll(): void {
     this.pollEnabled.update((enabled) => !enabled);
@@ -56,8 +60,42 @@ export class NewThreadComponent implements OnInit {
       next: (group) => {
         const single = group.forums[0] ?? null;
         this.board.set(single ? { ...single, slug: group.slug, name: group.name } : null);
+        const draftTitle = this.drafts.load('new.' + slug + '.title');
+        const draftBody = this.drafts.load('new.' + slug + '.body');
+        if (draftTitle || draftBody) {
+          this.title.set(draftTitle);
+          this.content.set(draftBody);
+          this.toast.info('Hemos recuperado el borrador de tu hilo.');
+        }
       },
     });
+  }
+
+  /** Guarda el título y busca hilos similares mientras se escribe. */
+  onTitleInput(value: string): void {
+    this.title.set(value);
+    this.drafts.save('new.' + (this.route.snapshot.paramMap.get('slug') ?? '') + '.title', value);
+    const query = value.trim();
+    this.similar.set([]);
+    if (query.length < 4) {
+      return;
+    }
+    const token = ++this.similarToken;
+    setTimeout(() => {
+      if (token !== this.similarToken) {
+        return;
+      }
+      this.api.search(query).subscribe((results) => {
+        if (token === this.similarToken) {
+          this.similar.set(results.threads.items.slice(0, 4));
+        }
+      });
+    }, 380);
+  }
+
+  onContentInput(value: string): void {
+    this.content.set(value);
+    this.drafts.save('new.' + (this.route.snapshot.paramMap.get('slug') ?? '') + '.body', value);
   }
 
   submit(): void {
@@ -85,8 +123,10 @@ export class NewThreadComponent implements OnInit {
     this.error.set(null);
     this.api.createThread(board.slug, title, content, poll).subscribe({
       next: (thread) => {
+        this.drafts.save('new.' + board.slug + '.title', '');
+        this.drafts.save('new.' + board.slug + '.body', '');
         this.sending.set(false);
-        this.toast.info('Hilo publicado. ¡Gracias por compartir! 💚');
+        this.toast.info('Hilo publicado. ¡Gracias por compartir!');
         void this.router.navigate(['/t', thread.id]);
       },
       error: (err) => {
