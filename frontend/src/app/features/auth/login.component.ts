@@ -35,7 +35,7 @@ export class LoginComponent {
     this.auth.login(this.identifier().trim(), this.password(), this.remember()).subscribe({
       next: () => {
         this.sending.set(false);
-        this.toast.info('Bienvenido de nuevo 💚');
+        this.toast.info('Bienvenido de nuevo.');
         void this.router.navigate(['/']);
       },
       error: (error) => {

@@ -30,7 +30,7 @@ class IgnoreFlowTest extends BaseIntegrationTest {
         mockMvc.perform(put("/api/members/" + viewer + "/ignore")
                         .header("Authorization", "Bearer " + viewerToken))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(put("/api/members/DraElena/ignore")
+        mockMvc.perform(put("/api/members/EquipoSerenidad/ignore")
                         .header("Authorization", "Bearer " + viewerToken))
                 .andExpect(status().isBadRequest());
 

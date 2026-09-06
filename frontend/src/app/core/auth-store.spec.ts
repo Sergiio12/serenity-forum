@@ -6,7 +6,7 @@ import { AuthResponse, SelfUser } from './models/api.models';
 
 const fakeUser: SelfUser = {
   id: 1,
-  username: 'Ana',
+  username: 'nube_tinta',
   email: 'ana@test.local',
   role: 'MEMBER',
   title: 'Nuevo miembro',
@@ -29,17 +29,17 @@ describe('AuthStore', () => {
   it('stores the session after a successful register', () => {
     const { store } = buildStore({ token: 'jwt-token', user: fakeUser });
 
-    store.register('Ana', 'ana@test.local', 'Password123').subscribe();
+    store.register('nube_tinta', 'ana@test.local', 'Password123').subscribe();
 
     expect(store.isAuthenticated()).toBe(true);
-    expect(store.user()?.username).toBe('Ana');
+    expect(store.user()?.username).toBe('nube_tinta');
     expect(store.token()).toBe('jwt-token');
     expect(JSON.parse(localStorage.getItem('serenity.session') ?? '{}').token).toBe('jwt-token');
   });
 
   it('clears the session on logout', () => {
     const { store } = buildStore({ token: 'jwt-token', user: fakeUser });
-    store.login('Ana', 'Password123').subscribe();
+    store.login('nube_tinta', 'Password123').subscribe();
 
     store.logout();
 

@@ -117,6 +117,9 @@ export class ProfileComponent implements OnInit {
         this.wallPosts.set([]);
         this.wallPage.set(0);
         this.reload(username);
+        // "Muro" is the default tab, so its posts load right away instead of
+        // waiting for the first click on the tab.
+        this.loadWall(true, username);
       }
     });
   }
@@ -135,13 +138,13 @@ export class ProfileComponent implements OnInit {
     }
   }
 
-  loadWall(reset: boolean): void {
-    const username = this.profile()?.member.username;
-    if (!username) {
+  loadWall(reset: boolean, username?: string): void {
+    const target = username ?? this.profile()?.member.username;
+    if (!target) {
       return;
     }
     const page = reset ? 0 : this.wallPage();
-    this.api.profileWall(username, page).subscribe({
+    this.api.profileWall(target, page).subscribe({
       next: (result) => {
         this.wallPage.set(page + 1);
         this.wallTotal.set(result.totalElements);

@@ -20,10 +20,10 @@ class IgnoreAuthorityFlowTest extends BaseIntegrationTest {
     void membersCannotIgnoreTheTeamAndTheTeamCannotIgnoreMembers() throws Exception {
         String member = registerNamed("civil");
         String memberToken = login(member, "Password123");
-        String staffToken = login("DraElena", DEMO_PASSWORD);
+        String staffToken = login("EquipoSerenidad", DEMO_PASSWORD);
 
         // Ignoring a staff member is rejected with a clear message.
-        putAs("/api/members/DraElena/ignore", memberToken, "{}")
+        putAs("/api/members/EquipoSerenidad/ignore", memberToken, "{}")
                 .andExpect(status().isBadRequest());
 
         // The staff cannot ignore anyone either.
@@ -49,7 +49,7 @@ class IgnoreAuthorityFlowTest extends BaseIntegrationTest {
         String memberToken = login(member, "Password123");
         String other = registerNamed("vecina");
 
-        var staffProfile = jsonOf(getAs("/api/members/DraElena", memberToken));
+        var staffProfile = jsonOf(getAs("/api/members/EquipoSerenidad", memberToken));
         assertThat(staffProfile.path("viewerCanIgnore").asBoolean()).isFalse();
         assertThat(staffProfile.path("viewerCanReport").asBoolean()).isFalse();
 

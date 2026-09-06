@@ -11,6 +11,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 
 type QueueFilter = ReportStatus | 'ALL';
@@ -54,7 +55,7 @@ const ACTION_LABELS: Record<string, string> = {
   selector: 'app-moderation',
   standalone: true,
   imports: [FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe,
-    AppIconComponent, MemberHoverDirective ],
+    AppIconComponent, AvatarComponent, MemberHoverDirective ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
@@ -107,6 +108,14 @@ export class ModerationComponent {
   readonly banDialogOpen = signal(false);
   readonly banTarget = signal('');
   readonly banReason = signal('');
+  /** Quick durations for the sanction dialog; the fields stay editable. */
+  readonly durationPresets = [
+    { label: '1 h', days: 0, hours: 1, minutes: 0, seconds: 0 },
+    { label: '24 h', days: 1, hours: 0, minutes: 0, seconds: 0 },
+    { label: '7 días', days: 7, hours: 0, minutes: 0, seconds: 0 },
+    { label: '30 días', days: 30, hours: 0, minutes: 0, seconds: 0 },
+  ] as const;
+
   readonly banPermanent = signal(true);
   readonly banDays = signal(0);
   readonly banHours = signal(0);
@@ -304,6 +313,14 @@ export class ModerationComponent {
   }
 
   /* ---------- Sanciones ---------- */
+
+  applyDuration(preset: (typeof this.durationPresets)[number]): void {
+    this.banPermanent.set(false);
+    this.banDays.set(preset.days);
+    this.banHours.set(preset.hours);
+    this.banMinutes.set(preset.minutes);
+    this.banSeconds.set(preset.seconds);
+  }
 
   openBanDialog(): void {
     this.banTarget.set('');

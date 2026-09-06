@@ -89,7 +89,7 @@ class ConversationFlowTest extends BaseIntegrationTest {
         String member = registerNamed("dmmember");
         String memberToken = login(member, "Password123");
         String peer = registerNamed("dmpeer");
-        String staff = demoToken("DraElena");
+        String staff = demoToken("EquipoSerenidad");
 
         var created = jsonOf(postAs("/api/conversations", memberToken, """
                 {"title":"Consulta rápida","recipients":["%s"],"message":"¿Vienes al grupo de apoyo?"}"""

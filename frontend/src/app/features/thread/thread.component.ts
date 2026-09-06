@@ -348,7 +348,7 @@ export class ThreadComponent implements OnInit {
       next: (result) => {
         current.bookmarked = result.bookmarked;
         this.toast.info(result.bookmarked
-          ? 'Hilo guardado en "Marcadores". ⭐'
+          ? 'Hilo guardado en "Marcadores".'
           : 'Marcador retirado.');
       },
       error: () => this.toast.error('No se pudo guardar el marcador.'),

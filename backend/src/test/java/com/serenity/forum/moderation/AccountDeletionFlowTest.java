@@ -47,7 +47,7 @@ class AccountDeletionFlowTest extends BaseIntegrationTest {
         // Deleting twice is refused, and team accounts can never be deleted.
         deleteAs("/api/admin/users/" + member, adminToken).andExpect(status().isBadRequest());
         deleteAs("/api/admin/users/admin", adminToken).andExpect(status().isBadRequest());
-        deleteAs("/api/admin/users/DraElena", adminToken).andExpect(status().isBadRequest());
+        deleteAs("/api/admin/users/EquipoSerenidad", adminToken).andExpect(status().isBadRequest());
 
         // Promoted administrators are team accounts too: deletion is refused.
         String promoted = registerNamed("ascendido");

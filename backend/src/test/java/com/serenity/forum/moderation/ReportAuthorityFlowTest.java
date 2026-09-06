@@ -19,7 +19,7 @@ class ReportAuthorityFlowTest extends BaseIntegrationTest {
         String authorToken = login(author, "Password123");
         String reader = registerNamed("lector");
         String readerToken = login(reader, "Password123");
-        String staffToken = login("DraElena", DEMO_PASSWORD);
+        String staffToken = login("EquipoSerenidad", DEMO_PASSWORD);
 
         long threadId = createThread(authorToken, "habitos", "Hilo para probar denuncias",
                 "Contenido del hilo de denuncias con espacio suficiente");
@@ -33,7 +33,7 @@ class ReportAuthorityFlowTest extends BaseIntegrationTest {
         long readerPostId = 0;
         var items = detail.path("posts").path("items");
         for (var item : items) {
-            if ("DraElena".equals(item.path("author").path("username").asText())) {
+            if ("EquipoSerenidad".equals(item.path("author").path("username").asText())) {
                 staffPostId = item.path("id").asLong();
             }
             if (reader.equals(item.path("author").path("username").asText())) {

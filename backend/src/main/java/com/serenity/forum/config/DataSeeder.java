@@ -106,14 +106,15 @@ public class DataSeeder implements ApplicationRunner {
 
     private void seedMembers() {
         member("admin", "admin@serenity.local", Role.ADMIN, "Administrador del foro.");
-        member("DraElena", "elena@serenity.local", Role.STAFF,
-                "Psicóloga clínica. Moderadora del foro. Escuchando siempre con respeto.");
-        member("Ana", "ana@serenity.local", Role.MEMBER, "Aprendiendo a respirar más despacio.")
+        member("EquipoSerenidad", "equipo@serenity.local", Role.STAFF,
+                "Equipo de moderación de Serenity. Escuchamos siempre con respeto.");
+        member("nube_tinta", "nube_tinta@serenity.local", Role.MEMBER, "Aprendiendo a respirar más despacio.")
                 .setBirthDate(java.time.LocalDate.now().minusYears(27));
-        member("Carlos", "carlos@serenity.local", Role.MEMBER, "Estudiante, mucho café y demasiados exámenes.")
+        member("apuntes_y_cafe", "apuntes_y_cafe@serenity.local", Role.MEMBER,
+                "Estudiante, mucho café y demasiados exámenes.")
                 .setBirthDate(java.time.LocalDate.now().plusDays(3).minusYears(21));
-        member("Lucia", "lucia@serenity.local", Role.MEMBER, "Me gusta escribir y escuchar.");
-        member("Marcos", "marcos@serenity.local", Role.MEMBER, "Un día cada vez.");
+        member("piano_y_lluvia", "piano_y_lluvia@serenity.local", Role.MEMBER, "Me gusta escribir y escuchar.");
+        member("paso_a_paso", "paso_a_paso@serenity.local", Role.MEMBER, "Un día cada vez.");
     }
 
     private ForumUser member(String username, String email, Role role, String bio) {
@@ -141,7 +142,7 @@ public class DataSeeder implements ApplicationRunner {
                 Gracias por hacer de Serenity un lugar amable."""));
         discovery.dress(rules.id(), "AVISO", List.of("normas", "comunidad"));
         pin(rules);
-        ThreadDetailDto help = writer.createThread("guias", "DraElena", new CreateThreadRequest(
+        ThreadDetailDto help = writer.createThread("guias", "EquipoSerenidad", new CreateThreadRequest(
                 "Recursos y líneas de ayuda (urgencias)",
                 """
                 Si estás pasando por un mal momento intenso, no estás solo:
@@ -165,64 +166,68 @@ public class DataSeeder implements ApplicationRunner {
     }
 
     private void seedConversations() {
-        Long breathing = writer.createThread("ansiedad", "DraElena", new CreateThreadRequest(
+        Long breathing = writer.createThread("ansiedad", "EquipoSerenidad", new CreateThreadRequest(
                 "Técnica 4-7-8 para calmar la respiración",
                 """
                 La respiración 4-7-8 ayuda a bajar la activación del sistema nervioso:
                 inhala por la nariz contando hasta 4, retén el aire hasta 7 y exhala por la boca hasta 8.
                 Repítela cuatro veces. A mí me gusta practicarla antes de dormir; ¿la habéis probado?"""))
                 .id();
-        replyAndLike(breathing, "Ana", "La he usado esta semana en el metro y me ha ayudado muchísimo. Gracias.");
-        replyAndLike(breathing, "Marcos", "Yo la combino con música lenta, funciona muy bien.");
+        replyAndLike(breathing, "nube_tinta",
+                "La he usado esta semana en el metro y me ha ayudado muchísimo. Gracias.");
+        replyAndLike(breathing, "paso_a_paso", "Yo la combino con música lenta, funciona muy bien.");
         discovery.dress(breathing, "GUIA", List.of("respiración", "ansiedad"));
 
-        Long coffee = writer.createThread("habitos", "Ana", new CreateThreadRequest(
+        Long coffee = writer.createThread("habitos", "nube_tinta", new CreateThreadRequest(
                 "Mi primera semana sin café por las tardes",
                 """
                 Llevo siete días sustituyendo el café de media tarde por infusión y la diferencia al dormir
                 es enorme. El primer día fue horrible (dolor de cabeza incluido), pero luego mejoró.
                 ¿Alguien más ha intentado bajar la cafeína?"""))
                 .id();
-        replyAndLike(coffee, "Carlos", "Yo bajé de 4 cafés a 1 y duermo como un bebé. Ánimo con ello.");
-        replyAndLike(coffee, "Lucia", "Gracias por la motivación, lo intento esta semana.");
+        replyAndLike(coffee, "apuntes_y_cafe", "Yo bajé de 4 cafés a 1 y duermo como un bebé. Ánimo con ello.");
+        replyAndLike(coffee, "piano_y_lluvia", "Gracias por la motivación, lo intento esta semana.");
         discovery.dress(coffee, "EXITO", List.of("hábitos", "cafeína", "sueño"));
 
-        Long venting = writer.createThread("desahogo", "Carlos", new CreateThreadRequest(
+        Long venting = writer.createThread("desahogo", "apuntes_y_cafe", new CreateThreadRequest(
                 "Semana difícil con los exámenes, gracias por estar",
                 """
                 Solo quería escribirlo: llevo días durmiendo poco y hoy he llorado delante de los apuntes.
                 No busco soluciones, solo decirla en voz alta me alivia. Gracias por este sitio.""")).id();
         discovery.dress(venting, "APOYO", List.of("exámenes", "estrés"));
-        Long music = writer.createThread("off-topic", "Lucia", new CreateThreadRequest(
+        Long music = writer.createThread("off-topic", "piano_y_lluvia", new CreateThreadRequest(
                 "¿Qué música escucháis para relajaros?",
                 "Yo tengo una lista de piano y lluvia. Recomiendo canciones si queréis compartirlas. "
                         + "He abierto una encuesta para ver qué funciona mejor.")).id();
         writer.seedPoll(music, "¿Qué te ayuda más a relajarte?",
                 List.of("Piano suave", "Ruido blanco o lluvia", "Lo-fi / instrumental", "Silencio total"),
-                List.of("Ana", "Carlos", "Marcos", "DraElena"));
+                List.of("nube_tinta", "apuntes_y_cafe", "paso_a_paso", "EquipoSerenidad"));
         discovery.dress(music, "DUDA", List.of("música", "relajación"));
-        writer.seedConversation("DraElena", List.of("Ana"), "Tu primera semana en Serenity 🌱",
+        writer.seedConversation("EquipoSerenidad", List.of("nube_tinta"), "Tu primera semana en Serenity",
                 List.of(
-                        new String[]{"DraElena", "¡Hola Ana! Vi tu hilo sobre el café y quería darte la enhorabuena "
+                        new String[]{"EquipoSerenidad",
+                                "¡Hola, nube_tinta! Vi tu hilo sobre el café y quería darte la enhorabuena "
                                 + "por tu constancia. ¿Cómo te sientes estas primeras semanas?"},
-                        new String[]{"Ana", "¡Gracias, doctora! Aún me cuesta por las tardes, pero dormir mejor "
+                        new String[]{"nube_tinta", "¡Gracias! Aún me cuesta por las tardes, pero dormir mejor "
                                 + "me está ayudando muchísimo a seguir."},
-                        new String[]{"DraElena", "Me alegra leerlo. Recuerda que aquí estamos para apoyarnos; "
-                                + "si un día lo ves negro, escribe por aquí o en el hilo de desahogo. 💚"}));
-        writer.seedBookmark(breathing, "Ana");
-        writer.seedBookmark(coffee, "Lucia");
-        writer.seedBookmark(music, "Ana");
-        writer.likeWallPost(writer.seedWallPost("Ana", "Carlos",
-                "¡Ana! Pasaba a dejarte ánimo en tu muro. Sigue con la infusión, que funciona. 🌿").id(), "DraElena");
-        writer.seedWallPost("Ana", "DraElena",
+                        new String[]{"EquipoSerenidad", "Me alegra leerlo. Recuerda que aquí estamos para apoyarnos; "
+                                + "si un día lo ves negro, escribe por aquí o en el hilo de desahogo."}));
+        writer.seedBookmark(breathing, "nube_tinta");
+        writer.seedBookmark(coffee, "piano_y_lluvia");
+        writer.seedBookmark(music, "nube_tinta");
+        Long apoyo = writer.seedWallPost("nube_tinta", "apuntes_y_cafe",
+                "¡Eh, nube_tinta! Pasaba a dejarte ánimo en tu muro. Sigue con la infusión, que funciona.").id();
+        writer.likeWallPost(apoyo, "EquipoSerenidad");
+        writer.seedWallPost("nube_tinta", "EquipoSerenidad",
                 "Gracias por compartir tanto en el foro: tu constancia anima a más gente de la que imaginas.");
-        writer.seedWallPost("Carlos", "Lucia", "¡Bien visto lo de los pomodoros! Los probaré esta semana.");
-        Long focus = writer.createThread("estudios", "Marcos", new CreateThreadRequest(
+        writer.seedWallPost("apuntes_y_cafe", "piano_y_lluvia",
+                "¡Bien visto lo de los pomodoros! Los probaré esta semana.");
+        Long focus = writer.createThread("estudios", "paso_a_paso", new CreateThreadRequest(
                 "Técnicas de concentración que os funcionen",
                 "Los pomodoros de 25 minutos me van bien, pero a los 3 bloques me disperso. "
                         + "¿Cómo aguantáis sesiones largas de estudio?")).id();
         discovery.dress(focus, "DUDA", List.of("estudio", "concentración"));
-        discovery.edit(breathing, "DraElena",
+        discovery.edit(breathing, "EquipoSerenidad",
                 """
                 La respiración 4-7-8 ayuda a bajar la activación del sistema nervioso:
                 inhala por la nariz contando hasta 4, retén el aire hasta 7 y exhala por la boca hasta 8.

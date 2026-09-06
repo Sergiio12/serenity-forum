@@ -16,7 +16,7 @@ import { ConfirmService } from '../../core/confirm.service';
         <div class="confirm-dialog" role="alertdialog" aria-modal="true" [attr.aria-label]="request.title"
              (click)="$event.stopPropagation()">
           <span class="confirm-glyph" [class.danger]="request.danger" aria-hidden="true">
-            {{ request.danger ? '⚠' : '?' }}
+            {{ request.danger ? '!' : '?' }}
           </span>
           <h3>{{ request.title }}</h3>
           <p>{{ request.message }}</p>

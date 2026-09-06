@@ -15,7 +15,7 @@
     }
 
     <label for="recipients">Para (nombre de usuario)</label>
-    <input id="recipients" list="member-names" type="text" placeholder="Ana, Carlos…"
+    <input id="recipients" list="member-names" type="text" placeholder="nube_tinta, apuntes_y_cafe…"
            [ngModel]="recipients()" (ngModelChange)="recipients.set($event)" />
     <datalist id="member-names">
       @for (member of directory(); track member.username) {

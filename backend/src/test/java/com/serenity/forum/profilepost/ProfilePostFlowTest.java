@@ -53,7 +53,7 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
         String authorToken = login(author, "Password123");
         String outsider = registerNamed("walloutsider");
         String outsiderToken = login(outsider, "Password123");
-        String staff = login("DraElena", DEMO_PASSWORD);
+        String staff = login("EquipoSerenidad", DEMO_PASSWORD);
 
         var created = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
                 "{\"body\":\"Mensaje pendiente de revisión.\"}"));

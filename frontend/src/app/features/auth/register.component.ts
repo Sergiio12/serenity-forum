@@ -3,23 +3,31 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
+import { ForumApi } from '../../core/forum-api.service';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 import { ToastService } from '../../core/toast.service';
 
 /**
- * Registration page with the same rules the API validates.
+ * Registration page. The username is the member's one public identity: it is
+ * mandatory, unique across the forum and shown everywhere (posts, likes,
+ * sanctions...), so its availability is checked live while typing.
  */
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
   styleUrl: './auth.scss',
 })
 export class RegisterComponent {
   private readonly auth = inject(AuthStore);
+  private readonly api = inject(ForumApi);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+
+  /** Same shape the API validates for new usernames. */
+  private static readonly USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
 
   readonly username = signal('');
   readonly email = signal('');
@@ -30,19 +38,67 @@ export class RegisterComponent {
 
   readonly usernameInvalid = signal(false);
   readonly passwordInvalid = signal(false);
+  readonly usernameStatus = signal<'idle' | 'checking' | 'free' | 'taken' | 'invalid'>('idle');
+  readonly usernameMessage = signal('');
+  private availabilityTimer: ReturnType<typeof setTimeout> | null = null;
+
+  onUsernameInput(value: string): void {
+    this.username.set(value);
+    this.usernameInvalid.set(false);
+    const candidate = value.trim();
+    if (this.availabilityTimer !== null) {
+      clearTimeout(this.availabilityTimer);
+      this.availabilityTimer = null;
+    }
+    if (candidate.length === 0) {
+      this.usernameStatus.set('idle');
+      this.usernameMessage.set('');
+      return;
+    }
+    if (!RegisterComponent.USERNAME_PATTERN.test(candidate)) {
+      this.usernameStatus.set('invalid');
+      this.usernameMessage.set(candidate.length < 3 || candidate.length > 20
+          ? 'Debe tener entre 3 y 20 caracteres.'
+          : 'Solo letras, números y guion bajo, sin espacios ni acentos.');
+      return;
+    }
+    this.usernameStatus.set('checking');
+    this.usernameMessage.set('Comprobando disponibilidad…');
+    this.availabilityTimer = setTimeout(() => this.checkAvailability(candidate), 350);
+  }
+
+  private checkAvailability(candidate: string): void {
+    this.api.usernameAvailable(candidate).subscribe({
+      next: (result) => {
+        if (this.username().trim() !== candidate) {
+          return;
+        }
+        this.usernameStatus.set(result.available ? 'free' : 'taken');
+        this.usernameMessage.set(result.reason ?? '');
+      },
+      error: () => {
+        if (this.username().trim() === candidate) {
+          this.usernameStatus.set('idle');
+          this.usernameMessage.set('');
+        }
+      },
+    });
+  }
 
   submit(): void {
-    this.usernameInvalid.set(this.username().length < 3 || this.username().length > 20);
+    const candidate = this.username().trim();
+    this.usernameInvalid.set(!RegisterComponent.USERNAME_PATTERN.test(candidate));
     this.passwordInvalid.set(this.password().length < 8);
-    if (this.usernameInvalid() || this.passwordInvalid() || !this.acceptsRules() || this.sending()) {
+    if (this.usernameInvalid() || this.passwordInvalid() || this.usernameStatus() === 'taken'
+        || !this.acceptsRules() || this.sending()) {
       return;
     }
     this.sending.set(true);
     this.error.set(null);
-    this.auth.register(this.username().trim(), this.email().trim(), this.password()).subscribe({
+    this.auth.register(candidate, this.email().trim(), this.password()).subscribe({
       next: () => {
         this.sending.set(false);
-        this.toast.info('Cuenta creada. ¡Bienvenida a Serenity! 💚');
+        this.toast.info('Cuenta creada. Bienvenida a Serenity.');
         void this.router.navigate(['/c/presentaciones']);
       },
       error: (err) => {

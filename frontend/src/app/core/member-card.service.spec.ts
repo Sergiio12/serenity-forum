@@ -47,16 +47,16 @@ describe('MemberCardService', () => {
   });
 
   it('opens after the hover delay, enriches with the profile and closes on leave', () => {
-    service.enter(cardOf('Ana'), anchor);
+    service.enter(cardOf('nube_tinta'), anchor);
     expect(service.popup()).toBeNull();
 
     jest.advanceTimersByTime(200);
     const popup = service.popup();
-    expect(popup?.username).toBe('Ana');
+    expect(popup?.username).toBe('nube_tinta');
     expect(popup?.card?.title).toBe('Nuevo miembro');
     expect(popup?.loading).toBe(true);
 
-    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
     expect(service.popup()?.loading).toBe(false);
     expect(service.popup()?.profile?.bio).toBe('Respiro despacio');
 
@@ -67,28 +67,28 @@ describe('MemberCardService', () => {
   });
 
   it('keeps the popup open while hovering the card and reuses cached profiles', () => {
-    service.enter('Carlos', anchor);
+    service.enter('apuntes_y_cafe', anchor);
     jest.advanceTimersByTime(200);
-    http.expectOne('/api/members/Carlos').flush(profileOf('Carlos'));
+    http.expectOne('/api/members/apuntes_y_cafe').flush(profileOf('apuntes_y_cafe'));
 
     service.leave();
     jest.advanceTimersByTime(100);
     service.keep();
     jest.advanceTimersByTime(500);
-    expect(service.popup()?.username).toBe('Carlos');
+    expect(service.popup()?.username).toBe('apuntes_y_cafe');
 
     service.hideNow();
-    service.enter('Carlos', anchor);
+    service.enter('apuntes_y_cafe', anchor);
     jest.advanceTimersByTime(200);
-    expect(service.popup()?.profile?.member.username).toBe('Carlos');
+    expect(service.popup()?.profile?.member.username).toBe('apuntes_y_cafe');
     expect(service.popup()?.loading).toBe(false);
     expect(service.popup()?.profile?.location).toBe('Madrid');
   });
 
   it('positions the card inside the viewport', () => {
-    service.enter(cardOf('Ana'), anchor);
+    service.enter(cardOf('nube_tinta'), anchor);
     jest.advanceTimersByTime(200);
-    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
     const popup = service.popup();
     expect(popup?.placement).toBe('below');
     expect(popup!.left).toBeGreaterThanOrEqual(10);
@@ -96,32 +96,32 @@ describe('MemberCardService', () => {
   });
 
   it('pins the card open on click and keeps it open on hover-out', () => {
-    service.openPinned('Ana', anchor);
+    service.openPinned('nube_tinta', anchor);
     const popup = service.popup();
     expect(popup?.pinned).toBe(true);
-    expect(popup?.username).toBe('Ana');
-    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+    expect(popup?.username).toBe('nube_tinta');
+    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
 
     jest.advanceTimersByTime(500);
-    expect(service.popup()?.username).toBe('Ana');
+    expect(service.popup()?.username).toBe('nube_tinta');
 
     service.leave();
     jest.advanceTimersByTime(500);
-    expect(service.popup()?.username).toBe('Ana');
+    expect(service.popup()?.username).toBe('nube_tinta');
   });
 
   it('toggles the pinned card off when clicking the same member again', () => {
-    service.togglePinned('Ana', anchor);
+    service.togglePinned('nube_tinta', anchor);
     expect(service.popup()?.pinned).toBe(true);
-    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
 
-    service.togglePinned('Ana', anchor);
+    service.togglePinned('nube_tinta', anchor);
     expect(service.popup()).toBeNull();
   });
 
   it('closes a pinned card on outside clicks but not on card clicks', () => {
-    service.openPinned('Ana', anchor);
-    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+    service.openPinned('nube_tinta', anchor);
+    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
 
     const inside = document.createElement('button');
     document.body.appendChild(inside);
@@ -130,7 +130,7 @@ describe('MemberCardService', () => {
     layer.appendChild(inside);
     document.body.appendChild(layer);
     service.closeIfOutside(inside);
-    expect(service.popup()?.username).toBe('Ana');
+    expect(service.popup()?.username).toBe('nube_tinta');
 
     service.closeIfOutside(document.body);
     expect(service.popup()).toBeNull();
@@ -138,18 +138,18 @@ describe('MemberCardService', () => {
   });
 
   it('follows and unfollows from the card keeping the cache in sync', () => {
-    service.openPinned('Ana', anchor);
-    http.expectOne('/api/members/Ana').flush(profileOf('Ana'));
+    service.openPinned('nube_tinta', anchor);
+    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
 
     service.toggleFollow();
-    const follow = http.expectOne('/api/members/Ana/follow');
+    const follow = http.expectOne('/api/members/nube_tinta/follow');
     expect(follow.request.method).toBe('POST');
     follow.flush(null);
     expect(service.popup()?.profile?.viewerFollows).toBe(true);
     expect(service.popup()?.profile?.followersCount).toBe(4);
 
     service.toggleFollow();
-    const unfollow = http.expectOne('/api/members/Ana/follow');
+    const unfollow = http.expectOne('/api/members/nube_tinta/follow');
     expect(unfollow.request.method).toBe('DELETE');
     unfollow.flush(null);
     expect(service.popup()?.profile?.viewerFollows).toBe(false);

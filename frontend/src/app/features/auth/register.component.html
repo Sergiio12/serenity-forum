@@ -11,17 +11,31 @@
     <h1 class="auth-title">Crear cuenta</h1>
 
     <div class="auth-notice">
-      Un apodo es suficiente: no hace falta dar datos personales.
-      Aquí te escuchamos sin juicios.
+      Elige un nombre de usuario único: será tu identidad en todo el foro.
+      No hace falta dar datos personales; aquí te escuchamos sin juicios.
     </div>
 
     <form (ngSubmit)="submit()">
       <div class="form-field">
-        <label for="username">Apodo (3–20 caracteres)</label>
-        <input id="username" type="text" name="username" autocomplete="username"
-               [ngModel]="username()" (ngModelChange)="username.set($event)" required />
+        <label for="username">Nombre de usuario (obligatorio y único)</label>
+        <input id="username" type="text" name="username" autocomplete="username" spellcheck="false"
+               [ngModel]="username()" (ngModelChange)="onUsernameInput($event)" required />
+        <span class="field-hint">
+          Es tu identidad en todo el foro: publicaciones, likes, sanciones… Nadie más podrá usarlo.
+          De 3 a 20 caracteres: letras, números o guion bajo.
+        </span>
+        @if (usernameStatus() !== 'idle') {
+          <span class="username-status" [class]="usernameStatus()">
+            @if (usernameStatus() === 'free') {
+              <app-icon name="check" [size]="12" />
+            } @else if (usernameStatus() === 'taken' || usernameStatus() === 'invalid') {
+              <app-icon name="warn" [size]="12" />
+            }
+            {{ usernameMessage() }}
+          </span>
+        }
         @if (usernameInvalid()) {
-          <span class="field-error">El apodo debe tener entre 3 y 20 caracteres.</span>
+          <span class="field-error">Revisa el nombre de usuario: 3–20 caracteres sin espacios.</span>
         }
       </div>
 

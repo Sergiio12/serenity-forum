@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 import { ForumApi } from './forum-api.service';
+import { UsernameAvailability } from './models/api.models';
 
 /** API contract tests for the birthday widget and the profile payload. */
 describe('ForumApi birthdays', () => {
@@ -18,7 +19,7 @@ describe('ForumApi birthdays', () => {
 
   it('requests the upcoming birthdays inside the window', () => {
     const entries = [{
-      card: { id: 3, username: 'Ana', displayName: 'Ana', avatarUrl: null, primaryRole: 'MEMBER', online: false, lastSeenAt: 'now' },
+      card: { id: 3, username: 'nube_tinta', displayName: 'nube_tinta', avatarUrl: null, primaryRole: 'MEMBER', online: false, lastSeenAt: 'now' },
       birthDate: '1999-09-06',
       birthdayToday: true,
       daysUntilBirthday: 0,
@@ -110,6 +111,22 @@ describe('ForumApi birthdays', () => {
     const req = http.expectOne('/api/members/me');
     expect(req.request.body.gender).toBe('FEMALE');
     req.flush({ gender: 'FEMALE' });
+  });
+
+  it('checks username availability before registration', () => {
+    let result: UsernameAvailability | null = null;
+    api.usernameAvailable('nube_tinta_88').subscribe((res) => (result = res));
+
+    const req = http.expectOne('/api/auth/username-available?username=nube_tinta_88');
+    expect(req.request.method).toBe('GET');
+    req.flush({ available: true, reason: 'Nombre de usuario disponible.' });
+    expect(result && result.available).toBe(true);
+
+    let taken: UsernameAvailability | null = null;
+    api.usernameAvailable('nube_tinta').subscribe((res) => (taken = res));
+    http.expectOne('/api/auth/username-available?username=nube_tinta')
+        .flush({ available: false, reason: 'Ese nombre de usuario ya está en uso.' });
+    expect(taken && taken.available).toBe(false);
   });
 
   it('clears the birthday with a null birth date', () => {

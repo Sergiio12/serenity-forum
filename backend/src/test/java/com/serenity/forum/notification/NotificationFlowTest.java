@@ -69,7 +69,7 @@ class NotificationFlowTest extends BaseIntegrationTest {
     void sanctionsAndReportsNotifyTheAffectedMember() throws Exception {
         String member = registerNamed("sanctioned");
         String memberToken = login(member, "Password123");
-        String staff = demoToken("DraElena");
+        String staff = demoToken("EquipoSerenidad");
 
         postAs("/api/moderation/users/" + member + "/mute", staff, "{\"hours\":2,\"reason\":\"humo\"}")
                 .andExpect(status().isNoContent());
@@ -84,7 +84,7 @@ class NotificationFlowTest extends BaseIntegrationTest {
     void readMarkersWorkPerNotificationAndGlobally() throws Exception {
         String member = registerNamed("marker");
         String memberToken = login(member, "Password123");
-        String staff = demoToken("DraElena");
+        String staff = demoToken("EquipoSerenidad");
 
         postAs("/api/moderation/users/" + member + "/mute", staff, "{\"hours\":1,\"reason\":\"marca\"}")
                 .andExpect(status().isNoContent());

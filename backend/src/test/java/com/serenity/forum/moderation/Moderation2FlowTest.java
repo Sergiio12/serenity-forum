@@ -25,7 +25,7 @@ class Moderation2FlowTest extends BaseIntegrationTest {
         String memberToken = login(member, "Password123");
         String admin = demoToken("admin");
 
-        long threadId = createThread(demoToken("Ana"), "desahogo", "Hilo de apelaciones",
+        long threadId = createThread(demoToken("nube_tinta"), "desahogo", "Hilo de apelaciones",
                 "Conversación normal para comprobar la apelación");
         String banBody = "{\"reason\":\"Spam repetido en varios hilos\",\"durationSeconds\":300}";
 
@@ -49,12 +49,12 @@ class Moderation2FlowTest extends BaseIntegrationTest {
         postAs("/api/appeals", memberToken, "{\"message\":\"Segunda apelación para el mismo baneo.\"}")
                 .andExpect(status().isBadRequest());
 
-        String staff = demoToken("DraElena");
+        String staff = demoToken("EquipoSerenidad");
         postAs("/api/moderation/appeals/" + appealId + "/resolve", staff,
                 "{\"accept\":false,\"note\":\"no procede\"}").andExpect(status().isForbidden());
-        postAs("/api/moderation/appeals/" + appealId + "/assign", staff, "{\"assignee\":\"DraElena\"}")
+        postAs("/api/moderation/appeals/" + appealId + "/assign", staff, "{\"assignee\":\"EquipoSerenidad\"}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.assignedToUsername").value("DraElena"));
+                .andExpect(jsonPath("$.assignedToUsername").value("EquipoSerenidad"));
 
         getAs("/api/moderation/appeals?status=PENDING", staff).andExpect(status().isOk());
 
@@ -81,7 +81,7 @@ class Moderation2FlowTest extends BaseIntegrationTest {
         long threadId = createThread(authorToken, "desahogo", "Hilo del perfil aislado",
                 "Mensaje del autor contra el que se prueba el aislamiento");
         long postId = firstPostId(threadId);
-        long otherThreadId = createThread(demoToken("Ana"), "desahogo", "Hilo ajeno al aislamiento",
+        long otherThreadId = createThread(demoToken("nube_tinta"), "desahogo", "Hilo ajeno al aislamiento",
                 "Mensaje de otra persona para verificar que el resto funciona");
         long otherPostId = firstPostId(otherThreadId);
 
@@ -115,7 +115,7 @@ class Moderation2FlowTest extends BaseIntegrationTest {
     void pinnedPostsLeadTheThreadAndSpamHitsTheQueue() throws Exception {
         String author = registerNamed("pinauthor");
         String authorToken = login(author, "Password123");
-        String staff = demoToken("DraElena");
+        String staff = demoToken("EquipoSerenidad");
 
         long threadId = createThread(authorToken, "desahogo", "Hilo con anclaje",
                 "Primer mensaje del hilo para probar el anclaje de mensajes");
@@ -144,23 +144,23 @@ class Moderation2FlowTest extends BaseIntegrationTest {
     @Test
     void granularPermissionsGateTheConsole() throws Exception {
         String admin = demoToken("admin");
-        String staff = demoToken("DraElena");
+        String staff = demoToken("EquipoSerenidad");
 
         getAs("/api/reports", staff).andExpect(status().isOk());
         getAs("/api/admin/permissions", staff).andExpect(status().isForbidden());
 
-        putAs("/api/admin/users/DraElena/permissions", admin,
+        putAs("/api/admin/users/EquipoSerenidad/permissions", admin,
                 "{\"grants\":[{\"permission\":\"moderation.reports\",\"allowed\":false}]}")
                 .andExpect(status().isOk());
         getAs("/api/reports", staff).andExpect(status().isForbidden());
 
-        putAs("/api/admin/users/DraElena/permissions", admin,
+        putAs("/api/admin/users/EquipoSerenidad/permissions", admin,
                 "{\"grants\":[{\"permission\":\"moderation.reports\",\"allowed\":true}]}")
                 .andExpect(status().isOk());
         getAs("/api/reports", staff).andExpect(status().isOk());
 
         String outsider = registerNamed("noperm");
-        getAs("/api/admin/users/DraElena/permissions", login(outsider, "Password123"))
+        getAs("/api/admin/users/EquipoSerenidad/permissions", login(outsider, "Password123"))
                 .andExpect(status().isForbidden());
     }
 

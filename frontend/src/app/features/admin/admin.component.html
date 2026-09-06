@@ -1,16 +1,20 @@
 <app-breadcrumbs [items]="[{ label: 'Administración' }]" />
 
-<div class="page-head">
-  <div>
-    <h1>Administración</h1>
-    <p class="subtitle">Gestión de miembros, sanciones y estructura del foro.</p>
+<div class="page-head console-head">
+  <div class="console-title">
+    <span class="console-glyph" aria-hidden="true"><app-icon name="gear" [size]="22" /></span>
+    <div>
+      <h1>Administración</h1>
+      <p class="subtitle">Gestión de miembros, sanciones, estructura del foro y configuración global.</p>
+    </div>
   </div>
 </div>
 
-<nav class="tabs" role="tablist">
+<nav class="tabs console-tabs" role="tablist">
   @for (tab of tabs; track tab.id) {
     <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
             [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
+      <app-icon [name]="tab.id === 'users' ? 'users' : tab.id === 'forums' ? 'list' : 'gear'" [size]="14" />
       {{ tab.label }}
     </button>
   }
@@ -18,14 +22,16 @@
 
 @if (activeTab() === 'users') {
   <div class="search-row">
-    <input type="search" placeholder="Buscar miembro por nombre…" [value]="query()"
+    <span class="search-icon"><app-icon name="search" [size]="15" /></span>
+    <input type="search" placeholder="Buscar miembro por nombre de usuario…" [value]="query()"
            (input)="query.set($any($event.target).value)" (keyup.enter)="searchMembers()" />
     <button class="btn btn-primary" type="button" (click)="searchMembers()">Buscar</button>
   </div>
 
   @if (draft(); as pending) {
-    <div class="draft-panel">
+    <div class="draft-panel" [class.mute]="pending.type === 'mute'">
       <h3>
+        <app-icon [name]="pending.type === 'ban' ? 'lock' : 'eye-off'" [size]="15" />
         {{ pending.type === 'ban' ? 'Suspender a' : 'Silenciar a' }} {{ pending.username }}
       </h3>
       <label>
@@ -43,6 +49,7 @@
       <div class="draft-actions">
         <button class="btn btn-ghost" type="button" (click)="cancelSanction()">Cancelar</button>
         <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="applySanction()">
+          <app-icon [name]="pending.type === 'ban' ? 'lock' : 'eye-off'" [size]="13" />
           {{ pending.type === 'ban' ? 'Suspender cuenta' : 'Aplicar silencio' }}
         </button>
       </div>
@@ -52,7 +59,7 @@
   @if (loading()) {
     <div class="skeleton-block" aria-hidden="true"></div>
   } @else {
-    <table class="admin-table">
+    <table class="admin-table console-table">
       <thead>
         <tr><th>Miembro</th><th>Rango</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr>
       </thead>
@@ -80,34 +87,46 @@
             </td>
             <td>
               @if (member.banned) {
-                <span class="state banned">Suspendido</span>
+                <span class="state banned"><app-icon name="lock" [size]="11" /> Suspendido</span>
               } @else if (member.mutedUntil) {
-                <span class="state muted">Silenciado</span>
+                <span class="state muted"><app-icon name="eye-off" [size]="11" /> Silenciado</span>
               } @else {
-                <span class="state ok">Activo</span>
+                <span class="state ok"><app-icon name="check" [size]="11" /> Activo</span>
               }
             </td>
             <td class="actions">
               <button class="btn btn-sm btn-ghost" type="button"
-                      (click)="openPermissions(member)">Permisos</button>
+                      (click)="openPermissions(member)">
+                <app-icon name="shield" [size]="12" /> Permisos
+              </button>
               @if (member.banned) {
                 <button class="btn btn-sm btn-ghost" type="button"
-                        (click)="liftSanction(member.username, 'ban')">Levantar suspensión</button>
+                        (click)="liftSanction(member.username, 'ban')">
+                  <app-icon name="unlock" [size]="12" /> Levantar suspensión
+                </button>
               } @else {
                 <button class="btn btn-sm btn-danger" type="button"
-                        (click)="startSanction(member.username, 'ban')">Suspender</button>
+                        (click)="startSanction(member.username, 'ban')">
+                  <app-icon name="lock" [size]="12" /> Suspender
+                </button>
               }
               @if (member.mutedUntil) {
                 <button class="btn btn-sm btn-ghost" type="button"
-                        (click)="liftSanction(member.username, 'mute')">Levantar silencio</button>
+                        (click)="liftSanction(member.username, 'mute')">
+                  <app-icon name="restore" [size]="12" /> Levantar silencio
+                </button>
               } @else {
                 <button class="btn btn-sm" type="button"
-                        (click)="startSanction(member.username, 'mute')">Silenciar…</button>
+                        (click)="startSanction(member.username, 'mute')">
+                  <app-icon name="eye-off" [size]="12" /> Silenciar…
+                </button>
               }
               @if (!member.staff) {
                 <button class="btn btn-sm btn-danger" type="button" title="Eliminar cuenta"
                         [disabled]="deleting() === member.username"
-                        (click)="deleteAccount(member)">Eliminar</button>
+                        (click)="deleteAccount(member)">
+                  <app-icon name="trash" [size]="12" /> Eliminar
+                </button>
               }
             </td>
           </tr>
@@ -120,7 +139,7 @@
 @if (activeTab() === 'forums') {
   <div class="forum-tools">
     <div class="tool-card">
-      <h3>Crear subforo</h3>
+      <h3><app-icon name="plus" [size]="14" /> Crear subforo</h3>
       <label>
         Categoría contenedora
         <select [value]="newForumParent()" (change)="newForumParent.set($any($event.target).value)">
@@ -140,11 +159,13 @@
         <input type="text" maxlength="400" placeholder="Qué se habla en este foro"
                [value]="newForumDescription()" (input)="newForumDescription.set($any($event.target).value)" />
       </label>
-      <button class="btn btn-primary" type="button" (click)="createForum()">Crear foro</button>
+      <button class="btn btn-primary" type="button" (click)="createForum()">
+        <app-icon name="plus" [size]="13" /> Crear foro
+      </button>
     </div>
 
     <div class="tool-card">
-      <h3>Crear categoría</h3>
+      <h3><app-icon name="tag" [size]="14" /> Crear categoría</h3>
       <label>
         Nombre de la categoría
         <input type="text" maxlength="80" placeholder="p. ej. Recursos profesionales"
@@ -156,14 +177,16 @@
                [value]="newCategoryDescription()"
                (input)="newCategoryDescription.set($any($event.target).value)" />
       </label>
-      <button class="btn btn-primary" type="button" (click)="createCategory()">Crear categoría</button>
+      <button class="btn btn-primary" type="button" (click)="createCategory()">
+        <app-icon name="plus" [size]="13" /> Crear categoría
+      </button>
     </div>
   </div>
 
   @for (group of groups(); track group.slug) {
     <section class="board-group">
       <h2>{{ group.name }}</h2>
-      <table class="admin-table">
+      <table class="admin-table console-table">
         <thead>
           <tr><th>Foro</th><th>Descripción</th><th>Hilos</th><th>Mensajes</th><th></th></tr>
         </thead>
@@ -175,10 +198,12 @@
                 <code>{{ forum.slug }}</code>
               </td>
               <td class="forum-desc">{{ forum.description }}</td>
-              <td>{{ forum.threadsCount }}</td>
-              <td>{{ forum.messagesCount }}</td>
+              <td class="num">{{ forum.threadsCount }}</td>
+              <td class="num">{{ forum.messagesCount }}</td>
               <td>
-                <button class="btn btn-sm" type="button" (click)="startEdit(forum)">Editar</button>
+                <button class="btn btn-sm" type="button" (click)="startEdit(forum)">
+                  <app-icon name="edit" [size]="12" /> Editar
+                </button>
               </td>
             </tr>
             @if (editing()?.slug === forum.slug) {
@@ -197,7 +222,9 @@
                     </label>
                     <div class="draft-actions">
                       <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()">Cancelar</button>
-                      <button class="btn btn-primary btn-sm" type="button" (click)="saveEdit()">Guardar</button>
+                      <button class="btn btn-primary btn-sm" type="button" (click)="saveEdit()">
+                        <app-icon name="check" [size]="12" /> Guardar
+                      </button>
                     </div>
                   </div>
                 </td>
@@ -214,8 +241,14 @@
   <div class="modal-backdrop" role="presentation" (click)="closePermissions()">
     <div class="modal-card permissions-dialog" role="dialog" aria-modal="true"
          [attr.aria-label]="'Permisos de ' + dialog.username" (click)="$event.stopPropagation()">
-      <h3>Permisos de {{ dialog.username }}</h3>
-      <p class="muted">Los administradores siempre lo tienen todo; el equipo tiene por defecto los de
+      <header class="dialog-head">
+        <span class="dialog-glyph"><app-icon name="shield" [size]="16" /></span>
+        <div>
+          <h3>Permisos de {{ dialog.username }}</h3>
+          <p>Excepciones concretas sobre los permisos de su rol.</p>
+        </div>
+      </header>
+      <p class="muted dialog-note">Los administradores siempre lo tienen todo; el equipo tiene por defecto los de
         moderación. Marca o desmarca para crear excepciones concretas.</p>
       <ul class="permission-list">
         @for (info of permissionCatalog(); track info.key) {
@@ -235,6 +268,7 @@
         <button class="btn btn-ghost" type="button" (click)="closePermissions()">Cancelar</button>
         <button class="btn btn-primary" type="button" (click)="savePermissions()"
                 [disabled]="savingPermissions()">
+          <app-icon name="check" [size]="13" />
           {{ savingPermissions() ? 'Guardando…' : 'Guardar permisos' }}
         </button>
       </div>
@@ -248,37 +282,47 @@
     <h2 class="panel-title"><app-icon name="gear" [size]="15" /> Configuración del foro</h2>
     <p class="panel-hint">La configuración se aplica al instante: identidad del foro, registro y normas de la comunidad.</p>
 
-    <div class="config-grid">
-      <label class="field">
-        <span>Nombre del foro</span>
-        <input type="text" maxlength="60" [value]="siteName()"
-               (input)="siteName.set($any($event.target).value)" />
-      </label>
-      <label class="field">
-        <span>Lema (bajo el nombre, en el pie de página)</span>
-        <input type="text" maxlength="140" [value]="siteTagline()"
-               (input)="siteTagline.set($any($event.target).value)" />
+    <div class="config-block">
+      <h3>Identidad</h3>
+      <div class="config-grid">
+        <label class="field">
+          <span>Nombre del foro</span>
+          <input type="text" maxlength="60" [value]="siteName()"
+                 (input)="siteName.set($any($event.target).value)" />
+        </label>
+        <label class="field">
+          <span>Lema (bajo el nombre, en el pie de página)</span>
+          <input type="text" maxlength="140" [value]="siteTagline()"
+                 (input)="siteTagline.set($any($event.target).value)" />
+        </label>
+      </div>
+    </div>
+
+    <div class="config-block">
+      <h3>Altas</h3>
+      <label class="switch-row">
+        <input type="checkbox" [checked]="siteRegistrationOpen()"
+               (change)="siteRegistrationOpen.set($any($event.target).checked)" />
+        <span>
+          <strong>Registro abierto</strong>
+          <small>Si se desactiva, nadie podrá crear una cuenta hasta que se vuelva a abrir.</small>
+        </span>
       </label>
     </div>
 
-    <label class="switch-row">
-      <input type="checkbox" [checked]="siteRegistrationOpen()"
-             (change)="siteRegistrationOpen.set($any($event.target).checked)" />
-      <span>
-        <strong>Registro abierto</strong>
-        <small>Si se desactiva, nadie podrá crear una cuenta hasta que se vuelva a abrir.</small>
-      </span>
-    </label>
-
-    <label class="field">
-      <span>Normas de la comunidad (se muestran en la página de ayuda; vacío usa las normas integradas)</span>
-      <textarea rows="6" maxlength="2000" [value]="siteRules()"
-                (input)="siteRules.set($any($event.target).value)"></textarea>
-    </label>
+    <div class="config-block">
+      <h3>Normas de la comunidad</h3>
+      <label class="field">
+        <span>Se muestran en la página de ayuda; vacío usa las normas integradas.</span>
+        <textarea rows="6" maxlength="2000" [value]="siteRules()"
+                  (input)="siteRules.set($any($event.target).value)"></textarea>
+      </label>
+    </div>
 
     <div class="config-actions">
       <button class="btn btn-primary" type="button" [disabled]="savingSite()"
               (click)="saveSiteConfig()">
+        <app-icon name="check" [size]="13" />
         {{ savingSite() ? 'Guardando…' : 'Guardar configuración' }}
       </button>
     </div>

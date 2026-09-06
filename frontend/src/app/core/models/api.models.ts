@@ -512,6 +512,12 @@ export interface OnlineMember {
   staff: boolean;
 }
 
+/** Live answer to "can I register this username?". */
+export interface UsernameAvailability {
+  available: boolean;
+  reason: string | null;
+}
+
 /** The who-is-online summary behind the online page and widget. */
 export interface PresenceSummary {
   members: OnlineMember[];

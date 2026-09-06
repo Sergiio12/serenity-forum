@@ -67,6 +67,27 @@
   color: var(--text-strong);
 }
 
+.field-hint {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.username-status {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+
+  &.free { color: var(--brand); }
+  &.taken, &.invalid { color: var(--danger); }
+  &.checking { color: var(--text-muted); font-weight: 400; }
+}
+
 .auth-notice {
   background: var(--brand-soft);
   border: 1px solid rgba(46, 125, 50, 0.35);

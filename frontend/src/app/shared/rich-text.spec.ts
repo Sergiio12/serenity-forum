@@ -21,9 +21,9 @@ describe('renderRichText', () => {
   });
 
   it('links mentions as safe spans', () => {
-    const html = renderRichText('hola @Marcos y @DraElena');
-    expect(html).toContain('<span class="mention">@Marcos</span>');
-    expect(html).toContain('<span class="mention">@DraElena</span>');
+    const html = renderRichText('hola @paso_a_paso y @EquipoSerenidad');
+    expect(html).toContain('<span class="mention">@paso_a_paso</span>');
+    expect(html).toContain('<span class="mention">@EquipoSerenidad</span>');
   });
 
   it('returns an empty string for empty content', () => {

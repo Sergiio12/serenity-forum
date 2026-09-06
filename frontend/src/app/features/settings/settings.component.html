@@ -25,7 +25,11 @@
         @switch (tab()) {
           @case ('cuenta') {
             <h2>Cuenta</h2>
-            <p class="muted">Sesión iniciada como <strong>{{ auth.user()?.username }}</strong> ({{ auth.user()?.email }}).</p>
+            <p class="muted">
+              Sesión iniciada como <strong>{{ auth.user()?.username }}</strong> ({{ auth.user()?.email }}).
+              Tu nombre de usuario es tu identidad única en el foro: es el que se muestra en tus
+              publicaciones, los likes que das y recibes, y cualquier sanción; no puede repetirse ni cambiarse.
+            </p>
             <div class="settings-block">
               <h3><app-icon name="lock" [size]="13" /> Cambiar contraseña</h3>
               <label class="field">

@@ -78,7 +78,7 @@ class SocialFlowTest extends BaseIntegrationTest {
         String warned = registerNamed("warned");
         String warnedToken = login(warned, "Password123");
         String admin = demoToken("admin");
-        String staff = demoToken("DraElena");
+        String staff = demoToken("EquipoSerenidad");
 
         postAs("/api/moderation/users/" + warned + "/warn", staff,
                 "{\"reason\":\"Tono desagradable con otro miembro\",\"points\":3}")

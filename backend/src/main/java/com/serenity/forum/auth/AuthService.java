@@ -15,12 +15,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Handles account registration, login and current-user lookups.
  */
 @Service
 public class AuthService {
+
+    /**
+     * Handles that would impersonate the forum team or the infrastructure and
+     * therefore can never be registered, even when they are free.
+     */
+    private static final Set<String> RESERVED_USERNAMES = Set.of(
+            "staff", "moderacion", "moderador", "moderation", "moderator", "administracion",
+            "administrador", "administrator", "serenity", "soporte", "support", "system",
+            "root", "foro", "equipo");
+
+    /** The same shape the registration endpoint validates. */
+    private static final String USERNAME_REGEX = "^[A-Za-z0-9_]{3,20}$";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -47,6 +61,9 @@ public class AuthService {
         }
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
             throw new ConflictException("Ese nombre de usuario ya está en uso.");
+        }
+        if (isReserved(request.username())) {
+            throw new ConflictException("Ese nombre de usuario está reservado para el equipo.");
         }
         if (userRepository.existsByEmailIgnoreCase(request.email())) {
             throw new ConflictException("Ese correo electrónico ya está registrado.");
@@ -83,6 +100,29 @@ public class AuthService {
      * Loads the representation of the currently authenticated member.
      */
     @Transactional
+    /**
+     * Live availability check used by the registration form while typing: the
+     * username is the member's unique public identity and never repeats.
+     */
+    public UsernameAvailability usernameAvailability(String username) {
+        String normalized = username == null ? "" : username.trim();
+        if (!normalized.matches(USERNAME_REGEX)) {
+            return new UsernameAvailability(false,
+                    "Usa entre 3 y 20 letras, números o guion bajo, sin espacios ni acentos.");
+        }
+        if (isReserved(normalized)) {
+            return new UsernameAvailability(false, "Ese nombre de usuario está reservado para el equipo.");
+        }
+        if (userRepository.existsByUsernameIgnoreCase(normalized)) {
+            return new UsernameAvailability(false, "Ese nombre de usuario ya está en uso.");
+        }
+        return new UsernameAvailability(true, "Nombre de usuario disponible.");
+    }
+
+    private static boolean isReserved(String username) {
+        return RESERVED_USERNAMES.contains(username.toLowerCase(Locale.ROOT));
+    }
+
     public SelfDto currentUser(String username) {
         ForumUser user = requireUser(username);
         user.setLastSeenAt(Instant.now());

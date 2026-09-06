@@ -49,7 +49,7 @@ public class SecurityConfig {
                                 "/api/search", "/api/whats-new", "/api/trophies/**", "/api/stats", "/api/health",
                                 "/api/prefixes", "/api/tags/**", "/api/presence/**", "/api/feed/**", "/api/site")
                         .permitAll()
-                        .requestMatchers("/api/auth/register", "/api/auth/login")
+                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/username-available")
                         .permitAll()
                         .anyRequest()
                         .authenticated())

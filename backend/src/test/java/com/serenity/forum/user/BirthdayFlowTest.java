@@ -43,7 +43,7 @@ class BirthdayFlowTest extends BaseIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(mine.path("turningAge").asInt()).isEqualTo(24);
 
         // Another member celebrating within the window appears with the
-        // right countdown; Ana (demo) also celebrates today.
+        // right countdown; nube_tinta (demo) also celebrates today.
         LocalDate soon = LocalDate.now().plusDays(3).minusYears(30);
         String soonMember = registerNamed("sooncumper");
         putAs("/api/members/me", login(soonMember, "Password123"), profileBody(soon))

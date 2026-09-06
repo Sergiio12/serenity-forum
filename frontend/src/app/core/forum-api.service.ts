@@ -50,6 +50,7 @@ import {
   ThreadListItem,
   Trophy,
   WatchedThread,
+  UsernameAvailability,
 } from './models/api.models';
 
 /**
@@ -562,6 +563,12 @@ export class ForumApi {
 
   search(query: string): Observable<SearchResults> {
     return this.http.get<SearchResults>('/api/search', { params: { q: query } });
+  }
+
+  /** Live check so nobody can claim an username that already exists. */
+  usernameAvailable(username: string): Observable<UsernameAvailability> {
+    return this.http.get<UsernameAvailability>('/api/auth/username-available',
+        { params: { username } });
   }
 }
 

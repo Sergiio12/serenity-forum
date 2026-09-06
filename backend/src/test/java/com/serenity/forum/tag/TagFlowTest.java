@@ -70,7 +70,7 @@ class TagFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isBadRequest());
 
         // The staff renames a tag; members cannot.
-        String staffToken = login("DraElena", "Serenidad2026");
+        String staffToken = login("EquipoSerenidad", "Serenidad2026");
         putAs("/api/tags/relajación", staffToken, "{\"title\":\"Técnicas de relajación\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Técnicas de relajación"));

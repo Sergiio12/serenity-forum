@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
     <div class="empty-state notfound">
       <h1>404</h1>
       <h3>Esta página se ha tomado un día de descanso</h3>
-      <p>Vuelve al <a routerLink="/">foro</a> cuando quieras, aquí estaremos. 🌱</p>
+      <p>Vuelve al <a routerLink="/">foro</a> cuando quieras, aquí estaremos.</p>
     </div>
   `,
   styles: [`

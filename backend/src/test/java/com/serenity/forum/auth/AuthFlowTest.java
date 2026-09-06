@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -43,6 +44,48 @@ class AuthFlowTest extends BaseIntegrationTest {
                 """.formatted(username, username);
         postAs("/api/auth/register", null, body).andExpect(status().isCreated());
         postAs("/api/auth/register", null, body).andExpect(status().isConflict());
+    }
+
+    @Test
+    void rejectsCaseInsensitiveDuplicates() throws Exception {
+        String username = "case" + System.nanoTime();
+        String body = """
+                {"username":"%s","email":"%s@test.local","password":"Password123"}
+                """.formatted(username, username);
+        postAs("/api/auth/register", null, body).andExpect(status().isCreated());
+        String upperBody = """
+                {"username":"%s","email":"%s@other.local","password":"Password123"}
+                """.formatted(username.toUpperCase(java.util.Locale.ROOT), username);
+        postAs("/api/auth/register", null, upperBody).andExpect(status().isConflict());
+    }
+
+    @Test
+    void rejectsReservedUsernames() throws Exception {
+        String body = """
+                {"username":"staff","email":"staffuser%s@test.local","password":"Password123"}
+                """.formatted(System.nanoTime());
+        postAs("/api/auth/register", null, body)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Ese nombre de usuario está reservado para el equipo."));
+    }
+
+    @Test
+    void reportsUsernameAvailabilityLive() throws Exception {
+        String free = "libre" + System.nanoTime();
+        mockMvc.perform(get("/api/auth/username-available").param("username", free))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true));
+        mockMvc.perform(get("/api/auth/username-available").param("username", "nube_tinta"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false))
+                .andExpect(jsonPath("$.reason").value("Ese nombre de usuario ya está en uso."));
+        mockMvc.perform(get("/api/auth/username-available").param("username", "staff"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false))
+                .andExpect(jsonPath("$.reason").value("Ese nombre de usuario está reservado para el equipo."));
+        mockMvc.perform(get("/api/auth/username-available").param("username", "con espacios"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false));
     }
 
     @Test

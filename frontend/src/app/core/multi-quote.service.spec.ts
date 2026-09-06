@@ -18,8 +18,8 @@ describe('MultiQuoteService', () => {
   });
 
   it('toggles messages and keeps the count in sync', () => {
-    const first = postOf(1, 'Ana');
-    const second = postOf(2, 'Carlos');
+    const first = postOf(1, 'nube_tinta');
+    const second = postOf(2, 'apuntes_y_cafe');
 
     service.toggle(first);
     expect(service.count()).toBe(1);
@@ -34,18 +34,18 @@ describe('MultiQuoteService', () => {
   });
 
   it('renders the selection as attributed blockquotes in order', () => {
-    service.toggle(postOf(1, 'Ana'));
-    service.toggle(postOf(2, 'Carlos'));
+    service.toggle(postOf(1, 'nube_tinta'));
+    service.toggle(postOf(2, 'apuntes_y_cafe'));
 
     const quotes = service.renderQuotes();
-    expect(quotes).toContain('> @Ana escribió:');
+    expect(quotes).toContain('> @nube_tinta escribió:');
     expect(quotes).toContain('> Línea uno');
-    expect(quotes).toContain('> @Carlos escribió:');
-    expect(quotes.indexOf('@Ana')).toBeLessThan(quotes.indexOf('@Carlos'));
+    expect(quotes).toContain('> @apuntes_y_cafe escribió:');
+    expect(quotes.indexOf('@nube_tinta')).toBeLessThan(quotes.indexOf('@apuntes_y_cafe'));
   });
 
   it('clears the selection', () => {
-    service.toggle(postOf(1, 'Ana'));
+    service.toggle(postOf(1, 'nube_tinta'));
     service.clear();
     expect(service.count()).toBe(0);
     expect(service.renderQuotes()).toBe('');

@@ -49,7 +49,7 @@ class BestAnswerFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isBadRequest());
 
         // El equipo también puede marcar; el listado muestra el hilo como resuelto.
-        String staff = login("DraElena", DEMO_PASSWORD);
+        String staff = login("EquipoSerenidad", DEMO_PASSWORD);
         postAs("/api/threads/" + threadId + "/best-answer/" + answerId, staff, null)
                 .andExpect(status().isOk());
 

@@ -16,12 +16,12 @@ describe('AvatarComponent', () => {
   };
 
   it('derives uppercase initials from the username', () => {
-    expect(build('Ana').initials()).toBe('AN');
-    expect(build('DraElena').initials()).toBe('DR');
+    expect(build('nube_tinta').initials()).toBe('NU');
+    expect(build('EquipoSerenidad').initials()).toBe('EQ');
   });
 
   it('keeps the same color for the same username', () => {
-    expect(build('Ana').background()).toBe(build('Ana').background());
-    expect(build('Ana').background()).toContain('linear-gradient');
+    expect(build('nube_tinta').background()).toBe(build('nube_tinta').background());
+    expect(build('nube_tinta').background()).toContain('linear-gradient');
   });
 });

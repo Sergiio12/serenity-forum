@@ -76,7 +76,7 @@ class PollFlowTest extends BaseIntegrationTest {
 
         String voter = registerNamed("pollvoter");
         String voterToken = login(voter, "Password123");
-        String staff = demoToken("DraElena");
+        String staff = demoToken("EquipoSerenidad");
 
         mockMvc.perform(post("/api/threads/" + threadId + "/poll/close")
                         .header("Authorization", "Bearer " + voterToken))
