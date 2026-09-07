@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [1.5.0] — 2026-09-07
+
+### Añadido — portada, descubrimiento y reacciones al estilo XenForo/Hypixel
+
+- **Banner de bienvenida en la portada**: cabecera con degradado verde de la marca, eslogan,
+  acciones rápidas (Crear hilo o Únete + Qué hay de nuevo) y marcador del foro en tarjetas:
+  discusiones, mensajes, miembros y **último miembro registrado** (nuevo campo
+  `latestMemberUsername` en `GET /api/stats`).
+- **Hilos similares**: bloque bajo las respuestas de cada hilo (`GET /api/threads/{id}/similar`)
+  que lista hasta 5 discusiones relacionadas — primero las que comparten etiquetas (por
+  actividad), con respaldo a lo último del mismo foro y excluyendo siempre el propio hilo.
+- **Reacciones con iconografía propia**: los emojis de las reacciones (chips y selector) se
+  sustituyen por iconos SVG del foro con color por tipo (Me gusta azul, Me encanta rojo,
+  Jaja ámbar, Guau turquesa, Triste gris, Enfadado naranja), al estilo de la barra de
+  reacciones de XenForo 2. Sin emojis en toda la interfaz.
+
 ## [1.4.0] — 2026-09-07
 
 ### Añadido — configuración del foro al estilo XenForo (popup + preferencias)

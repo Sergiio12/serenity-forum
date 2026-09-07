@@ -37,6 +37,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | ------ | ----------------------------------- | ---------------------------------------------- |
 | GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`     |
 | POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}` |
+| GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
 | GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos  |
 | GET    | `/threads/trending`                 | Tendencias por actividad reciente               |
 | POST   | `/threads/{id}/posts`               | Responder (con `quotes[]` opcional)             |

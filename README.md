@@ -54,7 +54,7 @@ scripts/bootstrap-deps.sh
 
 scripts/build-backend.sh        # compila a backend/target/classes
 scripts/run-backend.sh 8080     # arranca la API en el puerto 8080
-scripts/test-backend.sh         # 79 tests de integración
+scripts/test-backend.sh         # 81 tests de integración
 scripts/checkstyle-backend.sh   # estilo de código
 ```
 
@@ -165,6 +165,12 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Buscador global** (hilos, mensajes, miembros) con resultados paginados.
 - **Novedades**: todo lo nuevo desde tu última visita; **hilos vigilados** con aviso de respuesta.
 - **Tendencias**: los hilos con más actividad reciente, y **tendencias del día** en portada.
+- **Hilos similares**: bajo las respuestas de cada hilo se listan hasta 5 discusiones
+  relacionadas — primero las que comparten etiquetas (por actividad), y si no hay, las más
+  recientes del mismo foro — con enlace directo, como el bloque de «similar threads» de XenForo.
+- **Portada con banner de bienvenida**: cabecera destacada con eslogan, acciones rápidas
+  (crear hilo / unirse, novedades) y el marcador del foro al estilo de los grandes
+  comunidades de juegos: discusiones, mensajes, miembros y último miembro registrado.
 - **Marcadores** (bookmarks) privados con página propia.
 - **Tabla de líderes**: top de miembros por puntos de trofeo y mensajes.
 - **RSS**: `GET /api/feed/rss.xml` expone los 20 últimos hilos activos en formato RSS 2.0
@@ -267,9 +273,9 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ## Calidad y CI
 
-- **Backend**: 79 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
+- **Backend**: 81 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
   Checkstyle estricto (Sun checks, sin avisos).
-- **Frontend**: build de producción sin warnings, 49 tests (Jest) y ESLint sin errores.
+- **Frontend**: build de producción sin warnings, 53 tests (Jest) y ESLint sin errores.
 - **GitHub Actions**: cada push compila backend y frontend, ejecuta tests y linters
   (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en la rama
   `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.
