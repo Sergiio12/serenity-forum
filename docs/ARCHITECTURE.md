@@ -40,6 +40,7 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | V17 | Muro con conversación | Cada publicación del muro admite comentarios anidados con likes propios; los DTOs traen `likesUsernames` para las cajas «A X le gusta esto.» y el borrado de un post limpia sus comentarios. |
 | — | Identidad única | El nombre de usuario es el identificador público único: validado por patrón, comprobación de disponibilidad en vivo y lista de nombres reservados del equipo. |
 | — | Hilos relacionados | La relación entre hilos se calcula en memoria: etiquetas compartidas primero (orden por respuestas) y respaldo con lo último del mismo foro; `GET /threads/{id}/similar` es público y cacheable. |
+| — | Contadores globales | Las cifras del foro (hilos y mensajes) solo cuentan contenido visible: los hilos borrados blandamente y sus mensajes quedan fuera de `GET /stats`. |
 | V14 | Cumpleaños con cálculo en memoria | `birth_date DATE` en `users`; `BirthdayService` calcula próximo aniversario (clamp 29-F→28-F) y ordena hoy primero. El RSS (`feed`) es solo lectura sobre datos existentes. |
 
 ## Paquetes del backend (`com.serenity.forum`)

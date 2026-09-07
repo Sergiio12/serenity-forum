@@ -110,6 +110,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/notifications`, `…/unread-count`     | Campana                           |
 | POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
 | GET    | `/search?q=&type=`                     | Hilos, mensajes, miembros         |
+| GET    | `/search?author=`                      | Todo el contenido de un miembro   |
 | GET    | `/whats-new`                           | Novedades desde la última visita  |
 | GET    | `/watched`                             | Hilos vigilados                   |
 | GET    | `/bookmarks`                           | Marcadores                        |

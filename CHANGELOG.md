@@ -4,6 +4,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [1.6.0] — 2026-09-07
+
+### Añadido — búsqueda de todo el contenido de un miembro (XenForo)
+
+- **«Find all content»**: nueva vista de resultados `/busqueda?author=usuario` que lista las
+  discusiones y los mensajes más recientes de cualquier miembro (hasta 10 por sección),
+  con su ficha como única coincidencia de la sección de miembros. Endpoint público
+  `GET /api/search?author=` (404 si el miembro no existe, 400 si no llega `q` ni `author`).
+- Acceso desde el menú «Contenido» de cada perfil («Buscar todo su contenido»), que ahora
+  también admite enlaces en el desplegable junto a las opciones de hilos y mensajes.
+
+### Corregido — precisión y pulido de la interfaz
+
+- **Contadores globales exactos**: `GET /api/stats` ya no cuenta los hilos borrados
+  blandamente ni sus mensajes; las cifras del foro reflejan solo contenido visible.
+- **Pluralización completa**: «1 hilo / 1 respuesta / 1 vista / 1 mensaje / 1 voto» en la
+  cabecera de foros, listas de hilos, miniestadísticas de portada y etiquetas, novedades,
+  conectados y resultados de búsqueda (antes «1 hilos», «0 resp.»).
+- **Hilos similares a ancho completo**: el bloque salía comprimido y centrado al estar
+  dentro de la barra de paginación; ahora ocupa todo el ancho del contenido, como en XenForo.
+- **Barra superior sin solapes**: con la navegación completa de un miembro del equipo, el
+  buscador tapaba los enlaces a 1440 px; los enlaces con homónimo en la barra lateral
+  (Trofeos, Ayuda) se retiran en pantallas medianas y vuelven desde 1580 px, y la tagline
+  «foro de salud mental» solo se muestra cuando hay espacio de sobra (nunca se parte en
+  varias líneas).
+
 ## [1.5.0] — 2026-09-07
 
 ### Añadido — portada, descubrimiento y reacciones al estilo XenForo/Hypixel

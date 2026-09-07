@@ -162,7 +162,10 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Descubrimiento y actividad
 
-- **Buscador global** (hilos, mensajes, miembros) con resultados paginados.
+- **Buscador global** (hilos, mensajes, miembros) con resultados paginados y
+  **búsqueda de todo el contenido de un miembro** (`/busqueda?author=usuario`,
+  estilo «Find all content» de XenForo): lista sus discusiones y mensajes más
+  recientes, con acceso desde el menú «Contenido» de cualquier perfil.
 - **Novedades**: todo lo nuevo desde tu última visita; **hilos vigilados** con aviso de respuesta.
 - **Tendencias**: los hilos con más actividad reciente, y **tendencias del día** en portada.
 - **Hilos similares**: bajo las respuestas de cada hilo se listan hasta 5 discusiones
@@ -275,7 +278,7 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 - **Backend**: 81 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
   Checkstyle estricto (Sun checks, sin avisos).
-- **Frontend**: build de producción sin warnings, 53 tests (Jest) y ESLint sin errores.
+- **Frontend**: build de producción sin warnings, 54 tests (Jest) y ESLint sin errores.
 - **GitHub Actions**: cada push compila backend y frontend, ejecuta tests y linters
   (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en la rama
   `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.
