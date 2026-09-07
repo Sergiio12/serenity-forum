@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 
 import {
   AppNotification,
+  AuditEntry,
+  InviteCode,
   PresenceSummary,
   Tag,
   ThreadPrefix,
@@ -281,6 +283,28 @@ export class ForumApi {
   /** Deletes a member account. Administrators only; the team is protected. */
   deleteAccount(username: string): Observable<void> {
     return this.http.delete<void>('/api/admin/users/' + username);
+  }
+
+  /** Mints a single-use invite code for the private board. Administrators only. */
+  createInvite(note: string, validDays: number): Observable<InviteCode> {
+    return this.http.post<InviteCode>('/api/admin/invites', { note, validDays });
+  }
+
+  /** Lists every invite code, newest first. Administrators only. */
+  invites(): Observable<InviteCode[]> {
+    return this.http.get<InviteCode[]>('/api/admin/invites');
+  }
+
+  /** Withdraws an unused invite code. Administrators only. */
+  revokeInvite(code: string): Observable<void> {
+    return this.http.delete<void>(`/api/admin/invites/${encodeURIComponent(code)}`);
+  }
+
+  /** The security audit trail, newest first. Administrators only. */
+  auditLog(page = 0, size = 25): Observable<Page<AuditEntry>> {
+    return this.http.get<Page<AuditEntry>>('/api/admin/audit', {
+      params: { page, size },
+    });
   }
 
   /** The who-is-online summary. */

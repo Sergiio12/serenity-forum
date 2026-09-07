@@ -7,14 +7,22 @@ import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { ToastService } from '../../core/toast.service';
 import {
+  AuditEntry,
+  Category,
+  CategoryGroup,
+  InviteCode,
+  MemberCard,
   PermissionInfo,
   PermissionOverride,
-  UserPermissions, Category, CategoryGroup, MemberCard, SiteConfig } from '../../core/models/api.models';
+  SiteConfig,
+  UserPermissions,
+} from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -29,7 +37,7 @@ interface SanctionDraft {
   selector: 'app-admin',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent],
+    AppIconComponent, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
@@ -48,6 +56,7 @@ export class AdminComponent {
   readonly tabs = [
     { id: 'users', label: 'Miembros' },
     { id: 'forums', label: 'Estructura del foro' },
+    { id: 'security', label: 'Acceso y seguridad' },
     { id: 'settings', label: 'Configuración' },
   ] as const;
   readonly activeTab = signal<(typeof this.tabs)[number]['id']>('users');
@@ -75,13 +84,103 @@ export class AdminComponent {
   readonly siteTagline = signal('');
   readonly siteRules = signal('');
   readonly siteRegistrationOpen = signal(true);
+  readonly siteAccessMode = signal<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   readonly savingSite = signal(false);
   readonly deleting = signal('');
+
+  readonly invites = signal<InviteCode[]>([]);
+  readonly invitesLoading = signal(false);
+  readonly inviteNote = signal('');
+  readonly inviteDays = signal(30);
+  readonly inviteMinting = signal(false);
+  readonly lastMintedCode = signal('');
+  readonly auditEntries = signal<AuditEntry[]>([]);
+  readonly auditLoading = signal(false);
 
   constructor() {
     void this.searchMembers();
     void this.loadGroups();
     void this.loadSiteConfig();
+  }
+
+  /** Loads the invite codes and the security trail of the board. */
+  loadSecurity(): void {
+    this.invitesLoading.set(true);
+    this.api.invites().subscribe({
+      next: (list) => {
+        this.invites.set(list);
+        this.invitesLoading.set(false);
+      },
+      error: () => {
+        this.invitesLoading.set(false);
+        this.toast.error('No se pudieron cargar las invitaciones.');
+      },
+    });
+    this.auditLoading.set(true);
+    this.api.auditLog(0, 25).subscribe({
+      next: (page) => {
+        this.auditEntries.set(page.items);
+        this.auditLoading.set(false);
+      },
+      error: () => {
+        this.auditLoading.set(false);
+        this.toast.error('No se pudo cargar el registro de seguridad.');
+      },
+    });
+  }
+
+  /** Mints a single-use invite code and shows it ready to copy. */
+  async mintInvite(): Promise<void> {
+    if (this.inviteMinting()) {
+      return;
+    }
+    this.inviteMinting.set(true);
+    this.api.createInvite(this.inviteNote().trim(), this.inviteDays()).subscribe({
+      next: (invite) => {
+        this.inviteMinting.set(false);
+        this.lastMintedCode.set(invite.code);
+        this.inviteNote.set('');
+        this.toast.info('Invitación creada: ' + invite.code);
+        void this.loadSecurity();
+      },
+      error: () => {
+        this.inviteMinting.set(false);
+        this.toast.error('No se pudo crear la invitación.');
+      },
+    });
+  }
+
+  /** Withdraws an unused invite code after explicit confirmation. */
+  async revokeInvite(code: string): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Retirar invitación',
+      message: 'El código ' + code + ' dejará de poder canjearse. Esta acción no se puede deshacer.',
+      confirmLabel: 'Retirar',
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.api.revokeInvite(code).subscribe({
+      next: () => {
+        this.toast.info('Invitación retirada.');
+        void this.loadSecurity();
+      },
+      error: () => this.toast.error('No se pudo retirar la invitación.'),
+    });
+  }
+
+  /** The human state of an invite code for the table. */
+  inviteState(invite: InviteCode): string {
+    if (invite.revoked) {
+      return 'Retirada';
+    }
+    if (invite.usedBy) {
+      return 'Usada por ' + invite.usedBy;
+    }
+    if (invite.expiresAt && new Date(invite.expiresAt).getTime() < Date.now()) {
+      return 'Caducada';
+    }
+    return 'Activa';
   }
 
   // ---- Configuración del foro ----
@@ -95,6 +194,7 @@ export class AdminComponent {
         this.siteTagline.set(config.tagline);
         this.siteRules.set(config.rulesText);
         this.siteRegistrationOpen.set(config.registrationOpen);
+        this.siteAccessMode.set(config.accessMode);
       },
       error: () => this.toast.error('No se pudo cargar la configuración del foro.'),
     });
@@ -116,6 +216,7 @@ export class AdminComponent {
       tagline: this.siteTagline().trim(),
       registrationOpen: this.siteRegistrationOpen(),
       rulesText: this.siteRules().trim(),
+      accessMode: this.siteAccessMode(),
     }).subscribe({
       next: (config) => {
         this.savingSite.set(false);
@@ -158,6 +259,9 @@ export class AdminComponent {
 
   selectTab(tab: (typeof this.tabs)[number]['id']): void {
     this.activeTab.set(tab);
+    if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
+      void this.loadSecurity();
+    }
   }
 
   // ---- Members ----

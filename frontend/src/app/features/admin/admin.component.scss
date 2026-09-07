@@ -428,8 +428,9 @@
 
 /* ---------- Configuración del foro ---------- */
 
-.site-config {
-  max-width: 46rem;
+.site-config,
+.security-panel {
+  max-width: 56rem;
 
   .panel-title {
     display: flex;
@@ -504,4 +505,45 @@
     display: block;
     overflow-x: auto;
   }
+}
+
+
+/* ---------- Acceso y seguridad ---------- */
+
+.invite-generator {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 0.7rem;
+  align-items: end;
+  margin-bottom: 0.8rem;
+
+  @media (max-width: 719px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.invite-minted {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.8rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  color: var(--text);
+  font-size: 0.9rem;
+
+  code {
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    color: var(--accent-bright, var(--accent));
+  }
+
+  app-icon { color: var(--accent); }
+}
+
+.empty-line {
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
 }

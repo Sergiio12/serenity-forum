@@ -33,9 +33,9 @@ export class AuthStore {
   constructor(private readonly http: HttpClient) {}
 
   /** Creates a new account and stores the session (remembered by default). */
-  register(username: string, email: string, password: string) {
+  register(username: string, email: string, password: string, inviteCode?: string) {
     return this.http
-      .post<AuthResponse>('/api/auth/register', { username, email, password })
+      .post<AuthResponse>('/api/auth/register', { username, email, password, inviteCode })
       .pipe(tap((response) => this.store(response, true)));
   }
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, inject, signal, viewChild, computed } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter, interval } from 'rxjs';
 
@@ -168,6 +168,9 @@ export class AppComponent implements OnDestroy {
     this.navSubscription = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
+        this.routerReady = true;
+        this.currentPath.set(this.router.url.split('?')[0]);
+        this.enforcePrivateMode();
         this.refreshUnread();
         this.refreshSanction();
         // Presence heartbeat: tell the server which section we are viewing so
@@ -177,9 +180,58 @@ export class AppComponent implements OnDestroy {
         }
       });
   this.api.site().subscribe({
-    next: (config) => this.site.set(config),
+    next: (config) => {
+      this.site.set(config);
+      this.enforcePrivateMode();
+    },
     error: () => undefined,
   });
+  }
+
+  /**
+   * Gate of the private board: while the administration keeps the access mode
+   * on PRIVATE, a visitor without a session only ever sees the login screen.
+   */
+  /** Whether the router already completed its first navigation. */
+  private routerReady = false;
+
+  /**
+   * Routed path as a signal: the private-mode gate is evaluated per
+   * navigation, not only when the configuration or the session change.
+   */
+  private readonly currentPath = signal('');
+
+  /**
+   * Whether the routed content may mount at all right now. While the board is
+   * private and there is no session, the outlet stays down so the protected
+   * pages never boot (and never fire requests) until the login takes over.
+   */
+  readonly outletAllowed = computed(() => {
+    const config = this.site();
+    if (config === null) {
+      return false;
+    }
+    if (config.accessMode !== 'PRIVATE' || this.auth.isAuthenticated()) {
+      return true;
+    }
+    return this.currentPath() === '/login' || this.currentPath() === '/register';
+  });
+
+  private enforcePrivateMode(): void {
+    const config = this.site();
+    if (!this.routerReady) {
+      // La configuración puede llegar antes que la navegación inicial;
+      // decidir entonces arrancaría al visitante del destino que pidió.
+      return;
+    }
+    this.currentPath.set(this.router.url.split('?')[0]);
+    if (!config || config.accessMode !== 'PRIVATE' || this.auth.isAuthenticated()) {
+      return;
+    }
+    const path = this.router.url.split('?')[0];
+    if (path !== '/login' && path !== '/register') {
+      void this.router.navigate(['/login']);
+    }
   }
 
   ngOnDestroy(): void {

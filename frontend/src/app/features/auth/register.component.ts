@@ -28,10 +28,18 @@ export class RegisterComponent {
 
   /** Same shape the API validates for new usernames. */
   private static readonly USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
+  /** The same rule the backend enforces: length plus three character classes. */
+  private static readonly PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{10,72}$/;
 
   readonly username = signal('');
   readonly email = signal('');
   readonly password = signal('');
+  readonly inviteCode = signal('');
+  readonly accessMode = signal<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+
+  constructor() {
+    this.api.site().subscribe({ next: (config) => this.accessMode.set(config.accessMode) });
+  }
   readonly acceptsRules = signal(false);
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
@@ -88,14 +96,19 @@ export class RegisterComponent {
   submit(): void {
     const candidate = this.username().trim();
     this.usernameInvalid.set(!RegisterComponent.USERNAME_PATTERN.test(candidate));
-    this.passwordInvalid.set(this.password().length < 8);
+    this.passwordInvalid.set(!RegisterComponent.PASSWORD_PATTERN.test(this.password()));
     if (this.usernameInvalid() || this.passwordInvalid() || this.usernameStatus() === 'taken'
         || !this.acceptsRules() || this.sending()) {
       return;
     }
+    if (this.accessMode() === 'PRIVATE' && !this.inviteCode().trim()) {
+      this.error.set('Este foro es privado: necesitas un código de invitación.');
+      return;
+    }
     this.sending.set(true);
     this.error.set(null);
-    this.auth.register(candidate, this.email().trim(), this.password()).subscribe({
+    this.auth.register(candidate, this.email().trim(), this.password(),
+      this.inviteCode().trim() || undefined).subscribe({
       next: () => {
         this.sending.set(false);
         this.toast.info('Cuenta creada. Bienvenida a Serenity.');

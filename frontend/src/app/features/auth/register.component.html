@@ -46,13 +46,24 @@
       </div>
 
       <div class="form-field">
-        <label for="password">Contraseña (mínimo 8 caracteres)</label>
+        <label for="password">Contraseña (mínimo 10 caracteres, con mayúsculas, minúsculas y números)</label>
         <input id="password" type="password" name="password" autocomplete="new-password"
                [ngModel]="password()" (ngModelChange)="password.set($event)" required />
         @if (passwordInvalid()) {
-          <span class="field-error">La contraseña debe tener al menos 8 caracteres.</span>
+          <span class="field-error">
+            La contraseña debe tener al menos 10 caracteres, con mayúsculas, minúsculas y números.
+          </span>
         }
       </div>
+
+      @if (accessMode() === 'PRIVATE') {
+        <div class="form-field">
+          <label for="invite">Código de invitación</label>
+          <input id="invite" type="text" name="inviteCode" maxlength="32" autocomplete="off"
+                 placeholder="XXXX-XXXX-XXXX" [ngModel]="inviteCode()" (ngModelChange)="inviteCode.set($event)" />
+          <span class="field-hint muted">Este foro es privado: la administración te habrá dado un código de un solo uso.</span>
+        </div>
+      }
 
       <label class="check-row">
         <input type="checkbox" [ngModel]="acceptsRules()" (ngModelChange)="acceptsRules.set($event)" name="rules" />

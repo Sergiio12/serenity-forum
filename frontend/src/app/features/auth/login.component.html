@@ -10,10 +10,16 @@
   <section class="card auth-card">
     <h1 class="auth-title">Entrar</h1>
 
-    <div class="auth-notice">
-      Aquí nadie juzga — entra con tu apodo o correo. Si aún no formas parte
-      de la comunidad, <a routerLink="/register">únete en un minuto</a>.
-    </div>
+    @if (privateBoard()) {
+      <div class="auth-notice private-gate">
+        Este foro es privado: solo se entra con cuenta autorizada por la administración.
+      </div>
+    } @else {
+      <div class="auth-notice">
+        Aquí nadie juzga — entra con tu apodo o correo. Si aún no formas parte
+        de la comunidad, <a routerLink="/register">únete en un minuto</a>.
+      </div>
+    }
 
     <form (ngSubmit)="submit()">
       <div class="form-field">

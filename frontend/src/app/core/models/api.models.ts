@@ -422,6 +422,30 @@ export interface SiteConfig {
   tagline: string;
   registrationOpen: boolean;
   rulesText: string;
+  /** PUBLIC: lectura abierta. PRIVATE: todo el foro pide sesión. */
+  accessMode: 'PUBLIC' | 'PRIVATE';
+}
+
+/** Código de invitación de un solo uso (foro privado). */
+export interface InviteCode {
+  id: number;
+  code: string;
+  note: string | null;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string | null;
+  usedBy: string | null;
+  usedAt: string | null;
+  revoked: boolean;
+}
+
+/** Entrada del registro de seguridad del foro. */
+export interface AuditEntry {
+  id: number;
+  actor: string;
+  action: string;
+  detail: string | null;
+  createdAt: string;
 }
 
 export type CoverStyle = 'AURORA' | 'EMBER' | 'OCEAN' | 'FOREST' | 'SLATE';

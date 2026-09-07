@@ -162,7 +162,14 @@
 </header>
 
 <main class="site-main">
-  <router-outlet />
+  @if (outletAllowed()) {
+    <router-outlet />
+  } @else if (site() === null) {
+    <div class="boot-splash" aria-busy="true">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>Serenity</span>
+    </div>
+  }
 </main>
 
 <footer class="site-footer">
