@@ -4,6 +4,39 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.0.0] — 2026-09-07
+
+### Añadido — foro privado con llave propia (blindaje de acceso)
+
+- **Modo de acceso PUBLIC/PRIVATE**: interruptor de administración. En PRIVATE toda la API exige
+  sesión salvo el arranque (login, registro con invitación, `/site`, `/health`): un visitante solo
+  ve la pantalla de entrada. El frontend monta el contenido solo cuando corresponde, así el muro
+  no genera ni una petición rechazada.
+- **Invitaciones de un solo uso**: códigos `XXXX-XXXX-XXXX` (alfabeto sin caracteres
+  confundibles, generados con `SecureRandom`), con nota, caducidad opcional, consumo automático,
+  retirada y listado. Solo la administración puede gestionarlos.
+- **Muro antifuerza bruta propio**: limitador de ventanas deslizantes en memoria; login limitado
+  por IP y por cuenta (8 intentos / 15 min por defecto) y registro por IP. Umbrales
+  configurables (`serenity.security.*`).
+- **Registro de seguridad**: `audit_log` guarda accesos rechazados, ciclo de vida de las
+  invitaciones, registros y cambios de modo de acceso; consulta paginada solo para la
+  administración. Cada entrada se escribe en transacción propia (`REQUIRES_NEW`).
+- **Cabeceras de endurecimiento**: `nosniff`, `DENY` de frames, CSP `default-src 'none'`,
+  política de referente y de permisos en toda la API, y `no-store` en los extremos de sesión.
+- **Contraseñas exigentes**: mínimo 10 caracteres con mayúsculas, minúsculas y números, en un
+  único `PasswordPolicy` aplicado en registro y cambio de contraseña (frontend y backend).
+
+### Cambiado — cero dependencias de terceros en la autenticación
+
+- **JWT propio (HS256)**: el codec JOSE (cabecera fija, carga útil mínima `sub/role/iat/exp`,
+  firma HMAC-SHA256 con `Mac`, comparación en tiempo constante con `MessageDigest.isEqual`) se
+  escribe en casa y **se eliminan las tres dependencias jjwt**; la clave de firma exige ahora
+  32 bytes mínimos o la aplicación no arranca.
+- **CORS estricto**: solo se aceptan las cabeceras `Authorization` y `Content-Type` (antes `*`).
+- Panel **Administración → Acceso y seguridad**: interruptor de modo privado, generador y tabla
+  de invitaciones, registro de seguridad; el registro muestra el campo de invitación y una
+  contraseña exigente solo cuando el modo del foro lo pide.
+
 ## [1.6.0] — 2026-09-07
 
 ### Añadido — búsqueda de todo el contenido de un miembro (XenForo)

@@ -10,7 +10,7 @@ fijadas al detalle, instalación guiada paso a paso y cero pasos manuales oculto
 
 | Capa     | Tecnología                                                                     |
 | -------- | ------------------------------------------------------------------------------ |
-| Backend  | Java 21 · Spring Boot 3.5.4 · Spring Security (JWT) · Spring Data JPA · Flyway · H2 |
+| Backend  | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 |
 | Frontend | Angular 19 (standalone + signals) · SCSS                                        |
 | Calidad  | JUnit 5 + MockMvc · Checkstyle · Jest · ESLint · GitHub Actions                 |
 
@@ -54,7 +54,7 @@ scripts/bootstrap-deps.sh
 
 scripts/build-backend.sh        # compila a backend/target/classes
 scripts/run-backend.sh 8080     # arranca la API en el puerto 8080
-scripts/test-backend.sh         # 81 tests de integración
+scripts/test-backend.sh         # 93 tests de integración
 scripts/checkstyle-backend.sh   # estilo de código
 ```
 
@@ -181,9 +181,26 @@ Todo lo siguiente está operativo y verificado por los tests.
   cualquier lector.
 - **Ayuda**: páginas estáticas (normas, FAQ) integradas en el menú.
 
-### Cuentas y privacidad
+### Cuentas, privacidad y blindaje
 
-- **Registro y login** con JWT; contraseñas con BCrypt; roles `MEMBER`, `STAFF`, `ADMIN`.
+- **Registro y login** con sesión firmada HS256 hecha en casa (sin librería JWT de terceros);
+  contraseñas con BCrypt; roles `MEMBER`, `STAFF`, `ADMIN`.
+- **Modo de acceso privado**: un interruptor de administración cierra el foro entero detrás del
+  login — un visitante sin cuenta solo ve la pantalla de entrada, la API devuelve 401 a todo lo
+  demás (backend y frontend lo aplican) y el registro exige un **código de invitación**.
+- **Invitaciones de un solo uso**: la administración genera códigos legibles (`XXXX-XXXX-XXXX`,
+  sin caracteres confundibles), con nota, caducidad opcional, consumo automático al usarse y
+  retirada instantánea; solo pueden canjearse una vez.
+- **Muro antifuerza bruta**: límite de intentos por IP y por cuenta en el login (429 al
+  superarlo) y de registros por IP; ventanas deslizantes en memoria, sin dependencias.
+- **Contraseñas exigentes**: mínimo 10 caracteres con mayúsculas, minúsculas y números,
+  comprobadas en el formulario y reforzadas en el servidor en registro y cambio de clave.
+- **Registro de seguridad**: intentos de acceso rechazados, invitaciones creadas/usadas/retiradas
+  y cambios de modo de acceso quedan auditados en la base de datos y se consultan desde
+  Administración → Acceso y seguridad.
+- **Cabeceras de endurecimiento** en cada respuesta de la API: `X-Content-Type-Options`,
+  `X-Frame-Options: DENY`, `Content-Security-Policy`, `Referrer-Policy`, `Permissions-Policy` y
+  `Cache-Control: no-store` en los extremos de sesión.
 - **Menú de cuenta estilo XenForo**: al pulsar tu nombre (arriba a la derecha) se despliega una
   ficha con tu identidad — avatar, título y «Miembro desde: …» — tus contadores en columnas
   (mensajes, puntos, me gusta) y accesos directos con icono: tu página de perfil, tu contenido,
@@ -276,9 +293,9 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ## Calidad y CI
 
-- **Backend**: 81 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
+- **Backend**: 93 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
   Checkstyle estricto (Sun checks, sin avisos).
-- **Frontend**: build de producción sin warnings, 54 tests (Jest) y ESLint sin errores.
+- **Frontend**: build de producción sin warnings, 57 tests (Jest) y ESLint sin errores.
 - **GitHub Actions**: cada push compila backend y frontend, ejecuta tests y linters
   (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en la rama
   `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.
@@ -295,9 +312,11 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ### Estabilidad de dependencias (anti-cambio constante)
 
-- **Versiones exactas**: el `pom.xml` fija cada dependencia (parent Spring Boot 3.5.4,
-  jjwt 0.12.6…) y el frontend usa `package-lock.json` siempre con `npm ci`. Ninguna gama
-  `LATEST`/`^` flotante en el camino de build.
+- **Versiones exactas y mínimas**: el `pom.xml` solo declara los starters de Spring Boot,
+  Flyway y H2 — el soporte de sesiones firmadas (HS256), el limitador de peticiones y las
+  cabeceras de seguridad son código propio, sin librerías de terceros; el frontend usa
+  `package-lock.json` siempre con `npm ci`. Ninguna gama `LATEST`/`^` flotante en el camino
+  de build.
 - **Actualizaciones deliberadas**: se suben versiones cuando hay motivo (seguridad, bug),
   nunca por rutina; cada salto se prueba con la batería completa antes de aceptarse.
 - **Bundle offline**: `scripts/bootstrap-deps.sh` puede reconstruir el entorno de dependencias

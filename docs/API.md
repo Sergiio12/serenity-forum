@@ -156,9 +156,17 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                        | Descripción                                                     |
 | ------ | --------------------------- | --------------------------------------------------------------- |
-| GET    | `/site`                     | Configuración pública: `{siteName, tagline, registrationOpen, rulesText}` |
-| PUT    | `/admin/site`               | Actualiza la configuración (ADMIN)                              |
+| GET    | `/site`                     | Configuración pública: `{siteName, tagline, registrationOpen, rulesText, accessMode}` |
+| PUT    | `/admin/site`               | Actualiza la configuración (ADMIN); cambiar `accessMode` se audita |
 | DELETE | `/admin/users/{username}`   | Elimina una cuenta (ADMIN): sin login, perfil 404, nombre reservado; las cuentas del equipo devuelven 400 |
+| POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (ADMIN)             |
+| GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (ADMIN)      |
+| DELETE | `/admin/invites/{code}`     | Retira un código sin usar (ADMIN)                               |
+| GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (ADMIN)    |
+
+Modo de acceso: `accessMode: PUBLIC` (lectura abierta) o `PRIVATE` — en privado toda la API
+exige sesión salvo el arranque (login, registro, `/site`, `/health`), el registro exige un
+código de invitación vivo y un visitante solo ve la pantalla de entrada.
 
 Reglas de autoridad: los miembros del equipo (STAFF/ADMIN) no pueden ser ignorados
 (`PUT /members/{u}/ignore` → 400) ni denunciados (`POST /reports` sobre sus mensajes → 400), y el
