@@ -28,7 +28,9 @@ public class StatsService {
      */
     @Transactional(readOnly = true)
     public SiteStatsDto siteTotals() {
+        String latest = userRepository.findFirstByDeletedAtIsNullOrderByCreatedAtDesc()
+                .map(user -> user.getUsername()).orElse(null);
         return new SiteStatsDto(userRepository.countByDeletedAtIsNull(), threadRepository.count(),
-                postRepository.count());
+                postRepository.count(), latest);
     }
 }

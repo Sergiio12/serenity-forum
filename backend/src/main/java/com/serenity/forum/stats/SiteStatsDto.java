@@ -1,7 +1,8 @@
 package com.serenity.forum.stats;
 
 /**
- * Global totals of the community.
+ * Public totals of the board, shown in the home statistics strip: members,
+ * discussions, messages and the latest registered member.
  */
-public record SiteStatsDto(long members, long threads, long messages) {
+public record SiteStatsDto(long members, long threads, long messages, String latestMemberUsername) {
 }

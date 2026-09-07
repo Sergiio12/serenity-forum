@@ -47,6 +47,9 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
      */
     Optional<ForumUser> findByUsernameIgnoreCaseOrEmailIgnoreCase(String username, String email);
 
+    /** The most recently registered active member, shown as "latest member" in the site stats. */
+    Optional<ForumUser> findFirstByDeletedAtIsNullOrderByCreatedAtDesc();
+
     /**
      * Checks whether a username is already taken. Deleted accounts keep their
      * username reserved so nobody can impersonate them.

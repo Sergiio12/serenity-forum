@@ -19,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import com.serenity.forum.common.BadRequestException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -107,6 +108,19 @@ public class ThreadController {
     /**
      * Renders a thread with one page of its messages.
      */
+    /**
+     * Public "similar threads" block for the thread page: same tags first,
+     * then the latest threads of the same board.
+     */
+    @GetMapping("/threads/{id}/similar")
+    public java.util.List<ThreadListItemDto> similar(@PathVariable Long id,
+            @RequestParam(defaultValue = "5") int limit) {
+        if (limit < 1 || limit > 10) {
+            throw new BadRequestException("El límite debe estar entre 1 y 10.");
+        }
+        return threadService.similar(id, limit);
+    }
+
     @GetMapping("/threads/{id}")
     public ThreadDetailDto get(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_SIZE) int size) {

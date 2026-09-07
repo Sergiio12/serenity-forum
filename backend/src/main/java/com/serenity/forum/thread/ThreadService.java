@@ -19,6 +19,7 @@ import com.serenity.forum.watch.WatchService;
 import com.serenity.forum.common.WriteAccess;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -214,8 +215,32 @@ public class ThreadService {
     }
 
     /**
-     * Renders the compact representation of a thread, loading its tags.
+     * Threads related to the given one, XenForo style: first those sharing at
+     * least one tag (busiest first), falling back to the latest threads of the
+     * same board. Used by the "similar threads" block under the posts.
      */
+    @Transactional(readOnly = true)
+    public List<ThreadListItemDto> similar(Long threadId, int limit) {
+        ForumThread origin = stores.threads().findById(threadId)
+                .orElseThrow(() -> new NotFoundException("Hilo", String.valueOf(threadId)));
+        List<String> tagSlugs = stores.threadTags().findByThreadIdOrderByTagTitleAsc(threadId).stream()
+                .map(link -> link.getTag().getSlug()).toList();
+        List<ForumThread> related = List.of();
+        if (!tagSlugs.isEmpty()) {
+            related = stores.threadTags().findThreadsWithTags(tagSlugs, threadId,
+                    PageRequest.of(0, limit));
+        }
+        if (related.isEmpty()) {
+            related = stores.threads().findByCategorySlug(origin.getCategory().getSlug(),
+                            PageRequest.of(0, limit + 1, Sort.by(Sort.Direction.DESC, "lastPostAt"))).getContent()
+                    .stream()
+                    .filter(thread -> !thread.getId().equals(threadId) && !thread.isDeleted())
+                    .limit(limit)
+                    .toList();
+        }
+        return related.stream().map(this::toListItem).toList();
+    }
+
     @Transactional(readOnly = true)
     public ThreadListItemDto toListItem(ForumThread thread) {
         return toListItem(thread, metadata.tagsOf(thread));

@@ -24,5 +24,11 @@ public interface ThreadTagRepository extends JpaRepository<ThreadTag, Long> {
             + "order by tt.thread.lastPostAt desc")
     Page<ThreadTag> pageByTagSlug(@Param("slug") String slug, Pageable pageable);
 
+    @Query("select distinct tt.thread from ThreadTag tt where tt.tag.slug in :slugs "
+            + "and tt.thread.deleted = false and tt.thread.id <> :threadId "
+            + "order by tt.thread.replyCount desc")
+    List<ForumThread> findThreadsWithTags(@Param("slugs") Collection<String> slugs,
+            @Param("threadId") Long threadId, Pageable pageable);
+
     void deleteByThreadId(Long threadId);
 }

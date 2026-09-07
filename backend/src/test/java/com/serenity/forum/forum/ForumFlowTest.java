@@ -181,6 +181,7 @@ class ForumFlowTest extends BaseIntegrationTest {
         assertThat(stats.path("members").asLong()).isGreaterThanOrEqualTo(7);
         assertThat(stats.path("threads").asLong()).isGreaterThanOrEqualTo(3);
         assertThat(stats.path("messages").asLong()).isGreaterThanOrEqualTo(3);
+        assertThat(stats.path("latestMemberUsername").asText()).isNotBlank();
 
         var trophies = jsonOf(getAs("/api/trophies", null));
         assertThat(trophies).hasSize(10);
