@@ -175,6 +175,14 @@ Todo lo siguiente está operativo y verificado por los tests.
 ### Cuentas y privacidad
 
 - **Registro y login** con JWT; contraseñas con BCrypt; roles `MEMBER`, `STAFF`, `ADMIN`.
+- **Menú de cuenta estilo XenForo**: al pulsar tu nombre (arriba a la derecha) se despliega una
+  ficha con tu identidad — avatar, título y «Miembro desde: …» — tus contadores en columnas
+  (mensajes, puntos, me gusta) y accesos directos con icono: tu página de perfil, tu contenido,
+  mensajes privados, hilos vigilados y, en la zona de preferencias, enlaces directos a
+  Preferencias, Firma y Contraseña, más «Cerrar sesión».
+- **Enlaces directos (deep links)** a cada pestaña: las preferencias y las pestañas del perfil
+  leen y actualizan `?tab=…` en la URL (`/ajustes?tab=perfil`, `/miembros/yo?tab=mensajes`), así
+  cualquier acceso del menú o marcador aterriza en la sección exacta.
 - **Nombre de usuario único e identificador principal**: obligatorio al crear la cuenta, es el
   nombre que se muestra en todo el foro (publicaciones, likes, sanciones, notificaciones…), no
   se puede repetir (único e insensitive a mayúsculas) ni cambiar, y el formulario comprueba la

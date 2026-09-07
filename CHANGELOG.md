@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [1.4.0] — 2026-09-07
+
+### Añadido — configuración del foro al estilo XenForo (popup + preferencias)
+
+- **Popup de cuenta** (menú del nombre en la barra superior, réplica del «visitor tab» de
+  XenForo): cabecera con avatar, nombre, título y «Miembro desde: …»; contadores en columnas
+  (mensajes, puntos, me gusta) enlazados a tu contenido y clasificación; accesos con icono a tu
+  perfil, tu contenido, mensajes privados e hilos vigilados; bloque de preferencias con enlaces
+  directos a Preferencias, Firma y Contraseña; «Cerrar sesión» destacado al pie.
+- **Enlaces directos a cada pestaña**: `/ajustes?tab=…` (cuenta, perfil, notificaciones,
+  privacidad, apariencia) y `/miembros/{usuario}?tab=…` (muro, actividad, mensajes, info) leen
+  la pestaña de la URL y la actualizan al navegar, igual que las páginas de cuenta de XenForo.
+- Nuevo test: el componente de ajustes abre la pestaña pedida por `?tab=`, aplica la pestaña por
+  defecto sin parámetro y cada interruptor envía solo el campo cambiado (52 tests frontend).
+
 ## [1.3.0] — 2026-09-06
 
 ### Cambiado — identidad por nombre de usuario único
