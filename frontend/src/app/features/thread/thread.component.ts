@@ -10,7 +10,7 @@ import {
   ThreadDetail,
   ThreadPrefix,
   ReactionKind,
-} from '../../core/models/api.models';
+  ThreadListItem,} from '../../core/models/api.models';
 import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
@@ -37,13 +37,13 @@ import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edi
  * Thread page: chronological messages with author cards, likes, replies,
  * watching and staff moderation — the heart of the XenForo experience.
  */
-const REACTION_META: Record<ReactionKind, { emoji: string; label: string }> = {
-  LIKE: { emoji: '❤️', label: 'Me gusta' },
-  LOVE: { emoji: '💖', label: 'Me encanta' },
-  HAHA: { emoji: '😂', label: 'Jaja' },
-  WOW: { emoji: '😮', label: 'Guau' },
-  SAD: { emoji: '😢', label: 'Triste' },
-  ANGRY: { emoji: '😡', label: 'Enfadado' },
+const REACTION_META: Record<ReactionKind, { icon: string; label: string }> = {
+  LIKE: { icon: 'thumb-up', label: 'Me gusta' },
+  LOVE: { icon: 'heart', label: 'Me encanta' },
+  HAHA: { icon: 'laugh', label: 'Jaja' },
+  WOW: { icon: 'wow', label: 'Guau' },
+  SAD: { icon: 'sad', label: 'Triste' },
+  ANGRY: { icon: 'angry', label: 'Enfadado' },
 };
 
 const REACTION_KINDS: ReactionKind[] = ['LIKE', 'LOVE', 'HAHA', 'WOW', 'SAD', 'ANGRY'];
@@ -82,6 +82,7 @@ export class ThreadComponent implements OnInit {
   readonly multiQuote = inject(MultiQuoteService);
 
   readonly reactionKinds = REACTION_KINDS;
+  readonly similar = signal<ThreadListItem[]>([]);
   readonly reactionPickerFor = signal<number | null>(null);
   readonly prefixOptions = signal<ThreadPrefix[]>([]);
   readonly decorateOpen = signal(false);
@@ -114,6 +115,8 @@ export class ThreadComponent implements OnInit {
       const id = Number(params.get('id'));
       if (Number.isFinite(id) && id > 0) {
         this.load(id, 0);
+        this.api.similarThreads(id, 5)
+            .subscribe((list) => this.similar.set(list), () => this.similar.set([]));
       }
     });
     if (this.auth.isStaff()) {
@@ -277,9 +280,9 @@ export class ThreadComponent implements OnInit {
     });
   }
 
-  /** Emoji shown for a reaction kind. */
-  emojiOf(type: string): string {
-    return REACTION_META[type as ReactionKind]?.emoji ?? '🙂';
+  /** Icon shown for a reaction kind. */
+  iconOf(type: string): string {
+    return REACTION_META[type as ReactionKind]?.icon ?? 'thumb-up';
   }
 
   /** Visible label of a reaction kind. */

@@ -193,9 +193,12 @@
             <div class="post-foot">
               <div class="reaction-zone">
                 @for (reaction of post.reactions; track reaction.type) {
-                  <button class="reaction-chip" type="button" [class.mine]="post.myReaction === reaction.type"
+                  <button class="reaction-chip" type="button"
+                          [class]="'reaction-chip r-' + reaction.type"
+                          [class.mine]="post.myReaction === reaction.type"
                           (click)="react(post, reaction.type)">
-                    {{ emojiOf(reaction.type) }} {{ reaction.count }}
+                    <app-icon [name]="iconOf(reaction.type)" [size]="13" />
+                    {{ reaction.count }}
                   </button>
                 }
                 <span class="score" [class.positive]="post.reactionScore > 0"
@@ -212,7 +215,8 @@
                         @for (kind of reactionKinds; track kind) {
                           <button type="button" class="picker-option"
                                   [class.mine]="post.myReaction === kind" (click)="react(post, kind)">
-                            {{ emojiOf(kind) }}<span>{{ labelOf(kind) }}</span>
+                            <app-icon [name]="iconOf(kind)" [size]="14" />
+                            <span>{{ labelOf(kind) }}</span>
                           </button>
                         }
                       </span>
@@ -251,6 +255,22 @@
     </section>
 
     <div class="pagination-bar">
+      @if (similar().length > 0) {
+        <section class="similar-threads" aria-label="Hilos similares">
+          <h3><app-icon name="search" [size]="14" /> Hilos similares</h3>
+          <ul>
+            @for (item of similar(); track item.id) {
+              <li>
+                <a routerLink="/t/{{ item.id }}">{{ item.title }}</a>
+                <span class="similar-meta">
+                  {{ item.categoryName }} · {{ item.replyCount }}
+                  {{ item.replyCount === 1 ? 'respuesta' : 'respuestas' }}
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
       <app-pagination [currentPage]="currentPage()" [totalPages]="t.posts.totalPages"
                       (pageSelected)="goToPage($event)" />
     </div>

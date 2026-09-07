@@ -57,6 +57,46 @@
 
   <!-- Central column -->
   <div class="forum-main">
+    <section class="home-hero">
+      <div class="hero-copy">
+        <span class="hero-kicker">Comunidad de salud mental · Abierto 24 h</span>
+        <h1>Un espacio tranquilo para hablar, escuchar y mejorar.</h1>
+        <p>Grupos de apoyo sobre ansiedad, ánimo, hábitos y estudio, con la guía del equipo de Serenity.</p>
+        <div class="hero-actions">
+          @if (auth.isAuthenticated()) {
+            <a class="btn btn-brand" routerLink="/c/desahogo/nuevo">
+              <app-icon name="edit" [size]="14" /> Crear hilo
+            </a>
+          } @else {
+            <a class="btn btn-brand" routerLink="/register">
+              <app-icon name="smile-plus" [size]="14" /> Únete a Serenity
+            </a>
+          }
+          <a class="btn hero-ghost" routerLink="/novedades">
+            <app-icon name="rss" [size]="14" /> Qué hay de nuevo
+          </a>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <strong>{{ stats()?.threads ?? '—' }}</strong>
+          <span>discusiones</span>
+        </div>
+        <div class="hero-stat">
+          <strong>{{ stats()?.messages ?? '—' }}</strong>
+          <span>mensajes</span>
+        </div>
+        <div class="hero-stat">
+          <strong>{{ stats()?.members ?? '—' }}</strong>
+          <span>miembros</span>
+        </div>
+        <div class="hero-stat">
+          <strong class="hero-latest">{{ stats()?.latestMemberUsername || '—' }}</strong>
+          <span>último miembro</span>
+        </div>
+      </div>
+    </section>
+
     <section class="card head-panel">
       <form class="head-search" (submit)="submitSearch(searchBox.value); $event.preventDefault()">
         <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…" aria-label="Buscar" />
@@ -91,7 +131,7 @@
                   (click)="toggleGroup(group.slug)" (keydown.enter)="toggleGroup(group.slug)"
                   [attr.aria-expanded]="!collapsed()[group.slug]">
             <h2>{{ group.name }}</h2>
-            <span class="chevron" [class.folded]="collapsed()[group.slug]" aria-hidden="true">⌃</span>
+            <app-icon class="chevron" name="chevron-down" [size]="15" [class.folded]="collapsed()[group.slug]" />
           </header>
 
           @if (!collapsed()[group.slug]) {

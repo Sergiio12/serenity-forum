@@ -372,6 +372,12 @@ export class ForumApi {
 
   // ---- Reports & moderation ----
 
+  /** Threads related to one thread: shared tags first, board fallback after. */
+  similarThreads(threadId: number, limit = 5): Observable<ThreadListItem[]> {
+    return this.http.get<ThreadListItem[]>(`/api/threads/${threadId}/similar`,
+        { params: { limit } });
+  }
+
   mySettings(): Observable<UserSettings> {
     return this.http.get<UserSettings>('/api/members/me/settings');
   }

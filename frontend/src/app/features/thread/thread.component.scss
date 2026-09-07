@@ -123,6 +123,18 @@
     background: var(--orange-soft);
     font-weight: 600;
   }
+
+  /* Color por tipo de reacción, estilo XenForo 2 */
+  &.r-LIKE { color: #4a89dc; }
+  &.r-LOVE { color: #e0393e; }
+  &.r-HAHA { color: #d69e2e; }
+  &.r-WOW { color: #17a2b8; }
+  &.r-SAD { color: #7c8aa0; }
+  &.r-ANGRY { color: #e0652e; }
+
+  &.mine.r-LIKE, &.mine.r-LOVE, &.mine.r-HAHA, &.mine.r-WOW, &.mine.r-SAD, &.mine.r-ANGRY {
+    color: var(--orange);
+  }
 }
 
 .score {
@@ -169,19 +181,81 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   border: none;
   background: transparent;
-  font-size: 1.15rem;
-  padding: 5px 9px;
+  font-size: 0.72rem;
+  padding: 6px 9px;
   border-radius: var(--radius-sm);
   cursor: pointer;
 
-  span { font-size: 0.62rem; color: var(--text-faint); }
+  span { font-size: 0.64rem; color: var(--text-faint); }
 
   &:hover { background: var(--panel-raised); }
 
+  &.r-LIKE { color: #4a89dc; }
+  &.r-LOVE { color: #e0393e; }
+  &.r-HAHA { color: #d69e2e; }
+  &.r-WOW { color: #17a2b8; }
+  &.r-SAD { color: #7c8aa0; }
+  &.r-ANGRY { color: #e0652e; }
+
   &.mine { background: var(--orange-soft); box-shadow: inset 0 0 0 1px var(--orange); }
+}
+
+/* ---------- Hilos similares ---------- */
+
+.similar-threads {
+  margin-top: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.7rem 1rem;
+    background: var(--panel-raised);
+    border-bottom: 1px solid var(--line);
+    font-size: 0.92rem;
+    color: var(--text-strong);
+
+    app-icon { color: var(--accent); }
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--line);
+
+    &:last-child { border-bottom: none; }
+
+    a {
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.9rem;
+
+      &:hover { text-decoration: underline; }
+    }
+
+    .similar-meta {
+      color: var(--text-faint);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+  }
 }
 
 .like-btn {

@@ -587,3 +587,99 @@
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
+
+/* ---------- Hero de portada (estilo banner Hypixel) ---------- */
+
+.home-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.4rem;
+  flex-wrap: wrap;
+  border-radius: var(--radius);
+  border: 1px solid rgb(46 168 134 / 0.35);
+  padding: 1.5rem 1.7rem;
+  background:
+    radial-gradient(120% 220% at 90% 10%, rgb(74 137 220 / 0.32), transparent 55%),
+    linear-gradient(135deg, rgb(46 168 134 / 0.92), rgb(38 132 108 / 0.94));
+  color: #f3faf7;
+
+  .hero-copy {
+    max-width: 34rem;
+
+    .hero-kicker {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgb(255 255 255 / 0.16);
+      border: 1px solid rgb(255 255 255 / 0.28);
+      border-radius: 999px;
+      padding: 0.18rem 0.7rem;
+      margin-bottom: 0.6rem;
+    }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.5rem;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.94rem;
+      color: rgb(243 250 247 / 0.85);
+    }
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-top: 0.9rem;
+
+    .hero-ghost {
+      background: rgb(255 255 255 / 0.12);
+      border: 1px solid rgb(255 255 255 / 0.35);
+      color: #ffffff;
+
+      &:hover { background: rgb(255 255 255 / 0.2); }
+    }
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(7.5rem, 1fr));
+    gap: 0.5rem;
+
+    .hero-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: rgb(12 27 22 / 0.35);
+      border: 1px solid rgb(255 255 255 / 0.18);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.8rem;
+
+      strong {
+        font-size: 1.15rem;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+        max-width: 9rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      span {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: rgb(243 250 247 / 0.75);
+      }
+    }
+  }
+}

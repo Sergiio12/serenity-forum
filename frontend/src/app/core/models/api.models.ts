@@ -492,6 +492,7 @@ export interface SiteStats {
   members: number;
   threads: number;
   messages: number;
+  latestMemberUsername: string | null;
 }
 
 export interface SearchResults {
