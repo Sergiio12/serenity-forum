@@ -124,6 +124,117 @@
 
 .user-menu { position: relative; }
 
+.account-menu {
+  min-width: 272px;
+
+  .account-head {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.8rem 0.9rem;
+    background: var(--panel-raised);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .account-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    min-width: 0;
+
+    .account-name {
+      font-weight: 700;
+      color: var(--text-strong);
+      text-decoration: none;
+      font-size: 0.98rem;
+
+      &:hover { color: var(--accent); }
+    }
+
+    .muted { font-size: 0.78rem; }
+  }
+
+  .account-counts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--line);
+
+    a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.05rem;
+      padding: 0.6rem 0.3rem;
+      background: none;
+      border: none;
+      border-right: 1px solid var(--line);
+      text-decoration: none;
+      cursor: pointer;
+
+      &:last-child { border-right: none; }
+
+      &:hover { background: var(--accent-soft); }
+
+      strong {
+        color: var(--text-strong);
+        font-size: 1.05rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      span {
+        color: var(--text-muted);
+        font-size: 0.74rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+    }
+  }
+
+  .account-links {
+    display: grid;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--line);
+
+    a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      app-icon { color: var(--text-faint); }
+
+      &:hover {
+        background: var(--accent-soft);
+        color: var(--accent);
+
+        app-icon { color: var(--accent); }
+      }
+    }
+  }
+
+  .account-links-secondary {
+    border-bottom: none;
+  }
+
+  .account-logout {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.6rem 0.9rem;
+    background: none;
+    border: none;
+    border-top: 1px solid var(--line);
+    color: var(--danger);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover { background: var(--danger-soft); }
+  }
+}
+
+
 .user-btn {
   display: flex;
   align-items: center;

@@ -116,10 +116,18 @@ export class ProfileComponent implements OnInit {
         this.history.set([]);
         this.wallPosts.set([]);
         this.wallPage.set(0);
+        // Deep links like /miembros/yo?tab=info come from the account popup.
+        const requested = this.route.snapshot.queryParamMap.get('tab');
+        const validTabs: ReadonlyArray<string> = ['muro', 'actividad', 'mensajes', 'info'];
+        if (requested && validTabs.includes(requested)) {
+          this.tab.set(requested as ProfileTab);
+        }
         this.reload(username);
         // "Muro" is the default tab, so its posts load right away instead of
         // waiting for the first click on the tab.
-        this.loadWall(true, username);
+        if (this.tab() === 'muro') {
+          this.loadWall(true, username);
+        }
       }
     });
   }
@@ -133,6 +141,7 @@ export class ProfileComponent implements OnInit {
   openTab(tab: ProfileTab): void {
     this.tab.set(tab);
     this.closeMenus();
+    void this.router.navigate([], { queryParams: { tab }, replaceUrl: true });
     if (tab === 'muro' && this.wallPosts().length === 0) {
       this.loadWall(true);
     }

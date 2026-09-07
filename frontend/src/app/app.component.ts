@@ -16,6 +16,8 @@ import { SanctionGateComponent } from './features/sanction/sanction-gate.compone
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
  */
+const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -252,6 +254,16 @@ export class AppComponent implements OnDestroy {
       this.menuOpen.set(false);
       void this.router.navigate(['/busqueda'], { queryParams: { q: term } });
     }
+  }
+
+  /** Short "member since" date (e.g. "sep 2026") for the account popup. */
+  memberSince(): string {
+    const iso = this.auth.user()?.createdAt;
+    if (!iso) {
+      return '';
+    }
+    const date = new Date(iso);
+    return `${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
   }
 
   logout(): void {

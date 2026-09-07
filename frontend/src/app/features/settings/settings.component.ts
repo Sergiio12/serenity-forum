@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { ContactPolicy, CoverStyle, UserSettings } from '../../core/models/api.models';
@@ -47,6 +48,8 @@ interface CoverOption {
 })
 export class SettingsComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   readonly auth = inject(AuthStore);
   readonly theme = inject(ThemeService);
@@ -105,6 +108,11 @@ export class SettingsComponent implements OnInit {
     if (!this.auth.isAuthenticated()) {
       return;
     }
+    // Deep links like /ajustes?tab=perfil come from the account popup.
+    const requested = this.route.snapshot.queryParamMap.get('tab') as SettingsTab | null;
+    if (requested && this.tabs.some((entry) => entry.id === requested)) {
+      this.tab.set(requested);
+    }
     this.reloadIgnored();
     this.api.mySettings().subscribe({
       next: (settings) => {
@@ -126,6 +134,7 @@ export class SettingsComponent implements OnInit {
 
   selectTab(tab: SettingsTab): void {
     this.tab.set(tab);
+    void this.router.navigate([], { queryParams: { tab }, replaceUrl: true });
   }
 
   toggle(key: keyof UserSettings): void {
