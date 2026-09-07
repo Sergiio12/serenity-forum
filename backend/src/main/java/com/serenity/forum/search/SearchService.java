@@ -1,6 +1,7 @@
 package com.serenity.forum.search;
 
 import com.serenity.forum.common.BadRequestException;
+import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostDto;
@@ -9,6 +10,7 @@ import com.serenity.forum.post.PostService;
 import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.thread.ThreadListItemDto;
 import com.serenity.forum.thread.ThreadService;
+import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
@@ -44,6 +46,33 @@ public class SearchService {
         this.threadService = threadService;
         this.postService = postService;
         this.userMapper = userMapper;
+    }
+
+    /**
+     * "Find all content" of one member, XenForo style: their discussions and
+     * messages, newest first, plus the member card itself.
+     */
+    @Transactional(readOnly = true)
+    public SearchResultsDto byAuthor(String rawUsername) {
+        ForumUser author = userRepository.findByUsernameIgnoreCase(rawUsername.trim())
+                .orElseThrow(() -> new NotFoundException("Miembro", rawUsername.trim()));
+        PageResponse<ThreadListItemDto> threadPage;
+        PageResponse<SearchResultsDto.PostWithThreadDto> postPage;
+        PageResponse<MemberCardDto> memberPage;
+        Page<ThreadListItemDto> threadItems = threadRepository
+                .findByAuthorIdAndDeletedFalseOrderByLastPostAtDesc(author.getId(),
+                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt")))
+                .map(threadService::toListItem);
+        threadPage = new PageResponse<>(threadItems.getContent(), threadItems.getNumber(),
+                threadItems.getSize(), threadItems.getTotalElements(), threadItems.getTotalPages());
+        Page<SearchResultsDto.PostWithThreadDto> postItems = postRepository
+                .findByAuthorIdOrderByCreatedAtDesc(author.getId(),
+                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt")))
+                .map(this::toPostResult);
+        postPage = new PageResponse<>(postItems.getContent(), postItems.getNumber(), postItems.getSize(),
+                postItems.getTotalElements(), postItems.getTotalPages());
+        memberPage = new PageResponse<>(java.util.List.of(userMapper.toCard(author)), 0, 1, 1, 0);
+        return new SearchResultsDto(author.getUsername(), threadPage, postPage, memberPage);
     }
 
     /**

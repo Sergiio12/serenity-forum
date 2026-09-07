@@ -30,7 +30,7 @@ public class StatsService {
     public SiteStatsDto siteTotals() {
         String latest = userRepository.findFirstByDeletedAtIsNullOrderByCreatedAtDesc()
                 .map(user -> user.getUsername()).orElse(null);
-        return new SiteStatsDto(userRepository.countByDeletedAtIsNull(), threadRepository.count(),
-                postRepository.count(), latest);
+        return new SiteStatsDto(userRepository.countByDeletedAtIsNull(), threadRepository.countByDeletedFalse(),
+                postRepository.countByThreadNotDeleted(), latest);
     }
 }

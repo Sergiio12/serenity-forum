@@ -13,6 +13,9 @@ import java.util.Optional;
  */
 public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> {
 
+    /** Visible discussions only: soft-deleted threads stay out of the site totals. */
+    long countByDeletedFalse();
+
     /**
      * Lists the threads of a board, fixed threads first, then by latest activity.
      */
@@ -63,6 +66,9 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
      * Finds the threads created by a member, most recent first.
      */
     List<ForumThread> findTop5ByAuthorIdAndDeletedFalseOrderByCreatedAtDesc(Long authorId);
+
+    /** Paged history of one author's discussions, for the member content search. */
+    Page<ForumThread> findByAuthorIdAndDeletedFalseOrderByLastPostAtDesc(Long authorId, Pageable pageable);
 
     /**
      * Searches threads by title, case insensitive.

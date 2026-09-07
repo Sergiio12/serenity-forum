@@ -15,6 +15,10 @@ import java.util.Optional;
  */
 public interface PostRepository extends JpaRepository<Post, Long> {
 
+    /** Messages of visible threads: the totals ignore soft-deleted discussions. */
+    @org.springframework.data.jpa.repository.Query("select count(p) from Post p where p.thread.deleted = false")
+    long countByThreadNotDeleted();
+
     /**
      * Lists the messages of a thread in chronological order.
      */
@@ -44,6 +48,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             + "where p.thread.deleted = false order by p.createdAt desc",
             countQuery = "select count(p.id) from Post p where p.thread.deleted = false")
     Page<Post> findLatest(Pageable pageable);
+
+    /** All visible messages of one author, newest first ("find all content"). */
+    Page<Post> findByAuthorIdOrderByCreatedAtDesc(Long authorId, Pageable pageable);
 
     /**
      * Finds the latest messages written by a member.

@@ -114,7 +114,8 @@ class ForumFlowTest extends BaseIntegrationTest {
 
     @Test
     void listsWhatsNewAndSearches() throws Exception {
-        String author = register("searchuser");
+        String authorName = registerNamed("searchuser");
+        String author = login(authorName, "Password123");
         createThread(author, "estudios", "Titulo unico buscable zanahoria",
                 "Contenido con la palabra mandarina dentro del mensaje");
 
@@ -131,6 +132,14 @@ class ForumFlowTest extends BaseIntegrationTest {
         assertThat(members.path("members").path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
 
         getAs("/api/search?q=a", null).andExpect(status().isBadRequest());
+
+        var byAuthor = jsonOf(getAs("/api/search?author=" + authorName, null));
+        assertThat(byAuthor.path("threads").path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(byAuthor.path("posts").path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(byAuthor.path("members").path("items").get(0).path("username").asText()).isEqualTo(authorName);
+
+        getAs("/api/search?author=nadie-con-este-nombre", null).andExpect(status().isNotFound());
+        getAs("/api/search", null).andExpect(status().isBadRequest());
     }
 
     @Test

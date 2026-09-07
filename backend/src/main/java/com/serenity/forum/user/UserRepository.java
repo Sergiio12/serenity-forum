@@ -30,6 +30,9 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
             "select u from ForumUser u where u.username = ?1 and u.deletedAt is null")
     Optional<ForumUser> findByUsername(String username);
 
+    /** Case-insensitive lookup used by the member content search. */
+    Optional<ForumUser> findByUsernameIgnoreCase(String username);
+
     /**
      * Finds any account by username, including deleted ones; used by the
      * administrator account-deletion flow only.
