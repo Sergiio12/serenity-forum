@@ -137,17 +137,17 @@ export class AppComponent implements OnDestroy {
     { path: '/', label: 'Foros', exact: true },
     { path: '/novedades', label: 'Novedades', exact: false },
     { path: '/miembros', label: 'Miembros', exact: false },
-    { path: '/trofeos', label: 'Trofeos', exact: false },
-    { path: '/ayuda', label: 'Ayuda', exact: false },
+    { path: '/trofeos', label: 'Trofeos', exact: false, optional: true },
+    { path: '/ayuda', label: 'Ayuda', exact: false, optional: true },
     { path: '/moderacion', label: 'Moderación', exact: false, staffOnly: true },
     { path: '/admin', label: 'Admin', exact: false, staffOnly: false },
   ];
 
-  visibleLinks(): { path: string; label: string; exact: boolean }[] {
+  visibleLinks(): { path: string; label: string; exact: boolean; optional?: boolean }[] {
     return this.navLinks
       .filter((link) => link.staffOnly === undefined
         || (link.staffOnly ? this.auth.isStaff() : this.auth.isAdmin()))
-      .map(({ path, label, exact }) => ({ path, label, exact }));
+      .map(({ path, label, exact, optional }) => ({ path, label, exact, optional }));
   }
 
   private readonly navSubscription: Subscription;

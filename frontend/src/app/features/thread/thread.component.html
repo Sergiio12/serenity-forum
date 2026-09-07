@@ -17,7 +17,8 @@
     </div>
 
     <div class="thread-toolbar">
-      <span class="muted">{{ t.replyCount }} respuestas · {{ t.viewCount }} vistas</span>
+      <span class="muted">{{ t.replyCount }} {{ t.replyCount === 1 ? 'respuesta' : 'respuestas' }} ·
+            {{ t.viewCount }} {{ t.viewCount === 1 ? 'vista' : 'vistas' }}</span>
       <span class="spacer"></span>
       @if (auth.isAuthenticated()) {
         <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()">
@@ -254,23 +255,24 @@
       }
     </section>
 
+    @if (similar().length > 0) {
+      <section class="similar-threads" aria-label="Hilos similares">
+        <h3><app-icon name="search" [size]="14" /> Hilos similares</h3>
+        <ul>
+          @for (item of similar(); track item.id) {
+            <li>
+              <a routerLink="/t/{{ item.id }}">{{ item.title }}</a>
+              <span class="similar-meta">
+                {{ item.categoryName }} · {{ item.replyCount }}
+                {{ item.replyCount === 1 ? 'respuesta' : 'respuestas' }}
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     <div class="pagination-bar">
-      @if (similar().length > 0) {
-        <section class="similar-threads" aria-label="Hilos similares">
-          <h3><app-icon name="search" [size]="14" /> Hilos similares</h3>
-          <ul>
-            @for (item of similar(); track item.id) {
-              <li>
-                <a routerLink="/t/{{ item.id }}">{{ item.title }}</a>
-                <span class="similar-meta">
-                  {{ item.categoryName }} · {{ item.replyCount }}
-                  {{ item.replyCount === 1 ? 'respuesta' : 'respuestas' }}
-                </span>
-              </li>
-            }
-          </ul>
-        </section>
-      }
       <app-pagination [currentPage]="currentPage()" [totalPages]="t.posts.totalPages"
                       (pageSelected)="goToPage($event)" />
     </div>

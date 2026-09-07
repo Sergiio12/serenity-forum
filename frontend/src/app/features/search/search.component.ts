@@ -27,13 +27,22 @@ export class SearchComponent implements OnInit {
   readonly results = signal<SearchResultsModel | null>(null);
   readonly loading = signal(false);
   readonly searched = signal(false);
+  /** When set, the page shows the "find all content" view of this member. */
+  readonly author = signal('');
 
   ngOnInit(): void {
     this.route.queryParamMap.subscribe((params) => {
+      const author = params.get('author') ?? '';
       const query = params.get('q') ?? '';
+      this.author.set(author);
       this.query.set(query);
-      if (query.length >= 2) {
+      if (author) {
+        this.runAuthor(author);
+      } else if (query.length >= 2) {
         this.run(query);
+      } else {
+        this.results.set(null);
+        this.searched.set(false);
       }
     });
   }
@@ -48,8 +57,18 @@ export class SearchComponent implements OnInit {
   private run(query: string): void {
     this.loading.set(true);
     this.searched.set(true);
-    this.api.search(query).subscribe({
-      next: (results) => {
+    this.api.search(query).subscribe(this.observer());
+  }
+
+  private runAuthor(username: string): void {
+    this.loading.set(true);
+    this.searched.set(true);
+    this.api.searchByAuthor(username).subscribe(this.observer());
+  }
+
+  private observer() {
+    return {
+      next: (results: SearchResultsModel) => {
         this.results.set(results);
         this.loading.set(false);
       },
@@ -57,6 +76,6 @@ export class SearchComponent implements OnInit {
         this.results.set(null);
         this.loading.set(false);
       },
-    });
+    };
   }
 }

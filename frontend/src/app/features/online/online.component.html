@@ -47,7 +47,7 @@
             <a class="online-tile" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
               <app-avatar [username]="member.username" [size]="42" />
               <span class="tile-name">{{ member.username }}</span>
-              <span class="tile-role muted">{{ member.postCount }} mensajes</span>
+              <span class="tile-role muted">{{ member.postCount }} {{ member.postCount === 1 ? 'mensaje' : 'mensajes' }}</span>
             </a>
           }
         </div>

@@ -146,6 +146,7 @@
                   <span class="menu-head">Encontrar contenido</span>
                   <button type="button" (click)="findContent('hilos')">Ver todos sus hilos</button>
                   <button type="button" (click)="findContent('mensajes')">Ver todos sus mensajes</button>
+                  <a [routerLink]="['/busqueda']" [queryParams]="{ author: profile()?.member?.username }">Buscar todo su contenido</a>
                 </div>
               }
             </div>

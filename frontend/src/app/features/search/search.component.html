@@ -1,4 +1,7 @@
-<div class="page-title"><h1>Búsqueda</h1></div>
+<div class="page-title">
+  <h1>@if (author()) {Contenido de {{ author() }}} @else {Búsqueda}</h1>
+  @if (author()) { <p class="page-sub">Hilos y mensajes publicados por este miembro.</p> }
+</div>
 
 <section class="card search-box">
   <div class="card-body">
@@ -34,6 +37,7 @@
     }
   </section>
 
+  @if (!author()) {
   <section class="card">
     <div class="card-header"><h2>Miembros ({{ r.members.totalElements }})</h2></div>
     @if (r.members.items.length === 0) { <div class="card-body muted">Sin resultados de miembros.</div> }
@@ -41,10 +45,12 @@
       <div class="result-row member">
         <app-avatar [username]="member.username" [size]="30" />
         <a [routerLink]="['/miembros', member.username]">{{ member.username }}</a>
-        <span class="muted">{{ member.title }} · {{ member.postCount }} mensajes</span>
+        <span class="muted">{{ member.title }} · {{ member.postCount }}
+          {{ member.postCount === 1 ? 'mensaje' : 'mensajes' }}</span>
       </div>
     }
   </section>
+  }
 } @else if (searched()) {
   <div class="empty-state">
       <h3><app-icon name="search" [size]="15" /> Sin resultados</h3>

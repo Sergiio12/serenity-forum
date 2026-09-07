@@ -34,7 +34,7 @@
         }
       </select>
     </label>
-    <span class="muted">{{ threads().totalElements }} hilos</span>
+    <span class="muted">{{ threads().totalElements }} {{ threads().totalElements === 1 ? 'hilo' : 'hilos' }}</span>
   </div>
 
   @if (loading()) {
@@ -77,8 +77,8 @@
         </div>
 
         <div class="thread-stats">
-          <div class="stat"><strong>{{ thread.replyCount }}</strong><span>resp.</span></div>
-          <div class="stat"><strong>{{ thread.viewCount }}</strong><span>vistas</span></div>
+          <div class="stat"><strong>{{ thread.replyCount }}</strong><span>{{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span></div>
+          <div class="stat"><strong>{{ thread.viewCount }}</strong><span>{{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span></div>
         </div>
 
         <div class="thread-last muted">

@@ -152,7 +152,7 @@
                 </div>
 
                 <div class="board-stats">
-                  <div class="stat"><strong>{{ forum.threadsCount }}</strong><span>hilos</span></div>
+                  <div class="stat"><strong>{{ forum.threadsCount }}</strong><span>{{ forum.threadsCount === 1 ? 'hilo' : 'hilos' }}</span></div>
                   <div class="stat"><strong>{{ forum.messagesCount }}</strong><span>mensajes</span></div>
                 </div>
 
@@ -207,8 +207,8 @@
                   · {{ thread.lastPostAt | timeAgo }}</span>
               </div>
               <div class="trend-stats">
-                <span><strong>{{ thread.replyCount }}</strong> resp.</span>
-                <span><strong>{{ thread.viewCount }}</strong> vistas</span>
+                <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span>
+                <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span>
               </div>
             </li>
           }
@@ -247,7 +247,7 @@
       <div class="card-header"><h2>Comunidad</h2></div>
       <div class="card-body stats-grid">
         <div class="stat"><strong>{{ stats()?.members ?? '—' }}</strong><span>miembros</span></div>
-        <div class="stat"><strong>{{ stats()?.threads ?? '—' }}</strong><span>hilos</span></div>
+        <div class="stat"><strong>{{ stats()?.threads ?? '—' }}</strong><span>{{ (stats()?.threads === 1) ? 'hilo' : 'hilos' }}</span></div>
         <div class="stat"><strong>{{ stats()?.messages ?? '—' }}</strong><span>mensajes</span></div>
       </div>
     </section>

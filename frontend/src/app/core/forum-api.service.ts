@@ -571,6 +571,11 @@ export class ForumApi {
     return this.http.get<SearchResults>('/api/search', { params: { q: query } });
   }
 
+  /** "Find all content" of one member, XenForo style. */
+  searchByAuthor(username: string): Observable<SearchResults> {
+    return this.http.get<SearchResults>('/api/search', { params: { author: username } });
+  }
+
   /** Live check so nobody can claim an username that already exists. */
   usernameAvailable(username: string): Observable<UsernameAvailability> {
     return this.http.get<UsernameAvailability>('/api/auth/username-available',

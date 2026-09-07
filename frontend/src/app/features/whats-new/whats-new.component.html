@@ -4,7 +4,7 @@
   <div class="card-header">
     <h2>Últimos mensajes</h2>
     <span class="spacer"></span>
-    <span class="muted">{{ feed().totalElements }} mensajes</span>
+    <span class="muted">{{ feed().totalElements }} {{ feed().totalElements === 1 ? 'mensaje' : 'mensajes' }}</span>
   </div>
 
   @if (loading()) {

@@ -262,7 +262,8 @@
     width: 100%;
   }
 
-  button {
+  button,
+  a {
     border: none;
     background: transparent;
     color: var(--text);
@@ -271,6 +272,7 @@
     border-radius: 6px;
     font-size: 13.5px;
     cursor: pointer;
+    text-decoration: none;
 
     &:hover {
       background: var(--panel);

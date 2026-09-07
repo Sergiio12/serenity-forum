@@ -9,7 +9,7 @@
     <nav class="main-nav" [class.open]="menuOpen()" aria-label="Navegación principal">
       @for (link of visibleLinks(); track link.path) {
         <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }"
-           (click)="menuOpen.set(false)">{{ link.label }}</a>
+           [class.nav-optional]="link.optional" (click)="menuOpen.set(false)">{{ link.label }}</a>
       }
       @if (auth.isAuthenticated()) {
         <a routerLink="/vigilados" routerLinkActive="active" (click)="menuOpen.set(false)">Vigilados</a>

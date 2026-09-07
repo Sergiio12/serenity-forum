@@ -43,8 +43,8 @@
             </span>
           </div>
           <div class="row-stats">
-            <span><strong>{{ thread.replyCount }}</strong> resp.</span>
-            <span><strong>{{ thread.viewCount }}</strong> vistas</span>
+            <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span>
+            <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span>
           </div>
         </article>
       }

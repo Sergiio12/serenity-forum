@@ -9,7 +9,7 @@
 .header-inner {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.7rem;
   padding: 0 1.25rem;
   height: 52px;
 }
@@ -21,6 +21,7 @@
   text-decoration: none;
   color: var(--text);
   margin-right: 0.5rem;
+  flex-shrink: 0;
 
   .brand-dot {
     width: 1.15rem;
@@ -43,21 +44,27 @@
   .brand-sub {
     font-size: 0.72rem;
     color: var(--text-faint);
+    white-space: nowrap;
     display: none;
 
-    @media (min-width: 720px) { display: inline; }
+    /* Solo cuando la barra tiene sitio de sobra: con la navegación
+       completa de un miembro del equipo (staff/admin) se reserva. */
+    @media (min-width: 1500px) { display: inline; }
   }
 }
 
 .main-nav {
   display: none;
   gap: 0.1rem;
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: center;
 
   a {
     color: var(--text-soft);
     text-decoration: none;
     font-size: 0.9rem;
+    white-space: nowrap;
     padding: 0.35rem 0.65rem;
     border-radius: var(--radius-sm);
     border-bottom: 2px solid transparent;
@@ -87,7 +94,17 @@
     }
   }
 
-  @media (min-width: 860px) { display: flex; }
+  @media (min-width: 860px) {
+    display: flex;
+
+    /* En pantallas medianas los enlaces con homónimo en la barra lateral
+       se retiran para que el buscador conserve su sitio; con mucho ancho vuelven. */
+    a.nav-optional { display: none; }
+  }
+
+  @media (min-width: 1580px) {
+    a.nav-optional { display: inline-block; }
+  }
 }
 
 .nav-toggle { display: inline-grid; }
@@ -275,7 +292,8 @@
 }
 
 .header-search {
-  flex: 1;
+  flex: 1 1 220px;
+  min-width: 120px;
   max-width: 640px;
   display: none;
   position: relative;
@@ -365,7 +383,8 @@
   padding: 1.25rem 1.25rem 0.5rem;
   grid-template-columns: 1fr;
 
-  @media (min-width: 720px) { grid-template-columns: 2fr 1fr 1fr 1fr; }
+  @media (min-width: 720px) {
+  grid-template-columns: 2fr 1fr 1fr 1fr; }
 
   h4 {
     margin: 0 0 0.5rem;
