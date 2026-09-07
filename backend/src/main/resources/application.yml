@@ -36,6 +36,10 @@ serenity:
     allowed-origins:
       - http://localhost:4200
   seed-demo-data: true
+  security:
+    login-attempts: 8
+    login-window-minutes: 15
+    register-per-hour: 10
 
 logging:
   level:

@@ -11,6 +11,6 @@ public record ChangePasswordRequest(
         String currentPassword,
 
         @NotBlank(message = "la nueva contraseña no puede estar vacía")
-        @Size(min = 8, max = 72, message = "la nueva contraseña debe tener entre 8 y 72 caracteres")
+        @Size(min = 10, max = 72, message = "la nueva contraseña debe tener entre 10 y 72 caracteres")
         String newPassword) {
 }

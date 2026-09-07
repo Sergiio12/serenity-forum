@@ -1,5 +1,8 @@
 package com.serenity.forum.auth;
 
+import com.serenity.forum.access.AuditService;
+import com.serenity.forum.access.InviteCode;
+import com.serenity.forum.access.InviteService;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
@@ -41,14 +44,18 @@ public class AuthService {
     private final JwtService jwtService;
     private final UserMapper userMapper;
     private final SiteConfigService siteConfig;
+    private final InviteService invites;
+    private final AuditService audit;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-            UserMapper userMapper, SiteConfigService siteConfig) {
+            UserMapper userMapper, SiteConfigService siteConfig, InviteService invites, AuditService audit) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.userMapper = userMapper;
         this.siteConfig = siteConfig;
+        this.invites = invites;
+        this.audit = audit;
     }
 
     /**
@@ -59,6 +66,11 @@ public class AuthService {
         if (!siteConfig.registrationOpen()) {
             throw new BadRequestException("El registro está cerrado temporalmente. Vuelve a intentarlo más tarde.");
         }
+        if (!PasswordPolicy.valid(request.password())) {
+            throw new BadRequestException(PasswordPolicy.RULE);
+        }
+        boolean inviteRequired = siteConfig.isPrivate();
+        InviteCode invite = inviteRequired ? invites.requireUsable(request.inviteCode()) : null;
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
             throw new ConflictException("Ese nombre de usuario ya está en uso.");
         }
@@ -76,6 +88,11 @@ public class AuthService {
         user.setCreatedAt(Instant.now());
         user.setLastSeenAt(Instant.now());
         ForumUser saved = userRepository.save(user);
+        if (invite != null) {
+            invites.consume(invite, saved.getUsername());
+        }
+        audit.record(saved.getUsername(), "register",
+                inviteRequired ? "Cuenta creada con invitación" : "Cuenta creada (registro abierto)");
         return new AuthResponse(jwtService.generateToken(saved.getUsername(), saved.getRole().name()),
                 userMapper.toSelf(saved));
     }
@@ -85,15 +102,20 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        ForumUser user = userRepository
-                .findByUsernameIgnoreCaseOrEmailIgnoreCase(request.identifier(), request.identifier())
-                .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas."));
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash()) || user.isDeleted()) {
-            throw new BadCredentialsException("Credenciales incorrectas.");
+        try {
+            ForumUser user = userRepository
+                    .findByUsernameIgnoreCaseOrEmailIgnoreCase(request.identifier(), request.identifier())
+                    .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas."));
+            if (!passwordEncoder.matches(request.password(), user.getPasswordHash()) || user.isDeleted()) {
+                throw new BadCredentialsException("Credenciales incorrectas.");
+            }
+            user.setLastSeenAt(Instant.now());
+            return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name()),
+                    userMapper.toSelf(user));
+        } catch (BadCredentialsException rejected) {
+            audit.record(request.identifier(), "login_failed", "Intento de acceso con credenciales rechazadas.");
+            throw rejected;
         }
-        user.setLastSeenAt(Instant.now());
-        return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name()),
-                userMapper.toSelf(user));
     }
 
     /**
@@ -139,8 +161,12 @@ public class AuthService {
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new BadRequestException("La contraseña actual no es correcta.");
         }
+        if (!PasswordPolicy.valid(request.newPassword())) {
+            throw new BadRequestException(PasswordPolicy.RULE);
+        }
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
+        audit.record(username, "password_changed", "La contraseña se actualizó desde la sesión.");
     }
 
     /**

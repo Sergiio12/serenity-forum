@@ -1,6 +1,9 @@
 package com.serenity.forum.auth;
 
+import com.serenity.forum.security.ClientIp;
+import com.serenity.forum.security.LoginRateGuard;
 import com.serenity.forum.user.SelfDto;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,9 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginRateGuard rateGuard;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, LoginRateGuard rateGuard) {
         this.authService = authService;
+        this.rateGuard = rateGuard;
     }
 
     /**
@@ -32,13 +37,11 @@ public class AuthController {
      */
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+        rateGuard.checkRegister(ClientIp.of(http));
         return authService.register(request);
     }
 
-    /**
-     * Exchanges valid credentials for a session token.
-     */
     /**
      * Public live check so the registration form can warn about duplicated or
      * reserved usernames before submitting.
@@ -48,8 +51,12 @@ public class AuthController {
         return authService.usernameAvailability(username);
     }
 
+    /**
+     * Exchanges valid credentials for a session token.
+     */
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), request.identifier());
         return authService.login(request);
     }
 

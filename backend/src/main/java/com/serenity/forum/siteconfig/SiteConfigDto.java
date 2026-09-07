@@ -8,5 +8,6 @@ public record SiteConfigDto(
         String siteName,
         String tagline,
         boolean registrationOpen,
-        String rulesText) {
+        String rulesText,
+        String accessMode) {
 }

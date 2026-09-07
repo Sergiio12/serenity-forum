@@ -57,6 +57,17 @@ public abstract class BaseIntegrationTest {
     /**
      * Registers a fresh member and returns the generated username.
      */
+    /**
+     * Posts a raw registration body and returns the raw result, for tests of
+     * the registration rules themselves (invites, passwords, rate limits).
+     */
+    protected org.springframework.test.web.servlet.MvcResult registerRaw(String jsonBody) throws Exception {
+        return mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andReturn();
+    }
+
     protected String registerNamed(String prefix) throws Exception {
         String username = prefix + SEQUENCE.incrementAndGet();
         String body = """

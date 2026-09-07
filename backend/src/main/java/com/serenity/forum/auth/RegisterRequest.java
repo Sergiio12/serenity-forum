@@ -21,5 +21,9 @@ public record RegisterRequest(
 
         @NotBlank
         @Size(min = 8, max = 100)
-        String password) {
+        String password,
+
+        /** Required only while the board runs in private mode. */
+        @Size(max = 32, message = "el código de invitación no puede superar los 32 caracteres")
+        String inviteCode) {
 }

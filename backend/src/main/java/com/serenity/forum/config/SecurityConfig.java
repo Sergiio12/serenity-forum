@@ -1,8 +1,11 @@
 package com.serenity.forum.config;
 
 import com.serenity.forum.auth.JwtAuthenticationFilter;
+import com.serenity.forum.security.PrivateModeFilter;
+import com.serenity.forum.security.SecurityHeadersFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -29,10 +32,16 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final SecurityHeadersFilter securityHeadersFilter;
+    private final PrivateModeFilter privateModeFilter;
     private final AppProperties properties;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, AppProperties properties) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
+            SecurityHeadersFilter securityHeadersFilter, PrivateModeFilter privateModeFilter,
+            AppProperties properties) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.securityHeadersFilter = securityHeadersFilter;
+        this.privateModeFilter = privateModeFilter;
         this.properties = properties;
     }
 
@@ -58,7 +67,9 @@ public class SecurityConfig {
                                 (request, response, ex) -> writeProblem(response, 401, "No autenticado."))
                         .accessDeniedHandler(
                                 (request, response, ex) -> writeProblem(response, 403, "No tienes permisos.")))
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(privateModeFilter, JwtAuthenticationFilter.class)
+                .addFilterBefore(securityHeadersFilter, PrivateModeFilter.class);
         return http.build();
     }
 
@@ -70,11 +81,32 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * The hardening filters must only run inside the security chain, where the
+     * JWT filter has already resolved the session; without this registration
+     * Spring Boot would also run them before security, where nobody is
+     * authenticated yet.
+     */
+    @Bean
+    public FilterRegistrationBean<SecurityHeadersFilter> securityHeadersRegistration(
+            SecurityHeadersFilter filter) {
+        FilterRegistrationBean<SecurityHeadersFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<PrivateModeFilter> privateModeRegistration(PrivateModeFilter filter) {
+        FilterRegistrationBean<PrivateModeFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
     private CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(properties.cors().allowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
         return source;

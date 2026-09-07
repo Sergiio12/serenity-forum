@@ -13,6 +13,10 @@ serenity:
     secret: test-secret-test-secret-test-secret-test-secret-test-secret-test-secret
     expiration-minutes: 60
   seed-demo-data: true
+  security:
+    login-attempts: 1000
+    login-window-minutes: 15
+    register-per-hour: 1000
 
 logging:
   level:

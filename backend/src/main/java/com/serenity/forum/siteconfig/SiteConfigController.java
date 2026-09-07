@@ -1,5 +1,6 @@
 package com.serenity.forum.siteconfig;
 
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.moderation.PermissionCatalog;
 import com.serenity.forum.moderation.PermissionService;
 import jakarta.validation.Valid;
@@ -23,10 +24,12 @@ public class SiteConfigController {
 
     private final SiteConfigService siteConfig;
     private final PermissionService permissions;
+    private final AuditService audit;
 
-    public SiteConfigController(SiteConfigService siteConfig, PermissionService permissions) {
+    public SiteConfigController(SiteConfigService siteConfig, PermissionService permissions, AuditService audit) {
         this.siteConfig = siteConfig;
         this.permissions = permissions;
+        this.audit = audit;
     }
 
     /**
@@ -44,8 +47,18 @@ public class SiteConfigController {
     @ResponseStatus(HttpStatus.OK)
     public SiteConfigDto update(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody UpdateSiteConfigRequest request) {
+        String previousMode = siteConfig.accessMode();
         permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
         siteConfig.update(request);
+        String previous = previousMode;
+        String detail = "acceso=" + request.accessMode() + ", registro="
+                + (request.registrationOpen() ? "abierto" : "cerrado");
+        if (!request.accessMode().equals(previous)) {
+            audit.record(principal.getUsername(), "access_mode_changed",
+                    "Modo de acceso " + previous + " -> " + request.accessMode() + " (" + detail + ")");
+        } else {
+            audit.record(principal.getUsername(), "config_changed", detail);
+        }
         return siteConfig.current();
     }
 }

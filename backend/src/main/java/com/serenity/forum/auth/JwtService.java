@@ -1,33 +1,53 @@
 package com.serenity.forum.auth;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.serenity.forum.config.AppProperties;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.SecretKey;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Date;
+import java.util.Base64;
 import java.util.Optional;
 
 /**
  * Issues and validates the JWT tokens used for stateless authentication.
+ *
+ * <p>The codec is written in-house (HS256, the RFC 7515 subset the forum
+ * needs) instead of pulling a third-party JWT library: the JOSE header is a
+ * fixed constant, the payload carries only {@code sub}, {@code role},
+ * {@code iat} and {@code exp}, and signatures are compared in constant time
+ * to avoid timing oracles. Tokens from a foreign issuer can never validate
+ * because the algorithm is never read from the token itself.</p>
  */
 @Service
 public class JwtService {
 
-    private final SecretKey signingKey;
-    private final Duration expiration;
+    private static final Base64.Encoder ENCODER = Base64.getUrlEncoder().withoutPadding();
+    private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
+    private static final String HS256_HEADER = encode("{\"alg\":\"HS256\",\"typ\":\"JWT\"}");
+    private static final Duration CLOCK_SKEW = Duration.ofSeconds(30);
+    private static final int MIN_SECRET_BYTES = 32;
 
-    public JwtService(AppProperties properties) {
-        byte[] secretBytes = properties.jwt().secret().getBytes(StandardCharsets.UTF_8);
-        this.signingKey = Keys.hmacShaKeyFor(secretBytes);
+    private final byte[] secret;
+    private final Duration expiration;
+    private final ObjectMapper mapper;
+
+    public JwtService(AppProperties properties, ObjectMapper mapper) {
+        String provided = properties.jwt().secret();
+        if (provided == null || provided.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "La clave de firma JWT debe tener al menos " + MIN_SECRET_BYTES + " bytes (serenity.jwt.secret).");
+        }
+        this.secret = provided.getBytes(StandardCharsets.UTF_8);
         this.expiration = Duration.ofMinutes(properties.jwt().expirationMinutes());
+        this.mapper = mapper;
     }
 
     /**
@@ -35,28 +55,59 @@ public class JwtService {
      */
     public String generateToken(String username, String role) {
         Instant now = Instant.now();
-        return Jwts.builder()
-                .subject(username)
-                .claim("role", role)
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plus(expiration)))
-                .signWith(signingKey)
-                .compact();
+        ObjectNode claims = mapper.createObjectNode();
+        claims.put("sub", username);
+        claims.put("role", role);
+        claims.put("iat", now.getEpochSecond());
+        claims.put("exp", now.plus(expiration).getEpochSecond());
+        String payload = encode(claims.toString());
+        String signingInput = HS256_HEADER + "." + payload;
+        return signingInput + "." + ENCODER.encodeToString(sign(signingInput));
     }
 
     /**
-     * Extracts the username from a token. Returns empty when the token is invalid or expired.
+     * Extracts the username from a token. Returns empty when the signature,
+     * the structure or the expiration window fail verification.
      */
     public Optional<String> parseUsername(String token) {
-        try {
-            Claims claims = Jwts.parser()
-                    .verifyWith(signingKey)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-            return Optional.ofNullable(claims.getSubject());
-        } catch (JwtException | IllegalArgumentException ex) {
+        String[] parts = token == null ? new String[0] : token.split("\\.");
+        if (parts.length != 3) {
             return Optional.empty();
         }
+        byte[] expected = sign(parts[0] + "." + parts[1]);
+        byte[] provided;
+        try {
+            provided = DECODER.decode(parts[2]);
+        } catch (IllegalArgumentException malformed) {
+            return Optional.empty();
+        }
+        if (!MessageDigest.isEqual(expected, provided)) {
+            return Optional.empty();
+        }
+        try {
+            JsonNode claims = mapper.readTree(DECODER.decode(parts[1]));
+            long exp = claims.path("exp").asLong(0);
+            if (Instant.now().getEpochSecond() - CLOCK_SKEW.toSeconds() >= exp) {
+                return Optional.empty();
+            }
+            String subject = claims.path("sub").asText(null);
+            return subject == null || subject.isBlank() ? Optional.empty() : Optional.of(subject);
+        } catch (Exception malformed) {
+            return Optional.empty();
+        }
+    }
+
+    private byte[] sign(String input) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret, "HmacSHA256"));
+            return mac.doFinal(input.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception cryptoFailure) {
+            throw new IllegalStateException("No se pudo firmar el token de sesión.", cryptoFailure);
+        }
+    }
+
+    private static String encode(String raw) {
+        return ENCODER.encodeToString(raw.getBytes(StandardCharsets.UTF_8));
     }
 }

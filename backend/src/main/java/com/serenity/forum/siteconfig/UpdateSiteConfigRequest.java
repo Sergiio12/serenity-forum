@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Size;
  * @param tagline          short description under the board name
  * @param registrationOpen whether new accounts may register
  * @param rulesText        custom community rules; blank keeps the built-in ones
+ * @param accessMode       PUBLIC (open reading) or PRIVATE (login required)
  */
 public record UpdateSiteConfigRequest(
         @NotBlank
@@ -24,5 +25,8 @@ public record UpdateSiteConfigRequest(
         Boolean registrationOpen,
 
         @Size(max = 2000, message = "las normas no pueden superar los 2000 caracteres")
-        String rulesText) {
+        String rulesText,
+
+        @NotBlank(message = "indica el modo de acceso: PUBLIC o PRIVATE")
+        String accessMode) {
 }

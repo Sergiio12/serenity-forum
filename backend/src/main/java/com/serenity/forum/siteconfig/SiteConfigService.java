@@ -15,6 +15,11 @@ public class SiteConfigService {
     public static final String SITE_TAGLINE = "site_tagline";
     public static final String REGISTRATION_OPEN = "registration_open";
     public static final String RULES_TEXT = "rules_text";
+    /** PUBLIC: reading is open. PRIVATE: the whole board demands a session. */
+    public static final String ACCESS_MODE = "access_mode";
+
+    public static final String MODE_PUBLIC = "PUBLIC";
+    public static final String MODE_PRIVATE = "PRIVATE";
 
     private static final String DEFAULT_SITE_NAME = "Serenity";
     private static final String DEFAULT_TAGLINE = "Foro comunitario de salud mental";
@@ -35,7 +40,8 @@ public class SiteConfigService {
                 value(SITE_NAME, DEFAULT_SITE_NAME),
                 value(SITE_TAGLINE, DEFAULT_TAGLINE),
                 registrationOpen(),
-                value(RULES_TEXT, ""));
+                value(RULES_TEXT, ""),
+                accessMode());
     }
 
     /**
@@ -47,6 +53,23 @@ public class SiteConfigService {
     }
 
     /**
+     * The current access mode: PUBLIC or PRIVATE.
+     */
+    @Transactional(readOnly = true)
+    public String accessMode() {
+        String stored = value(ACCESS_MODE, MODE_PUBLIC).toUpperCase(java.util.Locale.ROOT);
+        return MODE_PRIVATE.equals(stored) ? MODE_PRIVATE : MODE_PUBLIC;
+    }
+
+    /**
+     * Whether the whole board is locked behind the login.
+     */
+    @Transactional(readOnly = true)
+    public boolean isPrivate() {
+        return MODE_PRIVATE.equals(accessMode());
+    }
+
+    /**
      * Replaces the editable configuration with the given values.
      */
     @Transactional
@@ -55,6 +78,7 @@ public class SiteConfigService {
         save(SITE_TAGLINE, request.tagline() == null ? "" : request.tagline().trim());
         save(REGISTRATION_OPEN, Boolean.toString(request.registrationOpen()));
         save(RULES_TEXT, request.rulesText() == null ? "" : request.rulesText().trim());
+        save(ACCESS_MODE, MODE_PRIVATE.equals(request.accessMode()) ? MODE_PRIVATE : MODE_PUBLIC);
     }
 
     private String value(String key, String fallback) {

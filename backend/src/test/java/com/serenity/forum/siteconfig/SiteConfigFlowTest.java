@@ -24,13 +24,14 @@ class SiteConfigFlowTest extends BaseIntegrationTest {
 
         String member = registerNamed("visitante");
         putAs("/api/admin/site", login(member, "Password123"),
-                "{\"siteName\":\"Otro\",\"tagline\":\"x\",\"registrationOpen\":true,\"rulesText\":\"\"}")
+                "{\"siteName\":\"Otro\",\"tagline\":\"x\",\"registrationOpen\":true,"
+                        + "\"rulesText\":\"\",\"accessMode\":\"PUBLIC\"}")
                 .andExpect(status().isForbidden());
 
         String adminToken = login("admin", DEMO_PASSWORD);
         putAs("/api/admin/site", adminToken,
                 "{\"siteName\":\"Serenidad\",\"tagline\":\"Espacio seguro\",\"registrationOpen\":false,"
-                        + "\"rulesText\":\"Respeta y cuida.\"}")
+                        + "\"rulesText\":\"Respeta y cuida.\",\"accessMode\":\"PUBLIC\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.siteName").value("Serenidad"))
                 .andExpect(jsonPath("$.registrationOpen").value(false));
@@ -45,15 +46,17 @@ class SiteConfigFlowTest extends BaseIntegrationTest {
 
         // Invalid payloads are rejected by validation.
         putAs("/api/admin/site", adminToken,
-                "{\"siteName\":\"\",\"tagline\":\"x\",\"registrationOpen\":true,\"rulesText\":\"\"}")
+                "{\"siteName\":\"\",\"tagline\":\"x\",\"registrationOpen\":true,\"rulesText\":\"\","
+                        + "\"accessMode\":\"PUBLIC\"}")
                 .andExpect(status().isBadRequest());
 
         // Restore the defaults so other tests register normally.
         putAs("/api/admin/site", adminToken,
                 "{\"siteName\":\"Serenity\",\"tagline\":\"Foro comunitario de salud mental\","
-                        + "\"registrationOpen\":true,\"rulesText\":\"\"}")
+                        + "\"registrationOpen\":true,\"rulesText\":\"\",\"accessMode\":\"PUBLIC\"}")
                 .andExpect(status().isOk());
         var config = jsonOf(getAs("/api/site", null));
         assertThat(config.path("registrationOpen").asBoolean()).isTrue();
+        assertThat(config.path("accessMode").asText()).isEqualTo("PUBLIC");
     }
 }
