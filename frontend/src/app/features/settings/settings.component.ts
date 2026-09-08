@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
-import { ContactPolicy, CoverStyle, UserSettings, TotpSetup, SelfUser } from '../../core/models/api.models';
+import { ContactPolicy, CoverStyle, UserSettings, TotpSetup } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
 import { IgnoreService } from '../../core/ignore.service';
 import { ThemeService } from '../../core/theme.service';
