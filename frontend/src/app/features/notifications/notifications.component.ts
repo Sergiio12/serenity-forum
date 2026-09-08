@@ -70,6 +70,17 @@ export class NotificationsComponent {
     });
   }
 
+  /** Color family of the disc, shared with the bell dropdown. */
+  tone(type: string): string {
+    if (type === 'LIKE') { return 'tone-like'; }
+    if (type === 'REPLY' || type === 'MENTION' || type === 'PROFILE_POST') { return 'tone-reply'; }
+    if (type === 'MESSAGE') { return 'tone-message'; }
+    if (type === 'THREAD_MODERATED' || type === 'SANCTION' || type === 'WARNING') { return 'tone-mod'; }
+    if (type === 'SANCTION_LIFTED' || type === 'APPEAL_RESOLVED' || type === 'REPORT_CLOSED') { return 'tone-ok'; }
+    if (type === 'ROLE_CHANGE' || type === 'FOLLOW') { return 'tone-social'; }
+    return 'tone-neutral';
+  }
+
   meta(type: string): { icon: string; label: string } {
     return TYPE_META[type] ?? { icon: 'bell', label: 'Aviso' };
   }

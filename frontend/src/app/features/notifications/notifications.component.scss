@@ -72,22 +72,44 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
   padding: 0.85rem 1rem;
   cursor: pointer;
   font: inherit;
+  transition: border-color 0.16s var(--ease-out, ease), box-shadow 0.16s var(--ease-out, ease),
+    transform 0.16s var(--ease-out, ease);
 
   &:hover {
     border-color: var(--accent);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-1px);
   }
+
+  &:active { transform: translateY(0); }
 
   &.unread {
     border-left: 3px solid var(--accent);
-    background: var(--panel-raised);
+    background: linear-gradient(90deg, var(--accent-soft), transparent 32%), var(--panel-raised);
   }
 
   .icon {
-    font-size: 1.2rem;
-    line-height: 1.2;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    color: var(--text-muted);
+
+    &.tone-like { color: var(--like); background: var(--danger-soft); border-color: transparent; }
+    &.tone-reply { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+    &.tone-message { color: #7a89d1; background: rgba(122, 137, 209, 0.14); border-color: transparent; }
+    &.tone-mod { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+    &.tone-ok { color: var(--brand); background: var(--brand-soft); border-color: transparent; }
+    &.tone-social { color: var(--orange); background: var(--orange-soft); border-color: transparent; }
   }
 
   .message {

@@ -93,10 +93,15 @@ Todo lo siguiente está operativo y verificado por los tests.
 ### Estructura del foro
 
 - **Estética XenForo con identidad serena**: cabecera fija con buscador global y **tira de
-  navegación por pestañas** (la activa queda conectada con el contenido, como en XenForo),
-  bloques con **franja de título y separadores finos**, filas de nodo densas con columnas de
-  estadísticas y último mensaje, acento verde tranquilo y **tema oscuro sereno por defecto**
-  (conmutable a claro desde la cabecera; la elección se recuerda).
+  navegación por pestañas** (la activa queda conectada con el contenido y un **subrayado
+  animado**, como en XenForo), bloques con **franja de título y separadores finos**, filas de
+  nodo densas con columnas de estadísticas y último mensaje, acento verde tranquilo y **tema
+  oscuro sereno por defecto** (conmutable a claro desde la cabecera; la elección se recuerda).
+- **Fundación visual v2.4**: sistema de sombras y foco compartido, botones con **spinner de
+  envío** (entrar, verificar 2FA, publicar), tarjetas que se elevan al pasar el cursor,
+  campana con **disco de color por tipo de aviso** e insignia que late, avisos del sistema
+  con disco tintado por gravedad y animaciones contenidas que respetan
+  `prefers-reduced-motion`.
 - **Categorías y subforos** con contadores de hilos/mensajes y último mensaje al estilo XenForo.
   Los staff pueden crear y reordenar categorías desde el panel.
 - **Nodos leídos/no leídos**: cada nodo enciende un punto ámbar cuando tiene contenido más

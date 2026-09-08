@@ -56,6 +56,7 @@ const NOTIFICATION_ICONS: Record<string, string> = {
 export class AppComponent implements OnDestroy {
 
   readonly showBackToTop = signal(false);
+  readonly scrolled = signal(false);
 
   /** Identity of the board, editable by the administration. */
   readonly site = signal<SiteConfig | null>(null);
@@ -63,6 +64,7 @@ export class AppComponent implements OnDestroy {
   @HostListener('window:scroll')
   onScroll(): void {
     this.showBackToTop.set(window.scrollY > 400);
+    this.scrolled.set(window.scrollY > 8);
   }
 
   /** Human label of the section behind a router URL, for "viewing …". */
@@ -329,6 +331,17 @@ export class AppComponent implements OnDestroy {
 
   notificationIcon(type: string): string {
     return NOTIFICATION_ICONS[type] ?? 'bell';
+  }
+
+  /** Color family of the bell disc, per notification type. */
+  notificationTone(type: string): string {
+    if (type === 'LIKE') { return 'tone-like'; }
+    if (type === 'REPLY' || type === 'MENTION' || type === 'PROFILE_POST') { return 'tone-reply'; }
+    if (type === 'MESSAGE') { return 'tone-message'; }
+    if (type === 'THREAD_MODERATED' || type === 'SANCTION' || type === 'WARNING') { return 'tone-mod'; }
+    if (type === 'SANCTION_LIFTED' || type === 'APPEAL_RESOLVED' || type === 'REPORT_CLOSED') { return 'tone-ok'; }
+    if (type === 'ROLE_CHANGE' || type === 'FOLLOW') { return 'tone-social'; }
+    return 'tone-neutral';
   }
 
   /** Marks every notification as read straight from the bell dropdown. */

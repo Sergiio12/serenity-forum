@@ -369,8 +369,8 @@
               Ctrl+Enter para publicar · {{ replyBox().length }}/20000</span>
             <span class="spacer"></span>
             <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim()"
-                    (click)="sendReply()">
-              {{ sending() ? 'Enviando…' : 'Publicar respuesta' }}
+                    [class.busy]="sending()" (click)="sendReply()">
+              Publicar respuesta
             </button>
           </div>
         </div>

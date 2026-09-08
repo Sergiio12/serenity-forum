@@ -102,8 +102,8 @@
       <div class="editor-actions">
         <a class="btn btn-ghost" [routerLink]="['/c', board()?.slug]">Cancelar</a>
         <span class="spacer"></span>
-        <button class="btn btn-brand" type="submit" [disabled]="sending()">
-          {{ sending() ? 'Publicando…' : 'Publicar hilo' }}
+        <button class="btn btn-brand" type="submit" [disabled]="sending()" [class.busy]="sending()">
+          Publicar hilo
         </button>
       </div>
     </form>

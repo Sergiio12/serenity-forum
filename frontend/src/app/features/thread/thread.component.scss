@@ -9,9 +9,14 @@
 .posts { display: grid; gap: 0.65rem; }
 
 .post {
-  transition: border-color 0.16s ease;
+  animation: fade-up 0.25s var(--ease-out, ease) both;
+  transition: border-color 0.16s ease, box-shadow 0.2s var(--ease-out, ease);
 
-  &:hover { border-color: var(--line-strong); }
+  &:hover {
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-lift);
+  }
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 
@@ -88,7 +93,7 @@
 .signature {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid color-mix(in srgb, var(--accent-bright) 30%, var(--line));
   color: var(--text-faint);
   font-size: 0.82rem;
   font-style: italic;
@@ -109,13 +114,16 @@
   border: 1px solid var(--line-strong);
   background: var(--panel);
   color: var(--text-muted);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   font-size: 0.82rem;
-  padding: 0.18rem 0.55rem;
+  padding: 0.18rem 0.6rem;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease,
+    transform 0.15s var(--ease-out, ease);
 
-  &:hover { border-color: var(--text-faint); color: var(--text); background: var(--panel-raised); }
+  &:hover { border-color: var(--text-faint); color: var(--text); background: var(--panel-raised); transform: translateY(-1px); }
+
+  &:active { transform: scale(0.94); }
 
   &.mine {
     border-color: var(--accent-bright);
@@ -681,13 +689,17 @@
 .cw-cover {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 12px;
+  padding: 16px 18px;
   border: 1px dashed var(--warn);
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--warn) 8%, var(--panel));
+  border-radius: var(--radius);
+  background:
+    radial-gradient(220px 90px at 88% -10%, color-mix(in srgb, var(--warn) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--warn) 8%, var(--panel));
   color: var(--text-muted);
   font-size: 13px;
+
+  > app-icon { color: var(--warn); flex-shrink: 0; }
 
   p {
     margin: 0;
@@ -734,4 +746,10 @@
   &.medal-gold {
     background: #d9a441;
   }
+}
+
+
+/* La caja de respuesta respira dentro de su tarjeta. */
+#reply-composer {
+  animation: fade-up 0.2s var(--ease-out, ease) both;
 }

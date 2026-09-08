@@ -4,6 +4,62 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.4.0] — 2026-09-08
+
+### Rediseño de interfaz — fase de fundación
+
+Primera ronda del lavado de cara integral: mismos colores serenos, mucha más
+profundidad, movimiento contenido y corrección de dos defectos estructurales
+que llevaban tiempo ocultos.
+
+### Añadido
+
+- **Sistema de elevación y foco** (`styles.scss`): nuevos tokens de sombra
+  (`--shadow-soft/lift/pop`), radio grande (`--radius-lg`), anillo de foco
+  (`--ring`) y curva de aceleración (`--ease-out`) compartidos por todo el
+  front; las tarjetas ganan sombra suave y las interactivas se elevan al
+  pasar el cursor; los estados vacíos estrenan disco de icono; los modales
+  son algo más anchos (34 rem) y entran con una animación propia.
+- **Botones rehechos por completo**: altura única de 34 px (40 px en móvil),
+  variante primaria con degradado, fantasma, peligro y enlace; tamaños
+  `sm`/`lg`; botón de icono circular; y **estado de ocupado** (`.busy`) que
+  sustituye la etiqueta por un spinner durante la petición. Lo usan ya
+  «Entrar», «Verificar» (2FA), «Publicar respuesta» y «Publicar hilo», sin
+  saltos de texto.
+- **Cabecera viva**: sombra al desplazar la página, botones de icono
+  circulares con presión táctil (`:active`), desplegables con animación
+  `pop-in` y borde marcado.
+- **Pestañas con subrayado animado**: el subrayado de la pestaña activa crece
+  desde el centro (y se insinúa en el hover); el menú móvil pasa a filas de
+  altura táctil con la activa tintada.
+- **Campana expresiva**: insignia de contador redonda con latido suave y
+  **disco de color por tipo de aviso** (me gusta, respuesta, mensaje,
+  moderación, resolución, social), también en la lista desplegable, con
+  escala al pasar el cursor. Todo anulable por `prefers-reduced-motion`.
+- **Avisos globales afinados**: disco tintado por gravedad en lugar de
+  relleno sólido, mensaje con más presencia, acciones redondeadas y cierre
+  circular.
+- **Página de notificaciones** alineada con la campana: tarjetas con sombra
+  y elevación, disco tonal compartido, no leídas con degradado de acento y
+  vacío con icono.
+- **Mensajes del hilo**: entrada `fade-up`, elevación al hover, chips de
+  reacción redondeadas con rebote al elegir, aviso CW con velo radial y
+  firma con separador tintado de acento.
+- **Perfil**: hilo de luz al pie de la portada, estadísticas laterales con
+  hover y números tabulares, publicaciones del muro con hover limpio.
+
+### Corregido
+
+- **Rejilla de la portada reparada**: la fila de nodo tenía cinco hijos para
+  cuatro columnas y el punto de no leídos desplazaba el auto-colocación, de
+  modo que el «último mensaje» caía a una segunda fila imposible y los foros
+  sin mensajes mostraban el texto en vertical. Ahora cada hijo ocupa una
+  posición explícita: el punto comparte celda con el icono, las estadísticas
+  son píldoras compactas y el último mensaje siempre tiene su columna.
+- **Desplegables de la cabecera**: con el nuevo subrayado, las pestañas
+  pintaban por encima del desplegable de notificaciones; la zona de acciones
+  se sitúa ahora por delante (`z-index`) y el panel se ve opaco.
+
 ## [2.3.0] — 2026-09-08
 
 ### Añadido — segunda ola de mejoras de comunidad

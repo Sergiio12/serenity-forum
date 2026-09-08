@@ -93,26 +93,28 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
 
     .card-icon {
       flex: none;
-      width: 22px;
-      height: 22px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
-      background: var(--brand);
+      color: var(--brand);
+      background: var(--brand-soft);
       margin-top: 1px;
     }
 
-    .card--success .card-icon { background: var(--ok, #3d9970); }
-    .card--warning .card-icon { background: var(--warn); }
-    .card--error .card-icon, .card--critical .card-icon { background: var(--danger); }
+    .card--success .card-icon { color: var(--ok, #3d9970); background: var(--brand-soft); }
+    .card--info .card-icon { color: var(--accent); background: var(--accent-soft); }
+    .card--warning .card-icon { color: var(--warn); background: var(--warn-soft); }
+    .card--error .card-icon, .card--critical .card-icon { color: var(--danger); background: var(--danger-soft); }
 
     .card-body { flex: 1; min-width: 0; }
 
     .card-message {
       margin: 0;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
+      font-weight: 500;
       line-height: 1.45;
       overflow-wrap: anywhere;
     }
@@ -129,25 +131,31 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
       color: var(--text);
       font-weight: 600;
       font-size: 0.78rem;
-      border-radius: 7px;
-      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      padding: 0.32rem 0.85rem;
       cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
-    .card-actions button:hover { background: var(--panel); }
+    .card-actions button:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
 
     .card-close {
       flex: none;
       border: none;
       background: transparent;
-      color: var(--muted);
+      color: var(--text-faint);
       cursor: pointer;
-      padding: 0.2rem;
-      border-radius: 6px;
+      padding: 0.25rem;
+      border-radius: 50%;
       display: inline-flex;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .card-close:hover { color: var(--text); background: var(--panel); }
+    .card-close:hover { color: var(--text); background: var(--panel-raised); }
 
     .card-progress {
       position: absolute;

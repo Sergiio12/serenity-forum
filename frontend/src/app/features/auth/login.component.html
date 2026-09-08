@@ -30,7 +30,7 @@
                  (ngModelChange)="totpCode.set($event)" name="totp" required autofocus />
         </div>
         <p class="muted">Abre tu app de autenticación e introduce el código de 6 dígitos.</p>
-        <button class="btn btn-primary btn-block" type="button" [disabled]="sending()"
+        <button class="btn btn-primary btn-block" type="button" [disabled]="sending()" [class.busy]="sending()"
                 (click)="verifyTotp()">Verificar</button>
         <button class="btn btn-ghost btn-block" type="button" (click)="challengeToken.set(null); totpCode.set('')">
           Volver
@@ -58,8 +58,8 @@
         <a class="auth-forgot" routerLink="/ayuda">¿Olvidaste tu contraseña?</a>
       </div>
 
-      <button class="btn btn-primary btn-block" type="submit" [disabled]="sending()">
-        {{ sending() ? 'Entrando…' : 'Entrar' }}
+      <button class="btn btn-primary btn-block" type="submit" [disabled]="sending()" [class.busy]="sending()">
+        Entrar
       </button>
     </form>
     }
