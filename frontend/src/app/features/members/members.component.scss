@@ -24,12 +24,13 @@
   padding: 0.8rem 1rem;
   border-top: 1px solid var(--line);
   align-items: center;
+  transition: background-color 0.16s var(--ease-out, ease);
 
   @media (min-width: 700px) {
     grid-template-columns: 42px minmax(0, 1fr) 240px;
   }
 
-  &:hover { background: var(--panel-raised); }
+  &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
 }
 
 .member-id {
@@ -50,6 +51,7 @@
 
 .member-stats {
   display: flex;
+  justify-content: flex-end;
   gap: 1.1rem;
   justify-content: flex-end;
 

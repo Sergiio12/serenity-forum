@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.4.3] — 2026-09-08
+
+### Corregido — barrido del resto de pantallas
+
+- **Miembros**: filas con el hover de degradado del sistema y cifras
+  alineadas a la derecha (puntos, mensajes, me gusta).
+- **Ajustes**: el panel de contenido limita su ancho de lectura (54 rem) y
+  la rejilla respeta el estrechamiento (`minmax(0,1fr)`).
+- Limpieza Sass: transición de la fila de miembros reubicada, build otra
+  vez sin ningún warning.
+
 ## [2.4.2] — 2026-09-08
 
 ### Corregido — página de perfil y capa flotante

@@ -10,9 +10,12 @@
 
 .settings-layout {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: 1.2rem;
   align-items: start;
+
+  /* Ancho de lectura: los formularios a toda pantalla son inabarcables. */
+  .settings-panel { max-width: 54rem; }
 }
 
 @media (max-width: 720px) {
