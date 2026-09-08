@@ -1,0 +1,38 @@
+.online-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.online-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--accent);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
+  }
+
+  &.staff {
+    border-color: rgb(46 125 50 / 40%);
+    background: rgb(46 125 50 / 5%);
+  }
+}
+
+.tile-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.tile-role {
+  font-size: 11px;
+}

@@ -1,0 +1,28 @@
+<app-breadcrumbs [items]="[{ label: 'Etiquetas' }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="tag" [size]="18" /> Etiquetas</h1>
+    <p class="subtitle">Los temas que mueven a la comunidad, en una sola nube. Pulsa una etiqueta para ver sus hilos.</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-body">
+    @if (loading()) {
+      <div class="skeleton-block" aria-hidden="true"></div>
+    } @else if (cloud().length === 0) {
+      <p class="muted empty-cloud">Todavía no hay etiquetas. ¡Sé la primera persona en etiquetar un hilo!</p>
+    } @else {
+      <div class="tag-cloud" role="list" aria-label="Etiquetas más usadas">
+        @for (tag of cloud(); track tag.slug) {
+          <a role="listitem" class="cloud-tag"
+             [routerLink]="['/etiquetas', tag.slug]"
+             [style.fontSize.rem]="scaleOf(tag, maxUse(cloud()))">
+            {{ tag.title }} <span class="cloud-count">{{ tag.useCount }}</span>
+          </a>
+        }
+      </div>
+    }
+  </div>
+</section>

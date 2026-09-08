@@ -1,0 +1,21 @@
+.search-box {
+  margin-bottom: 1.25rem;
+
+  .card-body { display: flex; gap: 0.5rem;
+    input { flex: 1; } }
+}
+
+.result-row {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.65rem 1rem;
+  border-top: 1px solid var(--line);
+
+  a { color: var(--text); font-weight: 600; text-decoration: none;
+    &:hover { color: var(--accent); } }
+  .excerpt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  &.member { display: flex; gap: 0.5rem; align-items: center; }
+}
+
+section.card { margin-bottom: 1.25rem; }

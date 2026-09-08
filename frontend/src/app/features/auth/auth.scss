@@ -1,0 +1,181 @@
+/* Full-portal auth experience shared by login and register: a branded
+   full-height backdrop, centered logo and a single focused card. */
+
+.auth-shell {
+  min-height: calc(100vh - 52px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2.5rem 1rem;
+  background: var(--panel-raised);
+  border-bottom: 1px solid var(--line);
+}
+
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--text);
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .brand-dot {
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: var(--radius-sm);
+    background: var(--accent-bright);
+  }
+
+  .brand-name {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .brand-sub {
+    color: var(--text-faint);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+.auth-card {
+  width: min(440px, 100%);
+  padding: 1.3rem 1.4rem 1.2rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  animation: fade-up 0.3s ease-out;
+
+  form { margin-top: 0.6rem; }
+}
+
+.auth-title {
+  text-align: center;
+  margin: 0 0 0.8rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.field-hint {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.username-status {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+
+  &.free { color: var(--brand); }
+  &.taken, &.invalid { color: var(--danger); }
+  &.checking { color: var(--text-muted); font-weight: 400; }
+}
+
+.auth-notice {
+  background: var(--brand-soft);
+  border: 1px solid rgba(46, 125, 50, 0.35);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.86rem;
+  color: var(--text);
+  margin-bottom: 1rem;
+
+  a { color: var(--brand); font-weight: 600; }
+}
+
+.auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0.15rem 0 0.95rem;
+}
+
+.check-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.87rem;
+  color: var(--text-soft);
+  cursor: pointer;
+
+  input { accent-color: var(--brand); width: 15px; height: 15px; cursor: pointer; }
+}
+
+.auth-forgot {
+  font-size: 0.85rem;
+  color: var(--accent);
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+.auth-switch {
+  text-align: center;
+  margin: 1rem 0 0;
+
+  a { font-weight: 600; }
+}
+
+.auth-crisis {
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  text-align: center;
+  margin: 0;
+  max-width: 440px;
+
+  strong { color: var(--danger); }
+
+  a { color: var(--accent); text-decoration: underline; }
+}
+
+.btn-block { width: 100%; margin-top: 0.4rem; }
+
+.check-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 0.85rem;
+  color: var(--text-soft);
+  margin: 0.4rem 0 0.8rem;
+  cursor: pointer;
+
+  input { accent-color: var(--brand); cursor: pointer; }
+}
+
+
+.private-gate {
+  border-color: var(--accent);
+}
+
+
+/* Second step of the login with the authenticator code. */
+.totp-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.totp-input {
+  font-size: 22px;
+  letter-spacing: 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

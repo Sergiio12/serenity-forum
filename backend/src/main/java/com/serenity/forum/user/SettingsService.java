@@ -1,0 +1,169 @@
+package com.serenity.forum.user;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Member settings: defaults on first use, privacy checks for private
+ * messages and walls, presence visibility and signature rendering.
+ */
+@Service
+public class SettingsService {
+
+    /** The settings used when a member has not customized anything yet. */
+    private static final String DEFAULT_COVER = "AURORA";
+
+    private final UserSettingsRepository settingsRepository;
+    private final UserFollowRepository followRepository;
+    private final UserRepository userRepository;
+
+    public SettingsService(UserSettingsRepository settingsRepository, UserFollowRepository followRepository,
+            UserRepository userRepository) {
+        this.settingsRepository = settingsRepository;
+        this.followRepository = followRepository;
+        this.userRepository = userRepository;
+    }
+
+    /**
+     * Reads the settings of a member without creating them.
+     */
+    @Transactional(readOnly = true)
+    public UserSettings read(ForumUser user) {
+        return settingsRepository.findByUserId(user.getId()).orElse(null);
+    }
+
+    /**
+     * Loads or lazily creates the settings of the logged-in member.
+     */
+    @Transactional
+    public UserSettings effective(ForumUser user) {
+        return settingsRepository.findByUserId(user.getId())
+                .orElseGet(() -> {
+                    UserSettings created = new UserSettings();
+                    created.setUser(user);
+                    return settingsRepository.save(created);
+                });
+    }
+
+    /**
+     * Returns the settings of the logged-in member as a DTO.
+     */
+    @Transactional
+    public UserSettingsDto dtoOf(String username) {
+        return toDto(effective(requireUser(username)));
+    }
+
+    /**
+     * Applies the given changes to the member settings.
+     */
+    @Transactional
+    public UserSettingsDto update(String username, UpdateUserSettingsRequest request) {
+        UserSettings settings = effective(requireUser(username));
+        if (request.showOnline() != null) {
+            settings.setShowOnline(request.showOnline());
+        }
+        if (request.dmPolicy() != null) {
+            settings.setDmPolicy(request.dmPolicy());
+        }
+        if (request.wallPolicy() != null) {
+            settings.setWallPolicy(request.wallPolicy());
+        }
+        if (request.notifyReplies() != null) {
+            settings.setNotifyReplies(request.notifyReplies());
+        }
+        if (request.notifyMentions() != null) {
+            settings.setNotifyMentions(request.notifyMentions());
+        }
+        if (request.notifyLikes() != null) {
+            settings.setNotifyLikes(request.notifyLikes());
+        }
+        if (request.notifyMessages() != null) {
+            settings.setNotifyMessages(request.notifyMessages());
+        }
+        if (request.notifyFollows() != null) {
+            settings.setNotifyFollows(request.notifyFollows());
+        }
+        if (request.signatureEnabled() != null) {
+            settings.setSignatureEnabled(request.signatureEnabled());
+        }
+        if (request.coverStyle() != null) {
+            settings.setCoverStyle(request.coverStyle());
+        }
+        return toDto(settings);
+    }
+
+    /**
+     * The signature shown under this member's messages, honoring the
+     * personal toggle.
+     */
+    @Transactional(readOnly = true)
+    public String signatureOf(ForumUser user) {
+        if (user == null || user.getSignature() == null || user.getSignature().isBlank()) {
+            return null;
+        }
+        UserSettings settings = read(user);
+        return settings == null || settings.isSignatureEnabled() ? user.getSignature() : null;
+    }
+
+    /**
+     * True when this member allows others to see their presence.
+     */
+    @Transactional(readOnly = true)
+    public boolean isOnlineVisible(ForumUser user) {
+        UserSettings settings = read(user);
+        return settings == null || settings.isShowOnline();
+    }
+
+    /**
+     * The cover style chosen by the member, or the default one.
+     */
+    @Transactional(readOnly = true)
+    public String coverStyleOf(ForumUser user) {
+        UserSettings settings = read(user);
+        return settings == null ? DEFAULT_COVER : settings.getCoverStyle();
+    }
+
+    /**
+     * True when the viewer may open a private conversation with the owner.
+     */
+    @Transactional(readOnly = true)
+    public boolean acceptsDirectMessages(ForumUser owner, ForumUser viewer) {
+        return accepts(owner, viewer, ownerSettings(owner).getDmPolicy());
+    }
+
+    /**
+     * True when the viewer may write on the owner's wall.
+     */
+    @Transactional(readOnly = true)
+    public boolean acceptsWallPosts(ForumUser owner, ForumUser viewer) {
+        return accepts(owner, viewer, ownerSettings(owner).getWallPolicy());
+    }
+
+    private boolean accepts(ForumUser owner, ForumUser viewer, String policy) {
+        if (owner.getId().equals(viewer.getId())) {
+            return true;
+        }
+        return switch (policy) {
+            case "NOBODY" -> false;
+            case "FOLLOWING" -> followRepository.existsByFollowerIdAndFollowedId(owner.getId(), viewer.getId());
+            default -> true;
+        };
+    }
+
+    private UserSettings ownerSettings(ForumUser owner) {
+        UserSettings settings = read(owner);
+        return settings == null ? new UserSettings() : settings;
+    }
+
+    private ForumUser requireUser(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new com.serenity.forum.common.NotFoundException("Usuario", username));
+    }
+
+    private UserSettingsDto toDto(UserSettings settings) {
+        return new UserSettingsDto(settings.isShowOnline(), settings.getDmPolicy(), settings.getWallPolicy(),
+                settings.isNotifyReplies(), settings.isNotifyMentions(), settings.isNotifyLikes(),
+                settings.isNotifyMessages(), settings.isNotifyFollows(), settings.isSignatureEnabled(),
+                settings.getCoverStyle());
+    }
+}

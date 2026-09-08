@@ -1,0 +1,558 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+
+import { ForumApi } from '../../core/forum-api.service';
+import { FeedbackService } from '../../core/feedback.service';
+import { ConfirmService } from '../../core/confirm.service';
+import { Appeal, Ban, Isolation, LogEntry, ModerationOverview, Page, QuarantinedPost, Report, ReportStatus,
+  Warning } from
+  '../../core/models/api.models';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { AppIconComponent } from '../../shared/icon/icon.component';
+import { AvatarComponent } from '../../shared/avatar/avatar.component';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+
+type QueueFilter = ReportStatus | 'ALL';
+type BanTab = 'overview' | 'reports' | 'quarantine' | 'bans' | 'appeals' | 'isolations' | 'log';
+
+/** Labels for every audited staff action shown in the log. */
+const ACTION_LABELS: Record<string, string> = {
+  BAN: 'Suspensión',
+  UNBAN: 'Levantó suspensión',
+  BAN_EXPIRED: 'Sanción expirada',
+  MUTE: 'Silencio',
+  UNMUTE: 'Levantó silencio',
+  CHANGE_ROLE: 'Cambio de rol',
+  PERMISSION_CHANGE: 'Permisos ajustados',
+  RENAME_THREAD: 'Hilo renombrado',
+  MOVE_THREAD: 'Hilo movido',
+  DELETE_THREAD: 'Hilo eliminado',
+  RESTORE_THREAD: 'Hilo restaurado',
+  STICKY_THREAD: 'Fijar/cerrar hilo',
+  LOCK_THREAD: 'Cerrar hilo',
+  DELETE_POST: 'Mensaje eliminado',
+  PIN_POST: 'Mensaje fijado',
+  SPAM_FLAG: 'Marcado como spam',
+  RESOLVE_REPORT: 'Denuncia resuelta',
+  DISMISS_REPORT: 'Denuncia descartada',
+  APPEAL_ASSIGN: 'Apelación asignada',
+  APPEAL_RESOLVE: 'Apelación resuelta',
+  ISOLATE: 'Aislamiento creado',
+  UNISOLATE: 'Aislamiento retirado',
+  CREATE_CATEGORY: 'Categoría creada',
+  CREATE_FORUM: 'Foro creado',
+  UPDATE_FORUM: 'Foro actualizado',
+};
+
+/**
+ * Moderation command center: dashboard, report queue, ban book with timed
+ * sanctions, appeals routed to the issuing moderator, profile isolation and
+ * the audit trail.
+ */
+@Component({
+  selector: 'app-moderation',
+  standalone: true,
+  imports: [FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe,
+    AppIconComponent, AvatarComponent, MemberHoverDirective ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './moderation.component.html',
+  styleUrl: './moderation.component.scss',
+})
+export class ModerationComponent {
+  private readonly api = inject(ForumApi);
+  private readonly toast = inject(FeedbackService);
+  private readonly confirm = inject(ConfirmService);
+
+  readonly tabs = [
+    { id: 'overview', label: 'Resumen' },
+    { id: 'reports', label: 'Denuncias' },
+    { id: 'quarantine', label: 'Cuarentena' },
+    { id: 'bans', label: 'Sanciones' },
+    { id: 'appeals', label: 'Apelaciones' },
+    { id: 'isolations', label: 'Aislamientos' },
+    { id: 'log', label: 'Registro' },
+  ] as const;
+
+  readonly activeTab = signal<BanTab>('overview');
+
+  /** Anti-spam quarantine queue (first posts of new accounts). */
+  readonly quarantine = signal<QuarantinedPost[]>([]);
+  readonly filters: QueueFilter[] = ['OPEN', 'RESOLVED', 'DISMISSED', 'ALL'];
+  readonly appealFilters = ['PENDING', 'ACCEPTED', 'REJECTED', 'ALL'] as const;
+
+  readonly filterLabels: Record<QueueFilter, string> = {
+    OPEN: 'Abiertas',
+    RESOLVED: 'Resueltas',
+    DISMISSED: 'Descartadas',
+    ALL: 'Todas',
+  };
+
+  readonly filter = signal<QueueFilter>('OPEN');
+  readonly reports = signal<Page<Report> | null>(null);
+  readonly log = signal<Page<LogEntry> | null>(null);
+  readonly overview = signal<ModerationOverview | null>(null);
+  readonly bans = signal<Page<Ban> | null>(null);
+  readonly banFilter = signal<'active' | 'history'>('active');
+  readonly appeals = signal<Page<Appeal> | null>(null);
+  readonly appealFilter = signal<'PENDING' | 'ACCEPTED' | 'REJECTED' | 'ALL'>('PENDING');
+  readonly isolations = signal<Isolation[] | null>(null);
+  readonly warnings = signal<Warning[]>([]);
+  readonly loading = signal(true);
+  readonly reportPage = signal(0);
+  readonly logPage = signal(0);
+  readonly banPage = signal(0);
+  readonly appealPage = signal(0);
+  readonly notes = signal<Record<number, string>>({});
+  readonly appealNotes = signal<Record<number, string>>({});
+  readonly assignees = signal<Record<number, string>>({});
+
+  /* Nueva sanción (diálogo) */
+  readonly banDialogOpen = signal(false);
+  readonly banTarget = signal('');
+  readonly banReason = signal('');
+  /** Quick durations for the sanction dialog; the fields stay editable. */
+  readonly durationPresets = [
+    { label: '1 h', days: 0, hours: 1, minutes: 0, seconds: 0 },
+    { label: '24 h', days: 1, hours: 0, minutes: 0, seconds: 0 },
+    { label: '7 días', days: 7, hours: 0, minutes: 0, seconds: 0 },
+    { label: '30 días', days: 30, hours: 0, minutes: 0, seconds: 0 },
+  ] as const;
+
+  readonly banPermanent = signal(true);
+  readonly banDays = signal(0);
+  readonly banHours = signal(0);
+  readonly banMinutes = signal(0);
+  readonly banSeconds = signal(0);
+  readonly banning = signal(false);
+
+  /* Nuevo aislamiento */
+  readonly isolationUser = signal('');
+  readonly isolationTarget = signal('');
+  readonly isolationReason = signal('');
+
+  readonly actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;
+
+  constructor() {
+    this.loadOverview();
+  }
+
+  selectTab(tab: BanTab): void {
+    this.activeTab.set(tab);
+    if (tab === 'log') {
+      this.loadLog();
+    }
+    if (tab === 'reports') {
+      this.loadReports();
+    }
+    if (tab === 'quarantine') {
+      this.loadQuarantine();
+    }
+    if (tab === 'bans') {
+      this.loadBans();
+    }
+    if (tab === 'appeals') {
+      this.loadAppeals();
+    }
+    if (tab === 'isolations') {
+      this.loadIsolations();
+    }
+  }
+
+  setFilter(filter: QueueFilter): void {
+    this.filter.set(filter);
+    this.reportPage.set(0);
+    this.loadReports();
+  }
+
+  /** Removes one report from the local queue without refetching. */
+  private dropReport(id: number): void {
+    const page = this.reports();
+    if (!page) {
+      return;
+    }
+    this.reports.set({
+      ...page,
+      items: page.items.filter((item) => item.id !== id),
+      totalElements: Math.max(0, page.totalElements - 1),
+    });
+  }
+
+  loadQuarantine(): void {
+    this.api.quarantineQueue().subscribe({
+      next: (items) => this.quarantine.set(items),
+      error: () => this.toast.error('No se pudo cargar la cola de cuarentena.'),
+    });
+  }
+
+  /** Publishes a quarantined message: the author did pass the review. */
+  approveQuarantine(postId: number): void {
+    this.api.approveQuarantined(postId).subscribe({
+      next: () => {
+        this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
+        this.toast.success('Mensaje aprobado y publicado.');
+      },
+      error: () => this.toast.error('No se pudo aprobar el mensaje.'),
+    });
+  }
+
+  /** Rejects a quarantined message: removed, and the author is notified. */
+  async rejectQuarantine(postId: number): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Rechazar mensaje',
+      message: 'El mensaje se eliminará y su autor recibirá un aviso del equipo. Esta acción no se puede deshacer.',
+      confirmLabel: 'Rechazar mensaje',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+    this.api.rejectQuarantined(postId).subscribe({
+      next: () => {
+        this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
+        this.toast.success('Mensaje rechazado.');
+      },
+      error: () => this.toast.error('No se pudo rechazar el mensaje.'),
+    });
+  }
+
+  loadReports(): void {
+    this.loading.set(true);
+    this.api.reports(this.filter(), this.reportPage()).subscribe({
+      next: (page) => {
+        this.reports.set(page);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+
+  loadLog(): void {
+    this.loading.set(true);
+    this.api.moderationLog(this.logPage()).subscribe({
+      next: (page) => {
+        this.log.set(page);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+
+  loadOverview(): void {
+    this.api.moderationOverview().subscribe((snapshot) => this.overview.set(snapshot));
+  }
+
+  loadBans(): void {
+    this.loading.set(true);
+    this.api.bans(this.banFilter(), this.banPage()).subscribe({
+      next: (page) => {
+        this.bans.set(page);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+
+  setBanFilter(filter: 'active' | 'history'): void {
+    this.banFilter.set(filter);
+    this.banPage.set(0);
+    this.loadBans();
+  }
+
+  loadAppeals(): void {
+    this.loading.set(true);
+    this.api.appeals(this.appealFilter(), this.appealPage()).subscribe({
+      next: (page) => {
+        this.appeals.set(page);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+
+  setAppealFilter(filter: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'ALL'): void {
+    this.appealFilter.set(filter);
+    this.appealPage.set(0);
+    this.loadAppeals();
+  }
+
+  loadIsolations(): void {
+    this.loading.set(true);
+    this.api.allIsolations().subscribe({
+      next: (list) => {
+        this.isolations.set(list);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+
+  goToReportPage(page: number): void {
+    this.reportPage.set(page);
+    this.loadReports();
+  }
+
+  goToLogPage(page: number): void {
+    this.logPage.set(page);
+    this.loadLog();
+  }
+
+  goToBanPage(page: number): void {
+    this.banPage.set(page);
+    this.loadBans();
+  }
+
+  goToAppealPage(page: number): void {
+    this.appealPage.set(page);
+    this.loadAppeals();
+  }
+
+  note(reportId: number): string {
+    return this.notes()[reportId] ?? '';
+  }
+
+  writeNote(reportId: number, value: string): void {
+    this.notes.update((current) => ({ ...current, [reportId]: value }));
+  }
+
+  appealNote(appealId: number): string {
+    return this.appealNotes()[appealId] ?? '';
+  }
+
+  writeAppealNote(appealId: number, value: string): void {
+    this.appealNotes.update((current) => ({ ...current, [appealId]: value }));
+  }
+
+  assignee(appealId: number): string {
+    return this.assignees()[appealId] ?? '';
+  }
+
+  writeAssignee(appealId: number, value: string): void {
+    this.assignees.update((current) => ({ ...current, [appealId]: value }));
+  }
+
+  async resolve(report: Report): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Resolver denuncia',
+      message: 'La denuncia de «' + report.threadTitle + '» se cerrará como contenido que rompió las normas.',
+      confirmLabel: 'Resolver',
+    });
+    if (!ok) {
+      return;
+    }
+    // Instant: the report leaves the queue now; the overview refreshes after.
+    this.dropReport(report.id);
+    this.api.resolveReport(report.id, this.note(report.id)).subscribe({
+      next: () => this.loadOverview(),
+      error: () => {
+        this.loadReports();
+        this.toast.error('No se pudo resolver la denuncia.');
+      },
+    });
+  }
+
+  async dismiss(report: Report): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Descartar denuncia',
+      message: 'La denuncia de «' + report.threadTitle + '» se archivará sin sanción.',
+      confirmLabel: 'Descartar',
+    });
+    if (!ok) {
+      return;
+    }
+    // Instant: the report leaves the queue now; the overview refreshes after.
+    this.dropReport(report.id);
+    this.api.dismissReport(report.id, this.note(report.id)).subscribe({
+      next: () => this.loadOverview(),
+      error: () => {
+        this.loadReports();
+        this.toast.error('No se pudo descartar la denuncia.');
+      },
+    });
+  }
+
+  /* ---------- Sanciones ---------- */
+
+  applyDuration(preset: (typeof this.durationPresets)[number]): void {
+    this.banPermanent.set(false);
+    this.banDays.set(preset.days);
+    this.banHours.set(preset.hours);
+    this.banMinutes.set(preset.minutes);
+    this.banSeconds.set(preset.seconds);
+  }
+
+  openBanDialog(): void {
+    this.banTarget.set('');
+    this.banReason.set('');
+    this.banPermanent.set(true);
+    this.banDays.set(0);
+    this.banHours.set(0);
+    this.banMinutes.set(0);
+    this.banSeconds.set(0);
+    this.banDialogOpen.set(true);
+  }
+
+  closeBanDialog(): void {
+    this.banDialogOpen.set(false);
+  }
+
+  /** 0 = permanente; suma de d/h/m/s en segundos. */
+  computedDurationSeconds(): number | null {
+    if (this.banPermanent()) {
+      return null;
+    }
+    const total = this.banDays() * 86_400 + this.banHours() * 3_600 + this.banMinutes() * 60 + this.banSeconds();
+    return total > 0 ? total : null;
+  }
+
+  createBan(): void {
+    const target = this.banTarget().trim();
+    const reason = this.banReason().trim();
+    if (!target || !reason) {
+      this.toast.error('Indica el usuario y el motivo de la sanción.');
+      return;
+    }
+    const duration = this.computedDurationSeconds();
+    if (!this.banPermanent() && duration === null) {
+      this.toast.error('Con duración limitada, indica días, horas, minutos o segundos.');
+      return;
+    }
+    this.banning.set(true);
+    this.api.banUser(target, reason, duration).subscribe({
+      next: () => {
+        this.banning.set(false);
+        this.banDialogOpen.set(false);
+        this.loadBans();
+        this.loadOverview();
+      },
+      error: (error) => {
+        this.banning.set(false);
+        this.toast.error(error?.error?.message ?? 'No se pudo aplicar la sanción.');
+      },
+    });
+  }
+
+  async liftBan(ban: Ban): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Levantar sanción',
+      message: '¿Levantar la sanción de ' + ban.username + '? Podrá participar de nuevo.',
+      confirmLabel: 'Levantar',
+    });
+    if (!ok) {
+      return;
+    }
+    this.api.liftBan(ban.id, 'Levantada desde el panel de sanciones').subscribe({
+      next: () => {
+        this.loadBans();
+        this.loadOverview();
+      },
+      error: () => this.toast.error('No se pudo levantar la sanción.'),
+    });
+  }
+
+  remainingLabel(ban: Ban): string {
+    if (ban.remainingSeconds < 0) {
+      return 'Permanente';
+    }
+    if (ban.liftedAt) {
+      return 'Levantada';
+    }
+    const seconds = ban.remainingSeconds;
+    const days = Math.floor(seconds / 86_400);
+    const hours = Math.floor(seconds % 86_400 / 3_600);
+    const minutes = Math.floor(seconds % 3_600 / 60);
+    if (days > 0) {
+      return days + 'd ' + hours + 'h';
+    }
+    if (hours > 0) {
+      return hours + 'h ' + minutes + 'm';
+    }
+    return minutes + 'm ' + (seconds % 60) + 's';
+  }
+
+  /* ---------- Apelaciones ---------- */
+
+  assignToMe(appeal: Appeal): void {
+    this.api.assignAppeal(appeal.id, null).subscribe({
+      next: () => {
+        this.loadAppeals();
+      },
+      error: () => this.toast.error('No se pudo asignar la apelación.'),
+    });
+  }
+
+  assignToWritten(appeal: Appeal): void {
+    const assignee = this.assignee(appeal.id).trim();
+    if (!assignee) {
+      return;
+    }
+    this.api.assignAppeal(appeal.id, assignee).subscribe({
+      next: () => {
+        this.loadAppeals();
+      },
+      error: (error) => this.toast.error(error?.error?.message ?? 'No se pudo asignar la apelación.'),
+    });
+  }
+
+  async resolveAppeal(appeal: Appeal, accept: boolean): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: accept ? 'Aceptar apelación' : 'Rechazar apelación',
+      message: accept
+        ? 'Se levantará la sanción de ' + appeal.username + ' y quedará registrada la decisión.'
+        : 'La sanción de ' + appeal.username + ' seguirá en vigor.',
+      confirmLabel: accept ? 'Aceptar' : 'Rechazar',
+      danger: !accept,
+    });
+    if (!ok) {
+      return;
+    }
+    this.api.resolveAppeal(appeal.id, accept, this.appealNote(appeal.id)).subscribe({
+      next: () => {
+        this.loadAppeals();
+        this.loadOverview();
+      },
+      error: (error) => this.toast.error(error?.error?.message ?? 'No se pudo resolver la apelación.'),
+    });
+  }
+
+  /* ---------- Aislamientos ---------- */
+
+  createIsolation(): void {
+    const user = this.isolationUser().trim();
+    const target = this.isolationTarget().trim();
+    if (!user || !target) {
+      this.toast.error('Indica el miembro aislado y el perfil de destino.');
+      return;
+    }
+    this.api.isolateUser(user, target, this.isolationReason().trim() || null).subscribe({
+      next: () => {
+        this.isolationUser.set('');
+        this.isolationTarget.set('');
+        this.isolationReason.set('');
+        this.loadIsolations();
+        this.loadOverview();
+      },
+      error: (error) => this.toast.error(error?.error?.message ?? 'No se pudo crear el aislamiento.'),
+    });
+  }
+
+  async removeIsolation(isolation: Isolation): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: 'Retirar aislamiento',
+      message: isolation.username + ' volverá a poder interactuar con ' + isolation.targetUsername + '.',
+      confirmLabel: 'Retirar',
+    });
+    if (!ok) {
+      return;
+    }
+    this.api.liftIsolation(isolation.username, isolation.targetUsername).subscribe({
+      next: () => {
+        this.loadIsolations();
+        this.loadOverview();
+      },
+      error: () => this.toast.error('No se pudo retirar el aislamiento.'),
+    });
+  }
+}

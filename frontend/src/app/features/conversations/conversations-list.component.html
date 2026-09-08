@@ -1,0 +1,42 @@
+<div class="page-title inbox-head">
+  <h1>Mensajes privados</h1>
+  <a class="btn btn-primary" routerLink="/mensajes/nueva"><app-icon name="plus" [size]="13" /> Nuevo mensaje</a>
+</div>
+
+<section class="card">
+  <div class="card-header"><h2>Bandeja de entrada</h2></div>
+
+  @if (loading()) {
+    <div class="loading">Cargando conversaciones…</div>
+  } @else if (conversations().length === 0) {
+    <div class="empty-state">
+      <h3>Aún no tienes conversaciones</h3>
+      <p>Los mensajes privados son intercambios tranquilos entre miembros: nadie más puede leerlos.</p>
+      <a class="btn btn-ghost" routerLink="/miembros">Buscar a alguien con quien hablar</a>
+    </div>
+  } @else {
+    @for (conversation of conversations(); track conversation.id) {
+      <a class="conversation-row" [class.unread]="conversation.unread > 0" [routerLink]="['/mensajes', conversation.id]">
+        @for (other of othersOf(conversation); track other.username) {
+          <app-avatar [username]="other.username" [size]="44" />
+        }
+        @if (othersOf(conversation).length === 0) {
+          <app-avatar [username]="conversation.createdBy.username" [size]="44" />
+        }
+        <div class="conversation-main">
+          <span class="conversation-title">{{ conversation.title }}</span>
+          <app-rank-badge [title]="conversation.createdBy.title" [isStaff]="conversation.createdBy.staff" [role]="conversation.createdBy.role" />
+          <span class="preview">{{ previewOf(conversation) }}</span>
+        </div>
+        <div class="conversation-side">
+          @if (conversation.lastMessage) {
+            <span class="when">{{ conversation.lastMessage.at | timeAgo }}</span>
+          }
+          @if (conversation.unread > 0) {
+            <span class="unread-badge">{{ conversation.unread }}</span>
+          }
+        </div>
+      </a>
+    }
+  }
+</section>

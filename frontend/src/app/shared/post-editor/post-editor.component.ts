@@ -1,0 +1,198 @@
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, model, output, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { MemberCard } from '../../core/models/api.models';
+import { ForumApi } from '../../core/forum-api.service';
+import { AppIconComponent } from '../icon/icon.component';
+import { renderRichText } from '../rich-text';
+
+/**
+ * Forum message editor in the spirit of XenForo: formatting toolbar,
+ * live preview and @mention autocomplete. Two-way bind the value with
+ * `[(value)]` and react to `saveShortcut` for Ctrl+Enter.
+ */
+@Component({
+  selector: 'app-post-editor',
+  standalone: true,
+  imports: [FormsModule, AppIconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="post-editor">
+      <div class="editor-toolbar" role="toolbar" aria-label="Formato del mensaje">
+        <button class="tool-btn" type="button" title="Negrita" (click)="wrapSelection('**')" aria-label="Negrita">
+          <app-icon name="bold" [size]="14" />
+        </button>
+        <button class="tool-btn" type="button" title="Cursiva" (click)="wrapSelection('*')" aria-label="Cursiva">
+          <app-icon name="italic" [size]="14" />
+        </button>
+        <button class="tool-btn" type="button" title="Cita" (click)="prefixLines('> ')" aria-label="Cita">
+          <app-icon name="quote" [size]="14" />
+        </button>
+        <button class="tool-btn" type="button" title="Código" (click)="wrapSelection('\`')" aria-label="Código">
+          <app-icon name="code" [size]="14" />
+        </button>
+        <button class="tool-btn" type="button" title="Lista" (click)="prefixLines('- ')" aria-label="Lista">
+          <app-icon name="list" [size]="14" />
+        </button>
+        <button class="tool-btn" type="button" title="Mencionar a alguien" (click)="insertAtCursor('@')" aria-label="Mencionar">
+          <app-icon name="at" [size]="14" />
+        </button>
+        <span class="spacer"></span>
+        <button class="tool-btn preview-toggle" type="button" (click)="preview.set(!preview())"
+                [class.active]="preview()" aria-label="Vista previa">
+          <app-icon name="eye" [size]="14" /> Vista previa
+        </button>
+      </div>
+
+      @if (preview()) {
+        <div class="editor-preview" [innerHTML]="renderedValue()"></div>
+      } @else {
+        <textarea #box [rows]="rows()" [placeholder]="placeholder()" [(ngModel)]="value"
+                  (input)="onInput()" (keydown)="onKeydown($event)"></textarea>
+      }
+
+      @if (suggestions().length > 0) {
+        <ul class="mention-list" role="listbox" aria-label="Miembros">
+          @for (option of suggestions(); track option.username; let i = $index) {
+            <li role="option" [attr.aria-selected]="i === activeSuggestion()"
+                [class.active]="i === activeSuggestion()" (mousedown)="pickSuggestion(option.username)">
+              <strong>{{ option.username }}</strong>
+              <span>{{ option.title }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  `,
+})
+export class PostEditorComponent {
+  readonly value = model('');
+  readonly rows = input(5);
+  readonly placeholder = input('');
+  readonly saveShortcut = output<void>();
+
+  protected readonly preview = signal(false);
+  protected readonly suggestions = signal<MemberCard[]>([]);
+  protected readonly activeSuggestion = signal(0);
+  protected readonly renderedValue = computed(() => renderRichText(this.value()));
+
+  private readonly api = inject(ForumApi);
+  private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');
+  private directory: MemberCard[] | null = null;
+
+  protected onInput(): void {
+    this.updateSuggestions();
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      this.saveShortcut.emit();
+      return;
+    }
+    if (this.suggestions().length === 0) {
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const next = (this.activeSuggestion() + delta + this.suggestions().length) % this.suggestions().length;
+      this.activeSuggestion.set(next);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      this.pickSuggestion(this.suggestions()[this.activeSuggestion()].username);
+    } else if (event.key === 'Escape') {
+      this.suggestions.set([]);
+    }
+  }
+
+  protected pickSuggestion(username: string): void {
+    const box = this.box()?.nativeElement;
+    if (!box) {
+      return;
+    }
+    const caret = box.selectionStart ?? this.value().length;
+    const before = this.value().slice(0, caret).replace(/@([A-Za-z0-9_]*)$/, '@' + username + ' ');
+    this.value.set(before + this.value().slice(caret));
+    this.suggestions.set([]);
+    setTimeout(() => box.focus());
+  }
+
+  protected wrapSelection(marker: string): void {
+    const box = this.box()?.nativeElement;
+    if (!box) {
+      return;
+    }
+    const start = box.selectionStart ?? 0;
+    const end = box.selectionEnd ?? 0;
+    const selected = this.value().slice(start, end) || 'texto';
+    const next = this.value().slice(0, start) + marker + selected + marker + this.value().slice(end);
+    this.setValue(next, start + marker.length + selected.length + marker.length);
+  }
+
+  protected prefixLines(prefix: string): void {
+    const box = this.box()?.nativeElement;
+    if (!box) {
+      return;
+    }
+    const start = box.selectionStart ?? 0;
+    const end = box.selectionEnd ?? 0;
+    const lineStart = this.value().lastIndexOf('\n', start - 1) + 1;
+    const block = this.value().slice(lineStart, end);
+    const prefixed = block.split('\n').map((line) => (line.startsWith(prefix) ? line : prefix + line)).join('\n');
+    const next = this.value().slice(0, lineStart) + prefixed + this.value().slice(end);
+    this.setValue(next, lineStart + prefixed.length);
+  }
+
+  protected insertAtCursor(text: string): void {
+    const box = this.box()?.nativeElement;
+    if (!box) {
+      return;
+    }
+    const caret = box.selectionStart ?? this.value().length;
+    const next = this.value().slice(0, caret) + text + this.value().slice(caret);
+    this.setValue(next, caret + text.length);
+    setTimeout(() => this.updateSuggestions());
+  }
+
+  private setValue(next: string, caret: number): void {
+    this.value.set(next);
+    setTimeout(() => {
+      const box = this.box()?.nativeElement;
+      if (box) {
+        box.focus();
+        box.setSelectionRange(caret, caret);
+      }
+    });
+  }
+
+  private updateSuggestions(): void {
+    const box = this.box()?.nativeElement;
+    if (!box) {
+      return;
+    }
+    const caret = box.selectionStart ?? 0;
+    const match = this.value().slice(0, caret).match(/@([A-Za-z0-9_]*)$/);
+    if (!match) {
+      this.suggestions.set([]);
+      return;
+    }
+    const query = match[1].toLowerCase();
+    if (this.directory === null) {
+      this.api.members(0, 50).subscribe((page) => {
+        this.directory = page.items;
+        this.applyFilter(query);
+      });
+      return;
+    }
+    this.applyFilter(query);
+  }
+
+  private applyFilter(query: string): void {
+    const options = (this.directory ?? [])
+      .filter((member) => member.username.toLowerCase().startsWith(query) && member.username.toLowerCase() !== query)
+      .slice(0, 5);
+    this.suggestions.set(options);
+    this.activeSuggestion.set(0);
+  }
+}

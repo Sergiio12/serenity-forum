@@ -1,0 +1,130 @@
+package com.serenity.forum.user;
+
+import com.serenity.forum.common.BadRequestException;
+import com.serenity.forum.common.ConflictException;
+import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.NotificationType;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * XenForo style follower graph: members follow each other to keep their
+ * activity close, with public follower and following lists.
+ */
+@Service
+public class FollowService {
+
+    private final UserFollowRepository followRepository;
+    private final UserRepository userRepository;
+    private final UserMapper userMapper;
+    private final NotificationService notificationService;
+
+    public FollowService(UserFollowRepository followRepository, UserRepository userRepository,
+            UserMapper userMapper, NotificationService notificationService) {
+        this.followRepository = followRepository;
+        this.userRepository = userRepository;
+        this.userMapper = userMapper;
+        this.notificationService = notificationService;
+    }
+
+    /**
+     * Makes one member follow another and notifies the followed member.
+     */
+    @Transactional
+    public void follow(String followerUsername, String targetUsername) {
+        if (followerUsername.equals(targetUsername)) {
+            throw new BadRequestException("No puedes seguirte a ti mismo.");
+        }
+        ForumUser follower = requireUser(followerUsername);
+        ForumUser followed = requireUser(targetUsername);
+        if (followRepository.existsByFollowerIdAndFollowedId(follower.getId(), followed.getId())) {
+            throw new ConflictException("Ya sigues a " + followed.getUsername() + ".");
+        }
+        UserFollow follow = new UserFollow();
+        follow.setFollower(follower);
+        follow.setFollowed(followed);
+        followRepository.save(follow);
+        notificationService.notify(followed, follower, NotificationType.FOLLOW, null, null,
+                follower.getUsername() + " ahora te sigue.");
+    }
+
+    /**
+     * Undoes a follow.
+     */
+    @Transactional
+    public void unfollow(String followerUsername, String targetUsername) {
+        requireUser(followerUsername);
+        requireUser(targetUsername);
+        ForumUser follower = requireUser(followerUsername);
+        ForumUser followed = requireUser(targetUsername);
+        long removed = followRepository.deleteByFollowerIdAndFollowedId(follower.getId(), followed.getId());
+        if (removed == 0) {
+            throw new NotFoundException("No sigues a " + targetUsername);
+        }
+    }
+
+    /**
+     * True when the viewer follows the target.
+     */
+    @Transactional(readOnly = true)
+    public boolean isFollowing(String viewerUsername, String targetUsername) {
+        ForumUser viewer = userRepository.findByUsername(viewerUsername).orElse(null);
+        ForumUser target = userRepository.findByUsername(targetUsername).orElse(null);
+        if (viewer == null || target == null) {
+            return false;
+        }
+        return followRepository.existsByFollowerIdAndFollowedId(viewer.getId(), target.getId());
+    }
+
+    /**
+     * Members that follow the given member.
+     */
+    @Transactional(readOnly = true)
+    public List<MemberCardDto> followers(String username) {
+        ForumUser user = requireUser(username);
+        return followRepository.findByFollowedIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(follow -> toCard(follow.getFollower()))
+                .toList();
+    }
+
+    /**
+     * Members that the given member follows.
+     */
+    @Transactional(readOnly = true)
+    public List<MemberCardDto> following(String username) {
+        ForumUser user = requireUser(username);
+        return followRepository.findByFollowerIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(follow -> toCard(follow.getFollowed()))
+                .toList();
+    }
+
+    /**
+     * Number of followers of a member.
+     */
+    @Transactional(readOnly = true)
+    public long followerCount(String username) {
+        ForumUser user = requireUser(username);
+        return followRepository.countByFollowedId(user.getId());
+    }
+
+    /**
+     * Number of members the given member follows.
+     */
+    @Transactional(readOnly = true)
+    public long followingCount(String username) {
+        ForumUser user = requireUser(username);
+        return followRepository.countByFollowerId(user.getId());
+    }
+
+    private ForumUser requireUser(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+    }
+
+    private MemberCardDto toCard(ForumUser user) {
+        return userMapper.toCard(user);
+    }
+}

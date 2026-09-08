@@ -1,0 +1,61 @@
+<div class="page-title">
+  <h1>@if (author()) {Contenido de {{ author() }}} @else {Búsqueda}</h1>
+  @if (author()) { <p class="page-sub">Hilos y mensajes publicados por este miembro.</p> }
+</div>
+
+<section class="card search-box">
+  <div class="card-body">
+    <input type="search" placeholder="Palabras clave…" [(ngModel)]="query" (keyup.enter)="submit()" />
+    <button class="btn btn-primary" type="button" (click)="submit()">Buscar</button>
+  </div>
+</section>
+
+@if (loading()) {
+  <div class="loading">Buscando…</div>
+} @else {
+  @if (results(); as r) {
+  <section class="card">
+    <div class="card-header"><h2>Hilos ({{ r.threads.totalElements }})</h2></div>
+    @if (r.threads.items.length === 0) { <div class="card-body muted">Sin resultados de hilos.</div> }
+    @for (thread of r.threads.items; track thread.id) {
+      <div class="result-row">
+        <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+        <span class="muted">{{ thread.categoryName }} · {{ thread.author.username }} ·
+          {{ thread.lastPostAt | timeAgo }}</span>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>Mensajes ({{ r.posts.totalElements }})</h2></div>
+    @if (r.posts.items.length === 0) { <div class="card-body muted">Sin resultados de mensajes.</div> }
+    @for (item of r.posts.items; track item.post.id) {
+      <div class="result-row">
+        <a [routerLink]="['/t', item.threadId]">{{ item.threadTitle }}</a>
+        <span class="excerpt muted">{{ item.post.content }}</span>
+      </div>
+    }
+  </section>
+
+  @if (!author()) {
+  <section class="card">
+    <div class="card-header"><h2>Miembros ({{ r.members.totalElements }})</h2></div>
+    @if (r.members.items.length === 0) { <div class="card-body muted">Sin resultados de miembros.</div> }
+    @for (member of r.members.items; track member.username) {
+      <div class="result-row member">
+        <app-avatar [username]="member.username" [size]="30" />
+        <a [routerLink]="['/miembros', member.username]">{{ member.username }}</a>
+        <span class="muted">{{ member.title }} · {{ member.postCount }}
+          {{ member.postCount === 1 ? 'mensaje' : 'mensajes' }}</span>
+      </div>
+    }
+  </section>
+  }
+} @else if (searched()) {
+  <div class="empty-state">
+      <h3><app-icon name="search" [size]="15" /> Sin resultados</h3>
+      <p>Prueba con otras palabras clave o revisa la ortografía.</p>
+      <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
+    </div>
+}
+}

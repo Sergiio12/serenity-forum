@@ -1,0 +1,296 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+
+import { AuthStore } from '../../core/auth-store';
+import { ContactPolicy, CoverStyle, UserSettings, TotpSetup, SelfUser } from '../../core/models/api.models';
+import { ForumApi } from '../../core/forum-api.service';
+import { IgnoreService } from '../../core/ignore.service';
+import { ThemeService } from '../../core/theme.service';
+import { FeedbackService } from '../../core/feedback.service';
+import { MemberCard } from '../../core/models/api.models';
+import { AppIconComponent } from '../../shared/icon/icon.component';
+import { AvatarComponent } from '../../shared/avatar/avatar.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { renderRichText } from '../../shared/rich-text';
+
+type SettingsTab = 'cuenta' | 'perfil' | 'notificaciones' | 'privacidad' | 'apariencia';
+
+interface ToggleOption {
+  key: keyof UserSettings;
+  label: string;
+  hint: string;
+}
+
+interface PolicyOption {
+  value: ContactPolicy;
+  label: string;
+  hint: string;
+}
+
+interface CoverOption {
+  value: CoverStyle;
+  label: string;
+}
+
+/**
+ * Member settings center: account, public profile and signature,
+ * notification preferences, privacy policies and appearance.
+ */
+@Component({
+  selector: 'app-settings',
+  standalone: true,
+  imports: [BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './settings.component.html',
+  styleUrl: './settings.component.scss',
+})
+export class SettingsComponent implements OnInit {
+  private readonly api = inject(ForumApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly toast = inject(FeedbackService);
+  readonly auth = inject(AuthStore);
+  readonly theme = inject(ThemeService);
+
+  readonly tab = signal<SettingsTab>('cuenta');
+  readonly settings = signal<UserSettings | null>(null);
+  readonly loading = signal(true);
+  protected readonly renderRichText = renderRichText;
+
+  readonly tabs: ReadonlyArray<{ id: SettingsTab; label: string; icon: string }> = [
+    { id: 'cuenta', label: 'Cuenta', icon: 'lock' },
+    { id: 'perfil', label: 'Perfil y firma', icon: 'edit' },
+    { id: 'notificaciones', label: 'Notificaciones', icon: 'bell' },
+    { id: 'privacidad', label: 'Privacidad', icon: 'shield' },
+    { id: 'apariencia', label: 'Apariencia', icon: 'sun' },
+  ];
+
+  readonly coverOptions: ReadonlyArray<CoverOption> = [
+    { value: 'AURORA', label: 'Aurora' },
+    { value: 'EMBER', label: 'Brasa' },
+    { value: 'OCEAN', label: 'Océano' },
+    { value: 'FOREST', label: 'Bosque' },
+    { value: 'SLATE', label: 'Pizarra' },
+  ];
+
+  readonly policyOptions: ReadonlyArray<PolicyOption> = [
+    { value: 'EVERYONE', label: 'Todos los miembros', hint: 'Cualquiera puede escribirte.' },
+    { value: 'FOLLOWING', label: 'Solo quien yo sigo', hint: 'Únicamente los perfiles que tú sigues.' },
+    { value: 'NOBODY', label: 'Nadie', hint: 'Bloquea todo contacto por esta vía.' },
+  ];
+
+  readonly notificationToggles: ReadonlyArray<ToggleOption> = [
+    { key: 'notifyReplies', label: 'Respuestas', hint: 'Cuando alguien responde a tus hilos o a los que vigilas.' },
+    { key: 'notifyMentions', label: 'Menciones', hint: 'Cuando alguien te nombra con @tu-usuario.' },
+    { key: 'notifyLikes', label: 'Reacciones', hint: 'Cuando reaccionan a tus mensajes o publicaciones.' },
+    { key: 'notifyMessages', label: 'Mensajes privados', hint: 'Cuando te escriben por mensaje interno.' },
+    { key: 'notifyFollows', label: 'Seguidores', hint: 'Cuando alguien empieza a seguirte.' },
+  ];
+
+  readonly signature = signal('');
+  readonly bio = signal('');
+  readonly location = signal('');
+  readonly birthDate = signal('');
+  readonly gender = signal('');
+  readonly signaturePreview = computed(() => renderRichText(this.signature()));
+
+  readonly currentPassword = signal('');
+
+  /** Two-factor (TOTP) state: secret pending activation and code inputs. */
+  readonly totpSetup = signal<TotpSetup | null>(null);
+  readonly totpEnableCode = signal('');
+  readonly totpDisableCode = signal('');
+  readonly savingTotp = signal(false);
+  readonly newPassword = signal('');
+  readonly repeatedPassword = signal('');
+  readonly savingPassword = signal(false);
+
+  readonly ignoredMembers = signal<MemberCard[]>([]);
+  private readonly ignore = inject(IgnoreService);
+
+  ngOnInit(): void {
+    if (!this.auth.isAuthenticated()) {
+      return;
+    }
+    // Deep links like /ajustes?tab=perfil come from the account popup.
+    const requested = this.route.snapshot.queryParamMap.get('tab') as SettingsTab | null;
+    if (requested && this.tabs.some((entry) => entry.id === requested)) {
+      this.tab.set(requested);
+    }
+    this.reloadIgnored();
+    this.api.mySettings().subscribe({
+      next: (settings) => {
+        this.settings.set(settings);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.toast.error('No se pudieron cargar tus ajustes.');
+        this.loading.set(false);
+      },
+    });
+    const self = this.auth.user();
+    this.bio.set(self?.bio ?? '');
+    this.location.set(self?.location ?? '');
+    this.signature.set(self?.signature ?? '');
+    this.birthDate.set(self?.birthDate ?? '');
+    this.gender.set(self?.gender ?? '');
+  }
+
+  selectTab(tab: SettingsTab): void {
+    this.tab.set(tab);
+    void this.router.navigate([], { queryParams: { tab }, replaceUrl: true });
+  }
+
+  toggle(key: keyof UserSettings): void {
+    const current = this.settings();
+    if (!current) {
+      return;
+    }
+    this.settings.set({ ...current, [key]: !current[key] });
+    this.save(current, { [key]: !current[key] });
+  }
+
+  setPolicy(key: 'dmPolicy' | 'wallPolicy', value: string): void {
+    const current = this.settings();
+    if (!current) {
+      return;
+    }
+    this.settings.set({ ...current, [key]: value });
+    this.save(current, { [key]: value });
+  }
+
+  pickCover(cover: CoverStyle): void {
+    const current = this.settings();
+    if (!current) {
+      return;
+    }
+    this.settings.set({ ...current, coverStyle: cover });
+    this.save(current, { coverStyle: cover });
+  }
+
+  saveProfile(): void {
+    this.api.updateProfile(this.bio().trim(), this.location().trim(), this.signature(),
+      this.birthDate() || null, this.gender() || null).subscribe({
+      next: () => this.toast.info('Perfil público actualizado.'),
+      error: () => this.toast.error('No se pudo guardar el perfil.'),
+    });
+  }
+
+  /** Generates the TOTP secret (does not activate it yet). */
+  startTotpSetup(): void {
+    this.api.setupTotp().subscribe({
+      next: (setup) => this.totpSetup.set(setup),
+      error: () => this.toast.error('No se pudo generar la clave de verificación.'),
+    });
+  }
+
+  /** Activates the second factor with the first valid code. */
+  confirmTotp(): void {
+    const code = this.totpEnableCode().replace(/\s/g, '');
+    if (code.length !== 6 || this.savingTotp()) {
+      return;
+    }
+    this.savingTotp.set(true);
+    this.api.enableTotp(code).subscribe({
+      next: () => {
+        this.savingTotp.set(false);
+        this.totpSetup.set(null);
+        this.totpEnableCode.set('');
+        this.refreshSelf();
+        this.toast.success('Verificación en dos pasos activada.');
+      },
+      error: () => {
+        this.savingTotp.set(false);
+        this.toast.error('Código incorrecto. Inténtalo con el código actual de tu app.');
+      },
+    });
+  }
+
+  /** Deactivates the second factor; requires a valid current code. */
+  disableTotp(): void {
+    const code = this.totpDisableCode().replace(/\s/g, '');
+    if (code.length !== 6 || this.savingTotp()) {
+      return;
+    }
+    this.savingTotp.set(true);
+    this.api.disableTotp(code).subscribe({
+      next: () => {
+        this.savingTotp.set(false);
+        this.totpDisableCode.set('');
+        this.refreshSelf();
+        this.toast.success('Verificación en dos pasos desactivada.');
+      },
+      error: () => {
+        this.savingTotp.set(false);
+        this.toast.error('No se pudo desactivar: código incorrecto.');
+      },
+    });
+  }
+
+  /** Re-reads the caller profile (e.g. after toggling 2FA) and refreshes the badge. */
+  private refreshSelf(): void {
+    this.auth.verifySession();
+  }
+
+  savePassword(): void {
+    if (this.savingPassword()) {
+      return;
+    }
+    const current = this.currentPassword();
+    const next = this.newPassword();
+    const repeated = this.repeatedPassword();
+    if (next.length < 8) {
+      this.toast.error('La nueva contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    if (next !== repeated) {
+      this.toast.error('Las dos contraseñas nuevas no coinciden.');
+      return;
+    }
+    this.savingPassword.set(true);
+    this.api.changePassword(current, next).subscribe({
+      next: () => {
+        this.savingPassword.set(false);
+        this.currentPassword.set('');
+        this.newPassword.set('');
+        this.repeatedPassword.set('');
+        this.toast.info('Contraseña actualizada. Úsala la próxima vez que entres.');
+      },
+      error: () => {
+        this.savingPassword.set(false);
+        this.toast.error('No se pudo cambiar la contraseña: revisa la actual.');
+      },
+    });
+  }
+
+  setTheme(name: 'dark' | 'light'): void {
+    this.theme.setTheme(name);
+  }
+
+  private save(current: UserSettings, changes: Partial<UserSettings>): void {
+    this.api.updateSettings(changes).subscribe({
+      next: () => this.toast.info('Ajustes guardados.'),
+      error: () => {
+        this.settings.set(current);
+        this.toast.error('No se pudieron guardar los ajustes.');
+      },
+    });
+  }
+
+  /** Reloads the ignored-members list of the privacy tab. */
+  reloadIgnored(): void {
+    this.ignore.list().subscribe((members) => this.ignoredMembers.set(members));
+  }
+
+  /** Stops ignoring a member from the settings list. */
+  unignore(username: string): void {
+    this.ignore.unignore(username).subscribe({
+      next: () => {
+        this.ignoredMembers.update((members) => members.filter((member) => member.username !== username));
+      },
+      error: () => this.toast.error('No se pudo dejar de ignorar a ' + username + '.'),
+    });
+  }
+}

@@ -1,0 +1,125 @@
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: var(--text-strong);
+  }
+
+  .subtitle {
+    margin: 0.3rem 0 0;
+    color: var(--text-muted);
+  }
+}
+
+.notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  li {
+    display: flex;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+
+  .notification {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.notification-remove {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--danger);
+    border-color: var(--line);
+    background: var(--panel);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  width: 100%;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+  font: inherit;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+
+  &.unread {
+    border-left: 3px solid var(--accent);
+    background: var(--panel-raised);
+  }
+
+  .icon {
+    font-size: 1.2rem;
+    line-height: 1.2;
+  }
+
+  .message {
+    display: block;
+    color: var(--text-strong);
+    line-height: 1.5;
+  }
+
+  .meta {
+    display: block;
+    color: var(--text-faint);
+    font-size: 0.8rem;
+    margin-top: 0.2rem;
+  }
+
+  .new-badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    border-radius: 4px;
+    padding: 0.1rem 0.35rem;
+    margin-left: 0.4rem;
+    vertical-align: 1px;
+  }
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 2rem 1rem;
+}

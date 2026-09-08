@@ -1,0 +1,275 @@
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" routerLink="/">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">Serenity</span>
+      <span class="brand-sub">foro de salud mental</span>
+    </a>
+
+    <form class="header-search" role="search" (submit)="submitSearch(searchDesk.value); $event.preventDefault()">
+      <app-icon name="search" [size]="14" />
+      <input #searchDesk type="search" placeholder="Buscar hilos, mensajes y miembros…"
+             aria-label="Buscar en el foro" aria-expanded="false"
+             autocomplete="off" spellcheck="false" role="combobox" aria-haspopup="listbox"
+             [attr.aria-expanded]="quick() !== null"
+             (input)="onSearchInput(searchDesk.value)"
+             (keydown)="onSearchKeydown($event)" />
+      <button class="btn btn-primary btn-sm" type="submit">Buscar</button>
+      @if (quick() !== null) {
+        <div class="quick-results" role="listbox" aria-label="Resultados sugeridos">
+          @if (quickOptions().length === 0) {
+            <p class="quick-empty">Sin coincidencias directas.</p>
+          }
+          @for (option of quickOptions(); track option.kind + '-' + option.id; let index = $index) {
+            <button type="button" class="quick-option" role="option"
+                    [class.active]="quickActive() === index"
+                    [attr.aria-selected]="quickActive() === index"
+                    (mouseenter)="quickActive.set(index)"
+                    (click)="openQuickOption(index)">
+              <app-icon [name]="option.kind === 'thread' ? 'message' : 'user'" [size]="14" />
+              <span class="quick-label">{{ option.label }}</span>
+              <span class="quick-detail">{{ option.detail }}</span>
+            </button>
+          }
+          <button type="button" class="quick-option quick-more" (click)="submitSearch(searchDesk.value)">
+            <app-icon name="search" [size]="14" />
+            <span class="quick-label">Buscar «{{ searchDesk.value.trim() }}» en todo el foro</span>
+          </button>
+        </div>
+      }
+    </form>
+
+    <div class="header-actions">
+      <button class="icon-btn" type="button" (click)="theme.toggle()"
+              [attr.aria-label]="theme.theme() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'">
+        @if (theme.theme() === 'dark') {
+          <app-icon name="sun" [size]="17" />
+        } @else {
+          <app-icon name="moon" [size]="17" />
+        }
+      </button>
+
+      @if (auth.isAuthenticated()) {
+        <div class="bell-menu">
+          <button class="icon-btn bell-btn" type="button" (click)="toggleBell()" aria-label="Notificaciones">
+            <app-icon name="bell" [size]="17" />
+            @if (notifications.badge()) {
+              <span class="bell-badge">{{ notifications.badge() }}</span>
+            }
+          </button>
+          @if (bellOpen()) {
+            <div class="dropdown bell-dropdown" role="dialog" aria-label="Notificaciones recientes">
+              <div class="bell-head">
+                <strong>Notificaciones</strong>
+                <span class="bell-head-actions">
+                  @if (notifications.badge()) {
+                    <button type="button" class="bell-mark-all" (click)="markAllFromBell()"
+                            title="Marcar todas como leídas">Marcar leídas</button>
+                  }
+                  <a routerLink="/notificaciones" (click)="bellOpen.set(false)">Ver todas</a>
+                </span>
+              </div>
+              <div class="bell-list">
+                @if (notifications.loading()) {
+                  <p class="bell-empty">Cargando notificaciones…</p>
+                } @else if (notifications.failed()) {
+                  <p class="bell-empty">No se pudieron cargar. Vuelve a abrir la campana.</p>
+                } @else if (notifications.recent().length === 0) {
+                  <p class="bell-empty">Sin novedades por ahora. Cuando alguien responda a tus mensajes o reaccione a ellos, lo verás aquí.</p>
+                }
+                @for (notification of notifications.recent(); track notification.id) {
+                  <button type="button" class="bell-item" [class.unread]="!notification.read"
+                          (click)="openNotification(notification)">
+                    <span class="bell-item-icon" aria-hidden="true">
+                      <app-icon [name]="notificationIcon(notification.type)" [size]="14" />
+                    </span>
+                    <span class="bell-item-body">
+                      <span class="bell-item-message">{{ notification.message }}</span>
+                      <span class="bell-item-time">
+                        {{ notification.createdAt | timeAgo }}
+                        @if (!notification.read) {<span class="bell-new-dot" aria-label="No leída"></span>}
+                      </span>
+                    </span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <button class="icon-btn search-toggle" type="button" (click)="toggleSearch()" aria-label="Buscar">
+        <app-icon name="search" [size]="17" />
+      </button>
+
+      <button class="icon-btn nav-toggle" type="button" (click)="toggleMenu()" aria-label="Menú">
+        <app-icon name="menu" [size]="17" />
+      </button>
+
+      @if (auth.isAuthenticated()) {
+        <div class="user-menu">
+          <button class="user-btn" type="button" (click)="toggleMenu()" aria-haspopup="menu"
+                  [attr.aria-expanded]="menuOpen()">
+            <app-avatar [username]="auth.user()!.username" [size]="30" />
+            <span class="user-name">{{ auth.user()!.username }}</span>
+            <app-icon name="chevron-down" [size]="12" />
+          </button>
+          @if (menuOpen()) {
+            <div class="dropdown account-menu" role="menu">
+              <div class="account-head">
+                <app-avatar [username]="auth.user()!.username" [size]="46" />
+                <div class="account-identity">
+                  <a class="account-name" routerLink="/miembros/{{ auth.user()!.username }}"
+                     (click)="menuOpen.set(false)">{{ auth.user()!.username }}</a>
+                  <span class="muted">{{ auth.user()!.title }}</span>
+                  <span class="muted">Miembro desde: {{ memberSince() }}</span>
+                </div>
+              </div>
+              <div class="account-counts">
+                <a [routerLink]="['/miembros', auth.user()!.username]" [queryParams]="{ tab: 'mensajes' }"
+                   (click)="menuOpen.set(false)">
+                  <strong>{{ auth.user()!.postCount }}</strong>
+                  <span>mensajes</span>
+                </a>
+                <a routerLink="/clasificacion" (click)="menuOpen.set(false)">
+                  <strong>{{ auth.user()!.trophyPoints }}</strong>
+                  <span>puntos</span>
+                </a>
+                <a [routerLink]="['/miembros', auth.user()!.username]" [queryParams]="{ tab: 'actividad' }"
+                   (click)="menuOpen.set(false)">
+                  <strong>{{ auth.user()!.likesReceived }}</strong>
+                  <span>me gusta</span>
+                </a>
+              </div>
+              <div class="account-links">
+                <a routerLink="/miembros/{{ auth.user()!.username }}" (click)="menuOpen.set(false)">
+                  <app-icon name="users" [size]="14" /> Tu página de perfil
+                </a>
+                <a [routerLink]="['/miembros', auth.user()!.username]" [queryParams]="{ tab: 'mensajes' }"
+                   (click)="menuOpen.set(false)">
+                  <app-icon name="search" [size]="14" /> Tu contenido
+                </a>
+                <a routerLink="/mensajes" (click)="menuOpen.set(false)">
+                  <app-icon name="mail" [size]="14" /> Mensajes privados
+                </a>
+                <a routerLink="/vigilados" (click)="menuOpen.set(false)">
+                  <app-icon name="eye" [size]="14" /> Hilos vigilados
+                </a>
+              </div>
+              <div class="account-links account-links-secondary">
+                <a routerLink="/ajustes" (click)="menuOpen.set(false)">
+                  <app-icon name="gear" [size]="14" /> Preferencias
+                </a>
+                <a [routerLink]="['/ajustes']" [queryParams]="{ tab: 'perfil' }" (click)="menuOpen.set(false)">
+                  <app-icon name="quote" [size]="14" /> Firma
+                </a>
+                <a [routerLink]="['/ajustes']" [queryParams]="{ tab: 'cuenta' }" (click)="menuOpen.set(false)">
+                  <app-icon name="lock" [size]="14" /> Contraseña
+                </a>
+              </div>
+              <button class="account-logout" type="button" (click)="logout()">
+                <app-icon name="close" [size]="14" /> Cerrar sesión
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="auth-buttons">
+          <a class="btn btn-ghost" routerLink="/login">Entrar</a>
+          <a class="btn btn-primary" routerLink="/register">Registro</a>
+        </div>
+      }
+    </div>
+  </div>
+
+  <nav class="main-nav" [class.open]="menuOpen()" aria-label="Navegación principal">
+    @for (link of visibleLinks(); track link.path) {
+      <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }"
+         [class.nav-optional]="link.optional" (click)="menuOpen.set(false)">{{ link.label }}</a>
+    }
+    @if (auth.isAuthenticated()) {
+      <a routerLink="/vigilados" routerLinkActive="active" (click)="menuOpen.set(false)">Vigilados</a>
+      <a routerLink="/marcadores" routerLinkActive="active" (click)="menuOpen.set(false)">Marcadores</a>
+      <a routerLink="/mensajes" routerLinkActive="active" (click)="menuOpen.set(false)" class="mail-link">
+        Mensajes
+        @if (notifications.conversationBadge()) {
+          <span class="mail-badge">{{ notifications.conversationBadge() }}</span>
+        }
+      </a>
+    }
+  </nav>
+
+  @if (searchOpen()) {
+    <div class="search-bar">
+      <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…"
+             (keyup.enter)="submitSearch(searchBox.value)" autofocus />
+      <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)">Buscar</button>
+    </div>
+  }
+</header>
+
+<main class="site-main" id="main-content" tabindex="-1">
+  @if (outletAllowed()) {
+    <router-outlet />
+  } @else if (site() === null) {
+    <div class="boot-splash" aria-busy="true">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>Serenity</span>
+    </div>
+  }
+</main>
+
+<footer class="site-footer">
+  <div class="footer-cols">
+    <div>
+      <p class="footer-brand"><strong>{{ site()?.siteName || 'Serenity' }}</strong></p>
+      <p>{{ site()?.tagline || 'Comunidad de apoyo entre iguales' }}. Comparte, escucha y cuida tu bienestar.
+        No sustituye la atención profesional.</p>
+    </div>
+    <div>
+      <h4>Comunidad</h4>
+      <ul>
+        <li><a routerLink="/">Foros</a></li>
+        <li><a routerLink="/miembros">Miembros</a></li>
+        <li><a routerLink="/clasificacion">Clasificación</a></li>
+        <li><a routerLink="/trofeos">Trofeos</a></li>
+        <li><a href="/api/feed/rss.xml" target="_blank" rel="noopener">RSS del foro</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Ayuda</h4>
+      <ul>
+        <li><a routerLink="/ayuda">Recursos y líneas de ayuda</a></li>
+        <li><a routerLink="/novedades">Novedades</a></li>
+        <li><a routerLink="/busqueda">Buscar</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Tu cuenta</h4>
+      <ul>
+        <li><a routerLink="/login">Iniciar sesión</a></li>
+        <li><a routerLink="/register">Crear cuenta</a></li>
+        <li><a routerLink="/notificaciones">Notificaciones</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-inner">
+    <p class="crisis">¿Necesitas ayuda urgente? Llama al <strong>024</strong> (conducta suicida, 24h) o al
+      <strong>112</strong>.</p>
+    <p class="copy">© {{ year }} Serenity — Comunidad amable, sin juicios.</p>
+  </div>
+</footer>
+
+@if (sanction(); as activeSanction) {
+  <app-sanction-gate [sanction]="activeSanction" (appealed)="refreshSanction()" />
+}
+
+<app-feedback-outlet />
+<app-confirm-outlet />
+<app-member-hover-outlet />
+
+<button class="back-to-top" type="button" [class.visible]="showBackToTop()"
+        (click)="scrollTop()" aria-label="Volver arriba">
+  <app-icon name="chevron-down" [size]="16" class="upside" />
+</button>

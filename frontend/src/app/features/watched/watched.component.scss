@@ -1,0 +1,27 @@
+.watch-row {
+  padding: 0.8rem 1rem;
+  border-top: 1px solid var(--line);
+
+  &:first-child { border-top: none; }
+  &:hover { background: var(--panel-raised); }
+  &.unread { border-left: 3px solid var(--accent); }
+}
+
+.title-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  a { color: var(--text); font-weight: 600; text-decoration: none;
+    &:hover { color: var(--accent); } }
+}
+
+.new-badge {
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  border-radius: 3px;
+  padding: 0.05rem 0.35rem;
+  letter-spacing: 0.05em;
+}

@@ -1,0 +1,646 @@
+@if (notFound()) {
+  <div class="empty-state">
+    <h3>Miembro no encontrado</h3>
+    <p>Puede que haya cambiado de apodo o que la comunidad le haya dicho adiós.</p>
+  </div>
+} @else {
+  @if (profile(); as p) {
+  <nav class="breadcrumbs">
+    <a routerLink="/">Foros</a> / <a routerLink="/miembros">Miembros</a> / <span>{{ p.member.username }}</span>
+  </nav>
+
+  <div class="member-page">
+    <aside class="member-side">
+      <div class="side-block avatar-block">
+        <app-avatar [username]="p.member.username" [size]="168" />
+        <span class="avatar-presence"><app-presence-dot [online]="p.member.online" /></span>
+      </div>
+
+      <div class="side-block">
+        <dl class="side-stats">
+          <div><dt>Última actividad</dt><dd>
+            @if (p.member.online) { <span class="online-label">Ahora mismo</span> }
+            @else { {{ p.member.lastSeenAt | timeAgo }} }
+          </dd></div>
+          <div><dt>Se unió</dt><dd>{{ shortDate(p.member.createdAt) }}</dd></div>
+          <div><dt>Mensajes</dt><dd>{{ p.member.postCount }}</dd></div>
+          <div><dt>Reacciones</dt><dd>{{ p.member.likesReceived }}</dd></div>
+          <div><dt>Puntos de trofeo</dt><dd>{{ p.member.trophyPoints }}</dd></div>
+          <div><dt>Puntos de advertencia</dt><dd [class.warn-points]="(p.warningPoints ?? 0) > 0">{{ p.warningPoints ?? 0 }}</dd></div>
+        </dl>
+      </div>
+
+      <div class="side-block social-block">
+        <header>
+          <h3>Seguidores</h3>
+          <button class="show-all" type="button" (click)="openSocial('followers')">{{ p.followersCount }}</button>
+        </header>
+        @if (followersPreview().length > 0) {
+          <div class="avatar-grid">
+            @for (member of followersPreview(); track member.username) {
+              <app-avatar [username]="member.username" [size]="48" [appMemberCard]="member" />
+            }
+          </div>
+          <button class="show-all wide" type="button" (click)="openSocial('followers')">Mostrar todos</button>
+        } @else {
+          <p class="side-empty">Todavía sin seguidores.</p>
+        }
+      </div>
+
+      <div class="side-block">
+        <h3 class="side-title">Información</h3>
+        <dl class="side-stats">
+          <div><dt>Género</dt><dd>{{ genderLabel() || '—' }}</dd></div>
+          <div><dt>Cumpleaños</dt><dd>
+            @if (hasBirthday()) {
+              {{ birthdayLabel() }}
+              @if (p.birthdayToday) {
+                <span class="birthday-today"><app-icon name="cake" [size]="12" /> ¡Hoy!</span>
+              }
+            } @else { — }
+          </dd></div>
+          <div><dt>Ubicación</dt><dd>{{ p.location || '—' }}</dd></div>
+        </dl>
+      </div>
+    </aside>
+
+    <div class="member-main">
+      <section class="profile-cover" [class]="coverClass()">
+        <div class="cover-inner">
+          <div class="cover-main">
+            <div class="cover-id">
+              <h1>{{ p.member.username }}</h1>
+              @if (isAuthority()) {
+                <span class="authority-ribbon" [class.admin]="p.member.role === 'ADMIN'">
+                  <app-icon name="shield" [size]="12" /> {{ authorityLabel() }}
+                </span>
+              }
+            </div>
+            <div class="cover-badges">
+              <app-rank-badge [title]="p.member.title" [isStaff]="p.member.staff" [role]="p.member.role" />
+              @if (p.member.banned) { <span class="chip chip-danger">Suspendido</span> }
+              @if (isMutedNow()) { <span class="chip chip-warn">Silenciado</span> }
+            </div>
+            @if (p.status) {
+              <p class="status-line">
+                <span class="quote">"{{ p.status.message }}"</span>
+                <span class="when">{{ xenDate(p.status.createdAt) }}</span>
+              </p>
+            }
+            <p class="lastseen">
+              @if (p.member.online) {
+                <span class="online-label"><app-presence-dot [online]="true" /> En línea ahora</span>
+                @if (p.lastSection) { <span class="sep">·</span> viendo {{ p.lastSection }} }
+              } @else {
+                Fue visto por última vez:
+                @if (p.lastSection) { viendo {{ p.lastSection }}, }
+                <strong>{{ p.member.lastSeenAt | timeAgo }}</strong>
+              }
+            </p>
+          </div>
+
+          <div class="cover-actions">
+            @if (isOwnProfile()) {
+              <button class="btn btn-ghost pill" type="button" (click)="startEdit()"><app-icon name="edit" [size]="13" /> Editar perfil</button>
+              <a class="btn btn-ghost pill" routerLink="/ajustes"><app-icon name="gear" [size]="13" /> Ajustes</a>
+            } @else {
+              <div class="follow-box">
+                <button class="btn pill" [class.btn-primary]="!p.viewerFollows" [class.btn-ghost]="p.viewerFollows"
+                        type="button" (click)="toggleFollow()">
+                  <app-icon [name]="p.viewerFollows ? 'check' : 'users'" [size]="13" />
+                  {{ p.viewerFollows ? 'Siguiendo' : 'Seguir' }}
+                </button>
+                <span class="follow-note">{{ p.followsYou ? 'Te sigue' : 'No te sigue' }}</span>
+              </div>
+              <button class="btn btn-primary pill" type="button" (click)="startConversation()"><app-icon name="mail" [size]="13" /> Conversación</button>
+              @if (canIgnore()) {
+                <button class="btn btn-ghost pill" type="button" (click)="toggleIgnore()"
+                        [title]="p.viewerIgnores ? 'Dejar de ocultar sus mensajes' : 'Ocultar sus mensajes para ti'">
+                  <app-icon [name]="p.viewerIgnores ? 'eye' : 'eye-off'" [size]="13" />
+                  {{ p.viewerIgnores ? 'Dejar de ignorar' : 'Ignorar' }}
+                </button>
+              }
+            }
+
+            @if (!isOwnProfile()) {
+              <div class="menu-anchor">
+                <button class="btn btn-ghost pill" type="button" (click)="toggleContentMenu()"><app-icon name="search" [size]="13" /> Contenido <app-icon name="chevron-down" [size]="12" /></button>
+                @if (contentMenuOpen()) {
+                  <div class="dropdown-menu">
+                    <span class="menu-head">Encontrar contenido</span>
+                    <button type="button" (click)="findContent('hilos')">Ver todos sus hilos</button>
+                    <button type="button" (click)="findContent('mensajes')">Ver todos sus mensajes</button>
+                    <a [routerLink]="['/busqueda']" [queryParams]="{ author: profile()?.member?.username }">Buscar todo su contenido</a>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (canManage()) {
+              <div class="menu-anchor">
+                <button class="btn btn-ghost pill mod" type="button" (click)="toggleModMenu()"><app-icon name="shield" [size]="13" /> Herramientas de moderador <app-icon name="chevron-down" [size]="12" /></button>
+                @if (modMenuOpen()) {
+                  <div class="dropdown-menu">
+                    <input type="text" maxlength="400" placeholder="Motivo (queda en el registro)…"
+                           [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
+                    <div class="isolate-row">
+                      <input type="text" maxlength="30" placeholder="Aislar del perfil…"
+                             [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
+                      <button type="button" (click)="isolate()"><app-icon name="eye-off" [size]="13" /> Aislar</button>
+                    </div>
+                    <button type="button" (click)="openWarnDialog()">
+                      <app-icon name="warn" [size]="13" /> Avisar (…)
+                    </button>
+                    <button type="button" (click)="toggleIsolations()">
+                      <app-icon name="eye-off" [size]="13" /> Aislamientos ({{ isolations().length }})
+                    </button>
+                    <button type="button" (click)="toggleWarnings()">
+                      <app-icon name="book" [size]="13" /> Historial de avisos ({{ warnings().length }})
+                    </button>
+                    @if (warningsOpen()) {
+                      @for (warning of warnings(); track warning.id) {
+                        <span class="warn-line">
+                          +{{ warning.points }} pts · {{ warning.reason }}
+                        </span>
+                      }
+                    }
+                    @if (isolationsOpen()) {
+                      @for (iso of isolations(); track iso.id) {
+                        <button type="button" class="danger"
+                                (click)="liftIsolation(iso.targetUsername)">
+                          <app-icon name="restore" [size]="13" /> Retirar aislamiento de {{ iso.targetUsername }}
+                        </button>
+                      }
+                    }
+                    @for (option of muteOptions; track option.hours) {
+                      <button type="button" (click)="muteFor(option.hours)">
+                        <app-icon name="clock" [size]="13" /> {{ option.label }}
+                      </button>
+                    }
+                    @if (isMutedNow()) {
+                      <button type="button" (click)="unmute(); closeMenus()">
+                        <app-icon name="restore" [size]="13" /> Quitar silencio
+                      </button>
+                    }
+                    @if (p.member.banned) {
+                      <button type="button" (click)="unban(); closeMenus()">
+                        <app-icon name="unlock" [size]="13" /> Levantar suspensión
+                      </button>
+                    } @else {
+                      <button type="button" class="danger" (click)="ban(); closeMenus()">
+                        <app-icon name="lock" [size]="13" /> Suspender cuenta
+                      </button>
+                    }
+                    <button type="button" (click)="staffPanelOpen.set(!staffPanelOpen()); closeMenus()">
+                      <app-icon name="crown" [size]="13" /> Rol e historial…
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      @if (isAuthority()) {
+        <section class="card authority-card">
+          <h3><app-icon name="shield" [size]="14" /> Miembro del equipo</h3>
+          <p>
+            Forma parte del equipo de moderación de Serenity: vela porque la comunidad sea un espacio
+            seguro y respetuoso. Su labor goza de la confianza de la administración, por lo que no puede
+            ser ignorado por otros miembros ni recibir denuncias; cualquier incidencia con el equipo se
+            comunica directamente a la administración.
+          </p>
+        </section>
+      }
+
+      @if (staffPanelOpen() && canManage()) {
+        <section class="card staff-panel">
+          <div class="card-header"><h2>Herramientas de moderación de {{ p.member.username }}</h2></div>
+
+          <div class="card-body staff-grid">
+            <div class="staff-block">
+              <h3>Rol</h3>
+              <p class="muted">Solo los administradores pueden cambiarlo.</p>
+              <div class="staff-row">
+                <select [ngModel]="staffRole()" (ngModelChange)="staffRole.set($event)" [disabled]="!canChangeRole()">
+                  <option value="MEMBER">Miembro</option>
+                  <option value="STAFF">Staff</option>
+                  <option value="ADMIN">Administrador</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" type="button" [disabled]="!canChangeRole()" (click)="changeRole()">
+                  <app-icon name="medal" [size]="13" /> Aplicar
+                </button>
+              </div>
+            </div>
+
+            <div class="staff-block">
+              <h3>Motivo de la próxima sanción</h3>
+              <input type="text" maxlength="400" placeholder="Motivo…"
+                     [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
+              <div class="staff-row">
+                <button class="btn btn-ghost btn-sm" type="button" (click)="mute()">
+                  <app-icon name="clock" [size]="13" /> Silenciar (24 h)
+                </button>
+                @if (p.member.banned) {
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="unban()">
+                    <app-icon name="unlock" [size]="13" /> Levantar suspensión
+                  </button>
+                } @else {
+                  <button class="btn btn-danger btn-sm" type="button" (click)="ban()">
+                    <app-icon name="lock" [size]="13" /> Suspender cuenta
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="card-body history">
+            <h3>Posibles cuentas relacionadas</h3>
+            <p class="muted">
+              Comparativa de último acceso del equipo. Las direcciones nunca se muestran.
+            </p>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="loadRelated()"
+                    [disabled]="relatedLoading()">
+              {{ relatedLoading() ? 'Comprobando…' : 'Comprobar ahora' }}
+            </button>
+            @if (related() !== null) {
+              @if (related()!.length === 0) {
+                <p class="muted">Sin coincidencias de acceso compartido.</p>
+              } @else {
+                <ul class="related-list">
+                  @for (candidate of related()!; track candidate.member.username) {
+                    <li>
+                      <a [routerLink]="['/miembros', candidate.member.username]">{{ candidate.member.username }}</a>
+                      <span class="related-hint">Posible cuenta relacionada · mismo último acceso</span>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          </div>
+
+          <div class="card-body history">
+            <h3>Historial de moderación</h3>
+            @if (history().length === 0) {
+              <p class="muted">Sin actuaciones registradas sobre este miembro.</p>
+            }
+            @for (entry of history(); track entry.id) {
+              <div class="history-row">
+                <span class="action">{{ entry.action }}</span>
+                <span class="detail">{{ entry.detail || '—' }}</span>
+                <span class="meta">por {{ entry.moderatorUsername }} · {{ entry.createdAt | timeAgo }}</span>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <nav class="profile-tabs" aria-label="Secciones del perfil">
+        <button type="button" [class.active]="tab() === 'muro'" (click)="openTab('muro')">
+          Mensajes del perfil
+        </button>
+        <button type="button" [class.active]="tab() === 'actividad'" (click)="openTab('actividad')">Actividad reciente</button>
+        <button type="button" [class.active]="tab() === 'mensajes'" (click)="openTab('mensajes')">Publicaciones</button>
+        <button type="button" [class.active]="tab() === 'info'" (click)="openTab('info')">Información</button>
+      </nav>
+
+      @switch (tab()) {
+        @case ('muro') {
+          <section class="card wall-card">
+            @if (auth.isAuthenticated()) {
+              <div class="wall-composer">
+                <app-avatar [username]="auth.user()!.username" [size]="44" />
+                <app-post-editor [(value)]="composer" [rows]="2"
+                                 [placeholder]="'Escribe algo en el perfil de ' + p.member.username + '…'" />
+                <button class="btn btn-primary btn-sm" type="button"
+                        [disabled]="wallSending() || composer().trim().length === 0" (click)="publish()">
+                  {{ wallSending() ? 'Publicando…' : 'Publicar' }}
+                </button>
+              </div>
+            } @else {
+              <div class="card-body muted"><a routerLink="/login">Inicia sesión</a> para escribir en este perfil.</div>
+            }
+
+            @for (post of wallPosts(); track post.id) {
+              <article class="wall-post">
+                <app-avatar [username]="post.author.username" [size]="44" [appMemberCard]="post.author" />
+                <div class="wall-main">
+                  <header>
+                    <a class="wall-author" [routerLink]="['/miembros', post.author.username]"
+                       [appMemberCard]="post.author">{{ post.author.username }}</a>
+                    <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" [role]="post.author.role" />
+                  </header>
+
+                  @if (editingPostId() === post.id) {
+                    <textarea class="wall-edit" rows="3" maxlength="1000"
+                              [value]="editDraft()" (input)="editDraft.set($any($event.target).value)"></textarea>
+                    <div class="wall-edit-actions">
+                      <button class="btn btn-primary btn-sm" type="button"
+                              [disabled]="editDraft().trim().length === 0" (click)="savePostEdit(post)">Guardar</button>
+                      <button class="btn btn-ghost btn-sm" type="button" (click)="cancelPostEdit()">Cancelar</button>
+                    </div>
+                  } @else {
+                    <p class="wall-body rich-text" [innerHTML]="renderRichText(post.body)"></p>
+                  }
+
+                  @if (post.likeCount > 0) {
+                    <div class="likes-strip">
+                      <app-icon name="heart" [size]="11" /> {{ likeSummary(post.likesUsernames, post.likeCount) }}
+                    </div>
+                  }
+
+                  <footer class="wall-foot">
+                    <div class="foot-left">
+                      <span class="when">{{ xenDate(post.createdAt) }}</span>
+                      <button class="foot-action" type="button" [class.liked]="post.likedByMe" (click)="like(post)">
+                        <app-icon name="heart" [size]="12" /> {{ post.likedByMe ? 'Te gusta' : 'Me gusta' }}
+                      </button>
+                      @if (canEdit(post) && editingPostId() !== post.id) {
+                        <button class="foot-action" type="button" (click)="startPostEdit(post)">
+                          <app-icon name="edit" [size]="12" /> Editar
+                        </button>
+                      }
+                      @if (canDelete(post)) {
+                        <button class="foot-action danger" type="button" (click)="remove(post)">
+                          <app-icon name="trash" [size]="12" /> Eliminar
+                        </button>
+                      }
+                      @if (canReport(post)) {
+                        <button class="foot-action" type="button" (click)="openReport(post)">
+                          <app-icon name="flag" [size]="12" /> Denunciar
+                        </button>
+                      }
+                    </div>
+                    <button class="foot-action" type="button" (click)="openComment(post)">
+                      <app-icon name="reply" [size]="12" /> Comentar
+                    </button>
+                  </footer>
+
+                  @if (hiddenComments(post) > 0) {
+                    <button class="comments-more" type="button" (click)="toggleComments(post)">
+                      Ver comentarios anteriores ({{ hiddenComments(post) }})
+                    </button>
+                  }
+
+                  @if (post.comments.length > 0) {
+                    <ul class="comment-list">
+                      @for (comment of visibleComments(post); track comment.id) {
+                        <li>
+                          <app-avatar [username]="comment.author.username" [size]="28" [appMemberCard]="comment.author" />
+                          <div class="comment-main">
+                            <header>
+                              <a class="comment-author" [routerLink]="['/miembros', comment.author.username]"
+                                 [appMemberCard]="comment.author">{{ comment.author.username }}</a>
+                              <span class="when">{{ xenDate(comment.createdAt) }}</span>
+                            </header>
+                            <p class="comment-body rich-text" [innerHTML]="renderRichText(comment.body)"></p>
+                            @if (comment.likeCount > 0) {
+                              <div class="likes-strip mini">
+                                <app-icon name="heart" [size]="10" /> {{ likeSummary(comment.likesUsernames, comment.likeCount) }}
+                              </div>
+                            }
+                            <button class="action-btn mini" type="button" [class.liked]="comment.likedByMe"
+                                    (click)="likeComment(post, comment)">
+                              <app-icon name="heart" [size]="10" /> Me gusta
+                            </button>
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  }
+
+                  @if (commentingOn() === post.id) {
+                    <div class="comment-composer">
+                      @if (auth.user(); as viewer) {
+                        <app-avatar [username]="viewer.username" [size]="28" />
+                      }
+                      <input type="text" maxlength="500" placeholder="Escribe un comentario…"
+                             [(ngModel)]="commentDraft" (keyup.enter)="submitComment(post)" />
+                      <button class="btn btn-primary btn-sm" type="button"
+                              [disabled]="commentDraft().trim().length === 0" (click)="submitComment(post)">
+                        Comentar
+                      </button>
+                      <button class="btn btn-ghost btn-sm" type="button" (click)="commentingOn.set(null)">Cancelar</button>
+                    </div>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <div class="card-body muted">Nadie ha escrito aquí todavía. ¡Estrena el muro!</div>
+            }
+
+            @if (!wallComplete() && wallPosts().length > 0) {
+              <div class="wall-more">
+                <button class="btn btn-ghost btn-sm" type="button" (click)="loadWall(false)">Cargar más</button>
+              </div>
+            }
+          </section>
+        }
+        @case ('actividad') {
+          <section class="card">
+            <div class="card-header"><h2>Actividad reciente de {{ p.member.username }}</h2></div>
+            @if (activityFeed().length === 0) {
+              <div class="card-body muted">Sin actividad pública todavía.</div>
+            }
+            @for (item of activityFeed(); track item.kind + '-' + item.id + '-' + item.when) {
+              <div class="activity-row">
+                <app-icon [name]="item.kind === 'thread' ? 'message' : 'reply'" [size]="13" />
+                <a [routerLink]="['/t', item.id]">{{ item.title }}</a>
+                <span class="muted">
+                  @if (item.kind === 'post') { {{ item.detail }} · } {{ xenDate(item.when) }}
+                </span>
+              </div>
+            }
+          </section>
+        }
+        @case ('mensajes') {
+          <section class="card">
+            <div class="card-header">
+              <h2>Mensajes de {{ p.member.username }}</h2>
+              <span class="spacer"></span>
+              <button type="button" class="filter-chip" [class.active]="activityFilter() === 'hilos'"
+                      (click)="activityFilter.set('hilos')">Hilos ({{ p.recentThreads.length }})</button>
+              <button type="button" class="filter-chip" [class.active]="activityFilter() === 'mensajes'"
+                      (click)="activityFilter.set('mensajes')">Mensajes ({{ p.recentPosts.length }})</button>
+            </div>
+
+            @if (activityFilter() === 'hilos') {
+              @if (p.recentThreads.length === 0) {
+                <div class="card-body muted">Sin hilos todavía.</div>
+              }
+              @for (thread of p.recentThreads; track thread.id) {
+                <div class="activity-row">
+                  <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+                  <span class="muted">{{ thread.categoryName }} · {{ xenDate(thread.createdAt) }}</span>
+                </div>
+              }
+            } @else {
+              @if (p.recentPosts.length === 0) {
+                <div class="card-body muted">Sin mensajes todavía.</div>
+              }
+              @for (post of p.recentPosts; track post.id) {
+                <div class="activity-row">
+                  <a [routerLink]="['/t', post.threadId]">{{ post.threadTitle }}</a>
+                  <span class="excerpt muted">{{ post.excerpt }}</span>
+                </div>
+              }
+            }
+            <div class="card-body">
+              <button class="btn btn-ghost btn-sm" type="button"
+                      (click)="findContent(activityFilter())">Ver todo su contenido</button>
+            </div>
+          </section>
+        }
+        @case ('info') {
+          <div class="profile-grid">
+            <section class="card">
+              <div class="card-header"><h2>Información de {{ p.member.username }}</h2></div>
+              <div class="card-body about">
+                <dl>
+                  <div><dt>Rango</dt><dd>{{ p.member.title }}</dd></div>
+                  <div><dt>Género</dt><dd>{{ genderLabel() || '—' }}</dd></div>
+                  <div><dt>Cumpleaños</dt>
+                    <dd>@if (hasBirthday()) { {{ birthdayLabel() }} } @else { — }</dd></div>
+                  <div><dt>Ubicación</dt><dd>{{ p.location || '—' }}</dd></div>
+                  <div><dt>Miembro desde</dt><dd>{{ shortDate(p.member.createdAt) }}</dd></div>
+                  <div><dt>Última conexión</dt>
+                    <dd>@if (p.member.online) { En línea ahora } @else { {{ p.member.lastSeenAt | timeAgo }} }</dd></div>
+                  <div><dt>Siguiendo</dt><dd>{{ p.followingCount }}</dd></div>
+                  <div><dt>Seguidores</dt><dd>{{ p.followersCount }}</dd></div>
+                  <div><dt>Mensajes</dt><dd>{{ p.member.postCount }}</dd></div>
+                  <div><dt>Reacciones recibidas</dt><dd>{{ p.member.likesReceived }}</dd></div>
+                  <div><dt>Firma</dt><dd>{{ auth.user()?.username === p.member.username
+                    ? (auth.user()?.signature || '—') : '—' }}</dd></div>
+                </dl>
+                <h3>Biografía</h3>
+                @if (p.bio) {
+                  <p class="bio">{{ p.bio }}</p>
+                } @else {
+                  <p class="muted">Sin biografía todavía.</p>
+                }
+              </div>
+            </section>
+
+            @if (editing() && isOwnProfile()) {
+              <section class="card">
+                <div class="card-header"><h2>Editar mi perfil</h2></div>
+                <div class="card-body edit-form">
+                  <label for="edit-bio">Biografía (visible públicamente)</label>
+                  <textarea id="edit-bio" rows="3" maxlength="500"
+                            placeholder="Cuéntalgo de ti sin dar datos personales…"
+                            [ngModel]="editBio()" (ngModelChange)="editBio.set($event)"></textarea>
+                  <label for="edit-location">Ubicación (opcional)</label>
+                  <input id="edit-location" type="text" maxlength="100" placeholder="Tu ciudad o región…"
+                         [ngModel]="editLocation()" (ngModelChange)="editLocation.set($event)" />
+                  <label for="edit-signature">Firma (aparece bajo tus mensajes)</label>
+                  <input id="edit-signature" type="text" maxlength="300"
+                         placeholder="Una frase con la que te identifiques…"
+                         [ngModel]="editSignature()" (ngModelChange)="editSignature.set($event)" />
+                  <div class="edit-actions">
+                    <button class="btn btn-primary btn-sm" type="button" (click)="saveProfile()">Guardar cambios</button>
+                  </div>
+                </div>
+              </section>
+            }
+          </div>
+        }
+      }
+    </div>
+  </div>
+  }
+}
+
+@if (profile(); as p) {
+  @if (reportingPostId() !== null) {
+    <div class="modal-backdrop" role="presentation" (click)="cancelReport()">
+      <div class="modal-card report-dialog" role="dialog" aria-modal="true" aria-label="Denunciar publicación"
+           (click)="$event.stopPropagation()">
+        <h3><app-icon name="flag" [size]="15" /> Denunciar publicación del muro</h3>
+        <p class="muted">
+          El equipo de moderación revisará esta publicación. Tu nombre no se muestra al autor.
+        </p>
+        <div class="report-categories" role="radiogroup" aria-label="Motivo de la denuncia">
+          @for (option of reportCategories; track option.value) {
+            <button class="report-category" type="button"
+                    [class.selected]="reportCategory() === option.value"
+                    role="radio" [attr.aria-checked]="reportCategory() === option.value"
+                    (click)="reportCategory.set(option.value)">
+              <span class="report-category-label">{{ option.label }}</span>
+              <span class="report-category-hint">{{ option.hint }}</span>
+            </button>
+          }
+        </div>
+        <textarea rows="4" maxlength="400" placeholder="¿Qué ocurre? (mínimo 5 caracteres)"
+                  [value]="reportReason()" (input)="reportReason.set($any($event.target).value)"></textarea>
+        <div class="report-actions">
+          <button class="btn btn-ghost" type="button" (click)="cancelReport()">Cancelar</button>
+          <button class="btn btn-primary" type="button" (click)="sendWallReport()">Enviar denuncia</button>
+        </div>
+      </div>
+    </div>
+  }
+}
+
+@if (profile(); as p) {
+  @if (socialDialog() !== null) {
+    <div class="modal-backdrop" role="presentation" (click)="closeSocial()">
+    <div class="modal-card social-dialog" role="dialog" aria-modal="true"
+         [attr.aria-label]="socialDialog() === 'followers' ? 'Seguidores' : 'Siguiendo'"
+         (click)="$event.stopPropagation()">
+      <h3>
+        <app-icon name="users" [size]="15" />
+        {{ socialDialog() === 'followers' ? 'Seguidores de ' + p.member.username : p.member.username + ' sigue a' }}
+      </h3>
+      @if (socialMembers().length === 0) {
+        <p class="muted empty-hint">
+          <app-icon name="users" [size]="16" />
+          @if (socialDialog() === 'followers') {
+            Todavía nadie sigue a este miembro.
+          } @else {
+            Este miembro aún no sigue a nadie.
+          }
+        </p>
+      }
+      <ul class="social-list">
+        @for (member of socialMembers(); track member.username) {
+          <li>
+            <app-avatar [username]="member.username" [size]="30" />
+            <div class="social-member">
+              <a routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">{{ member.username }}</a>
+              <span class="muted">{{ member.title }}</span>
+            </div>
+            <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
+          </li>
+        }
+      </ul>
+    </div>
+    </div>
+  }
+}
+
+@if (profile(); as p) {
+  @if (warnDialogOpen()) {
+  <div class="modal-backdrop" role="presentation" (click)="warnDialogOpen.set(false)">
+    <div class="modal-card warn-dialog" role="dialog" aria-modal="true" aria-label="Emitir aviso"
+         (click)="$event.stopPropagation()">
+      <h3><app-icon name="warn" [size]="15" /> Avisar a {{ p.member.username }}</h3>
+      <p class="muted">
+        El miembro verá el aviso en sus notificaciones; el punto queda en su historial y en el registro.
+      </p>
+      <textarea rows="3" maxlength="300" placeholder="Motivo del aviso (mínimo 5 caracteres)"
+                [ngModel]="warnReason()" (ngModelChange)="warnReason.set($event)"></textarea>
+      <div class="warn-points">
+        <span>Puntos (1–10):</span>
+        <input type="number" min="1" max="10" [ngModel]="warnPoints()" (ngModelChange)="warnPoints.set($any($event).valueAsNumber)" />
+      </div>
+      <div class="warn-actions">
+        <button class="btn btn-ghost" type="button" (click)="warnDialogOpen.set(false)">Cancelar</button>
+        <button class="btn btn-danger" type="button" (click)="sendWarn()">
+          <app-icon name="warn" [size]="13" /> Enviar aviso
+        </button>
+      </div>
+    </div>
+    </div>
+  }
+}

@@ -1,0 +1,113 @@
+package com.serenity.forum.auth;
+
+import com.serenity.forum.security.ClientIp;
+import com.serenity.forum.security.LoginRateGuard;
+import com.serenity.forum.user.SelfDto;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Authentication endpoints: register, login and current session.
+ */
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AuthService authService;
+    private final LoginRateGuard rateGuard;
+
+    public AuthController(AuthService authService, LoginRateGuard rateGuard) {
+        this.authService = authService;
+        this.rateGuard = rateGuard;
+    }
+
+    /**
+     * Creates a new account.
+     */
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+        rateGuard.checkRegister(ClientIp.of(http));
+        return authService.register(request, ClientIp.of(http));
+    }
+
+    /**
+     * Public live check so the registration form can warn about duplicated or
+     * reserved usernames before submitting.
+     */
+    @GetMapping("/username-available")
+    public UsernameAvailability usernameAvailable(@RequestParam String username) {
+        return authService.usernameAvailability(username);
+    }
+
+    /**
+     * Exchanges valid credentials for a session token. With the TOTP second
+     * factor active the answer is a short-lived challenge instead, and the
+     * session only appears after /login/verify.
+     */
+    @PostMapping("/login")
+    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), request.identifier());
+        return authService.login(request, ClientIp.of(http));
+    }
+
+    /**
+     * Second step of the login when the account uses a TOTP second factor.
+     */
+    @PostMapping("/login/verify")
+    public AuthResponse verifySecondFactor(@Valid @RequestBody TotpVerifyRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), request.challengeToken());
+        return authService.verifySecondFactor(request, ClientIp.of(http));
+    }
+
+    /**
+     * Generates the TOTP secret for the caller (not active until confirmed).
+     */
+    @PostMapping("/2fa/setup")
+    public TotpSetupResponse setupTotp(@AuthenticationPrincipal UserDetails principal) {
+        return authService.setupTotp(principal.getUsername());
+    }
+
+    /** Activates the second factor after one valid code. */
+    @PostMapping("/2fa/enable")
+    public void enableTotp(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody TotpVerifyRequest request) {
+        authService.enableTotp(principal.getUsername(), request.code());
+    }
+
+    /** Deactivates the second factor; the current code proves ownership. */
+    @PostMapping("/2fa/disable")
+    public void disableTotp(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody TotpVerifyRequest request) {
+        authService.disableTotp(principal.getUsername(), request.code());
+    }
+
+    /**
+     * Returns the representation of the authenticated member.
+     */
+    @GetMapping("/me")
+    public SelfDto me(@AuthenticationPrincipal UserDetails principal) {
+        return authService.currentUser(principal.getUsername());
+    }
+
+    /**
+     * Changes the password of the logged-in member and returns a fresh
+     * session: every other device is signed out by the token rotation.
+     */
+    @PostMapping("/change-password")
+    public AuthResponse changePassword(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(principal.getUsername(), request);
+        return authService.issueSessionAfterPasswordChange(principal.getUsername());
+    }
+}

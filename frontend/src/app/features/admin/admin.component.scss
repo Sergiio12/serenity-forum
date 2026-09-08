@@ -1,0 +1,549 @@
+/* ============================================================
+   Administración — consola de control del foro
+   ============================================================ */
+
+.console-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background:
+    radial-gradient(120% 180% at 0% 0%, rgb(46 168 134 / 0.14), transparent 55%),
+    var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
+}
+
+.console-title {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    color: var(--text-strong);
+  }
+
+  .subtitle {
+    margin: 0.2rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+}
+
+.console-glyph {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border: 1px solid rgb(46 168 134 / 0.3);
+}
+
+/* ---------- Pestañas ---------- */
+
+.console-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 1.1rem 0;
+  border-bottom: 1px solid var(--line);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-weight: 600;
+    padding: 0.55rem 0.85rem;
+    cursor: pointer;
+
+    app-icon { color: var(--text-faint); }
+
+    &:hover { color: var(--text); }
+
+    &.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+
+      app-icon { color: var(--accent); }
+    }
+  }
+}
+
+/* ---------- Búsqueda y sanción en línea ---------- */
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  .search-icon {
+    display: grid;
+    place-items: center;
+    color: var(--text-faint);
+    margin-left: 0.6rem;
+    margin-right: -2.6rem;
+    pointer-events: none;
+  }
+
+  input[type='search'] {
+    flex: 1;
+    max-width: 26rem;
+    padding-left: 2.4rem;
+  }
+}
+
+.draft-panel {
+  background: var(--panel);
+  border: 1px solid rgb(194 46 50 / 0.4);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+
+  &.mute {
+    border-color: rgb(93 156 236 / 0.4);
+    border-left-color: #5d9cec;
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.7rem;
+    font-size: 1rem;
+    color: var(--text-strong);
+  }
+
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.6rem;
+
+    input {
+      display: block;
+      width: min(26rem, 100%);
+      margin-top: 0.25rem;
+    }
+  }
+}
+
+.draft-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+/* ---------- Tabla de miembros / foros ---------- */
+
+.console-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-size: 0.88rem;
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  thead th {
+    background: var(--panel-raised);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  tbody tr:hover td { background: rgb(255 255 255 / 0.02); }
+
+  tr:last-child td { border-bottom: none; }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-soft);
+  }
+}
+
+.member-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text);
+
+  &:hover { color: var(--accent); }
+}
+
+.online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 3px rgb(46 168 134 / 0.18);
+}
+
+.role-select {
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.45rem;
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--panel-raised);
+  color: var(--text-soft);
+  white-space: nowrap;
+
+  &.ok {
+    background: var(--brand-soft);
+    color: var(--brand);
+    border-color: rgb(46 125 50 / 0.3);
+  }
+
+  &.banned {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: rgb(194 46 50 / 0.3);
+  }
+
+  &.muted {
+    background: rgb(93 156 236 / 0.14);
+    color: #5d9cec;
+    border-color: rgb(93 156 236 / 0.3);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+
+  .btn { white-space: nowrap; }
+}
+
+/* ---------- Herramientas de foros ---------- */
+
+.forum-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.2rem;
+}
+
+.tool-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.8rem;
+    font-size: 1rem;
+    color: var(--text-strong);
+
+    app-icon { color: var(--accent); }
+  }
+
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.6rem;
+
+    input,
+    select {
+      display: block;
+      width: 100%;
+      margin-top: 0.25rem;
+    }
+  }
+}
+
+.board-group {
+  margin-bottom: 1.3rem;
+
+  h2 {
+    margin: 0 0 0.55rem;
+    font-size: 1.05rem;
+    color: var(--text-strong);
+  }
+
+  .forum-name {
+    a { color: var(--accent); font-weight: 600; }
+
+    code {
+      display: block;
+      color: var(--text-faint);
+      font-size: 0.75rem;
+    }
+  }
+
+  .forum-desc {
+    color: var(--text-muted);
+    max-width: 24rem;
+  }
+
+  .edit-row td {
+    background: var(--panel-raised);
+  }
+
+  .edit-panel {
+    padding: 0.4rem 0.2rem;
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+
+      input {
+        display: block;
+        width: min(30rem, 100%);
+        margin-top: 0.25rem;
+      }
+    }
+  }
+}
+
+/* ---------- Diálogo de permisos ---------- */
+
+.permissions-dialog {
+  width: min(30rem, 100%);
+  padding: 0;
+
+  .dialog-head {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid var(--line);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--panel-raised);
+
+    h3 {
+      margin: 0;
+      font-size: 1.02rem;
+      color: var(--text-strong);
+    }
+
+    p {
+      margin: 0.1rem 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+  }
+
+  .dialog-glyph {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .dialog-note {
+    margin: 0.9rem 1.2rem 0;
+    font-size: 0.83rem;
+  }
+
+  .ban-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin: 0.9rem 1.2rem 1.1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.permission-list {
+  list-style: none;
+  margin: 0.9rem 1.2rem 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
+  max-height: 40vh;
+  overflow-y: auto;
+
+  li {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 0.35rem 0.6rem;
+    background: var(--panel-raised);
+  }
+
+  .check-line strong { font-size: 0.88rem; }
+
+  .check-line small {
+    display: block;
+    color: var(--text-faint);
+    font-size: 0.75rem;
+  }
+}
+
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  cursor: pointer;
+
+  input { accent-color: var(--accent-bright); }
+}
+
+/* ---------- Configuración del foro ---------- */
+
+.site-config,
+.security-panel {
+  max-width: 56rem;
+
+  .panel-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.3rem;
+
+    app-icon { color: var(--accent); }
+  }
+
+  .panel-hint {
+    margin: 0 0 1rem;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+
+  .config-block {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 0.9rem;
+    background: var(--panel);
+
+    h3 {
+      margin: 0 0 0.7rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+  }
+
+  .config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.8rem;
+  }
+
+  .field {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+
+    span { display: block; margin-bottom: 0.3rem; }
+
+    input,
+    textarea { width: 100%; }
+  }
+
+  .switch-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    cursor: pointer;
+
+    input { margin-top: 0.25rem; accent-color: var(--accent-bright); }
+
+    strong { display: block; color: var(--text); }
+
+    small { color: var(--text-muted); }
+  }
+
+  .config-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.4rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .console-table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+
+/* ---------- Acceso y seguridad ---------- */
+
+.invite-generator {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 0.7rem;
+  align-items: end;
+  margin-bottom: 0.8rem;
+
+  @media (max-width: 719px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.invite-minted {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.8rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  color: var(--text);
+  font-size: 0.9rem;
+
+  code {
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    color: var(--accent-bright, var(--accent));
+  }
+
+  app-icon { color: var(--accent); }
+}
+
+.empty-line {
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+}

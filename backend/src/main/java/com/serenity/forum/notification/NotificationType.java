@@ -1,0 +1,23 @@
+package com.serenity.forum.notification;
+
+/**
+ * Kinds of in-app notification shown in the header bell.
+ */
+public enum NotificationType {
+    REPLY,
+    LIKE,
+    MESSAGE,
+    PROFILE_POST,
+    PROFILE_REPLY,
+    THREAD_MODERATED,
+    SANCTION,
+    SANCTION_LIFTED,
+    ROLE_CHANGE,
+    REPORT_CLOSED,
+    APPEAL_FILED,
+    APPEAL_RESOLVED,
+    MENTION,
+    FOLLOW,
+    WARNING,
+    SOLUTION
+}

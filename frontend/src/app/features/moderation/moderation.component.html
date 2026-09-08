@@ -1,0 +1,529 @@
+<app-breadcrumbs [items]="[{ label: 'Moderación' }]" />
+
+<div class="page-head console-head">
+  <div class="console-title">
+    <span class="console-glyph" aria-hidden="true"><app-icon name="shield" [size]="22" /></span>
+    <div>
+      <h1>Centro de moderación</h1>
+      <p class="subtitle">Denuncias, sanciones con apelación, aislamientos y auditoría del equipo.</p>
+    </div>
+  </div>
+  @if (overview(); as snapshot) {
+    <div class="console-pills">
+      <span class="pill danger"><strong>{{ snapshot.openReports }}</strong> denuncias abiertas</span>
+      <span class="pill"><strong>{{ snapshot.activeBans }}</strong> sanciones activas</span>
+      <span class="pill"><strong>{{ snapshot.openAppeals }}</strong> apelaciones</span>
+    </div>
+  }
+</div>
+
+<nav class="tabs console-tabs" role="tablist">
+  @for (tab of tabs; track tab.id) {
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
+            [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
+      <app-icon [name]="tab.id === 'overview' ? 'chart' : tab.id === 'reports' ? 'flag'
+        : tab.id === 'quarantine' ? 'shield' : tab.id === 'bans' ? 'lock' : tab.id === 'appeals' ? 'reply'
+        : tab.id === 'isolations' ? 'users' : 'list'" [size]="14" />
+      @if (tab.id === 'bans' && overview()?.activeBans) {
+        <span class="tab-badge">{{ overview()!.activeBans }}</span>
+      }
+      @if (tab.id === 'appeals' && overview()?.openAppeals) {
+        <span class="tab-badge">{{ overview()!.openAppeals }}</span>
+      }
+      @if (tab.id === 'reports' && overview()?.openReports) {
+        <span class="tab-badge">{{ overview()!.openReports }}</span>
+      }
+      {{ tab.label }}
+    </button>
+  }
+</nav>
+
+@if (activeTab() === 'overview') {
+  @if (overview(); as snapshot) {
+    <div class="overview-grid">
+      <button type="button" class="stat-card attention" (click)="selectTab('reports')">
+        <span class="card-icon"><app-icon name="flag" [size]="17" /></span>
+        <span class="value">{{ snapshot.openReports }}</span>
+        <span class="label">Denuncias abiertas</span>
+      </button>
+      <div class="stat-card">
+        <span class="card-icon"><app-icon name="check" [size]="17" /></span>
+        <span class="value">{{ snapshot.resolvedReports }}</span>
+        <span class="label">Denuncias resueltas</span>
+      </div>
+      <button type="button" class="stat-card danger" (click)="selectTab('bans')">
+        <span class="card-icon"><app-icon name="lock" [size]="17" /></span>
+        <span class="value">{{ snapshot.activeBans }}</span>
+        <span class="label">Sanciones activas</span>
+      </button>
+      <button type="button" class="stat-card warning" (click)="selectTab('appeals')">
+        <span class="card-icon"><app-icon name="reply" [size]="17" /></span>
+        <span class="value">{{ snapshot.openAppeals }}</span>
+        <span class="label">Apelaciones pendientes</span>
+      </button>
+      <button type="button" class="stat-card" (click)="selectTab('isolations')">
+        <span class="card-icon"><app-icon name="users" [size]="17" /></span>
+        <span class="value">{{ snapshot.isolations }}</span>
+        <span class="label">Aislamientos</span>
+      </button>
+      <button type="button" class="stat-card warning" (click)="selectTab('bans')">
+        <span class="card-icon"><app-icon name="warn" [size]="17" /></span>
+        <span class="value">{{ snapshot.warnings }}</span>
+        <span class="label">Avisos emitidos</span>
+      </button>
+      <div class="stat-card warning">
+        <span class="card-icon"><app-icon name="eye-off" [size]="17" /></span>
+        <span class="value">{{ snapshot.mutedUsers }}</span>
+        <span class="label">Miembros silenciados</span>
+      </div>
+      <div class="stat-card">
+        <span class="card-icon"><app-icon name="trash" [size]="17" /></span>
+        <span class="value">{{ snapshot.deletedThreads }}</span>
+        <span class="label">Hilos eliminados</span>
+      </div>
+      <div class="stat-card">
+        <span class="card-icon"><app-icon name="list" [size]="17" /></span>
+        <span class="value">{{ snapshot.logEntries }}</span>
+        <span class="label">Acciones registradas</span>
+      </div>
+    </div>
+  }
+}
+
+@if (activeTab() === 'quarantine') {
+  <section class="panel quarantine-panel">
+    <header class="section-head">
+      <h2><app-icon name="shield" [size]="16" /> Mensajes en cuarentena</h2>
+      <p class="muted">Primeras publicaciones de cuentas nuevas, retenidas hasta que el equipo las revise.</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="loadQuarantine()">Refrescar</button>
+    </header>
+    @if (quarantine().length === 0) {
+      <p class="muted empty-note">No hay mensajes pendientes de revisión.</p>
+    }
+    @for (item of quarantine(); track item.postId) {
+      <article class="report-card quarantine-card">
+        <header class="report-head">
+          <span class="status-badge pending">EN REVISIÓN</span>
+          <span class="meta">{{ item.createdAt | timeAgo }} · en
+            <a routerLink="/t/{{ item.threadId }}">{{ item.threadTitle }}</a></span>
+        </header>
+        <div class="quarantine-author">
+          <app-avatar [username]="item.author.username" [size]="34" [appMemberCard]="item.author" />
+          <div>
+            <a class="username-link" [routerLink]="['/miembros', item.author.username]">{{ item.author.username }}</a>
+            <span class="meta"> · {{ item.author.postCount }} mensajes · {{ item.author.trophyPoints }} puntos</span>
+          </div>
+        </div>
+        <p class="quarantine-content">{{ item.content }}</p>
+        <footer class="report-actions">
+          <button type="button" class="btn btn-brand btn-sm" (click)="approveQuarantine(item.postId)">
+            Aprobar y publicar
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" (click)="rejectQuarantine(item.postId)">Rechazar</button>
+        </footer>
+      </article>
+    }
+  </section>
+}
+
+@if (activeTab() === 'reports') {
+  <div class="filter-row">
+    @for (option of filters; track option) {
+      <button type="button" class="chip" [class.active]="filter() === option" (click)="setFilter(option)">
+        {{ filterLabels[option] }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else {
+    @if (reports(); as page) {
+    @if (page.items.length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="check" [size]="20" /></span>
+        <p>No hay denuncias en esta cola. La comunidad está tranquila.</p>
+      </div>
+    }
+    @for (report of page.items; track report.id) {
+      <article class="report-card" [class.resolved]="report.status !== 'OPEN'">
+        <header>
+          <span class="status-badge" [class]="'status-badge ' + report.status.toLowerCase()">
+            {{ filterLabels[report.status] }}
+          </span>
+          @if (report.category === 'SPAM') {
+            <span class="spam-badge"><app-icon name="warn" [size]="12" /> Spam</span>
+          }
+          <span class="meta">Denuncia #{{ report.id }} · {{ report.createdAt | timeAgo }}</span>
+        </header>
+        <p class="reason">«{{ report.reason }}»</p>
+        <p class="target">
+          Denunciado por <strong>{{ report.reporterUsername }}</strong> en
+          @if (report.contextType === 'MURO') {
+            <a [routerLink]="['/miembros', report.contextOwner]">{{ report.contextLabel }}</a>
+          } @else {
+            <a routerLink="/t/{{ report.threadId }}">{{ report.threadTitle }}</a>
+          }
+        </p>
+        @if (report.status === 'OPEN') {
+          <div class="resolution">
+            <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"
+                   [value]="note(report.id)" (input)="writeNote(report.id, $any($event.target).value)" />
+            <button class="btn btn-primary btn-sm" type="button" (click)="resolve(report)">
+              <app-icon name="check" [size]="13" /> Resolver
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="dismiss(report)">
+              <app-icon name="close" [size]="13" /> Descartar
+            </button>
+          </div>
+        } @else {
+          <p class="handled">
+            {{ report.status === 'RESOLVED' ? 'Resuelta' : 'Descartada' }}
+            @if (report.handledByUsername) {
+              por <strong>{{ report.handledByUsername }}</strong>
+            } @if (report.handledAt) {
+              · {{ report.handledAt | timeAgo }}
+            }
+            @if (report.resolutionNote) {
+              — «{{ report.resolutionNote }}»
+            }
+          </p>
+        }
+      </article>
+    }
+    @if (page.totalPages > 1) {
+      <app-pagination [currentPage]="reportPage()" [totalPages]="page.totalPages"
+                      (pageSelected)="goToReportPage($event)" />
+    }
+    }
+  }
+}
+
+@if (activeTab() === 'bans') {
+  <div class="toolbar">
+    <div class="filter-row">
+      <button type="button" class="chip" [class.active]="banFilter() === 'active'"
+              (click)="setBanFilter('active')">Activas</button>
+      <button type="button" class="chip" [class.active]="banFilter() === 'history'"
+              (click)="setBanFilter('history')">Historial</button>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn btn-primary" type="button" (click)="openBanDialog()">
+      <app-icon name="lock" [size]="13" /> Nueva sanción
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else {
+    @if (bans(); as page) {
+      @if (page.items.length === 0) {
+        <div class="empty-state"><p>No hay sanciones registradas.</p></div>
+      }
+      <table class="log-table console-table">
+        <thead>
+          <tr><th>Miembro</th><th>Motivo</th><th>Emitida por</th><th>Restante</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (ban of page.items; track ban.id) {
+            <tr [class.inactive]="ban.liftedAt">
+              <td>
+                <span class="member-cell">
+                  <app-avatar [username]="ban.username" [size]="28" />
+                  <span class="member-cell-text">
+                    <strong>{{ ban.username }}</strong>
+                    <span class="muted">{{ ban.createdAt | timeAgo }}</span>
+                  </span>
+                </span>
+              </td>
+              <td class="detail">{{ ban.reason }}</td>
+              <td>{{ ban.issuedByUsername }}</td>
+              <td class="remaining">{{ remainingLabel(ban) }}</td>
+              <td>
+                @if (ban.liftedAt) {
+                  <span class="state-badge lifted">Levantada</span>
+                } @else if (ban.remainingSeconds === 0) {
+                  <span class="state-badge expired">Expirada</span>
+                } @else {
+                  <span class="state-badge active">En curso</span>
+                }
+              </td>
+              <td>
+                @if (!ban.liftedAt && ban.remainingSeconds !== 0) {
+                  <button class="btn btn-ghost btn-sm" type="button"
+                          (click)="liftBan(ban)">
+                    <app-icon name="unlock" [size]="13" /> Levantar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (page.totalPages > 1) {
+        <app-pagination [currentPage]="banPage()" [totalPages]="page.totalPages"
+                        (pageSelected)="goToBanPage($event)" />
+      }
+    }
+  }
+}
+
+@if (activeTab() === 'bans' && warnings().length > 0) {
+  <section class="warn-panel">
+    <h3><app-icon name="warn" [size]="14" /> Últimos avisos ({{ warnings().length }})</h3>
+    <table class="data-table console-table">
+      <thead>
+        <tr><th>Miembro</th><th>Motivo</th><th>Puntos</th><th>Por</th><th>Cuándo</th></tr>
+      </thead>
+      <tbody>
+        @for (warning of warnings(); track warning.id) {
+          <tr>
+            <td>
+              <span class="member-cell">
+                <app-avatar [username]="warning.username" [size]="24" />
+                <a routerLink="/miembros/{{ warning.username }}" [appMemberCard]="warning.username">{{ warning.username }}</a>
+              </span>
+            </td>
+            <td>{{ warning.reason }}</td>
+            <td><span class="points-badge">+{{ warning.points }}</span></td>
+            <td>{{ warning.issuedByUsername }}</td>
+            <td class="muted">{{ warning.createdAt | timeAgo }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+
+@if (activeTab() === 'appeals') {
+  <div class="filter-row">
+    @for (option of appealFilters; track option) {
+      <button type="button" class="chip" [class.active]="appealFilter() === option"
+              (click)="setAppealFilter(option)">
+        {{ option === 'PENDING' ? 'Pendientes' : option === 'ACCEPTED' ? 'Aceptadas'
+          : option === 'REJECTED' ? 'Rechazadas' : 'Todas' }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else {
+    @if (appeals(); as page) {
+      @if (page.items.length === 0) {
+        <div class="empty-state"><p>No hay apelaciones en este estado.</p></div>
+      }
+      @for (appeal of page.items; track appeal.id) {
+        <article class="report-card appeal-card" [class.resolved]="appeal.status !== 'PENDING'">
+          <header>
+            <span class="state-badge" [class.active]="appeal.status === 'PENDING'"
+                  [class.lifted]="appeal.status === 'ACCEPTED'"
+                  [class.expired]="appeal.status === 'REJECTED'">
+              {{ appeal.status === 'PENDING' ? 'Pendiente' : appeal.status === 'ACCEPTED' ? 'Aceptada'
+                : 'Rechazada' }}
+            </span>
+            <span class="meta">Apelación #{{ appeal.id }} · {{ appeal.createdAt | timeAgo }}</span>
+            <span class="spacer"></span>
+            <a class="muted" routerLink="/miembros/{{ appeal.username }}" [appMemberCard]="appeal.username">{{ appeal.username }}</a>
+          </header>
+          <p class="reason">«{{ appeal.message }}»</p>
+          <p class="target">
+            Sanción de <strong>{{ appeal.banReason }}</strong> · emitida por
+            <strong>{{ appeal.banExpiresAt === null ? 'permanente' : 'temporal' }}</strong>
+          </p>
+          <p class="target">Asignada a:
+            @if (appeal.assignedToUsername) {
+              <strong>&#64;{{ appeal.assignedToUsername }}</strong>
+            } @else {
+              <span class="muted">sin asignar</span>
+            }
+          </p>
+          @if (appeal.status === 'PENDING') {
+            <div class="resolution">
+              <input type="text" maxlength="30" placeholder="Reasignar a… (vacío = yo)"
+                     [value]="assignee(appeal.id)" (input)="writeAssignee(appeal.id, $any($event.target).value)" />
+              <button class="btn btn-ghost btn-sm" type="button" (click)="assignToMe(appeal)">
+                <app-icon name="at" [size]="13" /> Asignármela
+              </button>
+              @if (assignee(appeal.id).trim()) {
+                <button class="btn btn-ghost btn-sm" type="button" (click)="assignToWritten(appeal)">Asignar</button>
+              }
+            </div>
+            <div class="resolution">
+              <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"
+                     [value]="appealNote(appeal.id)"
+                     (input)="writeAppealNote(appeal.id, $any($event.target).value)" />
+              <button class="btn btn-primary btn-sm" type="button" (click)="resolveAppeal(appeal, true)">
+                <app-icon name="check" [size]="13" /> Aceptar
+              </button>
+              <button class="btn btn-danger btn-sm" type="button" (click)="resolveAppeal(appeal, false)">
+                <app-icon name="close" [size]="13" /> Rechazar
+              </button>
+            </div>
+          } @else if (appeal.resolutionNote) {
+            <p class="handled">«{{ appeal.resolutionNote }}» · {{ appeal.resolvedAt | timeAgo }}</p>
+          }
+        </article>
+      }
+      @if (page.totalPages > 1) {
+        <app-pagination [currentPage]="appealPage()" [totalPages]="page.totalPages"
+                        (pageSelected)="goToAppealPage($event)" />
+      }
+    }
+  }
+}
+
+@if (activeTab() === 'isolations') {
+  <section class="card isolation-form">
+    <div class="card-body">
+      <h3><app-icon name="users" [size]="14" /> Nuevo aislamiento</h3>
+      <p class="muted">El miembro aislado no podrá reaccionar a los mensajes del perfil objetivo, escribir
+        en su muro ni escribirle por mensaje privado, hasta que se retire.</p>
+      <div class="isolation-fields">
+        <input type="text" maxlength="30" placeholder="Miembro aislado"
+               [ngModel]="isolationUser()" (ngModelChange)="isolationUser.set($event)" />
+        <span class="muted">no puede interactuar con</span>
+        <input type="text" maxlength="30" placeholder="Perfil objetivo"
+               [ngModel]="isolationTarget()" (ngModelChange)="isolationTarget.set($event)" />
+      </div>
+      <div class="resolution">
+        <input type="text" maxlength="400" placeholder="Motivo (opcional, queda en el registro)"
+               [ngModel]="isolationReason()" (ngModelChange)="isolationReason.set($event)" />
+        <button class="btn btn-primary" type="button" (click)="createIsolation()">
+          <app-icon name="eye-off" [size]="13" /> Aislar
+        </button>
+      </div>
+    </div>
+  </section>
+
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else {
+    @if (isolations(); as list) {
+      @if (list.length === 0) {
+        <div class="empty-state"><p>No hay miembros aislados.</p></div>
+      }
+      <table class="log-table console-table">
+        <thead>
+          <tr><th>Miembro aislado</th><th>No puede interactuar con</th><th>Motivo</th><th>Emitido por</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (iso of list; track iso.id) {
+            <tr>
+              <td>
+                <span class="member-cell">
+                  <app-avatar [username]="iso.username" [size]="28" />
+                  <span class="member-cell-text">
+                    <strong>{{ iso.username }}</strong>
+                    <span class="muted">{{ iso.createdAt | timeAgo }}</span>
+                  </span>
+                </span>
+              </td>
+              <td><a routerLink="/miembros/{{ iso.targetUsername }}" [appMemberCard]="iso.targetUsername">{{ iso.targetUsername }}</a></td>
+              <td class="detail">{{ iso.reason || '—' }}</td>
+              <td>{{ iso.issuedByUsername }}</td>
+              <td>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="removeIsolation(iso)">
+                  <app-icon name="restore" [size]="13" /> Retirar
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+}
+
+@if (activeTab() === 'log') {
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else {
+    @if (log(); as page) {
+    @if (page.items.length === 0) {
+      <div class="empty-state"><p>Aún no hay acciones registradas.</p></div>
+    } @else {
+      <table class="log-table console-table">
+        <thead>
+          <tr><th>Acción</th><th>Objetivo</th><th>Detalle</th><th>Moderador</th><th>Cuándo</th></tr>
+        </thead>
+        <tbody>
+          @for (entry of page.items; track entry.id) {
+            <tr>
+              <td><span class="action-badge">{{ actionLabel(entry.action) }}</span></td>
+              <td>{{ entry.targetLabel }}</td>
+              <td class="detail">{{ entry.detail || '—' }}</td>
+              <td>{{ entry.moderatorUsername }}</td>
+              <td>{{ entry.createdAt | timeAgo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (page.totalPages > 1) {
+        <app-pagination [currentPage]="logPage()" [totalPages]="page.totalPages"
+                        (pageSelected)="goToLogPage($event)" />
+      }
+    }
+    }
+  }
+}
+
+@if (banDialogOpen()) {
+  <div class="modal-backdrop" role="presentation" (click)="closeBanDialog()">
+    <div class="modal-card ban-dialog" role="dialog" aria-modal="true" aria-label="Nueva sanción"
+         (click)="$event.stopPropagation()">
+      <header class="dialog-head danger">
+        <app-icon name="lock" [size]="16" />
+        <div>
+          <h3>Nueva sanción</h3>
+          <p>El miembro verá el motivo al intentar entrar.</p>
+        </div>
+      </header>
+      <div class="form-field">
+        <label>Usuario a sancionar</label>
+        <input type="text" maxlength="30" placeholder="nombre de usuario"
+               [ngModel]="banTarget()" (ngModelChange)="banTarget.set($event)" />
+      </div>
+      <div class="form-field">
+        <label>Motivo (lo verá el sancionado)</label>
+        <textarea rows="3" maxlength="400" placeholder="Describe con precisión qué norma se incumplió…"
+                  [ngModel]="banReason()" (ngModelChange)="banReason.set($event)"></textarea>
+      </div>
+      <div class="form-field">
+        <label class="check-line">
+          <input type="checkbox" [ngModel]="banPermanent()" (ngModelChange)="banPermanent.set($event)" />
+          Sanción permanente
+        </label>
+      </div>
+      @if (!banPermanent()) {
+        <div class="form-field">
+          <label>Duración</label>
+          <div class="duration-presets">
+            @for (preset of durationPresets; track preset.label) {
+              <button type="button" class="chip" (click)="applyDuration(preset)">{{ preset.label }}</button>
+            }
+          </div>
+          <div class="duration-row">
+            <label>d <input type="number" min="0" max="365" [ngModel]="banDays()"
+                            (ngModelChange)="banDays.set($any($event.target).valueAsNumber)" /></label>
+            <label>h <input type="number" min="0" max="23" [ngModel]="banHours()"
+                            (ngModelChange)="banHours.set($any($event.target).valueAsNumber)" /></label>
+            <label>min <input type="number" min="0" max="59" [ngModel]="banMinutes()"
+                              (ngModelChange)="banMinutes.set($any($event.target).valueAsNumber)" /></label>
+            <label>s <input type="number" min="0" max="59" [ngModel]="banSeconds()"
+                              (ngModelChange)="banSeconds.set($any($event.target).valueAsNumber)" /></label>
+          </div>
+        </div>
+      }
+      <div class="ban-actions">
+        <button class="btn btn-ghost" type="button" (click)="closeBanDialog()">Cancelar</button>
+        <button class="btn btn-danger" type="button" (click)="createBan()" [disabled]="banning()">
+          <app-icon name="lock" [size]="13" />
+          {{ banning() ? 'Aplicando…' : 'Aplicar sanción' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

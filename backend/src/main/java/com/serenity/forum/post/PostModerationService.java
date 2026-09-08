@@ -1,0 +1,179 @@
+package com.serenity.forum.post;
+
+import com.serenity.forum.common.BadRequestException;
+import com.serenity.forum.common.ForbiddenException;
+import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.moderation.QuarantinedPostDto;
+
+import java.util.List;
+import com.serenity.forum.moderation.ModerationService;
+import com.serenity.forum.moderation.ModAction;
+import com.serenity.forum.moderation.PermissionCatalog;
+import com.serenity.forum.moderation.PermissionService;
+import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.thread.ForumThread;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserRepository;
+import com.serenity.forum.thread.ForumThreadRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+
+/**
+ * Tools over single messages: staff pinning and spam flagging, plus the
+ * best-answer marking used by question threads (Discourse "solved").
+ */
+@Service
+public class PostModerationService {
+
+    private final PostRepository postRepository;
+    private final ForumThreadRepository threadRepository;
+    private final UserRepository userRepository;
+    private final PermissionService permissionService;
+    private final ModerationService moderationService;
+    private final NotificationService notificationService;
+    private final com.serenity.forum.user.UserMapper userMapper;
+
+    public PostModerationService(PostRepository postRepository, ForumThreadRepository threadRepository,
+            UserRepository userRepository, PermissionService permissionService, ModerationService moderationService,
+            NotificationService notificationService, com.serenity.forum.user.UserMapper userMapper) {
+        this.postRepository = postRepository;
+        this.threadRepository = threadRepository;
+        this.userRepository = userRepository;
+        this.permissionService = permissionService;
+        this.moderationService = moderationService;
+        this.notificationService = notificationService;
+        this.userMapper = userMapper;
+    }
+
+    /**
+     * Toggles the pinned flag of a message; pinned posts lead the thread.
+     */
+    @Transactional
+    public PinResultDto togglePin(long postId, String moderatorUsername) {
+        permissionService.require(moderatorUsername, PermissionCatalog.POSTS);
+        Post post = postRepository.findWithRelationsById(postId)
+                .orElseThrow(() -> new NotFoundException("Mensaje", postId));
+        boolean pinned = !post.isPinned();
+        post.setPinned(pinned);
+        post.setPinnedAt(pinned ? Instant.now() : null);
+        postRepository.save(post);
+        moderationService.log(moderatorUsername, ModAction.PIN_POST, "MENSAJE", "Mensaje #" + postId,
+                (pinned ? "Fijado" : "Dejado de fijar") + " en «" + post.getThread().getTitle() + "»");
+        return new PinResultDto(postId, pinned);
+    }
+
+    /**
+     * Marks a reply as the best answer of its thread. Only the thread author
+     * or the staff may choose it; the reply's author is notified.
+     */
+    @Transactional
+    public com.serenity.forum.thread.BestAnswerDto setBestAnswer(long threadId, long postId, String actorUsername) {
+        ForumThread thread = requireThread(threadId);
+        ForumUser actor = requireUser(actorUsername);
+        requireOwnership(thread, actor);
+        Post post = postRepository.findWithRelationsById(postId)
+                .orElseThrow(() -> new NotFoundException("Mensaje", postId));
+        if (!post.getThread().getId().equals(thread.getId())) {
+            throw new BadRequestException("Ese mensaje no pertenece al hilo.");
+        }
+        thread.setBestAnswerPostId(postId);
+        threadRepository.save(thread);
+        moderationService.log(actorUsername, ModAction.BEST_ANSWER, "HILO", thread.getTitle(),
+                "Solución marcada: mensaje #" + postId);
+        if (!post.getAuthor().getId().equals(actor.getId())) {
+            notificationService.notify(post.getAuthor(), actor, NotificationType.SOLUTION, thread.getId(),
+                    thread.getTitle(),
+                    "Tu mensaje fue marcado como solución en «" + thread.getTitle() + "».");
+        }
+        return new com.serenity.forum.thread.BestAnswerDto(thread.getId(), postId);
+    }
+
+    /**
+     * Clears the best answer of a thread.
+     */
+    @Transactional
+    public com.serenity.forum.thread.BestAnswerDto clearBestAnswer(long threadId, String actorUsername) {
+        ForumThread thread = requireThread(threadId);
+        ForumUser actor = requireUser(actorUsername);
+        requireOwnership(thread, actor);
+        thread.setBestAnswerPostId(null);
+        threadRepository.save(thread);
+        moderationService.log(actorUsername, ModAction.BEST_ANSWER, "HILO", thread.getTitle(),
+                "Solución retirada");
+        return new com.serenity.forum.thread.BestAnswerDto(thread.getId(), null);
+    }
+
+    private ForumThread requireThread(long threadId) {
+        return threadRepository.findById(threadId)
+                .orElseThrow(() -> new NotFoundException("Hilo", threadId));
+    }
+
+    private Post requirePost(long postId) {
+        return postRepository.findById(postId)
+                .orElseThrow(() -> new com.serenity.forum.common.NotFoundException("Mensaje", postId));
+    }
+
+    private ForumUser requireUser(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+    }
+
+    private void requireOwnership(ForumThread thread, ForumUser actor) {
+        boolean isAuthor = thread.getAuthor().getId().equals(actor.getId());
+        if (!isAuthor && !actor.isStaff()) {
+            throw new ForbiddenException("Solo el autor del hilo o el equipo pueden marcar la solución.");
+        }
+    }
+
+    /**
+     * The anti-spam quarantine queue: first messages of fresh accounts,
+     * oldest first, with the thread they belong to.
+     */
+    @Transactional(readOnly = true)
+    public List<QuarantinedPostDto> quarantineQueue() {
+        return postRepository.findByQuarantinedTrueOrderByCreatedAtAsc().stream()
+                .map(this::toQuarantineDto)
+                .toList();
+    }
+
+    /** Approves a quarantined message: it becomes visible to the community. */
+    @Transactional
+    public void approveQuarantined(long postId, String moderatorUsername) {
+        Post post = requirePost(postId);
+        if (!post.isQuarantined()) {
+            return;
+        }
+        post.setQuarantined(false);
+        postRepository.save(post);
+        moderationService.log(moderatorUsername, ModAction.POST_APPROVED, "post",
+                "Mensaje #" + postId + " aprobado desde la cuarentena", null);
+    }
+
+    /**
+     * Rejects a quarantined message: it is removed and the author is warned
+     * through the safety notice channel.
+     */
+    @Transactional
+    public void rejectQuarantined(long postId, String moderatorUsername) {
+        Post post = requirePost(postId);
+        if (!post.isQuarantined()) {
+            return;
+        }
+        notificationService.notify(post.getAuthor(), post.getAuthor(),
+                com.serenity.forum.notification.NotificationType.THREAD_MODERATED,
+                post.getThread().getId(), post.getThread().getTitle(),
+                "Tu primer mensaje no superó la revisión del equipo y fue retirado.");
+        postRepository.delete(post);
+        moderationService.log(moderatorUsername, ModAction.POST_REJECTED, "post",
+                "Mensaje #" + postId + " rechazado desde la cuarentena", null);
+    }
+
+    private QuarantinedPostDto toQuarantineDto(Post post) {
+        return new QuarantinedPostDto(post.getId(), post.getThread().getId(),
+                post.getThread().getTitle(), userMapper.toCard(post.getAuthor()),
+                post.getContent(), post.getCreatedAt());
+    }
+}

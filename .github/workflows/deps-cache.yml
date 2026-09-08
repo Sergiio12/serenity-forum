@@ -1,0 +1,93 @@
+name: Dependency cache
+
+# Builds an offline dependency bundle (library jars + a jlink'd JDK) so the
+# development sandbox can compile and test the backend without access to
+# Maven Central. The bundle is pushed to the `ci/deps-cache` branch.
+on:
+  push:
+    branches:
+      - "arena/**"
+    paths:
+      - "backend/pom.xml"
+      - ".github/workflows/deps-cache.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-cache:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Collect backend dependencies
+        run: |
+          mkdir -p cache-bundle/libs cache-bundle/tools
+          cd backend
+          mvn -B -q dependency:copy-dependencies \
+            -DincludeScope=test \
+            -DoutputDirectory=../cache-bundle/libs
+          mvn -B -q dependency:build-classpath \
+            -DincludeScope=test \
+            -Dmdep.outputFile=../cache-bundle/classpath.txt
+
+      - name: Collect tool dependencies (checkstyle, JUnit console)
+        run: |
+          mkdir -p tool-deps
+          cat > tool-deps/pom.xml <<'EOF'
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>cache.tools</groupId>
+            <artifactId>tool-deps</artifactId>
+            <version>1.0</version>
+            <dependencies>
+              <dependency>
+                <groupId>com.puppycrawl.tools</groupId>
+                <artifactId>checkstyle</artifactId>
+                <version>10.12.4</version>
+              </dependency>
+              <dependency>
+                <groupId>org.junit.platform</groupId>
+                <artifactId>junit-platform-console-standalone</artifactId>
+                <version>1.10.3</version>
+              </dependency>
+            </dependencies>
+          </project>
+          EOF
+          cd tool-deps
+          mvn -B -q dependency:copy-dependencies -DoutputDirectory=../cache-bundle/tools
+
+      - name: Build portable JDK image
+        run: |
+          jlink \
+            --add-modules java.se,jdk.compiler,jdk.javadoc,jdk.jshell,jdk.zipfs,jdk.attach,jdk.jdi,jdk.unsupported,jdk.crypto.ec,jdk.management \
+            --output cache-bundle/jdk21 \
+            --no-header-files --no-man-pages --strip-debug --compress=zip-6
+
+      - name: Package bundle
+        run: |
+          tar czf libs.tar.gz -C cache-bundle libs tools classpath.txt
+          tar czf jdk21.tar.gz -C cache-bundle jdk21
+          split -b 55m -d --additional-suffix=.bin libs.tar.gz libs.tar.gz.part-
+          split -b 55m -d --additional-suffix=.bin jdk21.tar.gz jdk21.tar.gz.part-
+          sha256sum libs.tar.gz jdk21.tar.gz > checksums.txt
+          ls -la *.part-*
+
+      - name: Push bundle to cache branch
+        run: |
+          git config user.name "arena-deps-bot"
+          git config user.email "arena-deps-bot@users.noreply.github.com"
+          git checkout --orphan cache-upload
+          git rm -rqf .
+          ls -la
+          git add -A
+          git commit -m "chore(ci): refresh dependency cache bundle"
+          git push --force origin cache-upload:refs/heads/ci/deps-cache

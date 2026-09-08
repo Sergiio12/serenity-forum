@@ -1,0 +1,42 @@
+<div class="page-title"><h1>Miembros</h1></div>
+
+<section class="card">
+  <div class="card-header">
+    <nav class="sort-tabs" aria-label="Ordenar miembros">
+      @for (sort of sorts; track sort.key) {
+        <button type="button" [class.active]="activeSort() === sort.key" (click)="sortBy(sort.key)">
+          {{ sort.label }}
+        </button>
+      }
+    </nav>
+  </div>
+
+  @if (loading()) {
+    <div class="loading">Cargando miembros…</div>
+  } @else {
+    @for (member of members().items; track member.username) {
+      <article class="member-row" [appMemberCard]="member">
+        <app-avatar [username]="member.username" [size]="42" />
+        <div class="member-id">
+          <a class="username" [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
+          <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
+          @if (member.online) {
+            <span class="online"><app-presence-dot [online]="true" /> en línea ahora</span>
+          } @else {
+            <span class="muted">visto {{ member.lastSeenAt | timeAgo }}</span>
+          }
+        </div>
+        <div class="member-stats">
+          <div class="stat"><strong>{{ member.trophyPoints }}</strong><span>puntos</span></div>
+          <div class="stat"><strong>{{ member.postCount }}</strong><span>mensajes</span></div>
+          <div class="stat"><strong>{{ member.likesReceived }}</strong><span>me gusta</span></div>
+        </div>
+      </article>
+    }
+
+    <div class="pagination-bar">
+      <app-pagination [currentPage]="currentPage()" [totalPages]="members().totalPages"
+                      (pageSelected)="goToPage($event)" />
+    </div>
+  }
+</section>

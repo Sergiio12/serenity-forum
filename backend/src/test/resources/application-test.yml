@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:serenity;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+serenity:
+  jwt:
+    secret: test-secret-test-secret-test-secret-test-secret-test-secret-test-secret
+    expiration-minutes: 60
+    remember-expiration-days: 30
+  seed-demo-data: true
+  security:
+    login-attempts: 1000
+    login-window-minutes: 15
+    register-per-hour: 1000
+  moderation:
+    quarantine-first-posts: 0
+
+logging:
+  level:
+    org.hibernate.SQL: WARN

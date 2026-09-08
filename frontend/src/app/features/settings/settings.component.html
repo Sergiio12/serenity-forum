@@ -1,0 +1,245 @@
+<app-breadcrumbs [items]="[{ label: 'Ajustes' }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="gear" [size]="18" /> Ajustes</h1>
+    <p class="subtitle">Personaliza tu cuenta, tu perfil y cómo te contacta la comunidad.</p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+} @else {
+  @if (settings(); as s) {
+    <div class="settings-layout">
+      <nav class="settings-nav" aria-label="Secciones de ajustes">
+        @for (entry of tabs; track entry.id) {
+          <button type="button" [class.active]="tab() === entry.id" (click)="selectTab(entry.id)">
+            <app-icon [name]="entry.icon" [size]="14" /> {{ entry.label }}
+          </button>
+        }
+      </nav>
+
+      <section class="settings-panel card">
+        @switch (tab()) {
+          @case ('cuenta') {
+            <h2>Cuenta</h2>
+            <p class="muted">
+              Sesión iniciada como <strong>{{ auth.user()?.username }}</strong> ({{ auth.user()?.email }}).
+              Tu nombre de usuario es tu identidad única en el foro: es el que se muestra en tus
+              publicaciones, los likes que das y recibes, y cualquier sanción; no puede repetirse ni cambiarse.
+            </p>
+            <div class="settings-block">
+              <h3><app-icon name="lock" [size]="13" /> Cambiar contraseña</h3>
+              <label class="field">
+                <span>Contraseña actual</span>
+                <input type="password" autocomplete="current-password" [(ngModel)]="currentPassword" />
+              </label>
+              <label class="field">
+                <span>Nueva contraseña (mínimo 8 caracteres)</span>
+                <input type="password" autocomplete="new-password" [(ngModel)]="newPassword" />
+              </label>
+              <label class="field">
+                <span>Repite la nueva contraseña</span>
+                <input type="password" autocomplete="new-password" [(ngModel)]="repeatedPassword" />
+              </label>
+              <button class="btn btn-primary" type="button" [disabled]="savingPassword() || !currentPassword() || !newPassword()"
+                      (click)="savePassword()">Actualizar contraseña</button>
+            </div>
+
+            <div class="settings-block">
+              <h3><app-icon name="shield" [size]="13" /> Verificación en dos pasos</h3>
+              @if (auth.user()?.totpEnabled) {
+                <p class="muted">Tu cuenta está protegida con un código TOTP de 6 dígitos en cada inicio de sesión.</p>
+                <label class="field">
+                  <span>Código actual para desactivarla</span>
+                  <input type="text" inputmode="numeric" maxlength="6" class="totp-input-sm"
+                         [(ngModel)]="totpDisableCode" name="totpDisable" />
+                </label>
+                <button class="btn btn-danger" type="button" [disabled]="savingTotp()"
+                        (click)="disableTotp()">Desactivar verificación</button>
+              } @else if (totpSetup()) {
+                <p class="muted">Guarda esta clave secreta en tu app de autenticación
+                  (Aegis, Google Authenticator, 1Password…) y confirma con el código de 6 dígitos.</p>
+                <code class="totp-secret">{{ totpSetup()?.secret }}</code>
+                <label class="field">
+                  <span>Código de 6 dígitos</span>
+                  <input type="text" inputmode="numeric" maxlength="6" class="totp-input-sm"
+                         [(ngModel)]="totpEnableCode" name="totpEnable" />
+                </label>
+                <div class="btn-row">
+                  <button class="btn btn-primary" type="button" [disabled]="savingTotp()"
+                          (click)="confirmTotp()">Activar</button>
+                  <button class="btn btn-ghost" type="button" (click)="totpSetup.set(null)">Cancelar</button>
+                </div>
+              } @else {
+                <p class="muted">Añade una segunda barrera: además de tu contraseña se pedirá un código
+                  que cambia cada 30 segundos. Funciona sin cámara ni QR: solo necesitas la clave.</p>
+                <button class="btn btn-primary" type="button" (click)="startTotpSetup()">Configurar ahora</button>
+              }
+            </div>
+          }
+
+          @case ('perfil') {
+            <h2>Perfil público y firma</h2>
+            <p class="muted">Esto es lo que ven los demás en tu perfil y bajo tus mensajes.</p>
+            <div class="settings-block">
+              <h3><app-icon name="edit" [size]="13" /> Presentación</h3>
+              <label class="field">
+                <span>Biografía (hasta 500 caracteres)</span>
+                <textarea rows="3" maxlength="500" [(ngModel)]="bio"
+                          placeholder="Cuéntale a la comunidad quién eres…"></textarea>
+              </label>
+              <label class="field">
+                <span>Ubicación</span>
+                <input type="text" maxlength="100" [(ngModel)]="location" placeholder="Ciudad, país…" />
+              </label>
+              <label class="field">
+                <span>Fecha de nacimiento (pública; la comunidad felicitará el día)</span>
+                <input type="date" [(ngModel)]="birthDate" />
+              </label>
+              <label class="field">
+                <span>Género (opcional)</span>
+                <select [(ngModel)]="gender">
+                  <option value="">Prefiero no decirlo</option>
+                  <option value="FEMALE">Femenino</option>
+                  <option value="MALE">Masculino</option>
+                  <option value="OTHER">Otro</option>
+                </select>
+              </label>
+            </div>
+            <div class="settings-block">
+              <h3><app-icon name="quote" [size]="13" /> Firma</h3>
+              <p class="muted">
+                Aparece bajo cada mensaje tuyo. Se muestra tal y como la ves aquí:
+                <strong>negrita</strong>, <em>cursiva</em>, citas y menciones incluidas.
+              </p>
+              <app-post-editor [(value)]="signature" [rows]="3"
+                               placeholder="— Firmado con cariño, {{ auth.user()?.username }}" />
+              @if (signature().trim()) {
+                <div class="signature-preview">
+                  <span class="muted">Vista previa:</span>
+                  <div class="rich-text" [innerHTML]="signaturePreview()"></div>
+                </div>
+              }
+              <div class="setting-row">
+                <div>
+                  <strong>Mostrar mi firma en los mensajes</strong>
+                  <p class="muted">Si la apagas, tus mensajes dejan de llevarla.</p>
+                </div>
+                <button class="switch" type="button" role="switch"
+                        [attr.aria-checked]="s.signatureEnabled"
+                        [class.on]="s.signatureEnabled" (click)="toggle('signatureEnabled')">
+                  <span class="knob"></span>
+                </button>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="button" (click)="saveProfile()">Guardar perfil</button>
+          }
+
+          @case ('notificaciones') {
+            <h2>Notificaciones</h2>
+            <p class="muted">
+              Elige qué avisos quieres recibir en la campana. Los avisos del equipo
+              (sanciones, avisos formales y cambios de rol) llegan siempre por tu seguridad.
+            </p>
+            @for (option of notificationToggles; track option.key) {
+              <div class="setting-row">
+                <div>
+                  <strong>{{ option.label }}</strong>
+                  <p class="muted">{{ option.hint }}</p>
+                </div>
+                <button class="switch" type="button" role="switch"
+                        [attr.aria-checked]="s[option.key]"
+                        [class.on]="s[option.key]" (click)="toggle(option.key)">
+                  <span class="knob"></span>
+                </button>
+              </div>
+            }
+          }
+
+          @case ('privacidad') {
+            <h2>Privacidad</h2>
+            <p class="muted">Decide qué ven los demás y quién puede contactarte.</p>
+            <div class="settings-block">
+              <h3><app-icon name="eye-off" [size]="13" /> Miembros ignorados</h3>
+              <p class="muted">Sus mensajes aparecen ocultos para ti. Ellos nunca lo sabrán.</p>
+              @if (ignoredMembers().length === 0) {
+                <p class="muted">No estás ignorando a nadie.</p>
+              }
+              @for (member of ignoredMembers(); track member.username) {
+                <div class="ignored-row">
+                  <app-avatar [username]="member.username" [size]="30" />
+                  <strong>{{ member.username }}</strong>
+                  <span class="spacer"></span>
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="unignore(member.username)">
+                    Dejar de ignorar
+                  </button>
+                </div>
+              }
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>Mostrar cuando estoy en línea</strong>
+                <p class="muted">Si lo apagas, tu punto de presencia y tu última conexión desaparecen para los demás.</p>
+              </div>
+              <button class="switch" type="button" role="switch"
+                      [attr.aria-checked]="s.showOnline" [class.on]="s.showOnline" (click)="toggle('showOnline')">
+                <span class="knob"></span>
+              </button>
+            </div>
+            <div class="settings-block">
+              <h3><app-icon name="mail" [size]="13" /> Mensajes privados</h3>
+              @for (option of policyOptions; track option.value) {
+                <button class="policy" type="button" (click)="setPolicy('dmPolicy', option.value)"
+                        [class.selected]="s.dmPolicy === option.value">
+                  <strong>{{ option.label }}</strong>
+                  <span class="muted">{{ option.hint }}</span>
+                </button>
+              }
+            </div>
+            <div class="settings-block">
+              <h3><app-icon name="message" [size]="13" /> Muro de mi perfil</h3>
+              @for (option of policyOptions; track option.value) {
+                <button class="policy" type="button" (click)="setPolicy('wallPolicy', option.value)"
+                        [class.selected]="s.wallPolicy === option.value">
+                  <strong>{{ option.label }}</strong>
+                  <span class="muted">{{ option.hint }}</span>
+                </button>
+              }
+            </div>
+          }
+
+          @case ('apariencia') {
+            <h2>Apariencia</h2>
+            <div class="settings-block">
+              <h3><app-icon name="moon" [size]="13" /> Tema</h3>
+              <div class="theme-row">
+                <button type="button" [class.selected]="theme.theme() === 'light'" (click)="setTheme('light')">
+                  <app-icon name="sun" [size]="15" /> Claro
+                </button>
+                <button type="button" [class.selected]="theme.theme() === 'dark'" (click)="setTheme('dark')">
+                  <app-icon name="moon" [size]="15" /> Oscuro
+                </button>
+              </div>
+            </div>
+            <div class="settings-block">
+              <h3><app-icon name="star" [size]="13" /> Portada de tu perfil</h3>
+              <p class="muted">El fondo que viste tu cabecera en la página de perfil.</p>
+              <div class="cover-row">
+                @for (option of coverOptions; track option.value) {
+                  <button type="button" class="cover-swatch cover-{{ option.value }}"
+                          [class.selected]="s.coverStyle === option.value"
+                          (click)="pickCover(option.value)" [attr.aria-label]="option.label">
+                    <span>{{ option.label }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        }
+      </section>
+    </div>
+  }
+}

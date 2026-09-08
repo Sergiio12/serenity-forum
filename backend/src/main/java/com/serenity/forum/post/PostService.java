@@ -1,0 +1,211 @@
+package com.serenity.forum.post;
+
+import com.serenity.forum.common.ForbiddenException;
+import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.edithistory.EditHistoryService;
+import com.serenity.forum.thread.ForumThread;
+import com.serenity.forum.thread.ForumThreadRepository;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserRepository;
+import com.serenity.forum.watch.ThreadWatchRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Message use cases: rendering thread pages, replying, liking, editing and moderation.
+ */
+@Service
+public class PostService {
+
+    private final int quarantineThreshold;
+
+    private final PostRepository postRepository;
+    private final PostReactionRepository postReactionRepository;
+    private final ForumThreadRepository threadRepository;
+    private final UserRepository userRepository;
+    private final ThreadWatchRepository watchRepository;
+    private final EditHistoryService editHistory;
+    private final PostDtoAssembler assembler;
+
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
+    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository,
+            ForumThreadRepository threadRepository, UserRepository userRepository,
+            ThreadWatchRepository watchRepository, EditHistoryService editHistory, PostDtoAssembler assembler,
+            com.serenity.forum.config.AppProperties properties) {
+        this.postRepository = postRepository;
+        this.postReactionRepository = postReactionRepository;
+        this.threadRepository = threadRepository;
+        this.userRepository = userRepository;
+        this.watchRepository = watchRepository;
+        this.editHistory = editHistory;
+        this.assembler = assembler;
+        this.quarantineThreshold = properties.moderation() == null ? 3 : properties.moderation().quarantineFirstPosts();
+    }
+
+    /**
+     * Persists the first message of a newly created thread.
+     */
+    @Transactional
+    public Post createStarterPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
+        WriteAccess.requireWritable(author);
+        return saveNewPost(thread, author, content, sensitiveContent, true);
+    }
+
+    /** Opening message with an explicit quarantine decision (demo seed). */
+    @Transactional
+    public Post createStarterPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
+            boolean quarantine) {
+        WriteAccess.requireWritable(author);
+        return saveNewPost(thread, author, content, sensitiveContent, quarantine);
+    }
+
+    /** Opening message of the demo seed and system flows: never quarantined. */
+    @Transactional
+    public Post createStarterPost(ForumThread thread, ForumUser author, String content) {
+        return saveNewPost(thread, author, content, false, false);
+    }
+
+    /**
+     * Persists a reply message. Callers keep thread and author counters up to date.
+     */
+    @Transactional
+    public Post createReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
+        WriteAccess.requireWritable(author);
+        return saveNewPost(thread, author, content, sensitiveContent, true);
+    }
+
+    /** Reply with an explicit quarantine decision (demo seed). */
+    @Transactional
+    public Post createReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
+            boolean quarantine) {
+        WriteAccess.requireWritable(author);
+        return saveNewPost(thread, author, content, sensitiveContent, quarantine);
+    }
+
+    private Post saveNewPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
+            boolean mayQuarantine) {
+        Post post = new Post();
+        post.setThread(thread);
+        post.setAuthor(author);
+        post.setContent(content);
+        post.setSensitiveContent(sensitiveContent);
+        // Anti-spam quarantine: the first messages of a fresh account wait for
+        // the staff instead of reaching the community.
+        post.setQuarantined(mayQuarantine && quarantineThreshold > 0
+                && author.getPostCount() < quarantineThreshold);
+        return postRepository.save(post);
+    }
+
+    /**
+     * Renders one page of messages of a thread with its reaction summary.
+     */
+    @Transactional(readOnly = true)
+    public Page<PostDto> pageOfThread(ForumThread thread, int page, int size, String viewerUsername) {
+        Pageable pageable = PageRequest.of(page, size);
+        ForumUser viewer = findViewer(viewerUsername);
+        boolean staff = viewer != null && (viewer.isStaff() || viewer.isAdmin());
+        Page<Post> posts = staff || viewer == null
+                ? postRepository.findPageByThreadId(thread.getId(), pageable)
+                : postRepository.findVisiblePageByThreadId(thread.getId(), viewer.getId(), pageable);
+        return assembler.toPage(posts, viewer);
+    }
+
+    /**
+     * Loads the latest messages across the forum for the "what's new" feed.
+     */
+    @Transactional(readOnly = true)
+    public Page<Post> findLatest(Pageable pageable) {
+        return postRepository.findLatest(pageable);
+    }
+
+    /**
+     * Builds the DTO of a single message, loading its reactions on the fly.
+     */
+    @Transactional(readOnly = true)
+    public PostDto toDto(Post post, ForumUser viewer) {
+        return assembler.toDto(post, viewer);
+    }
+
+    /**
+     * Edits a message. Only its author or a staff member may edit it. The
+     * previous content is snapshotted into the edit history.
+     */
+    @Transactional
+    public PostDto edit(Long postId, String username, EditPostRequest request) {
+        Post post = postRepository.findWithRelationsById(postId)
+                .orElseThrow(() -> new NotFoundException("Mensaje", postId));
+        ForumUser editor = requireUser(username);
+        requireAuthorOrStaff(post, editor);
+        WriteAccess.requireWritable(editor);
+        editHistory.recordPreviousContent(post, editor, request.reason());
+        post.setContent(request.content());
+        return toDto(post, editor);
+    }
+
+    /**
+     * Deletes a message. Deleting the only message of a thread removes the whole thread.
+     */
+    @Transactional
+    public void delete(Long postId, String username) {
+        Post post = postRepository.findWithRelationsById(postId)
+                .orElseThrow(() -> new NotFoundException("Mensaje", postId));
+        ForumUser requester = requireUser(username);
+        requireAuthorOrStaff(post, requester);
+        ForumThread thread = post.getThread();
+        if (postRepository.countByThreadId(thread.getId()) <= 1) {
+            deleteWholeThread(thread);
+        } else {
+            deleteSinglePost(thread, post);
+        }
+    }
+
+    private void deleteWholeThread(ForumThread thread) {
+        removeLikeCountersOfThread(thread);
+        watchRepository.deleteByThreadId(thread.getId());
+        postRepository.deleteByThreadId(thread.getId());
+        ForumUser author = thread.getAuthor();
+        author.setPostCount(Math.max(0, author.getPostCount() - 1));
+        threadRepository.delete(thread);
+    }
+
+    private void deleteSinglePost(ForumThread thread, Post post) {
+        removeLikeCounters(post);
+        postReactionRepository.deleteByPostId(post.getId());
+        post.getAuthor().setPostCount(Math.max(0, post.getAuthor().getPostCount() - 1));
+        thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
+        postRepository.delete(post);
+    }
+
+    private void removeLikeCountersOfThread(ForumThread thread) {
+        postRepository.listByThreadId(thread.getId(), Pageable.ofSize(1000))
+                .forEach(this::removeLikeCounters);
+    }
+
+    private void removeLikeCounters(Post post) {
+        ForumUser author = post.getAuthor();
+        author.setLikesReceived(Math.max(0, author.getLikesReceived() - post.getLikeCount()));
+    }
+
+    private void requireAuthorOrStaff(Post post, ForumUser user) {
+        boolean isAuthor = post.getAuthor().getId().equals(user.getId());
+        if (!isAuthor && !user.isStaff()) {
+            throw new ForbiddenException("Solo el autor o el equipo de moderación pueden hacer esto.");
+        }
+    }
+
+    private ForumUser findViewer(String username) {
+        if (username == null) {
+            return null;
+        }
+        return userRepository.findByUsername(username).orElse(null);
+    }
+
+    private ForumUser requireUser(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+    }
+}

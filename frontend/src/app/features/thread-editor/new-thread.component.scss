@@ -1,0 +1,89 @@
+form { max-width: 720px; }
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.poll-toggle .check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: var(--text-strong);
+  font-weight: 600;
+
+  input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+  }
+}
+
+.poll-editor {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+  background: var(--panel-raised);
+
+  .poll-hint {
+    color: var(--text-faint);
+    font-size: 0.82rem;
+    margin: 0.2rem 0 0.7rem;
+  }
+
+  .poll-option-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+
+    input {
+      flex: 1;
+    }
+  }
+}
+
+
+.similar-threads {
+  margin: 0.6rem 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent-bright);
+  border-radius: var(--radius-sm);
+  background: var(--panel-soft, rgba(10, 149, 255, 0.04));
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 0.3rem;
+    font-size: 0.82rem;
+  }
+
+  p {
+    margin: 0 0 0.4rem;
+    font-size: 0.74rem;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1rem;
+    font-size: 0.8rem;
+
+    li {
+      margin-bottom: 2px;
+    }
+  }
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) 1fr;
+  gap: 14px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}

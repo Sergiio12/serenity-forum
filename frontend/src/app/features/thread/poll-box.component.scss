@@ -1,0 +1,108 @@
+.poll-card {
+  margin: 0.8rem 0 1.2rem;
+}
+
+.poll-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-bottom: 0.8rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--text-strong);
+  }
+
+  .poll-meta {
+    color: var(--text-muted);
+    font-size: 0.83rem;
+  }
+}
+
+.poll-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.poll-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  padding: 0.4rem 0.65rem;
+  font: inherit;
+  color: var(--text-strong);
+  overflow: hidden;
+
+  &.static {
+    cursor: default;
+  }
+
+  &:not(.static) {
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    &:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+  }
+
+  &.mine {
+    border-color: var(--accent-bright);
+    background: var(--accent-soft);
+
+    .label {
+      font-weight: 600;
+    }
+  }
+
+  .bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--accent-soft);
+    border-right: 2px solid var(--accent-bright);
+    transition: width 0.6s cubic-bezier(0.25, 0.9, 0.3, 1);
+  }
+
+  .label {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .check {
+    color: var(--accent-bright);
+    font-weight: 700;
+  }
+
+  .pct {
+    position: relative;
+    z-index: 1;
+    color: var(--text-muted);
+    font-size: 0.83rem;
+    white-space: nowrap;
+  }
+}
+
+.poll-hint {
+  margin: 0.7rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

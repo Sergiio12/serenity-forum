@@ -1,0 +1,614 @@
+/**
+ * Data Transfer Objects mirroring the backend REST API responses.
+ * Kept in one place so features stay in sync with the API contract.
+ */
+
+export interface MemberCard {
+  username: string;
+  role: 'MEMBER' | 'STAFF' | 'ADMIN';
+  title: string;
+  trophyPoints: number;
+  postCount: number;
+  likesReceived: number;
+  staff: boolean;
+  online: boolean;
+  createdAt: string;
+  banned: boolean;
+  mutedUntil: string | null;
+  lastSeenAt: string | null;
+}
+
+export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
+
+export type ReportCategory = 'RULE_BREAK' | 'SPAM';
+
+export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
+  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING';
+
+/** A comment under a profile wall post, likeable on its own. */
+export interface ProfilePostComment {
+  id: number;
+  author: MemberCard;
+  body: string;
+  likeCount: number;
+  likedByMe: boolean;
+  likesUsernames: string[];
+  createdAt: string;
+}
+
+export interface ProfilePost {
+  id: number;
+  author: MemberCard;
+  body: string;
+  likeCount: number;
+  likedByMe: boolean;
+  likesUsernames: string[];
+  comments: ProfilePostComment[];
+  createdAt: string;
+}
+
+export interface PollOption {
+  id: number;
+  label: string;
+  votes: number;
+}
+
+export interface Poll {
+  id: number;
+  question: string;
+  closed: boolean;
+  options: PollOption[];
+  myVotedOptionId: number | null;
+  totalVotes: number;
+  canVote: boolean;
+}
+
+export interface NewPoll {
+  question: string;
+  options: string[];
+}
+
+export interface AppNotification {
+  id: number;
+  actorUsername: string | null;
+  type: NotificationType;
+  threadId: number | null;
+  threadTitle: string | null;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface Report {
+  id: number;
+  postId: number;
+  threadId: number | null;
+  threadTitle: string | null;
+  reporterUsername: string;
+  reason: string;
+  category: 'RULE_BREAK' | 'SPAM';
+  status: ReportStatus;
+  resolutionNote: string | null;
+  handledByUsername: string | null;
+  createdAt: string;
+  handledAt: string | null;
+  /** Where the reported content lives: a thread or a member wall. */
+  contextType?: 'HILO' | 'MURO';
+  contextLabel?: string | null;
+  contextOwner?: string | null;
+}
+
+export interface LogEntry {
+  id: number;
+  moderatorUsername: string;
+  action: string;
+  targetType: string;
+  targetLabel: string;
+  detail: string | null;
+  createdAt: string;
+}
+
+export interface ModerationOverview {
+  openReports: number;
+  resolvedReports: number;
+  bannedUsers: number;
+  mutedUsers: number;
+  deletedThreads: number;
+  logEntries: number;
+  activeBans: number;
+  openAppeals: number;
+  isolations: number;
+  warnings: number;
+}
+
+export interface Ban {
+  id: number;
+  username: string;
+  issuedByUsername: string;
+  reason: string;
+  createdAt: string;
+  expiresAt: string | null;
+  /** -1 = permanente; 0 = ya vencida; n = segundos restantes. */
+  remainingSeconds: number;
+  liftedAt: string | null;
+  liftedByUsername: string | null;
+  liftNote: string | null;
+}
+
+export interface Appeal {
+  id: number;
+  username: string;
+  banId: number;
+  message: string;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  assignedToUsername: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  banReason: string;
+  banCreatedAt: string;
+  banExpiresAt: string | null;
+}
+
+export interface Isolation {
+  id: number;
+  username: string;
+  targetUsername: string;
+  reason: string | null;
+  issuedByUsername: string;
+  createdAt: string;
+}
+
+export interface SanctionAppeal {
+  id: number;
+  message: string;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  assignedToUsername: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface SanctionView {
+  banned: boolean;
+  reason: string | null;
+  issuedByUsername: string | null;
+  createdAt: string | null;
+  expiresAt: string | null;
+  remainingSeconds: number;
+  appeal: SanctionAppeal | null;
+  isolatedFrom: string[];
+}
+
+export interface PermissionInfo {
+  key: string;
+  label: string;
+  defaultRoles: string[];
+}
+
+export interface PermissionOverride {
+  permission: string;
+  allowed: boolean;
+}
+
+export interface UserPermissions {
+  effective: string[];
+  overrides: PermissionOverride[];
+}
+
+export interface SelfUser extends Omit<MemberCard, 'role'> {
+  id: number;
+  email: string;
+  role: 'MEMBER' | 'STAFF' | 'ADMIN';
+  bio: string | null;
+  location: string | null;
+  signature: string | null;
+  birthDate: string | null;
+  gender: string | null;
+  /** Whether the TOTP second factor is active for the account. */
+  totpEnabled?: boolean;
+}
+
+/** A member with an upcoming birthday, for the widget. */
+export interface BirthdayEntry {
+  card: MemberCard;
+  birthDate: string;
+  birthdayToday: boolean;
+  daysUntilBirthday: number;
+  turningAge: number;
+}
+
+export interface LatestPost {
+  threadId: number;
+  threadTitle: string;
+  authorUsername: string;
+  at: string;
+}
+
+export interface Category {
+  slug: string;
+  name: string;
+  description: string | null;
+  threadsCount: number;
+  messagesCount: number;
+  latestPost: LatestPost | null;
+
+  /** Node with content newer than the member's last visit. */
+  unread?: boolean;
+}
+
+export interface CategoryGroup {
+  slug: string;
+  name: string;
+  description: string | null;
+  forums: Category[];
+}
+
+/** Label a thread can wear, with its own visual styling (XenForo prefixes). */
+export interface ThreadPrefix {
+  key: string;
+  title: string;
+  cssClass: string;
+}
+
+/** Free-form keyword attached to threads. */
+export interface Tag {
+  slug: string;
+  title: string;
+  useCount: number;
+}
+
+export interface ThreadListItem {
+  id: number;
+  title: string;
+  sticky: boolean;
+  locked: boolean;
+  replyCount: number;
+  viewCount: number;
+  createdAt: string;
+  lastPostAt: string;
+  solved: boolean;
+  author: MemberCard;
+  categorySlug: string;
+  categoryName: string;
+  prefix: ThreadPrefix | null;
+  tags: Tag[];
+}
+
+export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';
+
+export interface ReactionCount {
+  type: ReactionKind;
+  count: number;
+}
+
+export interface Post {
+  id: number;
+  content: string;
+  createdAt: string;
+  author: MemberCard;
+  authorSignature: string | null;
+  reactionScore: number;
+  myReaction: ReactionKind | null;
+  reactions: ReactionCount[];
+  pinned: boolean;
+  editCount: number;
+  editReason: string | null;
+  ignoredByViewer: boolean;
+  /** When set, the message is covered until the reader reveals it. */
+  sensitiveContent?: boolean;
+  /** Anti-spam quarantine: visible only to its author and the staff. */
+  quarantined?: boolean;
+}
+
+/** Live dropdown results of the header search. */
+export interface QuickResults {
+  threads: QuickThread[];
+  members: QuickMember[];
+}
+
+/** One thread hit of the live dropdown. */
+export interface QuickThread {
+  id: number;
+  title: string;
+  categorySlug: string;
+  replyCount: number;
+}
+
+/** One member hit of the live dropdown. */
+export interface QuickMember {
+  username: string;
+  role: string;
+  trophyPoints: number;
+}
+
+/** The one-time TOTP secret shown when setting the second factor up. */
+export interface TotpSetup {
+  secret: string;
+  otpauthUri: string;
+}
+
+/** A message waiting in the anti-spam quarantine (staff queue). */
+export interface QuarantinedPost {
+  postId: number;
+  threadId: number;
+  threadTitle: string;
+  author: MemberCard;
+  content: string;
+  createdAt: string;
+}
+
+/** Staff-only hint of a possibly related account. */
+export interface RelatedAccount {
+  member: MemberCard;
+  sharesLastAddress: boolean;
+
+  /** How many login addresses back the hypothesis (server counts them). */
+  sharedAccesses?: number;
+}
+
+/** One saved revision of the edit history of a message. */
+export interface EditRevision {
+  id: number;
+  editor: MemberCard;
+  editedAt: string;
+  previousContent: string;
+  editReason: string | null;
+}
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface ThreadDetail {
+  id: number;
+  title: string;
+  sticky: boolean;
+  locked: boolean;
+  viewCount: number;
+  replyCount: number;
+  createdAt: string;
+  author: MemberCard;
+  categorySlug: string;
+  categoryName: string;
+  watching: boolean;
+  deleted: boolean;
+  poll: Poll | null;
+  bookmarked: boolean;
+  bestAnswerPostId: number | null;
+  prefix: ThreadPrefix | null;
+  tags: Tag[];
+  posts: Page<Post>;
+}
+
+export interface Bookmark {
+  savedAt: string;
+  thread: ThreadListItem;
+}
+
+export interface MemberRank {
+  position: number;
+  totalMembers: number;
+  points: number;
+  title: string;
+  nextTitle: string | null;
+  pointsToNext: number;
+}
+
+export interface FeedItem {
+  post: Post;
+  threadId: number;
+  threadTitle: string;
+  categorySlug: string;
+  categoryName: string;
+}
+
+export interface WatchedThread {
+  thread: ThreadListItem;
+  hasNewActivity: boolean;
+  watchingSince: string;
+}
+
+export interface Trophy {
+  code: string;
+  title: string;
+  description: string;
+  points: number;
+  metric: 'POSTS' | 'LIKES_RECEIVED';
+  threshold: number;
+}
+
+export interface UserTrophy {
+  code: string;
+  title: string;
+  points: number;
+  awardedAt: string;
+}
+
+export interface RecentThread {
+  id: number;
+  title: string;
+  categorySlug: string;
+  categoryName: string;
+  replyCount: number;
+  createdAt: string;
+}
+
+export interface RecentPost {
+  id: number;
+  threadId: number;
+  threadTitle: string;
+  excerpt: string;
+  createdAt: string;
+}
+
+export interface MemberProfile {
+  member: MemberCard;
+  bio: string | null;
+  location: string | null;
+  trophies: UserTrophy[];
+  recentThreads: RecentThread[];
+  recentPosts: RecentPost[];
+  followersCount: number;
+  followingCount: number;
+  viewerFollows: boolean;
+  viewerIgnores: boolean;
+  birthdayToday: boolean;
+  birthDate: string | null;
+  coverStyle: CoverStyle;
+  /** Server-authoritative: the team cannot be ignored nor reported. */
+  viewerCanIgnore: boolean;
+  viewerCanReport: boolean;
+  /** Sum of the formal warnings of this member (XF "warning points"). */
+  warningPoints?: number;
+  /** Self-described gender: MALE, FEMALE, OTHER or null. */
+  gender: string | null;
+  /** Age in whole years, computed from the public birth date. */
+  age: number | null;
+  /** Latest post on the member's own wall, shown under the username. */
+  status: { message: string; createdAt: string } | null;
+  /** Whether this member follows the viewer ("te sigue"). */
+  followsYou: boolean;
+  /** Section of the forum the member is viewing right now. */
+  lastSection: string | null;
+}
+
+/** Public configuration of the board (footer, help pages, register gate). */
+export interface SiteConfig {
+  siteName: string;
+  tagline: string;
+  registrationOpen: boolean;
+  rulesText: string;
+  /** PUBLIC: lectura abierta. PRIVATE: todo el foro pide sesión. */
+  accessMode: 'PUBLIC' | 'PRIVATE';
+}
+
+/** Código de invitación de un solo uso (foro privado). */
+export interface InviteCode {
+  id: number;
+  code: string;
+  note: string | null;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string | null;
+  usedBy: string | null;
+  usedAt: string | null;
+  revoked: boolean;
+}
+
+/** Entrada del registro de seguridad del foro. */
+export interface AuditEntry {
+  id: number;
+  actor: string;
+  action: string;
+  detail: string | null;
+  createdAt: string;
+}
+
+export type CoverStyle = 'AURORA' | 'EMBER' | 'OCEAN' | 'FOREST' | 'SLATE';
+
+export type ContactPolicy = 'EVERYONE' | 'FOLLOWING' | 'NOBODY';
+
+export interface UserSettings {
+  showOnline: boolean;
+  dmPolicy: ContactPolicy;
+  wallPolicy: ContactPolicy;
+  notifyReplies: boolean;
+  notifyMentions: boolean;
+  notifyLikes: boolean;
+  notifyMessages: boolean;
+  notifyFollows: boolean;
+  signatureEnabled: boolean;
+  coverStyle: CoverStyle;
+}
+
+export interface Warning {
+  id: number;
+  username: string;
+  issuedByUsername: string;
+  reason: string;
+  points: number;
+  createdAt: string;
+}
+
+export interface ConversationMessage {
+  id: number;
+  author: MemberCard;
+  body: string;
+  createdAt: string;
+}
+
+export interface ConversationPreview {
+  authorUsername: string;
+  excerpt: string;
+  at: string;
+}
+
+export interface ConversationSummary {
+  id: number;
+  title: string;
+  createdBy: MemberCard;
+  participants: MemberCard[];
+  lastMessage: ConversationPreview | null;
+  unread: number;
+  createdAt: string;
+}
+
+export interface ConversationDetail {
+  id: number;
+  title: string;
+  createdBy: MemberCard;
+  participants: MemberCard[];
+  messages: ConversationMessage[];
+  createdAt: string;
+}
+
+export interface NewConversation {
+  title: string;
+  recipients: string[];
+  message: string;
+}
+
+export interface SiteStats {
+  members: number;
+  threads: number;
+  messages: number;
+  latestMemberUsername: string | null;
+}
+
+export interface SearchResults {
+  query: string;
+  threads: Page<ThreadListItem>;
+  posts: Page<FeedItem>;
+  members: Page<MemberCard>;
+}
+
+export interface AuthResponse {
+  token: string | null;
+  user: SelfUser | null;
+  totpRequired?: boolean;
+  challengeToken?: string;
+}
+
+/** A member seen recently, flagged when it belongs to the staff. */
+export interface OnlineMember {
+  card: MemberCard;
+  staff: boolean;
+}
+
+/** Live answer to "can I register this username?". */
+export interface UsernameAvailability {
+  available: boolean;
+  reason: string | null;
+}
+
+/** The who-is-online summary behind the online page and widget. */
+export interface PresenceSummary {
+  members: OnlineMember[];
+  total: number;
+  staff: number;
+}

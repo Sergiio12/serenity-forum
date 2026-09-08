@@ -1,0 +1,42 @@
+<div class="page-title"><h1>Ayuda y recursos</h1></div>
+
+<div class="crisis-banner">
+  <span><strong>Si ahora mismo estás en crisis:</strong> llama al <strong>024</strong> (24h, gratuito) o al
+  <strong>112</strong>. Pedir ayuda es un acto de valentía.</span>
+</div>
+
+<div class="help-grid">
+  <section class="card">
+    <div class="card-header"><h2>Normas de la comunidad</h2></div>
+    @if (customRules()) {
+      <div class="card-body custom-rules">{{ customRules() }}</div>
+    } @else {
+      <ol class="rules-list card-body">
+        @for (rule of rules; track rule) {
+          <li>{{ rule }}</li>
+        }
+      </ol>
+    }
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>Líneas de ayuda</h2></div>
+    @for (resource of resources; track resource.name) {
+      <div class="resource-row" [class.urgent]="resource.urgent">
+        <strong>{{ resource.name }}</strong>
+        <span class="muted">{{ resource.detail }}</span>
+      </div>
+    }
+    <div class="card-body muted">
+      También puedes leer el hilo fijado <a routerLink="/c/guias">Guías y recursos</a> del foro.
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>Sobre los trofeos</h2></div>
+    <div class="card-body">
+      <p class="muted">Cada mensaje y cada «me gusta» recibido te acerca a un nuevo título. Consulta el catálogo completo
+        en la página de <a routerLink="/trofeos">trofeos</a>.</p>
+    </div>
+  </section>
+</div>

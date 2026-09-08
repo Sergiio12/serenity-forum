@@ -1,0 +1,95 @@
+<nav class="breadcrumbs">
+  <a routerLink="/">Foros</a> / <span>{{ board()?.name ?? '…' }}</span>
+</nav>
+
+<div class="page-title">
+  <h1>{{ board()?.name }}</h1>
+  @if (auth.isAuthenticated()) {
+    <a class="btn btn-brand btn-sm" [routerLink]="['/c', board()?.slug, 'nuevo']">+ Nuevo hilo</a>
+  }
+</div>
+
+@if (board()?.description) {
+  <p class="muted">{{ board()!.description }}</p>
+}
+
+<section class="card">
+  <div class="card-header">
+    <h2>Hilos</h2>
+    <span class="spacer"></span>
+    <label class="sort-box">
+      <span class="muted">Prefijo</span>
+      <select (change)="setPrefixFilter($any($event.target).value)" aria-label="Filtrar por prefijo">
+        <option value="">Todos</option>
+        @for (option of prefixOptions(); track option.key) {
+          <option value="{{ option.key }}" [selected]="prefixFilter() === option.key">{{ option.title }}</option>
+        }
+      </select>
+    </label>
+    <label class="sort-box">
+      <span class="muted">Ordenar por</span>
+      <select (change)="setSort($any($event.target).value)" aria-label="Ordenar hilos">
+        @for (option of sortOptions; track option.value) {
+          <option value="{{ option.value }}" [selected]="sort() === option.value">{{ option.label }}</option>
+        }
+      </select>
+    </label>
+    <span class="muted">{{ threads().totalElements }} {{ threads().totalElements === 1 ? 'hilo' : 'hilos' }}</span>
+  </div>
+
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (threads().items.length === 0) {
+    <div class="empty-state">
+      <h3>Aún no hay hilos aquí</h3>
+      <p>Sé la primera persona en abrir la conversación.</p>
+    </div>
+  } @else {
+    @for (thread of threads().items; track thread.id) {
+      <article class="thread-row" [class.pinned]="thread.sticky">
+        <app-avatar [username]="thread.author.username" [size]="40" />
+
+        <div class="thread-main">
+          <div class="thread-title">
+            <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
+            <app-prefix-badge [prefix]="thread.prefix" />
+            <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+          </div>
+          @if (thread.tags.length > 0) {
+            <div class="thread-row-tags">
+              @for (tag of thread.tags; track tag.slug) {
+                <app-tag-chip [tag]="tag" [small]="true" />
+              }
+            </div>
+          }
+          <div class="thread-meta">
+            @if (thread.solved) {
+              <span class="solved-chip"><app-icon name="check" [size]="11" /> Resuelto</span>
+            }
+            <app-rank-badge [title]="thread.author.title" [isStaff]="thread.author.staff" />
+            <a [routerLink]="['/miembros', thread.author.username]" [appMemberCard]="thread.author">{{ thread.author.username }}</a>
+            <span class="dot">·</span>
+            <span>{{ thread.createdAt | timeAgo }}</span>
+          </div>
+        </div>
+
+        <div class="thread-stats">
+          <div class="stat"><strong>{{ thread.replyCount }}</strong><span>{{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span></div>
+          <div class="stat"><strong>{{ thread.viewCount }}</strong><span>{{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span></div>
+        </div>
+
+        <div class="thread-last muted">
+          último mensaje<br>{{ thread.lastPostAt | timeAgo }}
+        </div>
+      </article>
+    }
+
+    <div class="pagination-bar">
+      <app-pagination [currentPage]="currentPage()" [totalPages]="threads().totalPages"
+                      (pageSelected)="goToPage($event)" />
+    </div>
+  }
+</section>

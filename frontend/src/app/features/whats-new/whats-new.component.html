@@ -1,0 +1,35 @@
+<div class="page-title"><h1>Novedades</h1></div>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Últimos mensajes</h2>
+    <span class="spacer"></span>
+    <span class="muted">{{ feed().totalElements }} {{ feed().totalElements === 1 ? 'mensaje' : 'mensajes' }}</span>
+  </div>
+
+  @if (loading()) {
+    <div class="loading">Cargando novedades…</div>
+  } @else if (feed().items.length === 0) {
+    <div class="empty-state"><h3>Todavía tranquilo por aquí</h3><p>No hay mensajes publicados todavía.</p></div>
+  } @else {
+    @for (item of feed().items; track item.post.id) {
+      <article class="feed-row">
+        <app-avatar [username]="item.post.author.username" [size]="38" />
+        <div class="feed-main">
+          <div class="feed-line">
+            <a [routerLink]="['/miembros', item.post.author.username]" [appMemberCard]="item.post.author"><strong>{{ item.post.author.username }}</strong></a>
+            <span class="muted">respondió en</span>
+            <a [routerLink]="['/t', item.threadId]">{{ item.threadTitle }}</a>
+          </div>
+          <p class="excerpt">{{ item.post.content }}</p>
+          <span class="muted">{{ item.categoryName }} · {{ item.post.createdAt | timeAgo }}</span>
+        </div>
+        <div class="feed-like muted" title="Puntuación de reacciones"><app-icon name="star" [size]="13" /> {{ item.post.reactionScore }}</div>
+      </article>
+    }
+
+    <div class="pagination-bar">
+      <app-pagination [currentPage]="currentPage()" [totalPages]="feed().totalPages" (pageSelected)="goToPage($event)" />
+    </div>
+  }
+</section>

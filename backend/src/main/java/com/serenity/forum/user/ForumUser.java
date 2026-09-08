@@ -1,0 +1,337 @@
+package com.serenity.forum.user;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+
+/**
+ * A registered member of the community.
+ *
+ * <p>Counters ({@code postCount}, {@code likesReceived}, {@code trophyPoints}) are denormalized
+ * and kept consistent inside the service transactions that create posts or likes.</p>
+ */
+@Entity
+@Table(name = "users")
+public class ForumUser {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 20)
+    private String username;
+
+    @Column(nullable = false, unique = true, length = 120)
+    private String email;
+
+    @Column(nullable = false)
+    private String passwordHash;
+
+    @Column(length = 500)
+    private String bio;
+
+    @Column(length = 100)
+    private String location;
+
+    @Column(length = 300)
+    private String signature;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private Role role = Role.MEMBER;
+
+    @Column(nullable = false)
+    private Instant createdAt = Instant.now();
+
+    @Column(nullable = false)
+    private Instant lastSeenAt = Instant.now();
+
+    /** Bumped to invalidate every previously issued session token. */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
+    /** Address of the last successful access, for staff investigations only. */
+    @Column(name = "last_ip", length = 45)
+    private String lastIp;
+
+    /** Base32 shared secret of the TOTP second factor, empty until set up. */
+    @Column(name = "totp_secret", length = 64)
+    private String totpSecret;
+
+    @Column(name = "totp_enabled", nullable = false)
+    private boolean totpEnabled = false;
+
+    /** Self-described gender: MALE, FEMALE, OTHER or null when undisclosed. */
+    @Column(length = 10)
+    private String gender;
+
+    /** Section of the forum the member is currently viewing, for "viewing X". */
+    @Column(length = 80)
+    private String lastSection;
+
+    /**
+     * Tombstone of a deleted account: non null once an administrator has
+     * removed the account. Deleted members cannot log in and disappear from
+     * every listing while their posts keep the thread history.
+     */
+    private Instant deletedAt;
+
+    @Column(name = "birth_date")
+    private java.time.LocalDate birthDate;
+
+    @Column(nullable = false)
+    private long postCount = 0;
+
+    @Column(nullable = false)
+    private long likesReceived = 0;
+
+    @Column(nullable = false)
+    private int trophyPoints = 0;
+
+    @Column(nullable = false)
+    private boolean banned = false;
+
+    @Column(length = 300)
+    private String banReason;
+
+    @Column
+    private Instant mutedUntil;
+
+    @Column(length = 300)
+    private String mutedReason;
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public void setBio(String bio) {
+        this.bio = bio;
+    }
+
+    /**
+     * @return the public location (city/region) the member chose to share.
+     */
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    /**
+     * @return the short signature shown under this member's messages.
+     */
+    public String getSignature() {
+        return signature;
+    }
+
+    public void setSignature(String signature) {
+        this.signature = signature;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(Instant deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
+    }
+
+    public String getLastSection() {
+        return lastSection;
+    }
+
+    public void setLastSection(String lastSection) {
+        this.lastSection = lastSection;
+    }
+
+    /** Whether an administrator has deleted this account. */
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Instant getLastSeenAt() {
+        return lastSeenAt;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void setTokenVersion(int tokenVersion) {
+        this.tokenVersion = tokenVersion;
+    }
+
+    public String getLastIp() {
+        return lastIp;
+    }
+
+    public void setLastIp(String lastIp) {
+        this.lastIp = lastIp;
+    }
+
+    public java.time.LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(java.time.LocalDate birthDate) {
+        this.birthDate = birthDate;
+    }
+
+    public void setLastSeenAt(Instant lastSeenAt) {
+        this.lastSeenAt = lastSeenAt;
+    }
+
+    public long getPostCount() {
+        return postCount;
+    }
+
+    public void setPostCount(long postCount) {
+        this.postCount = postCount;
+    }
+
+    public long getLikesReceived() {
+        return likesReceived;
+    }
+
+    public void setLikesReceived(long likesReceived) {
+        this.likesReceived = likesReceived;
+    }
+
+    public int getTrophyPoints() {
+        return trophyPoints;
+    }
+
+    public void setTrophyPoints(int trophyPoints) {
+        this.trophyPoints = trophyPoints;
+    }
+
+    /**
+     * @return {@code true} when the member belongs to the moderation team.
+     */
+    public boolean isStaff() {
+        return role == Role.STAFF || role == Role.ADMIN;
+    }
+
+    /**
+     * @return {@code true} when the member holds the highest role.
+     */
+    public boolean isAdmin() {
+        return role == Role.ADMIN;
+    }
+
+    public boolean isBanned() {
+        return banned;
+    }
+
+    public void setBanned(boolean banned) {
+        this.banned = banned;
+    }
+
+    public String getBanReason() {
+        return banReason;
+    }
+
+    public void setBanReason(String banReason) {
+        this.banReason = banReason;
+    }
+
+    public Instant getMutedUntil() {
+        return mutedUntil;
+    }
+
+    public void setMutedUntil(Instant mutedUntil) {
+        this.mutedUntil = mutedUntil;
+    }
+
+    public String getMutedReason() {
+        return mutedReason;
+    }
+
+    public void setMutedReason(String mutedReason) {
+        this.mutedReason = mutedReason;
+    }
+
+    /**
+     * @return {@code true} while an active silence is in force.
+     */
+    public boolean isMuted() {
+        return mutedUntil != null && mutedUntil.isAfter(Instant.now());
+    }
+
+    public String getTotpSecret() {
+        return totpSecret;
+    }
+
+    public void setTotpSecret(String totpSecret) {
+        this.totpSecret = totpSecret;
+    }
+
+    public boolean isTotpEnabled() {
+        return totpEnabled;
+    }
+
+    public void setTotpEnabled(boolean totpEnabled) {
+        this.totpEnabled = totpEnabled;
+    }
+}

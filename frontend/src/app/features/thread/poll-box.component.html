@@ -1,0 +1,57 @@
+@if (current(); as p) {
+  <section class="card poll-card">
+    <div class="card-body">
+      <div class="poll-head">
+        <h2>{{ p.question }}</h2>
+        <span class="poll-meta">
+          @if (p.closed) {
+            <app-icon name="lock" [size]="13" /> Encuesta cerrada · {{ p.totalVotes }} voto{{ p.totalVotes === 1 ? '' : 's' }}
+          } @else {
+            {{ p.totalVotes }} voto{{ p.totalVotes === 1 ? '' : 's' }}
+            @if (p.myVotedOptionId !== null) {
+              · tu voto queda registrado, puedes cambiarlo
+            }
+          }
+        </span>
+        @if (canManage() && !p.closed) {
+          <button class="btn btn-ghost btn-sm" type="button" (click)="close()">Cerrar encuesta</button>
+        }
+      </div>
+
+      <ul class="poll-options">
+        @for (option of p.options; track option.id) {
+          <li>
+            @if (p.canVote) {
+              <button type="button" class="poll-option" [class.mine]="p.myVotedOptionId === option.id"
+                      [disabled]="busy()" (click)="vote(option.id)">
+                <span class="bar" [style.width.%]="percent(option.votes)" aria-hidden="true"></span>
+                <span class="label">
+                  @if (p.myVotedOptionId === option.id) {
+                    <span class="check"><app-icon name="check" [size]="12" /></span>
+                  }
+                  {{ option.label }}
+                </span>
+                <span class="pct">{{ percent(option.votes) }}% · {{ option.votes }}</span>
+              </button>
+            } @else {
+              <div class="poll-option static" [class.mine]="p.myVotedOptionId === option.id">
+                <span class="bar" [style.width.%]="percent(option.votes)" aria-hidden="true"></span>
+                <span class="label">
+                  @if (p.myVotedOptionId === option.id) {
+                    <span class="check"><app-icon name="check" [size]="12" /></span>
+                  }
+                  {{ option.label }}
+                </span>
+                <span class="pct">{{ percent(option.votes) }}% · {{ option.votes }}</span>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (!p.closed && p.totalVotes === 0) {
+        <p class="poll-hint">Sé el primero en votar.</p>
+      }
+    </div>
+  </section>
+}

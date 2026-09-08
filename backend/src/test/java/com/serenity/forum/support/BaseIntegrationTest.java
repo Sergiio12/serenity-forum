@@ -1,0 +1,151 @@
+package com.serenity.forum.support;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Base class for API integration tests: shared MockMvc helpers and auth utilities.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+public abstract class BaseIntegrationTest {
+
+    private static final AtomicInteger SEQUENCE = new AtomicInteger();
+
+    @Autowired
+    protected MockMvc mockMvc;
+
+    @Autowired
+    protected ObjectMapper objectMapper;
+
+    /**
+     * Registers a fresh member with a unique username and returns their bearer token.
+     */
+    protected String register(String name) throws Exception {
+        String username = name + SEQUENCE.incrementAndGet();
+        String body = """
+                {"username":"%s","email":"%s@test.local","password":"Password123"}
+                """.formatted(username, username);
+        MvcResult result = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andReturn();
+        assertThat(result.getResponse().getStatus()).as("register %s", username).isEqualTo(201);
+        return objectMapper.readTree(result.getResponse().getContentAsString()).path("token").asText();
+    }
+
+    /**
+     * Registers a fresh member and returns the generated username.
+     */
+    /**
+     * Posts a raw registration body and returns the raw result, for tests of
+     * the registration rules themselves (invites, passwords, rate limits).
+     */
+    protected org.springframework.test.web.servlet.MvcResult registerRaw(String jsonBody) throws Exception {
+        return mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonBody))
+                .andReturn();
+    }
+
+    protected String registerNamed(String prefix) throws Exception {
+        String username = prefix + SEQUENCE.incrementAndGet();
+        String body = """
+                {"username":"%s","email":"%s@test.local","password":"Password123"}
+                """.formatted(username, username);
+        MvcResult result = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andReturn();
+        assertThat(objectMapper.readTree(result.getResponse().getContentAsString()).path("user")
+                .path("username").asText()).isEqualTo(username);
+        return username;
+    }
+
+    /**
+     * Logs a member in by username and returns their bearer token.
+     */
+    protected String login(String username, String password) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"%s\",\"password\":\"%s\"}".formatted(username, password)))
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).path("token").asText();
+    }
+
+    /**
+     * Performs an authenticated GET request.
+     */
+    protected ResultActions getAs(String uri, String token) throws Exception {
+        return mockMvc.perform(withToken(get(uri), token));
+    }
+
+    /**
+     * Performs an authenticated POST request with an optional JSON body.
+     */
+    protected ResultActions postAs(String uri, String token, String jsonBody) throws Exception {
+        MockHttpServletRequestBuilder request = post(uri).contentType(MediaType.APPLICATION_JSON);
+        if (jsonBody != null) {
+            request.content(jsonBody);
+        }
+        return mockMvc.perform(withToken(request, token));
+    }
+
+    /**
+     * Performs an authenticated PUT request with a JSON body.
+     */
+    protected ResultActions putAs(String uri, String token, String jsonBody) throws Exception {
+        return mockMvc.perform(withToken(put(uri).contentType(MediaType.APPLICATION_JSON).content(jsonBody), token));
+    }
+
+    /**
+     * Performs an authenticated DELETE request.
+     */
+    protected ResultActions deleteAs(String uri, String token) throws Exception {
+        return mockMvc.perform(withToken(delete(uri), token));
+    }
+
+    /**
+     * Parses the JSON response of a result.
+     */
+    protected JsonNode jsonOf(ResultActions actions) throws Exception {
+        MvcResult result = actions.andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    /**
+     * Creates a thread on behalf of a member and returns its id.
+     */
+    protected long createThread(String token, String categorySlug, String title, String content) throws Exception {
+        String body = """
+                {"title":"%s","content":"%s"}
+                """.formatted(title, content);
+        JsonNode response = jsonOf(postAs("/api/categories/" + categorySlug + "/threads", token, body));
+        return response.path("id").asLong();
+    }
+
+    private MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder request, String token) {
+        return request.header("Authorization", "Bearer " + token);
+    }
+}

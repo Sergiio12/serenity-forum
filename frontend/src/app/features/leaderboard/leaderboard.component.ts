@@ -1,0 +1,57 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { ForumApi } from '../../core/forum-api.service';
+import { AuthStore } from '../../core/auth-store';
+import { MemberCard, MemberRank } from '../../core/models/api.models';
+import { AvatarComponent } from '../../shared/avatar/avatar.component';
+import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
+import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { AppIconComponent } from '../../shared/icon/icon.component';
+
+
+/**
+ * Trophy leaderboard in the spirit of the CubeCraft league: podium for the
+ * top three members, ranked table for everyone else and the reader's own
+ * position with the distance to the next title.
+ */
+@Component({
+  selector: 'app-leaderboard',
+  standalone: true,
+  imports: [AppIconComponent, RouterLink, AvatarComponent, RankBadgeComponent, MemberHoverDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './leaderboard.component.html',
+  styleUrl: './leaderboard.component.scss',
+})
+export class LeaderboardComponent implements OnInit {
+  private readonly api = inject(ForumApi);
+  readonly auth = inject(AuthStore);
+
+  readonly members = signal<MemberCard[]>([]);
+  readonly loading = signal(true);
+
+  readonly podium = computed(() => this.members().slice(0, 3));
+  readonly rest = computed(() => this.members().slice(3));
+
+  readonly myRank = signal<MemberRank | null>(null);
+  readonly myPositionLabel = computed(() => {
+    const rank = this.myRank();
+    return rank === null ? '' : `#${rank.position}`;
+  });
+
+  /** Medal of a podium position, with a fallback for small boards. */
+
+  ngOnInit(): void {
+    this.api.members(0, 25, 'points').subscribe({
+      next: (page) => {
+        this.members.set(page.items);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+    const me = this.auth.user()?.username;
+    if (me) {
+      this.api.memberRank(me).subscribe((rank) => this.myRank.set(rank));
+    }
+  }
+}

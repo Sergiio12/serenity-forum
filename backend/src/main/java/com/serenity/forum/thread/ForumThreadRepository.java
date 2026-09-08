@@ -1,0 +1,88 @@
+package com.serenity.forum.thread;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Persistence access for {@link ForumThread} entities plus the board aggregate queries.
+ */
+public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> {
+
+    /** Visible discussions only: soft-deleted threads stay out of the site totals. */
+    long countByDeletedFalse();
+
+    /**
+     * Lists the threads of a board, fixed threads first, then by latest activity.
+     */
+    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false")
+    Page<ForumThread> findByCategorySlug(String slug, Pageable pageable);
+
+    /**
+     * Lists the threads of a board wearing a prefix, same ordering contract.
+     */
+    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false "
+            + "and t.prefix.prefixKey = :prefixKey")
+    Page<ForumThread> findByCategorySlugAndPrefixKey(String slug, String prefixKey, Pageable pageable);
+
+    /**
+     * The most active threads of the last week, for the trending widget.
+     */
+    @Query("select t from ForumThread t where t.deleted = false and t.lastPostAt > :since "
+            + "order by t.replyCount desc, t.lastPostAt desc")
+    java.util.List<ForumThread> findTrending(@org.springframework.data.repository.query.Param("since")
+            java.time.Instant since, Pageable limit);
+
+    /**
+     * Finds the latest active thread of a board, used for the "latest post" preview.
+     */
+    Optional<ForumThread> findFirstByCategoryIdAndDeletedFalseOrderByLastPostAtDesc(Long categoryId);
+
+    /**
+     * Aggregated thread and message totals per board for the forum index.
+     */
+    @Query("select t.category.id as categoryId, count(t.id) as threadCount, "
+            + "coalesce(sum(t.replyCount), 0) + count(t.id) as messageCount "
+            + "from ForumThread t where t.deleted = false group by t.category.id")
+    List<CategoryTotals> totalsPerCategory();
+
+    /**
+     * Column projection of {@link #totalsPerCategory()}.
+     */
+    interface CategoryTotals {
+
+        Long getCategoryId();
+
+        long getThreadCount();
+
+        long getMessageCount();
+    }
+
+    /**
+     * Finds the threads created by a member, most recent first.
+     */
+    List<ForumThread> findTop5ByAuthorIdAndDeletedFalseOrderByCreatedAtDesc(Long authorId);
+
+    /** Paged history of one author's discussions, for the member content search. */
+    Page<ForumThread> findByAuthorIdAndDeletedFalseOrderByLastPostAtDesc(Long authorId, Pageable pageable);
+
+    /**
+     * Searches threads by title, case insensitive.
+     */
+    @Query("select t from ForumThread t where t.deleted = false and lower(t.title) like lower(:pattern)")
+    Page<ForumThread> searchByTitle(String pattern, Pageable pageable);
+
+    /**
+     * Counts threads currently soft deleted, shown in the moderation dashboard.
+     */
+    long countByDeletedTrue();
+
+    /**
+     * The threads with the latest activity, for the public RSS feed.
+     */
+    java.util.List<ForumThread> findTop20ByDeletedFalseOrderByLastPostAtDesc();
+}

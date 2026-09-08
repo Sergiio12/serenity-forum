@@ -1,0 +1,48 @@
+<nav class="breadcrumbs">
+  <a routerLink="/mensajes">Mensajes privados</a> / <span>Nueva conversación</span>
+</nav>
+
+<section class="card">
+  <div class="card-header"><h2>Iniciar una conversación privada</h2></div>
+  <div class="card-body form">
+    <p class="intro">
+      Las conversaciones son privadas entre los participantes: el equipo de moderación no lee su contenido.
+      Separa varios destinatarios con comas (hasta 5).
+    </p>
+
+    @if (error(); as message) {
+      <div class="alert alert-danger">{{ message }}</div>
+    }
+
+    <label for="recipients">Para (nombre de usuario)</label>
+    <input id="recipients" list="member-names" type="text" placeholder="nube_tinta, apuntes_y_cafe…"
+           [ngModel]="recipients()" (ngModelChange)="recipients.set($event)" />
+    <datalist id="member-names">
+      @for (member of directory(); track member.username) {
+        <option [value]="member.username">{{ member.title }}</option>
+      }
+    </datalist>
+    <div class="directory">
+      @for (member of directory().slice(0, 8); track member.username) {
+        <button type="button" class="member-chip" (click)="recipients.set(member.username)">
+          <app-avatar [username]="member.username" [size]="22" />
+          {{ member.username }}
+        </button>
+      }
+    </div>
+
+    <label for="subject">Asunto</label>
+    <input id="subject" type="text" maxlength="150" placeholder="¿De qué queréis hablar?"
+           [ngModel]="title()" (ngModelChange)="title.set($event)" />
+
+    <label for="body">Mensaje</label>
+    <app-post-editor id="body" [(value)]="message" [rows]="6"
+                     placeholder="Escribe con cariño; al otro lado hay una persona…" />
+
+    <div class="actions">
+      <button class="btn btn-primary" type="button" [disabled]="sending()" (click)="send()">
+        {{ sending() ? 'Enviando…' : 'Enviar conversación' }}
+      </button>
+    </div>
+  </div>
+</section>

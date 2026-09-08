@@ -1,0 +1,57 @@
+<app-breadcrumbs [items]="[{ label: 'Conectados' }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="users" [size]="18" /> Miembros conectados</h1>
+    <p class="subtitle">
+      @if (summary(); as s) {
+        Hay <strong>{{ s.total }}</strong> miembro(s) en línea, incluidos <strong>{{ s.staff }}</strong> del equipo.
+      }
+    </p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+} @else {
+  @if (staffOnline().length > 0) {
+    <section class="card">
+      <div class="card-header">
+        <h2><app-icon name="shield" [size]="15" /> Equipo en línea</h2>
+      </div>
+      <div class="card-body online-grid">
+        @for (member of staffOnline(); track member.username) {
+          <a class="online-tile staff" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
+            <app-avatar [username]="member.username" [size]="42" />
+            <span class="tile-name">{{ member.username }}</span>
+            <span class="tile-role">{{ member.role === 'ADMIN' ? 'Administración' : 'Equipo de apoyo' }}</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="card">
+    <div class="card-header">
+      <h2><app-icon name="users" [size]="15" /> Comunidad</h2>
+      <span class="spacer"></span>
+      <span class="muted">Vistos en los últimos 15 minutos</span>
+    </div>
+    <div class="card-body">
+      @if (membersOnline().length === 0) {
+        <p class="muted">Ahora mismo no hay miembros conectados; el foro descansa.</p>
+      } @else {
+        <div class="online-grid">
+          @for (member of membersOnline(); track member.username) {
+            <a class="online-tile" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
+              <app-avatar [username]="member.username" [size]="42" />
+              <span class="tile-name">{{ member.username }}</span>
+              <span class="tile-role muted">{{ member.postCount }} {{ member.postCount === 1 ? 'mensaje' : 'mensajes' }}</span>
+            </a>
+          }
+        </div>
+      }
+    </div>
+  </section>
+}

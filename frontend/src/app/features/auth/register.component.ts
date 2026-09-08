@@ -1,0 +1,123 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthStore } from '../../core/auth-store';
+import { ForumApi } from '../../core/forum-api.service';
+import { AppIconComponent } from '../../shared/icon/icon.component';
+import { FeedbackService } from '../../core/feedback.service';
+
+/**
+ * Registration page. The username is the member's one public identity: it is
+ * mandatory, unique across the forum and shown everywhere (posts, likes,
+ * sanctions...), so its availability is checked live while typing.
+ */
+@Component({
+  selector: 'app-register',
+  standalone: true,
+  imports: [FormsModule, RouterLink, AppIconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './register.component.html',
+  styleUrl: './auth.scss',
+})
+export class RegisterComponent {
+  private readonly auth = inject(AuthStore);
+  private readonly api = inject(ForumApi);
+  private readonly router = inject(Router);
+  private readonly toast = inject(FeedbackService);
+
+  /** Same shape the API validates for new usernames. */
+  private static readonly USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
+  /** The same rule the backend enforces: length plus three character classes. */
+  private static readonly PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{10,72}$/;
+
+  readonly username = signal('');
+  readonly email = signal('');
+  readonly password = signal('');
+  readonly inviteCode = signal('');
+  readonly accessMode = signal<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+
+  constructor() {
+    this.api.site().subscribe({ next: (config) => this.accessMode.set(config.accessMode) });
+  }
+  readonly acceptsRules = signal(false);
+  readonly sending = signal(false);
+  readonly error = signal<string | null>(null);
+
+  readonly usernameInvalid = signal(false);
+  readonly passwordInvalid = signal(false);
+  readonly usernameStatus = signal<'idle' | 'checking' | 'free' | 'taken' | 'invalid'>('idle');
+  readonly usernameMessage = signal('');
+  private availabilityTimer: ReturnType<typeof setTimeout> | null = null;
+
+  onUsernameInput(value: string): void {
+    this.username.set(value);
+    this.usernameInvalid.set(false);
+    const candidate = value.trim();
+    if (this.availabilityTimer !== null) {
+      clearTimeout(this.availabilityTimer);
+      this.availabilityTimer = null;
+    }
+    if (candidate.length === 0) {
+      this.usernameStatus.set('idle');
+      this.usernameMessage.set('');
+      return;
+    }
+    if (!RegisterComponent.USERNAME_PATTERN.test(candidate)) {
+      this.usernameStatus.set('invalid');
+      this.usernameMessage.set(candidate.length < 3 || candidate.length > 20
+          ? 'Debe tener entre 3 y 20 caracteres.'
+          : 'Solo letras, números y guion bajo, sin espacios ni acentos.');
+      return;
+    }
+    this.usernameStatus.set('checking');
+    this.usernameMessage.set('Comprobando disponibilidad…');
+    this.availabilityTimer = setTimeout(() => this.checkAvailability(candidate), 350);
+  }
+
+  private checkAvailability(candidate: string): void {
+    this.api.usernameAvailable(candidate).subscribe({
+      next: (result) => {
+        if (this.username().trim() !== candidate) {
+          return;
+        }
+        this.usernameStatus.set(result.available ? 'free' : 'taken');
+        this.usernameMessage.set(result.reason ?? '');
+      },
+      error: () => {
+        if (this.username().trim() === candidate) {
+          this.usernameStatus.set('idle');
+          this.usernameMessage.set('');
+        }
+      },
+    });
+  }
+
+  submit(): void {
+    const candidate = this.username().trim();
+    this.usernameInvalid.set(!RegisterComponent.USERNAME_PATTERN.test(candidate));
+    this.passwordInvalid.set(!RegisterComponent.PASSWORD_PATTERN.test(this.password()));
+    if (this.usernameInvalid() || this.passwordInvalid() || this.usernameStatus() === 'taken'
+        || !this.acceptsRules() || this.sending()) {
+      return;
+    }
+    if (this.accessMode() === 'PRIVATE' && !this.inviteCode().trim()) {
+      this.error.set('Este foro es privado: necesitas un código de invitación.');
+      return;
+    }
+    this.sending.set(true);
+    this.error.set(null);
+    this.auth.register(candidate, this.email().trim(), this.password(),
+      this.inviteCode().trim() || undefined).subscribe({
+      next: () => {
+        this.sending.set(false);
+        void this.router.navigate(['/c/presentaciones']);
+      },
+      error: (err) => {
+        this.sending.set(false);
+        const detail = (err as { error?: { detail?: string } }).error?.detail;
+        this.error.set(detail ?? 'No se pudo crear la cuenta.');
+      },
+    });
+  }
+}

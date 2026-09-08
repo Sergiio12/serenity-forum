@@ -1,0 +1,9 @@
+package com.serenity.forum.forum;
+
+import java.time.Instant;
+
+/**
+ * Preview of the latest message of a board, shown on the forum index.
+ */
+public record LatestPostDto(Long threadId, String threadTitle, String authorUsername, Instant at) {
+}

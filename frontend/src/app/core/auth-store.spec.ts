@@ -1,0 +1,153 @@
+import { HttpClient } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+
+import { AuthStore } from './auth-store';
+import { FeedbackService } from './feedback.service';
+import { SelfUser } from './models/api.models';
+
+const fakeUser: SelfUser = {
+  id: 1,
+  username: 'nube_tinta',
+  email: 'ana@test.local',
+  role: 'MEMBER',
+  title: 'Nuevo miembro',
+  bio: null,
+  trophyPoints: 5,
+  postCount: 1,
+  likesReceived: 0,
+  staff: false,
+  online: true,
+  createdAt: '2026-01-01T00:00:00Z',
+};
+
+describe('AuthStore', () => {
+  const feedback = { warning: jest.fn(), info: jest.fn(), error: jest.fn() };
+  const router = { navigate: jest.fn() };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: router }] });
+    localStorage.clear();
+    sessionStorage.clear();
+    jest.clearAllMocks();
+  });
+
+  const buildStore = (httpOverrides: Partial<Record<'post' | 'get', jest.Mock>> = {}) => {
+    const http = {
+      post: httpOverrides.post ?? jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser })),
+      get: httpOverrides.get ?? jest.fn(),
+    } as unknown as HttpClient;
+    const store = TestBed.runInInjectionContext(() => new AuthStore(http, feedback as unknown as FeedbackService));
+    return { store, http };
+  };
+
+  it('opens a short-lived session in sessionStorage after register', () => {
+    const { store } = buildStore();
+
+    store.register('nube_tinta', 'ana@test.local', 'Password123').subscribe();
+
+    expect(store.isAuthenticated()).toBe(true);
+    expect(store.token()).toBe('jwt-token');
+    expect(sessionStorage.getItem('serenity.session')).not.toBeNull();
+    expect(localStorage.getItem('serenity.session')).toBeNull();
+  });
+
+  it('keeps the session in sessionStorage even with "Recuérdame"', () => {
+    const { store } = buildStore();
+
+    store.login('nube_tinta', 'Password123', true).subscribe();
+
+    expect(sessionStorage.getItem('serenity.session')).not.toBeNull();
+    expect(localStorage.getItem('serenity.session')).toBeNull();
+  });
+
+  it('"Recuérdame" stores obfuscated credentials for the next login form', () => {
+    const { store } = buildStore();
+
+    store.login('nube_tinta', 'Password123', true).subscribe();
+
+    const raw = localStorage.getItem('serenity.remember') ?? '';
+    expect(raw).not.toContain('Password123');
+    const saved = store.rememberedCredentials();
+    expect(saved).toEqual({ identifier: 'nube_tinta', password: 'Password123' });
+  });
+
+  it('drops remembered credentials when the box is unchecked', () => {
+    localStorage.setItem('serenity.remember',
+      JSON.stringify({ identifier: 'vieja', secret: btoa(encodeURIComponent('Antigua1')), savedAt: 1 }));
+    const { store } = buildStore();
+
+    store.login('nube_tinta', 'Password123', false).subscribe();
+
+    expect(store.rememberedCredentials()).toBeNull();
+  });
+
+  it('logout wipes the session and the remembered credentials', () => {
+    const { store } = buildStore();
+    store.login('nube_tinta', 'Password123', true).subscribe();
+
+    store.logout();
+
+    expect(store.isAuthenticated()).toBe(false);
+    expect(sessionStorage.getItem('serenity.session')).toBeNull();
+    expect(localStorage.getItem('serenity.remember')).toBeNull();
+    expect(store.sessionEpoch()).toBe(2); // login + logout
+  });
+
+  it('notifies, redirects and bumps the epoch when the session expires', () => {
+    const { store } = buildStore();
+    store.login('nube_tinta', 'Password123', true).subscribe();
+    const epochBefore = store.sessionEpoch();
+    router.navigate.mockClear();
+
+    store.sessionExpired();
+
+    expect(store.isAuthenticated()).toBe(false);
+    expect(store.sessionEpoch()).toBe(epochBefore + 1);
+    expect(feedback.warning).toHaveBeenCalledWith(expect.stringContaining('expirado'), expect.anything());
+    expect(router.navigate).toHaveBeenCalledWith(['/login'], expect.anything());
+    // Remembered credentials survive an expiry: that is when they are useful.
+    expect(store.rememberedCredentials()).not.toBeNull();
+    // A second expiry without session is a no-op (no duplicated card).
+    store.sessionExpired();
+    expect(feedback.warning).toHaveBeenCalledTimes(1);
+  });
+
+  it('mirrors a logout performed in another tab through the storage event', () => {
+    const { store } = buildStore();
+    store.login('nube_tinta', 'Password123', true).subscribe();
+
+    window.dispatchEvent(new StorageEvent('storage', { key: 'serenity.session', newValue: null }));
+
+    expect(store.isAuthenticated()).toBe(false);
+  });
+
+  it('flags staff roles and updates the cached user', () => {
+    const { store } = buildStore({
+      post: jest.fn().mockReturnValue(of({ token: 't', user: { ...fakeUser, role: 'STAFF', staff: true } })),
+    });
+    store.login('Elena', 'Password123', true).subscribe();
+
+    expect(store.isStaff()).toBe(true);
+
+    store.updateUser({ ...fakeUser, bio: 'Psicóloga' });
+    expect(store.user()?.bio).toBe('Psicóloga');
+  });
+
+  it('verifySession refreshes the user and drops revoked sessions silently', () => {
+    const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser }));
+    const get = jest.fn()
+      .mockReturnValueOnce(of({ ...fakeUser, bio: 'Actualizada' }))
+      .mockReturnValueOnce(throwError(() => ({ status: 401 })));
+    const { store } = buildStore({ post, get });
+    store.login('nube_tinta', 'Password123', true).subscribe();
+
+    store.verifySession();
+    expect(store.user()?.bio).toBe('Actualizada');
+
+    store.verifySession();
+    expect(store.isAuthenticated()).toBe(false);
+    expect(router.navigate).toHaveBeenCalled();
+  });
+});
