@@ -7,11 +7,20 @@
   align-items: center;
 
   @media (min-width: 760px) {
-    grid-template-columns: 40px minmax(0, 1fr) 120px 110px;
+    grid-template-columns: 40px minmax(0, 1fr) 160px 118px;
   }
 
-  &:hover { background: var(--panel-raised); }
-  &.pinned { background: var(--warn-soft); }
+  transition: background-color 0.16s var(--ease-out, ease);
+
+  &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
+
+  /* Fijado: tinte cálido y barra lateral, como el chincheta de XF. */
+  &.pinned {
+    background: var(--warn-soft);
+    box-shadow: inset 3px 0 0 var(--warn);
+  }
+
+  &.pinned:hover { background: linear-gradient(90deg, var(--warn-soft), transparent 55%), var(--warn-soft); }
 }
 
 .thread-title {
@@ -26,7 +35,7 @@
     text-decoration: none;
     font-size: 0.98rem;
 
-    &:hover { color: var(--accent); }
+    &:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
   }
 }
 
@@ -44,15 +53,26 @@
 
 .thread-stats {
   display: flex;
-  gap: 1rem;
-  justify-content: center;
+  gap: 0.9rem;
+  justify-content: flex-start;
 
-  .stat { display: grid; text-align: center;
-    span { font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; }
+  .stat {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    min-width: 52px;
+    padding: 0.2rem 0.45rem;
+    border-radius: var(--radius-sm);
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+
+    strong { font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+
+    span { font-size: 0.66rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
   }
 }
 
-.thread-last { text-align: center; font-size: 0.78rem; }
+.thread-last { text-align: left; font-size: 0.78rem; min-width: 0; }
 
 .pagination-bar { padding: 0.8rem 1rem; border-top: 1px solid var(--line); display: flex; justify-content: center; }
 

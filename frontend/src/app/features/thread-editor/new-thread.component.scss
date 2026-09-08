@@ -1,4 +1,10 @@
-form { max-width: 720px; }
+/* Ancho de lectura cómodo y centrado: el formulario respira dentro de la
+   tarjeta sin dejar un vacío asimétrico a la derecha. */
+:host ::ng-deep .card { max-width: 56rem; margin: 0 auto; }
+
+form { max-width: none; }
+
+form textarea, form input[type='text'] { width: 100%; }
 
 .editor-actions {
   display: flex;

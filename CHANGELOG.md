@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.4.1] — 2026-09-08
+
+### Corregido — segunda pasada del rediseño
+
+- **Listado de hilos**: la columna de estadísticas recortaba la palabra
+  «respuestas» (120 px era poco para las píldoras nuevas); ahora mide 160 px
+  y la de último mensaje 118 px. Los hilos fijados añaden una barra lateral
+  cálida además del tinte. Título con subrayado al hover.
+- **Editor de hilo nuevo**: el formulario quedaba a media anchura con un
+  vacío asimétrico a la derecha; la tarjeta se centra ahora con ancho de
+  lectura (56 rem) y los campos la aprovechan por completo.
+- **Mensajes privados**: filas con hover de degradado, avatar con escala
+  sutil e insignia de no leídos redonda con números tabulares.
+- **Novedades**: filas del feed con el mismo hover de degradado que la
+  portada.
+- **Autenticación**: el fondo del portal entra con brillos radiales serenos,
+  el punto de marca resplandece y la tarjeta sube a radio grande con sombra.
+
 ## [2.4.0] — 2026-09-08
 
 ### Rediseño de interfaz — fase de fundación

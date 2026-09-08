@@ -6,7 +6,9 @@
   border-top: 1px solid var(--line);
   align-items: start;
 
-  &:hover { background: var(--panel-raised); }
+  transition: background-color 0.16s var(--ease-out, ease);
+
+  &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
 }
 
 .feed-main {

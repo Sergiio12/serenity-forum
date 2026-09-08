@@ -9,7 +9,10 @@
   justify-content: center;
   gap: 1rem;
   padding: 2.5rem 1rem;
-  background: var(--panel-raised);
+  background:
+    radial-gradient(420px 220px at 18% 12%, var(--accent-soft), transparent 70%),
+    radial-gradient(380px 200px at 85% 88%, var(--brand-soft), transparent 70%),
+    var(--panel-raised);
   border-bottom: 1px solid var(--line);
 }
 
@@ -31,6 +34,7 @@
     height: 1.2rem;
     border-radius: var(--radius-sm);
     background: var(--accent-bright);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 12%, transparent);
   }
 
   .brand-name {
@@ -53,8 +57,9 @@
   padding: 1.3rem 1.4rem 1.2rem;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  animation: fade-up 0.3s ease-out;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift);
+  animation: fade-up 0.3s var(--ease-out, ease-out);
 
   form { margin-top: 0.6rem; }
 }

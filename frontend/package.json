@@ -1,6 +1,6 @@
 {
   "name": "serenity-forum-frontend",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "private": true,
   "description": "Angular web client for the Serenity mental-health community forum",
   "scripts": {
