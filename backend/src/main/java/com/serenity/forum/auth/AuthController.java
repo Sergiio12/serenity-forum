@@ -81,14 +81,14 @@ public class AuthController {
     /** Activates the second factor after one valid code. */
     @PostMapping("/2fa/enable")
     public void enableTotp(@AuthenticationPrincipal UserDetails principal,
-            @Valid @RequestBody TotpVerifyRequest request) {
+            @Valid @RequestBody TotpCodeRequest request) {
         authService.enableTotp(principal.getUsername(), request.code());
     }
 
     /** Deactivates the second factor; the current code proves ownership. */
     @PostMapping("/2fa/disable")
     public void disableTotp(@AuthenticationPrincipal UserDetails principal,
-            @Valid @RequestBody TotpVerifyRequest request) {
+            @Valid @RequestBody TotpCodeRequest request) {
         authService.disableTotp(principal.getUsername(), request.code());
     }
 
