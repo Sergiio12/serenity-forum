@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 
 import { AuthStore } from './auth-store';
 import { FeedbackService } from './feedback.service';
+import { NotificationStreamService } from './notification-stream.service';
 import { SelfUser } from './models/api.models';
 
 const fakeUser: SelfUser = {
@@ -38,7 +39,9 @@ describe('AuthStore', () => {
       post: httpOverrides.post ?? jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser })),
       get: httpOverrides.get ?? jest.fn(),
     } as unknown as HttpClient;
-    const store = TestBed.runInInjectionContext(() => new AuthStore(http, feedback as unknown as FeedbackService));
+    const stream = { sync: jest.fn(), close: jest.fn() } as unknown as NotificationStreamService;
+    const store = TestBed.runInInjectionContext(() =>
+      new AuthStore(http, feedback as unknown as FeedbackService, stream));
     return { store, http };
   };
 
