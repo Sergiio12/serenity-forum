@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -20,10 +20,10 @@ import { FeedbackService } from '../../core/feedback.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 
 const MUTE_OPTIONS = [
-  { hours: 1, label: 'Silenciar 1 hora' },
-  { hours: 24, label: 'Silenciar 24 horas' },
-  { hours: 168, label: 'Silenciar 7 días' },
-  { hours: 720, label: 'Silenciar 30 días' },
+  { hours: 1, label: 'Silenciar 1 hora', short: '1 h' },
+  { hours: 24, label: 'Silenciar 24 horas', short: '24 h' },
+  { hours: 168, label: 'Silenciar 7 días', short: '7 d' },
+  { hours: 720, label: 'Silenciar 30 días', short: '30 d' },
 ];
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -337,6 +337,15 @@ export class ProfileComponent implements OnInit {
   closeMenus(): void {
     this.contentMenuOpen.set(false);
     this.modMenuOpen.set(false);
+  }
+
+  /** Click fuera de los anclajes: cierra los menús, como en cualquier foro. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    const target = event.target as HTMLElement | null;
+    if (!target?.closest('.menu-anchor')) {
+      this.closeMenus();
+    }
   }
 
   toggleContentMenu(): void {

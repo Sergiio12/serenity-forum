@@ -5,12 +5,11 @@
   padding: 0.85rem 1rem;
   border-top: 1px solid var(--line);
   align-items: center;
+  transition: background-color 0.16s var(--ease-out, ease);
 
   @media (min-width: 760px) {
     grid-template-columns: 40px minmax(0, 1fr) 160px 118px;
   }
-
-  transition: background-color 0.16s var(--ease-out, ease);
 
   &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
 
@@ -110,4 +109,18 @@
   flex-wrap: wrap;
   gap: 4px;
   margin: 3px 0 2px;
+}
+
+
+/* En móvil los controles del listado caen a segunda línea en vez de
+   desbordar la pantalla. */
+@media (max-width: 720px) {
+  .card-header {
+    flex-wrap: wrap;
+    gap: 0.4rem 0.8rem;
+
+    .spacer { display: none; }
+
+    .sort-box { margin-left: 0; }
+  }
 }

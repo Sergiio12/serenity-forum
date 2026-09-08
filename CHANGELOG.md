@@ -4,6 +4,39 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.4.2] — 2026-09-08
+
+### Corregido — página de perfil y capa flotante
+
+La página de miembro se veía rota: los desplegables se abían cortados y el
+staff veía sus herramientas mezcladas con las acciones de cualquier miembro.
+
+- **Menús de la portada ya no se cortan**: la portada tenía
+  `overflow: hidden` y decapitaba cualquier desplegable (p. ej. «Encontrar
+  contenido»). Ahora la portada no recorta y los menús suben de capa.
+- **Moderación separada de las acciones de miembro**: «Herramientas de
+  moderador» deja la portada y pasa a una **franja propia bajo la portada**
+  (estilo mod-bar de XenForo) con etiqueta «Moderación» a la izquierda. Su
+  menú se reorganiza en secciones (motivo, contenido del perfil, cuenta),
+  mide 22 rem, hace scroll si desborda y expone los silencios como chips
+  (1 h / 24 h / 7 d / 30 d).
+- **Clic fuera cierra los menús** del perfil (antes solo se cerraban al
+  volver a pulsar).
+- **Tarjeta de miembro (hover) sin recortes**: se ancla por el borde que
+  corresponda según el espacio real (antes una estimación fija la sacaba
+  fuera de la pantalla junto al borde superior) y hace scroll interno si el
+  contenido no cabe.
+- **Perfil en móvil**: la portada pasa al principio (antes quedaba bajo las
+  fichas laterales), se eliminaba el desbordamiento horizontal de la página
+  (pista `minmax(0,1fr)`, cita y visitas envueltas, franja envolvente) y el
+  compositor del muro apila editor y botón «Publicar» en dos líneas.
+- **Otros desbordes móviles detectados por barrido automático**: cabecera
+  del listado de hilos (prefijo/orden caen a segunda línea), cifras de la
+  clasificación (fila envolvente) y pestañas del centro de moderación
+  (desplazables). El barrido de 20 rutas en 390 px y 1440 px queda sin
+  desbordes.
+- Limpieza: transición Sass reubicada (sin warnings de deprecación).
+
 ## [2.4.1] — 2026-09-08
 
 ### Corregido — segunda pasada del rediseño

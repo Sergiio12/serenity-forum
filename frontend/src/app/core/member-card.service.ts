@@ -15,7 +15,9 @@ export interface MemberCardPopup {
   loading: boolean;
   /** True when the card was opened by a click and stays until dismissed. */
   pinned: boolean;
-  top: number;
+  /** Edge offset used by the floating layer (exactly one is set). */
+  top: number | null;
+  bottom: number | null;
   left: number;
   placement: 'below' | 'above';
 }
@@ -193,13 +195,19 @@ export class MemberCardService {
     });
   }
 
-  private positionOf(anchor: HTMLElement): { top: number; left: number; placement: 'below' | 'above' } {
+  private positionOf(anchor: HTMLElement): { top: number | null; bottom: number | null; left: number; placement: 'below' | 'above' } {
     const rect = anchor.getBoundingClientRect();
     const rawLeft = rect.left + rect.width / 2 - CARD_WIDTH / 2;
     const left = Math.min(Math.max(rawLeft, 10), Math.max(window.innerWidth - CARD_WIDTH - 10, 10));
-    const placement = rect.bottom + ESTIMATED_HEIGHT < window.innerHeight ? 'below' : 'above';
-    const top = placement === 'below' ? rect.bottom + 10 : Math.max(rect.top - ESTIMATED_HEIGHT - 10, 10);
-    return { top, left, placement };
+    // Colocación por espacio real: abajo si cabe, si no arriba anclando el
+    // borde inferior (la tarjeta puede ser más alta que la estimación).
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const fitsBelow = spaceBelow >= Math.min(ESTIMATED_HEIGHT, window.innerHeight - 24);
+    const placement = fitsBelow || spaceBelow >= spaceAbove ? 'below' : 'above';
+    const top = placement === 'below' ? Math.min(rect.bottom + 10, window.innerHeight - 24) : null;
+    const bottom = placement === 'above' ? Math.max(window.innerHeight - rect.top + 10, 12) : null;
+    return { top, bottom, left, placement };
   }
 
   private cancelShow(): void {

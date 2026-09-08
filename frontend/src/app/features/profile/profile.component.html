@@ -136,71 +136,84 @@
               </div>
             }
 
-            @if (canManage()) {
-              <div class="menu-anchor">
-                <button class="btn btn-ghost pill mod" type="button" (click)="toggleModMenu()"><app-icon name="shield" [size]="13" /> Herramientas de moderador <app-icon name="chevron-down" [size]="12" /></button>
-                @if (modMenuOpen()) {
-                  <div class="dropdown-menu">
-                    <input type="text" maxlength="400" placeholder="Motivo (queda en el registro)…"
-                           [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
-                    <div class="isolate-row">
-                      <input type="text" maxlength="30" placeholder="Aislar del perfil…"
-                             [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
-                      <button type="button" (click)="isolate()"><app-icon name="eye-off" [size]="13" /> Aislar</button>
-                    </div>
-                    <button type="button" (click)="openWarnDialog()">
-                      <app-icon name="warn" [size]="13" /> Avisar (…)
+          </div>
+        </div>
+      </section>
+
+      @if (canManage()) {
+        <div class="mod-strip">
+          <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> Moderación</span>
+          <div class="menu-anchor">
+            <button class="mod-strip-btn" type="button" (click)="toggleModMenu()"
+                    [attr.aria-expanded]="modMenuOpen()">
+              Herramientas de moderador
+              <app-icon name="chevron-down" [size]="12" />
+            </button>
+            @if (modMenuOpen()) {
+              <div class="dropdown-menu mod-menu">
+                <span class="menu-head">Motivo (queda en el registro)</span>
+                <input type="text" maxlength="400" placeholder="Explícalo brevemente…"
+                       [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
+
+                <span class="menu-head">Contenido del perfil</span>
+                <div class="isolate-row">
+                  <input type="text" maxlength="30" placeholder="Aislar del perfil…"
+                         [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
+                  <button type="button" (click)="isolate()"><app-icon name="eye-off" [size]="13" /> Aislar</button>
+                </div>
+                <button type="button" (click)="openWarnDialog()">
+                  <app-icon name="warn" [size]="13" /> Avisar
+                </button>
+                <button type="button" (click)="toggleIsolations()">
+                  <app-icon name="eye-off" [size]="13" /> Aislamientos ({{ isolations().length }})
+                </button>
+                @if (isolationsOpen()) {
+                  @for (iso of isolations(); track iso.id) {
+                    <button type="button" class="danger subtle"
+                            (click)="liftIsolation(iso.targetUsername)">
+                      <app-icon name="restore" [size]="13" /> Retirar aislamiento de {{ iso.targetUsername }}
                     </button>
-                    <button type="button" (click)="toggleIsolations()">
-                      <app-icon name="eye-off" [size]="13" /> Aislamientos ({{ isolations().length }})
-                    </button>
-                    <button type="button" (click)="toggleWarnings()">
-                      <app-icon name="book" [size]="13" /> Historial de avisos ({{ warnings().length }})
-                    </button>
-                    @if (warningsOpen()) {
-                      @for (warning of warnings(); track warning.id) {
-                        <span class="warn-line">
-                          +{{ warning.points }} pts · {{ warning.reason }}
-                        </span>
-                      }
-                    }
-                    @if (isolationsOpen()) {
-                      @for (iso of isolations(); track iso.id) {
-                        <button type="button" class="danger"
-                                (click)="liftIsolation(iso.targetUsername)">
-                          <app-icon name="restore" [size]="13" /> Retirar aislamiento de {{ iso.targetUsername }}
-                        </button>
-                      }
-                    }
-                    @for (option of muteOptions; track option.hours) {
-                      <button type="button" (click)="muteFor(option.hours)">
-                        <app-icon name="clock" [size]="13" /> {{ option.label }}
-                      </button>
-                    }
-                    @if (isMutedNow()) {
-                      <button type="button" (click)="unmute(); closeMenus()">
-                        <app-icon name="restore" [size]="13" /> Quitar silencio
-                      </button>
-                    }
-                    @if (p.member.banned) {
-                      <button type="button" (click)="unban(); closeMenus()">
-                        <app-icon name="unlock" [size]="13" /> Levantar suspensión
-                      </button>
-                    } @else {
-                      <button type="button" class="danger" (click)="ban(); closeMenus()">
-                        <app-icon name="lock" [size]="13" /> Suspender cuenta
-                      </button>
-                    }
-                    <button type="button" (click)="staffPanelOpen.set(!staffPanelOpen()); closeMenus()">
-                      <app-icon name="crown" [size]="13" /> Rol e historial…
-                    </button>
-                  </div>
+                  }
                 }
+                <button type="button" (click)="toggleWarnings()">
+                  <app-icon name="book" [size]="13" /> Historial de avisos ({{ warnings().length }})
+                </button>
+                @if (warningsOpen()) {
+                  @for (warning of warnings(); track warning.id) {
+                    <span class="warn-line">+{{ warning.points }} pts · {{ warning.reason }}</span>
+                  }
+                }
+
+                <span class="menu-head">Cuenta</span>
+                <div class="mute-row">
+                  @for (option of muteOptions; track option.hours) {
+                    <button type="button" class="mute-chip" (click)="muteFor(option.hours)" [title]="option.label">
+                      <app-icon name="clock" [size]="12" /> {{ option.short }}
+                    </button>
+                  }
+                </div>
+                @if (isMutedNow()) {
+                  <button type="button" (click)="unmute(); closeMenus()">
+                    <app-icon name="restore" [size]="13" /> Quitar silencio
+                  </button>
+                }
+                @if (p.member.banned) {
+                  <button type="button" (click)="unban(); closeMenus()">
+                    <app-icon name="unlock" [size]="13" /> Levantar suspensión
+                  </button>
+                } @else {
+                  <button type="button" class="danger" (click)="ban(); closeMenus()">
+                    <app-icon name="lock" [size]="13" /> Suspender cuenta
+                  </button>
+                }
+                <button type="button" (click)="staffPanelOpen.set(!staffPanelOpen()); closeMenus()">
+                  <app-icon name="crown" [size]="13" /> Rol e historial…
+                </button>
               </div>
             }
           </div>
         </div>
-      </section>
+      }
 
       @if (isAuthority()) {
         <section class="card authority-card">

@@ -21,7 +21,8 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
   template: `
     @if (service.popup(); as state) {
       <div class="hover-layer" [class.above]="state.placement === 'above'"
-           [style.top.px]="state.top" [style.left.px]="state.left"
+           [style.top.px]="state.top" [style.bottom.px]="state.bottom"
+           [style.left.px]="state.left"
            (mouseenter)="service.keep()" (mouseleave)="service.leave()">
         <app-member-hover-card [state]="state" (goProfile)="dismiss()" (goMessage)="dismiss()" />
       </div>
@@ -33,6 +34,7 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
       z-index: 1200;
       width: 340px;
       max-width: calc(100vw - 20px);
+      max-height: calc(100vh - 24px);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -41,22 +43,16 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
       animation: pop-in 0.14s ease-out;
     }
 
-    .hover-layer.above {
-      transform: translateY(-100%);
+    /* Nunca se recorta: si el perfil es muy alto, se desplaza dentro. */
+    .hover-layer app-member-hover-card {
+      display: block;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
     }
 
     @keyframes pop-in {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
-    }
-
-    .hover-layer.above {
-      animation: pop-in-above 0.14s ease-out;
-    }
-
-    @keyframes pop-in-above {
-      from { opacity: 0; transform: translateY(calc(-100% + 6px)); }
-      to { opacity: 1; transform: translateY(-100%); }
     }
   `,
 })

@@ -83,6 +83,11 @@
   margin: 1.1rem 0;
   border-bottom: 1px solid var(--line);
 
+  /* Móvil: pestañas desplazables en horizontal, sin romper la página. */
+  @media (max-width: 720px) {
+    overflow-x: auto;
+  }
+
   button {
     display: inline-flex;
     align-items: center;
