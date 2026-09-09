@@ -40,32 +40,35 @@
           Prefijo y etiquetas
         </button>
       }
-      @if (auth.isStaff()) {
-        <button class="btn btn-ghost btn-sm" type="button" (click)="moderate(!t.sticky, t.locked)">
-          <app-icon name="pin" [size]="13" />
-          {{ t.sticky ? 'Quitar fijado' : 'Fijar' }}
+    </div>
+
+    @if (auth.isStaff()) {
+      <div class="mod-strip">
+        <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> Moderación</span>
+        <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)">
+          <app-icon name="pin" [size]="13" /> {{ t.sticky ? 'Quitar fijado' : 'Fijar' }}
         </button>
-        <button class="btn btn-ghost btn-sm" type="button" (click)="moderate(t.sticky, !t.locked)">
+        <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)">
           @if (t.locked) {
             <app-icon name="unlock" [size]="13" /> Abrir
           } @else {
             <app-icon name="lock" [size]="13" /> Cerrar
           }
         </button>
-        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleStaffPanel()">
+        <button class="mod-strip-btn" type="button" (click)="toggleStaffPanel()">
           <app-icon name="gear" [size]="13" /> Gestionar
         </button>
         @if (t.deleted) {
-          <button class="btn btn-sm" type="button" (click)="restoreThread()">
+          <button class="mod-strip-btn restore" type="button" (click)="restoreThread()">
             <app-icon name="restore" [size]="13" /> Restaurar
           </button>
         } @else {
-          <button class="btn btn-danger btn-sm" type="button" (click)="removeThread()">
+          <button class="mod-strip-btn danger" type="button" (click)="removeThread()">
             <app-icon name="trash" [size]="13" /> Eliminar hilo
           </button>
         }
-      }
-    </div>
+      </div>
+    }
 
     @if (t.tags.length > 0) {
       <div class="thread-tags" aria-label="Etiquetas del hilo">

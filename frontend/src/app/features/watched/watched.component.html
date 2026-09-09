@@ -5,6 +5,7 @@
     <div class="loading">Cargando…</div>
   } @else if (watched().items.length === 0) {
     <div class="empty-state">
+      <app-icon name="eye" [size]="26" aria-hidden="true" />
       <h3>No vigilas ningún hilo</h3>
       <p>Usa el botón «Vigilar hilo» dentro de cualquier conversación para seguir su actividad.</p>
     </div>

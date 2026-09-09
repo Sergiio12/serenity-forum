@@ -9,6 +9,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { ConversationDetail } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
@@ -20,7 +21,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 @Component({
   selector: 'app-conversation-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent],
+  imports: [RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conversation-detail.component.html',
   styleUrl: './conversation-detail.component.scss',

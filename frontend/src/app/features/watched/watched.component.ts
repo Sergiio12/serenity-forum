@@ -6,6 +6,7 @@ import { Page, WatchedThread as WatchedThreadModel } from '../../core/models/api
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Watched threads list with unread indicators.
@@ -13,7 +14,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 @Component({
   selector: 'app-watched',
   standalone: true,
-  imports: [RouterLink, RelativeTimePipe, ThreadIconsComponent, MemberHoverDirective ],
+  imports: [RouterLink, RelativeTimePipe, ThreadIconsComponent, MemberHoverDirective, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './watched.component.html',
   styleUrl: './watched.component.scss',

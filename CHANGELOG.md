@@ -4,6 +4,35 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.4.4] — 2026-09-09
+
+### Corregido — barrido pantalla por pantalla (hilo, vacíos y tema claro)
+
+Segunda ronda del barrido visual completo, esta vez con verificación captura
+a captura de las catorce pantallas del foro.
+
+- **Hilo: moderación separada de las acciones de miembro**, como en el
+  perfil. «Fijar», «Cerrar», «Gestionar» y «Eliminar hilo» dejan la barra
+  superior (donde conviven con «Guardar», «Vigilar hilo» y «Prefijo y
+  etiquetas») y pasan a una **franja propia bajo el título** con etiqueta
+  «Moderación» a la izquierda; «Eliminar hilo» se tiñe de peligro solo al
+  hover.
+- **Portada del perfil legible en tema claro**: la portada es oscura en los
+  dos temas, pero heredaba el color de texto del tema claro (nombre casi
+  invisible y botón «Contenido» ilegible). Ahora el nombre, la cita, la
+  nota de «Te sigue» y los botones fantasma de la portada fuerzan tinta
+  clara propia.
+- **Diálogos cerrables con Escape**: el aviso formal, la denuncia de una
+  publicación del muro, el diálogo social y el diálogo de confirmación
+  global ya responden a Escape; abrir el aviso cierra el menú de
+  moderador que queda detrás.
+- **Vacíos con disco de icono**: «Conversación no encontrada», los tres
+  bloques vacíos de la búsqueda (hilos, mensajes, miembros, en variante
+  compacta), «No vigilas ningún hilo» y los marcadores vacíos estrenan el
+  disco con icono del sistema de vacíos.
+- **Pestañas de orden en Miembros**: la activa pasa de un borde cuadrado
+  heredado a una píldora tintada coherente con el resto del foro.
+
 ## [2.4.3] — 2026-09-08
 
 ### Corregido — barrido del resto de pantallas

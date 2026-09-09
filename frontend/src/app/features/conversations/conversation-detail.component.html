@@ -1,5 +1,6 @@
 @if (notFound()) {
   <div class="empty-state">
+    <app-icon name="mail" [size]="26" aria-hidden="true" />
     <h3>Conversación no encontrada</h3>
     <p>Las conversaciones privadas solo pueden leerlas sus participantes.</p>
     <button class="btn btn-ghost" type="button" (click)="back()">Volver a la bandeja</button>

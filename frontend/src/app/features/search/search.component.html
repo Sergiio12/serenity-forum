@@ -16,7 +16,9 @@
   @if (results(); as r) {
   <section class="card">
     <div class="card-header"><h2>Hilos ({{ r.threads.totalElements }})</h2></div>
-    @if (r.threads.items.length === 0) { <div class="card-body muted">Sin resultados de hilos.</div> }
+    @if (r.threads.items.length === 0) {
+      <div class="empty-state slim"><app-icon name="book" [size]="20" aria-hidden="true" /><p>Sin hilos que coincidan.</p></div>
+    }
     @for (thread of r.threads.items; track thread.id) {
       <div class="result-row">
         <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
@@ -28,7 +30,9 @@
 
   <section class="card">
     <div class="card-header"><h2>Mensajes ({{ r.posts.totalElements }})</h2></div>
-    @if (r.posts.items.length === 0) { <div class="card-body muted">Sin resultados de mensajes.</div> }
+    @if (r.posts.items.length === 0) {
+      <div class="empty-state slim"><app-icon name="message" [size]="20" aria-hidden="true" /><p>Sin mensajes que coincidan.</p></div>
+    }
     @for (item of r.posts.items; track item.post.id) {
       <div class="result-row">
         <a [routerLink]="['/t', item.threadId]">{{ item.threadTitle }}</a>
@@ -40,7 +44,9 @@
   @if (!author()) {
   <section class="card">
     <div class="card-header"><h2>Miembros ({{ r.members.totalElements }})</h2></div>
-    @if (r.members.items.length === 0) { <div class="card-body muted">Sin resultados de miembros.</div> }
+    @if (r.members.items.length === 0) {
+      <div class="empty-state slim"><app-icon name="users" [size]="20" aria-hidden="true" /><p>Sin miembros que coincidan.</p></div>
+    }
     @for (member of r.members.items; track member.username) {
       <div class="result-row member">
         <app-avatar [username]="member.username" [size]="30" />

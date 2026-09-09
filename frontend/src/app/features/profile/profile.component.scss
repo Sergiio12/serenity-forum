@@ -148,6 +148,20 @@
   background-color: #232a26;
   box-shadow: inset 0 -60px 80px -50px rgb(0 0 0 / 55%), var(--shadow-lift);
 
+  /* La portada es oscura en ambos temas: nada de lo que va encima puede
+     heredar el color del tema claro o se vuelve ilegible. */
+  h1, .status-line .quote { color: #f2f5f3; }
+
+  .btn-ghost {
+    color: rgb(242 245 243 / 88%);
+    border-color: rgb(242 245 243 / 30%);
+
+    &:hover {
+      background: rgb(255 255 255 / 9%);
+      color: #fff;
+    }
+  }
+
   /* hilo de luz al pie, como la chapa de la página clásica */
   &::after {
     content: "";
@@ -313,7 +327,7 @@
 
 .follow-note {
   font-size: 11.5px;
-  color: var(--text-faint);
+  color: rgb(242 245 243 / 62%);
 }
 
 .menu-anchor {

@@ -8,6 +8,55 @@
 
 .posts { display: grid; gap: 0.65rem; }
 
+/* Franja de moderación separada de las acciones de miembro, igual que en
+   el perfil: etiqueta a la izquierda y acciones compactas a la derecha. */
+.mod-strip {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.6rem;
+  margin-bottom: 0.9rem;
+  box-shadow: var(--shadow-soft);
+
+  .mod-strip-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--text-faint);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-right: auto;
+  }
+}
+
+.mod-strip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease-out, ease), color 0.15s var(--ease-out, ease);
+
+  &:hover { color: var(--warn); background: var(--warn-soft); }
+
+  &.danger:hover { color: var(--danger); background: var(--danger-soft); }
+
+  &.restore:hover { color: var(--brand); background: var(--brand-soft); }
+}
+
 .post {
   animation: fade-up 0.25s var(--ease-out, ease) both;
   transition: border-color 0.16s ease, box-shadow 0.2s var(--ease-out, ease);

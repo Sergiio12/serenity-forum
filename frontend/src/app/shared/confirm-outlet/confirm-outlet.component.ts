@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 
 import { ConfirmService } from '../../core/confirm.service';
 
@@ -112,5 +112,14 @@ import { ConfirmService } from '../../core/confirm.service';
   `,
 })
 export class ConfirmOutletComponent {
+
+  /** Escape cancela el diálogo, como cualquier modal de escritorio. */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.confirm.current()) {
+      this.confirm.settle(false);
+    }
+  }
+
   readonly confirm = inject(ConfirmService);
 }

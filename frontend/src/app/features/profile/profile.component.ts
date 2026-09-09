@@ -348,6 +348,21 @@ export class ProfileComponent implements OnInit {
     }
   }
 
+  /** Escape cierra los diálogos de la página (aviso, denuncia, social). */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.warnDialogOpen()) {
+      this.warnDialogOpen.set(false);
+    }
+    if (this.reportingPostId() !== null) {
+      this.cancelReport();
+    }
+    if (this.socialDialog() !== null) {
+      this.closeSocial();
+    }
+    this.closeMenus();
+  }
+
   toggleContentMenu(): void {
     this.modMenuOpen.set(false);
     this.contentMenuOpen.update((open) => !open);
@@ -604,6 +619,7 @@ export class ProfileComponent implements OnInit {
   }
 
   openWarnDialog(): void {
+    this.closeMenus();
     this.warnDialogOpen.set(true);
     this.warnReason.set('');
     this.warnPoints.set(2);

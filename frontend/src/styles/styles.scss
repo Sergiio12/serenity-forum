@@ -466,6 +466,20 @@ textarea { min-height: 120px; resize: vertical; }
 
   h3 { color: var(--text-soft); margin-top: 0.6rem; }
 
+  /* Variante compacta: vacíos dentro de tarjetas (búsqueda, listados). */
+  &.slim {
+    padding: 1.1rem 1rem;
+
+    app-icon {
+      width: 40px;
+      height: 40px;
+
+      svg { width: 18px; height: 18px; }
+    }
+
+    p { margin: 0.45rem 0 0; }
+  }
+
   app-icon {
     width: 52px;
     height: 52px;

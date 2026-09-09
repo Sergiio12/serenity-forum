@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
@@ -14,7 +15,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 @Component({
   selector: 'app-bookmarks',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective],
+  imports: [RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bookmarks.component.html',
   styleUrl: './bookmarks.component.scss',
