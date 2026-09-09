@@ -4,6 +4,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.7.0] — 2026-09-09
+
+### Añadido — bienestar: diario privado de ánimo y modo calma (F3 del roadmap)
+
+**Registro diario de ánimo con racha**
+
+- Nueva tabla `mood_entries` (migración V22): un registro por miembro y
+  día, escala 1-5 y nota opcional de 500 caracteres, con única compuesta
+  y `CHECK` de escala.
+- API privada `/api/mood/me` y `PUT /api/mood/today` (crear o reemplazar
+  el registro de hoy): racha actual de días consecutivos, mejor racha
+  histórica y los últimos 30 días. Estrictamente privado: cada respuesta
+  se limita al llamante y no existe endpoint de lectura ajena (2 tests
+  nuevos, uno de ellos de privacidad; 104 en total).
+- Widget «¿Cómo estás hoy?» en la portada para miembros: escala circular
+  1-5 serena (de pizarra a verde), nota personal, botón que dice
+  Guardar/Actualizar según el estado y tira de puntos con el historial
+  reciente. Al volver, el registro del día aparece precargado.
+
+**Modo calma**
+
+- Nuevo botón de hoja en la cabecera (junto al de tema): desatura el
+  acento a un verde salvia, aplana sombras y elimina animaciones y
+  transiciones para momentos sensibles. La preferencia se recuerda por
+  navegador (`serenity.calm`) y se aplica antes del primer pintado.
+- Icono nuevo `leaf` en el set propio.
+
+Verificado en navegador: precarga del registro del día, guardado y
+actualización, racha visible, validación 400 fuera de escala, activación
+y restauración del modo calma con cambio de acento comprobado.
+
 ## [2.6.0] — 2026-09-09
 
 ### Añadido — proyecto mantenible: gobernanza, hoja de ruta y lectura de foros

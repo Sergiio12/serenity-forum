@@ -88,6 +88,50 @@
 
   <!-- Widget rail -->
   <aside class="right-rail">
+    @if (auth.isAuthenticated()) {
+      <section class="card mood-widget" aria-label="Registro diario de ánimo">
+        <div class="card-header">
+          <h2><app-icon name="heart" [size]="15" /> ¿Cómo estás hoy?</h2>
+          @if (mood(); as m) {
+            @if (m.streak > 0) {
+              <span class="spacer"></span>
+              <span class="mood-streak" [title]="'Mejor racha: ' + m.longest + ' día(s)'">
+                <app-icon name="check" [size]="12" /> {{ m.streak }} día{{ m.streak === 1 ? '' : 's' }}
+              </span>
+            }
+          }
+        </div>
+        <div class="card-body">
+          <div class="mood-scale" role="group" aria-label="Ánimo de hoy, del 1 al 5">
+            @for (option of moodOptions; track option.value) {
+              <button type="button" class="mood-btn" [class]="'mood-' + option.value"
+                      [class.picked]="pickedMood() === option.value"
+                      (click)="pickedMood.set(option.value)"
+                      [attr.aria-pressed]="pickedMood() === option.value"
+                      [title]="option.label">{{ option.value }}</button>
+            }
+          </div>
+          <p class="mood-label">{{ moodLabel() }}</p>
+          @if (pickedMood() !== null) {
+            <input class="mood-note" type="text" maxlength="500" autocomplete="off"
+                   placeholder="Una nota para ti, solo para ti"
+                   [value]="moodNote()" (input)="moodNote.set($any($event.target).value)" />
+            <button class="btn btn-ghost btn-sm mood-save" type="button"
+                    (click)="saveMood()" [disabled]="moodBusy()">
+              {{ mood()?.today?.mood === pickedMood() ? 'Actualizar' : 'Guardar' }}
+            </button>
+          }
+          @if (mood()?.recent?.length) {
+            <div class="mood-strip" aria-label="Tus últimos registros">
+              @for (day of mood()!.recent; track day.date) {
+                <span class="mood-dot" [class]="'mood-' + day.mood" [title]="day.date"></span>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+
     <section class="promo-talk">
       <h3>¿Te apetece hablar?</h3>
       <p>Alguien del foro está conectado ahora mismo.</p>

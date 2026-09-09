@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, inject, signal, viewChild, computed } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter, interval } from 'rxjs';
@@ -56,11 +57,28 @@ const NOTIFICATION_ICONS: Record<string, string> = {
 })
 export class AppComponent implements OnDestroy {
 
+  private readonly document = inject(DOCUMENT);
+
   readonly showBackToTop = signal(false);
   readonly scrolled = signal(false);
 
+  /** Calm mode: less motion and color for sensitive moments. */
+  readonly calm = signal(false);
+
   /** Identity of the board, editable by the administration. */
   readonly site = signal<SiteConfig | null>(null);
+
+  /** Flips calm mode and remembers the choice in this browser. */
+  toggleCalm(): void {
+    const next = !this.calm();
+    this.calm.set(next);
+    this.document.defaultView?.localStorage.setItem('serenity.calm', next ? '1' : '0');
+    this.applyCalm(next);
+  }
+
+  private applyCalm(on: boolean): void {
+    this.document.documentElement.classList.toggle('calm-mode', on);
+  }
 
   @HostListener('window:scroll')
   onScroll(): void {
@@ -216,6 +234,10 @@ export class AppComponent implements OnDestroy {
   constructor() {
     // Meta description + Open Graph that follow the route.
     inject(SeoService).start();
+    // Calm mode persists per browser: apply it before first paint of views.
+    const savedCalm = this.document.defaultView?.localStorage.getItem('serenity.calm') === '1';
+    this.calm.set(savedCalm);
+    this.applyCalm(savedCalm);
     // The backend owns the session: validate the restored one at boot.
     this.auth.verifySession();
     this.notifications.refresh();

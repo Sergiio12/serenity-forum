@@ -57,6 +57,7 @@ import {
   QuickResults,
   TotpSetup,
   QuarantinedPost,
+  MoodSummary,
 } from './models/api.models';
 
 /**
@@ -623,6 +624,16 @@ export class ForumApi {
   /** Marks a forum node as read up to now for the member. */
   visitForum(slug: string): void {
     this.http.post(`/api/categories/${slug}/visit`, {}).subscribe({ error: () => undefined });
+  }
+
+  /** The caller's private mood journal overview. */
+  moodSummary(): Observable<MoodSummary> {
+    return this.http.get<MoodSummary>('/api/mood/me');
+  }
+
+  /** Creates or replaces today's mood check-in. */
+  saveMood(mood: number, note: string): Observable<MoodSummary> {
+    return this.http.put<MoodSummary>('/api/mood/today', { mood, note });
   }
 
   /** Marks a forum node and all its children as read for the member. */

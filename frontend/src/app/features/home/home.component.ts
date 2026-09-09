@@ -10,6 +10,7 @@ import {
   BirthdayEntry,
   CategoryGroup,
   MemberCard,
+  MoodSummary,
   SiteStats,
   Tag,
   ThreadListItem,
@@ -71,6 +72,19 @@ export class HomeComponent {
   readonly collapsed = signal<Record<string, boolean>>({});
   readonly markingRead = signal(false);
 
+  /** Private mood journal of the viewer (only when signed in). */
+  readonly mood = signal<MoodSummary | null>(null);
+  readonly pickedMood = signal<number | null>(null);
+  readonly moodNote = signal('');
+  readonly moodBusy = signal(false);
+  readonly moodOptions = [
+    { value: 1, label: 'Muy bajo' },
+    { value: 2, label: 'Bajo' },
+    { value: 3, label: 'Normal' },
+    { value: 4, label: 'Bien' },
+    { value: 5, label: 'Genial' },
+  ];
+
   constructor() {
     this.api.categories().subscribe((groups) => {
       this.groups.set(groups);
@@ -81,6 +95,43 @@ export class HomeComponent {
     this.api.trending().subscribe((threads) => this.trending.set(threads));
     this.tagService.cloud(14).subscribe((tags) => this.tagCloud.set(tags));
     this.api.birthdays(7).subscribe((entries) => this.birthdays.set(entries));
+    if (this.auth.isAuthenticated()) {
+      this.api.moodSummary().subscribe((summary) => this.applyMood(summary));
+    }
+  }
+
+  /** Applies a journal snapshot and pre-fills today's check-in. */
+  private applyMood(summary: MoodSummary): void {
+    this.mood.set(summary);
+    if (summary.today) {
+      this.pickedMood.set(summary.today.mood);
+      this.moodNote.set(summary.today.note ?? '');
+    }
+  }
+
+  /** Label of the picked mood (or the saved one) for the widget line. */
+  moodLabel(): string {
+    const value = this.pickedMood();
+    if (value === null) {
+      return 'Toca un número para registrar cómo va tu día.';
+    }
+    return this.moodOptions[value - 1].label;
+  }
+
+  /** Saves (or updates) today's check-in; the summary comes back refreshed. */
+  saveMood(): void {
+    const value = this.pickedMood();
+    if (value === null || this.moodBusy()) {
+      return;
+    }
+    this.moodBusy.set(true);
+    this.api.saveMood(value, this.moodNote().trim()).subscribe({
+      next: (summary) => {
+        this.moodBusy.set(false);
+        this.applyMood(summary);
+      },
+      error: () => this.moodBusy.set(false),
+    });
   }
 
   /** Glyph of a board, with a calm speech-bubble fallback. */

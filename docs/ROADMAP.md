@@ -45,9 +45,9 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 
 | Item | Estado |
 |---|---|
-| Registro diario de ánimo con racha voluntaria y gráfico personal | 🔜 |
+| Registro diario de ánimo con racha voluntaria y gráfico personal | ✅ v2.7.0 |
 | Hilos guiados plantilla («mi semana», «lo que aprendí») al crear hilo | ⏳ |
-| Modo calma: reduce animaciones y color para momentos de crisis | ⏳ |
+| Modo calma: reduce animaciones y color para momentos de crisis | ✅ v2.7.0 |
 | Encuestas anónimas (sin autor visible ni resultados por usuario) | ⏳ |
 | Recursos de ayuda filtrados por país del miembro | 💡 |
 | Recordatorios amables («llevas 40 min leyendo: pausa») | 💡 |

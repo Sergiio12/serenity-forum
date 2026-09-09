@@ -568,3 +568,40 @@
 .board-row.unread .board-name {
   color: var(--accent);
 }
+
+/* Registro diario de ánimo: escala 1-5 serena, de azul frío a verde. */
+.mood-widget .card-body { display: flex; flex-direction: column; gap: 0.55rem; }
+.mood-scale { display: flex; gap: 0.45rem; }
+.mood-btn {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1.5px solid var(--border); background: var(--panel-raised);
+  color: var(--muted); font-weight: 600; font-size: 0.8rem; cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  &:hover { transform: translateY(-1px); }
+  &.picked { color: #fff; border-color: transparent; box-shadow: var(--shadow-soft); }
+  &.mood-1.picked { background: #64748b; }
+  &.mood-2.picked { background: #7d94a8; }
+  &.mood-3.picked { background: #bda369; }
+  &.mood-4.picked { background: #6fae83; }
+  &.mood-5.picked { background: #2e9d5c; }
+}
+.mood-label { margin: 0; font-size: 0.82rem; color: var(--muted); }
+.mood-note {
+  width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--panel-raised); color: var(--text);
+  font-size: 0.85rem;
+}
+.mood-save { align-self: flex-start; }
+.mood-streak {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  color: var(--brand); font-weight: 600; font-size: 0.8rem;
+}
+.mood-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+.mood-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--border);
+  &.mood-1 { background: #64748b; }
+  &.mood-2 { background: #7d94a8; }
+  &.mood-3 { background: #bda369; }
+  &.mood-4 { background: #6fae83; }
+  &.mood-5 { background: #2e9d5c; }
+}

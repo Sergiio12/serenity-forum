@@ -322,6 +322,15 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Privacidad efectiva**: las validaciones del backend tienen en cuenta al espectador (si te
   ignora, no ves su contenido ni puede interactuar contigo).
 
+### Bienestar (propio de Serenity)
+
+- **Diario de ánimo privado**: un registro al día (escala 1-5 + nota solo
+  para ti) con racha de días consecutivos y mejor racha; nadie más puede
+  verlo, ni siquiera el equipo.
+- **Modo calma**: el botón de hoja de la cabecera desatura la interfaz y
+  quita movimiento y sombras para momentos sensibles; se recuerda por
+  navegador.
+
 ### Salud mental, el propósito del foro
 
 - Categorías orientadas a bienestar (ansiedad, hábitos, desahogo, primeros pasos…) con normas

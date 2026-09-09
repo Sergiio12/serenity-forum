@@ -252,6 +252,21 @@ export interface ThreadPrefix {
 }
 
 /** Free-form keyword attached to threads. */
+/** One day of the member's private mood journal. */
+export interface MoodDay {
+  date: string;
+  mood: number;
+  note: string | null;
+}
+
+/** Overview of the journal: today, streaks and the last 30 days. */
+export interface MoodSummary {
+  today: MoodDay | null;
+  streak: number;
+  longest: number;
+  recent: MoodDay[];
+}
+
 export interface Tag {
   slug: string;
   title: string;

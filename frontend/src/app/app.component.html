@@ -41,6 +41,12 @@
     </form>
 
     <div class="header-actions">
+      <button class="icon-btn" type="button" (click)="toggleCalm()"
+              [class.on]="calm()" [attr.aria-pressed]="calm()"
+              aria-label="Modo calma: menos color y movimiento"
+              title="Modo calma">
+        <app-icon name="leaf" [size]="17" />
+      </button>
       <button class="icon-btn" type="button" (click)="theme.toggle()"
               [attr.aria-label]="theme.theme() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'">
         @if (theme.theme() === 'dark') {

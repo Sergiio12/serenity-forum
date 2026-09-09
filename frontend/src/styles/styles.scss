@@ -909,3 +909,25 @@ textarea {
     border-color: var(--accent-bright);
   }
 }
+
+/* Modo calma: para momentos sensibles. Menos movimiento y un acento más
+   apagado; se recuerda por navegador y se alterna desde la hoja. */
+html.calm-mode {
+  --accent: #7d9488;
+  --accent-bright: #8aa79a;
+  --accent-soft: rgba(125, 148, 136, 0.12);
+  --brand: #7d9488;
+  --brand-soft: rgba(125, 148, 136, 0.1);
+  --shadow-soft: none;
+  --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --shadow-pop: 0 2px 8px rgba(0, 0, 0, 0.16);
+  scroll-behavior: auto;
+
+  &,
+  & * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
