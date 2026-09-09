@@ -52,6 +52,11 @@
 
                 <div class="board-main">
                   <a class="board-name" [routerLink]="['/c', forum.slug]">{{ forum.name }}</a>
+                  @if ((forum.newThreads ?? 0) > 0) {
+                    <span class="new-count" [title]="forum.newThreads + ' hilo(s) sin leer'">
+                      {{ forum.newThreads }} nuevo{{ forum.newThreads === 1 ? '' : 's' }}
+                    </span>
+                  }
                   <p class="board-desc">{{ forum.description }}</p>
                   <div class="board-links">
                     <a [routerLink]="['/c', forum.slug]">Ver hilos</a>

@@ -13,7 +13,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 |---|---|
 | CI en cada push: build backend+frontend, 101 tests + 73 tests, Checkstyle, ESLint | ✅ |
 | Suite E2E navegable (`scripts/e2e`, 10 pasos) ejecutada en local | ✅ |
-| E2E integrado en CI (arrancar API + SPA en el runner y ejecutar la suite) | 🔜 |
+| E2E integrado en CI (arrancar API + SPA en el runner y ejecutar la suite) | ✅ v2.8.0 |
 | Auditoría de bundle documentada y presupuestos de Angular vigilados | ✅ |
 | Métricas del build (tiempo, tamaño initial) en la CI como comentario del PR | 💡 |
 | Cobertura de tests visible (resumen JaCoCo backend + Karma frontend) | 💡 |
@@ -26,7 +26,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Vacío de búsqueda con etiquetas populares | ✅ v2.5.1 |
 | Búsqueda combinada: palabra clave dentro del contenido de un miembro | 🔜 |
 | «Marcar foro como leído» y «marcar todo» (clásico XenForo) | 🔜 |
-| Contador «Nuevos» por foro en la portada (no solo punto leído/no leído) | ⏳ |
+| Contador «Nuevos» por foro en la portada (no solo punto leído/no leído) | ✅ v2.8.0 |
 | Sinónimos de etiquetas y fusión de etiquetas desde moderación | ⏳ |
 | Filtro por foro dentro de resultados de búsqueda | ⏳ |
 | Índice de buscador propio (H2 + tabla invertida ligera, sin dependencias) | 💡 |
@@ -46,7 +46,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Item | Estado |
 |---|---|
 | Registro diario de ánimo con racha voluntaria y gráfico personal | ✅ v2.7.0 |
-| Hilos guiados plantilla («mi semana», «lo que aprendí») al crear hilo | ⏳ |
+| Hilos guiados plantilla («mi semana», «lo que aprendí») al crear hilo | ✅ v2.8.0 |
 | Modo calma: reduce animaciones y color para momentos de crisis | ✅ v2.7.0 |
 | Encuestas anónimas (sin autor visible ni resultados por usuario) | ⏳ |
 | Recursos de ayuda filtrados por país del miembro | 💡 |

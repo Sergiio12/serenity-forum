@@ -241,9 +241,12 @@ Todo lo siguiente está operativo y verificado por los tests.
   estilo «Find all content» de XenForo): lista sus discusiones y mensajes más
   recientes, con acceso desde el menú «Contenido» de cualquier perfil.
 - **Novedades**: todo lo nuevo desde tu última visita; **hilos vigilados** con aviso de respuesta.
-- **Marcadores de lectura**: los foros sin leer llevan punto naranja y la
-  portada ofrece «Marcar leído» para limpiarlos de una vez (clásico
-  «Mark Forums Read» de XenForo).
+- **Marcadores de lectura**: los foros sin leer llevan punto naranja y
+  contador «N nuevos»; la portada ofrece «Marcar leído» para limpiarlos de
+  una vez (clásico «Mark Forums Read» de XenForo).
+- **Inicios guiados**: al crear un hilo en los foros de bienestar, tres
+  plantillas («Mi semana», «Lo que aprendí», «Necesito desahogarme»)
+  rellenan el mensaje con una estructura amable.
 - **SEO básico de SPA**: descripción y Open Graph por sección y título de
   pestaña por hilo, foro y miembro.
 - **Tendencias**: los hilos con más actividad reciente, y **tendencias del día** en portada.

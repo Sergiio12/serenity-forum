@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Puppeteer necesita descargar su Chrome en el runner; sin sandbox (runner sin privilegios).
+  PUPPETEER_CACHE_DIR: /tmp/puppeteer-cache
+
 jobs:
   backend:
     name: Backend (Spring Boot)
@@ -77,3 +81,72 @@ jobs:
       - name: Lint
         working-directory: frontend
         run: npm run lint
+
+  e2e:
+    name: E2E navegable (Puppeteer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [backend, frontend]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            scripts/e2e/package-lock.json
+
+      - name: Package backend
+        run: mvn -B -f backend/pom.xml -DskipTests package
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install suite dependencies
+        working-directory: scripts/e2e
+        run: npm ci
+
+      - name: Start backend API
+        run: |
+          cd backend
+          nohup java -jar target/serenity-forum-backend-*.jar --server.port=8080 > /tmp/backend.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/api/health > /dev/null; then echo "API lista"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::La API no arrancó"; tail -40 /tmp/backend.log; exit 1
+
+      - name: Start frontend
+        run: |
+          cd frontend
+          nohup npm start -- --host 127.0.0.1 > /tmp/frontend.log 2>&1 &
+          for i in $(seq 1 120); do
+            if curl -sf http://localhost:4200 > /dev/null; then echo "SPA lista"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::La SPA no arrancó"; tail -40 /tmp/frontend.log; exit 1
+
+      - name: Run E2E suite
+        working-directory: scripts/e2e
+        run: node suite.js
+
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: scripts/e2e/artifacts/
+          if-no-files-found: ignore
+

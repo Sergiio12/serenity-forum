@@ -45,6 +45,46 @@ export class NewThreadComponent implements OnInit {
   private readonly drafts = inject(DraftStore);
   private similarToken = 0;
 
+  /** Guided starts for the wellbeing boards (XenForo thread prompts). */
+  readonly templates = [
+    {
+      id: 'semana',
+      label: 'Mi semana',
+      hint: 'Repasa los últimos siete días con calma',
+      body: '**Lo mejor de la semana:**\n\n**Lo más difícil:**\n\n**Cómo me he cuidado:**\n\n**Qué quiero para la próxima:**\n',
+    },
+    {
+      id: 'aprendido',
+      label: 'Lo que aprendí',
+      hint: 'Comparte algo que te haya ayudado',
+      body: 'Hoy aprendí que…\n\n**Lo que me funcionó:**\n\n**Lo que quiero recordar la próxima vez:**\n',
+    },
+    {
+      id: 'desahogo',
+      label: 'Necesito desahogarme',
+      hint: 'Una guía para soltar lo que pesa',
+      body: '**Lo que me pesa:**\n\n**Desde cuándo:**\n\n**Lo que me gustaría que cambiara:**\n',
+    },
+  ];
+  readonly templateUsed = signal<string | null>(null);
+
+  /** Whether the guided starts make sense in this board. */
+  get templatesVisible(): boolean {
+    const slug = this.board()?.slug ?? '';
+    return ['desahogo', 'animo', 'autoestima', 'ansiedad', 'habitos'].includes(slug);
+  }
+
+  /** Fills (or appends to) the message with a guided start. */
+  applyTemplate(id: string): void {
+    const template = this.templates.find((t) => t.id === id);
+    if (!template) {
+      return;
+    }
+    const current = (this.content() ?? '').trim();
+    this.content.set(current ? `${current}\n\n${template.body}` : template.body);
+    this.templateUsed.set(id);
+  }
+
   togglePoll(): void {
     this.pollEnabled.update((enabled) => !enabled);
   }
@@ -130,14 +170,16 @@ export class NewThreadComponent implements OnInit {
   }
 
   onContentInput(value: string): void {
-    this.content.set(value);
-    this.drafts.save('new.' + (this.route.snapshot.paramMap.get('slug') ?? '') + '.body', value);
+    // El editor puede emitir undefined al inicializar su ngModel: se normaliza
+    // aquí, el único punto de escritura del modelo.
+    this.content.set(value ?? '');
+    this.drafts.save('new.' + (this.route.snapshot.paramMap.get('slug') ?? '') + '.body', value ?? '');
   }
 
   submit(): void {
     const board = this.board();
     const title = this.title().trim();
-    const content = this.content().trim();
+    const content = (this.content() ?? '').trim();
     if (!board || this.sending()) {
       return;
     }

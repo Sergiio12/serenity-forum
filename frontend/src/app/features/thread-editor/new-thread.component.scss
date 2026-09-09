@@ -93,3 +93,34 @@ form textarea, form input[type='text'] { width: 100%; }
     grid-template-columns: 1fr;
   }
 }
+
+/* Inicios guiados: chips que rellenan el mensaje con una plantilla serena. */
+.guided-starts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+
+  .guided-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .guided-chip {
+    border: 1px solid var(--border);
+    background: var(--panel-raised);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+
+    &:hover { border-color: var(--accent); color: var(--accent); }
+    &.used { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  }
+}

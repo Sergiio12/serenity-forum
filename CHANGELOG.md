@@ -4,6 +4,41 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.8.0] — 2026-09-09
+
+### Añadido — contador «Nuevos» por foro, inicios guiados y E2E en CI
+
+**Contador «Nuevos» por foro (F1, XenForo)**
+
+- La API del árbol (`/api/categories`) añade `newThreads`: hilos con
+  actividad posterior a la última visita del miembro al foro (o todos, si
+  nunca lo abrió). La portada pinta una píldora «N nuevos» junto al
+  nombre; invitados no la ven, misma regla que el punto de no leído.
+- El test de «marcar como leído» verifica ahora también el contador
+  (algún nuevo antes, cero después). 104 tests.
+
+**Inicios guiados en el editor de hilos (F3)**
+
+- Los foros de bienestar (desahogo, ánimo, autoestima, ansiedad, hábitos)
+  ofrecen tres plantillas junto al mensaje: «Mi semana», «Lo que aprendí»
+  y «Necesito desahogarme», con estructura en markdown para quien no sabe
+  por dónde empezar. Reutilizables y acumulables con el texto ya escrito.
+- Corregido de paso un fallo latente: el editor de mensajes podía emitir
+  `undefined` al inicializar su modelo y el borrador/plantilla dejaba el
+  campo en blanco; ahora se normaliza en `onContentInput`.
+
+**E2E navegable integrado en la CI (F0)**
+
+- Nuevo job `e2e` en `.github/workflows/ci.yml`: empaqueta el backend,
+  arranca API (:8080) y SPA (:4200) en el runner, espera sus health
+  checks y ejecuta la suite de 10 pasos de `scripts/e2e`; sube los
+  pantallazos de fallo como artefacto. Se ejecuta tras backend y
+  frontend en verde.
+
+Verificado en navegador: píldoras por foro (8 al inicio), «Marcar leído»
+las limpia (0/0 sin botón), plantilla «Mi semana» rellena el editor con
+su estructura y suite E2E 10/10 en local.
+
 ## [2.7.0] — 2026-09-09
 
 ### Añadido — bienestar: diario privado de ánimo y modo calma (F3 del roadmap)

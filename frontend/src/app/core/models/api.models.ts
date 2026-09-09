@@ -235,6 +235,9 @@ export interface Category {
 
   /** Node with content newer than the member's last visit. */
   unread?: boolean;
+
+  /** Threads the member has not seen yet in this board. */
+  newThreads?: number;
 }
 
 export interface CategoryGroup {

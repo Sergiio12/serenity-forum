@@ -30,6 +30,18 @@
         </div>
       }
 
+      @if (templatesVisible) {
+        <div class="guided-starts" aria-label="Plantillas guiadas">
+          <span class="guided-title"><app-icon name="template" [size]="14" /> ¿No sabes por dónde empezar?</span>
+          @for (template of templates; track template.id) {
+            <button type="button" class="guided-chip" [class.used]="templateUsed() === template.id"
+                    (click)="applyTemplate(template.id)" [title]="template.hint">
+              {{ template.label }}
+            </button>
+          }
+        </div>
+      }
+
       <div class="form-field">
         <label for="content">Mensaje (10–20000 caracteres)</label>
         <app-post-editor [value]="content()" (valueChange)="onContentInput($event)" [rows]="10"

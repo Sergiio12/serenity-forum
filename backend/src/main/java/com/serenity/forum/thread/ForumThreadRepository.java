@@ -89,6 +89,12 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     long countByDeletedTrue();
 
     /**
+     * Threads of one board with activity after the given instant: the "new"
+     * counter of the forum index for a member whose last visit is that mark.
+     */
+    long countByCategoryIdAndDeletedFalseAndLastPostAtAfter(Long categoryId, java.time.Instant since);
+
+    /**
      * The threads with the latest activity, for the public RSS feed.
      */
     java.util.List<ForumThread> findTop20ByDeletedFalseOrderByLastPostAtDesc();

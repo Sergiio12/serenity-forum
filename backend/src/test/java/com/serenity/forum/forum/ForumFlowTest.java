@@ -173,11 +173,27 @@ class ForumFlowTest extends BaseIntegrationTest {
 
         var before = jsonOf(getAs("/api/categories", viewer));
         assertThat(unreadOf(before)).isTrue();
+        // el seed y otros tests alimentan el foro: basta con que el contador
+        // sea coherente (algún hilo sin leer antes, ninguno tras marcar)
+        assertThat(newThreadsOf(before)).isGreaterThanOrEqualTo(1);
 
         postAs("/api/categories/habitos/read", viewer, "{}").andExpect(status().isOk());
 
         var after = jsonOf(getAs("/api/categories", viewer));
         assertThat(unreadOf(after)).isFalse();
+        assertThat(newThreadsOf(after)).isZero();
+    }
+
+    /** New-threads counter of the "habitos" board inside the category tree. */
+    private long newThreadsOf(JsonNode tree) {
+        for (JsonNode group : tree) {
+            for (JsonNode forum : group.path("forums")) {
+                if (forum.path("slug").asText().equals("habitos")) {
+                    return forum.path("newThreads").asLong();
+                }
+            }
+        }
+        throw new AssertionError("no se encontró el foro habitos en el árbol");
     }
 
     /** Unread state of the "habitos" board inside the category tree. */

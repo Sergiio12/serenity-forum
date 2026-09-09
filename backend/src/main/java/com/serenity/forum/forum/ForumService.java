@@ -216,8 +216,24 @@ public class ForumService {
         long threads = boardTotals == null ? 0 : boardTotals.getThreadCount();
         long messages = boardTotals == null ? 0 : boardTotals.getMessageCount();
         LatestPostDto latest = latestPostOf(board);
+        Instant lastVisit = visits.get(board.getSlug());
         return new CategoryDto(board.getSlug(), board.getName(), board.getDescription(), threads, messages,
-                latest, isUnread(latest, visits.get(board.getSlug()), guest));
+                latest, isUnread(latest, lastVisit, guest), newThreadsOf(board, threads, latest, lastVisit, guest));
+    }
+
+    /**
+     * Threads of the board the member has not seen yet: newer than their last
+     * visit, or all of them when they never opened the board. Guests get no
+     * signal, same rule as the unread marker.
+     */
+    private long newThreadsOf(Category board, long total, LatestPostDto latest, Instant lastVisit, boolean guest) {
+        if (guest || latest == null) {
+            return 0;
+        }
+        if (lastVisit == null) {
+            return total;
+        }
+        return threadRepository.countByCategoryIdAndDeletedFalseAndLastPostAtAfter(board.getId(), lastVisit);
     }
 
     /**
