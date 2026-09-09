@@ -241,6 +241,11 @@ Todo lo siguiente está operativo y verificado por los tests.
   estilo «Find all content» de XenForo): lista sus discusiones y mensajes más
   recientes, con acceso desde el menú «Contenido» de cualquier perfil.
 - **Novedades**: todo lo nuevo desde tu última visita; **hilos vigilados** con aviso de respuesta.
+- **Marcadores de lectura**: los foros sin leer llevan punto naranja y la
+  portada ofrece «Marcar leído» para limpiarlos de una vez (clásico
+  «Mark Forums Read» de XenForo).
+- **SEO básico de SPA**: descripción y Open Graph por sección y título de
+  pestaña por hilo, foro y miembro.
 - **Tendencias**: los hilos con más actividad reciente, y **tendencias del día** en portada.
 - **Hilos similares**: bajo las respuestas de cada hilo se listan hasta 5 discusiones
   relacionadas — primero las que comparten etiquetas (por actividad), y si no hay, las más
@@ -362,7 +367,8 @@ frontend/
   src/app/shared/      componentes reutilizables (avatar, iconos SVG, diálogos…)
 docs/                  API.md (contrato REST), ARCHITECTURE.md (decisiones)
 scripts/               build/test/checkstyle/run del backend; e2e/ suite Puppeteer
-docs/                  API.md, ARCHITECTURE.md y BUNDLE-AUDIT.md
+docs/                  ARCHITECTURE.md, API.md, BUNDLE-AUDIT.md y ROADMAP.md
+.github/               CI, plantillas de issues/PR, CONTRIBUTING y SECURITY
 .github/workflows/     CI (build, tests, checkstyle, Jest, ESLint) y cache de deps
 CHANGELOG.md           historial de versiones
 ```

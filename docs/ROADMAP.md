@@ -1,0 +1,85 @@
+# Hoja de ruta — Serenity Forum
+
+El plan de trabajo hacia «el mejor foro de su categoría»: un foro de salud
+mental con la densidad funcional de XenForo, la calma estética de una
+aplicación de bienestar y la ingeniería de un proyecto grande. Cada fase es
+independiente; los items se marcan con su estado real.
+
+Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
+
+## F0 — Cimientos continuos (siempre activos)
+
+| Item | Estado |
+|---|---|
+| CI en cada push: build backend+frontend, 101 tests + 73 tests, Checkstyle, ESLint | ✅ |
+| Suite E2E navegable (`scripts/e2e`, 10 pasos) ejecutada en local | ✅ |
+| E2E integrado en CI (arrancar API + SPA en el runner y ejecutar la suite) | 🔜 |
+| Auditoría de bundle documentada y presupuestos de Angular vigilados | ✅ |
+| Métricas del build (tiempo, tamaño initial) en la CI como comentario del PR | 💡 |
+| Cobertura de tests visible (resumen JaCoCo backend + Karma frontend) | 💡 |
+
+## F1 — Descubrimiento y contenido
+
+| Item | Estado |
+|---|---|
+| Búsqueda por título, contenido, etiqueta y foro | ✅ v2.5.1 |
+| Vacío de búsqueda con etiquetas populares | ✅ v2.5.1 |
+| Búsqueda combinada: palabra clave dentro del contenido de un miembro | 🔜 |
+| «Marcar foro como leído» y «marcar todo» (clásico XenForo) | 🔜 |
+| Contador «Nuevos» por foro en la portada (no solo punto leído/no leído) | ⏳ |
+| Sinónimos de etiquetas y fusión de etiquetas desde moderación | ⏳ |
+| Filtro por foro dentro de resultados de búsqueda | ⏳ |
+| Índice de buscador propio (H2 + tabla invertida ligera, sin dependencias) | 💡 |
+
+## F2 — Comunidad y participación
+
+| Item | Estado |
+|---|---|
+| Reacciones, menciones, citas multi, mejores respuestas, trofeos, seguimientos | ✅ |
+| Miembros del mes / destacados por foro | ⏳ |
+| Agradecimientos («gracias» distintos del like, con contador propio) | 💡 |
+| Calendario de eventos de la comunidad (quedadas, charlas abiertas) | 💡 |
+| Wiki ligera de recursos fijados por foro | 💡 |
+
+## F3 — Bienestar (la diferencia del foro)
+
+| Item | Estado |
+|---|---|
+| Registro diario de ánimo con racha voluntaria y gráfico personal | 🔜 |
+| Hilos guiados plantilla («mi semana», «lo que aprendí») al crear hilo | ⏳ |
+| Modo calma: reduce animaciones y color para momentos de crisis | ⏳ |
+| Encuestas anónimas (sin autor visible ni resultados por usuario) | ⏳ |
+| Recursos de ayuda filtrados por país del miembro | 💡 |
+| Recordatorios amables («llevas 40 min leyendo: pausa») | 💡 |
+
+## F4 — Plataforma y alcance
+
+| Item | Estado |
+|---|---|
+| Meta tags SEO por página (description + Open Graph) | 🔜 |
+| PWA instalable con lectura sin conexión de lo ya visitado | ⏳ |
+| Notificaciones push web (además de SSE) | ⏳ |
+| Accesibilidad AA auditada (contraste, foco, navegación por teclado) | ⏳ |
+| Internacionalización (español primero, inglés después) | 💡 |
+| Email resumen semanal opcional | 💡 |
+
+## F5 — Escala y operación
+
+| Item | Estado |
+|---|---|
+| Presupuestos de bundle holgados y sin warnings | ✅ |
+| Auditoría de bundle documentada (`docs/BUNDLE-AUDIT.md`) | ✅ |
+| Perfil Postgres opcional (H2 por defecto, cero infraestructura) | ⏳ |
+| Cache HTTP con ETag en listados públicos | ⏳ |
+| Subida de imágenes (almacen local con límites, luego S3 compatible) | ⏳ |
+| Especificación OpenAPI generada del controlador REST | 💡 |
+| Endpoint de salud/versión para monitorización externa | 💡 |
+
+## Convenciones que no negociamos
+
+- Dos apps (`frontend/`, `backend/`), paquetes por dominio, DTOs explícitos,
+  migraciones inmutables: ver `docs/ARCHITECTURE.md`.
+- Cero dependencias nuevas sin justificación de seguridad/escalabilidad (R27).
+- Cada funcionalidad llega con tests, capturas verificadas, CHANGELOG y
+  versión SemVer nueva por push.
+- Estética serena, sin emojis en la interfaz: iconos SVG propios.

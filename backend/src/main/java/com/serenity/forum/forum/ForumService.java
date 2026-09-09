@@ -86,6 +86,29 @@ public class ForumService {
     }
 
     /**
+     * Marks a whole node (the board and every child of it) as read up to
+     * now for the member: the classic "mark forums read" of XenForo.
+     */
+    @Transactional
+    public void markRead(String slug, String viewerUsername) {
+        if (viewerUsername == null) {
+            return;
+        }
+        ForumUser viewer = userRepository.findByUsername(viewerUsername).orElse(null);
+        if (viewer == null) {
+            return;
+        }
+        Category category = categoryRepository.findBySlug(slug).orElse(null);
+        if (category == null) {
+            return;
+        }
+        visit(slug, viewerUsername);
+        for (Category child : categoryRepository.findAllByParentOrderByPositionAsc(category)) {
+            visit(child.getSlug(), viewerUsername);
+        }
+    }
+
+    /**
      * Returns a board with its counters, or its child boards when it is a group header.
      */
     @Transactional(readOnly = true)

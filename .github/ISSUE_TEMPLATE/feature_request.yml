@@ -1,0 +1,44 @@
+name: Propuesta de mejora
+description: Nueva funcionalidad o mejora de una existente
+labels: [mejora]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema u oportunidad
+      description: Qué necesidad real atiende. En un foro de salud mental, quién se beneficia y cómo.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Propuesta
+      description: Qué propones, con referencias (XenForo, Discourse…) si las hay.
+    validations:
+      required: true
+  - type: dropdown
+    id: fase
+    attributes:
+      label: Encaje con la hoja de ruta
+      description: Ver docs/ROADMAP.md
+      options:
+        - F1 Descubrimiento y contenido
+        - F2 Comunidad y participación
+        - F3 Bienestar
+        - F4 Plataforma y alcance
+        - F5 Escala y operación
+        - No encaja en la hoja de ruta actual
+    validations:
+      required: true
+  - type: checkboxes
+    id: restricciones
+    attributes:
+      label: Restricciones aceptadas
+      options:
+        - label: Sin dependencias nuevas sin justificación (R27)
+        - label: Sin emojis en la interfaz (iconos SVG propios)
+        - label: Backend como autoridad de seguridad (ocultar en frontend no es seguridad)
+      default:
+        - true
+        - true
+        - true

@@ -1,5 +1,6 @@
 package com.serenity.forum.forum;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 
@@ -161,6 +162,34 @@ class ForumFlowTest extends BaseIntegrationTest {
 
         var quick = jsonOf(getAs("/api/search/quick?q=mandarina", null));
         assertThat(quick.path("threads").size()).isGreaterThanOrEqualTo(1);
+    }
+
+    @Test
+    void markForumAsReadClearsTheUnreadMarker() throws Exception {
+        String viewerName = registerNamed("markreaduser");
+        String viewer = login(viewerName, "Password123");
+        String author = loginAs("admin");
+        createThread(author, "habitos", "Hilo nuevo para marcar leido", "Cuerpo del hilo.");
+
+        var before = jsonOf(getAs("/api/categories", viewer));
+        assertThat(unreadOf(before)).isTrue();
+
+        postAs("/api/categories/habitos/read", viewer, "{}").andExpect(status().isOk());
+
+        var after = jsonOf(getAs("/api/categories", viewer));
+        assertThat(unreadOf(after)).isFalse();
+    }
+
+    /** Unread state of the "habitos" board inside the category tree. */
+    private boolean unreadOf(JsonNode tree) {
+        for (JsonNode group : tree) {
+            for (JsonNode forum : group.path("forums")) {
+                if (forum.path("slug").asText().equals("habitos")) {
+                    return forum.path("unread").asBoolean();
+                }
+            }
+        }
+        throw new AssertionError("no se encontró el foro habitos en el árbol");
     }
 
     @Test

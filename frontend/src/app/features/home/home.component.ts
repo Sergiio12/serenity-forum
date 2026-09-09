@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { forkJoin } from 'rxjs';
 import { RouterLink } from '@angular/router';
 
 
@@ -68,6 +69,7 @@ export class HomeComponent {
   readonly birthdays = signal<BirthdayEntry[]>([]);
   readonly loading = signal(true);
   readonly collapsed = signal<Record<string, boolean>>({});
+  readonly markingRead = signal(false);
 
   constructor() {
     this.api.categories().subscribe((groups) => {
@@ -84,6 +86,30 @@ export class HomeComponent {
   /** Glyph of a board, with a calm speech-bubble fallback. */
   iconOf(slug: string): string {
     return BOARD_ICONS[slug] ?? 'heart';
+  }
+
+  /** Whether any board shows the unread dot for the viewer. */
+  anyUnread(): boolean {
+    return this.groups().some((group) => group.forums.some((forum) => forum.unread === true));
+  }
+
+  /** Marks every board (and their children) as read, classic XenForo action. */
+  markAllRead(): void {
+    if (!this.auth.isAuthenticated() || this.markingRead()) {
+      return;
+    }
+    const slugs = this.groups().map((group) => group.slug);
+    if (slugs.length === 0) {
+      return;
+    }
+    this.markingRead.set(true);
+    forkJoin(slugs.map((slug) => this.api.markForumRead(slug))).subscribe({
+      next: () => {
+        this.markingRead.set(false);
+        this.api.categories().subscribe((groups) => this.groups.set(groups));
+      },
+      error: () => this.markingRead.set(false),
+    });
   }
 
   /** Folds or unfolds a category panel. */

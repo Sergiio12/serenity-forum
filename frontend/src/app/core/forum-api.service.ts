@@ -625,6 +625,11 @@ export class ForumApi {
     this.http.post(`/api/categories/${slug}/visit`, {}).subscribe({ error: () => undefined });
   }
 
+  /** Marks a forum node and all its children as read for the member. */
+  markForumRead(slug: string): Observable<void> {
+    return this.http.post<void>(`/api/categories/${slug}/read`, {});
+  }
+
   /** Generates (not activates) the TOTP secret of the caller. */
   setupTotp(): Observable<TotpSetup> {
     return this.http.post<TotpSetup>('/api/auth/2fa/setup', {});

@@ -13,6 +13,7 @@ import { NotificationStreamService } from './core/notification-stream.service';
 import { DraftStore } from './core/draft-store';
 import { FeedbackService } from './core/feedback.service';
 import { MemberHoverOutletComponent } from './shared/member-hover/member-hover-outlet.component';
+import { SeoService } from './core/seo.service';
 import { AvatarComponent } from './shared/avatar/avatar.component';
 import { AppIconComponent } from './shared/icon/icon.component';
 import { SanctionGateComponent } from './features/sanction/sanction-gate.component';
@@ -213,6 +214,8 @@ export class AppComponent implements OnDestroy {
   private readonly navSubscription: Subscription;
 
   constructor() {
+    // Meta description + Open Graph that follow the route.
+    inject(SeoService).start();
     // The backend owns the session: validate the restored one at boot.
     this.auth.verifySession();
     this.notifications.refresh();

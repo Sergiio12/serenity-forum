@@ -46,6 +46,15 @@ public class ForumController {
     }
 
     /**
+     * Marks the node and all its child boards as read for the member:
+     * the classic "mark forums read".
+     */
+    @PostMapping("/{slug}/read")
+    public void markRead(@PathVariable String slug, @AuthenticationPrincipal UserDetails principal) {
+        forumService.markRead(slug, principal == null ? null : principal.getUsername());
+    }
+
+    /**
      * Returns one board with its counters and sub-boards.
      */
     @GetMapping("/{slug}")

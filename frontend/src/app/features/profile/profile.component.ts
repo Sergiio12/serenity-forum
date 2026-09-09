@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -51,6 +52,8 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
   styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnInit {
+
+  private readonly title = inject(Title);
   private readonly api = inject(ForumApi);
   private readonly ignore = inject(IgnoreService);
   private readonly route = inject(ActivatedRoute);
@@ -776,6 +779,7 @@ export class ProfileComponent implements OnInit {
       next: (profile) => {
         this.profile.set(profile);
         this.staffRole.set(profile.member.role);
+        this.title.setTitle(`${profile.member.username} — Serenity`);
       },
       error: () => this.notFound.set(true),
     });

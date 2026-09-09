@@ -4,6 +4,39 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.6.0] — 2026-09-09
+
+### Añadido — proyecto mantenible: gobernanza, hoja de ruta y lectura de foros
+
+**«Marcar foros como leído» (clásico XenForo)**
+
+- Nuevo endpoint `POST /api/categories/{slug}/read` que marca un nodo y
+  todos sus foros hijos como leídos para el miembro; la portada muestra el
+  botón «Marcar leído» solo cuando queda algún punto de no leído y la
+  respuesta recarga el árbol sin refresco (102.º test de integración:
+  `markForumAsReadClearsTheUnreadMarker`).
+- Verificado en navegador: 8 puntos naranjas → 0 y el botón desaparece.
+
+**SEO y títulos de pestaña**
+
+- `SeoService`: meta description + Open Graph que siguen la ruta (tabla por
+  sección) con override dinámico; los hilos usan el primer mensaje como
+  descripción recortada a 160 caracteres.
+- Título de pestaña por página, estilo forero: «{Hilo} — Serenity»,
+  «{Foro} — Serenity», «{Miembro} — Serenity».
+
+**Gobernanza del repositorio (respuesta a «cómo lo hacen los expertos»)**
+
+- `docs/ROADMAP.md`: hoja de ruta por fases (F0 cimientos de calidad,
+  F1 descubrimiento, F2 comunidad, F3 bienestar, F4 plataforma, F5 escala)
+  con estado real por ítem.
+- `.github/`: `CONTRIBUTING.md` (flujo, calidad exigida, reglas del
+  proyecto), `SECURITY.md` (política y áreas de interés), plantillas de
+  issue (bug / propuesta) y de pull request, y `CODEOWNERS`.
+- `docs/ARCHITECTURE.md`: nueva sección «Estructura del repositorio y
+  nombres de directorio» con la política de nombrado (por qué no
+  «angular-cli»/«java-cli» y cuándo migrar a `apps/` según la industria).
+
 ## [2.5.1] — 2026-09-09
 
 ### Añadido — búsqueda por etiqueta y por foro

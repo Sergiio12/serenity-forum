@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
@@ -26,6 +27,8 @@ import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
   styleUrl: './category.component.scss',
 })
 export class CategoryComponent implements OnInit {
+
+  private readonly title = inject(Title);
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthStore);
@@ -90,6 +93,9 @@ export class CategoryComponent implements OnInit {
       next: (group) => {
         const single = group.forums[0] ?? null;
         this.board.set(single ? { ...single, slug: group.slug, name: group.name } : null);
+        if (single) {
+          this.title.setTitle(`${single.name} — Serenity`);
+        }
       },
     });
     this.api.threadsOf(slug, page, 15, this.sort(), this.prefixFilter() || undefined).subscribe({

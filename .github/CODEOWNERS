@@ -1,0 +1,6 @@
+# Revisión obligatoria por defecto: todo el repositorio.
+* @Sergiio12
+
+# Las decisiones de arquitectura y seguridad siempre las revisa el propietario.
+/docs/ @Sergiio12
+/backend/src/main/java/com/serenity/forum/security/ @Sergiio12

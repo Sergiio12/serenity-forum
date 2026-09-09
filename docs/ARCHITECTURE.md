@@ -44,6 +44,36 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | — | Blindaje propio | Sesiones HS256 (codec manual, comparación de firma en tiempo constante), limitador de ventanas deslizantes en memoria, filtro de modo privado y cabeceras de endurecimiento: todo en `security/`, sin dependencias externas. El registro de seguridad (`audit_log`) se escribe en transacciones propias para sobrevivir a rollbacks. |
 | V14 | Cumpleaños con cálculo en memoria | `birth_date DATE` en `users`; `BirthdayService` calcula próximo aniversario (clamp 29-F→28-F) y ordena hoy primero. El RSS (`feed`) es solo lectura sobre datos existentes. |
 
+## Estructura del repositorio y nombres de directorio
+
+El repositorio es un monorepo de dos aplicaciones con nombres por **rol**:
+
+```
+frontend/   la SPA Angular (lo que ve la gente)
+backend/    la API Spring Boot (lo que sirve los datos)
+scripts/    automatización de build/test/run + suite E2E
+docs/       decisiones y contratos (ARCHITECTURE, API, BUNDLE-AUDIT, ROADMAP)
+.github/    CI, plantillas, políticas de contribución y seguridad
+```
+
+**Por qué no se llaman `angular-cli` o `java-cli`.** Los proyectos grandes
+nombran sus módulos por función o dominio, nunca por la herramienta que
+los compila: «angular-cli» es además el nombre del compilador oficial de
+Angular (`@angular/cli`), y «java-cli» sugeriría un programa de consola
+cuando aquí hay un servicio web. Ejemplos de la industria: Kubernetes
+(`cmd/`, `pkg/`), el núcleo Linux (`arch/`, `drivers/`), VS Code
+(`src/vs/`), y los monorepos con muchos despliegues usan la convención
+`apps/web` + `apps/api` + `packages/*` (Nx, Turborepo).
+
+**Política adoptada.** Con dos aplicaciones, `frontend/` + `backend/` es
+exactamente lo que la industria usa para este tamaño y el coste de un
+renombrado (scripts, CI, README, rutas de la base de datos en
+`backend/data/`, historial de revisión) no compra nada. Si el proyecto
+llegara a tener tres o más desplegables (móvil, BFF, trabajadores en
+segundo plano), se migraría en un único commit a `apps/api` + `apps/web`,
+actualizando scripts, CI y documentación de una vez. Nunca a nombres
+basados en herramientas.
+
 ## Paquetes del backend (`com.serenity.forum`)
 
 | Paquete        | Responsabilidad |

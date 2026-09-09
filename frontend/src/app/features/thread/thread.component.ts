@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, interval } from 'rxjs';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +29,7 @@ import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.com
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { SeoService } from '../../core/seo.service';
 import { DraftStore } from '../../core/draft-store';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
@@ -73,6 +75,9 @@ const REPORT_CATEGORIES: ReadonlyArray<{
   styleUrl: './thread.component.scss',
 })
 export class ThreadComponent implements OnDestroy, OnInit {
+
+  private readonly title = inject(Title);
+  private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -864,6 +869,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
       next: (thread) => {
         this.thread.set(thread);
         this.loading.set(false);
+        this.title.setTitle(`${thread.title} — Serenity`);
+        const firstPost = thread.posts.items[0] as { content?: string } | undefined;
+        this.seo.setDescription(firstPost?.content ?? thread.title);
         const draft = this.drafts.load('reply.' + id);
         if (draft && !this.replyBox().trim()) {
           this.replyBox.set(draft);

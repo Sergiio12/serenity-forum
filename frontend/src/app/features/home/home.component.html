@@ -20,6 +20,12 @@
         <a class="btn btn-ghost" routerLink="/novedades">
           <app-icon name="rss" [size]="14" /> Qué hay de nuevo
         </a>
+        @if (anyUnread()) {
+          <button class="btn btn-ghost" type="button" (click)="markAllRead()"
+                  [disabled]="markingRead()" aria-label="Marcar todos los foros como leídos">
+            <app-icon name="check" [size]="14" /> Marcar leído
+          </button>
+        }
       </div>
     </section>
 
