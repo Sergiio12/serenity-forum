@@ -4,6 +4,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.5.0] — 2026-09-09
+
+### Añadido — suite E2E navegable y auditoría de bundle (cierra R31)
+
+- **Suite E2E** (`scripts/e2e`, Puppeteer): diez pasos contra un entorno
+  real — portada, registro de cuenta nueva, login, hilo con encuesta,
+  marcadores (guardar/quitar), Escape en diálogos, centro de moderación,
+  tema claro/oscuro y cierre de sesión. Reejecutable (cuentas con marca de
+  tiempo) y con pantallazo automático de cada paso que falla.
+  Documentada en `scripts/e2e/README.md`. Ejecución verificada:
+  **10/10 pasos correctos**.
+  Nota del desarrollo: el login por UI pincha en el botón «Buscar» de la
+  cabecera si se usa el primer `button[type=submit]` del DOM; la suite usa
+  `.btn-block`.
+- **Auditoría de bundle** (`docs/BUNDLE-AUDIT.md`): initial ≈ 447 kB crudos
+  / **121 kB transferidos**, 51 chunks (todas las rutas perezosas; la mayor,
+  el perfil, con 74,6 kB crudos), CSS global de 16 kB y **cero dependencias
+  de runtime fuera del stack Angular** (markdown e iconos in-house).
+  Presupuestos de Angular holgados y build sin warnings.
+- README: nuevas secciones referenciadas en «Calidad y CI» y estructura del
+  repositorio actualizada (`scripts/e2e`, `docs/`).
+
 ## [2.4.6] — 2026-09-09
 
 ### Corregido — Escape también cierra «Gestionar» en el hilo

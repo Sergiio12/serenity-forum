@@ -357,7 +357,8 @@ frontend/
   src/app/features/    una carpeta por pantalla (home, thread, profile, settings…)
   src/app/shared/      componentes reutilizables (avatar, iconos SVG, diálogos…)
 docs/                  API.md (contrato REST), ARCHITECTURE.md (decisiones)
-scripts/               build/test/checkstyle/run del backend sin Maven
+scripts/               build/test/checkstyle/run del backend; e2e/ suite Puppeteer
+docs/                  API.md, ARCHITECTURE.md y BUNDLE-AUDIT.md
 .github/workflows/     CI (build, tests, checkstyle, Jest, ESLint) y cache de deps
 CHANGELOG.md           historial de versiones
 ```
@@ -389,6 +390,15 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 - **Backend**: 100 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
   Checkstyle estricto (Sun checks, sin avisos).
 - **Frontend**: build de producción sin warnings y ESLint sin errores.
+- **E2E**: suite Puppeteer en `scripts/e2e` que recorre los flujos críticos
+  (portada, registro, login, hilo con encuesta, marcadores, Escape en
+  diálogos, moderación, tema y cierre de sesión) contra un entorno real en
+  marcha. Ejecución: `cd scripts/e2e && npm install && npm test`; cada paso
+  que falla deja un pantallazo en `scripts/e2e/artifacts/`. Ver
+  `scripts/e2e/README.md`.
+- **Auditoría de bundle**: `docs/BUNDLE-AUDIT.md` documenta el tamaño del
+  build de producción (initial ≈ 121 kB transferidos, cero dependencias
+  fuera del stack Angular) y los presupuestos de Angular.
 - **GitHub Actions**: cada push compila backend y frontend, ejecuta tests y linters
   (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en la rama
   `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.
