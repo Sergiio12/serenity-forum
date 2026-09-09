@@ -148,8 +148,7 @@
   background-color: #232a26;
   box-shadow: inset 0 -60px 80px -50px rgb(0 0 0 / 55%), var(--shadow-lift);
 
-  /* La portada es oscura en ambos temas: nada de lo que va encima puede
-     heredar el color del tema claro o se vuelve ilegible. */
+  /* Portada oscura en ambos temas: la tinta que va encima nunca hereda. */
   h1, .status-line .quote { color: #f2f5f3; }
 
   .btn-ghost {
@@ -162,7 +161,7 @@
     }
   }
 
-  /* hilo de luz al pie, como la chapa de la página clásica */
+  /* hilo de luz al pie de la chapa */
   &::after {
     content: "";
     position: absolute;
@@ -1049,7 +1048,7 @@
 }
 
 
-/* Estadísticas laterales: filas con hover limpio y números tabulares. */
+/* Estadísticas laterales: hover limpio y números tabulares. */
 .side-stats {
   div {
     border-radius: var(--radius-sm);

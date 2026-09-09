@@ -4,6 +4,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.4.5] — 2026-09-09
+
+### Corregido — barrido profundo: rutas internas y calidad de build
+
+Barrido de las rutas internas (pestañas de moderación, administración y
+ajustes, nueva conversación, registro, 404, hilo con encuesta) con captura
+y revisión una a una.
+
+- **Diálogos del hilo cerrables con Escape**: «Prefijo y etiquetas» seguía
+  bloqueado tras pulsar Escape (el arreglo anterior solo cubría el perfil);
+  ahora también se cierran la denuncia de un mensaje, la advertencia y el
+  historial de ediciones. Verificado en el navegador.
+- **Centro de moderación**: la pestaña «Sanciones» mostraba el mensaje
+  vacío **encima de la cabecera de la tabla** (MIEMBRO/MOTIVO/…), que
+  quedaba huérfana debajo; con la lista vacía ya no se pinta la tabla.
+  Apelaciones queda igualmente limpio y la cuarentena vacía estrena el
+  disco de icono del sistema.
+- **Marcadores**: el disco de icono anunciado en 2.4.4 no llegó a
+  insertarse (quedó como import sin uso, atrapado por el lint de
+  compilación); ahora sí acompaña al vacío.
+- **Calidad de build**: el presupuesto de estilos por componente sube a
+  20 kB (el SCSS del perfil, la página más completa del foro, lo excedía
+  por 80 bytes y ensuciaba cada build con un warning); build de producción
+  otra vez sin ningún warning.
+
 ## [2.4.4] — 2026-09-09
 
 ### Corregido — barrido pantalla por pantalla (hilo, vacíos y tema claro)

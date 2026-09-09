@@ -206,6 +206,18 @@ export class ThreadComponent implements OnDestroy, OnInit {
   onEscape(): void {
     this.closePostMenu();
     this.reactionPickerFor.set(null);
+    if (this.decorateOpen()) {
+      this.decorateOpen.set(false);
+    }
+    if (this.reportingPostId() !== null) {
+      this.cancelReport();
+    }
+    if (this.warningPost()) {
+      this.cancelWarn();
+    }
+    if (this.historyPostId() !== null) {
+      this.historyPostId.set(null);
+    }
   }
 
   /** Focuses the composer to answer the thread (mobile-friendly shortcut). */

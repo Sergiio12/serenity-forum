@@ -98,7 +98,7 @@
       <button type="button" class="btn btn-ghost btn-sm" (click)="loadQuarantine()">Refrescar</button>
     </header>
     @if (quarantine().length === 0) {
-      <p class="muted empty-note">No hay mensajes pendientes de revisión.</p>
+      <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>No hay mensajes pendientes de revisión.</p></div>
     }
     @for (item of quarantine(); track item.postId) {
       <article class="report-card quarantine-card">
@@ -219,8 +219,8 @@
   } @else {
     @if (bans(); as page) {
       @if (page.items.length === 0) {
-        <div class="empty-state"><p>No hay sanciones registradas.</p></div>
-      }
+        <div class="empty-state"><span class="empty-icon"><app-icon name="lock" [size]="20" /></span><p>No hay sanciones registradas.</p></div>
+      } @else {
       <table class="log-table console-table">
         <thead>
           <tr><th>Miembro</th><th>Motivo</th><th>Emitida por</th><th>Restante</th><th>Estado</th><th></th></tr>
@@ -261,6 +261,7 @@
           }
         </tbody>
       </table>
+      }
       @if (page.totalPages > 1) {
         <app-pagination [currentPage]="banPage()" [totalPages]="page.totalPages"
                         (pageSelected)="goToBanPage($event)" />
@@ -313,8 +314,8 @@
   } @else {
     @if (appeals(); as page) {
       @if (page.items.length === 0) {
-        <div class="empty-state"><p>No hay apelaciones en este estado.</p></div>
-      }
+        <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>No hay apelaciones en este estado.</p></div>
+      } @else {
       @for (appeal of page.items; track appeal.id) {
         <article class="report-card appeal-card" [class.resolved]="appeal.status !== 'PENDING'">
           <header>
@@ -366,6 +367,7 @@
             <p class="handled">«{{ appeal.resolutionNote }}» · {{ appeal.resolvedAt | timeAgo }}</p>
           }
         </article>
+      }
       }
       @if (page.totalPages > 1) {
         <app-pagination [currentPage]="appealPage()" [totalPages]="page.totalPages"

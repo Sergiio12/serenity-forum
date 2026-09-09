@@ -9,6 +9,7 @@
     <div class="loading">Cargando marcadores…</div>
   } @else if (bookmarks().length === 0) {
     <div class="empty-state">
+      <app-icon name="bookmark" [size]="26" aria-hidden="true" />
       <h3>Aún no has guardado ningún hilo</h3>
       <p>Usa el botón <strong>Guardar</strong> dentro de cualquier hilo para tenerlo siempre a mano.</p>
       <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
