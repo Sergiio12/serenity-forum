@@ -218,6 +218,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (this.historyPostId() !== null) {
       this.historyPostId.set(null);
     }
+    if (this.staffPanelOpen()) {
+      this.staffPanelOpen.set(false);
+    }
   }
 
   /** Focuses the composer to answer the thread (mobile-friendly shortcut). */

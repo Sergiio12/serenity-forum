@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.4.6] — 2026-09-09
+
+### Corregido — Escape también cierra «Gestionar» en el hilo
+
+- El panel de herramientas del hilo («Gestionar»: renombrar, mover,
+  eliminar) quedaba abierto tras pulsar Escape; se añade al manejador
+  global del hilo. Verificado en el navegador: abierto tras Escape =
+  false. Con esto, todos los diálogos y paneles del hilo responden a
+  Escape. Revisión de la pestaña «Registro» del centro de moderación:
+  correcta.
+
 ## [2.4.5] — 2026-09-09
 
 ### Corregido — barrido profundo: rutas internas y calidad de build
