@@ -3,7 +3,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
-import { SearchResults as SearchResultsModel } from '../../core/models/api.models';
+import { SearchResults as SearchResultsModel, Tag } from '../../core/models/api.models';
+import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
@@ -14,7 +15,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, RelativeTimePipe, AppIconComponent],
+  imports: [RouterLink, FormsModule, AvatarComponent, RelativeTimePipe, AppIconComponent, TagChipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',
@@ -29,8 +30,14 @@ export class SearchComponent implements OnInit {
   readonly searched = signal(false);
   /** When set, the page shows the "find all content" view of this member. */
   readonly author = signal('');
+  /** Most used tags, suggested when a search finds nothing. */
+  readonly popularTags = signal<Tag[]>([]);
 
   ngOnInit(): void {
+    this.api.tagCloud(8).subscribe({
+      next: (tags) => this.popularTags.set(tags),
+      error: () => this.popularTags.set([]),
+    });
     this.route.queryParamMap.subscribe((params) => {
       const author = params.get('author') ?? '';
       const query = params.get('q') ?? '';

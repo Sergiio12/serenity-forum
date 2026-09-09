@@ -19,3 +19,12 @@
 }
 
 section.card { margin-bottom: 1.25rem; }
+
+/* Etiquetas sugeridas cuando la búsqueda no encuentra nada. */
+.tag-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: center;
+  margin: 0.9rem 0 0.3rem;
+}

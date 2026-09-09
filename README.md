@@ -232,7 +232,11 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Descubrimiento y actividad
 
-- **Buscador global** (hilos, mensajes, miembros) con resultados paginados y
+- **Buscador global** (hilos, mensajes, miembros) que encuentra por **título del
+  hilo, contenido de los mensajes, etiqueta y nombre del foro**: buscar «ansiedad»
+  devuelve tanto el hilo etiquetado como las discusiones de ese foro. Si no hay
+  resultados, la página sugiere las etiquetas más usadas. También admite
+  resultados paginados y
   **búsqueda de todo el contenido de un miembro** (`/busqueda?author=usuario`,
   estilo «Find all content» de XenForo): lista sus discusiones y mensajes más
   recientes, con acceso desde el menú «Contenido» de cualquier perfil.

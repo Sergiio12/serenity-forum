@@ -30,5 +30,14 @@ public interface ThreadTagRepository extends JpaRepository<ThreadTag, Long> {
     List<ForumThread> findThreadsWithTags(@Param("slugs") Collection<String> slugs,
             @Param("threadId") Long threadId, Pageable pageable);
 
+    /**
+     * Threads carrying a tag whose title or slug matches the pattern,
+     * newest first. Lets keyword search reach tagged content.
+     */
+    @Query("select distinct tt.thread from ThreadTag tt where tt.thread.deleted = false "
+            + "and (lower(tt.tag.title) like lower(:pattern) or lower(tt.tag.slug) like lower(:pattern)) "
+            + "order by tt.thread.lastPostAt desc")
+    List<ForumThread> searchThreadsByTagPattern(@Param("pattern") String pattern, Pageable pageable);
+
     void deleteByThreadId(Long threadId);
 }

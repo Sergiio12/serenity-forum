@@ -4,6 +4,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.5.1] — 2026-09-09
+
+### Añadido — búsqueda por etiqueta y por foro
+
+- El buscador (completo y el desplegable rápido) ya no se limita al título
+  del hilo y al texto de los mensajes: ahora también encuentra hilos por
+  **etiqueta** («ansiedad» devuelve el hilo que la lleva) y por **nombre del
+  foro** («desahogo» devuelve sus discusiones). Los tres orígenes se fusionan
+  sin duplicados y ordenados por última actividad; el total de resultados
+  refleja la suma real.
+- La página de resultados sin coincidencias estrena un vacío único con las
+  **etiquetas más usadas** como sugerencias para seguir explorando (antes
+  mostraba tres tarjetas vacías apiladas).
+- Nuevo test de integración: búsqueda por etiqueta, por foro y resultados
+  rápidos (101/100 → 101 tests de backend).
+
+### Corregido
+
+- La tarjeta flotante de miembro duplicaba el «hace»: «Miembro desde hace
+  hace 24 días» → «Miembro desde: hace 24 días».
+- Verificado en navegador: búsqueda «ansiedad» con resultado, vacío con
+  sugerencias, conversación privada no accesible muestra «Conversación no
+  encontrada» con explicación (privacidad correcta) y vista móvil de 390 px
+  sin desbordes horizontales en portada, hilo y moderación.
+
 ## [2.5.0] — 2026-09-09
 
 ### Añadido — suite E2E navegable y auditoría de bundle (cierra R31)

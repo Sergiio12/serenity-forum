@@ -27,7 +27,7 @@
       <p class="pop-role">
         {{ d.title }}@if (location) {<span> · Desde {{ location }}</span>}
       </p>
-      <p class="pop-meta">Miembro desde hace {{ d.createdAt | timeAgo }}</p>
+      <p class="pop-meta">Miembro desde: {{ d.createdAt | timeAgo }}</p>
       <p class="pop-meta presence" [class.online]="d.online">
         @if (d.online) {
           En línea ahora

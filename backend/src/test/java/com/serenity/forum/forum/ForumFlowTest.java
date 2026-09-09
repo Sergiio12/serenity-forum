@@ -143,6 +143,27 @@ class ForumFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void searchFindsThreadsByTagAndByForum() throws Exception {
+        String authorName = registerNamed("tagsearchuser");
+        String author = login(authorName, "Password123");
+        long threadId = createThread(author, "estudios", "Hilo buscable por etiqueta y foro",
+                "Cuerpo deliberadamente sin palabras clave relevantes.");
+
+        putAs("/api/threads/" + threadId + "/tags", author, "{\"tags\":[\"mandarina\"]}")
+                .andExpect(status().isOk());
+
+        var byTag = jsonOf(getAs("/api/search?q=mandarina", null));
+        assertThat(byTag.path("threads").path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(byTag.path("threads").path("items").get(0).path("id").asLong()).isEqualTo(threadId);
+
+        var byForum = jsonOf(getAs("/api/search?q=estudios", null));
+        assertThat(byForum.path("threads").path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
+
+        var quick = jsonOf(getAs("/api/search/quick?q=mandarina", null));
+        assertThat(quick.path("threads").size()).isGreaterThanOrEqualTo(1);
+    }
+
+    @Test
     void membersCanEditAndDeleteTheirMessages() throws Exception {
         String author = register("editor");
         String other = register("intruder");

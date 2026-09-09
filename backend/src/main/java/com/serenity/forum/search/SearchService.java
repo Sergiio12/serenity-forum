@@ -7,6 +7,8 @@ import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.post.PostRepository;
 import com.serenity.forum.post.PostService;
+import com.serenity.forum.tag.ThreadTagRepository;
+import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.thread.ThreadListItemDto;
 import com.serenity.forum.thread.ThreadService;
@@ -21,6 +23,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Keyword search across threads, messages and members.
  */
@@ -31,6 +38,7 @@ public class SearchService {
     private static final int MIN_QUERY_LENGTH = 2;
 
     private final ForumThreadRepository threadRepository;
+    private final ThreadTagRepository threadTagRepository;
     private final PostRepository postRepository;
     private final UserRepository userRepository;
     private final ThreadService threadService;
@@ -38,9 +46,11 @@ public class SearchService {
     private final UserMapper userMapper;
 
     public SearchService(ForumThreadRepository threadRepository,
+            ThreadTagRepository threadTagRepository,
             PostRepository postRepository, UserRepository userRepository, ThreadService threadService,
             PostService postService, UserMapper userMapper) {
         this.threadRepository = threadRepository;
+        this.threadTagRepository = threadTagRepository;
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.threadService = threadService;
@@ -86,8 +96,7 @@ public class SearchService {
             return new QuickResultsDto(java.util.List.of(), java.util.List.of());
         }
         String pattern = "%" + query.toLowerCase() + "%";
-        java.util.List<QuickResultsDto.QuickThread> threads = threadRepository
-                .searchByTitle(pattern, PageRequest.of(0, 4, Sort.by(Sort.Direction.DESC, "lastPostAt")))
+        java.util.List<QuickResultsDto.QuickThread> threads = mergedThreadMatches(pattern, 4)
                 .stream()
                 .map(thread -> new QuickResultsDto.QuickThread(thread.getId(), thread.getTitle(),
                         thread.getCategory().getSlug(), thread.getReplyCount()))
@@ -123,11 +132,53 @@ public class SearchService {
     }
 
     private PageResponse<ThreadListItemDto> searchThreads(String pattern) {
-        Page<ThreadListItemDto> threads = threadRepository
-                .searchByTitle(pattern, PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt")))
-                .map(threadService::toListItem);
-        return new PageResponse<>(threads.getContent(), threads.getNumber(), threads.getSize(),
-                threads.getTotalElements(), threads.getTotalPages());
+        Page<ForumThread> byTitle = threadRepository.searchByTitle(pattern,
+                PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt")));
+        java.util.List<ForumThread> merged = mergedThreadMatches(pattern, MAX_RESULTS);
+        long total = byTitle.getTotalElements() + (merged.size() - byTitle.getContent().size());
+        java.util.List<ThreadListItemDto> items = merged.stream()
+                .map(threadService::toListItem)
+                .toList();
+        int totalPages = (int) Math.max(1, Math.ceil(total / (double) MAX_RESULTS));
+        return new PageResponse<>(items, 0, MAX_RESULTS, total, totalPages);
+    }
+
+    /**
+     * Threads matching a keyword by title, by carrying a tag with that name
+     * or by living in a forum with that name, newest first, capped to limit.
+     */
+    private java.util.List<ForumThread> mergedThreadMatches(String pattern, int limit) {
+        Pageable page = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "lastPostAt"));
+        // la consulta de etiquetas ya ordena en el propio JPQL: un Sort aquí se
+        // resolvería contra la entidad raíz (ThreadTag) y fallaría
+        Pageable unsorted = PageRequest.of(0, limit);
+        java.util.List<com.serenity.forum.thread.ForumThread> merged =
+                new ArrayList<>(threadRepository.searchByTitle(pattern, page).getContent());
+        if (merged.size() < limit) {
+            Set<Long> seen = new HashSet<>();
+            merged.forEach(thread -> seen.add(thread.getId()));
+            for (ForumThread extra : threadTagRepository.searchThreadsByTagPattern(pattern, unsorted)) {
+                if (merged.size() >= limit) {
+                    break;
+                }
+                if (seen.add(extra.getId())) {
+                    merged.add(extra);
+                }
+            }
+            for (ForumThread extra : threadRepository.searchByCategoryName(pattern, page)) {
+                if (merged.size() >= limit) {
+                    break;
+                }
+                if (seen.add(extra.getId())) {
+                    merged.add(extra);
+                }
+            }
+            if (merged.size() > 1) {
+                merged.sort(Comparator.comparing(ForumThread::getLastPostAt,
+                        Comparator.nullsLast(Comparator.naturalOrder())).reversed());
+            }
+        }
+        return merged;
     }
 
     private PageResponse<SearchResultsDto.PostWithThreadDto> searchPosts(String pattern) {

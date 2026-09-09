@@ -14,6 +14,20 @@
   <div class="loading">Buscando…</div>
 } @else {
   @if (results(); as r) {
+  @if (r.threads.totalElements === 0 && r.posts.totalElements === 0 && r.members.totalElements === 0) {
+    <div class="empty-state">
+      <h3><app-icon name="search" [size]="15" /> Sin resultados</h3>
+      <p>Prueba con otras palabras clave o explora una etiqueta popular.</p>
+      @if (popularTags().length > 0) {
+        <div class="tag-suggestions" aria-label="Etiquetas populares">
+          @for (tag of popularTags(); track tag.slug) {
+            <app-tag-chip [tag]="tag" />
+          }
+        </div>
+      }
+      <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
+    </div>
+  } @else {
   <section class="card">
     <div class="card-header"><h2>Hilos ({{ r.threads.totalElements }})</h2></div>
     @if (r.threads.items.length === 0) {
@@ -57,10 +71,18 @@
     }
   </section>
   }
+  }
 } @else if (searched()) {
   <div class="empty-state">
       <h3><app-icon name="search" [size]="15" /> Sin resultados</h3>
-      <p>Prueba con otras palabras clave o revisa la ortografía.</p>
+      <p>Prueba con otras palabras clave o explora una etiqueta popular.</p>
+      @if (popularTags().length > 0) {
+        <div class="tag-suggestions" aria-label="Etiquetas populares">
+          @for (tag of popularTags(); track tag.slug) {
+            <app-tag-chip [tag]="tag" />
+          }
+        </div>
+      }
       <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
     </div>
 }

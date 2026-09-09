@@ -77,6 +77,13 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     Page<ForumThread> searchByTitle(String pattern, Pageable pageable);
 
     /**
+     * Searches threads by the name of the forum they live in, so looking up
+     * a board like "ansiedad" surfaces its discussions too.
+     */
+    @Query("select t from ForumThread t where t.deleted = false and lower(t.category.name) like lower(:pattern)")
+    Page<ForumThread> searchByCategoryName(String pattern, Pageable pageable);
+
+    /**
      * Counts threads currently soft deleted, shown in the moderation dashboard.
      */
     long countByDeletedTrue();
