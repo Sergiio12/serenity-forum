@@ -4,6 +4,58 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.13.1] — 2026-09-10
+
+Sin cambios en la aplicación: esta versión cubre la verificación y la
+diagnóstico de la 2.13.0.
+
+### Añadido — cobertura E2E del panel de administración
+
+La suite navegable recorría nueve pasos y ninguno entraba en `/admin`, así que
+ni la pestaña de automoderación ni el arreglo de las tablas de la 2.13.0
+quedaban verificados en navegador. Se añaden dos:
+
+- **Automoderación**: crea una regla con un patrón único, comprueba que aparece
+  en la tabla, la borra desde el icono de la fila pasando por el diálogo de
+  confirmación y verifica que desaparece.
+- **Tablas de administración**: recorre las seis pestañas y exige que toda
+  `<table>` tenga `border-collapse: collapse`. Se comprueba el estilo calculado
+  y no la clase, que es lo que ve el miembro: justo lo que fallaba con
+  `.admin-table`.
+
+El umbral de tablas no es fijo a propósito: viven dentro de `@if`/`@else` y solo
+se dibujan cuando hay datos, así que tras borrar la regla la pestaña de
+automoderación se queda en su estado vacío y «Configuración» no tiene ninguna.
+
+### Cambiado — el job E2E de la CI informa de sus fallos
+
+El job volcaba pantallazos pero no repetía el fallo como anotación, y el log no
+siempre es descargable: cuando falló al añadir los dos pasos anteriores no hubo
+forma de saber por qué. Ahora repite las líneas `[FALLO]` como `::error::`,
+igual que el job de backend hace con los informes de Surefire.
+
+La suite se ejecuta con `tee` y **`pipefail`**. Sin `pipefail` el pipeline acaba
+en `tee` y el job pasaría en verde aunque la suite fallara, que es justo lo que
+esta comprobación está para evitar.
+
+### Corregido — las pestañas de consola se pulsaban en todo el documento
+
+`clickButtonText` busca el primer botón o enlace del documento que coincida, y
+el pie de página tiene un enlace «Miembros» a `/miembros`. Con la consola aún a
+medio renderizar, la pulsación se iba al pie, la página navegaba fuera de
+`/admin` y el resto del paso fallaba con un error que no apuntaba a la causa
+real —el fallo reportado era «pestaña no encontrada», no «la consola no se
+había dibujado».
+
+- Helper `clickTab()`: busca solo dentro de `.tabs` y, si no encuentra la
+  pestaña, lista en el mensaje las que sí ve.
+- Helper `irAAdmin()`: entra en `/admin`, espera `.tabs button` con
+  `waitForSelector` y comprueba que la URL sigue siendo `/admin`.
+
+El paso de moderación se deja con `clickButtonText` a propósito: verificado que
+ningún otro elemento del documento tiene el texto exacto «Denuncias», así que
+ahí no es ambiguo y cambiarlo sería ruido.
+
 ## [2.13.0] — 2026-09-10
 
 ### Añadido — automoderación por filtros de palabras
