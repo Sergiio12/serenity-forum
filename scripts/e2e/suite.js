@@ -82,6 +82,40 @@ async function clickButtonText(include, exact = false) {
   await sleep(500);
 }
 
+/**
+ * Entra en /admin y espera a que la consola este dibujada de verdad. Sin esta
+ * espera el paso puede pulsar sobre una pagina a medio renderizar.
+ */
+async function irAAdmin() {
+  await goto('/admin');
+  await page.waitForSelector('.tabs button', { timeout: 15000 });
+  const url = page.url();
+  if (!url.endsWith('/admin')) throw new Error(`se esperaba /admin y la pagina es ${url}`);
+}
+
+/**
+ * Pulsa una pestana de consola buscandola SOLO dentro de la tira `.tabs`.
+ *
+ * `clickButtonText` recorre todo el documento y el pie de pagina tiene un
+ * enlace «Miembros» a /miembros: si la consola aun no se ha renderizado, la
+ * pulsacion se va al pie, la pagina navega a otro sitio y el resto del paso
+ * falla con un error que no apunta a la causa real.
+ */
+async function clickTab(label) {
+  const clicked = await page.evaluate((texto) => {
+    const b = [...document.querySelectorAll('.tabs button')]
+      .find((x) => x.textContent.trim() === texto);
+    if (b) { b.click(); return true; }
+    return false;
+  }, label);
+  if (!clicked) {
+    const visto = await page.evaluate(() => [...document.querySelectorAll('.tabs button')]
+      .map((x) => x.textContent.trim()).join(' | '));
+    throw new Error(`pestana "${label}" no encontrada en .tabs (visibles: ${visto || 'ninguna'})`);
+  }
+  await sleep(600);
+}
+
 async function session() {
   return page.evaluate(() => {
     const raw = sessionStorage.getItem('serenity.session');
@@ -215,10 +249,8 @@ async function moderacion() {
 }
 
 async function automoderacion() {
-  await goto('/admin');
-  const tabs = await text('.tabs') || '';
-  if (!tabs.includes('Automoderación')) throw new Error('no se ve la pestana de automoderacion');
-  await clickButtonText('Automoderación', true);
+  await irAAdmin();
+  await clickTab('Automoderación');
   if (!(await page.$('.automod-panel'))) throw new Error('el panel de automoderacion no se abrio');
 
   // alta de una regla con un patron unico, para poder borrarla despues
@@ -256,7 +288,7 @@ async function automoderacion() {
  * es lo que ve el miembro.
  */
 async function tablasConEstilo() {
-  await goto('/admin');
+  await irAAdmin();
   const pestanas = ['Miembros', 'Estructura del foro', 'Automoderación',
     'Acceso y seguridad', 'Configuración', 'Registros del sistema'];
   // Las tablas viven dentro de @if/@else: solo se dibujan cuando hay datos, y
@@ -265,7 +297,7 @@ async function tablasConEstilo() {
   const detalle = [];
   let revisadas = 0;
   for (const pestana of pestanas) {
-    await clickButtonText(pestana, true);
+    await clickTab(pestana);
     await sleep(900);
     const malas = await page.evaluate(() => [...document.querySelectorAll('table')]
       .filter((t) => getComputedStyle(t).borderCollapse !== 'collapse')
