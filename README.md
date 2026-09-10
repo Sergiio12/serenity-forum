@@ -200,6 +200,13 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Moderación y administración
 
+- **Registros del sistema**: la administración ve en «Admin → Registros del
+  sistema» los errores y anomalías que la plataforma detecta y persiste
+  sola: errores inesperados de la API, inicios de sesión fallidos,
+  accesos rechazados por seguridad y límites de frecuencia alcanzados.
+  Cada incidente se revisa y se cierra (individual o en lote), con
+  filtros por severidad y origen, tarjetas de las últimas 24 horas y
+  traza técnica desplegable.
 - **Notas del equipo**: el staff deja notas privadas sobre un miembro en
   su perfil (contexto, patrones, acuerdos); el miembro nunca las ve y
   cada alta o borrado queda en el registro de auditoría.

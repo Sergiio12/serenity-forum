@@ -10,10 +10,16 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import com.serenity.forum.observability.SystemLogService;
+
 /**
- * Translates exceptions into RFC 7807 problem responses.
+ * Translates exceptions into RFC 7807 problem responses, and feeds the
+ * system log with the incidents worth persisting.
  */
 @RestControllerAdvice
 public class RestExceptionHandler {
@@ -22,11 +28,22 @@ public class RestExceptionHandler {
 
     private static final String TITLE_PROPERTY = "title";
 
+    private final SystemLogService systemLogService;
+
+    public RestExceptionHandler(SystemLogService systemLogService) {
+        this.systemLogService = systemLogService;
+    }
+
     /**
-     * Handles all domain exceptions declared in this package.
+     * Handles all domain exceptions declared in this package. Rate limits
+     * and server errors are recorded as anomalies.
      */
     @ExceptionHandler(ApiException.class)
     public ProblemDetail handleApiException(ApiException ex) {
+        int status = ex.getStatus().value();
+        if (status >= 500 || status == 429) {
+            systemLogService.capture(ex, status, currentPath(), currentMethod());
+        }
         return build(ex.getStatus(), ex.getMessage());
     }
 
@@ -51,10 +68,11 @@ public class RestExceptionHandler {
     }
 
     /**
-     * Handles failed logins.
+     * Handles failed logins: a persistent anomaly worth watching.
      */
     @ExceptionHandler(BadCredentialsException.class)
     public ProblemDetail handleBadCredentials(BadCredentialsException ex) {
+        systemLogService.capture(ex, HttpStatus.UNAUTHORIZED.value(), currentPath(), currentMethod());
         return build(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
@@ -63,6 +81,7 @@ public class RestExceptionHandler {
      */
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+        systemLogService.capture(ex, HttpStatus.FORBIDDEN.value(), currentPath(), currentMethod());
         return build(HttpStatus.FORBIDDEN, "No tienes permisos para realizar esta acción.");
     }
 
@@ -75,12 +94,31 @@ public class RestExceptionHandler {
     }
 
     /**
-     * Fallback for unexpected errors, logged with its stack trace.
+     * Fallback for unexpected errors, logged with its stack trace and
+     * persisted as an ERROR incident.
      */
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {
+        // A client abandoning the notification stream is everyday browser
+        // life, not an incident: respond cleanly and keep the log signal high.
+        if (ex instanceof AsyncRequestNotUsableException) {
+            log.debug("Conexión SSE abandonada por el cliente: {}", ex.getMessage());
+            return build(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor.");
+        }
         log.error("Error no controlado en la API", ex);
+        systemLogService.capture(ex, HttpStatus.INTERNAL_SERVER_ERROR.value(), currentPath(),
+                currentMethod());
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor.");
+    }
+
+    private static String currentPath() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs
+                ? attrs.getRequest().getRequestURI() : null;
+    }
+
+    private static String currentMethod() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs
+                ? attrs.getRequest().getMethod() : null;
     }
 
     private ProblemDetail build(HttpStatus status, String message) {

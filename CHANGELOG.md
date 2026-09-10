@@ -4,6 +4,46 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.10.0] — 2026-09-10
+
+### Añadido — módulo de registros del sistema (detección y persistencia de errores y anomalías)
+
+- Nueva tabla `system_logs` (migración V24): cada incidente guarda nivel
+  (`ERROR`/`WARN`), origen (`api`/`security`), mensaje, traza recortada,
+  miembro implicado, ruta y método HTTP, código de estado, estado de
+  revisión y fecha.
+- **Detección automática en la API**: el manejador global de errores
+  persiste todo error inesperado (500) como `ERROR`, los inicios de
+  sesión fallidos y los rechazos de seguridad (401/403, también los del
+  filtro de Spring Security, sin sesión iniciada) como `WARN` de
+  seguridad, y los límites de frecuencia (429) como `WARN`. Las peticiones
+  corrientes rechazadas por validación o permisos no ensucian el registro:
+  solo señales de verdad. Las desconexiones del canal de notificaciones en
+  vivo (SSE) se reconocen como vida normal del navegador y no se registran.
+- **Escritura a prueba de fallos**: cada incidente se persiste en su propia
+  transacción; si el registro fallara, la petición original jamás se rompe.
+- **API de administración**: `GET /api/system/logs` (filtros por nivel,
+  origen y «solo abiertos», paginada), `GET /api/system/logs/stats`
+  (errores, avisos, total y abiertos de las últimas 24 h + orígenes
+  disponibles), `POST /api/system/logs/{id}/resolve` y
+  `POST /api/system/logs/resolve-all`. Todo restringido a administradores.
+- **Nueva pestaña «Registros del sistema» en la administración**:
+  tarjetas de las últimas 24 h (errores y abiertos resaltados en rojo),
+  filtros por severidad y origen, casilla «Solo abiertos», tabla de
+  incidentes con insignia de nivel, estado abierto/cerrado, petición y
+  tiempo relativo; cada fila se despliega con su traza técnica, y cada
+  incidente se cierra al revisarlo (individual o «Cerrar abiertos» con
+  diálogo de confirmación). Estados vacíos serenos cuando todo va bien.
+- 2 tests de flujo nuevos (panel del administrador: estadísticas, filtros,
+  cierre individual y masivo, rechazo a miembros; recorte de payloads
+  gigantes sin romper la escritura). **108 tests** de backend, 73 de
+  frontend, suite E2E 10/10.
+
+Verificado en navegador: detección real de inicios de sesión fallidos y
+accesos anónimos a zonas protegidas, tarjetas con alarmas, despliegue de
+trazas, filtros, cierre individual (3 → 2) y masivo con confirmación
+(2 → 0), y estados mixtos de abiertos/cerrados en la tabla.
+
 ## [2.9.0] — 2026-09-10
 
 ### Añadido — herramientas del equipo: notas privadas de miembros y registro filtrable

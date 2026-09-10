@@ -5,7 +5,7 @@
     <span class="console-glyph" aria-hidden="true"><app-icon name="gear" [size]="22" /></span>
     <div>
       <h1>Administración</h1>
-      <p class="subtitle">Gestión de miembros, sanciones, estructura del foro y configuración global.</p>
+      <p class="subtitle">Gestión de miembros, sanciones, estructura del foro, configuración global y registros del sistema.</p>
     </div>
   </div>
 </div>
@@ -14,7 +14,7 @@
   @for (tab of tabs; track tab.id) {
     <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
             [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
-      <app-icon [name]="tab.id === 'users' ? 'users' : tab.id === 'forums' ? 'list' : 'gear'" [size]="14" />
+      <app-icon [name]="tab.id === 'users' ? 'users' : tab.id === 'forums' ? 'list' : tab.id === 'logs' ? 'shield' : 'gear'" [size]="14" />
       {{ tab.label }}
     </button>
   }
@@ -454,5 +454,159 @@
         {{ savingSite() ? 'Guardando…' : 'Guardar configuración' }}
       </button>
     </div>
+  </section>
+}
+
+@if (activeTab() === 'logs') {
+  <section class="panel syslog-panel">
+    <h2 class="panel-title"><app-icon name="shield" [size]="15" /> Registros del sistema</h2>
+    <p class="panel-hint">Errores y anomalías detectados por la plataforma: peticiones fallidas, rechazos de seguridad y límites alcanzados. Cierra cada incidente cuando lo revises.</p>
+
+    <div class="syslog-stats">
+      <div class="syslog-stat" [class.alarm]="(systemLogStats()?.errors24h ?? 0) > 0">
+        <span class="syslog-stat-value">{{ systemLogStats()?.errors24h ?? 0 }}</span>
+        <span class="syslog-stat-label">Errores (24 h)</span>
+      </div>
+      <div class="syslog-stat">
+        <span class="syslog-stat-value">{{ systemLogStats()?.warnings24h ?? 0 }}</span>
+        <span class="syslog-stat-label">Avisos (24 h)</span>
+      </div>
+      <div class="syslog-stat">
+        <span class="syslog-stat-value">{{ systemLogStats()?.total24h ?? 0 }}</span>
+        <span class="syslog-stat-label">Total (24 h)</span>
+      </div>
+      <div class="syslog-stat" [class.alarm]="(systemLogStats()?.open ?? 0) > 0">
+        <span class="syslog-stat-value">{{ systemLogStats()?.open ?? 0 }}</span>
+        <span class="syslog-stat-label">Abiertos</span>
+      </div>
+      <button type="button" class="btn btn-ghost syslog-refresh" (click)="loadSystemLogs(0)" [disabled]="systemLogLoading()">
+        <app-icon name="rss" [size]="13" />
+        Actualizar
+      </button>
+    </div>
+
+    <div class="syslog-filters">
+      <label class="syslog-filter">
+        <span>Severidad</span>
+        <select [ngModel]="systemLogLevel()" (ngModelChange)="systemLogLevel.set($event); filterSystemLogs()">
+          <option value="">Todas</option>
+          <option value="ERROR">Errores</option>
+          <option value="WARN">Avisos</option>
+          <option value="INFO">Información</option>
+        </select>
+      </label>
+      <label class="syslog-filter">
+        <span>Origen</span>
+        <select [ngModel]="systemLogSource()" (ngModelChange)="systemLogSource.set($event); filterSystemLogs()">
+          <option value="">Todos</option>
+          @for (source of systemLogStats()?.sources ?? []; track source) {
+            <option [value]="source">{{ source }}</option>
+          }
+        </select>
+      </label>
+      <label class="syslog-filter syslog-filter-check">
+        <input type="checkbox" [checked]="systemLogOpenOnly()" (change)="toggleSystemLogOpenOnly()" />
+        <span>Solo abiertos</span>
+      </label>
+      @if ((systemLogStats()?.open ?? 0) > 0) {
+        <button type="button" class="btn btn-ghost syslog-close-all" (click)="resolveAllSystemLogs()" [disabled]="systemLogBusy()">
+          <app-icon name="check" [size]="13" />
+          Cerrar abiertos
+        </button>
+      }
+    </div>
+
+    @if (systemLogLoading()) {
+      <div class="loading">Consultando el registro…</div>
+    } @else if (systemLogs().length === 0) {
+      <div class="empty-line muted syslog-empty">
+        <app-icon name="check" [size]="14" />
+        No hay incidentes con estos filtros. El sistema funciona con normalidad.
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="admin-table syslog-table">
+          <thead>
+            <tr>
+              <th class="col-level">Nivel</th>
+              <th class="col-source">Origen</th>
+              <th>Incidente</th>
+              <th>Miembro</th>
+              <th>Petición</th>
+              <th>Estado</th>
+              <th class="col-actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of systemLogs(); track entry.id) {
+              <tr [class.is-error]="entry.level === 'ERROR'" [class.is-resolved]="entry.resolved">
+                <td class="col-level">
+                  <span [class]="'syslog-badge ' + entry.level.toLowerCase()">
+                    <app-icon [name]="entry.level === 'ERROR' ? 'warn' : entry.level === 'WARN' ? 'bell' : 'book'" [size]="12" />
+                    {{ entry.level === 'ERROR' ? 'Error' : entry.level === 'WARN' ? 'Aviso' : 'Info' }}
+                  </span>
+                </td>
+                <td class="col-source"><code>{{ entry.source }}</code></td>
+                <td class="syslog-message">
+                  <button type="button" class="syslog-msg-btn" (click)="toggleSystemLogDetail(entry.id)">
+                    <span>{{ entry.message }}</span>
+                    <app-icon [name]="systemLogExpanded() === entry.id ? 'chevron-down' : 'chevron-right'" [size]="12" />
+                  </button>
+                  @if (systemLogExpanded() === entry.id) {
+                    <div class="syslog-detail">
+                      @if (entry.detail) {<pre>{{ entry.detail }}</pre>}
+                      @if (entry.path) {<p><strong>Ruta:</strong> {{ entry.httpMethod }} {{ entry.path }}</p>}
+                      @if (entry.resolved) {<p><strong>Revisado por:</strong> {{ entry.resolvedBy }}</p>}
+                    </div>
+                  }
+                </td>
+                <td>
+                  @if (entry.username) {
+                    <span>{{ entry.username }}</span>
+                  } @else {
+                    <span class="syslog-muted">—</span>
+                  }
+                </td>
+                <td class="syslog-request">
+                  @if (entry.httpStatus) {
+                    <code>{{ entry.httpMethod }} {{ entry.httpStatus }}</code>
+                  } @else {
+                    <span class="syslog-muted">—</span>
+                  }
+                  <small>{{ entry.createdAt | timeAgo }}</small>
+                </td>
+                <td>
+                  @if (entry.resolved) {
+                    <span class="syslog-state resolved"><app-icon name="check" [size]="11" /> Cerrado</span>
+                  } @else {
+                    <span class="syslog-state open"><app-icon name="warn" [size]="11" /> Abierto</span>
+                  }
+                </td>
+                <td class="col-actions">
+                  @if (!entry.resolved) {
+                    <button type="button" class="btn btn-ghost syslog-resolve" title="Marcar como revisado"
+                            [disabled]="systemLogBusy()" (click)="resolveSystemLog(entry.id)">
+                      <app-icon name="check" [size]="13" />
+                      Cerrar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="syslog-pager">
+        <button type="button" class="btn btn-ghost" [disabled]="systemLogPage() === 0" (click)="moveSystemLogPage(-1)">
+          Anteriores
+        </button>
+        <span>Página {{ systemLogPage() + 1 }} de {{ systemLogPageCount() }}</span>
+        <button type="button" class="btn btn-ghost"
+                [disabled]="(systemLogPage() + 1) * 20 >= systemLogTotal()" (click)="moveSystemLogPage(1)">
+          Siguientes
+          <app-icon name="chevron-right" [size]="13" />
+        </button>
+      </div>
+    }
   </section>
 }

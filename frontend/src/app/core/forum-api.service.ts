@@ -59,6 +59,8 @@ import {
   QuarantinedPost,
   MoodSummary,
   MemberNote,
+  SystemLog,
+  SystemLogStats,
 } from './models/api.models';
 
 /**
@@ -490,6 +492,37 @@ export class ForumApi {
   /** Removes a staff note (its author or an administrator). */
   removeMemberNote(noteId: number): Observable<void> {
     return this.http.delete<void>(`/api/moderation/notes/${noteId}`);
+  }
+
+  /** System incidents, filtered for the administration console. */
+  systemLogs(page = 0, size = 20, level?: string, source?: string, openOnly = false):
+      Observable<Page<SystemLog>> {
+    let params = pageParams(page, size);
+    if (level) {
+      params = params.set('level', level);
+    }
+    if (source) {
+      params = params.set('source', source);
+    }
+    if (openOnly) {
+      params = params.set('openOnly', 'true');
+    }
+    return this.http.get<Page<SystemLog>>('/api/system/logs', { params });
+  }
+
+  /** Dashboard numbers of the last 24 hours. */
+  systemLogStats(): Observable<SystemLogStats> {
+    return this.http.get<SystemLogStats>('/api/system/logs/stats');
+  }
+
+  /** Marks one incident as reviewed. */
+  resolveSystemLog(id: number): Observable<SystemLog> {
+    return this.http.post<SystemLog>(`/api/system/logs/${id}/resolve`, {});
+  }
+
+  /** Closes every open incident. */
+  resolveAllSystemLogs(): Observable<{ resolved: number }> {
+    return this.http.post<{ resolved: number }>('/api/system/logs/resolve-all', {});
   }
 
   moderationOverview(): Observable<ModerationOverview> {

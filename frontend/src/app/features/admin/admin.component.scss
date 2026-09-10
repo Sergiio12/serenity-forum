@@ -547,3 +547,247 @@
   padding: 0.4rem 0;
   font-size: 0.9rem;
 }
+
+// ---- System log console ----
+
+.syslog-panel {
+  .syslog-stats {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin: 14px 0;
+    flex-wrap: wrap;
+  }
+
+  .syslog-stat {
+    flex: 0 0 auto;
+    min-width: 120px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 16px;
+    border: 1px solid var(--border, #2a3038);
+    border-radius: 6px;
+    background: var(--panel-soft, rgba(255, 255, 255, 0.02));
+
+    .syslog-stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .syslog-stat-label {
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      opacity: 0.65;
+    }
+
+    &.alarm {
+      border-color: var(--danger, #b04a4a);
+
+      .syslog-stat-value {
+        color: var(--danger, #d46a6a);
+      }
+    }
+  }
+
+  .syslog-refresh {
+    margin-left: auto;
+    align-self: center;
+  }
+
+  .syslog-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel-soft, rgba(255, 255, 255, 0.02));
+
+    .syslog-filter {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+
+      > span {
+        opacity: 0.75;
+      }
+
+      select {
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel-raised, rgba(0, 0, 0, 0.25));
+        color: var(--text);
+        font-size: 0.84rem;
+      }
+
+      input[type='checkbox'] {
+        accent-color: var(--accent, #57a773);
+      }
+    }
+
+    .syslog-close-all {
+      margin-left: auto;
+    }
+  }
+
+  .syslog-close-all {
+    margin-left: auto;
+  }
+
+  .syslog-table {
+    .col-level {
+      width: 92px;
+    }
+
+    .col-source {
+      width: 92px;
+    }
+
+    .col-actions {
+      width: 90px;
+      text-align: right;
+    }
+
+    tr.is-error .syslog-message {
+      color: var(--danger, #d46a6a);
+    }
+
+    tr.is-resolved {
+      opacity: 0.62;
+    }
+  }
+
+  .syslog-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+
+    &.error {
+      background: rgba(200, 70, 70, 0.16);
+      color: var(--danger, #d46a6a);
+    }
+
+    &.warn {
+      background: rgba(200, 160, 60, 0.14);
+      color: var(--warning, #d0a446);
+    }
+
+    &.info {
+      background: rgba(90, 140, 200, 0.14);
+      color: var(--info, #7aa2ce);
+    }
+  }
+
+  .syslog-message {
+    max-width: 460px;
+
+    .syslog-msg-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+
+      span {
+        flex: 1;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .syslog-detail {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-left: 2px solid var(--border, #2a3038);
+      background: rgba(0, 0, 0, 0.18);
+      border-radius: 0 6px 6px 0;
+
+      pre {
+        margin: 0 0 8px;
+        max-height: 220px;
+        overflow: auto;
+        font-size: 11px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        opacity: 0.8;
+      }
+
+      p {
+        margin: 4px 0 0;
+        font-size: 12px;
+        opacity: 0.85;
+      }
+    }
+  }
+
+  .syslog-request {
+    code {
+      font-size: 11px;
+    }
+
+    small {
+      display: block;
+      opacity: 0.6;
+      margin-top: 2px;
+    }
+  }
+
+  .syslog-muted {
+    opacity: 0.4;
+  }
+
+  .syslog-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+
+    &.resolved {
+      opacity: 0.7;
+    }
+
+    &.open {
+      color: var(--warning, #d0a446);
+    }
+  }
+
+  .syslog-resolve {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .syslog-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: 12px;
+    opacity: 0.85;
+  }
+
+  .syslog-empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 4px;
+  }
+}

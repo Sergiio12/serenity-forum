@@ -99,6 +99,29 @@ export interface Report {
 }
 
 /** Private staff note about a member. */
+export interface SystemLog {
+  id: number;
+  level: 'INFO' | 'WARN' | 'ERROR';
+  source: string;
+  message: string;
+  detail: string | null;
+  username: string | null;
+  path: string | null;
+  httpMethod: string | null;
+  httpStatus: number | null;
+  resolved: boolean;
+  resolvedBy: string | null;
+  createdAt: string;
+}
+
+export interface SystemLogStats {
+  errors24h: number;
+  warnings24h: number;
+  total24h: number;
+  open: number;
+  sources: string[];
+}
+
 export interface MemberNote {
   id: number;
   authorUsername: string;

@@ -15,6 +15,8 @@ import {
   PermissionInfo,
   PermissionOverride,
   SiteConfig,
+  SystemLog,
+  SystemLogStats,
   UserPermissions,
 } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -58,6 +60,7 @@ export class AdminComponent {
     { id: 'forums', label: 'Estructura del foro' },
     { id: 'security', label: 'Acceso y seguridad' },
     { id: 'settings', label: 'Configuración' },
+    { id: 'logs', label: 'Registros del sistema' },
   ] as const;
   readonly activeTab = signal<(typeof this.tabs)[number]['id']>('users');
 
@@ -96,6 +99,18 @@ export class AdminComponent {
   readonly lastMintedCode = signal('');
   readonly auditEntries = signal<AuditEntry[]>([]);
   readonly auditLoading = signal(false);
+
+  readonly systemLogs = signal<SystemLog[]>([]);
+  readonly systemLogStats = signal<SystemLogStats | null>(null);
+  readonly systemLogLoading = signal(false);
+  readonly systemLogTotal = signal(0);
+  readonly systemLogPage = signal(0);
+  readonly systemLogLevel = signal('');
+  readonly systemLogSource = signal('');
+  readonly systemLogOpenOnly = signal(false);
+  readonly systemLogExpanded = signal<number | null>(null);
+  readonly systemLogBusy = signal(false);
+  private readonly systemLogSize = 20;
 
   constructor() {
     void this.searchMembers();
@@ -260,6 +275,107 @@ export class AdminComponent {
     if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
       void this.loadSecurity();
     }
+    if (tab === 'logs' && this.systemLogStats() === null) {
+      void this.loadSystemLogs();
+    }
+  }
+
+  // ---- System log ----
+
+  /** Loads the incident dashboard and the filtered page of incidents. */
+  loadSystemLogs(page = 0): void {
+    this.systemLogLoading.set(true);
+    this.systemLogPage.set(page);
+    this.api.systemLogStats().subscribe({
+      next: (stats) => this.systemLogStats.set(stats),
+      error: () => this.toast.error('No se pudo cargar el resumen de incidentes.'),
+    });
+    this.api.systemLogs(page, this.systemLogSize, this.systemLogLevel() || undefined,
+      this.systemLogSource() || undefined, this.systemLogOpenOnly()).subscribe({
+      next: (result) => {
+        this.systemLogs.set(result.items);
+        this.systemLogTotal.set(result.totalElements);
+        this.systemLogLoading.set(false);
+      },
+      error: () => {
+        this.toast.error('No se pudo cargar el registro del sistema.');
+        this.systemLogLoading.set(false);
+      },
+    });
+  }
+
+  /** Applies a filter change from page zero. */
+  filterSystemLogs(): void {
+    this.systemLogExpanded.set(null);
+    this.loadSystemLogs(0);
+  }
+
+  /** Flips the open-only checkbox and reloads. */
+  toggleSystemLogOpenOnly(): void {
+    this.systemLogOpenOnly.set(!this.systemLogOpenOnly());
+    this.filterSystemLogs();
+  }
+
+  /** Expands or collapses the technical detail of one incident. */
+  toggleSystemLogDetail(id: number): void {
+    this.systemLogExpanded.set(this.systemLogExpanded() === id ? null : id);
+  }
+
+  /** Older or newer pages. */
+  moveSystemLogPage(delta: number): void {
+    const next = this.systemLogPage() + delta;
+    if (next < 0 || next * this.systemLogSize >= this.systemLogTotal()) {
+      return;
+    }
+    this.systemLogExpanded.set(null);
+    this.loadSystemLogs(next);
+  }
+
+  /** Marks one incident as reviewed. */
+  resolveSystemLog(id: number): void {
+    this.systemLogBusy.set(true);
+    this.api.resolveSystemLog(id).subscribe({
+      next: () => {
+        this.systemLogBusy.set(false);
+        this.loadSystemLogs(this.systemLogPage());
+      },
+      error: () => {
+        this.systemLogBusy.set(false);
+        this.toast.error('No se pudo cerrar el incidente.');
+      },
+    });
+  }
+
+  /** Closes every open incident after explicit confirmation. */
+  async resolveAllSystemLogs(): Promise<void> {
+    const open = this.systemLogStats()?.open ?? 0;
+    if (open === 0) {
+      return;
+    }
+    const confirmed = await this.confirm.confirm({
+      title: 'Cerrar incidentes abiertos',
+      message: 'Se marcarán como revisados los ' + open + ' incidentes abiertos. Esta acción no se puede deshacer.',
+      confirmLabel: 'Cerrar todos',
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.systemLogBusy.set(true);
+    this.api.resolveAllSystemLogs().subscribe({
+      next: () => {
+        this.systemLogBusy.set(false);
+        this.loadSystemLogs(0);
+      },
+      error: () => {
+        this.systemLogBusy.set(false);
+        this.toast.error('No se pudieron cerrar los incidentes.');
+      },
+    });
+  }
+
+  /** Total pages for the pager hint. */
+  systemLogPageCount(): number {
+    return Math.max(1, Math.ceil(this.systemLogTotal() / this.systemLogSize));
   }
 
   // ---- Members ----

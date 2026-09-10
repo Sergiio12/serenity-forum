@@ -1,8 +1,10 @@
 package com.serenity.forum.config;
 
 import com.serenity.forum.auth.JwtAuthenticationFilter;
+import com.serenity.forum.observability.SystemLogService;
 import com.serenity.forum.security.PrivateModeFilter;
 import com.serenity.forum.security.SecurityHeadersFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -35,14 +37,16 @@ public class SecurityConfig {
     private final SecurityHeadersFilter securityHeadersFilter;
     private final PrivateModeFilter privateModeFilter;
     private final AppProperties properties;
+    private final SystemLogService systemLogService;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
             SecurityHeadersFilter securityHeadersFilter, PrivateModeFilter privateModeFilter,
-            AppProperties properties) {
+            AppProperties properties, SystemLogService systemLogService) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.securityHeadersFilter = securityHeadersFilter;
         this.privateModeFilter = privateModeFilter;
         this.properties = properties;
+        this.systemLogService = systemLogService;
     }
 
     /**
@@ -66,9 +70,9 @@ public class SecurityConfig {
                         .authenticated())
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint(
-                                (request, response, ex) -> writeProblem(response, 401, "No autenticado."))
+                                (request, response, ex) -> reject(request, response, 401, "No autenticado.", ex))
                         .accessDeniedHandler(
-                                (request, response, ex) -> writeProblem(response, 403, "No tienes permisos.")))
+                                (request, response, ex) -> reject(request, response, 403, "No tienes permisos.", ex)))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(privateModeFilter, JwtAuthenticationFilter.class)
                 .addFilterBefore(securityHeadersFilter, PrivateModeFilter.class);
@@ -112,6 +116,16 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
         return source;
+    }
+
+    /**
+     * Records the rejection and writes the problem body.
+     */
+    private void reject(HttpServletRequest request, HttpServletResponse response, int status,
+            String detail, Exception ex) throws IOException {
+        systemLogService.captureFilterReject(status, request.getRequestURI(), request.getMethod(),
+                ex);
+        writeProblem(response, status, detail);
     }
 
     private static void writeProblem(HttpServletResponse response, int status, String detail) throws IOException {
