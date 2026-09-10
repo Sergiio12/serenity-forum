@@ -309,6 +309,47 @@
         </section>
       }
 
+      @if (auth.isStaff() && profile(); as p) {
+        <section class="card staff-notes" aria-label="Notas del equipo">
+          <div class="card-header">
+            <h2><app-icon name="eye" [size]="14" /> Notas del equipo</h2>
+            <span class="spacer"></span>
+            <span class="muted">Privadas del staff, invisibles para el miembro</span>
+          </div>
+          <div class="card-body">
+            <div class="note-composer">
+              <input type="text" maxlength="1000" placeholder="Contexto para el equipo: advertencias, patrones, acuerdos…"
+                     [value]="noteDraft()" (input)="noteDraft.set($any($event.target).value)"
+                     (keyup.enter)="addStaffNote()" aria-label="Nueva nota del equipo" />
+              <button class="btn btn-primary btn-sm" type="button" (click)="addStaffNote()"
+                      [disabled]="noteBusy() || noteDraft().trim().length === 0">
+                <app-icon name="plus" [size]="13" /> Guardar nota
+              </button>
+            </div>
+            @if (staffNotes().length === 0) {
+              <p class="muted note-empty">Sin notas sobre este miembro todavía.</p>
+            } @else {
+              <ul class="note-list">
+                @for (note of staffNotes(); track note.id) {
+                  <li>
+                    <div class="note-head">
+                      <a routerLink="/miembros/{{ note.authorUsername }}"
+                         [appMemberCard]="note.authorUsername">{{ note.authorUsername }}</a>
+                      <span class="muted">{{ note.createdAt | timeAgo }}</span>
+                      <button class="note-remove" type="button" (click)="removeStaffNote(note.id)"
+                              aria-label="Eliminar nota" title="Eliminar nota">
+                        <app-icon name="trash" [size]="12" />
+                      </button>
+                    </div>
+                    <p>{{ note.note }}</p>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      }
+
       <nav class="profile-tabs" aria-label="Secciones del perfil">
         <button type="button" [class.active]="tab() === 'muro'" (click)="openTab('muro')">
           Mensajes del perfil

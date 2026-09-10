@@ -2,6 +2,7 @@ package com.serenity.forum.moderation;
 
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
+import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
@@ -15,7 +16,10 @@ import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -30,6 +34,7 @@ public class ModerationService {
 
     private final ReportRepository reportRepository;
     private final ModerationLogRepository logRepository;
+    private final MemberNoteRepository noteRepository;
     private final PostRepository postRepository;
     private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
@@ -39,10 +44,12 @@ public class ModerationService {
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ModerationService(ReportRepository reportRepository, ModerationLogRepository logRepository,
+            MemberNoteRepository noteRepository,
             PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository,
             NotificationService notificationService, ModerationCounters counters, WallStores wallStores) {
         this.reportRepository = reportRepository;
         this.logRepository = logRepository;
+        this.noteRepository = noteRepository;
         this.postRepository = postRepository;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
@@ -158,11 +165,72 @@ public class ModerationService {
      * Returns the audit trail page shown to the staff.
      */
     @Transactional(readOnly = true)
-    public PageResponse<LogEntryDto> listLog(int page, int size) {
-        Page<ModerationLog> entries = logRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size));
+    public PageResponse<LogEntryDto> listLog(int page, int size, String action, String moderator) {
+        ModAction actionEnum = null;
+        if (action != null && !action.isBlank()) {
+            try {
+                actionEnum = ModAction.valueOf(action.trim().toUpperCase());
+            } catch (IllegalArgumentException ignored) {
+                throw new BadRequestException("Acción de auditoría desconocida: " + action);
+            }
+        }
+        String moderatorName = moderator == null || moderator.isBlank() ? null : moderator.trim();
+        Pageable pageRequest = PageRequest.of(page, size);
+        Page<ModerationLog> entries = (actionEnum == null && moderatorName == null)
+                ? logRepository.findAllByOrderByCreatedAtDesc(pageRequest)
+                : logRepository.search(actionEnum, moderatorName, pageRequest);
         Page<LogEntryDto> mapped = entries.map(this::toLogDto);
         return new PageResponse<>(mapped.getContent(), mapped.getNumber(), mapped.getSize(),
                 mapped.getTotalElements(), mapped.getTotalPages());
+    }
+
+    /**
+     * Private staff notes about a member, newest first.
+     */
+    @Transactional(readOnly = true)
+    public List<MemberNoteDto> memberNotes(String targetUsername) {
+        ForumUser target = requireUser(targetUsername);
+        return noteRepository.findByUserIdOrderByCreatedAtDescIdDesc(target.getId()).stream()
+                .map(ModerationService::toNoteDto)
+                .toList();
+    }
+
+    /**
+     * Adds a private staff note about a member and audits the action.
+     */
+    @Transactional
+    public MemberNoteDto addMemberNote(String authorUsername, String targetUsername, String note) {
+        String clean = note == null ? "" : note.trim();
+        if (clean.isEmpty()) {
+            throw new BadRequestException("La nota no puede quedar vacía.");
+        }
+        ForumUser author = requireUser(authorUsername);
+        ForumUser target = requireUser(targetUsername);
+        MemberNote saved = noteRepository.save(new MemberNote(target, author, truncate(clean, 1000)));
+        log(authorUsername, ModAction.MEMBER_NOTE, "MIEMBRO", target.getUsername(),
+                "Nota del equipo añadida");
+        return toNoteDto(saved);
+    }
+
+    /**
+     * Removes a staff note. Only its author or an administrator.
+     */
+    @Transactional
+    public void removeMemberNote(String viewerUsername, long noteId) {
+        MemberNote note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new NotFoundException("Nota", noteId));
+        ForumUser viewer = requireUser(viewerUsername);
+        if (!note.getAuthor().getId().equals(viewer.getId()) && !viewer.isAdmin()) {
+            throw new ForbiddenException("Solo el autor de la nota o un administrador pueden borrarla.");
+        }
+        noteRepository.delete(note);
+        log(viewerUsername, ModAction.MEMBER_NOTE_REMOVED, "MIEMBRO", note.getUser().getUsername(),
+                "Nota del equipo eliminada");
+    }
+
+    private static MemberNoteDto toNoteDto(MemberNote note) {
+        return new MemberNoteDto(note.getId(), note.getAuthor().getUsername(),
+                note.getNote(), note.getCreatedAt());
     }
 
     /**

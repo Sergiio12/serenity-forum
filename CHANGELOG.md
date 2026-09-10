@@ -4,6 +4,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.9.0] — 2026-09-10
+
+### Añadido — herramientas del equipo: notas privadas de miembros y registro filtrable
+
+**Notas del equipo sobre un miembro (nueva herramienta)**
+
+- Nueva tabla `member_notes` (migración V23): notas privadas del staff
+  sobre un miembro, con autor y fecha, hasta 1000 caracteres.
+- API: `GET/POST /api/moderation/users/{username}/notes` (permiso de
+  advertencias) y `DELETE /api/moderation/notes/{id}` (solo el autor de
+  la nota o un administrador). Añadir o borrar una nota queda auditado
+  en el registro (`MEMBER_NOTE` / `MEMBER_NOTE_REMOVED`).
+- En el perfil de cualquier miembro, el equipo ve una tarjeta «Notas del
+  equipo» (contexto, patrones, acuerdos) con compositor y borrado; el
+  miembro no la ve nunca. 2 tests de flujo nuevos: privacidad entre
+  miembros, auditoría y borrado por el autor; filtros del registro.
+  **106 tests** de backend.
+
+**Registro de auditoría filtrable (UI/UX)**
+
+- La pestaña «Registro» del centro de moderación añade filtros por tipo
+  de acción (15 acciones habituales en desplegable) y por moderador,
+  con «Quitar filtros»; el backend filtra en la consulta
+  (`GET /api/moderation/log?action=&moderator=`).
+- Los nombres de moderador del registro son ahora enlaces con tarjeta
+  flotante de miembro, igual que el resto del foro.
+
+Verificado en navegador: tarjeta de notas en perfil de `nube_tinta`
+(con compositor y nota de ejemplo), filtros del registro aplicados
+(4 filas → 3 de «Fijar/cerrar hilo») y navegación por hover card.
+
 ## [2.8.0] — 2026-09-09
 
 ### Añadido — contador «Nuevos» por foro, inicios guiados y E2E en CI

@@ -157,13 +157,44 @@ public class ModerationController {
     }
 
     /**
-     * Returns the staff audit trail. Requires the audit permission.
+     * Returns the staff audit trail with optional filters by action and by
+     * moderator. Requires the audit permission.
      */
     @GetMapping("/moderation/log")
     public PageResponse<LogEntryDto> log(@AuthenticationPrincipal UserDetails principal,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "15") int size,
+            @RequestParam(required = false) String action, @RequestParam(required = false) String moderator) {
         permissionService.require(principal.getUsername(), PermissionCatalog.AUDIT);
-        return moderationService.listLog(page, size);
+        return moderationService.listLog(page, size, action, moderator);
+    }
+
+    /**
+     * Private staff notes about a member. Requires the warnings permission.
+     */
+    @GetMapping("/moderation/users/{username}/notes")
+    public List<MemberNoteDto> memberNotes(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.WARNINGS);
+        return moderationService.memberNotes(username);
+    }
+
+    /**
+     * Adds a private staff note about a member and audits it.
+     */
+    @PostMapping("/moderation/users/{username}/notes")
+    public MemberNoteDto addMemberNote(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody MemberNoteRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.WARNINGS);
+        return moderationService.addMemberNote(principal.getUsername(), username, request.note());
+    }
+
+    /**
+     * Removes a staff note: only its author or an administrator.
+     */
+    @DeleteMapping("/moderation/notes/{id}")
+    public void removeMemberNote(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.WARNINGS);
+        moderationService.removeMemberNote(principal.getUsername(), id);
     }
 
     /**

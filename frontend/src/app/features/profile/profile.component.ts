@@ -9,7 +9,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
-import { MemberCard, RelatedAccount, ReportCategory, Warning } from '../../core/models/api.models';
+import { MemberCard, RelatedAccount, ReportCategory, Warning , MemberNote } from '../../core/models/api.models';
 import {
   Isolation, LogEntry, MemberProfile, ProfilePost, ProfilePostComment } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -108,6 +108,11 @@ export class ProfileComponent implements OnInit {
   readonly muteHours = signal(24);
   readonly staffReason = signal('');
   readonly staffRole = signal<'MEMBER' | 'STAFF' | 'ADMIN'>('MEMBER');
+
+  /** Private staff notes about the viewed member (staff only). */
+  readonly staffNotes = signal<MemberNote[]>([]);
+  readonly noteDraft = signal('');
+  readonly noteBusy = signal(false);
 
   readonly editing = signal(false);
   readonly editBio = signal('');
@@ -774,12 +779,49 @@ export class ProfileComponent implements OnInit {
     this.wallPosts.update((posts) => posts.map((post) => post.id === fresh.id ? fresh : post));
   }
 
+  /** Loads the private staff notes of the viewed member. */
+  loadStaffNotes(username: string): void {
+    this.api.memberNotes(username).subscribe({
+      next: (notes) => this.staffNotes.set(notes),
+      error: () => this.staffNotes.set([]),
+    });
+  }
+
+  /** Adds a private staff note about the viewed member. */
+  addStaffNote(): void {
+    const text = this.noteDraft().trim();
+    const member = this.profile()?.member.username;
+    if (!text || !member || this.noteBusy()) {
+      return;
+    }
+    this.noteBusy.set(true);
+    this.api.addMemberNote(member, text).subscribe({
+      next: (note) => {
+        this.noteBusy.set(false);
+        this.noteDraft.set('');
+        this.staffNotes.update((list) => [note, ...list]);
+      },
+      error: () => this.noteBusy.set(false),
+    });
+  }
+
+  /** Removes a staff note (author or administrator). */
+  removeStaffNote(noteId: number): void {
+    this.api.removeMemberNote(noteId).subscribe({
+      next: () => this.staffNotes.update((list) => list.filter((note) => note.id !== noteId)),
+      error: () => undefined,
+    });
+  }
+
   private reload(username: string): void {
     this.api.member(username).subscribe({
       next: (profile) => {
         this.profile.set(profile);
         this.staffRole.set(profile.member.role);
         this.title.setTitle(`${profile.member.username} — Serenity`);
+        if (this.auth.isStaff()) {
+          this.loadStaffNotes(profile.member.username);
+        }
       },
       error: () => this.notFound.set(true),
     });

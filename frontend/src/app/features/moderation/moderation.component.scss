@@ -630,3 +630,24 @@ tr.inactive td { opacity: 0.62; }
   word-break: break-word;
   font-size: 13px;
 }
+
+/* Filtros del registro de auditoría, en línea estilo consola. */
+.log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+
+  select,
+  input {
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel-raised);
+    color: var(--text);
+    font-size: 0.84rem;
+  }
+
+  input { min-width: 200px; }
+}

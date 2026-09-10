@@ -98,6 +98,14 @@ export interface Report {
   contextOwner?: string | null;
 }
 
+/** Private staff note about a member. */
+export interface MemberNote {
+  id: number;
+  authorUsername: string;
+  note: string;
+  createdAt: string;
+}
+
 export interface LogEntry {
   id: number;
   moderatorUsername: string;

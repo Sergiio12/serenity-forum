@@ -58,6 +58,7 @@ import {
   TotpSetup,
   QuarantinedPost,
   MoodSummary,
+  MemberNote,
 } from './models/api.models';
 
 /**
@@ -465,8 +466,30 @@ export class ForumApi {
     return this.http.post<Report>(`/api/reports/${reportId}/dismiss`, { note });
   }
 
-  moderationLog(page = 0, size = 15): Observable<Page<LogEntry>> {
-    return this.http.get<Page<LogEntry>>('/api/moderation/log', { params: pageParams(page, size) });
+  moderationLog(page = 0, size = 15, action?: string, moderator?: string): Observable<Page<LogEntry>> {
+    let params = pageParams(page, size);
+    if (action) {
+      params = params.set('action', action);
+    }
+    if (moderator) {
+      params = params.set('moderator', moderator);
+    }
+    return this.http.get<Page<LogEntry>>('/api/moderation/log', { params });
+  }
+
+  /** Private staff notes about a member. */
+  memberNotes(username: string): Observable<MemberNote[]> {
+    return this.http.get<MemberNote[]>(`/api/moderation/users/${username}/notes`);
+  }
+
+  /** Adds a private staff note about a member. */
+  addMemberNote(username: string, note: string): Observable<MemberNote> {
+    return this.http.post<MemberNote>(`/api/moderation/users/${username}/notes`, { note });
+  }
+
+  /** Removes a staff note (its author or an administrator). */
+  removeMemberNote(noteId: number): Observable<void> {
+    return this.http.delete<void>(`/api/moderation/notes/${noteId}`);
   }
 
   moderationOverview(): Observable<ModerationOverview> {

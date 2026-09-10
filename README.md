@@ -200,6 +200,9 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Moderación y administración
 
+- **Notas del equipo**: el staff deja notas privadas sobre un miembro en
+  su perfil (contexto, patrones, acuerdos); el miembro nunca las ve y
+  cada alta o borrado queda en el registro de auditoría.
 - **Consola de moderación** con lenguaje de centro de control: cabecera con contador en vivo
   (denuncias, sanciones, apelaciones), pestañas con icono y conteo, tarjetas de resumen
   navegables, filas de miembros con avatar y estados codificados por color.

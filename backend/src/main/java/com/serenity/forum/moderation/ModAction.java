@@ -36,5 +36,7 @@ public enum ModAction {
     PERMISSION_CHANGE,
     BAN_EXPIRED,
     WARN,
-    BEST_ANSWER
+    BEST_ANSWER,
+    MEMBER_NOTE,
+    MEMBER_NOTE_REMOVED
 }

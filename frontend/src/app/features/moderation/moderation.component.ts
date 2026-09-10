@@ -103,6 +103,25 @@ export class ModerationComponent {
   readonly loading = signal(true);
   readonly reportPage = signal(0);
   readonly logPage = signal(0);
+  readonly logAction = signal('');
+  readonly logModerator = signal('');
+  readonly logActions = [
+    { value: '', label: 'Todas las acciones' },
+    { value: 'WARN', label: 'Advertencias' },
+    { value: 'RESOLVE_REPORT', label: 'Denuncias resueltas' },
+    { value: 'DISMISS_REPORT', label: 'Denuncias descartadas' },
+    { value: 'POST_APPROVED', label: 'Mensajes aprobados' },
+    { value: 'POST_REJECTED', label: 'Mensajes rechazados' },
+    { value: 'BAN', label: 'Sanciones' },
+    { value: 'UNBAN', label: 'Sanciones levantadas' },
+    { value: 'ISOLATE', label: 'Aislamientos' },
+    { value: 'UNISOLATE', label: 'Aislamientos levantados' },
+    { value: 'STICKY_THREAD', label: 'Hilos fijados' },
+    { value: 'LOCK_THREAD', label: 'Hilos cerrados' },
+    { value: 'DELETE_THREAD', label: 'Hilos eliminados' },
+    { value: 'CHANGE_ROLE', label: 'Cambios de rol' },
+    { value: 'MEMBER_NOTE', label: 'Notas del equipo' },
+  ];
   readonly banPage = signal(0);
   readonly appealPage = signal(0);
   readonly notes = signal<Record<number, string>>({});
@@ -231,7 +250,8 @@ export class ModerationComponent {
 
   loadLog(): void {
     this.loading.set(true);
-    this.api.moderationLog(this.logPage()).subscribe({
+    this.api.moderationLog(this.logPage(), 15, this.logAction() || undefined,
+      this.logModerator().trim() || undefined).subscribe({
       next: (page) => {
         this.log.set(page);
         this.loading.set(false);
@@ -297,6 +317,19 @@ export class ModerationComponent {
   goToLogPage(page: number): void {
     this.logPage.set(page);
     this.loadLog();
+  }
+
+  /** Applies the audit filters from the beginning. */
+  applyLogFilters(): void {
+    this.logPage.set(0);
+    this.loadLog();
+  }
+
+  /** Clears the audit filters. */
+  clearLogFilters(): void {
+    this.logAction.set('');
+    this.logModerator.set('');
+    this.applyLogFilters();
   }
 
   goToBanPage(page: number): void {

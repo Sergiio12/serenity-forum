@@ -447,6 +447,25 @@
     @if (page.items.length === 0) {
       <div class="empty-state"><p>Aún no hay acciones registradas.</p></div>
     } @else {
+      <div class="log-filters">
+        <select [value]="logAction()" (change)="logAction.set($any($event.target).value); applyLogFilters()"
+                aria-label="Filtrar por tipo de acción">
+          @for (option of logActions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <input type="text" placeholder="Filtrar por moderador…" maxlength="30"
+               [value]="logModerator()" (input)="logModerator.set($any($event.target).value)"
+               (keyup.enter)="applyLogFilters()" aria-label="Filtrar por moderador" />
+        <button class="btn btn-ghost btn-sm" type="button" (click)="applyLogFilters()">
+          <app-icon name="search" [size]="13" /> Filtrar
+        </button>
+        @if (logAction() || logModerator().trim()) {
+          <button class="btn btn-ghost btn-sm" type="button" (click)="clearLogFilters()">
+            <app-icon name="close" [size]="13" /> Quitar filtros
+          </button>
+        }
+      </div>
       <table class="log-table console-table">
         <thead>
           <tr><th>Acción</th><th>Objetivo</th><th>Detalle</th><th>Moderador</th><th>Cuándo</th></tr>
@@ -457,7 +476,8 @@
               <td><span class="action-badge">{{ actionLabel(entry.action) }}</span></td>
               <td>{{ entry.targetLabel }}</td>
               <td class="detail">{{ entry.detail || '—' }}</td>
-              <td>{{ entry.moderatorUsername }}</td>
+              <td><a [routerLink]="['/miembros', entry.moderatorUsername]"
+                     [appMemberCard]="entry.moderatorUsername">{{ entry.moderatorUsername }}</a></td>
               <td>{{ entry.createdAt | timeAgo }}</td>
             </tr>
           }
