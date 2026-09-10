@@ -3,6 +3,8 @@ package com.serenity.forum.thread;
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -73,15 +75,26 @@ class BestAnswerFlowTest extends BaseIntegrationTest {
         long newThread = createThread(token, "habitos", "Hilo recien creado",
                 "Este es el más nuevo de todos");
 
-        getAs("/api/categories/habitos/threads?sort=new", token)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].id").value(newThread));
+        // otros tests comparten la categoría semillada: se comprueba el
+        // orden relativo de los dos hilos propios, no la posición absoluta
+        com.fasterxml.jackson.databind.JsonNode byNew = jsonOf(
+                getAs("/api/categories/habitos/threads?sort=new&size=50", token));
+        assertThat(indexOf(byNew, newThread)).isLessThan(indexOf(byNew, oldThread));
 
-        getAs("/api/categories/habitos/threads?sort=last", token)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].id").value(newThread));
+        com.fasterxml.jackson.databind.JsonNode byLast = jsonOf(
+                getAs("/api/categories/habitos/threads?sort=last&size=50", token));
+        assertThat(indexOf(byLast, newThread)).isLessThan(indexOf(byLast, oldThread));
 
         getAs("/api/threads/trending", token)
                 .andExpect(status().isOk());
+    }
+
+    private static int indexOf(com.fasterxml.jackson.databind.JsonNode page, long threadId) {
+        for (int i = 0; i < page.path("items").size(); i++) {
+            if (page.path("items").get(i).path("id").asLong() == threadId) {
+                return i;
+            }
+        }
+        return Integer.MAX_VALUE;
     }
 }

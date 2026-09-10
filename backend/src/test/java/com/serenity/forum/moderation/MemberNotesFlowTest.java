@@ -75,5 +75,10 @@ class MemberNotesFlowTest extends BaseIntegrationTest {
         }
 
         getAs("/api/moderation/log?action=NO_EXISTE", staff).andExpect(status().isBadRequest());
+
+        // el hilo de auditoría no debe quedar fijado: otros tests comparten
+        // la categoría «habitos» y esperan un orden limpio
+        postAs("/api/threads/" + threadId + "/moderate", staff,
+                "{\"sticky\":false,\"locked\":false}").andExpect(status().isOk());
     }
 }
