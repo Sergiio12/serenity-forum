@@ -214,6 +214,74 @@ async function moderacion() {
   ok('Centro de moderacion', hasTable ? 'tabla de denuncias' : 'denuncias vacias');
 }
 
+async function automoderacion() {
+  await goto('/admin');
+  const tabs = await text('.tabs') || '';
+  if (!tabs.includes('Automoderación')) throw new Error('no se ve la pestana de automoderacion');
+  await clickButtonText('Automoderación', true);
+  if (!(await page.$('.automod-panel'))) throw new Error('el panel de automoderacion no se abrio');
+
+  // alta de una regla con un patron unico, para poder borrarla despues
+  const patron = `e2e${Date.now().toString(36)}`;
+  await page.type('.automod-panel input[type="text"]', patron);
+  await clickButtonText('Añadir regla');
+  await sleep(1500);
+  const tabla = await text('.automod-panel .console-table') || '';
+  if (!tabla.includes(patron)) throw new Error('la regla creada no aparece en la tabla');
+
+  // borrado: icono de papelera en la fila + dialogo de confirmacion
+  const fila = await page.evaluate((p) => {
+    const tr = [...document.querySelectorAll('.automod-panel tbody tr')]
+      .find((x) => x.textContent.includes(p));
+    if (!tr) return false;
+    const botones = tr.querySelectorAll('button');
+    botones[botones.length - 1].click();
+    return true;
+  }, patron);
+  if (!fila) throw new Error('no se encontro la fila de la regla para borrarla');
+  await sleep(700);
+  if (!(await page.$('.confirm-dialog'))) throw new Error('el dialogo de confirmacion no se abrio');
+  await clickButtonText('Eliminar', true);
+  await sleep(1500);
+  if ((await text('.automod-panel') || '').includes(patron)) {
+    throw new Error('la regla sigue en la lista tras borrarla');
+  }
+  ok('Automoderacion', `regla ${patron} creada, listada y borrada`);
+}
+
+/**
+ * Regresion de la clase muerta `.admin-table`: tres tablas de administracion
+ * la llevaban sin que existiera en ningun SCSS y se dibujaban sin bordes, sin
+ * relleno y sin cabecera. Se comprueba el estilo calculado, no la clase, que
+ * es lo que ve el miembro.
+ */
+async function tablasConEstilo() {
+  await goto('/admin');
+  const pestanas = ['Miembros', 'Estructura del foro', 'Automoderación',
+    'Acceso y seguridad', 'Configuración', 'Registros del sistema'];
+  // Las tablas viven dentro de @if/@else: solo se dibujan cuando hay datos, y
+  // «Configuración» no tiene ninguna. No se puede exigir un numero fijo; lo que
+  // debe cumplirse siempre es que ninguna tabla se dibuje sin estilo.
+  const detalle = [];
+  let revisadas = 0;
+  for (const pestana of pestanas) {
+    await clickButtonText(pestana, true);
+    await sleep(900);
+    const malas = await page.evaluate(() => [...document.querySelectorAll('table')]
+      .filter((t) => getComputedStyle(t).borderCollapse !== 'collapse')
+      .map((t) => t.className || '(sin clase)'));
+    if (malas.length > 0) {
+      throw new Error(`pestana «${pestana}»: tablas sin estilo (${malas.join(', ')})`);
+    }
+    const cuantas = await page.evaluate(() => document.querySelectorAll('table').length);
+    revisadas += cuantas;
+    detalle.push(`${pestana}: ${cuantas}`);
+  }
+  // Con el foro sembrado siempre hay miembros y foros que listar.
+  if (revisadas < 2) throw new Error(`solo ${revisadas} tablas revisadas (${detalle.join(', ')})`);
+  ok('Tablas de administracion', `${revisadas} con bordes y cabecera (${detalle.join(', ')})`);
+}
+
 async function tema() {
   await page.evaluate(() => localStorage.setItem('serenity.theme', 'light'));
   await goto('/');
@@ -251,6 +319,8 @@ async function cierreSesion() {
   await step('Marcadores', marcadores);
   await step('Escape en dialogos del hilo', escapeCierraPrefijos);
   await step('Centro de moderacion', moderacion);
+  await step('Automoderacion: alta y borrado de una regla', automoderacion);
+  await step('Tablas de administracion con estilo', tablasConEstilo);
   await step('Tema claro/oscuro', tema);
   await step('Cierre de sesion', cierreSesion);
 
