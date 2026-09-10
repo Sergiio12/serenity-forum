@@ -151,7 +151,25 @@ jobs:
 
       - name: Run E2E suite
         working-directory: scripts/e2e
-        run: node suite.js
+        run: |
+          set -o pipefail
+          node suite.js 2>&1 | tee /tmp/e2e.log
+
+      # La suite imprime el fallo exacto por paso, pero el log del job no siempre
+      # es descargable. Se repite como anotación, igual que hace el job de backend
+      # con los informes de Surefire.
+      - name: Report E2E failures as annotations
+        if: failure()
+        run: |
+          if [ -s /tmp/e2e.log ]; then
+            grep -E "\[FALLO\]" /tmp/e2e.log | head -10 \
+              | while IFS= read -r line; do echo "::error::${line:0:350}"; done
+            grep -E "Resultado:|Pasos con fallo|^  - " /tmp/e2e.log | head -10 \
+              | while IFS= read -r line; do echo "::error::${line:0:350}"; done
+            tail -20 /tmp/e2e.log
+          else
+            echo "::error::Sin salida de la suite E2E: el fallo ocurrió antes de ejecutarla."
+          fi
 
       - name: Upload failure screenshots
         if: failure()
