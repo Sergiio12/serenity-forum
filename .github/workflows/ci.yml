@@ -41,15 +41,26 @@ jobs:
           if ! mvn -B -f backend/pom.xml test; then
             echo "::error::Tests fallidos; volcado del resumen de Surefire:"
             if ls backend/target/surefire-reports/*.txt >/dev/null 2>&1; then
-              grep -hE "Tests run|<<< (FAILURE|ERROR)!|(org|java)\.[a-z.]*[A-Z][a-zA-Z]*(Error|Exception): " \
-                backend/target/surefire-reports/*.txt | head -60 | while IFS= read -r line; do
-                echo "::error::${line:0:350}"
-              done
+              # Primero las líneas con el fallo exacto (GitHub capsa a 10 anotaciones).
+              grep -hE "<<< (FAILURE|ERROR)!" backend/target/surefire-reports/*.txt | head -10 \
+                | while IFS= read -r line; do echo "::error::${line:0:350}"; done
+              grep -hE "(AssertionError|Exception): " backend/target/surefire-reports/*.txt | head -10 \
+                | while IFS= read -r line; do echo "::error::${line:0:350}"; done
+              grep -hE "Tests run" backend/target/surefire-reports/*.txt | head -10 \
+                | while IFS= read -r line; do echo "::error::${line:0:350}"; done
             else
               echo "::error::Sin informes de Surefire: el fallo ocurrió antes de ejecutar tests."
             fi
             exit 1
           fi
+
+      - name: Upload failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore
 
   frontend:
     name: Frontend (Angular)
