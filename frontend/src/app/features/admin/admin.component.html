@@ -14,7 +14,7 @@
   @for (tab of tabs; track tab.id) {
     <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
             [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
-      <app-icon [name]="tab.id === 'users' ? 'users' : tab.id === 'forums' ? 'list' : tab.id === 'logs' ? 'shield' : 'gear'" [size]="14" />
+      <app-icon [name]="tab.icon" [size]="14" />
       {{ tab.label }}
     </button>
   }
@@ -58,8 +58,12 @@
 
   @if (loading()) {
     <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (members().length === 0) {
+    <div class="empty-line muted">
+      Ningún miembro coincide con «{{ query() }}». Prueba con el nombre de usuario exacto.
+    </div>
   } @else {
-    <table class="admin-table console-table">
+    <table class="console-table">
       <thead>
         <tr><th>Miembro</th><th>Rango</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr>
       </thead>
@@ -186,7 +190,7 @@
   @for (group of groups(); track group.slug) {
     <section class="board-group">
       <h2>{{ group.name }}</h2>
-      <table class="admin-table console-table">
+      <table class="console-table">
         <thead>
           <tr><th>Foro</th><th>Descripción</th><th>Hilos</th><th>Mensajes</th><th></th></tr>
         </thead>
@@ -277,6 +281,95 @@
 }
 
 
+@if (activeTab() === 'automod') {
+  <section class="panel automod-panel">
+    <h2 class="panel-title"><app-icon name="warn" [size]="15" /> Automoderación</h2>
+    <p class="panel-hint">
+      Reglas que revisan cada mensaje nuevo antes de que llegue a la comunidad. Una expresión se
+      compara como palabra suelta, sin distinguir mayúsculas ni acentos: «cafe amargo» también
+      atrapa «Café  Amargo», pero «spam» no atrapa «spamming». El equipo del foro nunca se filtra.
+    </p>
+
+    <div class="config-block">
+      <h3>Nueva regla</h3>
+      <div class="console-form-row">
+        <label class="field">
+          <span>Expresión</span>
+          <input type="text" maxlength="80" placeholder="Ej.: compra seguidores barato"
+                 [value]="newFilterPattern()" (input)="newFilterPattern.set($any($event.target).value)"
+                 (keyup.enter)="createWordFilter()" />
+        </label>
+        <label class="field">
+          <span>Qué hacer cuando salte</span>
+          <select [value]="newFilterAction()"
+                  (change)="newFilterAction.set($any($event.target).value)">
+            <option value="QUARANTINE">Retener para el equipo</option>
+            <option value="BLOCK">Rechazar el mensaje</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" type="button" [disabled]="savingFilter()" (click)="createWordFilter()">
+          <app-icon name="plus" [size]="13" />
+          {{ savingFilter() ? 'Añadiendo…' : 'Añadir regla' }}
+        </button>
+      </div>
+      <p class="panel-hint">
+        «Retener» publica el mensaje pero lo deja en la cola de cuarentena hasta que el equipo lo
+        revise. «Rechazar» impide publicarlo y avisa a quien escribe.
+      </p>
+    </div>
+
+    <div class="config-block">
+      <h3>Reglas activas</h3>
+      @if (wordFilterLoading()) {
+        <div class="skeleton-block" aria-hidden="true"></div>
+      } @else if (wordFilters().length === 0) {
+        <div class="empty-line muted">
+          No hay reglas. Mientras no añadas ninguna, la automoderación no revisa nada.
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="console-table">
+            <thead>
+              <tr>
+                <th>Expresión</th>
+                <th>Acción</th>
+                <th>Estado</th>
+                <th>Mensajes</th>
+                <th>Creada</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (filter of wordFilters(); track filter.id) {
+                <tr [class.is-off]="!filter.enabled">
+                  <td><code>{{ filter.pattern }}</code></td>
+                  <td>{{ filterActionLabel(filter.action) }}</td>
+                  <td>{{ filter.enabled ? 'Activa' : 'Pausada' }}</td>
+                  <td class="num">{{ filter.hits }}</td>
+                  <td>
+                    {{ filter.createdAt | timeAgo }}
+                    @if (filter.createdByUsername) { · {{ filter.createdByUsername }} }
+                  </td>
+                  <td class="row-actions">
+                    <button class="btn btn-ghost btn-sm" type="button"
+                            [disabled]="busyFilterId() === filter.id" (click)="toggleWordFilter(filter)">
+                      {{ filter.enabled ? 'Pausar' : 'Reactivar' }}
+                    </button>
+                    <button class="btn btn-ghost btn-sm" type="button"
+                            [disabled]="busyFilterId() === filter.id" (click)="removeWordFilter(filter)">
+                      <app-icon name="trash" [size]="12" />
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </section>
+}
+
 @if (activeTab() === 'security') {
   <section class="panel security-panel">
     <h2 class="panel-title"><app-icon name="shield" [size]="15" /> Acceso y seguridad</h2>
@@ -304,7 +397,7 @@
     <div class="config-block">
       <h3>Invitaciones</h3>
       <p class="panel-hint">Códigos de un solo uso para autorizar cuentas concretas cuando el registro está cerrado o el foro es privado.</p>
-      <div class="invite-generator">
+      <div class="console-form-row">
         <label class="field">
           <span>Nota (¿para quién es?)</span>
           <input type="text" maxlength="200" placeholder="Ej.: compañera del grupo de estudio"
@@ -336,7 +429,7 @@
         <div class="empty-line muted">Todavía no hay invitaciones creadas.</div>
       } @else {
         <div class="table-wrap">
-          <table class="admin-table">
+          <table class="console-table">
             <thead>
               <tr>
                 <th>Código</th>
@@ -379,7 +472,7 @@
         <div class="empty-line muted">Sin eventos registrados todavía.</div>
       } @else {
         <div class="table-wrap">
-          <table class="admin-table">
+          <table class="console-table">
             <thead>
               <tr>
                 <th>Fecha</th>
@@ -525,7 +618,7 @@
       </div>
     } @else {
       <div class="table-wrap">
-        <table class="admin-table syslog-table">
+        <table class="console-table syslog-table">
           <thead>
             <tr>
               <th class="col-level">Nivel</th>

@@ -23,6 +23,26 @@ public final class FormatUtils {
     }
 
     /**
+     * Flattens a message body into a single line and trims it to the given
+     * length, appending an ellipsis when the text had to be cut. Used to show
+     * the reported content inline in the moderation queue, so a moderator can
+     * read it without opening the thread.
+     */
+    public static String excerpt(String text, int maxLength) {
+        if (text == null || text.isBlank()) {
+            return "";
+        }
+        if (maxLength < 1) {
+            throw new IllegalArgumentException("maxLength debe ser positivo");
+        }
+        String flat = text.strip().replaceAll("\\s+", " ");
+        if (flat.length() <= maxLength) {
+            return flat;
+        }
+        return flat.substring(0, maxLength).stripTrailing() + "…";
+    }
+
+    /**
      * Converts a free-text title into a URL friendly slug, e.g. {@code "¡Hola, mundo!"}
      * becomes {@code "hola-mundo"}.
      */

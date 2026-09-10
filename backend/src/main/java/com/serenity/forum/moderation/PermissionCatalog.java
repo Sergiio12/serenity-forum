@@ -34,6 +34,9 @@ public final class PermissionCatalog {
     /** Assign roles and granular permissions to other members. */
     public static final String ADMIN_PERMISSIONS = "admin.permissions";
 
+    /** Configure the automoderation ruleset (word filters). */
+    public static final String AUTOMOD = "admin.automod";
+
     private PermissionCatalog() {
         // Catalogue of constants.
     }
@@ -49,6 +52,7 @@ public final class PermissionCatalog {
                 new UserPermissionInfoDto(POSTS, "Fijar mensajes y marcar spam", Set.of(Role.STAFF)),
                 new UserPermissionInfoDto(AUDIT, "Consultar la auditoría del equipo", Set.of(Role.STAFF)),
                 new UserPermissionInfoDto(WARNINGS, "Emitir avisos formales a miembros", Set.of(Role.STAFF)),
+                new UserPermissionInfoDto(AUTOMOD, "Configurar la automoderación", Set.of()),
                 new UserPermissionInfoDto(ADMIN_PERMISSIONS, "Asignar roles y permisos", Set.of()));
     }
 

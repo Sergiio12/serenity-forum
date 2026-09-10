@@ -54,14 +54,14 @@ scripts/bootstrap-deps.sh
 
 scripts/build-backend.sh        # compila a backend/target/classes
 scripts/run-backend.sh 8080     # arranca la API en el puerto 8080
-scripts/test-backend.sh         # 100 tests de integración
+scripts/test-backend.sh         # 122 tests de integración
 scripts/checkstyle-backend.sh   # estilo de código
 ```
 
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`backend/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 14 migraciones** de esquema automáticamente. Un seeder puebla
+primer arranque y **Flyway aplica las 25 migraciones** de esquema automáticamente. Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía.
 
@@ -200,6 +200,15 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Moderación y administración
 
+- **Automoderación por filtros de palabras**: la administración define
+  expresiones en «Admin → Automoderación» y decide qué hacer cuando un
+  mensaje nuevo las contiene: retenerlo en la cuarentena para que el
+  equipo lo revise, o rechazarlo antes de que llegue a la comunidad. La
+  comparación es de palabra suelta, sin distinguir mayúsculas ni acentos
+  («cafe amargo» atrapa «Café  Amargo»; «spam» no atrapa «spamming»), y
+  nunca se compila como expresión regular: un patrón no puede cambiar de
+  significado ni colgar una petición. El equipo del foro no se filtra y
+  cada regla cuenta cuántos mensajes ha detenido.
 - **Registros del sistema**: la administración ve en «Admin → Registros del
   sistema» los errores y anomalías que la plataforma detecta y persiste
   sola: errores inesperados de la API, inicios de sesión fallidos,
@@ -215,6 +224,16 @@ Todo lo siguiente está operativo y verificado por los tests.
   navegables, filas de miembros con avatar y estados codificados por color.
 - **Denuncias** de hilos, mensajes y muros con motivo; cola de revisión para el staff con
   confirmación en cada acción.
+- **Cola de denuncias legible en el sitio**: cada tarjeta muestra el contenido denunciado
+  (extracto de hasta 320 caracteres con los saltos de línea aplanados), quién lo escribió y
+  cuándo, con aviso de contenido sensible y enlace directo al mensaje (`#post-{id}`). Un botón
+  despliega la **ficha del autor** sin salir de la cola: puntos y avisos acumulados, notas del
+  equipo, cuántas veces se ha denunciado su contenido y cuántas denuncias ha presentado, junto a
+  sus sanciones y aislamientos activos.
+- **Cierre por lotes**: las denuncias abiertas se seleccionan (una a una o todas de la página),
+  se les pone una nota común y se resuelven o descartan de golpe (`POST /api/reports/bulk`,
+  máximo 50 por lote). Las ya revisadas o inexistentes se omiten sin romper el lote, y cada
+  veredicto queda auditado por separado.
 - **Cuarentena anti-spam**: los primeros mensajes de una cuenta nueva quedan retenidos hasta
   que el staff los revisa (pestaña «Cuarentena»: aprobar publica, rechazar elimina y avisa al
   autor; todo auditado). Umbral configurable (`app.moderation.quarantine-first-posts`, 3 por
@@ -381,8 +400,8 @@ backend/
     tag/           etiquetas
     common/        utilidades compartidas
     config/        seguridad, semilla de datos, configuración
-  src/main/resources/db/migration/   V1–V14 (Flyway)
-  src/test/java/                     67 tests de integración (MockMvc)
+  src/main/resources/db/migration/   V1–V25 (Flyway)
+  src/test/java/                     122 tests de integración (MockMvc)
 frontend/
   src/app/core/        servicios de dominio (API, auth, estado) + modelos tipados
   src/app/features/    una carpeta por pantalla (home, thread, profile, settings…)
@@ -419,7 +438,7 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ## Calidad y CI
 
-- **Backend**: 100 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
+- **Backend**: 122 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
   Checkstyle estricto (Sun checks, sin avisos).
 - **Frontend**: build de producción sin warnings y ESLint sin errores.
 - **E2E**: suite Puppeteer en `scripts/e2e` que recorre los flujos críticos

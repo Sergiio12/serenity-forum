@@ -79,6 +79,14 @@ export interface AppNotification {
   createdAt: string;
 }
 
+/** The reported message or wall post, flattened for the queue. */
+export interface ReportedContent {
+  authorUsername: string;
+  excerpt: string;
+  createdAt: string;
+  sensitive: boolean;
+}
+
 export interface Report {
   id: number;
   postId: number;
@@ -96,6 +104,37 @@ export interface Report {
   contextType?: 'HILO' | 'MURO';
   contextLabel?: string | null;
   contextOwner?: string | null;
+  /** The reported content itself, so the queue can be read in place. */
+  content?: ReportedContent | null;
+}
+
+/** Verdict applied to a batch of queued reports. */
+export type BulkReportAction = 'RESOLVE' | 'DISMISS';
+
+/** Outcome of a batch verdict. */
+export interface BulkReportResult {
+  requested: number;
+  processed: number;
+  skipped: number;
+}
+
+/** Staff dossier of one member, shown next to a complaint. */
+export interface MemberContext {
+  username: string;
+  role: string;
+  staff: boolean;
+  joinedAt: string;
+  warningPoints: number;
+  warningCount: number;
+  noteCount: number;
+  contentReports: number;
+  openContentReports: number;
+  reportsFiled: number;
+  banned: boolean;
+  bannedUntil: string | null;
+  muted: boolean;
+  mutedUntil: string | null;
+  isolationCount: number;
 }
 
 /** Private staff note about a member. */
@@ -384,6 +423,20 @@ export interface QuarantinedPost {
   threadTitle: string;
   author: MemberCard;
   content: string;
+  createdAt: string;
+}
+
+/** What a word filter does with the message that trips it. */
+export type WordFilterAction = 'QUARANTINE' | 'BLOCK';
+
+/** An automoderation rule, with how many messages it has already caught. */
+export interface WordFilter {
+  id: number;
+  pattern: string;
+  action: WordFilterAction;
+  enabled: boolean;
+  hits: number;
+  createdByUsername: string | null;
   createdAt: string;
 }
 

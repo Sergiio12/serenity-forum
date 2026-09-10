@@ -4,6 +4,211 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
 
+## [2.13.0] — 2026-09-10
+
+### Añadido — automoderación por filtros de palabras
+
+**Nueva pestaña «Admin → Automoderación»**
+
+- La administración describe qué expresiones no deben llegar a la comunidad
+  y decide, por regla, qué hacer cuando un mensaje nuevo las contiene:
+  `QUARANTINE` lo publica pero lo deja en la cola de cuarentena hasta que el
+  equipo lo revise, y `BLOCK` impide publicarlo y avisa a quien escribe.
+- Endpoints `GET/POST /admin/word-filters`,
+  `PUT /admin/word-filters/{id}/enabled` y `DELETE /admin/word-filters/{id}`,
+  todos bajo el permiso nuevo `admin.automod` (solo administración).
+- Nueva migración `V25__word_filters.sql` y paquete `automod`.
+
+**Cómo se compara**
+
+- El patrón es texto plano escrito por un administrador y nunca se compila
+  como expresión regular: una regla no puede cambiar de significado ni
+  provocar retroceso catastrófico contra la entrada de un miembro.
+- La comparación es de palabra suelta, sin distinguir mayúsculas, acentos ni
+  espacios repetidos: «cafe amargo» atrapa «Café  Amargo», y «spam» no atrapa
+  «spamming». El patrón se guarda normalizado, así que lo que se ve en la
+  consola es exactamente lo que se compara y no cabe dar de alta la misma
+  regla dos veces con otra grafía (409).
+- El equipo del foro nunca se filtra: escribe a menudo sobre las mismas
+  expresiones que las reglas buscan.
+- Cada regla cuenta los mensajes que ha detenido, y el alta, la pausa, la
+  reactivación y el borrado quedan en el registro de auditoría.
+
+**Un fallo de diseño detectado y corregido durante la implementación**
+
+- El contador de aciertos se incrementaba dentro de la transacción de la
+  publicación. En la ruta `BLOCK` esa publicación se rechaza con una
+  excepción y la transacción revierte, así que los bloqueos —justo lo que un
+  administrador más necesita medir— nunca se habrían contado. El conteo pasa
+  a una transacción propia (`WordFilterHitCounter`, `REQUIRES_NEW`).
+
+### Corregido — tres tablas de administración se dibujaban sin estilo
+
+- `.admin-table` se usaba en cinco tablas del panel de administración y no
+  estaba definida en ningún SCSS: era una clase muerta. Dos tablas la
+  combinaban con `.console-table` y se veían bien; las otras tres
+  (invitaciones, registro de seguridad e incidencias) la llevaban sola y se
+  renderizaban sin bordes, sin relleno y sin cabecera. Las cinco usan ahora
+  `.console-table`.
+- La afirmación de 2.12.0 («las dos consolas comparten un solo lenguaje
+  visual») se comprobó sobre el CSS emitido verificando que el parcial
+  *llegaba* a ambas consolas, no que todas las tablas lo *usaran*. Este
+  fallo es consecuencia directa de aquella comprobación incompleta.
+- Nueva suite `console-tables.spec.ts` (5 tests) lo convierte en error de CI:
+  toda `<table>` de las dos consolas debe llevar `console-table`, ninguna
+  puede arrastrar `admin-table`, y el parcial compartido debe seguir
+  definiendo la clase.
+- `.invite-generator` y el formulario de automoderación eran dos clases
+  idénticas; se unifican en `.console-form-row`.
+- Se retira de los dos SCSS de consola el bloque `@media (max-width: 720px)`
+  de `.console-table`, duplicado del que ya vive dentro de la clase en el
+  parcial.
+
+Backend: 122 tests de integración (8 nuevos en `WordFilterFlowTest`) y
+checkstyle en verde. Frontend: build sin warnings, 90 tests Jest (5 nuevos)
+y ESLint en verde. La suite E2E de Puppeteer sigue sin poder ejecutarse en
+este entorno (no hay Chromium ni se puede descargar), así que el aspecto de
+la pestaña nueva no está verificado en navegador.
+
+## [2.12.0] — 2026-09-10
+
+### Cambiado — las dos consolas del equipo comparten un solo lenguaje visual
+
+**Un sitio para lo que ambas consolas tenían repetido**
+
+- Nuevo parcial `frontend/src/styles/_console.scss` con la cabecera
+  (`.console-head`, `.console-title`, `.console-glyph`), la tira de pestañas
+  (`.console-tabs`) y las tablas (`.console-table`), consumido con `@use`
+  desde el centro de moderación y desde la administración. Eran cinco
+  bloques copiados a mano en los dos ficheros —220 líneas duplicadas que ya
+  habían empezado a separarse— y ahora no pueden divergir: la moderación
+  conservaba el desplazamiento horizontal de pestañas en móvil y la
+  administración lo había perdido.
+- Lo que es propio de cada consola sigue en su fichero: `.console-pills` y
+  `.tab-badge` en moderación, `.detail` y `.num` en las tablas.
+
+**Fallos visuales corregidos de paso**
+
+- El resaltado de fila en las tablas usaba `rgb(255 255 255 / 0.02)`: sobre
+  el panel blanco del tema claro no se veía nada, así que las tablas no
+  daban ninguna respuesta al cursor. Ahora se tinta con `--panel-raised`,
+  que funciona igual en los dos temas.
+- El contador de pestaña era un bloque naranja macizo con texto `#fff`
+  fijado a mano, ajeno al resto de la consola. Pasa a chapa tintada
+  (fondo suave, borde y texto en `--orange`) con cifras tabulares, como las
+  píldoras de la cabecera.
+- Las pestañas de la administración se desbordaban en pantallas estrechas;
+  ahora se desplazan en horizontal, con `white-space: nowrap` también en las
+  cabeceras de tabla y anillo de foco visible (`:focus-visible`) al navegar
+  por teclado.
+
+**Plantillas sin condicionales encadenados**
+
+- Los iconos de pestaña vivían en ternarios anidados dentro del HTML (siete
+  ramas en moderación, cuatro en administración). Cada pestaña declara ahora
+  su icono como dato en `MODERATION_TABS` y `ADMIN_TABS`, fuera de la clase
+  para poder comprobarlos sin instanciar el componente, y el template se
+  queda en `[name]="tab.icon"`.
+- «Acceso y seguridad» compartía el icono de engranaje con «Configuración»;
+  pasa a candado.
+- `app-icon` expone `ICON_NAMES` y `hasIcon()`: un nombre de icono mal
+  escrito no falla en el build, dibuja un `<path>` vacío y la pestaña se
+  queda sin icono en silencio.
+
+**Estado vacío que faltaba**
+
+- La tabla de miembros de la administración se dibujaba con cabeceras y cero
+  filas cuando la búsqueda no encontraba a nadie; ahora explica el resultado
+  y pide el nombre de usuario exacto.
+
+**Pruebas**: nueva suite `console-tabs.spec.ts` que recorre las pestañas de
+las dos consolas y exige que cada icono exista en el catálogo, que ninguna
+pestaña quede sin id, etiqueta o icono y que no se repitan identificadores.
+**85 tests** de frontend en verde, build de producción sin warnings y ESLint
+sin errores; backend intacto (114 tests, Checkstyle OK). Comprobado en el
+CSS emitido que el parcial llega a las dos consolas y que los extras
+locales no se filtran a la otra.
+
+No verificado en navegador: este entorno no puede descargar Chromium
+(`googlechromelabs.github.io` bloqueado) ni tiene navegador instalado, así
+que la suite E2E de Puppeteer no se ejecutó y no hay captura de evidencia.
+Los cambios son de hoja de estilo y de plantilla, revisados sobre el CSS
+generado.
+
+## [2.11.0] — 2026-09-10
+
+### Añadido — cola de denuncias que se lee sin salir de ella
+
+**El contenido denunciado viaja con la denuncia**
+
+- `ReportDto` incorpora un bloque `content` (nuevo `ReportedContentDto`):
+  autor de lo denunciado, extracto de hasta 320 caracteres con los saltos
+  de línea y espacios aplanados, fecha de publicación y aviso de contenido
+  sensible. El moderador ya no tiene que abrir el hilo para saber qué está
+  juzgando.
+- Nueva utilidad `FormatUtils.excerpt(texto, máximo)`, compartida y con
+  prueba unitaria propia: aplana el texto, respeta el límite y marca el
+  corte con puntos suspensivos.
+- En la tarjeta, el extracto se presenta como cita destacada con su autor
+  (con tarjeta flotante de miembro) y el enlace «Ver mensaje» apunta al
+  ancla `#post-{id}`, que el hilo ya sabe resaltar.
+
+**Ficha del autor a un clic**
+
+- `GET /api/moderation/users/{u}/context` (permiso de auditoría) devuelve
+  el expediente del miembro: rol y antigüedad, puntos y número de avisos,
+  notas del equipo, cuántas veces se ha denunciado su contenido (abiertas
+  y totales), cuántas denuncias ha presentado, y sus sanciones, silencios
+  y aislamientos activos. Nuevo `MemberContextService`, separado de
+  `ModerationService` para que los casos de uso de la cola sigan siendo
+  legibles.
+- En la cola, un botón despliega esa ficha dentro de la propia tarjeta, con
+  los contadores que importan resaltados y un enlace al perfil. Se carga a
+  demanda y queda en caché: abrir y cerrar no repite la petición.
+
+**Cierre por lotes**
+
+- `POST /api/reports/bulk` `{ids, action, note}` cierra varias denuncias con
+  un solo veredicto (`RESOLVE` o `DISMISS`), hasta 50 por lote. Los
+  identificadores repetidos se colapsan; las denuncias ya revisadas o
+  inexistentes se omiten en lugar de romper el lote, y el resultado informa
+  de `requested`, `processed` y `skipped`. Cada veredicto deja su propia
+  entrada en el registro de auditoría.
+- En la interfaz: casilla por denuncia abierta, «Seleccionar abiertas» para
+  toda la página, barra de lote con contador, nota común y acciones; la
+  selección se vacía al cambiar de página o de filtro, y al recargar.
+- `ModerationService.resolve`/`dismiss` comparten ahora `closeOne`, y el
+  moderador se resuelve una sola vez por operación en lugar de una vez por
+  denuncia cerrada.
+
+### Corregido — documentación que iba por detrás del código
+
+- `README.md` hablaba de «las 14 migraciones» (son 24), de «100 tests» y de
+  «67 tests de integración» (son 114); el árbol del README marcaba `V1–V14`.
+- `docs/ARCHITECTURE.md` anunciaba `V15` como siguiente migración (es `V25`)
+  y contaba 67 tests de backend y 43 de Jest; se añaden las filas `V18–V21`
+  y `V22–V24` que faltaban en la tabla.
+- `docs/ROADMAP.md` y `.github/CONTRIBUTING.md` contaban 101/73 tests.
+
+**Pruebas**: 4 tests de flujo nuevos (`ReportQueueFlowTest`: extracto y
+autor en la cola, corte del extracto, lote que cierra y omite, validación y
+permisos del lote, y ficha del miembro con avisos, notas, denuncias,
+silencio y sanción) y 2 tests unitarios de `FormatUtils.excerpt`.
+**114 tests** de backend y Checkstyle sin avisos; en el frontend, 5 tests
+nuevos de la lógica de selección y lote (`moderation.component.spec.ts`),
+**78 en verde**, build de producción sin warnings y ESLint sin errores.
+
+Verificado contra la API en marcha (no solo MockMvc): la cola devuelve el
+extracto aplanado (`'Primera linea segunda linea con espacios'`) y el autor;
+un lote con una denuncia ya resuelta a mano devuelve
+`{requested: 3, processed: 1, skipped: 2}`; ids vacíos y acción inválida
+devuelven 400, un miembro 403 y un anónimo 401; la ficha del autor cuenta 2
+denuncias sobre su contenido y se cierra con 403 para un miembro y 404 para
+un usuario inexistente; la auditoría registra un `RESOLVE_REPORT` por
+denuncia. La suite E2E de Puppeteer no pudo ejecutarse en este entorno: la
+descarga de Chromium (`googlechromelabs.github.io`) está bloqueada y no hay
+navegador instalado en la máquina.
+
 ## [2.10.0] — 2026-09-10
 
 ### Añadido — módulo de registros del sistema (detección y persistencia de errores y anomalías)

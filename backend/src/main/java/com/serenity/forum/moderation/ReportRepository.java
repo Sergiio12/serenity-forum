@@ -36,4 +36,29 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
      */
     List<Report> findByReporterUsernameAndProfilePostIdAndStatus(String reporterUsername, Long profilePostId,
             ReportStatus status);
+
+    /**
+     * Times a member's forum messages have been reported, any status.
+     */
+    long countByPostAuthorUsername(String username);
+
+    /**
+     * Times a member's forum messages have been reported, one status.
+     */
+    long countByPostAuthorUsernameAndStatus(String username, ReportStatus status);
+
+    /**
+     * Times a member's wall posts have been reported, any status.
+     */
+    long countByProfilePostAuthorUsername(String username);
+
+    /**
+     * Times a member's wall posts have been reported, one status.
+     */
+    long countByProfilePostAuthorUsernameAndStatus(String username, ReportStatus status);
+
+    /**
+     * Complaints a member has filed themselves.
+     */
+    long countByReporterUsername(String username);
 }

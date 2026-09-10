@@ -1,0 +1,213 @@
+package com.serenity.forum.automod;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.serenity.forum.support.BaseIntegrationTest;
+
+/**
+ * Automoderation by word filters: an administrator describes what must not
+ * reach the community and every new message is screened against it before it
+ * is published.
+ */
+class WordFilterFlowTest extends BaseIntegrationTest {
+
+    private static final String DEMO_PASSWORD = "Serenidad2026";
+
+    @Test
+    void aBlockedWordRefusesTheMessageAndCountsTheAttempt() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("bloqueado");
+        String memberToken = login(member, "Password123");
+
+        long threadId = createThread(memberToken, "desahogo", "Hilo del filtro de bloqueo",
+                "Mensaje inicial sin la palabra filtrada");
+
+        long filterId = createFilter(admin, "zarandajabloqueo", "BLOCK");
+
+        // the message is refused and never reaches the thread
+        postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Llevo una zarandajabloqueo dentro del texto\"}")
+                .andExpect(status().isBadRequest());
+
+        JsonNode thread = jsonOf(getAs("/api/threads/" + threadId, memberToken));
+        assertThat(thread.toString()).doesNotContain("zarandajabloqueo");
+
+        // a clean message still goes through
+        postAs("/api/threads/" + threadId + "/posts", memberToken, "{\"content\":\"Mensaje limpio de prueba\"}")
+                .andExpect(status().isCreated());
+
+        // the refused attempt is still counted: blocking must be measurable
+        JsonNode filters = jsonOf(getAs("/api/admin/word-filters", admin));
+        assertThat(hitsOf(filters, filterId)).isEqualTo(1);
+    }
+
+    @Test
+    void aQuarantinedWordHoldsTheMessageInTheStaffQueue() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("cuarentena");
+        String memberToken = login(member, "Password123");
+
+        long threadId = createThread(memberToken, "desahogo", "Hilo del filtro de cuarentena",
+                "Mensaje inicial sin la palabra filtrada");
+        createFilter(admin, "zarandajacuarentena", "QUARANTINE");
+
+        JsonNode reply = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Texto con zarandajacuarentena incluida\"}"));
+        long postId = reply.path("id").asLong();
+
+        // published, but held for the staff instead of reaching the community
+        assertThat(reply.path("quarantined").asBoolean()).isTrue();
+
+        JsonNode queue = jsonOf(getAs("/api/moderation/quarantine", admin));
+        assertThat(findPostId(queue, postId)).isTrue();
+    }
+
+    @Test
+    void matchingIgnoresCaseAndAccentsButRespectsWordBoundaries() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("limites");
+        String memberToken = login(member, "Password123");
+
+        long threadId = createThread(memberToken, "desahogo", "Hilo de los limites del filtro",
+                "Mensaje inicial sin la palabra filtrada");
+        createFilter(admin, "Café Amargo", "BLOCK");
+
+        // same phrase with different case, accents and spacing is still caught
+        postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Pido un cafe   amargo por favor\"}")
+                .andExpect(status().isBadRequest());
+
+        // a single word of the phrase does not trip the rule
+        postAs("/api/threads/" + threadId + "/posts", memberToken, "{\"content\":\"Solo quiero un amargo\"}")
+                .andExpect(status().isCreated());
+
+        // a whole-word filter does not catch it inside a longer word
+        createFilter(admin, "spam", "BLOCK");
+        postAs("/api/threads/" + threadId + "/posts", memberToken, "{\"content\":\"Esto es spamming reiterado\"}")
+                .andExpect(status().isCreated());
+        postAs("/api/threads/" + threadId + "/posts", memberToken, "{\"content\":\"Esto es spam directo\"}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theStaffIsNeverScreened() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        createFilter(admin, "zarandajaequipo", "BLOCK");
+
+        long threadId = createThread(admin, "desahogo", "Hilo abierto por el equipo",
+                "Mensaje inicial sin la palabra filtrada");
+
+        // the team writes about the very things the filters look for
+        postAs("/api/threads/" + threadId + "/posts", admin,
+                "{\"content\":\"Aviso del equipo sobre zarandajaequipo\"}")
+                .andExpect(status().isCreated());
+
+        JsonNode filters = jsonOf(getAs("/api/admin/word-filters", admin));
+        assertThat(hitsOf(filters, filterIdOf(filters, "zarandajaequipo"))).isZero();
+    }
+
+    @Test
+    void aDisabledFilterStopsScreeningUntilItIsEnabledAgain() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("desactivado");
+        String memberToken = login(member, "Password123");
+
+        long threadId = createThread(memberToken, "desahogo", "Hilo del filtro desactivable",
+                "Mensaje inicial sin la palabra filtrada");
+        long filterId = createFilter(admin, "zarandajapausa", "BLOCK");
+
+        postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Texto con zarandajapausa dentro\"}")
+                .andExpect(status().isBadRequest());
+
+        putAs("/api/admin/word-filters/" + filterId + "/enabled", admin, "{\"enabled\":false}")
+                .andExpect(status().isOk());
+
+        postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Texto con zarandajapausa dentro\"}")
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void onlyAdministratorsManageTheRuleset() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("sinpermiso");
+        String memberToken = login(member, "Password123");
+
+        createFilter(admin, "zarandajapermiso", "QUARANTINE");
+
+        getAs("/api/admin/word-filters", memberToken).andExpect(status().isForbidden());
+        postAs("/api/admin/word-filters", memberToken, "{\"pattern\":\"otro\",\"action\":\"BLOCK\"}")
+                .andExpect(status().isForbidden());
+        getAs("/api/admin/word-filters", null).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aPatternCannotBeCreatedTwiceAndCanBeRemoved() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+
+        long filterId = createFilter(admin, "zarandajaduplicada", "QUARANTINE");
+
+        // patterns are stored lowercased, so a different casing is a duplicate
+        postAs("/api/admin/word-filters", admin, "{\"pattern\":\"ZARANDAJADUPLICADA\",\"action\":\"BLOCK\"}")
+                .andExpect(status().isConflict());
+
+        deleteAs("/api/admin/word-filters/" + filterId, admin).andExpect(status().isNoContent());
+
+        JsonNode filters = jsonOf(getAs("/api/admin/word-filters", admin));
+        assertThat(filterIdOf(filters, "zarandajaduplicada")).isZero();
+    }
+
+    @Test
+    void creatingAndRemovingARuleIsAudited() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        long filterId = createFilter(admin, "zarandajaauditoria", "BLOCK");
+        deleteAs("/api/admin/word-filters/" + filterId, admin).andExpect(status().isNoContent());
+
+        JsonNode log = jsonOf(getAs("/api/moderation/log?size=100", admin));
+        String rendered = log.toString();
+        assertThat(rendered).contains("WORD_FILTER_CREATED").contains("WORD_FILTER_REMOVED");
+        assertThat(rendered).contains("zarandajaauditoria");
+    }
+
+    private long createFilter(String admin, String pattern, String action) throws Exception {
+        JsonNode created = jsonOf(postAs("/api/admin/word-filters", admin,
+                "{\"pattern\":\"" + pattern + "\",\"action\":\"" + action + "\"}"));
+        // the rule is stored exactly as the matcher will compare it
+        assertThat(created.path("pattern").asText()).isEqualTo(WordMatcher.normalize(pattern));
+        assertThat(created.path("action").asText()).isEqualTo(action);
+        assertThat(created.path("enabled").asBoolean()).isTrue();
+        return created.path("id").asLong();
+    }
+
+    private long filterIdOf(JsonNode filters, String pattern) {
+        for (JsonNode filter : filters) {
+            if (filter.path("pattern").asText().equals(pattern)) {
+                return filter.path("id").asLong();
+            }
+        }
+        return 0L;
+    }
+
+    private long hitsOf(JsonNode filters, long filterId) {
+        for (JsonNode filter : filters) {
+            if (filter.path("id").asLong() == filterId) {
+                return filter.path("hits").asLong();
+            }
+        }
+        return -1L;
+    }
+
+    private boolean findPostId(JsonNode queue, long postId) {
+        for (JsonNode item : queue) {
+            if (item.path("postId").asLong() == postId) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

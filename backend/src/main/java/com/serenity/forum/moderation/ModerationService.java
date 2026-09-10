@@ -3,6 +3,7 @@ package com.serenity.forum.moderation;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.ForbiddenException;
+import com.serenity.forum.common.FormatUtils;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
@@ -20,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -31,6 +33,9 @@ import java.time.Instant;
 public class ModerationService {
 
     private static final String TARGET_REPORT = "DENUNCIA";
+
+    /** Characters of the reported content shown inline in the queue. */
+    private static final int EXCERPT_LENGTH = 320;
 
     private final ReportRepository reportRepository;
     private final ModerationLogRepository logRepository;
@@ -144,10 +149,7 @@ public class ModerationService {
      */
     @Transactional
     public ReportDto resolve(long reportId, String moderatorUsername, String note) {
-        Report report = requireOpen(reportId);
-        close(report, ReportStatus.RESOLVED, moderatorUsername, note);
-        log(moderatorUsername, ModAction.RESOLVE_REPORT, TARGET_REPORT, "Denuncia #" + reportId, note);
-        return toDto(report);
+        return closeOne(requireOpen(reportId), ReportStatus.RESOLVED, requireUser(moderatorUsername), note);
     }
 
     /**
@@ -155,9 +157,39 @@ public class ModerationService {
      */
     @Transactional
     public ReportDto dismiss(long reportId, String moderatorUsername, String note) {
-        Report report = requireOpen(reportId);
-        close(report, ReportStatus.DISMISSED, moderatorUsername, note);
-        log(moderatorUsername, ModAction.DISMISS_REPORT, TARGET_REPORT, "Denuncia #" + reportId, note);
+        return closeOne(requireOpen(reportId), ReportStatus.DISMISSED, requireUser(moderatorUsername), note);
+    }
+
+    /**
+     * Closes a batch of queued reports with a single verdict. Reports that no
+     * longer exist or were already reviewed are skipped instead of failing the
+     * whole batch, and every verdict is audited on its own.
+     */
+    @Transactional
+    public BulkReportResultDto bulkClose(BulkReportRequest request, String moderatorUsername) {
+        ForumUser moderator = requireUser(moderatorUsername);
+        ReportStatus verdict = request.action() == BulkReportAction.RESOLVE
+                ? ReportStatus.RESOLVED
+                : ReportStatus.DISMISSED;
+        List<Long> selected = request.ids().stream().filter(Objects::nonNull).distinct().toList();
+        int processed = 0;
+        for (Long reportId : selected) {
+            Report report = reportRepository.findById(reportId).orElse(null);
+            if (report != null && report.getStatus() == ReportStatus.OPEN) {
+                closeOne(report, verdict, moderator, request.note());
+                processed++;
+            }
+        }
+        return new BulkReportResultDto(selected.size(), processed, selected.size() - processed);
+    }
+
+    /**
+     * Writes the verdict, notifies the reporter and records the audit entry.
+     */
+    private ReportDto closeOne(Report report, ReportStatus verdict, ForumUser moderator, String note) {
+        close(report, verdict, moderator, note);
+        ModAction action = verdict == ReportStatus.RESOLVED ? ModAction.RESOLVE_REPORT : ModAction.DISMISS_REPORT;
+        log(moderator.getUsername(), action, TARGET_REPORT, "Denuncia #" + report.getId(), note);
         return toDto(report);
     }
 
@@ -275,10 +307,10 @@ public class ModerationService {
         return report;
     }
 
-    private void close(Report report, ReportStatus status, String moderatorUsername, String note) {
+    private void close(Report report, ReportStatus status, ForumUser moderator, String note) {
         report.setStatus(status);
         report.setResolutionNote(note);
-        report.setHandledBy(requireUser(moderatorUsername));
+        report.setHandledBy(moderator);
         report.setHandledAt(Instant.now());
         reportRepository.save(report);
         boolean resolved = status == ReportStatus.RESOLVED;
@@ -304,14 +336,20 @@ public class ModerationService {
             return new ReportDto(report.getId(), post.getId(), post.getThread().getId(), post.getThread().getTitle(),
                     reporter, report.getReason(), report.getCategory(), report.getStatus().name(),
                     report.getResolutionNote(), handledBy, report.getCreatedAt(), report.getHandledAt(),
-                    ReportDto.CONTEXT_THREAD, post.getThread().getTitle(), null);
+                    ReportDto.CONTEXT_THREAD, post.getThread().getTitle(), null,
+                    new ReportedContentDto(post.getAuthor().getUsername(),
+                            FormatUtils.excerpt(post.getContent(), EXCERPT_LENGTH),
+                            post.getCreatedAt(), post.isSensitiveContent()));
         }
         ProfilePost wall = report.getProfilePost();
         String label = "Muro de " + wall.getOwner().getUsername();
         return new ReportDto(report.getId(), 0, 0, null, reporter, report.getReason(), report.getCategory(),
                 report.getStatus().name(), report.getResolutionNote(), handledBy,
                 report.getCreatedAt(), report.getHandledAt(), ReportDto.CONTEXT_WALL, label,
-                wall.getOwner().getUsername());
+                wall.getOwner().getUsername(),
+                new ReportedContentDto(wall.getAuthor().getUsername(),
+                        FormatUtils.excerpt(wall.getBody(), EXCERPT_LENGTH),
+                        wall.getCreatedAt(), false));
     }
 
     /**

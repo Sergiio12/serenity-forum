@@ -9,4 +9,7 @@ public interface MemberNoteRepository extends JpaRepository<MemberNote, Long> {
 
     /** Notes about one member, newest first. */
     List<MemberNote> findByUserIdOrderByCreatedAtDescIdDesc(Long userId);
+
+    /** How many staff notes exist about one member. */
+    long countByUserId(Long userId);
 }

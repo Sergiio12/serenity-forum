@@ -92,6 +92,7 @@ basados en herramientas.
 | `notification` | Notificaciones unificadas. |
 | `trophy`       | Trofeos automáticos, puntos, títulos por tier. |
 | `moderation`   | Denuncias, avisos, sanciones, baneos, aislamientos, permisos, registro. |
+| `automod`      | Filtros de palabras: reglas que retienen o rechazan mensajes antes de publicarse. |
 | `bookmark`     | Marcadores privados. |
 | `watch`        | Hilos vigilados con aviso de respuesta. |
 | `presence`     | Conectados ahora. |
@@ -140,8 +141,11 @@ basados en herramientas.
 | V15     | `users.deleted_at TIMESTAMP`: baja lógica de cuentas (tumba). |
 | V16     | Tabla `site_settings` clave/valor sembrada con la configuración inicial del foro. |
 | V17     | Página de miembro XenForo: `users.gender`, `users.last_section`, `profile_post_comments` y `profile_post_comment_likes`. |
+| V18–V21 | Control de acceso (invitaciones, modo privado, permisos finos), integridad de sesión, participación comunitaria e higiene de IPs. |
+| V22–V24 | Registro diario de ánimo (`mood_entries`), notas privadas del equipo (`member_notes`) y registros del sistema (`system_logs`). |
+| V25     | Reglas de automoderación (`word_filters`): expresión, acción, estado y contador de aciertos. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V15`.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V26`.
 
 ## Estrategia anti-obsolescencia
 
@@ -158,7 +162,7 @@ Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de es
 
 ## CI/CD
 
-- `ci.yml`: en cada push — backend (compilación, 67 tests, checkstyle) y frontend
-  (build sin warnings, 43 tests Jest, ESLint), con Node 22 y timeouts explícitos.
+- `ci.yml`: en cada push — backend (compilación, 122 tests, checkstyle) y frontend
+  (build sin warnings, 90 tests Jest, ESLint), con Node 22 y timeouts explícitos.
 - `deps-cache.yml`: mantiene el bundle de dependencias en la rama `ci/deps-cache`.
 - Cada versión publicada recibe etiqueta Git anotada (`v1.0.0`); ver `CHANGELOG.md`.

@@ -35,15 +35,17 @@ public class ModerationController {
     private final UserAdminService userAdminService;
     private final PermissionService permissionService;
     private final PostModerationService postModerationService;
+    private final MemberContextService memberContextService;
     private final StaffTools staff;
 
     public ModerationController(ModerationService moderationService, UserAdminService userAdminService,
             PermissionService permissionService, PostModerationService postModerationService,
-            StaffTools staff) {
+            MemberContextService memberContextService, StaffTools staff) {
         this.moderationService = moderationService;
         this.userAdminService = userAdminService;
         this.permissionService = permissionService;
         this.postModerationService = postModerationService;
+        this.memberContextService = memberContextService;
         this.staff = staff;
     }
 
@@ -115,6 +117,18 @@ public class ModerationController {
     }
 
     /**
+     * Closes several queued reports with a single verdict. Reports already
+     * reviewed or gone are skipped, never an error. Requires the reports
+     * permission.
+     */
+    @PostMapping("/reports/bulk")
+    public BulkReportResultDto bulkResolveReports(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody BulkReportRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.REPORTS);
+        return moderationService.bulkClose(request, principal.getUsername());
+    }
+
+    /**
      * Lists the moderation history of one member. Requires the audit permission.
      */
     /**
@@ -166,6 +180,17 @@ public class ModerationController {
             @RequestParam(required = false) String action, @RequestParam(required = false) String moderator) {
         permissionService.require(principal.getUsername(), PermissionCatalog.AUDIT);
         return moderationService.listLog(page, size, action, moderator);
+    }
+
+    /**
+     * Staff dossier of one member: warnings, notes, sanctions and how often
+     * their content has been reported. Requires the audit permission.
+     */
+    @GetMapping("/moderation/users/{username}/context")
+    public MemberContextDto memberContext(@PathVariable String username,
+            @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.AUDIT);
+        return memberContextService.of(username);
     }
 
     /**

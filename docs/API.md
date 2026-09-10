@@ -141,6 +141,12 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | POST   | `/reports`                                      | Denunciar hilo/mensaje/muro        |
 | GET    | `/reports`                                      | Cola del staff                     |
 | POST   | `/reports/{id}/resolve`, `/dismiss`             | Resolver/descartar                 |
+| POST   | `/reports/bulk` `{ids, action, note}`           | Cierre por lotes (`action` = `RESOLVE`/`DISMISS`, hasta 50 ids; las revisadas o inexistentes se omiten y el resultado devuelve `requested`/`processed`/`skipped`) |
+| GET    | `/moderation/users/{u}/context`                 | Ficha del miembro para el staff: puntos y avisos, notas, denuncias sobre su contenido y presentadas, sanciones, silencios y aislamientos (permiso de auditoría) |
+| GET    | `/admin/word-filters`                           | Reglas de automoderación con su contador de aciertos (solo administración) |
+| POST   | `/admin/word-filters` `{pattern, action}`       | Crear regla (`action` = `QUARANTINE`/`BLOCK`); el patrón se guarda en minúsculas y sin acentos, y no se admite dos veces |
+| PUT    | `/admin/word-filters/{id}/enabled` `{enabled}`  | Pausar o reactivar una regla conservando su historial |
+| DELETE | `/admin/word-filters/{id}`                      | Eliminar una regla |
 | POST   | `/moderation/users/{u}/warn`                    | Aviso formal                       |
 | GET    | `/moderation/users/{u}/warnings`, `/history`    | Historial del miembro              |
 | POST   | `/moderation/users/{u}/ban`, `/unban`           | Baneo temporal o permanente        |

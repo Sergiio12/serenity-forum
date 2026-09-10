@@ -18,6 +18,8 @@ import {
   SystemLog,
   SystemLogStats,
   UserPermissions,
+  WordFilter,
+  WordFilterAction,
 } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -31,6 +33,19 @@ interface SanctionDraft {
   username: string;
   type: 'ban' | 'mute';
 }
+
+/**
+ * Tabs of the console. Declared outside the class so tests can check every
+ * icon against the icon set without instantiating the component.
+ */
+export const ADMIN_TABS = [
+  { id: 'users', label: 'Miembros', icon: 'users' },
+  { id: 'forums', label: 'Estructura del foro', icon: 'list' },
+  { id: 'automod', label: 'Automoderación', icon: 'warn' },
+  { id: 'security', label: 'Acceso y seguridad', icon: 'lock' },
+  { id: 'settings', label: 'Configuración', icon: 'gear' },
+  { id: 'logs', label: 'Registros del sistema', icon: 'shield' },
+] as const;
 
 /**
  * Administrator area: member management (sanctions and roles) and board structure.
@@ -55,13 +70,8 @@ export class AdminComponent {
   readonly permissionDraft = signal<Record<string, boolean>>({});
   readonly savingPermissions = signal(false);
 
-  readonly tabs = [
-    { id: 'users', label: 'Miembros' },
-    { id: 'forums', label: 'Estructura del foro' },
-    { id: 'security', label: 'Acceso y seguridad' },
-    { id: 'settings', label: 'Configuración' },
-    { id: 'logs', label: 'Registros del sistema' },
-  ] as const;
+  /** Each tab carries its own icon, so the template stays free of conditionals. */
+  readonly tabs = ADMIN_TABS;
   readonly activeTab = signal<(typeof this.tabs)[number]['id']>('users');
 
   readonly query = signal('');
@@ -111,6 +121,14 @@ export class AdminComponent {
   readonly systemLogExpanded = signal<number | null>(null);
   readonly systemLogBusy = signal(false);
   private readonly systemLogSize = 20;
+
+  readonly wordFilters = signal<WordFilter[]>([]);
+  readonly wordFilterLoading = signal(false);
+  readonly wordFilterLoaded = signal(false);
+  readonly newFilterPattern = signal('');
+  readonly newFilterAction = signal<WordFilterAction>('QUARANTINE');
+  readonly savingFilter = signal(false);
+  readonly busyFilterId = signal<number | null>(null);
 
   constructor() {
     void this.searchMembers();
@@ -278,6 +296,92 @@ export class AdminComponent {
     if (tab === 'logs' && this.systemLogStats() === null) {
       void this.loadSystemLogs();
     }
+    if (tab === 'automod' && !this.wordFilterLoaded()) {
+      void this.loadWordFilters();
+    }
+  }
+
+  // ---- Automoderación ----
+
+  /** Loads the automoderation ruleset with how often each rule has fired. */
+  loadWordFilters(): void {
+    this.wordFilterLoading.set(true);
+    this.api.wordFilters().subscribe({
+      next: (list) => {
+        this.wordFilters.set(list);
+        this.wordFilterLoading.set(false);
+        this.wordFilterLoaded.set(true);
+      },
+      error: () => {
+        this.wordFilterLoading.set(false);
+        this.toast.error('No se pudo cargar la automoderación.');
+      },
+    });
+  }
+
+  /** Adds a rule. The backend is the authority on duplicates and on limits. */
+  createWordFilter(): void {
+    const pattern = this.newFilterPattern().trim();
+    if (pattern === '' || this.savingFilter()) {
+      return;
+    }
+    this.savingFilter.set(true);
+    this.api.createWordFilter(pattern, this.newFilterAction()).subscribe({
+      next: (created) => {
+        this.savingFilter.set(false);
+        this.newFilterPattern.set('');
+        this.toast.success('Filtro añadido: ' + created.pattern);
+        void this.loadWordFilters();
+      },
+      error: () => {
+        this.savingFilter.set(false);
+        this.toast.error('No se pudo añadir el filtro. Puede que ya exista.');
+      },
+    });
+  }
+
+  /** Switches a rule on or off, keeping its history of hits. */
+  toggleWordFilter(filter: WordFilter): void {
+    this.busyFilterId.set(filter.id);
+    this.api.setWordFilterEnabled(filter.id, !filter.enabled).subscribe({
+      next: () => {
+        this.busyFilterId.set(null);
+        void this.loadWordFilters();
+      },
+      error: () => {
+        this.busyFilterId.set(null);
+        this.toast.error('No se pudo cambiar el filtro.');
+      },
+    });
+  }
+
+  /** Removes a rule after explicit confirmation. */
+  async removeWordFilter(filter: WordFilter): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: 'Eliminar filtro',
+      message: 'La expresión «' + filter.pattern + '» dejará de revisarse. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar',
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.busyFilterId.set(filter.id);
+    this.api.deleteWordFilter(filter.id).subscribe({
+      next: () => {
+        this.busyFilterId.set(null);
+        this.toast.success('Filtro eliminado.');
+        void this.loadWordFilters();
+      },
+      error: () => {
+        this.busyFilterId.set(null);
+        this.toast.error('No se pudo eliminar el filtro.');
+      },
+    });
+  }
+
+  /** What the rule does, in the words of the console. */
+  filterActionLabel(action: WordFilterAction): string {
+    return action === 'BLOCK' ? 'Rechazar el mensaje' : 'Retener para el equipo';
   }
 
   // ---- System log ----

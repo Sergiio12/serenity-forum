@@ -1,0 +1,130 @@
+/* ============================================================
+   Lenguaje visual de las consolas del equipo (moderación y
+   administración). Un solo sitio para lo que ambas comparten:
+   cabecera, tira de pestañas y tablas.
+   ============================================================ */
+
+.console-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background:
+    radial-gradient(120% 180% at 0% 0%, rgb(46 168 134 / 0.14), transparent 55%),
+    var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
+}
+
+.console-title {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    color: var(--text-strong);
+  }
+
+  .subtitle {
+    margin: 0.2rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+}
+
+.console-glyph {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border: 1px solid rgb(46 168 134 / 0.3);
+}
+
+/* ---------- Pestañas con icono ---------- */
+
+.console-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 1.1rem 0;
+  border-bottom: 1px solid var(--line);
+
+  /* Móvil: pestañas desplazables en horizontal, sin romper la página. */
+  @media (max-width: 720px) {
+    overflow-x: auto;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-weight: 600;
+    padding: 0.55rem 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+
+    app-icon { color: var(--text-faint); }
+
+    &:hover { color: var(--text); }
+
+    &:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--radius-sm); }
+
+    &.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+
+      app-icon { color: var(--accent); }
+    }
+  }
+}
+
+/* ---------- Tablas de consola ---------- */
+
+.console-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-size: 0.88rem;
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  thead th {
+    background: var(--panel-raised);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  /* Tinte sobre el panel: funciona igual en tema oscuro y claro. */
+  tbody tr:hover td { background: var(--panel-raised); }
+
+  tr:last-child td { border-bottom: none; }
+
+  /* Móvil: la tabla se desplaza en horizontal en vez de estrujar columnas. */
+  @media (max-width: 720px) {
+    display: block;
+    overflow-x: auto;
+  }
+}

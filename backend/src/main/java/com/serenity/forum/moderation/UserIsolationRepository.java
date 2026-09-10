@@ -19,5 +19,8 @@ public interface UserIsolationRepository extends JpaRepository<UserIsolation, Lo
 
     List<UserIsolation> findAllByOrderByCreatedAtDesc();
 
+    /** Isolations a member is part of, on either side of the pair. */
+    long countByUserIdOrTargetId(Long userId, Long targetId);
+
     void deleteByUserIdAndTargetId(Long userId, Long targetId);
 }

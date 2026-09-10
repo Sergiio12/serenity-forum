@@ -5,8 +5,8 @@ import { RouterLink } from '@angular/router';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
-import { Appeal, Ban, Isolation, LogEntry, ModerationOverview, Page, QuarantinedPost, Report, ReportStatus,
-  Warning } from
+import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, ModerationOverview, Page,
+  QuarantinedPost, Report, ReportStatus, Warning } from
   '../../core/models/api.models';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -17,6 +17,20 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 
 type QueueFilter = ReportStatus | 'ALL';
 type BanTab = 'overview' | 'reports' | 'quarantine' | 'bans' | 'appeals' | 'isolations' | 'log';
+
+/**
+ * Tabs of the console. Declared outside the class so tests can check every
+ * icon against the icon set without instantiating the component.
+ */
+export const MODERATION_TABS = [
+  { id: 'overview', label: 'Resumen', icon: 'chart' },
+  { id: 'reports', label: 'Denuncias', icon: 'flag' },
+  { id: 'quarantine', label: 'Cuarentena', icon: 'shield' },
+  { id: 'bans', label: 'Sanciones', icon: 'lock' },
+  { id: 'appeals', label: 'Apelaciones', icon: 'reply' },
+  { id: 'isolations', label: 'Aislamientos', icon: 'users' },
+  { id: 'log', label: 'Registro', icon: 'list' },
+] as const;
 
 /** Labels for every audited staff action shown in the log. */
 const ACTION_LABELS: Record<string, string> = {
@@ -66,15 +80,8 @@ export class ModerationComponent {
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
 
-  readonly tabs = [
-    { id: 'overview', label: 'Resumen' },
-    { id: 'reports', label: 'Denuncias' },
-    { id: 'quarantine', label: 'Cuarentena' },
-    { id: 'bans', label: 'Sanciones' },
-    { id: 'appeals', label: 'Apelaciones' },
-    { id: 'isolations', label: 'Aislamientos' },
-    { id: 'log', label: 'Registro' },
-  ] as const;
+  /** Each tab carries its own icon, so the template stays free of conditionals. */
+  readonly tabs = MODERATION_TABS;
 
   readonly activeTab = signal<BanTab>('overview');
 
@@ -127,6 +134,16 @@ export class ModerationComponent {
   readonly notes = signal<Record<number, string>>({});
   readonly appealNotes = signal<Record<number, string>>({});
   readonly assignees = signal<Record<number, string>>({});
+
+  /* Selección por lotes en la cola de denuncias */
+  readonly selected = signal<ReadonlySet<number>>(new Set());
+  readonly bulkNote = signal('');
+  readonly bulkBusy = signal(false);
+
+  /* Ficha del autor de lo denunciado, cargada a demanda y cacheada */
+  readonly contexts = signal<Record<string, MemberContext>>({});
+  readonly openContext = signal<string | null>(null);
+  readonly contextLoading = signal<string | null>(null);
 
   /* Nueva sanción (diálogo) */
   readonly banDialogOpen = signal(false);
@@ -239,6 +256,8 @@ export class ModerationComponent {
 
   loadReports(): void {
     this.loading.set(true);
+    // A new page or filter means a new queue: nothing stays selected.
+    this.clearSelection();
     this.api.reports(this.filter(), this.reportPage()).subscribe({
       next: (page) => {
         this.reports.set(page);
@@ -246,6 +265,116 @@ export class ModerationComponent {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  /* ---------- Selección y cierre por lotes ---------- */
+
+  /** Reports of the current page that can still be closed. */
+  selectableReports(): Report[] {
+    return (this.reports()?.items ?? []).filter((report) => report.status === 'OPEN');
+  }
+
+  isSelected(reportId: number): boolean {
+    return this.selected().has(reportId);
+  }
+
+  /** All selectable reports of the page are ticked. */
+  allSelected(): boolean {
+    const selectable = this.selectableReports();
+    return selectable.length > 0 && selectable.every((report) => this.selected().has(report.id));
+  }
+
+  toggleSelect(reportId: number, checked: boolean): void {
+    this.selected.update((current) => {
+      const next = new Set(current);
+      if (checked) {
+        next.add(reportId);
+      } else {
+        next.delete(reportId);
+      }
+      return next;
+    });
+  }
+
+  toggleSelectAll(checked: boolean): void {
+    this.selected.update((current) => {
+      const next = new Set(current);
+      for (const report of this.selectableReports()) {
+        if (checked) {
+          next.add(report.id);
+        } else {
+          next.delete(report.id);
+        }
+      }
+      return next;
+    });
+  }
+
+  clearSelection(): void {
+    this.selected.set(new Set());
+    this.bulkNote.set('');
+  }
+
+  /** Closes every selected report with one verdict; skipped ones are reported back. */
+  async bulkClose(action: BulkReportAction): Promise<void> {
+    const ids = [...this.selected()];
+    if (ids.length === 0) {
+      this.toast.error('Selecciona al menos una denuncia.');
+      return;
+    }
+    const resolve = action === 'RESOLVE';
+    const ok = await this.confirm.confirm({
+      title: resolve ? 'Resolver en lote' : 'Descartar en lote',
+      message: `${ids.length} ${ids.length === 1 ? 'denuncia se cerrará' : 'denuncias se cerrarán'} como `
+        + (resolve ? 'contenido que rompió las normas.' : 'archivadas sin sanción.'),
+      confirmLabel: resolve ? 'Resolver' : 'Descartar',
+    });
+    if (!ok) {
+      return;
+    }
+    this.bulkBusy.set(true);
+    this.api.bulkReports(ids, action, this.bulkNote().trim() || undefined).subscribe({
+      next: (result) => {
+        this.bulkBusy.set(false);
+        this.clearSelection();
+        this.loadReports();
+        this.loadOverview();
+        if (result.skipped > 0) {
+          this.toast.info(`${result.processed} cerradas; ${result.skipped} ya estaban revisadas.`);
+        } else {
+          this.toast.success(`${result.processed} ${result.processed === 1 ? 'denuncia cerrada'
+            : 'denuncias cerradas'}.`);
+        }
+      },
+      error: (error) => {
+        this.bulkBusy.set(false);
+        this.toast.error(error?.error?.detail ?? 'No se pudo cerrar el lote de denuncias.');
+      },
+    });
+  }
+
+  /* ---------- Ficha del autor ---------- */
+
+  /** Opens the author dossier, fetching it the first time it is asked for. */
+  toggleContext(username: string): void {
+    if (this.openContext() === username) {
+      this.openContext.set(null);
+      return;
+    }
+    this.openContext.set(username);
+    if (!this.contexts()[username]) {
+      this.contextLoading.set(username);
+      this.api.memberContext(username).subscribe({
+        next: (context) => {
+          this.contextLoading.set(null);
+          this.contexts.update((current) => ({ ...current, [username]: context }));
+        },
+        error: () => {
+          this.contextLoading.set(null);
+          this.toast.error('No se pudo cargar la ficha de ' + username + '.');
+        },
+      });
+    }
   }
 
   loadLog(): void {

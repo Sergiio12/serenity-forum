@@ -1,5 +1,9 @@
 package com.serenity.forum.post;
 
+import com.serenity.forum.automod.WordFilterAction;
+import com.serenity.forum.automod.WordFilterDecision;
+import com.serenity.forum.automod.WordFilterService;
+import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.WriteAccess;
@@ -9,6 +13,7 @@ import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.watch.ThreadWatchRepository;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,12 +35,13 @@ public class PostService {
     private final ThreadWatchRepository watchRepository;
     private final EditHistoryService editHistory;
     private final PostDtoAssembler assembler;
+    private final WordFilterService wordFilters;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository,
             ForumThreadRepository threadRepository, UserRepository userRepository,
             ThreadWatchRepository watchRepository, EditHistoryService editHistory, PostDtoAssembler assembler,
-            com.serenity.forum.config.AppProperties properties) {
+            WordFilterService wordFilters, com.serenity.forum.config.AppProperties properties) {
         this.postRepository = postRepository;
         this.postReactionRepository = postReactionRepository;
         this.threadRepository = threadRepository;
@@ -43,6 +49,7 @@ public class PostService {
         this.watchRepository = watchRepository;
         this.editHistory = editHistory;
         this.assembler = assembler;
+        this.wordFilters = wordFilters;
         this.quarantineThreshold = properties.moderation() == null ? 3 : properties.moderation().quarantineFirstPosts();
     }
 
@@ -86,17 +93,30 @@ public class PostService {
         return saveNewPost(thread, author, content, sensitiveContent, quarantine);
     }
 
+    /**
+     * Persists a brand new message applying the two automatic moderation rules:
+     * the word filters and the anti-spam quarantine of fresh accounts.
+     *
+     * @param moderate true for real community messages; false for the demo seed
+     *                 and the system flows, which are never screened
+     */
     private Post saveNewPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
-            boolean mayQuarantine) {
+            boolean moderate) {
+        Optional<WordFilterDecision> verdict = moderate
+                ? wordFilters.screen(content, author)
+                : Optional.empty();
+        if (verdict.isPresent() && verdict.get().action() == WordFilterAction.BLOCK) {
+            throw new BadRequestException("Tu mensaje contiene una expresión no permitida por las normas del foro.");
+        }
         Post post = new Post();
         post.setThread(thread);
         post.setAuthor(author);
         post.setContent(content);
         post.setSensitiveContent(sensitiveContent);
-        // Anti-spam quarantine: the first messages of a fresh account wait for
-        // the staff instead of reaching the community.
-        post.setQuarantined(mayQuarantine && quarantineThreshold > 0
-                && author.getPostCount() < quarantineThreshold);
+        // The word filters hold a message explicitly, and the anti-spam rule
+        // holds the first messages of a fresh account. Either is enough.
+        boolean antiSpam = moderate && quarantineThreshold > 0 && author.getPostCount() < quarantineThreshold;
+        post.setQuarantined(antiSpam || verdict.isPresent());
         return postRepository.save(post);
     }
 

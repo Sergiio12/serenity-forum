@@ -38,7 +38,7 @@ antes de proponer renombrados.
   (`scripts/test-backend.sh`) y Checkstyle Sun checks sin avisos
   (`scripts/checkstyle-backend.sh`).
 - Frontend: build de producción **sin warnings**
-  (`cd frontend && npx ng build`), 73+ tests en verde
+  (`cd frontend && npx ng build`), 90+ tests en verde
   (`npm test -- --watch=false`) y ESLint sin errores (`npx ng lint`).
 - E2E: si tocas flujos críticos (portada, registro, login, hilo,
   marcadores, moderación, tema, logout), ejecuta `scripts/e2e` en local

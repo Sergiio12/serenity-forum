@@ -21,9 +21,7 @@
   @for (tab of tabs; track tab.id) {
     <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
             [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
-      <app-icon [name]="tab.id === 'overview' ? 'chart' : tab.id === 'reports' ? 'flag'
-        : tab.id === 'quarantine' ? 'shield' : tab.id === 'bans' ? 'lock' : tab.id === 'appeals' ? 'reply'
-        : tab.id === 'isolations' ? 'users' : 'list'" [size]="14" />
+      <app-icon [name]="tab.icon" [size]="14" />
       @if (tab.id === 'bans' && overview()?.activeBans) {
         <span class="tab-badge">{{ overview()!.activeBans }}</span>
       }
@@ -133,7 +131,36 @@
         {{ filterLabels[option] }}
       </button>
     }
+    @if (selectableReports().length > 0) {
+      <span class="spacer"></span>
+      <label class="select-all">
+        <input type="checkbox" [checked]="allSelected()"
+               (change)="toggleSelectAll($any($event.target).checked)" />
+        Seleccionar abiertas
+      </label>
+    }
   </div>
+
+  @if (selected().size > 0) {
+    <div class="bulk-bar" role="group" aria-label="Acciones por lote">
+      <span class="bulk-count">
+        <strong>{{ selected().size }}</strong>
+        {{ selected().size === 1 ? 'denuncia seleccionada' : 'denuncias seleccionadas' }}
+      </span>
+      <input type="text" class="bulk-note" maxlength="400"
+             placeholder="Nota común para el lote (opcional)"
+             [value]="bulkNote()" (input)="bulkNote.set($any($event.target).value)" />
+      <button class="btn btn-primary btn-sm" type="button" [disabled]="bulkBusy()"
+              (click)="bulkClose('RESOLVE')">
+        <app-icon name="check" [size]="13" /> Resolver
+      </button>
+      <button class="btn btn-ghost btn-sm" type="button" [disabled]="bulkBusy()"
+              (click)="bulkClose('DISMISS')">
+        <app-icon name="close" [size]="13" /> Descartar
+      </button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="clearSelection()">Quitar selección</button>
+    </div>
+  }
 
   @if (loading()) {
     <div class="skeleton-block" aria-hidden="true"></div>
@@ -147,8 +174,14 @@
       </div>
     }
     @for (report of page.items; track report.id) {
-      <article class="report-card" [class.resolved]="report.status !== 'OPEN'">
+      <article class="report-card" [class.resolved]="report.status !== 'OPEN'"
+               [class.selected]="isSelected(report.id)">
         <header>
+          @if (report.status === 'OPEN') {
+            <input type="checkbox" class="pick" [checked]="isSelected(report.id)"
+                   [attr.aria-label]="'Seleccionar denuncia ' + report.id"
+                   (change)="toggleSelect(report.id, $any($event.target).checked)" />
+          }
           <span class="status-badge" [class]="'status-badge ' + report.status.toLowerCase()">
             {{ filterLabels[report.status] }}
           </span>
@@ -157,15 +190,80 @@
           }
           <span class="meta">Denuncia #{{ report.id }} · {{ report.createdAt | timeAgo }}</span>
         </header>
+
+        @if (report.content; as content) {
+          <blockquote class="reported">
+            <p class="reported-text">{{ content.excerpt }}</p>
+            <footer>
+              <a class="username-link" [routerLink]="['/miembros', content.authorUsername]"
+                 [appMemberCard]="content.authorUsername">{{ content.authorUsername }}</a>
+              <span class="meta">{{ content.createdAt | timeAgo }}</span>
+              @if (content.sensitive) {
+                <span class="sensitive-badge"><app-icon name="eye-off" [size]="11" /> Contenido sensible</span>
+              }
+            </footer>
+          </blockquote>
+        }
+
         <p class="reason">«{{ report.reason }}»</p>
         <p class="target">
           Denunciado por <strong>{{ report.reporterUsername }}</strong> en
           @if (report.contextType === 'MURO') {
             <a [routerLink]="['/miembros', report.contextOwner]">{{ report.contextLabel }}</a>
           } @else {
-            <a routerLink="/t/{{ report.threadId }}">{{ report.threadTitle }}</a>
+            <a [routerLink]="['/t', report.threadId]" [fragment]="'post-' + report.postId">{{ report.threadTitle }}</a>
+            <a class="jump" [routerLink]="['/t', report.threadId]" [fragment]="'post-' + report.postId">
+              <app-icon name="reply" [size]="11" /> Ver mensaje
+            </a>
           }
         </p>
+
+        @if (report.content) {
+          <button type="button" class="context-toggle"
+                  [attr.aria-expanded]="openContext() === report.content.authorUsername"
+                  (click)="toggleContext(report.content.authorUsername)">
+            <app-icon [name]="openContext() === report.content.authorUsername ? 'close' : 'users'" [size]="12" />
+            {{ openContext() === report.content.authorUsername ? 'Ocultar ficha del autor'
+              : 'Ficha de ' + report.content.authorUsername }}
+          </button>
+          @if (openContext() === report.content.authorUsername) {
+            <div class="member-context">
+              @if (contextLoading() === report.content.authorUsername) {
+                <p class="muted">Cargando la ficha…</p>
+              }
+              @if (contexts()[report.content.authorUsername]; as dossier) {
+                <dl>
+                  <div><dt>Rol</dt>
+                    <dd>{{ dossier.staff ? 'Equipo del foro' : 'Miembro' }} · desde
+                      {{ dossier.joinedAt | timeAgo }}</dd></div>
+                  <div [class.alert]="dossier.warningPoints > 0"><dt>Puntos de aviso</dt>
+                    <dd>{{ dossier.warningPoints }} en {{ dossier.warningCount }}
+                      {{ dossier.warningCount === 1 ? 'aviso' : 'avisos' }}</dd></div>
+                  <div [class.alert]="dossier.openContentReports > 0"><dt>Contenido denunciado</dt>
+                    <dd>{{ dossier.openContentReports }} abiertas de {{ dossier.contentReports }}</dd></div>
+                  <div><dt>Denuncias presentadas</dt><dd>{{ dossier.reportsFiled }}</dd></div>
+                  <div><dt>Notas del equipo</dt><dd>{{ dossier.noteCount }}</dd></div>
+                  <div><dt>Aislamientos</dt><dd>{{ dossier.isolationCount }}</dd></div>
+                </dl>
+                <p class="context-flags">
+                  @if (dossier.banned) {
+                    <span class="flag danger"><app-icon name="lock" [size]="11" />
+                      Sancionado{{ dossier.bannedUntil ? ' hasta ' + (dossier.bannedUntil | timeAgo) : ' de forma permanente' }}
+                    </span>
+                  }
+                  @if (dossier.muted) {
+                    <span class="flag warning"><app-icon name="eye-off" [size]="11" /> Silenciado</span>
+                  }
+                  @if (!dossier.banned && !dossier.muted) {
+                    <span class="flag calm"><app-icon name="check" [size]="11" /> Sin sanciones activas</span>
+                  }
+                  <a class="flag link" [routerLink]="['/miembros', dossier.username]">Abrir perfil</a>
+                </p>
+              }
+            </div>
+          }
+        }
+
         @if (report.status === 'OPEN') {
           <div class="resolution">
             <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"

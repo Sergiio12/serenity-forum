@@ -1,83 +1,10 @@
 /* ============================================================
-   Administración — consola de control del foro
+   Administración — consola de control del foro. Cabecera,
+   pestañas y tablas viven en styles/console, compartido con el
+   centro de moderación.
    ============================================================ */
 
-.console-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  background:
-    radial-gradient(120% 180% at 0% 0%, rgb(46 168 134 / 0.14), transparent 55%),
-    var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 1.1rem 1.3rem;
-}
-
-.console-title {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-
-  h1 {
-    margin: 0;
-    font-size: 1.45rem;
-    color: var(--text-strong);
-  }
-
-  .subtitle {
-    margin: 0.2rem 0 0;
-    color: var(--text-muted);
-    font-size: 0.9rem;
-  }
-}
-
-.console-glyph {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  color: var(--brand);
-  background: var(--brand-soft);
-  border: 1px solid rgb(46 168 134 / 0.3);
-}
-
-/* ---------- Pestañas ---------- */
-
-.console-tabs {
-  display: flex;
-  gap: 0.25rem;
-  margin: 1.1rem 0;
-  border-bottom: 1px solid var(--line);
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-weight: 600;
-    padding: 0.55rem 0.85rem;
-    cursor: pointer;
-
-    app-icon { color: var(--text-faint); }
-
-    &:hover { color: var(--text); }
-
-    &.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-
-      app-icon { color: var(--accent); }
-    }
-  }
-}
+@use '../../../styles/console';
 
 /* ---------- Búsqueda y sanción en línea ---------- */
 
@@ -146,37 +73,9 @@
   margin-top: 0.4rem;
 }
 
-/* ---------- Tabla de miembros / foros ---------- */
+/* ---------- Tabla de miembros / foros (base en styles/console) ---------- */
 
 .console-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-  font-size: 0.88rem;
-
-  th,
-  td {
-    text-align: left;
-    padding: 0.6rem 0.8rem;
-    border-bottom: 1px solid var(--line);
-    vertical-align: middle;
-  }
-
-  thead th {
-    background: var(--panel-raised);
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-
-  tbody tr:hover td { background: rgb(255 255 255 / 0.02); }
-
-  tr:last-child td { border-bottom: none; }
-
   .num {
     font-variant-numeric: tabular-nums;
     color: var(--text-soft);
@@ -500,17 +399,10 @@
   }
 }
 
-@media (max-width: 720px) {
-  .console-table {
-    display: block;
-    overflow-x: auto;
-  }
-}
-
-
 /* ---------- Acceso y seguridad ---------- */
 
-.invite-generator {
+/* Formulario en línea de las consolas: campo principal, campo corto y acción. */
+.console-form-row {
   display: grid;
   grid-template-columns: 2fr 1fr auto;
   gap: 0.7rem;
@@ -546,6 +438,24 @@
 .empty-line {
   padding: 0.4rem 0;
   font-size: 0.9rem;
+}
+
+/* ---------- Automoderación ---------- */
+
+.automod-panel {
+  /* Una regla pausada sigue en la lista, pero se lee como inactiva. */
+  tr.is-off td {
+    color: var(--text-muted);
+
+    code { color: var(--text-muted); }
+  }
+
+  .row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
 }
 
 // ---- System log console ----

@@ -112,3 +112,14 @@ export class AppIconComponent {
 
   protected readonly d = computed(() => ICONS[this.name()] ?? '');
 }
+
+/**
+ * Every icon name the set knows. An unknown name renders an empty path, so
+ * this list lets tests catch a typo before it ships as a blank icon.
+ */
+export const ICON_NAMES: readonly string[] = Object.keys(ICONS);
+
+/** True when the icon set can draw the given name. */
+export function hasIcon(name: string): boolean {
+  return Object.prototype.hasOwnProperty.call(ICONS, name);
+}

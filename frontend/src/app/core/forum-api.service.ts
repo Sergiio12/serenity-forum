@@ -33,6 +33,9 @@ import {
   PermissionInfo,
   PermissionOverride,
   Report,
+  BulkReportAction,
+  BulkReportResult,
+  MemberContext,
   SanctionView,
   UserPermissions,
   ModerationOverview,
@@ -61,6 +64,8 @@ import {
   MemberNote,
   SystemLog,
   SystemLogStats,
+  WordFilter,
+  WordFilterAction,
 } from './models/api.models';
 
 /**
@@ -468,6 +473,16 @@ export class ForumApi {
     return this.http.post<Report>(`/api/reports/${reportId}/dismiss`, { note });
   }
 
+  /** Closes several queued reports with one verdict; already reviewed ones are skipped. */
+  bulkReports(ids: number[], action: BulkReportAction, note?: string): Observable<BulkReportResult> {
+    return this.http.post<BulkReportResult>('/api/reports/bulk', { ids, action, note });
+  }
+
+  /** Staff dossier of a member: warnings, notes, sanctions and report history. */
+  memberContext(username: string): Observable<MemberContext> {
+    return this.http.get<MemberContext>(`/api/moderation/users/${encodeURIComponent(username)}/context`);
+  }
+
   moderationLog(page = 0, size = 15, action?: string, moderator?: string): Observable<Page<LogEntry>> {
     let params = pageParams(page, size);
     if (action) {
@@ -721,6 +736,23 @@ export class ForumApi {
 
   rejectQuarantined(postId: number): Observable<void> {
     return this.http.post<void>(`/api/moderation/quarantine/${postId}/reject`, {});
+  }
+
+  /** Automoderation ruleset (administrators only). */
+  wordFilters(): Observable<WordFilter[]> {
+    return this.http.get<WordFilter[]>('/api/admin/word-filters');
+  }
+
+  createWordFilter(pattern: string, action: WordFilterAction): Observable<WordFilter> {
+    return this.http.post<WordFilter>('/api/admin/word-filters', { pattern, action });
+  }
+
+  setWordFilterEnabled(id: number, enabled: boolean): Observable<WordFilter> {
+    return this.http.put<WordFilter>(`/api/admin/word-filters/${id}/enabled`, { enabled });
+  }
+
+  deleteWordFilter(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/word-filters/${id}`);
   }
 
   search(query: string): Observable<SearchResults> {

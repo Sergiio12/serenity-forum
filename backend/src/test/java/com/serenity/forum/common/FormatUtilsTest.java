@@ -24,6 +24,23 @@ class FormatUtilsTest {
     }
 
     @Test
+    void collapsesWhitespaceIntoASingleLineExcerpt() {
+        assertThat(FormatUtils.excerpt("  primera\n\n  segunda   linea  ", 100))
+                .isEqualTo("primera segunda linea");
+        assertThat(FormatUtils.excerpt(null, 100)).isEmpty();
+        assertThat(FormatUtils.excerpt("   ", 100)).isEmpty();
+    }
+
+    @Test
+    void cutsLongTextAtTheLimitAndMarksTheCut() {
+        assertThat(FormatUtils.excerpt("abc", 3)).isEqualTo("abc");
+        assertThat(FormatUtils.excerpt("abcd", 3)).isEqualTo("abc…");
+        assertThat(FormatUtils.excerpt("abcd", 3)).hasSize(4);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> FormatUtils.excerpt("texto", 0))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void detectsOnlineMembers() {
         assertThat(FormatUtils.isOnline(Instant.now())).isTrue();
         assertThat(FormatUtils.isOnline(Instant.now().minusSeconds(3600))).isFalse();
