@@ -8,7 +8,7 @@ on:
     branches:
       - "arena/**"
     paths:
-      - "backend/pom.xml"
+      - "apps/api-java/pom.xml"
       - ".github/workflows/deps-cache.yml"
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
       - name: Collect backend dependencies
         run: |
           mkdir -p cache-bundle/libs cache-bundle/tools
-          cd backend
+          cd apps/api-java
           mvn -B -q dependency:copy-dependencies \
             -DincludeScope=test \
             -DoutputDirectory=../cache-bundle/libs

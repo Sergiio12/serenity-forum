@@ -1,0 +1,116 @@
+# Atajos de desarrollo del foro Serenity.
+#
+# Un único punto de entrada para lo que se hace a diario. Cada objetivo llama a
+# las mismas herramientas que usa la CI (`scripts/` y `tools/`), así que no hay
+# dos formas distintas de comprobar lo mismo.
+#
+#   make help          lista este catálogo
+#   make check         todo lo verificable sin navegador (API, web, herramientas y auditoría)
+#   make audit         auditor estático del repositorio (tools/guard)
+#   make api-run       arranca la API en el puerto 8080
+#   make web-start     arranca la SPA en el puerto 4200
+#
+# Requisitos por objetivo:
+#   api-*    JDK 21 y el bundle offline de dependencias (scripts/bootstrap-deps.sh)
+#   web-*    Node 22 y `npm ci` dentro de apps/web-angular
+#   tools-*  Python 3.10+; el auditor necesita Zig (scripts/bootstrap-tools.sh)
+#   e2e      API y SPA arrancadas, y `npm ci` dentro de scripts/e2e
+
+SHELL := /bin/bash
+PYTHON ?= python3
+NPM ?= npm
+API_DIR := apps/api-java
+WEB_DIR := apps/web-angular
+PORT ?= 8080
+BUMP ?= patch
+
+.DEFAULT_GOAL := help
+.PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
+        web-test web-lint web-start tools-setup tools-test tools-lint guard-build \
+        guard-test audit version-show version-check version-next e2e clean
+
+# ── Ayuda ────────────────────────────────────────────────────────────────────
+help: ## Muestra este catálogo de objetivos
+	@echo "Objetivos disponibles:"
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
+	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@echo
+	@echo "Variables: PORT=$(PORT) (api-run, web-start) · BUMP=$(BUMP) (version-next)"
+
+# ── Todo ─────────────────────────────────────────────────────────────────────
+check: api-test web-test web-lint tools-test tools-lint audit ## Verifica API, web, herramientas y auditoría
+	@echo "Comprobación completa en verde."
+
+# ── API (Java) ───────────────────────────────────────────────────────────────
+api-build: ## Compila la API (apps/api-java/target/classes)
+	bash scripts/api-build.sh
+
+api-test: ## Ejecuta la suite de integración de la API
+	bash scripts/api-test.sh
+
+api-checkstyle: ## Comprueba el estilo del código Java
+	bash scripts/api-checkstyle.sh
+
+api-run: ## Arranca la API en el puerto PORT (por defecto 8080)
+	bash scripts/api-run.sh $(PORT)
+
+# ── Web (Angular) ────────────────────────────────────────────────────────────
+web-install: ## Instala las dependencias de la SPA desde el lockfile
+	cd $(WEB_DIR) && $(NPM) ci
+
+web-build: ## Build de producción de la SPA
+	cd $(WEB_DIR) && $(NPM) run build
+
+web-test: ## Ejecuta los tests de la SPA (Jest)
+	cd $(WEB_DIR) && $(NPM) test -- --watch=false
+
+web-lint: ## Pasa ESLint a la SPA
+	cd $(WEB_DIR) && $(NPM) run lint
+
+web-start: ## Arranca la SPA en el puerto 4200 (proxificando /api a la API)
+	cd $(WEB_DIR) && $(NPM) start
+
+# ── Herramientas propias (tools/) ────────────────────────────────────────────
+tools-setup: ## Prepara el entorno de las herramientas (Zig y Ruff)
+	bash scripts/bootstrap-tools.sh
+
+tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
+	$(PYTHON) -m unittest discover -s tools/versioning -t tools/versioning
+	$(PYTHON) -m unittest discover -s tools/audit-viewer -t tools/audit-viewer
+
+tools-lint: ## Pasa Ruff a tools/ (si el entorno de herramientas está preparado)
+	bash -c 'source scripts/lib.sh && ruff_check'
+
+# ── Auditoría estática ───────────────────────────────────────────────────────
+guard-build: ## Compila el auditor (tools/guard)
+	cd tools/guard && bash -c 'source ../../scripts/lib.sh && zig build'
+
+guard-test: ## Ejecuta las pruebas del auditor (unitarias y de oro)
+	cd tools/guard && bash -c 'source ../../scripts/lib.sh && zig build test'
+	bash tools/guard/tests/golden.sh
+
+audit: ## Audita el repositorio con la política de .guard
+	cd tools/guard && bash -c 'source ../../scripts/lib.sh && zig build'
+	tools/guard/zig-out/bin/guard --root .
+	@echo "Auditoría sin hallazgos."
+
+# ── Versionado ───────────────────────────────────────────────────────────────
+version-show: ## Muestra la versión actual y dónde vive
+	PYTHONPATH=tools/versioning/src $(PYTHON) -m serenity_version show
+
+version-check: ## Verifica que la versión coincide en los cinco sitios
+	PYTHONPATH=tools/versioning/src $(PYTHON) -m serenity_version check
+
+version-next: ## Calcula la versión siguiente (BUMP=major|minor|patch)
+	PYTHONPATH=tools/versioning/src $(PYTHON) -m serenity_version next $(BUMP)
+
+# ── Navegador ────────────────────────────────────────────────────────────────
+e2e: ## Ejecuta la suite E2E contra una API y una SPA ya arrancadas
+	cd scripts/e2e && node suite.js
+
+# ── Limpieza ─────────────────────────────────────────────────────────────────
+clean: ## Borra artefactos de build (no toca node_modules ni el bundle de dependencias)
+	rm -rf $(API_DIR)/target $(WEB_DIR)/dist $(WEB_DIR)/coverage
+	rm -rf tools/guard/zig-out tools/guard/.zig-cache
+	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
+	@echo "Árbol limpio."

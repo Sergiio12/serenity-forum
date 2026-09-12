@@ -1,14 +1,23 @@
 name: CI
 
 # Verificación completa del proyecto en cada push y PR:
-#  - backend:  compilación, tests (JUnit + MockMvc vía Surefire) y Checkstyle
-#  - frontend: build de producción, tests (Jest) y ESLint
+#  - api:    compilación, tests (JUnit + MockMvc vía Surefire) y Checkstyle
+#  - web:    build de producción, tests (Jest) y ESLint
+#  - tools:  pruebas de las herramientas de Python, Ruff y auditoría con guard
+#  - e2e:    suite navegable (Puppeteer) contra la API y la SPA arrancadas
 on:
   push:
     branches:
       - main
       - "arena/**"
   pull_request:
+  workflow_dispatch:
+
+# Un push nuevo sobre la misma rama cancela la ejecución anterior: en un PR
+# activo no tiene sentido gastar quince minutos verificando un commit ya viejo.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -18,8 +27,8 @@ env:
   PUPPETEER_CACHE_DIR: /tmp/puppeteer-cache
 
 jobs:
-  backend:
-    name: Backend (Spring Boot)
+  api:
+    name: API (Spring Boot)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -34,19 +43,19 @@ jobs:
           cache: maven
 
       - name: Build (sin tests, con Checkstyle en validate)
-        run: mvn -B -f backend/pom.xml verify -DskipTests
+        run: mvn -B -f apps/api-java/pom.xml verify -DskipTests
 
       - name: Tests
         run: |
-          if ! mvn -B -f backend/pom.xml test; then
+          if ! mvn -B -f apps/api-java/pom.xml test; then
             echo "::error::Tests fallidos; volcado del resumen de Surefire:"
-            if ls backend/target/surefire-reports/*.txt >/dev/null 2>&1; then
+            if ls apps/api-java/target/surefire-reports/*.txt >/dev/null 2>&1; then
               # Primero las líneas con el fallo exacto (GitHub capsa a 10 anotaciones).
-              grep -hE "<<< (FAILURE|ERROR)!" backend/target/surefire-reports/*.txt | head -10 \
+              grep -hE "<<< (FAILURE|ERROR)!" apps/api-java/target/surefire-reports/*.txt | head -10 \
                 | while IFS= read -r line; do echo "::error::${line:0:350}"; done
-              grep -hE "(AssertionError|Exception): " backend/target/surefire-reports/*.txt | head -10 \
+              grep -hE "(AssertionError|Exception): " apps/api-java/target/surefire-reports/*.txt | head -10 \
                 | while IFS= read -r line; do echo "::error::${line:0:350}"; done
-              grep -hE "Tests run" backend/target/surefire-reports/*.txt | head -10 \
+              grep -hE "Tests run" apps/api-java/target/surefire-reports/*.txt | head -10 \
                 | while IFS= read -r line; do echo "::error::${line:0:350}"; done
             else
               echo "::error::Sin informes de Surefire: el fallo ocurrió antes de ejecutar tests."
@@ -59,11 +68,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports
-          path: backend/target/surefire-reports/
+          path: apps/api-java/target/surefire-reports/
           if-no-files-found: ignore
 
-  frontend:
-    name: Frontend (Angular)
+  web:
+    name: Web (Angular)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -75,29 +84,63 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: apps/web-angular/package-lock.json
 
       - name: Install dependencies
-        working-directory: frontend
+        working-directory: apps/web-angular
         run: npm ci
 
       - name: Build
-        working-directory: frontend
+        working-directory: apps/web-angular
         run: npm run build
 
       - name: Tests
-        working-directory: frontend
+        working-directory: apps/web-angular
         run: npm test -- --ci
 
       - name: Lint
-        working-directory: frontend
+        working-directory: apps/web-angular
         run: npm run lint
+
+  tools:
+    name: Herramientas (Python y Zig)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Instala el compilador de Zig y Ruff en un entorno aislado, con las
+      # versiones fijadas por el proyecto: el mismo camino que sigue quien
+      # desarrolla en su máquina, no uno distinto solo para la CI.
+      - name: Prepare tools environment
+        run: bash scripts/bootstrap-tools.sh
+
+      - name: Tests de las herramientas de Python
+        run: make tools-test
+
+      - name: Estilo de Python (Ruff)
+        run: make tools-lint
+
+      - name: Coherencia de la versión en los cinco sitios
+        run: make version-check
+
+      - name: Pruebas del auditor (unitarias y de oro)
+        run: make guard-test
+
+      - name: Auditoría del repositorio
+        run: make audit
 
   e2e:
     name: E2E navegable (Puppeteer)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: [backend, frontend]
+    needs: [api, web]
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -115,39 +158,39 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: |
-            frontend/package-lock.json
+            apps/web-angular/package-lock.json
             scripts/e2e/package-lock.json
 
-      - name: Package backend
-        run: mvn -B -f backend/pom.xml -DskipTests package
+      - name: Package API
+        run: mvn -B -f apps/api-java/pom.xml -DskipTests package
 
-      - name: Install frontend dependencies
-        working-directory: frontend
+      - name: Install web dependencies
+        working-directory: apps/web-angular
         run: npm ci
 
       - name: Install suite dependencies
         working-directory: scripts/e2e
         run: npm ci
 
-      - name: Start backend API
+      - name: Start API
         run: |
-          cd backend
-          nohup java -jar target/serenity-forum-backend-*.jar --server.port=8080 > /tmp/backend.log 2>&1 &
+          cd apps/api-java
+          nohup java -jar target/serenity-forum-api-*.jar --server.port=8080 > /tmp/api.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -sf http://localhost:8080/api/health > /dev/null; then echo "API lista"; exit 0; fi
             sleep 2
           done
-          echo "::error::La API no arrancó"; tail -40 /tmp/backend.log; exit 1
+          echo "::error::La API no arrancó"; tail -40 /tmp/api.log; exit 1
 
-      - name: Start frontend
+      - name: Start web
         run: |
-          cd frontend
-          nohup npm start -- --host 127.0.0.1 > /tmp/frontend.log 2>&1 &
+          cd apps/web-angular
+          nohup npm start -- --host 127.0.0.1 > /tmp/web.log 2>&1 &
           for i in $(seq 1 120); do
             if curl -sf http://localhost:4200 > /dev/null; then echo "SPA lista"; exit 0; fi
             sleep 2
           done
-          echo "::error::La SPA no arrancó"; tail -40 /tmp/frontend.log; exit 1
+          echo "::error::La SPA no arrancó"; tail -40 /tmp/web.log; exit 1
 
       - name: Run E2E suite
         working-directory: scripts/e2e
@@ -156,7 +199,7 @@ jobs:
           node suite.js 2>&1 | tee /tmp/e2e.log
 
       # La suite imprime el fallo exacto por paso, pero el log del job no siempre
-      # es descargable. Se repite como anotación, igual que hace el job de backend
+      # es descargable. Se repite como anotación, igual que hace el job de la API
       # con los informes de Surefire.
       - name: Report E2E failures as annotations
         if: failure()
@@ -178,4 +221,3 @@ jobs:
           name: e2e-artifacts
           path: scripts/e2e/artifacts/
           if-no-files-found: ignore
-

@@ -27,9 +27,9 @@ estimado y, si existe, propuesta de mitigación.
 
 ## Áreas de interés particular
 
-- El motor de markdown propio (`frontend/src/app/shared/rich-text.ts`):
+- El motor de markdown propio (`apps/web-angular/src/app/shared/rich-text.ts`):
   cualquier bypass de saneamiento es crítico.
-- Sesiones JWT HS256 y segundo factor TOTP (`backend/src/main/java/
+- Sesiones JWT HS256 y segundo factor TOTP (`apps/api-java/src/main/java/
   com/serenity/forum/security/`).
 - Limitador de tasa de login y validaciones de registro
   (`LoginRateGuard`, `AccessAdminController`).

@@ -1,0 +1,19 @@
+# Registro de decisiones de arquitectura (ADR)
+
+Cada decisión estructural del proyecto se escribe una vez, con su contexto, sus
+alternativas y sus consecuencias. El objetivo es que dentro de dos años se pueda saber
+**por qué** el repositorio tiene la forma que tiene sin tener que reconstruir la
+conversación que lo decidió.
+
+Formato: [Architecture Decision Records](https://adr.github.io/) en Markdown, una
+decisión por fichero, numeradas y **nunca reescritas**: si una decisión cambia, se añade
+un ADR nuevo que la sustituye y se marca el anterior como reemplazado.
+
+| # | Decisión | Estado |
+| - | -------- | ------ |
+| [0001](0001-estructura-del-monorepo.md) | Estructura del monorepo y nombres de directorio (`apps/` + `tools/`) | aceptada |
+| [0002](0002-lenguajes-de-las-herramientas.md) | Lenguajes de las herramientas propias (Python y Zig; Rust aplazado, C/C++ descartado) | aceptada |
+| [0003](0003-licencia-agpl.md) | Licencia AGPL-3.0 | aceptada |
+
+Las decisiones de diseño de la aplicación que no cambian la estructura del repositorio
+(seguridad, modelo de datos, API) viven en `docs/ARCHITECTURE.md`.

@@ -2,7 +2,83 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
-proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
+proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
+
+## [2.14.0] — 2026-09-12
+
+Reorganización profesional del repositorio, herramientas propias y licencia
+
+La aplicación no cambia: el foro se comporta igual que en la 2.13.1. Lo que cambia es el
+repositorio que lo sostiene, que pasa a tener la forma que se espera de un proyecto en
+producción: aplicaciones separadas por rol y lenguaje, herramientas propias con pruebas,
+política de auditoría escrita, decisiones documentadas y licencia explícita.
+
+### Cambiado — estructura del monorepo
+
+- `backend/` y `frontend/` pasan a **`apps/api-java/`** y **`apps/web-angular/`**. El nombre
+  dice primero el rol y después el lenguaje: en un repositorio con cuatro lenguajes, quien
+  llega nuevo sabe con qué se compila cada directorio sin abrirlo. Se descartan
+  `java-cli`/`angular-cli`: nombran por herramienta (`angular-cli` es además el compilador
+  oficial de Angular) y envejecen mal. El razonamiento completo está en `docs/adr/0001`.
+- Las rutas se actualizan de una vez en scripts, CI, README, documentación y rutas de datos
+  (`apps/api-java/data/`); el artefacto de la API pasa a llamarse `serenity-forum-api`.
+- `CONTRIBUTING.md` sube a la raíz, donde se busca, y `docs/adr/` estrena el registro de
+  decisiones estructurales (monorepo, lenguajes de las herramientas, licencia).
+
+### Añadido — herramientas propias (`tools/`)
+
+Software del proyecto que no se despliega, todo con biblioteca estándar o binario único y
+con pruebas propias:
+
+- **`tools/versioning`** (Python): la versión del proyecto vive en cinco sitios
+  (`pom.xml`, `package.json`, `package-lock.json`, `CHANGELOG.md` y la insignia del README)
+  y esta herramienta los compara y los escribe de una vez, con SemVer de verdad
+  (pre-releases incluidas), notas de release y etiquetado. Órdenes: `show`, `check`, `next`,
+  `bump`, `notes`, `tag`, con `--format text|json|github`.
+- **`tools/audit-viewer`** (Python + Tkinter): consola de escritorio para el registro de
+  auditoría del foro. Lee el volcado de `GET /api/admin/audit/export` o la API en vivo,
+  filtra (`actor:`, `action:`, `category:`, `severity>=`, `since:`/`until:`, `id:`), resume,
+  exporta a `csv`/`ndjson`/`json`/`md` y **redacta** correos, tokens, IP y códigos de
+  invitación antes de compartir un informe. La orden `pii` comprueba que no queda nada.
+- **`tools/guard`** (Zig, binario único): auditor estático con ocho reglas (secretos,
+  credenciales literales, migraciones destructivas, salida de depuración, pruebas
+  enfocadas, presupuesto de deuda, tamaño de fichero y ficheros grandes), salida en
+  texto/JSON/GitHub, códigos de salida encadenables y política escrita en `.guard`.
+  Incluye pruebas unitarias y una prueba de oro contra un repositorio de ejemplo con
+  defectos deliberados.
+- **`Makefile`** en la raíz: un solo punto de entrada (`make check`, `make audit`,
+  `make api-test`, `make version-check`…) para lo que se hace a diario, llamando a las
+  mismas herramientas que usa la CI.
+- **`scripts/bootstrap-tools.sh`**: prepara el compilador de Zig y Ruff en un entorno
+  aislado y con versiones fijadas, sin tocar el sistema.
+
+### Añadido — licencia y gobierno
+
+- **`LICENSE` con AGPL-3.0**: quien ofrezca el foro como servicio debe publicar también el
+  código de la versión que ejecuta (sección 13). En un foro, quien administra y quien
+  participa son personas distintas; con una licencia permisiva, un despliegue modificado
+  podría cerrarse sin que la comunidad vea los cambios. Motivos y alternativas en
+  `docs/adr/0003`.
+- **ADR**: el registro de decisiones se documenta en `docs/adr/README.md` y cada decisión
+  en su fichero, con contexto, alternativas y consecuencias.
+
+### Corregido
+
+- La documentación describía rutas que ya no eran las del repositorio; ahora README,
+  `CONTRIBUTING.md`, `docs/`, plantillas de GitHub y CI coinciden con el árbol.
+- El recuento de pruebas de la API en el README (122 → 125) y la URL de clonado, que
+  apuntaba a otro repositorio.
+
+### Cómo se ha verificado
+
+- API: 125/125 tests de integración y Checkstyle sin avisos.
+- Web: build de producción y 90/90 tests (Jest).
+- Herramientas: 60/60 (`versioning`), 74/74 (`audit-viewer`), `zig build test` y prueba de
+  oro en verde (`guard`), Ruff sin hallazgos.
+- Auditoría: `make audit` sobre el repositorio completo, sin hallazgos.
+
+El propio `bump` de esta versión lo ha ejecutado `tools/versioning` sobre el repositorio
+real: es la primera versión que estrena la herramienta.
 
 ## [2.13.1] — 2026-09-10
 
@@ -1037,3 +1113,4 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+

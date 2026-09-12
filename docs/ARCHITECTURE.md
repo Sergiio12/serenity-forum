@@ -25,7 +25,7 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | V1 | Monolito Spring Boot único | Un foro comunitario no necesita microservicios; un despliegue, una base, cero orquestación. |
 | V2 | Java 21 LTS + Spring Boot 3.5 | Soporte largo plazo; el stack más maduro para APIs transaccionales. |
 | V3 | Angular 19 standalone + signals | Componentes sin módulos Ng, estado reactivo sin librerías externas. |
-| V4 | H2 embebida en fichero | Cero infraestructura: la base vive en `backend/data/`, se copia y se borra sin ceremonia. El dialecto `MODE=LEGACY` mantiene compatibilidad. |
+| V4 | H2 embebida en fichero | Cero infraestructura: la base vive en `apps/api-java/data/`, se copia y se borra sin ceremonia. El dialecto `MODE=LEGACY` mantiene compatibilidad. |
 | V5 | Flyway con migraciones inmutables | El esquema evoluciona con ficheros `V{n}__*.sql` que nunca se editan tras aplicarse: cualquier base antigua se pone al día sola al arrancar. |
 | V6 | JWT sin estado + BCrypt | Escala sin sesiones de servidor; contraseñas con factor de trabajo estándar. |
 | V7 | Paquetes por dominio | `auth`, `thread`, `post`, `user`, `moderation`… cada paquete contiene sus controladores, servicios, repositorios y DTOs: un cambio de una funcionalidad toca un paquete. |
@@ -43,36 +43,55 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | — | Contadores globales | Las cifras del foro (hilos y mensajes) solo cuentan contenido visible: los hilos borrados blandamente y sus mensajes quedan fuera de `GET /stats`. |
 | — | Blindaje propio | Sesiones HS256 (codec manual, comparación de firma en tiempo constante), limitador de ventanas deslizantes en memoria, filtro de modo privado y cabeceras de endurecimiento: todo en `security/`, sin dependencias externas. El registro de seguridad (`audit_log`) se escribe en transacciones propias para sobrevivir a rollbacks. |
 | V14 | Cumpleaños con cálculo en memoria | `birth_date DATE` en `users`; `BirthdayService` calcula próximo aniversario (clamp 29-F→28-F) y ordena hoy primero. El RSS (`feed`) es solo lectura sobre datos existentes. |
+| V18 | Monorepo `apps/` + `tools/` | Las aplicaciones desplegables viven en `apps/` y el software propio que no se despliega, en `tools/`. El nombre de cada aplicación dice primero el rol y después el lenguaje (`api-java`, `web-angular`): con varios lenguajes en el repositorio, el sufijo evita tener que abrir el directorio para saber con qué se compila. Las herramientas se llaman por lo que hacen, no por cómo están escritas. |
 
 ## Estructura del repositorio y nombres de directorio
 
-El repositorio es un monorepo de dos aplicaciones con nombres por **rol**:
-
 ```
-frontend/   la SPA Angular (lo que ve la gente)
-backend/    la API Spring Boot (lo que sirve los datos)
-scripts/    automatización de build/test/run + suite E2E
-docs/       decisiones y contratos (ARCHITECTURE, API, BUNDLE-AUDIT, ROADMAP)
-.github/    CI, plantillas, políticas de contribución y seguridad
+apps/api-java/        API REST: Spring Boot 3.5, Java 21, H2 + Flyway
+apps/web-angular/     SPA: Angular 19 standalone, signals, SCSS propio
+tools/versioning/     versionado SemVer y CHANGELOG del proyecto (Python, sin dependencias)
+tools/audit-viewer/   visor de escritorio del registro de auditoría (Python + Tkinter)
+tools/guard/          auditor estático del repositorio (Zig, binario único)
+scripts/              build/test/lint/run de la API + suite E2E en navegador
+docs/                 decisiones y contratos (ARCHITECTURE, API, BUNDLE-AUDIT, ROADMAP)
+.github/              CI, plantillas, políticas de contribución y seguridad
 ```
 
-**Por qué no se llaman `angular-cli` o `java-cli`.** Los proyectos grandes
-nombran sus módulos por función o dominio, nunca por la herramienta que
-los compila: «angular-cli» es además el nombre del compilador oficial de
-Angular (`@angular/cli`), y «java-cli» sugeriría un programa de consola
-cuando aquí hay un servicio web. Ejemplos de la industria: Kubernetes
-(`cmd/`, `pkg/`), el núcleo Linux (`arch/`, `drivers/`), VS Code
-(`src/vs/`), y los monorepos con muchos despliegues usan la convención
-`apps/web` + `apps/api` + `packages/*` (Nx, Turborepo).
+**Por qué los nombres llevan rol y lenguaje.** El rol (`api`, `web`) dice qué hace
+cada aplicación y es lo que se lee al hablar del proyecto; el lenguaje
+(`java`, `angular`) dice con qué se construye, que en un repositorio con
+cuatro lenguajes es información útil y no un detalle de implementación.
+Es la convención que usan los monorepos políglotas (por ejemplo
+`apps/api-go` junto a `apps/api-java` en un mismo `apps/`): el `apps/` de
+Nx y Turborepo, con el sufijo del lenguaje cuando hay más de uno.
 
-**Política adoptada.** Con dos aplicaciones, `frontend/` + `backend/` es
-exactamente lo que la industria usa para este tamaño y el coste de un
-renombrado (scripts, CI, README, rutas de la base de datos en
-`backend/data/`, historial de revisión) no compra nada. Si el proyecto
-llegara a tener tres o más desplegables (móvil, BFF, trabajadores en
-segundo plano), se migraría en un único commit a `apps/api` + `apps/web`,
-actualizando scripts, CI y documentación de una vez. Nunca a nombres
-basados en herramientas.
+**Por qué no se llaman `angular-cli` ni `java-cli`.** Los nombres por herramienta
+envejecen mal: `angular-cli` es además el nombre del compilador oficial de
+Angular (`@angular/cli`), y `java-cli` sugeriría un programa de consola
+donde hay un servicio web. Kubernetes (`cmd/`, `pkg/`), el núcleo Linux
+(`arch/`, `drivers/`) o VS Code (`src/vs/`) nombran por función o dominio,
+no por el binario que los compila.
+
+**Regla de crecimiento.** Un directorio nuevo en `apps/` o en `tools/` entra con
+su README, sus pruebas y su entrada en la CI, en el mismo commit. Si
+apareciera un tercer desplegable (móvil, BFF, trabajador en segundo plano),
+`apps/` ya está preparado: no hay que reorganizar el repositorio.
+
+## Herramientas propias (`tools/`)
+
+Software del proyecto que no se despliega: se ejecuta en la máquina de quien
+desarrolla y en la CI. Todo es **stdlib-only** (sin dependencias que descargar)
+y con pruebas propias, porque son las que vigilan el resto del repositorio.
+
+| Herramienta | Lenguaje | Qué hace | Pruebas |
+| ----------- | -------- | -------- | ------- |
+| `tools/versioning` | Python | Versión SemVer en los cinco sitios donde vive (pom, package.json, lockfile, CHANGELOG e insignia del README), notas de release y etiquetado. | `python3 -m unittest discover -s tools/versioning` |
+| `tools/audit-viewer` | Python + Tkinter | Lee el registro de auditoría exportado (`/api/admin/audit/export`), lo filtra, lo resume y lo redacta para compartirlo. GUI opcional. | `python3 -m unittest discover -s tools/audit-viewer` |
+| `tools/guard` | Zig | Auditor estático del repositorio: secretos, credenciales literales, migraciones destructivas, salida de depuración, pruebas enfocadas, deuda y tamaño de fichero. | `zig build test` + `tools/guard/tests/golden.sh` |
+
+Los tres se ejecutan con `make` (ver `Makefile`) y en la CI; el detalle de
+cada uno está en su propio README.
 
 ## Paquetes del backend (`com.serenity.forum`)
 
@@ -105,7 +124,7 @@ basados en herramientas.
 | `config`       | Seguridad, semilla de datos de demostración (`DataSeeder`). |
 | `health`       | Sondeo de estado. |
 
-## Frontend (`frontend/src/app`)
+## Frontend (`apps/web-angular/src/app`)
 
 - **`core/`**: `ForumApi` (capa tipada sobre el REST), `AuthStore` (signals), modelos TS
   espejo de los DTO, y servicios de dominio (tags, citas múltiples, tema, toasts…).
@@ -157,7 +176,7 @@ Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de es
    Añadir una dependencia exige justificación en el commit.
 4. **Actualizaciones espaciadas y probadas**: subidas deliberadas (seguridad/bug) con la batería
    completa de tests antes de aceptar el cambio.
-5. **Scripts como contrato**: `scripts/build-backend.sh`, `test-backend.sh`,
+5. **Scripts como contrato**: `scripts/api-build.sh`, `test-backend.sh`,
    `checkstyle-backend.sh` y `run-backend.sh` funcionan con o sin Maven; la CI usa los mismos.
 
 ## CI/CD

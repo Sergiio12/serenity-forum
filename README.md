@@ -1,5 +1,9 @@
 # Serenity Forum
 
+[![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
+[![Versión](https://img.shields.io/badge/version-2.14.0-blue)](CHANGELOG.md)
+[![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
+
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
 foro clásico XenForo (al estilo del foro de Hypixel): categorías con subforos, hilos fijados y
 cerrados, prefijos y etiquetas, respuestas con me gusta, trofeos y títulos por puntos, perfiles
@@ -8,11 +12,12 @@ con muro, mensajería privada, moderación completa, cumpleaños y sindicación 
 El proyecto está pensado para **construirse y ejecutarse sin sorpresas durante años**: dependencias
 fijadas al detalle, instalación guiada paso a paso y cero pasos manuales ocultos.
 
-| Capa     | Tecnología                                                                     |
-| -------- | ------------------------------------------------------------------------------ |
-| Backend  | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 |
-| Frontend | Angular 19 (standalone + signals) · SCSS                                        |
-| Calidad  | JUnit 5 + MockMvc · Checkstyle · Jest · ESLint · GitHub Actions                 |
+| Capa       | Tecnología                                                                     |
+| ---------- | ------------------------------------------------------------------------------ |
+| API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 |
+| Web        | Angular 19 (standalone + signals) · SCSS                                        |
+| Calidad    | JUnit 5 + MockMvc · Checkstyle · Jest · ESLint · Puppeteer · GitHub Actions      |
+| Herramientas | Python 3 (sin dependencias) · Zig (binario único) · sin `node_modules` ni instaladores |
 
 ---
 
@@ -33,7 +38,7 @@ no necesita nada adicional: `npm ci` descarga todo desde el lockfile.
 ### 1. Obtener el código
 
 ```bash
-git clone https://github.com/Sergiio12/ARENA-AI.git
+git clone https://github.com/Sergiio12/serenity-forum.git
 cd ARENA-AI
 ```
 
@@ -42,7 +47,7 @@ cd ARENA-AI
 **Opción A — Maven (recomendada para desarrollo):**
 
 ```bash
-cd backend
+cd apps/api-java
 mvn spring-boot:run
 ```
 
@@ -52,15 +57,15 @@ mvn spring-boot:run
 # Solo si ya dispones del bundle offline (~/.m2/serenity); lo restaura desde la rama ci/deps-cache
 scripts/bootstrap-deps.sh
 
-scripts/build-backend.sh        # compila a backend/target/classes
-scripts/run-backend.sh 8080     # arranca la API en el puerto 8080
-scripts/test-backend.sh         # 122 tests de integración
-scripts/checkstyle-backend.sh   # estilo de código
+scripts/api-build.sh        # compila a apps/api-java/target/classes
+scripts/api-run.sh 8080     # arranca la API en el puerto 8080
+scripts/api-test.sh         # 122 tests de integración
+scripts/api-checkstyle.sh   # estilo de código
 ```
 
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
-La base de datos es **H2 embebida en fichero** (`backend/data/serenity.mv.db`): se crea sola en el
+La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
 primer arranque y **Flyway aplica las 25 migraciones** de esquema automáticamente. Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía.
@@ -68,7 +73,7 @@ solo cuando la base está vacía.
 ### 3. Frontend (Angular, puerto 4200)
 
 ```bash
-cd frontend
+cd apps/web-angular
 npm ci          # NUNCA "npm install": el lockfile es la fuente de la verdad
 npm start       # http://localhost:4200 (proxifica /api al 8080)
 ```
@@ -374,7 +379,7 @@ Todo lo siguiente está operativo y verificado por los tests.
 ## Estructura del repositorio
 
 ```
-backend/
+apps/api-java/
   src/main/java/com/serenity/forum/
     auth/          login, registro, JWT, roles
     forum/         categorías y foros
@@ -401,17 +406,44 @@ backend/
     common/        utilidades compartidas
     config/        seguridad, semilla de datos, configuración
   src/main/resources/db/migration/   V1–V25 (Flyway)
-  src/test/java/                     122 tests de integración (MockMvc)
-frontend/
+  src/test/java/                     125 tests de integración (MockMvc)
+apps/web-angular/
   src/app/core/        servicios de dominio (API, auth, estado) + modelos tipados
   src/app/features/    una carpeta por pantalla (home, thread, profile, settings…)
   src/app/shared/      componentes reutilizables (avatar, iconos SVG, diálogos…)
-docs/                  API.md (contrato REST), ARCHITECTURE.md (decisiones)
-scripts/               build/test/checkstyle/run del backend; e2e/ suite Puppeteer
-docs/                  ARCHITECTURE.md, API.md, BUNDLE-AUDIT.md y ROADMAP.md
-.github/               CI, plantillas de issues/PR, CONTRIBUTING y SECURITY
-.github/workflows/     CI (build, tests, checkstyle, Jest, ESLint) y cache de deps
+tools/
+  versioning/          versionado SemVer y CHANGELOG (Python, sin dependencias)
+  audit-viewer/        consola del registro de auditoría, con redacción de datos (Python)
+  guard/               auditor estático del repositorio (Zig, binario único)
+scripts/               build/test/checkstyle/run de la API; e2e/ suite Puppeteer
+docs/                  ARCHITECTURE.md, API.md, BUNDLE-AUDIT.md, ROADMAP.md y adr/
+.github/               CI (api, web, herramientas y E2E), plantillas, CONTRIBUTING y SECURITY
+Makefile               atajos de desarrollo (`make help`)
+LICENSE                GNU AGPL-3.0
 CHANGELOG.md           historial de versiones
+```
+
+Los nombres de directorio dicen el **rol y el lenguaje** de cada pieza (y por qué, en
+[`docs/adr/0001`](docs/adr/0001-estructura-del-monorepo.md)). Un directorio nuevo entra
+con su README, sus pruebas y su trabajo en la CI en el mismo commit.
+
+## Herramientas del proyecto
+
+Software propio que no se despliega: ayuda a mantener el repositorio en orden y se
+ejecuta en la máquina de quien desarrolla y en la CI. Todo es de biblioteca estándar
+(Python) o un binario único (Zig), sin dependencias que arrastren `node_modules` ni
+instaladores. El detalle de cada una está en su README y en
+[`docs/adr/0002`](docs/adr/0002-lenguajes-de-las-herramientas.md).
+
+| Herramienta | Qué resuelve | Comando |
+| ----------- | ------------ | ------- |
+| [`tools/versioning`](tools/versioning/README.md) | Que la versión sea la misma en `pom.xml`, `package.json`, el lockfile, el CHANGELOG y la insignia; cálculo de la siguiente y notas de release. | `make version-show` · `make version-check` |
+| [`tools/audit-viewer`](tools/audit-viewer/README.md) | Leer el registro de auditoría (altas, accesos fallidos, invitaciones, configuración), filtrarlo, resumirlo y **exportarlo redactado** para compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
+| [`tools/guard`](tools/guard/README.md) | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
+
+```bash
+bash scripts/bootstrap-tools.sh   # compilador de Zig y Ruff, en un entorno aislado
+make help                         # catálogo de atajos
 ```
 
 ## API REST
@@ -438,9 +470,9 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ## Calidad y CI
 
-- **Backend**: 122 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
+- **API**: 125 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
   Checkstyle estricto (Sun checks, sin avisos).
-- **Frontend**: build de producción sin warnings y ESLint sin errores.
+- **Web**: build de producción sin warnings, 90 tests (Jest) y ESLint sin errores.
 - **E2E**: suite Puppeteer en `scripts/e2e` que recorre los flujos críticos
   (portada, registro, login, hilo con encuesta, marcadores, Escape en
   diálogos, moderación, tema y cierre de sesión) contra un entorno real en
@@ -450,9 +482,13 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 - **Auditoría de bundle**: `docs/BUNDLE-AUDIT.md` documenta el tamaño del
   build de producción (initial ≈ 121 kB transferidos, cero dependencias
   fuera del stack Angular) y los presupuestos de Angular.
-- **GitHub Actions**: cada push compila backend y frontend, ejecuta tests y linters
-  (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en la rama
-  `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.
+- **Herramientas**: pruebas de `tools/versioning` y `tools/audit-viewer` con
+  `unittest`, estilo con Ruff y auditoría del repositorio con `tools/guard`
+  (reglas y política en [`.guard`](.guard)). Todo junto: `make check`.
+- **GitHub Actions**: cada push compila la API y la web, ejecuta tests, linters,
+  las pruebas de las herramientas y la auditoría estática, y lanza la suite
+  navegable (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en
+  la rama `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.
 
 ## Políticas del proyecto
 
@@ -460,9 +496,12 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 - `MAJOR.MINOR.PATCH`: **patch** en cada ronda de mejoras internas, **minor** al añadir
   funcionalidad visible, **major** ante cambios que rompan la API o las migraciones.
-- La versión vive en `backend/pom.xml`, `frontend/package.json` y este historial
-  ([`CHANGELOG.md`](CHANGELOG.md)); se actualiza en cada push que cambia algo funcional y cada
-  versión publicada recibe su etiqueta Git (`v1.0.0`).
+- La versión vive en **cinco sitios** —`apps/api-java/pom.xml`,
+  `apps/web-angular/package.json`, `package-lock.json`, la insignia de este README y este
+  historial ([`CHANGELOG.md`](CHANGELOG.md))— y se actualiza en cada push que cambia algo
+  funcional. La coherencia entre los cinco la verifica
+  [`tools/versioning`](tools/versioning/README.md) (`make version-check`), que además
+  calcula la siguiente versión, escribe la entrada del CHANGELOG y crea la etiqueta Git.
 
 ### Estabilidad de dependencias (anti-cambio constante)
 
@@ -489,8 +528,21 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 | Problema | Solución |
 | -------- | -------- |
-| `mvn` no disponible o sin red | Usa los scripts (`scripts/build-backend.sh` + `scripts/run-backend.sh`) tras `scripts/bootstrap-deps.sh`. |
-| Puerto 8080 ocupado | `scripts/run-backend.sh 9090` (y ajusta el proxy en `frontend/proxy.conf.json`). |
+| `mvn` no disponible o sin red | Usa los scripts (`scripts/api-build.sh` + `scripts/api-run.sh`) tras `scripts/bootstrap-deps.sh`. |
+| Puerto 8080 ocupado | `scripts/api-run.sh 9090` (y ajusta el proxy en `apps/web-angular/proxy.conf.json`). |
 | El frontend no llega a la API | Arranca la API primero; `npm start` proxifica `/api` a `http://localhost:8080`. |
-| Base de datos en estado raro | Borra `backend/data/serenity.mv.db` y arranca: se recrea y siembra sola. |
+| Base de datos en estado raro | Borra `apps/api-java/data/serenity.mv.db` y arranca: se recrea y siembra sola. |
 | `npm ci` falla por Node antiguo | Instala Node 22 (`engines` del proyecto). |
+| `make audit` dice que falta el compilador | `bash scripts/bootstrap-tools.sh` instala Zig (y Ruff) en un entorno aislado. |
+| La consola de auditoría no abre ventana | Falta Tkinter (`python3-tk` en Debian/Ubuntu): `stats`, `export` y `pii` no lo necesitan. |
+
+## Licencia
+
+GNU Affero General Public License v3.0 — ver [`LICENSE`](LICENSE). El proyecto es
+software libre: se puede usar, estudiar, modificar y redistribuir; quien lo ofrezca como
+servicio en red debe publicar también el código de la versión que ejecuta (sección 13).
+Los motivos y las alternativas consideradas están en
+[`docs/adr/0003`](docs/adr/0003-licencia-agpl.md).
+
+Las contribuciones se aceptan en las mismas condiciones, sin firmar ningún acuerdo
+adicional: ver [`CONTRIBUTING.md`](CONTRIBUTING.md).

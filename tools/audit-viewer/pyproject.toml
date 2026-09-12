@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "serenity-audit-viewer"
+version = "1.0.0"
+description = "Consola de escritorio (Tkinter) para auditar el registro de seguridad del foro Serenity"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-only" }
+authors = [{ name = "Serenity Forum" }]
+keywords = ["audit", "logging", "gui", "tkinter", "forensics"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: X11 Applications",
+  "Topic :: System :: Logging",
+]
+# Solo la librería estándar: Tkinter viene con Python (paquete python3-tk en Debian).
+dependencies = []
+
+[project.optional-dependencies]
+lint = ["ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+serenity-audit-viewer = "serenity_audit_viewer.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.mypy]
+strict = true
+files = ["src"]

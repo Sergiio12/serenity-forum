@@ -1,0 +1,22 @@
+.guard
+  warning:0     hay 2 marcas de deuda en el código y el techo es 0 — apps/api-java/src/main/java/com/serenity/demo/Deuda.java (2)  [todo-budget]
+
+apps/api-java/src/main/java/com/serenity/demo/Api.java
+  warning:7     contraseña literal en el código  [credentials-in-code]
+    error:10    identificador de acceso de AWS  [secrets]
+    error:13    System.out en el código de la aplicación  [debug-output]
+    error:21    volcado de pila impreso en lugar de registrado  [debug-output]
+
+apps/api-java/src/main/java/com/serenity/demo/Larguisimo.java
+  warning:0     fichero con demasiadas líneas  [oversized-file]
+
+apps/api-java/src/main/resources/db/migration/V99__peligrosa.sql
+    error:2     migración que borra una tabla  [destructive-migration]
+
+apps/web-angular/src/app/demo.component.spec.ts
+    error:3     prueba enfocada (fit)  [focused-test]
+
+apps/web-angular/src/app/demo.component.ts
+    error:4     console.log en el código de la aplicación  [debug-output]
+
+9 hallazgos en 7 ficheros: 6 errores, 3 avisos, 0 notas (0 ficheros saltados)
