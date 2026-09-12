@@ -122,12 +122,18 @@ class Project:
         }
 
     # ── Verificación ────────────────────────────────────────────────────────
-    def check(self, latest_tag: str | None = None) -> list[Problem]:
+    def check(self, latest_tag: str | None = None, require_ahead: bool = False) -> list[Problem]:
         """Todos los desajustes, con la gravedad que les corresponde.
 
         Son errores los desacuerdos entre ficheros; es un aviso que la versión
         vaya por delante de la última etiqueta (aún sin publicar) y un error que
         vaya por detrás (una versión ya publicada no se reescribe).
+
+        Con ``require_ahead`` se exige además que la versión **no** siga en la
+        última etiqueta: es la regla de «un cambio de código no se sube sin
+        subir la versión», pensada para ejecutarse en la CI cuando el push toca
+        la aplicación. En ese caso, estar por delante de la etiqueta es lo
+        normal (aún sin publicar) y deja de avisarse.
         """
         problems: list[Problem] = []
         changelog = self.changelog()
@@ -173,7 +179,16 @@ class Project:
                             f"la versión {reference} es anterior a la etiqueta {latest_tag}",
                         )
                     )
-                elif reference > tag_version:
+                elif reference == tag_version and require_ahead:
+                    problems.append(
+                        Problem(
+                            "error",
+                            "git",
+                            f"el código ha cambiado y la versión {reference} sigue siendo la "
+                            f"última publicada ({latest_tag}): súbela antes de subir el cambio",
+                        )
+                    )
+                elif reference > tag_version and not require_ahead:
                     problems.append(
                         Problem(
                             "warning",

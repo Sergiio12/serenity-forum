@@ -6,6 +6,10 @@
 # del toolchain (Maven o el bundle offline) y mensajes homogéneos — para que
 # ningún script repita rutas absolutas ni lógica de detección.
 
+# Las variables y funciones de aquí las usan los scripts que hacen `source` de
+# este fichero, así que ShellCheck no puede ver su uso desde aquí.
+# shellcheck disable=SC2034
+
 # Raíz del repositorio, independiente del directorio desde el que se invoque.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly REPO_ROOT
@@ -55,6 +59,7 @@ bundle_tools_classpath() {
 readonly TOOLS_VENV="${SERENITY_VENV:-$HOME/.venv-tools}"
 readonly ZIG_VERSION="0.14.1"
 readonly RUFF_VERSION="0.16.7"
+readonly SHELLCHECK_VERSION="0.11.0.1"
 
 # Intérprete de Python del entorno de herramientas.
 tools_python() { printf '%s' "$TOOLS_VENV/bin/python"; }
@@ -78,11 +83,30 @@ python_unittest() {
   python3 -m unittest discover -s "$package_dir" -t "$package_dir"
 }
 
+# Pasa ShellCheck a todos los scripts del repositorio (si está disponible).
+shellcheck_check() {
+  local script="$TOOLS_VENV/bin/shellcheck"
+  if ! tools_ready || [ ! -x "$script" ]; then
+    warn "ShellCheck no está instalado en $TOOLS_VENV: se salta el lint de shell (scripts/bootstrap-tools.sh lo instala)"
+    return 0
+  fi
+  info "ShellCheck sobre scripts/ y .github/scripts/…"
+  # `-x` sigue los `source` de los scripts (lib.sh); `-S warning` deja fuera
+  # los avisos de estilo menores, que aquí no se discuten.
+  local files=()
+  while IFS= read -r file; do files+=("$file"); done < <(
+    find "$REPO_ROOT/scripts" "$REPO_ROOT/.github/scripts" "$TOOLS_DIR" \
+      -name '*.sh' -type f 2>/dev/null | sort
+  )
+  [ "${#files[@]}" -gt 0 ] || { warn "No hay scripts de shell que revisar"; return 0; }
+  "$script" -x -S warning "${files[@]}"
+}
+
 # Pasa Ruff a todas las herramientas de Python (si está disponible en el entorno).
 ruff_check() {
   if tools_ready && [ -x "$TOOLS_VENV/bin/ruff" ]; then
-    info "Ruff sobre tools/…"
-    "$TOOLS_VENV/bin/ruff" check "$TOOLS_DIR"
+    info "Ruff sobre tools/ y .github/scripts/…"
+    "$TOOLS_VENV/bin/ruff" check "$TOOLS_DIR" "$REPO_ROOT/.github/scripts"
   else
     warn "Ruff no está instalado en $TOOLS_VENV: se salta el lint (scripts/bootstrap-tools.sh lo instala)"
   fi

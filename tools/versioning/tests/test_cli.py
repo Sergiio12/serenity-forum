@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -74,6 +75,42 @@ class CheckCommandTest(CliTestCase):
         code, output = self.run_cli("--format", "github", "check")
         self.assertEqual(code, 1)
         self.assertIn("::error file=", output)
+
+    def test_check_require_ahead_needs_a_repository(self) -> None:
+        code, _ = self.run_cli("check", "--require-ahead")
+        self.assertEqual(code, 2)
+
+    def test_check_require_ahead_fails_when_the_version_is_the_published_one(self) -> None:
+        """La regla que vigila la CI: código nuevo, versión nueva."""
+        subprocess.run(["git", "init", "--quiet"], cwd=self.root, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=True)
+        subprocess.run(
+            ["git", "-c", "user.email=t@t.local", "-c", "user.name=prueba", "commit", "-qm", "base"],
+            cwd=self.root,
+            check=True,
+        )
+        subprocess.run(["git", "tag", "v2.13.1"], cwd=self.root, check=True)
+
+        code, output = self.run_cli("check", "--require-ahead")
+        self.assertEqual(code, 1)
+        self.assertIn("sigue siendo la", output)
+
+        # Y con la versión subida, la comprobación pasa.
+        (self.root / "CHANGELOG.md").write_text(
+            "# Changelog\n\n## [2.13.2] — 2026-09-12\n\nCambio.\n\n"
+            "## [2.13.1] — 2026-09-10\n\nArreglo del arnés de pruebas.\n",
+            encoding="utf-8",
+        )
+        for path, old in (
+            (self.root / "apps/api-java/pom.xml", "<version>2.13.1</version>"),
+            (self.root / "apps/web-angular/package.json", "\"version\": \"2.13.1\""),
+            (self.root / "apps/web-angular/package-lock.json", "\"version\": \"2.13.1\""),
+            (self.root / "README.md", "badge/version-2.13.1-"),
+        ):
+            path.write_text(path.read_text(encoding="utf-8").replace(old, old.replace("2.13.1", "2.13.2")), encoding="utf-8")
+        code, output = self.run_cli("check", "--require-ahead")
+        self.assertEqual(code, 0)
+        self.assertIn("✔", output)
 
     def test_check_json_reports_every_problem(self) -> None:
         (self.root / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8")

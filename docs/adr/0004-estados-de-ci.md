@@ -18,6 +18,8 @@ de seguridad abiertos (hoy 29 según `npm audit`, casi todos en herramientas de
 compilación) y ninguna política escrita: ni modo de distinguir un aviso nuevo y
 grave del ruido acumulado, ni forma de que `npm audit` significara algo.
 
+La lista de estados de este ADR se amplió después con el [ADR 0005](0005-ci-cache-artefactos-y-gobierno.md), que añade `Cambios del push`, `Vía offline (sin Maven)` y `Herramientas en Python 3.10 y 3.13`. Los nombres de los que ya estaban no cambian: son los que se marcan en la protección de ramas.
+
 Un detalle que descubrió esta revisión: en el push anterior la CI había fallado
 y nadie lo sabía, porque un trabajo grande en rojo no dice **qué** falló y el
 registro del trabajo no siempre se puede descargar. Dos fallos reales

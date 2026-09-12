@@ -26,7 +26,7 @@ BUMP ?= patch
 
 .DEFAULT_GOAL := help
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
-        web-test web-lint web-start deps-check tools-setup tools-test tools-lint \
+        web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh \
         guard-build guard-test audit version-show version-check version-next e2e clean
 
 # ── Ayuda ────────────────────────────────────────────────────────────────────
@@ -38,7 +38,7 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: api-test web-test web-lint deps-check tools-test tools-lint audit ## Verifica API, web, dependencias, herramientas y auditoría
+check: api-test web-test web-lint deps-check tools-test tools-lint lint-sh audit ## Verifica API, web, dependencias, herramientas y auditoría
 	@echo "Comprobación completa en verde."
 
 # La misma verificación que la CI, con el navegador incluido (necesita una API y
@@ -82,7 +82,7 @@ deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe
 	  /tmp/serenity-npm-audit.json --policy .deps-audit.json
 
 # ── Herramientas propias (tools/) ────────────────────────────────────────────
-tools-setup: ## Prepara el entorno de las herramientas (Zig y Ruff)
+tools-setup: ## Prepara el entorno de las herramientas (Zig, Ruff y ShellCheck)
 	bash scripts/bootstrap-tools.sh
 
 tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
@@ -90,8 +90,11 @@ tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/audit-viewer -t tools/audit-viewer
 	$(PYTHON) -m unittest discover -s tools/deps-audit -t tools/deps-audit
 
-tools-lint: ## Pasa Ruff a tools/ (si el entorno de herramientas está preparado)
+tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
 	bash -c 'source scripts/lib.sh && ruff_check'
+
+lint-sh: ## Pasa ShellCheck a los scripts de shell (si el entorno está preparado)
+	bash -c 'source scripts/lib.sh && shellcheck_check'
 
 # ── Auditoría estática ───────────────────────────────────────────────────────
 guard-build: ## Compila el auditor (tools/guard)

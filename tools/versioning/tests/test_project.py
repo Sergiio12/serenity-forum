@@ -90,6 +90,18 @@ class CheckVersionTest(ProjectTestCase):
         same = self.project.check(latest_tag="v2.13.1")
         self.assertEqual([problem for problem in same if problem.location == "git"], [])
 
+    def test_require_ahead_demands_a_new_version(self) -> None:
+        """La regla de la CI: con código nuevo, la versión no puede quedarse igual."""
+        same = self.project.check(latest_tag="v2.13.1", require_ahead=True)
+        self.assertTrue(any(problem.is_error and problem.location == "git" for problem in same))
+
+        ahead = self.project.check(latest_tag="v2.12.0", require_ahead=True)
+        # Subir la versión es lo correcto: ni error ni aviso por estar sin publicar.
+        self.assertEqual([problem for problem in ahead if problem.location == "git"], [])
+
+        behind = self.project.check(latest_tag="v3.0.0", require_ahead=True)
+        self.assertTrue(any(problem.is_error and problem.location == "git" for problem in behind))
+
 
 class ApplyVersionTest(ProjectTestCase):
     def test_writes_every_location_at_once(self) -> None:

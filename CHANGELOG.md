@@ -4,6 +4,98 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.16.0] — 2026-09-12
+
+Integración continua más rápida y con más gobierno: cachés, artefactos, versión obligatoria y release automático
+
+La aplicación no cambia: cambia lo que cuesta y lo que comprueba la integración
+continua. La primera ejecución completa de la CI del ADR 0004 tardó 3 min 52 s y
+sumó 445 s de trabajo, con `npm ci` seis veces, el jar de la API empaquetado dos
+veces, el navegador de Puppeteer descargado de cero y las ruedas de Zig bajadas
+de PyPI en cada push. Ahora todo eso se paga una vez y se reutiliza, y a cambio
+la CI comprueba tres cosas que antes no miraba (la vía sin Maven, el suelo de
+Python declarado y el estilo de los scripts de shell) y publica la cobertura. El
+motivo de cada decisión, lo descartado y las cifras están en
+[`docs/adr/0005`](docs/adr/0005-ci-cache-artefactos-y-gobierno.md).
+
+### Añadido — la CI deja de pagar dos veces lo mismo
+
+- **Caché del entorno de herramientas** (`~/.venv-tools`, clave = hash del
+  bootstrap y de los `pyproject`): eran ~60 MB de ruedas de Zig, Ruff y
+  ShellCheck descargadas en cada push. La clave se invalida sola cuando cambian
+  las versiones fijadas, así que nadie tiene que purgar nada a mano.
+- **Caché del navegador de Puppeteer** (`/tmp/puppeteer-cache`, clave = hash del
+  lockfile de la suite E2E), que hasta ahora se descargaba entero cada vez.
+- **Caché del paquete de dependencias de la API** para el trabajo de la vía
+  offline (clave = hash del `pom.xml`): el paquete solo se regenera cuando cambia
+  el pom.
+- **El jar de la API se empaqueta una vez**: el estado `mvn build` lo publica
+  como artefacto (7 días) y el E2E lo descarga, en lugar de repetir el
+  empaquetado (17 s por push) con el mismo código.
+- **Action compuesta [`.github/actions/setup-web`](.github/actions/setup-web/action.yml)**:
+  la versión de Node y la instalación desde el lockfile se declaran en un solo
+  sitio en lugar de repetirse en cinco trabajos, y con la caché de npm activada.
+
+### Añadido — se verifica más, no menos
+
+- **`Vía offline (sin Maven)`**: un estado que ejecuta
+  `scripts/bootstrap-deps.sh` y `scripts/api-test.sh` —compilar con `javac`
+  contra el paquete de dependencias y pasar la suite con la consola de JUnit—.
+  Es la vía que usa el entorno sin red y podía romperse sin que la CI lo supiera.
+- **ShellCheck en la CI** (`make lint-sh`), con `shellcheck-py` añadido a
+  `scripts/bootstrap-tools.sh`: vigila `scripts/` y `.github/scripts/` con
+  `-x -S warning`. Ruff pasa a revisar también `.github/scripts`.
+- **Matriz de Python (`3.10` y `3.13`)**: los tres `pyproject` declaran
+  `requires-python >= 3.10` y no se probaba en ningún sitio. Se prueba el suelo y
+  una versión alta, no todas.
+- **La cobertura de la SPA se mide y se publica**: `Jest --coverage` deja
+  `coverage-summary.json`, el estado `Tests Web (Jest)` lo resume en el panel de
+  la ejecución (hoy 18,7 % de sentencias) y el informe completo va como
+  artefacto. **Sin umbral**: una cifra que aún se mueve no se convierte en
+  examen; el día que se quiera exigir que no baje, se discute en un commit.
+- **`npm audit signatures`** como aviso: detecta un paquete publicado distinto
+  de lo que dice el lockfile. No bloquea mientras no haya claves de confianza
+  configuradas.
+- **`retention-days: 7`** en los artefactos y `concurrency` por rama: un push
+  nuevo cancela la ejecución anterior del mismo commit en curso.
+
+### Añadido — la versión y la release dejan de depender de la memoria
+
+- **Estado `Versión (SemVer)`** en cada push: los cinco sitios siguen cuadrando
+  (`make version-check`) y, si el push toca `apps/`, la versión tiene que ir por
+  delante de la última etiqueta publicada. Para eso se añade `check
+  --require-ahead` a `tools/versioning` (con sus pruebas): quedarse en la versión
+  ya publicada es un **error**, que es exactamente lo que había pasado con las
+  últimas versiones.
+- **Estado `Cambios del push`**: un cambio que no toca la aplicación no necesita
+  el navegador. El E2E se omite (`skipped`, que el resumen cuenta como omitido y
+  no como fallo) cuando el push solo toca documentación o herramientas; ante la
+  duda —rama nueva, historial ausente— se ejecuta. La misma detección decide si
+  se exige subir la versión.
+- **Release automático al fusionar en `main`**
+  ([`.github/workflows/release.yml`](.github/workflows/release.yml)): lee la
+  versión, escribe las notas con las del CHANGELOG, crea la etiqueta anotada y
+  publica la release. Hasta hoy había etiquetas hasta la `v2.10.0` y **ninguna
+  release** en GitHub. Se puede relanzar a mano para republicar una versión
+  antigua, y no duplica nada si la etiqueta ya existe.
+- **Dependabot** ([`.github/dependabot.yml`](.github/dependabot.yml)): un PR
+  semanal agrupado por ecosistema (SPA, suite E2E, API y acciones del flujo),
+  que pasa la misma verificación que cualquier cambio.
+- **Acciones fijadas por SHA** en todos los flujos, con el `# v5` al lado: una
+  etiqueta es un puntero móvil y Dependabot es quien mantiene los SHA al día.
+
+### Cambiado
+
+- `make check` incluye `make lint-sh`; `make tools-setup` instala también
+  ShellCheck; el estado `Herramientas (Python y Zig)` pasa a llamarse igual pero
+  comprueba más.
+- `CONTRIBUTING.md`: tabla de estados actualizada (trece), secciones nuevas
+  «Dependencias al día, sin que nadie se acuerde» y «Versión y publicación», y el
+  árbol del repositorio con `actions/` y `scripts/` de la CI.
+- Las acciones nuevas de la CI (`cambios.sh` y `cobertura.py` en
+  `.github/scripts/`) son scripts probados en local con los mismos comandos que
+  usa el flujo, no fragmentos de YAML imposibles de ejecutar a mano.
+
 ## [2.15.0] — 2026-09-12
 
 Estados de verificación en la CI, política de dependencias y dos fallos de CI corregidos
@@ -1207,5 +1299,6 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 

@@ -55,6 +55,14 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="compara además con la última etiqueta Git de versión",
     )
+    check.add_argument(
+        "--require-ahead",
+        action="store_true",
+        help=(
+            "exige que la versión vaya por delante de la última etiqueta "
+            "(para la CI: un cambio de código no se sube sin subir la versión)"
+        ),
+    )
 
     nxt = commands.add_parser("next", help="calcula la versión siguiente")
     nxt.add_argument("kind", choices=BUMP_KINDS)
@@ -125,14 +133,14 @@ def _cmd_show(project: Project, args: argparse.Namespace) -> int:
 
 def _cmd_check(project: Project, args: argparse.Namespace) -> int:
     latest_tag = None
-    if args.tag:
+    if args.tag or args.require_ahead:
         git = Git(project.root)
         if not git.is_repository():
             print(f"{_PROGRAM}: --tag requiere un repositorio Git", file=sys.stderr)
             return 2
         latest_tag = git.latest_tag()
 
-    problems = project.check(latest_tag=latest_tag)
+    problems = project.check(latest_tag=latest_tag, require_ahead=args.require_ahead)
     errors = [problem for problem in problems if problem.is_error]
 
     if args.format == "json":
@@ -141,6 +149,7 @@ def _cmd_check(project: Project, args: argparse.Namespace) -> int:
                 "ok": not errors,
                 "version": str(project.versions()["apps/api-java/pom.xml"]),
                 "latestTag": latest_tag,
+                "requireAhead": bool(args.require_ahead),
                 "problems": [problem.__dict__ for problem in problems],
             }
         )

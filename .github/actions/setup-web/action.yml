@@ -1,0 +1,45 @@
+name: Preparar la web
+description: >-
+  Instala Node con la caché de npm y las dependencias de la SPA desde el
+  lockfile. Existe para que los cinco trabajos que necesitan la web no repitan
+  —ni se desincronicen— la misma receta: la versión de Node se declara aquí una
+  sola vez.
+
+inputs:
+  node-version:
+    description: Versión de Node (la del proyecto es 22)
+    required: false
+    default: "22"
+  cache-dependency-path:
+    description: >-
+      Lockfiles con los que se calcula la clave de la caché de npm (varios en
+      líneas separadas). Por defecto, el de la SPA.
+    required: false
+    default: apps/web-angular/package-lock.json
+  ignore-scripts:
+    description: >-
+      Instala sin ejecutar los scripts de instalación de las dependencias
+      (defensa contra un paquete comprometido; ver docs/adr/0005)
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Node ${{ inputs.node-version }}
+      # actions/setup-node@v5
+      uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}
+
+    - name: Dependencias desde el lockfile
+      shell: bash
+      working-directory: apps/web-angular
+      run: |
+        if [ "${{ inputs.ignore-scripts }}" = "true" ]; then
+          npm ci --ignore-scripts
+        else
+          npm ci
+        fi

@@ -15,6 +15,7 @@ un ADR nuevo que la sustituye y se marca el anterior como reemplazado.
 | [0002](0002-lenguajes-de-las-herramientas.md) | Lenguajes de las herramientas propias (Python y Zig; Rust aplazado, C/C++ descartado) | aceptada |
 | [0003](0003-licencia-agpl.md) | Licencia AGPL-3.0 | aceptada |
 | [0004](0004-estados-de-ci.md) | Estados de verificación de la CI y política de dependencias | aceptada |
+| [0005](0005-ci-cache-artefactos-y-gobierno.md) | Abaratar y ampliar la verificación: cachés, artefactos y gobierno (complementa 0004) | aceptada |
 
 Las decisiones de diseño de la aplicación que no cambian la estructura del repositorio
 (seguridad, modelo de datos, API) viven en `docs/ARCHITECTURE.md`.

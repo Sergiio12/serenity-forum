@@ -2,26 +2,31 @@ name: CI
 
 # Verificación completa del proyecto. Se lanza en CUALQUIER push, sea la rama
 # que sea, y en cada pull request: cada verificación es un estado propio que
-# GitHub publica sobre el commit, de modo que la rama solo se pone verde cuando
-# todas pasan.
+# GitHub publica sobre el commit, y la rama solo se pone verde cuando pasan
+# todas.
 #
 # Estados que publica este flujo (son los nombres que se marcan como
 # obligatorios en la protección de ramas):
 #   · mvn build                     compila la API y pasa Checkstyle
 #   · Tests Java (JUnit + MockMvc)  suite de integración de la API
-#   · Tests Web (Jest)              suite de la SPA
+#   · Vía offline (sin Maven)       la vía de escape (scripts/ + paquete de deps)
+#   · Tests Web (Jest)              suite de la SPA, con su cobertura
 #   · Build web (Angular)           build de producción sin warnings
 #   · Lint web (ESLint)             estilo del TypeScript y de las plantillas
 #   · npm audit                     política de dependencias (.deps-audit.json)
-#   · Herramientas (Python y Zig)   pruebas, Ruff y auditoría estática del repo
+#   · Versión (SemVer)              los cinco sitios cuadran y el código sube versión
+#   · Herramientas (Python y Zig)   pruebas, Ruff, ShellCheck y auditoría estática
+#   · Herramientas en Python 3.10 y 3.13   el suelo de versiones soportado
 #   · E2E navegable (Puppeteer)     flujos críticos en un navegador real
 #   · Resumen de la verificación    un único estado que resume todos los demás
+#
+# El porqué del reparto, el coste de cada decisión y las alternativas
+# descartadas están en docs/adr/0004 y docs/adr/0005.
 on:
   push:
     # Todas las ramas. La única excepción es `ci/deps-cache`, que la escribe el
     # flujo del paquete de dependencias: es un artefacto de máquina, no código,
-    # y verificar ahí no dice nada de nadie (además de arrancar un navegador
-    # para auditar ficheros comprimidos).
+    # y verificar ahí no dice nada de nadie.
     branches-ignore:
       - ci/deps-cache
   pull_request:
@@ -37,32 +42,69 @@ permissions:
   contents: read
 
 env:
-  # Puppeteer necesita descargar su Chrome en el runner; sin sandbox (runner sin privilegios).
+  # Puppeteer necesita su Chrome; se cachea para no descargarlo en cada push
+  # (ver docs/adr/0005).
   PUPPETEER_CACHE_DIR: /tmp/puppeteer-cache
 
 jobs:
-  # ── API: compilación y estilo ─────────────────────────────────────────────
+  # ── Qué ha cambiado: decide lo que merece la pena verificar ───────────────
+  # Un retoque del README no rompe la SPA; levantar dos servidores y un
+  # navegador para descubrirlo cuesta más de dos minutos. Este trabajo solo
+  # contesta a «¿hace falta el navegador?» y «¿esto toca la aplicación?».
+  cambios:
+    name: Cambios del push
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      e2e: ${{ steps.detectar.outputs.e2e }}
+      codigo: ${{ steps.detectar.outputs.codigo }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # La comparación necesita el commit base y las etiquetas de versión.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - id: detectar
+        name: Detectar qué ha cambiado
+        env:
+          # En un PR, la base es la rama de destino; en un push, el commit
+          # anterior (GitHub lo pone en `before`).
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash .github/scripts/cambios.sh
+
+  # ── API: compilación, estilo y el jar para el E2E ─────────────────────────
   # El plugin de Checkstyle corre en la fase `validate`, así que este estado
-  # cubre las dos cosas: compilar y no tener avisos de estilo.
+  # cubre las dos cosas: compilar y no tener avisos de estilo. Además publica el
+  # jar que consume la suite E2E: se empaqueta una vez por push, no dos.
   compilacion:
     name: mvn build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
 
       - name: Compilar (Checkstyle en validate)
-        run: mvn -B -f apps/api-java/pom.xml verify -DskipTests
-        env:
-          MAVEN_OPTS: -Dfile.encoding=UTF-8
+        run: mvn -B --no-transfer-progress -f apps/api-java/pom.xml verify -DskipTests
+
+      - name: Preparar el jar para el E2E
+        run: cp apps/api-java/target/serenity-forum-api-*.jar apps/api-java/target/serenity-forum-api.jar
+
+      - name: Publicar el jar
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: api-jar
+          path: apps/api-java/target/serenity-forum-api.jar
+          retention-days: 7
 
   # ── API: tests de integración ─────────────────────────────────────────────
   java:
@@ -71,17 +113,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
 
       - name: Tests
-        run: mvn -B -f apps/api-java/pom.xml test
+        run: mvn -B --no-transfer-progress -f apps/api-java/pom.xml test
 
       # Con `mvn test` los fallos no aparecen como anotación, y el log del job
       # no siempre es descargable. Este paso traduce el informe de Surefire a
@@ -104,35 +146,76 @@ jobs:
 
       - name: Publicar el informe de tests
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: surefire-reports
           path: apps/api-java/target/surefire-reports/
           if-no-files-found: ignore
+          retention-days: 7
 
-  # ── Web: tests (Jest) ─────────────────────────────────────────────────────
+  # ── La vía de escape: compilar y probar sin Maven ─────────────────────────
+  # `scripts/api-*.sh` es lo que se usa cuando no hay Maven Central (o no hay
+  # Maven): compila con javac contra el paquete de dependencias de la rama
+  # `ci/deps-cache` y ejecuta los tests con la consola de JUnit. Es la vía que
+  # usa el entorno de desarrollo sin red, y hasta ahora nadie la verificaba.
+  offline:
+    name: Vía offline (sin Maven)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # El paquete se regenera solo cuando cambia el pom.xml, así que su hash
+      # identifica también la caché: mientras el pom no cambie, no se descarga.
+      - name: Caché del paquete de dependencias
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.m2/serenity
+            ~/tools/jdk21
+          key: deps-bundle-${{ runner.os }}-${{ hashFiles('apps/api-java/pom.xml') }}
+          restore-keys: |
+            deps-bundle-${{ runner.os }}-
+
+      - name: Restaurar el paquete (si no estaba en caché)
+        run: bash scripts/bootstrap-deps.sh
+
+      - name: Compilar con javac y ejecutar la suite
+        run: bash scripts/api-test.sh
+
+  # ── Web: tests (Jest) y cobertura ─────────────────────────────────────────
   js:
     name: Tests Web (Jest)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Set up Node
-        uses: actions/setup-node@v5
+      - name: Preparar la web
+        uses: ./.github/actions/setup-web
+
+      - name: Tests con cobertura
+        working-directory: apps/web-angular
+        run: >-
+          npm test -- --ci
+          --coverage --coverageReporters=text-summary --coverageReporters=json-summary
+
+      # La cobertura es informativa (no hay umbral): se mide para decidir con
+      # datos y queda en el resumen del flujo.
+      - name: Cobertura en el resumen
+        if: always()
+        run: python3 .github/scripts/cobertura.py
+
+      - name: Publicar el informe de cobertura
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: apps/web-angular/package-lock.json
-
-      - name: Instalar dependencias
-        working-directory: apps/web-angular
-        run: npm ci
-
-      - name: Tests
-        working-directory: apps/web-angular
-        run: npm test -- --ci
+          name: cobertura-web
+          path: apps/web-angular/coverage/
+          if-no-files-found: ignore
+          retention-days: 7
 
   # ── Web: build de producción ──────────────────────────────────────────────
   build-web:
@@ -141,18 +224,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: apps/web-angular/package-lock.json
-
-      - name: Instalar dependencias
-        working-directory: apps/web-angular
-        run: npm ci
+      - name: Preparar la web
+        uses: ./.github/actions/setup-web
 
       - name: Build
         working-directory: apps/web-angular
@@ -178,18 +253,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: apps/web-angular/package-lock.json
-
-      - name: Instalar dependencias
-        working-directory: apps/web-angular
-        run: npm ci
+      - name: Preparar la web
+        uses: ./.github/actions/setup-web
 
       - name: ESLint
         working-directory: apps/web-angular
@@ -202,25 +269,23 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Set up Node
-        uses: actions/setup-node@v5
+      # Aquí sí se ejecutan los scripts de instalación: `npm ci` respeta el
+      # lockfile y falla si no coincide con el package.json, que es la primera
+      # red frente a una dependencia colada sin revisión. En los trabajos que
+      # solo construyen la SPA esos scripts se bloquean (defensa contra un
+      # paquete comprometido), pero en el que audita la cadena de suministro
+      # tienen que correr como correrían en una instalación de verdad.
+      - name: Preparar la web
+        uses: ./.github/actions/setup-web
         with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: apps/web-angular/package-lock.json
-
-      # `npm ci` respeta el lockfile y falla si no coincide con package.json:
-      # es el primer aviso de que una dependencia se coló sin revisión.
-      - name: Instalar dependencias (fidelidad del lockfile)
-        working-directory: apps/web-angular
-        run: npm ci
+          ignore-scripts: "false"
 
       # La comprobación de firmas de npm detecta un paquete publicado distinto
       # de lo que el lockfile dice. No hay claves configuradas todavía, así que
       # se informa sin bloquear; cuando se configuren (npm config set
-      # audit-signatures / trusted-keys), este paso pasa a exigirlo.
+      # trusted-keys), este paso pasa a exigirlo.
       - name: Comprobar la cadena de suministro
         working-directory: apps/web-angular
         run: |
@@ -251,23 +316,73 @@ jobs:
           PYTHONPATH=tools/deps-audit/src python3 -m serenity_deps_audit check \
             /tmp/npm-audit.json --policy .deps-audit.json --format md >> "$GITHUB_STEP_SUMMARY" || true
 
+  # ── Versión: los cinco sitios y la regla de subirla ───────────────────────
+  version:
+    name: Versión (SemVer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [cambios]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # `git tag` no viene por defecto: sin etiquetas no hay con qué comparar.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: La versión cuadra en los cinco sitios
+        run: make version-check
+
+      # La regla 4 de CONTRIBUTING, ahora comprobada: un push que toca la
+      # aplicación no puede dejar la versión en la última ya publicada. Con
+      # --require-ahead, quedarse en la etiqueta es un error y estar por delante
+      # (aún sin publicar) es lo normal.
+      - name: El código sube la versión
+        if: needs.cambios.outputs.codigo == 'true'
+        env:
+          PYTHONPATH: tools/versioning/src
+        run: |
+          python3 -m serenity_version --format github check --tag --require-ahead
+
+      - name: Nota cuando no se toca la aplicación
+        if: needs.cambios.outputs.codigo != 'true'
+        run: |
+          echo "::notice::El push no toca apps/: la versión puede quedarse como está"
+
   # ── Herramientas del repositorio ──────────────────────────────────────────
   herramientas:
     name: Herramientas (Python y Zig)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
-      # Instala el compilador de Zig y Ruff en un entorno aislado, con las
-      # versiones fijadas por el proyecto: el mismo camino que sigue quien
-      # desarrolla en su máquina, no uno distinto solo para la CI.
+      # El entorno de herramientas (Zig, Ruff y ShellCheck) se cachea: son
+      # ~60 MB de ruedas que no cambian entre ejecuciones, y así la CI tampoco
+      # depende de PyPI para verificar el repositorio. La clave incluye el
+      # bootstrap y los pyproject: si cambian las versiones fijadas, se rehace.
+      - name: Caché del entorno de herramientas
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.venv-tools
+          key: venv-tools-${{ runner.os }}-${{ hashFiles('scripts/bootstrap-tools.sh', 'scripts/lib.sh', 'tools/*/pyproject.toml') }}
+          restore-keys: |
+            venv-tools-${{ runner.os }}-
+
+      # Instala lo que falte, con las versiones fijadas del proyecto: el mismo
+      # camino que sigue quien desarrolla en su máquina, no uno distinto solo
+      # para la CI.
       - name: Preparar el entorno de herramientas
         run: bash scripts/bootstrap-tools.sh
 
@@ -277,8 +392,8 @@ jobs:
       - name: Estilo de Python (Ruff)
         run: make tools-lint
 
-      - name: Coherencia de la versión en los cinco sitios
-        run: make version-check
+      - name: Estilo de shell (ShellCheck)
+        run: make lint-sh
 
       - name: Pruebas del auditor (unitarias y de oro)
         run: make guard-test
@@ -286,49 +401,83 @@ jobs:
       - name: Auditoría del repositorio
         run: make audit
 
+  # ── El suelo de versiones soportado ───────────────────────────────────────
+  # `requires-python = ">=3.10"` se promete en tres pyproject y no se probaba en
+  # ninguna parte: un día se cuela una sintaxis de 3.12 y las herramientas dejan
+  # de arrancar en una máquina con el Python del sistema. Aquí se comprueba.
+  compatibilidad:
+    name: Herramientas en Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Pruebas de las herramientas
+        run: make tools-test
+
   # ── Navegador real ────────────────────────────────────────────────────────
-  # Necesita una API y una SPA en marcha; se espera a que ambos buenos estados
-  # estén en verde para no gastar minutos si el código no compila.
+  # Necesita una API y una SPA en marcha. Se salta cuando el push no toca nada
+  # que pueda cambiar lo que se ve en el navegador (ver docs/adr/0005): el
+  # estado sale como `skipped`, que el resumen cuenta como omitido, no como
+  # fallo.
   e2e:
     name: E2E navegable (Puppeteer)
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    needs: [compilacion, java, js, build-web]
+    needs: [cambios, compilacion, java, js, build-web]
+    if: needs.cambios.outputs.e2e == 'true'
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
 
-      - name: Set up Node
-        uses: actions/setup-node@v5
+      - name: Preparar la web
+        uses: ./.github/actions/setup-web
         with:
-          node-version: "22"
-          cache: npm
+          # Aquí también se instalan las dependencias de la propia suite E2E.
           cache-dependency-path: |
             apps/web-angular/package-lock.json
             scripts/e2e/package-lock.json
 
-      - name: Empaquetar la API
-        run: mvn -B -f apps/api-java/pom.xml -DskipTests package
-
-      - name: Instalar dependencias de la web
-        working-directory: apps/web-angular
-        run: npm ci
+      - name: Caché del navegador
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ env.PUPPETEER_CACHE_DIR }}
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('scripts/e2e/package-lock.json') }}
+          restore-keys: |
+            puppeteer-${{ runner.os }}-
 
       - name: Instalar dependencias de la suite
         working-directory: scripts/e2e
         run: npm ci
 
+      # El jar lo construye el estado `mvn build`: se empaqueta una vez por
+      # push, no una vez por trabajo.
+      - name: Descargar el jar de la API
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: api-jar
+          path: apps/api-java/target/
+
       - name: Arrancar la API
         run: |
           cd apps/api-java
-          nohup java -jar target/serenity-forum-api-*.jar --server.port=8080 > /tmp/api.log 2>&1 &
+          nohup java -jar target/serenity-forum-api.jar --server.port=8080 > /tmp/api.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -sf http://localhost:8080/api/health > /dev/null; then echo "API lista"; exit 0; fi
             sleep 2
@@ -368,14 +517,15 @@ jobs:
 
       - name: Publicar los pantallazos de los fallos
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e-artifacts
           path: scripts/e2e/artifacts/
           if-no-files-found: ignore
+          retention-days: 7
 
   # ── Un solo estado que resume todos los demás ─────────────────────────────
-  # Para leer el resultado de una rama de un vistazo sin abrir ocho jobs. Se
+  # Para leer el resultado de una rama de un vistazo sin abrir diez jobs. Se
   # ejecuta siempre (aunque algo haya fallado), deja una tabla en el resumen del
   # flujo y falla si algún estado falló: es el que tiene sentido marcar como
   # obligatorio cuando solo se quiere exigir uno.
@@ -383,7 +533,19 @@ jobs:
     name: Resumen de la verificación
     runs-on: ubuntu-latest
     if: always()
-    needs: [compilacion, java, js, build-web, lint-web, dependencias, herramientas, e2e]
+    needs:
+      - cambios
+      - compilacion
+      - java
+      - offline
+      - js
+      - build-web
+      - lint-web
+      - dependencias
+      - version
+      - herramientas
+      - compatibilidad
+      - e2e
     steps:
       - name: Comprobar los estados
         env:
@@ -394,13 +556,17 @@ jobs:
           import os
 
           NOMBRES = {
+              "cambios": "Cambios del push",
               "compilacion": "mvn build",
               "java": "Tests Java (JUnit + MockMvc)",
+              "offline": "Vía offline (sin Maven)",
               "js": "Tests Web (Jest)",
               "build-web": "Build web (Angular)",
               "lint-web": "Lint web (ESLint)",
               "dependencias": "npm audit",
+              "version": "Versión (SemVer)",
               "herramientas": "Herramientas (Python y Zig)",
+              "compatibilidad": "Herramientas en Python 3.10 y 3.13",
               "e2e": "E2E navegable (Puppeteer)",
           }
           ICONOS = {"success": "pasa", "skipped": "omitido", "cancelled": "cancelado"}
@@ -412,7 +578,11 @@ jobs:
               lines.append(f"| {name} | {ICONOS.get(result, '**' + result + '**')} |")
           fallan = [NOMBRES[key] for key in NOMBRES
                     if needs.get(key, {}).get("result") not in ("success", "skipped")]
+          omitidos = [NOMBRES[key] for key in NOMBRES if needs.get(key, {}).get("result") == "skipped"]
           lines += ["", "**Falla:** " + ", ".join(fallan) if fallan else "**Todo en verde.**"]
+          if omitidos:
+              lines.append("")
+              lines.append("Omitidos (no aplicables a este push): " + ", ".join(omitidos))
 
           summary = os.environ.get("GITHUB_STEP_SUMMARY")
           if summary:
