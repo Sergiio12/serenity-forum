@@ -170,7 +170,10 @@ reutilizado. La primera ejecución es la cara: el paquete de dependencias de la
 vía offline, las ruedas de las herramientas y el navegador de Puppeteer se
 descargan y se guardan para las siguientes. Las ejecuciones siguientes se
 quedaron en 3 min 36 s (run 34719997093) y 3 min 41 s (run 34719999338), ya sin
-ningún aviso de la ejecución.
+ningún aviso de la ejecución. Y un push que solo toca documentación —el que
+escribió estas líneas— terminó en 1 min 34 s (run 34720188756), con el E2E
+omitido y el resumen contándolo como omitido: 13 estados en verde y uno
+`skipped`.
 
 - Un push que solo toca documentación termina en mucho menos tiempo, con el E2E
   omitido de forma explícita (el estado sale como `skipped` y el resumen lo
