@@ -57,7 +57,7 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | `npm audit` | Política de dependencias (`.deps-audit.json`) y firmas de npm | `make deps-check` |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube | `make version-check` |
 | `Herramientas (Python y Zig)` | Pruebas, Ruff, ShellCheck, auditoría estática y versiones coherentes | `make tools-test tools-lint lint-sh audit version-check` |
-| `Herramientas en Python 3.10 y 3.13` | El suelo de Python que prometen los `pyproject` | `make tools-test` con ese Python |
+| `Herramientas en Python 3.10` y `… 3.13` | El suelo de Python que prometen los `pyproject` (la matriz publica los dos estados) | `make tools-test` con ese Python |
 | `E2E navegable (Puppeteer)` | Flujos críticos en un navegador real (se omite si el push no toca `apps/`) | `make check-all` |
 | `Resumen de la verificación` | Resume todos los anteriores | — |
 
@@ -168,7 +168,7 @@ Los estados se configuran en GitHub, no en el repositorio (aunque el nombre de
 cada uno está en `.github/workflows/ci.yml`). Quien administre el proyecto puede
 hacerlo desde **Settings → Rules → Rulesets** (o **Branches**) marcando como
 obligatorios, para `desarrollo` y `main`, al menos `Resumen de la verificación`
-—o los doce estados, si se quiere además saber cuál falló— y prohibiendo el
+—o los trece estados, si se quiere además saber cuál falló— y prohibiendo el
 push directo.
 
 Por API, con un token con permisos de administración:

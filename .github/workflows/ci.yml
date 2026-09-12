@@ -16,7 +16,8 @@ name: CI
 #   · npm audit                     política de dependencias (.deps-audit.json)
 #   · Versión (SemVer)              los cinco sitios cuadran y el código sube versión
 #   · Herramientas (Python y Zig)   pruebas, Ruff, ShellCheck y auditoría estática
-#   · Herramientas en Python 3.10 y 3.13   el suelo de versiones soportado
+#   · Herramientas en Python 3.10 / 3.13   el suelo de versiones soportado
+#     (la matriz publica dos estados: uno por versión)
 #   · E2E navegable (Puppeteer)     flujos críticos en un navegador real
 #   · Resumen de la verificación    un único estado que resume todos los demás
 #
@@ -169,7 +170,7 @@ jobs:
       # El paquete se regenera solo cuando cambia el pom.xml, así que su hash
       # identifica también la caché: mientras el pom no cambie, no se descarga.
       - name: Caché del paquete de dependencias
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.m2/serenity
@@ -373,7 +374,7 @@ jobs:
       # depende de PyPI para verificar el repositorio. La clave incluye el
       # bootstrap y los pyproject: si cambian las versiones fijadas, se rehace.
       - name: Caché del entorno de herramientas
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.venv-tools
           key: venv-tools-${{ runner.os }}-${{ hashFiles('scripts/bootstrap-tools.sh', 'scripts/lib.sh', 'tools/*/pyproject.toml') }}
@@ -455,7 +456,7 @@ jobs:
             scripts/e2e/package-lock.json
 
       - name: Caché del navegador
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ env.PUPPETEER_CACHE_DIR }}
           key: puppeteer-${{ runner.os }}-${{ hashFiles('scripts/e2e/package-lock.json') }}
@@ -469,7 +470,7 @@ jobs:
       # El jar lo construye el estado `mvn build`: se empaqueta una vez por
       # push, no una vez por trabajo.
       - name: Descargar el jar de la API
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           name: api-jar
           path: apps/api-java/target/
