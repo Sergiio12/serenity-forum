@@ -168,7 +168,9 @@ Con más del doble de estados y una matriz de Python de dos versiones, el reloj
 baja (3 min 45 s frente a 3 min 52 s) y el E2E se ahorra unos 20 s por el jar
 reutilizado. La primera ejecución es la cara: el paquete de dependencias de la
 vía offline, las ruedas de las herramientas y el navegador de Puppeteer se
-descargan y se guardan para las siguientes.
+descargan y se guardan para las siguientes. Las ejecuciones siguientes se
+quedaron en 3 min 36 s (run 34719997093) y 3 min 41 s (run 34719999338), ya sin
+ningún aviso de la ejecución.
 
 - Un push que solo toca documentación termina en mucho menos tiempo, con el E2E
   omitido de forma explícita (el estado sale como `skipped` y el resumen lo
