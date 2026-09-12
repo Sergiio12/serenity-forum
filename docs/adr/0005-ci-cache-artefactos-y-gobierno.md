@@ -148,11 +148,31 @@ duplicar.
 
 ## Consecuencias
 
-- El primer push tras este cambio no tiene caché: se paga la descarga una vez más
-  y a partir de ahí el trabajo de herramientas y el E2E deberían bajar (el
-  resumen de la ejecución queda con las cifras reales, que se anotan aquí abajo).
+### Lo que se midió
+
+Tres ejecuciones reales sobre el mismo repositorio: la de referencia del ADR 0004
+(9 estados, sin cachés) y las dos primeras con este reparto (14 estados, las
+cachés vacías en la primera y llenas en la segunda).
+
+| | Referencia (34707519946) | Primera (34719079505) | Con cachés (34719504030) |
+| --- | --- | --- | --- |
+| Reloj | 3 min 52 s | 8 min 08 s | **3 min 45 s** |
+| Suma de trabajos | 445 s | 583 s | 544 s |
+| Estados | 9 | 14 | 14 |
+| E2E | 139 s | 118 s | 120 s |
+| Herramientas (Python y Zig) | 45 s | 49 s | 43 s |
+| Vía offline (sin Maven) | — | 82 s | 69 s |
+| Tests Java | 83 s | 96 s | 82 s |
+
+Con más del doble de estados y una matriz de Python de dos versiones, el reloj
+baja (3 min 45 s frente a 3 min 52 s) y el E2E se ahorra unos 20 s por el jar
+reutilizado. La primera ejecución es la cara: el paquete de dependencias de la
+vía offline, las ruedas de las herramientas y el navegador de Puppeteer se
+descargan y se guardan para las siguientes.
+
 - Un push que solo toca documentación termina en mucho menos tiempo, con el E2E
-  omitido de forma explícita.
+  omitido de forma explícita (el estado sale como `skipped` y el resumen lo
+  cuenta como omitido, no como fallo).
 - Los ficheros de dependencias (`package-lock.json`, `pom.xml`) pasan a tener un
   mantenedor automático; la política de `.deps-audit.json` sigue siendo la que
   decide qué aviso bloquea, así que una actualización que no arregle nada se
