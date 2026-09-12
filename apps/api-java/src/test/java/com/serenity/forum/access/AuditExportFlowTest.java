@@ -58,11 +58,42 @@ class AuditExportFlowTest extends BaseIntegrationTest {
     @Test
     void actionHistogramCountsEveryCodeOfTheTrail() throws Exception {
         String admin = login("admin", "Serenidad2026");
+
+        // El histograma se lee de todo el registro, no solo de lo que ha hecho
+        // esta prueba: si el contexto arranca limpio y esta clase se ejecuta la
+        // primera, la tabla está vacía y comprobar «hay algo» mide el azar del
+        // orden de ejecución. Así que la prueba deja su propia huella y luego
+        // exige encontrarla, con el recuento que ha provocado.
+        registerNamed("historial");
+        int failedLogins = 2;
+        for (int attempt = 0; attempt < failedLogins; attempt++) {
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .post("/api/auth/login")
+                            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .content("{\"identifier\":\"nadie_historial\",\"password\":\"WrongPassword123\"}"))
+                    .andExpect(status().isUnauthorized());
+        }
+
         var actions = jsonOf(getAs("/api/admin/audit/actions", admin));
         assertThat(actions.isArray()).isTrue();
         assertThat(actions.size()).isPositive();
-        var first = actions.get(0);
-        assertThat(first.path("action").asText()).isNotBlank();
-        assertThat(first.path("count").asLong()).isPositive();
+
+        var byAction = new java.util.HashMap<String, Long>();
+        actions.forEach(row -> {
+            assertThat(row.path("action").asText()).isNotBlank();
+            assertThat(row.path("count").asLong()).isPositive();
+            byAction.put(row.path("action").asText(), row.path("count").asLong());
+        });
+        // Los recuentos pueden ser mayores (otras clases también registran
+        // eventos sobre este mismo contexto): lo que se exige es que la huella
+        // esté y que no se pierda ninguna.
+        assertThat(byAction).containsKeys("register", "login_failed");
+        assertThat(byAction.get("login_failed")).isGreaterThanOrEqualTo(failedLogins);
+
+        // El histograma va de más a menos: es lo que hace útil la lectura.
+        for (int index = 1; index < actions.size(); index++) {
+            assertThat(actions.get(index - 1).path("count").asLong())
+                    .isGreaterThanOrEqualTo(actions.get(index).path("count").asLong());
+        }
     }
 }

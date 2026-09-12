@@ -1,45 +1,61 @@
 name: Dependency cache
 
-# Builds an offline dependency bundle (library jars + a jlink'd JDK) so the
-# development sandbox can compile and test the backend without access to
-# Maven Central. The bundle is pushed to the `ci/deps-cache` branch.
+# Construye un paquete de dependencias para trabajar sin Maven Central: los JARs
+# de la API (incluidas las de test), las herramientas de comprobación
+# (Checkstyle, consola de JUnit) y un JDK portátil hecho con `jlink`. Todo se
+# publica en la rama `ci/deps-cache`, y `scripts/bootstrap-deps.sh` lo restaura.
+#
+# Se lanza cuando cambia el `pom.xml` (en cualquier rama: el paquete es del
+# proyecto, no de una rama) y a mano cuando haga falta refrescarlo.
 on:
   push:
-    branches:
-      - "arena/**"
     paths:
       - "apps/api-java/pom.xml"
       - ".github/workflows/deps-cache.yml"
   workflow_dispatch:
+
+# Si dos cambios del pom llegan a la vez, el segundo espera: los dos escriben la
+# misma rama de caché y no tiene sentido que se pisen.
+concurrency:
+  group: deps-cache
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
   build-cache:
+    name: Refrescar el paquete de dependencias
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Collect backend dependencies
+      # Las rutas de salida son absolutas a propósito: los plugin de Maven las
+      # resuelven relativas al directorio del pom, y con el monorepo eso deja el
+      # paquete en un sitio distinto del que después se empaqueta (fue un fallo
+      # real: el tar acababa con un directorio vacío).
+      - name: Recoger las dependencias de la API
         run: |
           mkdir -p cache-bundle/libs cache-bundle/tools
           cd apps/api-java
           mvn -B -q dependency:copy-dependencies \
             -DincludeScope=test \
-            -DoutputDirectory=../cache-bundle/libs
+            -DoutputDirectory="$GITHUB_WORKSPACE/cache-bundle/libs"
           mvn -B -q dependency:build-classpath \
             -DincludeScope=test \
-            -Dmdep.outputFile=../cache-bundle/classpath.txt
+            -Dmdep.outputFile="$GITHUB_WORKSPACE/cache-bundle/classpath.txt"
+          test -s "$GITHUB_WORKSPACE/cache-bundle/classpath.txt" || { echo "::error::No se generó el classpath"; exit 1; }
+          ls "$GITHUB_WORKSPACE/cache-bundle/libs" | wc -l
 
-      - name: Collect tool dependencies (checkstyle, JUnit console)
+      - name: Recoger las herramientas de comprobación
         run: |
           mkdir -p tool-deps
           cat > tool-deps/pom.xml <<'EOF'
@@ -63,31 +79,36 @@ jobs:
           </project>
           EOF
           cd tool-deps
-          mvn -B -q dependency:copy-dependencies -DoutputDirectory=../cache-bundle/tools
+          mvn -B -q dependency:copy-dependencies -DoutputDirectory="$GITHUB_WORKSPACE/cache-bundle/tools"
+          ls "$GITHUB_WORKSPACE/cache-bundle/tools" | wc -l
 
-      - name: Build portable JDK image
+      - name: Construir el JDK portátil
         run: |
           jlink \
             --add-modules java.se,jdk.compiler,jdk.javadoc,jdk.jshell,jdk.zipfs,jdk.attach,jdk.jdi,jdk.unsupported,jdk.crypto.ec,jdk.management \
             --output cache-bundle/jdk21 \
             --no-header-files --no-man-pages --strip-debug --compress=zip-6
 
-      - name: Package bundle
+      # GitHub rechaza ficheros de más de 100 MB, así que el paquete se trocea.
+      # `scripts/bootstrap-deps.sh` no usa estos trozos (restaura el directorio
+      # `cache-bundle/` tal cual está en la rama); se generan para poder
+      # descargar el paquete desde la interfaz sin clonar la rama.
+      - name: Empaquetar el paquete
         run: |
           tar czf libs.tar.gz -C cache-bundle libs tools classpath.txt
           tar czf jdk21.tar.gz -C cache-bundle jdk21
           split -b 55m -d --additional-suffix=.bin libs.tar.gz libs.tar.gz.part-
           split -b 55m -d --additional-suffix=.bin jdk21.tar.gz jdk21.tar.gz.part-
           sha256sum libs.tar.gz jdk21.tar.gz > checksums.txt
-          ls -la *.part-*
+          ls -la *.part-* checksums.txt
 
-      - name: Push bundle to cache branch
+      - name: Publicar el paquete en la rama de caché
         run: |
           git config user.name "arena-deps-bot"
           git config user.email "arena-deps-bot@users.noreply.github.com"
           git checkout --orphan cache-upload
-          git rm -rqf .
-          ls -la
+          git rm -rqf . || true
           git add -A
-          git commit -m "chore(ci): refresh dependency cache bundle"
+          # `[skip ci]`: este commit solo mueve artefactos de caché, no código.
+          git commit -m "chore(ci): refrescar el paquete de dependencias [skip ci]"
           git push --force origin cache-upload:refs/heads/ci/deps-cache

@@ -44,5 +44,9 @@ estimado y, si existe, propuesta de mitigación.
   `localStorage` **por decisión de producto explícita**: la sesión expira
   igualmente y el autocompletado es la única función. Cualquier cambio
   debe discutirse antes.
+- **Dependencias**: los avisos de seguridad se revisan en cada push
+  (`npm audit` con la política de `.deps-audit.json`). Un aviso nuevo de
+  gravedad alta o crítica bloquea la rama hasta que se arregle o se acepte por
+  escrito, con motivo y fecha de revisión. Ver `tools/deps-audit/README.md`.
 - El backend nunca confía en ocultaciones de frontend: toda acción de
   moderación y de administración revalida permisos en el servidor.

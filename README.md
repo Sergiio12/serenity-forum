@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.14.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.15.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -439,6 +439,7 @@ instaladores. El detalle de cada una está en su README y en
 | ----------- | ------------ | ------- |
 | [`tools/versioning`](tools/versioning/README.md) | Que la versión sea la misma en `pom.xml`, `package.json`, el lockfile, el CHANGELOG y la insignia; cálculo de la siguiente y notas de release. | `make version-show` · `make version-check` |
 | [`tools/audit-viewer`](tools/audit-viewer/README.md) | Leer el registro de auditoría (altas, accesos fallidos, invitaciones, configuración), filtrarlo, resumirlo y **exportarlo redactado** para compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
+| [`tools/deps-audit`](tools/deps-audit/README.md) | Convierte `npm audit` en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
 | [`tools/guard`](tools/guard/README.md) | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
 
 ```bash
@@ -470,25 +471,36 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ## Calidad y CI
 
-- **API**: 125 tests de integración (MockMvc sobre el contexto real + H2 en memoria) y
-  Checkstyle estricto (Sun checks, sin avisos).
-- **Web**: build de producción sin warnings, 90 tests (Jest) y ESLint sin errores.
-- **E2E**: suite Puppeteer en `scripts/e2e` que recorre los flujos críticos
-  (portada, registro, login, hilo con encuesta, marcadores, Escape en
-  diálogos, moderación, tema y cierre de sesión) contra un entorno real en
-  marcha. Ejecución: `cd scripts/e2e && npm install && npm test`; cada paso
-  que falla deja un pantallazo en `scripts/e2e/artifacts/`. Ver
-  `scripts/e2e/README.md`.
-- **Auditoría de bundle**: `docs/BUNDLE-AUDIT.md` documenta el tamaño del
-  build de producción (initial ≈ 121 kB transferidos, cero dependencias
-  fuera del stack Angular) y los presupuestos de Angular.
-- **Herramientas**: pruebas de `tools/versioning` y `tools/audit-viewer` con
-  `unittest`, estilo con Ruff y auditoría del repositorio con `tools/guard`
-  (reglas y política en [`.guard`](.guard)). Todo junto: `make check`.
-- **GitHub Actions**: cada push compila la API y la web, ejecuta tests, linters,
-  las pruebas de las herramientas y la auditoría estática, y lanza la suite
-  navegable (`.github/workflows/ci.yml`). Las dependencias de Maven se cachean en
-  la rama `ci/deps-cache` (`deps-cache.yml`) para builds reproducibles.
+**Cada push, en cualquier rama**, publica un estado por verificación: la rama se
+pone verde cuando pasan todos. El reparto y el porqué están en
+[`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
+
+| Estado | Qué comprueba |
+| ------ | ------------- |
+| `mvn build` | Compila la API; Checkstyle (Sun checks, sin avisos) va incluido |
+| `Tests Java (JUnit + MockMvc)` | 125 pruebas de integración sobre el contexto real con H2 |
+| `Tests Web (Jest)` | 90 pruebas de la SPA |
+| `Build web (Angular)` | Build de producción sin warnings |
+| `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
+| `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
+| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, auditoría estática (`tools/guard`) y versión coherente en los cinco sitios |
+| `E2E navegable (Puppeteer)` | Flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, tema y cierre de sesión) contra un entorno real |
+| `Resumen de la verificación` | Los ocho anteriores en un solo estado |
+
+En local, `make check` ejecuta lo mismo sin navegador y `make check-all` añade
+la suite E2E (con una API y una SPA arrancadas). Todo lo que la CI publica se
+puede reproducir en la máquina de quien desarrolla:
+
+```bash
+make help          # catálogo de objetivos
+make check         # API, web, dependencias, herramientas y auditoría
+make check-all     # lo anterior + E2E en navegador
+```
+
+Detalles: la suite E2E vive en `scripts/e2e` (cada fallo deja un pantallazo en
+`scripts/e2e/artifacts/`; ver su README) y el tamaño del build de producción
+está auditado en `docs/BUNDLE-AUDIT.md`. Las dependencias de Maven se cachean en
+la rama `ci/deps-cache` (`deps-cache.yml`) para poder compilar sin Maven Central.
 
 ## Políticas del proyecto
 

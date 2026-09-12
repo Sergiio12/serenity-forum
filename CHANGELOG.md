@@ -4,6 +4,100 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.15.0] — 2026-09-12
+
+Estados de verificación en la CI, política de dependencias y dos fallos de CI corregidos
+
+La aplicación no cambia. Lo que cambia es cómo se comprueba: la integración
+continua pasa de tres trabajos enormes a un estado por verificación, con los
+nombres que se marcan como obligatorios en la protección de ramas, y los avisos
+de seguridad de dependencias dejan de ser un número que nadie mira para
+convertirse en una decisión escrita. De paso, se arreglan dos fallos que la CI
+anterior tenía escondidos en un rojo sin detalle: uno de ellos hacía fallar el
+push de la 2.14.0.
+
+### Añadido — estados de verificación en cada push
+
+- **La CI se lanza en cualquier push**, sea la rama que sea (antes solo en `main`
+  y en las ramas `arena/**`, así que una rama cualquiera podía estar roja sin que
+  nadie se enterara), y en cada pull request. La única excepción es la rama
+  `ci/deps-cache`, que la escribe una máquina y no contiene código.
+- **Un estado por verificación**, en lugar de tres trabajos que mezclaban
+  compilación, estilo y tests: `mvn build`, `Tests Java (JUnit + MockMvc)`,
+  `Tests Web (Jest)`, `Build web (Angular)`, `Lint web (ESLint)`, `npm audit`,
+  `Herramientas (Python y Zig)` y `E2E navegable (Puppeteer)`. Los trabajos son
+  independientes: un fallo de estilo ya no oculta el resultado de los tests.
+- **`Resumen de la verificación`**: un noveno estado que resume los anteriores en
+  una tabla, dentro del resumen del flujo, y falla si alguno falló. Es el que
+  basta marcar como obligatorio cuando solo se quiere exigir uno.
+- **Anotaciones en los fallos**: los tests de la API traducen el informe de
+  Surefire a `::error::` con la línea exacta (antes solo lo hacía el paso previo
+  de Maven, que no siempre se ejecuta) y muestran el informe aunque pasen. El
+  estado del build web se pone rojo si Angular emite warnings, que es lo que
+  `CONTRIBUTING.md` promete desde siempre.
+- **`make check-all`**: la verificación completa en local, E2E incluida, con los
+  mismos comandos que ejecuta la CI.
+- El porqué del reparto, y las alternativas descartadas, en
+  [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md); cómo exigir los estados en
+  la protección de ramas, en [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+### Añadido — política de dependencias (`tools/deps-audit`)
+
+- El estado `npm audit` ya no publica «29 vulnerabilidades» y se queda ahí: aplica
+  [`.deps-audit.json`](.deps-audit.json) mediante la nueva herramienta
+  [`tools/deps-audit`](tools/deps-audit/README.md) (Python, sin dependencias).
+- **Umbral** (`fail-at: high`): de esa gravedad hacia arriba y sin aceptar, la
+  comprobación falla. **Excepciones con nombre y apellidos**: se aceptan avisos
+  concretos (`GHSA-…`), nunca un paquete entero — aceptar «`tar`» aceptaría su
+  duodécimo aviso sin que nadie lo mirase. **Motivo y fecha de revisión** por
+  grupo: al vencer, la comprobación falla aunque no haya nada nuevo, así que una
+  excepción no se vuelve eterna. Lo aceptado que ya no aparece se señala para
+  poder limpiar la política.
+- Hoy quedan aceptados, con su motivo escrito, 8 avisos de Angular 19 (la
+  corrección llega en Angular 20, un salto de versión mayor: la excepción caduca
+  el 31/12/2026, cuando toque migrar) y los de las herramientas de compilación
+  (no se despliegan). Cualquier aviso nuevo y grave bloquea la rama hasta que se
+  arregle o se acepte por escrito.
+- En la CI, además, un paso informa de la comprobación de firmas de npm y de la
+  fidelidad del lockfile (`npm ci`), que es la primera red frente a una
+  dependencia colada sin revisión.
+- La tabla de avisos aceptados va también al resumen del flujo, en Markdown.
+
+### Corregido — dos fallos de la CI, uno de ellos de la 2.14.0
+
+- **`AuditExportFlowTest.actionHistogramCountsEveryCodeOfTheTrail` fallaba en la
+  CI y no en local**: leía el histograma de auditoría y exigía que hubiera algo,
+  pero el histograma depende de lo que hayan escrito las demás pruebas; cuando la
+  clase se ejecuta la primera (como en el orden de Surefire) contra una base de
+  datos recién creada, la tabla está vacía y la prueba medía el azar del orden de
+  ejecución. Ahora la prueba deja su propia huella (un alta y dos intentos de
+  acceso fallidos), exige encontrarla con su recuento y comprueba que el
+  histograma va de más a menos. Verificado ejecutando la clase sola contra una
+  base nueva, que es el escenario que fallaba.
+- **El flujo del paquete de dependencias fallaba desde el renombrado a `apps/`**:
+  las rutas de salida de los plugin de Maven son relativas al directorio del
+  `pom.xml`, así que el paquete se generaba en `apps/cache-bundle/` mientras se
+  empaquetaba `cache-bundle/`, y el `tar` acababa con un directorio vacío. Las
+  rutas pasan a ser absolutas (`$GITHUB_WORKSPACE`), con una comprobación de que
+  el classpath existe. Era el único trabajo que seguía usando `actions@v4`;
+  también sube a v5, junto con el disparador (cualquier rama que toque el
+  `pom.xml`) y un grupo de concurrencia para que dos refrescos no se pisen.
+- El estado del build web comprueba de verdad que no haya warnings, en lugar de
+  confiar en que no aparezcan.
+
+### Cómo se ha verificado
+
+- API: 125/125 pruebas; la clase que fallaba en la CI, también ejecutada sola
+  contra una base de datos nueva. Checkstyle sin avisos.
+- Web: build de producción y 90/90 tests (Jest); ESLint sin errores.
+- Herramientas: 60/60 (`versioning`), 74/74 (`audit-viewer`), 35/35
+  (`deps-audit`), `zig build test` y prueba de oro en verde (`guard`), Ruff limpio.
+- Dependencias: la política aplicada al informe real de `npm audit` (45 pares
+  aviso×paquete, todos con decisión escrita) y una prueba con un aviso inventado
+  comprobando que un aviso nuevo sí bloquea.
+- Los dos flujos de trabajo validados como YAML y la lógica del estado de resumen
+  ejecutada en local con resultados simulados (todo en verde y con fallos).
+
 ## [2.14.0] — 2026-09-12
 
 Reorganización profesional del repositorio, herramientas propias y licencia
@@ -1113,4 +1207,5 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 

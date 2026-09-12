@@ -14,6 +14,7 @@ un ADR nuevo que la sustituye y se marca el anterior como reemplazado.
 | [0001](0001-estructura-del-monorepo.md) | Estructura del monorepo y nombres de directorio (`apps/` + `tools/`) | aceptada |
 | [0002](0002-lenguajes-de-las-herramientas.md) | Lenguajes de las herramientas propias (Python y Zig; Rust aplazado, C/C++ descartado) | aceptada |
 | [0003](0003-licencia-agpl.md) | Licencia AGPL-3.0 | aceptada |
+| [0004](0004-estados-de-ci.md) | Estados de verificación de la CI y política de dependencias | aceptada |
 
 Las decisiones de diseño de la aplicación que no cambian la estructura del repositorio
 (seguridad, modelo de datos, API) viven en `docs/ARCHITECTURE.md`.

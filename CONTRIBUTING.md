@@ -38,24 +38,40 @@ Los nombres de directorio dicen el **rol y el lenguaje** de cada aplicación
 
 ## Calidad exigida (lo comprueba la CI)
 
-Un solo comando ejecuta todo lo que se puede verificar en local: `make check`.
+Cada verificación es un **estado** que GitHub publica sobre el commit, en
+cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 
-- API: 100 % de la suite de integración en verde
-  (`scripts/api-test.sh`) y Checkstyle Sun checks sin avisos
-  (`scripts/api-checkstyle.sh`).
-- Web: build de producción **sin warnings**
-  (`cd apps/web-angular && npx ng build`), 90+ tests en verde
-  (`npm test -- --watch=false`) y ESLint sin errores (`npx ng lint`).
-- Herramientas: pruebas de `tools/versioning` y `tools/audit-viewer`
-  (`python3 -m unittest`), estilo de Python con Ruff y pruebas del auditor
-  (`cd tools/guard && zig build test`).
-- Auditoría del repositorio: `tools/guard/zig-out/bin/guard --root .` sin
-  hallazgos. Antes de subir nada que añada una excepción, líneas de deuda
-  o un literal de credencial, ejecútalo: la política está en `.guard` y se
-  lee en el diff.
-- E2E: si tocas flujos críticos (portada, registro, login, hilo,
-  marcadores, moderación, tema, logout), ejecuta `scripts/e2e` en local
-  y adjunta el resultado.
+| Estado | Qué comprueba | En local |
+| ------ | ------------- | -------- |
+| `mvn build` | Compila la API (Checkstyle incluido, en la fase `validate`) | `make api-build` |
+| `Tests Java (JUnit + MockMvc)` | Suite de integración de la API sobre H2 | `make api-test` |
+| `Tests Web (Jest)` | Suite de la SPA | `make web-test` |
+| `Build web (Angular)` | Build de producción, sin warnings | `make web-build` |
+| `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas | `make web-lint` |
+| `npm audit` | Política de dependencias (`.deps-audit.json`) | `make deps-check` |
+| `Herramientas (Python y Zig)` | Pruebas, Ruff, auditoría estática y versión coherente | `make tools-test tools-lint audit version-check` |
+| `E2E navegable (Puppeteer)` | Flujos críticos en un navegador real | `make check-all` |
+| `Resumen de la verificación` | Resume todos los anteriores | — |
+
+El porqué de este reparto está en
+[`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
+
+Antes de subir nada, `make check` ejecuta de una vez todo lo que la CI
+comprueba sin navegador (API, web, dependencias, herramientas y auditoría); con
+una API y una SPA arrancadas en dos terminales, `make check-all` añade la suite
+E2E. Lo que se espera de cada capa:
+
+- **API**: la suite de integración completa en verde y Checkstyle Sun checks sin
+  avisos. Una prueba nueva se escribe para que no dependa del orden en que se
+  ejecute: la CI la ejecuta sola y contra una base de datos recién creada.
+- **Web**: build de producción **sin warnings**, tests en verde y ESLint sin
+  errores.
+- **Herramientas**: pruebas de `tools/versioning`, `tools/audit-viewer` y
+  `tools/deps-audit` (`python3 -m unittest`), Ruff limpio, auditoría del
+  repositorio sin hallazgos (`make audit`) y la versión coherente en los cinco
+  sitios (`make version-check`).
+- **Dependencias**: `make deps-check` aplica la política; ver la sección
+  siguiente antes de añadir o actualizar una dependencia.
 
 ## Reglas del proyecto
 
@@ -84,6 +100,44 @@ cd apps/web-angular && npm start          # terminal 2 → http://localhost:4200
 
 Y para trabajar en las herramientas: `make tools-test` (pruebas), `make audit`
 (auditoría del repositorio) y `make help` para ver todos los objetivos.
+
+## Dependencias y avisos de seguridad
+
+`npm audit` informa, pero quien decide si un aviso bloquea es
+[`.deps-audit.json`](.deps-audit.json), que aplica
+[`tools/deps-audit`](tools/deps-audit/README.md). Dos cosas que se esperan de
+cualquier cambio que añada o suba una dependencia:
+
+1. **Se acepta un aviso concreto, nunca un paquete**: el identificador
+   (`GHSA-…`), con su motivo y su fecha de revisión, en el mismo commit del
+   cambio que lo justifica.
+2. **La fecha se cumple**: cuando vence, la CI se pone roja aunque no haya nada
+   nuevo. Es el recordatorio de que la excepción era temporal; se renueva
+   discutiéndola, no cambiando la fecha sin más.
+
+Un aviso nuevo por encima del umbral (`fail-at` en la política) se arregla
+actualizando la dependencia; si el arreglo exige un salto de versión mayor, se
+acepta con fecha y con la migración apuntada en la hoja de ruta.
+
+## Exigir los estados (protección de ramas)
+
+Los estados se configuran en GitHub, no en el repositorio (aunque el nombre de
+cada uno está en `.github/workflows/ci.yml`). Quien administre el proyecto puede
+hacerlo desde **Settings → Rules → Rulesets** (o **Branches**) marcando como
+obligatorios, para `desarrollo` y `main`, al menos `Resumen de la verificación`
+—o los ocho estados, si se quiere además saber cuál falló— y prohibiendo el
+push directo.
+
+Por API, con un token con permisos de administración:
+
+```bash
+gh api -X PUT repos/Sergiio12/serenity-forum/branches/desarrollo/protection \
+  -f required_status_checks[strict]=true \
+  -f required_status_checks[contexts][]=Resumen de la verificación \
+  -F enforce_admins=false \
+  -F required_pull_request_reviews=null \
+  -F restrictions=null
+```
 
 ## Reportar problemas
 

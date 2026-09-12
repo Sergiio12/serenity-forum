@@ -52,6 +52,7 @@ apps/api-java/        API REST: Spring Boot 3.5, Java 21, H2 + Flyway
 apps/web-angular/     SPA: Angular 19 standalone, signals, SCSS propio
 tools/versioning/     versionado SemVer y CHANGELOG del proyecto (Python, sin dependencias)
 tools/audit-viewer/   visor de escritorio del registro de auditoría (Python + Tkinter)
+tools/deps-audit/     política de dependencias sobre `npm audit` (Python)
 tools/guard/          auditor estático del repositorio (Zig, binario único)
 scripts/              build/test/lint/run de la API + suite E2E en navegador
 docs/                 decisiones y contratos (ARCHITECTURE, API, BUNDLE-AUDIT, ROADMAP)
@@ -88,6 +89,7 @@ y con pruebas propias, porque son las que vigilan el resto del repositorio.
 | ----------- | -------- | -------- | ------- |
 | `tools/versioning` | Python | Versión SemVer en los cinco sitios donde vive (pom, package.json, lockfile, CHANGELOG e insignia del README), notas de release y etiquetado. | `python3 -m unittest discover -s tools/versioning` |
 | `tools/audit-viewer` | Python + Tkinter | Lee el registro de auditoría exportado (`/api/admin/audit/export`), lo filtra, lo resume y lo redacta para compartirlo. GUI opcional. | `python3 -m unittest discover -s tools/audit-viewer` |
+| `tools/deps-audit` | Python | Convierte el informe de `npm audit` en un estado de la CI aplicando una política escrita: umbral, excepciones con motivo y fecha de revisión. | `python3 -m unittest discover -s tools/deps-audit` |
 | `tools/guard` | Zig | Auditor estático del repositorio: secretos, credenciales literales, migraciones destructivas, salida de depuración, pruebas enfocadas, deuda y tamaño de fichero. | `zig build test` + `tools/guard/tests/golden.sh` |
 
 Los tres se ejecutan con `make` (ver `Makefile`) y en la CI; el detalle de

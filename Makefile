@@ -5,7 +5,7 @@
 # dos formas distintas de comprobar lo mismo.
 #
 #   make help          lista este catálogo
-#   make check         todo lo verificable sin navegador (API, web, herramientas y auditoría)
+#   make check         todo lo verificable sin navegador (API, web, dependencias, herramientas y auditoría)
 #   make audit         auditor estático del repositorio (tools/guard)
 #   make api-run       arranca la API en el puerto 8080
 #   make web-start     arranca la SPA en el puerto 4200
@@ -26,8 +26,8 @@ BUMP ?= patch
 
 .DEFAULT_GOAL := help
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
-        web-test web-lint web-start tools-setup tools-test tools-lint guard-build \
-        guard-test audit version-show version-check version-next e2e clean
+        web-test web-lint web-start deps-check tools-setup tools-test tools-lint \
+        guard-build guard-test audit version-show version-check version-next e2e clean
 
 # ── Ayuda ────────────────────────────────────────────────────────────────────
 help: ## Muestra este catálogo de objetivos
@@ -38,8 +38,13 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: api-test web-test web-lint tools-test tools-lint audit ## Verifica API, web, herramientas y auditoría
+check: api-test web-test web-lint deps-check tools-test tools-lint audit ## Verifica API, web, dependencias, herramientas y auditoría
 	@echo "Comprobación completa en verde."
+
+# La misma verificación que la CI, con el navegador incluido (necesita una API y
+# una SPA ya arrancadas: `make api-run` y `make web-start` en dos terminales).
+check-all: check e2e ## Verificación completa, con la suite E2E incluida
+	@echo "Verificación completa (incluido navegador) en verde."
 
 # ── API (Java) ───────────────────────────────────────────────────────────────
 api-build: ## Compila la API (apps/api-java/target/classes)
@@ -70,6 +75,12 @@ web-lint: ## Pasa ESLint a la SPA
 web-start: ## Arranca la SPA en el puerto 4200 (proxificando /api a la API)
 	cd $(WEB_DIR) && $(NPM) start
 
+# ── Dependencias ─────────────────────────────────────────────────────────────
+deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
+	cd $(WEB_DIR) && $(NPM) audit --json > /tmp/serenity-npm-audit.json || true
+	PYTHONPATH=tools/deps-audit/src $(PYTHON) -m serenity_deps_audit check \
+	  /tmp/serenity-npm-audit.json --policy .deps-audit.json
+
 # ── Herramientas propias (tools/) ────────────────────────────────────────────
 tools-setup: ## Prepara el entorno de las herramientas (Zig y Ruff)
 	bash scripts/bootstrap-tools.sh
@@ -77,6 +88,7 @@ tools-setup: ## Prepara el entorno de las herramientas (Zig y Ruff)
 tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/versioning -t tools/versioning
 	$(PYTHON) -m unittest discover -s tools/audit-viewer -t tools/audit-viewer
+	$(PYTHON) -m unittest discover -s tools/deps-audit -t tools/deps-audit
 
 tools-lint: ## Pasa Ruff a tools/ (si el entorno de herramientas está preparado)
 	bash -c 'source scripts/lib.sh && ruff_check'
