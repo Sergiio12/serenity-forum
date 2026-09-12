@@ -11,9 +11,10 @@ apps/api-java/      API REST (Spring Boot 3.5, Java 21, H2 + Flyway)
 apps/web-angular/   SPA (Angular 19 standalone, signals, SCSS propio)
 tools/versioning/   versionado SemVer y CHANGELOG (Python)
 tools/audit-viewer/ visor del registro de auditoría (Python + Tkinter)
+tools/deps-audit/   política de dependencias sobre `npm audit` (Python)
 tools/guard/        auditor estático del repositorio (Zig)
 scripts/            build/test/lint/run de la API + suite E2E (scripts/e2e/)
-docs/               ARCHITECTURE.md, API.md, BUNDLE-AUDIT.md, ROADMAP.md
+docs/               ARCHITECTURE.md, API.md, BUNDLE-AUDIT.md, ROADMAP.md y adr/
 .github/            CI, plantillas de issues y PR, políticas
 ```
 
