@@ -23,22 +23,28 @@ base="${BASE_SHA:-}"
 head="${HEAD_SHA:-HEAD}"
 sin_base=false
 
-if [ -z "$base" ] || [[ "$base" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+# La lista de ficheros se deja en un fichero temporal en lugar de en una
+# variable: recorrerla con `grep` varias veces y paginarla con `sed` es más
+# claro que encadenar heredocs, y en un PR grande la lista puede ser larga.
+cambiados="$(mktemp)"
+anotados="$(mktemp)"
+trap 'rm -f "$cambiados" "$anotados"' EXIT
+
+if [ -z "$base" ] || [[ "$base" =~ ^0+$ ]] || ! git rev-parse --verify --quiet "${base}^{commit}" > /dev/null; then
   sin_base=true
-  cambiados=""
   e2e=true
   codigo=true
 else
-  cambiados="$(git diff --name-only "$base" "$head" || true)"
+  git diff --name-only "$base" "$head" > "$cambiados"
   # La suite E2E recorre la interfaz y la API: cualquier cosa bajo apps/ puede
   # cambiarla, y también la propia suite y el flujo que la ejecuta.
-  if grep -qE '^(apps/|scripts/e2e/|\.github/workflows/ci\.yml)' <<<"$cambiados"; then
+  if grep -qE '^(apps/|scripts/e2e/|\.github/workflows/ci\.yml)' "$cambiados"; then
     e2e=true
   else
     e2e=false
   fi
   # La versión describe la aplicación; las herramientas tienen la suya.
-  if grep -qE '^apps/' <<<"$cambiados"; then
+  if grep -qE '^apps/' "$cambiados"; then
     codigo=true
   else
     codigo=false
@@ -49,9 +55,13 @@ if [ "$sin_base" = true ]; then
   echo "No hay commit base con el que comparar: se verifica todo (E2E incluida)."
   echo "::notice::Sin base de comparación: se ejecuta la verificación completa."
 else
-  total=$(grep -c . <<<"$cambiados" || true)
+  total=$(grep -c . "$cambiados" || true)
   printf 'Ficheros cambiados: %s\n' "$total"
-  printf '%s\n' "$cambiados" | sed 's/^/  · /' | head -20
+  # Se anotan los primeros con `sed` (que lee hasta el final del fichero) y no
+  # con `head`: con `-o pipefail`, un `head` que corta la tubería mata al que
+  # escribe con SIGPIPE y deja el paso en rojo sin haber decidido nada.
+  sed -n -e 's/^/  · /' -e '1,20p' "$cambiados" > "$anotados"
+  cat "$anotados"
   if [ "$total" -gt 20 ]; then
     echo "  … y $((total - 20)) más"
   fi

@@ -101,7 +101,7 @@ jobs:
         run: cp apps/api-java/target/serenity-forum-api-*.jar apps/api-java/target/serenity-forum-api.jar
 
       - name: Publicar el jar
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: api-jar
           path: apps/api-java/target/serenity-forum-api.jar
@@ -134,11 +134,11 @@ jobs:
         run: |
           reports=apps/api-java/target/surefire-reports
           if ls "$reports"/*.txt >/dev/null 2>&1; then
-            { grep -hE "<<< (FAILURE|ERROR)!" "$reports"/*.txt | head -10 \
+            { grep -hE "<<< (FAILURE|ERROR)!" "$reports"/*.txt | sed -n '1,10p' \
                 | while IFS= read -r line; do echo "::error::${line:0:350}"; done
-              grep -hE "(AssertionError|Exception): " "$reports"/*.txt | head -10 \
+              grep -hE "(AssertionError|Exception): " "$reports"/*.txt | sed -n '1,10p' \
                 | while IFS= read -r line; do echo "::error::${line:0:350}"; done
-              grep -hE "Tests run" "$reports"/*.txt | head -10 \
+              grep -hE "Tests run" "$reports"/*.txt | sed -n '1,10p' \
                 | while IFS= read -r line; do echo "::error::${line:0:350}"; done
             } || true
           else
@@ -147,7 +147,7 @@ jobs:
 
       - name: Publicar el informe de tests
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: surefire-reports
           path: apps/api-java/target/surefire-reports/
@@ -211,7 +211,7 @@ jobs:
 
       - name: Publicar el informe de cobertura
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: cobertura-web
           path: apps/web-angular/coverage/
@@ -242,7 +242,7 @@ jobs:
           # del build.
           if grep -qiE "\[warning\]|^[[:space:]]*warning[: ]" /tmp/build-web.log; then
             echo "::error::El build ha emitido warnings (ver el log del paso)"
-            grep -inE "\[warning\]|^[[:space:]]*warning[: ]" /tmp/build-web.log | head -10 \
+            grep -inE "\[warning\]|^[[:space:]]*warning[: ]" /tmp/build-web.log | sed -n '1,10p' \
               | while IFS= read -r line; do echo "::error::${line:0:350}"; done
             exit 1
           fi
@@ -507,9 +507,9 @@ jobs:
         if: failure()
         run: |
           if [ -s /tmp/e2e.log ]; then
-            grep -E "\[FALLO\]" /tmp/e2e.log | head -10 \
+            grep -E "\[FALLO\]" /tmp/e2e.log | sed -n '1,10p' \
               | while IFS= read -r line; do echo "::error::${line:0:350}"; done
-            grep -E "Resultado:|Pasos con fallo|^  - " /tmp/e2e.log | head -10 \
+            grep -E "Resultado:|Pasos con fallo|^  - " /tmp/e2e.log | sed -n '1,10p' \
               | while IFS= read -r line; do echo "::error::${line:0:350}"; done
             tail -20 /tmp/e2e.log
           else
@@ -518,7 +518,7 @@ jobs:
 
       - name: Publicar los pantallazos de los fallos
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: e2e-artifacts
           path: scripts/e2e/artifacts/
