@@ -61,8 +61,8 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión       |
 | DELETE | `/posts/{id}`               | Borrar con motivo                                 |
 | POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |
-| GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}`                        |
-| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión           |
+| GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}` (autor o STAFF)        |
+| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión (autor o STAFF) |
 
 ## Miembros — `/members`
 

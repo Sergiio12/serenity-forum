@@ -4,6 +4,73 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.17.0] — 2026-09-13
+
+Auditoría de corrección: borrado de contenido, permisos de moderación y visibilidad pública
+
+Ronda de auditoría sobre el código existente: ninguna función nueva, siete
+defectos corregidos y verificados con tests de regresión. El más grave estaba en
+el borrado: `DELETE /api/posts/{id}` respondía **500** en cinco situaciones
+cotidianas (borrar el único mensaje de un hilo con reacciones, guardado por otro
+miembro, con encuesta, denunciado o marcado como solución), así que ese contenido
+no se podía borrar. Le siguen cuatro fugas de autorización o de visibilidad y dos
+incoherencias menores de contador y de documentación.
+
+### Corregido — el borrado de contenido dejaba de funcionar
+
+- **Borrado de mensajes e hilos** (`PostService`): el hilo que pierde su único
+  mensaje se borra como entidad, no con un `DELETE` masivo que dejaba el mensaje
+  gestionado en la sesión contra un hilo ya inexistente; las reacciones se limpian
+  con el helper que ya existía para eso y la marca de *solución* del hilo se
+  retira cuando apuntaba al mensaje borrado.
+- **V26 — reglas de borrado en el esquema**: una denuncia sobrevive a su
+  contenido (`reports.post_id` y `reports.profile_post_id ON DELETE SET NULL`) y
+  la cola de moderación la muestra como **contenido eliminado** en lugar de
+  perderla; la encuesta, sus opciones y sus votos, y los marcadores del hilo se
+  van con él (`ON DELETE CASCADE`).
+- **Rechazo desde la cuarentena** (`PostModerationService`): delega en el borrado
+  ordinario, de modo que los contadores del autor y del hilo no se quedan
+  descolgados y el hilo vacío desaparece con su único mensaje retenido.
+
+### Corregido — autorización y visibilidad
+
+- **Marcar como spam** exigía estar autenticado y nada más: ahora pide el permiso
+  `moderation.posts`, el mismo que fija mensajes, y la documentación de la API ya
+  lo describía como acción del equipo.
+- **Historial de ediciones** de un mensaje: lo leían todos los miembros
+  autenticados; ahora solo su autor y el equipo (403 para el resto), y el hilo
+  muestra la nota «Editado (N)» sin el acceso al historial a quien no puede
+  leerlo. Restaurar una revisión ya estaba protegido.
+- **Búsqueda por autor** (`GET /api/search?author=`) resucitaba las cuentas dadas
+  de baja: ahora la tumba es opaca (404), coherente con V15.
+- **Listados públicos** (búsqueda por autor y actividad reciente del perfil) ya no
+  exponen mensajes retenidos en la cuarentena ni mensajes de hilos borrados.
+- **Miembros sancionados** no podían escribir en el foro, pero sí enviar mensajes
+  privados y publicar en muros: los tres caminos usan ahora la misma regla
+  compartida (`WriteAccess.requireWritable`).
+
+### Corregido — detalles menores
+
+- Documentación colgada sobre el método equivocado en cinco puntos (`AuthService`,
+  `ModerationController`, `SearchController`, `ThreadController` y la base de los
+  tests de integración) y un `@Transactional` que acababa en la disponibilidad de
+  nombre de usuario en lugar de en `currentUser`, donde además se escribía un
+  «última visita» sobre una entidad desacoplada que nunca llegaba a la base de
+  datos (el filtro de autenticación ya lo actualiza en cada petición).
+- Código muerto: la concatenación `Base64` vacía del desafío del segundo factor,
+  el `padding` inutilizado del decodificador Base32 y dos consultas del
+  repositorio de mensajes que quedaron sin llamadores.
+- `Locale.ROOT` en los ocho plegados de mayúsculas que comparan identificadores
+  (enums, claves de prefijo, Base32, slugs de etiqueta y patrones de búsqueda):
+  su resultado ya no depende de la configuración regional del servidor.
+
+### Verificación
+
+132 tests de la API (7 nuevos: `PostDeletionFlowTest` y los casos de regresión de
+permisos, historial, tumbas, sanciones y cuarentena), 91 de la SPA (uno nuevo: la
+denuncia sin contenido en la cola), Checkstyle, ESLint, `ng build`, guard
+(685 ficheros), Ruff, ShellCheck y las 172 pruebas de las herramientas.
+
 ## [2.16.0] — 2026-09-12
 
 Integración continua más rápida y con más gobierno: cachés, artefactos, versión obligatoria y release automático
@@ -1299,6 +1366,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

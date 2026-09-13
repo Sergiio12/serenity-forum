@@ -165,8 +165,9 @@ cada uno está en su propio README.
 | V18–V21 | Control de acceso (invitaciones, modo privado, permisos finos), integridad de sesión, participación comunitaria e higiene de IPs. |
 | V22–V24 | Registro diario de ánimo (`mood_entries`), notas privadas del equipo (`member_notes`) y registros del sistema (`system_logs`). |
 | V25     | Reglas de automoderación (`word_filters`): expresión, acción, estado y contador de aciertos. |
+| V26     | Reglas de borrado del contenido: las denuncias sobreviven a su contenido (`reports.post_id`/`profile_post_id ON DELETE SET NULL`) y la encuesta, sus votos y los marcadores de un hilo se van con él (`ON DELETE CASCADE`). |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V26`.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V27`.
 
 ## Estrategia anti-obsolescencia
 
