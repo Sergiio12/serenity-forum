@@ -867,4 +867,51 @@
       }
     }
   }
+
+  .records-history-title {
+    margin: 4px 0 8px;
+    font-size: 0.86rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+  }
+
+  .records-history {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    li {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    small {
+      margin-left: auto;
+      opacity: 0.7;
+      font-size: 11px;
+    }
+  }
+
+  .records-history-type {
+    padding: 1px 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+
+    &.is-deletion {
+      border-color: var(--danger, #b04a4a);
+      color: var(--danger, #d46a6a);
+    }
+  }
+
+  .records-history-who {
+    font-weight: 600;
+  }
 }

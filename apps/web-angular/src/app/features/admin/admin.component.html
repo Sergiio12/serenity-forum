@@ -868,10 +868,27 @@
             </dd>
           </div>
         </dl>
+        <h4 class="records-history-title">Historial de revisiones</h4>
+        @if (recordHistory().length === 0) {
+          <p class="records-muted">Esta fila no tiene revisiones registradas.</p>
+        } @else {
+          <ol class="records-history">
+            @for (revision of recordHistory(); track revision.rev) {
+              <li>
+                <span class="records-history-type" [class.is-deletion]="revision.type === 'BORRADO'">
+                  {{ revision.type }}
+                </span>
+                <span class="records-history-who">{{ revision.username }}</span>
+                <small>revisión {{ revision.rev }} · {{ revision.at | timeAgo }}</small>
+              </li>
+            }
+          </ol>
+        }
         <p class="panel-hint">
           Un actor vacío significa «el sistema»: la semilla de demostración, una tarea de
-          mantenimiento o un backfill. Las filas borradas antes de que existiera la pista no
-          tienen fecha de borrado y la migración no se la inventa.
+          mantenimiento o un backfill. Borrar contenido es una modificación de la fila, así
+          que su revisión dice quién la ocultó y cuándo. Las filas borradas antes de que
+          existiera la pista no tienen fecha de borrado y la migración no se la inventa.
         </p>
       </aside>
     }

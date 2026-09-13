@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 import { ForumApi } from './forum-api.service';
-import { RecordAudit, RecordEntityOption } from './models/api.models';
+import { RecordAudit, RecordEntityOption, RecordRevision } from './models/api.models';
 
 /**
  * Contract tests of the record audit sections (ADR 0006). They pin the URLs and the
@@ -62,6 +62,17 @@ describe('ForumApi auditoría de registros', () => {
     expect(req.request.params.get('since')).toBe('2026-09-01T00:00:00Z');
     expect(req.request.params.get('limit')).toBe('50');
     req.flush([]);
+  });
+
+  it('asks for the revisions of one row, newest first', () => {
+    let revisions: RecordRevision[] | undefined;
+    api.recordHistory('posts', 34, 25).subscribe((value) => (revisions = value));
+
+    const req = http.expectOne('/api/admin/records/posts/34/history?limit=25');
+    expect(req.request.method).toBe('GET');
+    req.flush([{ rev: 9, type: 'MODIFICADO', at: '2026-09-02T10:00:00Z', memberId: 4, username: 'nube_tinta' }]);
+    expect(revisions?.[0].username).toBe('nube_tinta');
+    expect(revisions?.[0].type).toBe('MODIFICADO');
   });
 
   it('opens the card of one row by entity and identifier', () => {

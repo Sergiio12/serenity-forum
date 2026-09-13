@@ -10,10 +10,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 /**
  * One selectable answer of a poll.
  */
+@Audited
 @Entity
 @Table(name = "poll_options")
 public class PollOption extends AuditableEntity {

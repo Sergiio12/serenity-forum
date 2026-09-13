@@ -93,6 +93,22 @@ public class RecordAuditRepository {
         return resolve(entity, jdbc.query(sql, CARDS, args.toArray()));
     }
 
+    /**
+     * The revisions of one row, newest first, whether the board can still load it or
+     * not. One query joins the history with its authors.
+     */
+    public List<RecordRevisionDto> history(RecordEntity entity, long id, int limit) {
+        String sql = "select a.rev, a.revtype, r.revtimestamp, r.member_id, r.username from "
+                + entity.table() + "_aud a join revinfo r on r.rev = a.rev where a.id = ?"
+                + " order by a.rev desc limit ?";
+        return jdbc.query(sql, (rs, index) -> new RecordRevisionDto(
+                rs.getLong("rev"),
+                RecordRevisionDto.typeOf(rs.getObject("revtype") == null ? null : rs.getInt("revtype")),
+                Instant.ofEpochMilli(rs.getLong("revtimestamp")),
+                identifier(rs, "member_id"),
+                rs.getString("username")), id, limit);
+    }
+
     private String card(RecordEntity entity) {
         return String.format(CARD, entity.summary());
     }

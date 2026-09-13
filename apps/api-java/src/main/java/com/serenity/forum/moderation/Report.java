@@ -14,12 +14,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 import java.time.Instant;
 
 /**
  * A member complaint about a message, reviewed by the moderation team.
  */
+@Audited
 @Entity
 @Table(name = "reports")
 public class Report extends AuditableEntity {

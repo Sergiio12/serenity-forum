@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 import java.time.Instant;
 
@@ -18,6 +19,7 @@ import java.time.Instant;
  * A suspension issued by a staff member. Permanent bans carry a null
  * {@code expiresAt}; lifted bans keep the history for the audit trail.
  */
+@Audited
 @Entity
 @Table(name = "bans")
 public class Ban extends AuditableEntity {

@@ -450,4 +450,42 @@ Y tres consecuencias que la fase debe conservar a propósito:
   con 3). Las secciones son de lectura y solo para ADMIN —por el rol, no por un
   permiso delegable—; los borrados de notificaciones propias no emiten evento, por
   volumen y por ser una preferencia del miembro sobre su buzón.
-- **Fase 5 — pendiente**, con el tamaño de la tabla de arriba.
+- **Fase 5 — hecha** (`V28` con `revinfo` y 22 tablas `_aud`, `audit.AuditRevision`
+  con su `AuditRevisionListener`, `@Audited` en `AuditableEntity` y en las 22
+  entidades de contenido y gobierno, `@NotAudited` en contadores, presencia y la
+  colección de opciones de encuesta, `GET /api/admin/records/{entity}/{id}/history`
+  con su ficha en el panel, y `RevisionHistoryTest` con 4 casos). La historia
+  completa de cada registro vive en las revisiones, que es lo que hace aceptable
+  que el panel no restaure ni purgue.
+
+Las cinco fases están hechas y verificadas: 155 tests de la API, 97 de la SPA,
+Checkstyle, ESLint, el build de producción con plantillas estrictas y el guard en
+verde.
+
+## Anexo de la fase 5: lo que Envers no cuenta en su documentación
+
+Tres cosas se aprendieron ejecutando, no leyendo, y las tres cambiaron el código:
+
+1. **Envers no audita lo heredado de un `@MappedSuperclass` sin anotar.** Con
+   `@Audited` solo en las entidades, las tablas `_aud` nacieron sin las siete
+   columnas de auditoría: la historia guardaba el contenido pero no el estado de
+   borrado de cada versión. Anotar `AuditableEntity` lo arregla, y —comprobado
+   volcando el esquema— **no** convierte en auditadas a las demás entidades que la
+   extienden: siguieron siendo 22 las tablas `_aud`. La superclase anotada dice
+   «estas columnas forman parte de la historia», no «auditad a todas mis hijas».
+2. **Borrar en lógico no produce una revisión de borrado.** `REVTYPE` sale de lo que
+   Hibernate ve, y lo que ve es una actualización: la revisión de un borrado lógico
+   es `MODIFICADO`. Que esa versión se distinga de una edición ordinaria depende de
+   que las columnas de auditoría estén auditadas, es decir, del punto anterior. Sin
+   él, la historia diría «cambió» sin decir que el cambio fue desaparecer.
+3. **El DDL de las tablas `_aud` se congeló desde el propio Hibernate.** Con
+   `ddl-auto: validate`, escribir 23 tablas a mano era un fallo seguro por tipo o
+   por nombre. Se arrancó el contexto una vez con `ddl-auto: update`, se volcó el
+   esquema con `SCRIPT NODATA` de H2 y se normalizó a una migración de Flyway —sin
+   el contador de identidad, que depende de los datos—. Es la razón de que `V28`
+   tenga exactamente las columnas que el modelo espera: no se escribieron, se
+   copiaron de quien las iba a validar.
+
+Queda fuera, a propósito: ninguna sección muestra el **contenido** de una versión
+anterior, solo quién la escribió y cuándo. Devolver el estado de una fila a una
+revisión concreta es una restauración, y la decisión 3 las dejó fuera del panel.

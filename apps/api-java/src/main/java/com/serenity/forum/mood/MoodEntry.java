@@ -14,11 +14,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import org.hibernate.envers.Audited;
 
 /**
  * One day of the member's private mood journal: how the day felt (1-5) and
  * an optional note. Entries are only visible to their author.
  */
+@Audited
 @Entity
 @Table(name = "mood_entries", uniqueConstraints = @UniqueConstraint(columnNames = { "user_id", "entry_date" }))
 public class MoodEntry extends AuditableEntity {

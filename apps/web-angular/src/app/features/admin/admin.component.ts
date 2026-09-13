@@ -22,6 +22,7 @@ import {
   WordFilterAction,
   RecordAudit,
   RecordEntityOption,
+  RecordRevision,
 } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -136,6 +137,7 @@ export class AdminComponent {
   readonly recordSince = signal('');
   readonly recordDetail = signal<RecordAudit | null>(null);
   readonly recordDetailLoading = signal(false);
+  readonly recordHistory = signal<RecordRevision[]>([]);
   private readonly recordSize = 20;
 
   readonly wordFilters = signal<WordFilter[]>([]);
@@ -820,9 +822,17 @@ export class AdminComponent {
     this.loadRecords(next);
   }
 
-  /** Opens the complete audit card of one row. */
+  /**
+   * Opens the complete audit card of one row, with every version of it: the columns
+   * remember the last hand and the revisions remember all of them.
+   */
   openRecord(row: RecordAudit): void {
     this.recordDetailLoading.set(true);
+    this.recordHistory.set([]);
+    this.api.recordHistory(row.entity, row.id).subscribe({
+      next: (revisions) => this.recordHistory.set(revisions),
+      error: () => this.toast.error('No se pudo cargar el historial de revisiones.'),
+    });
     this.api.recordCard(row.entity, row.id).subscribe({
       next: (card) => {
         this.recordDetail.set(card);
@@ -838,6 +848,7 @@ export class AdminComponent {
   /** Closes the audit card. */
   closeRecordDetail(): void {
     this.recordDetail.set(null);
+    this.recordHistory.set([]);
   }
 
   /** How many pages the current filter has. */

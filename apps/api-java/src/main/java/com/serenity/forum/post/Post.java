@@ -13,12 +13,15 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
 
 /**
  * A single message inside a thread. The first post of a thread holds its original content.
  */
+@Audited
 @Entity
 @SQLRestriction("deleted = false")
 @Table(name = "posts")
@@ -39,6 +42,7 @@ public class Post extends AuditableEntity {
     @Column(nullable = false, length = 20000)
     private String content;
 
+    @NotAudited
     @Column(nullable = false)
     private int likeCount = 0;
 

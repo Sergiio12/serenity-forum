@@ -194,6 +194,7 @@ ni restaurar ni purgar.
 | GET    | `/admin/records/deleted?entity=&actor=&since=&page=&size=` | Filas borradas, la más reciente primero, filtrables por quién borró y desde cuándo |
 | GET    | `/admin/records/changes?entity=&since=&limit=` | Filas modificadas en una ventana, vivas o borradas, y quién las tocó |
 | GET    | `/admin/records/{entity}/{id}` | La ficha de una fila: creación, última modificación y borrado, exista o no |
+| GET    | `/admin/records/{entity}/{id}/history?limit=` | Todas las versiones de esa fila con su autor y su instante, la más reciente primero |
 
 `entity` es el nombre de la tabla y solo se aceptan los que devuelve `/entities`
 (mensajes, hilos, publicaciones y comentarios de muro, mensajes privados,
@@ -210,6 +211,14 @@ mensaje privado, ni el texto de una notificación—. Los tres actores (`created
 `updatedBy`, `deletedBy`) son nombres de miembro resueltos en una sola consulta por
 página; `null` significa «el sistema»: la semilla de demostración, una tarea de
 mantenimiento o un backfill.
+
+Las siete columnas recuerdan la última mano; `/history` devuelve todas. Cada revisión
+lleva `{rev, type, at, memberId, username}`, con `type` en `CREADO`, `MODIFICADO` o
+`BORRADO` y `username` tal y como era entonces —una revisión es un dato histórico, no
+una referencia viva a la tabla de miembros—. Borrar contenido es una modificación de
+la fila, así que su revisión dice `MODIFICADO` y lo que la distingue es el estado de
+borrado guardado en esa versión. Las revisiones solo existen desde `V28`: el
+contenido anterior a esa migración no tiene historia, y no se inventa.
 
 ## Salud y sindicación
 

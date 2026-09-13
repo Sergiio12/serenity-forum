@@ -15,12 +15,15 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 /**
  * One automoderation rule. The pattern is stored lowercased and is matched as
  * a whole word, never as a regular expression: an administrator types it and
  * it must not be able to change meaning or hang a request.
  */
+@Audited
 @Entity
 @SQLRestriction("deleted = false")
 @Table(name = "word_filters")
@@ -40,6 +43,7 @@ public class WordFilter extends AuditableEntity {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @NotAudited
     @Column(nullable = false)
     private long hits;
 

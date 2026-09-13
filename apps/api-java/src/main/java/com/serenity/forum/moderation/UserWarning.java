@@ -11,11 +11,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 /**
  * A formal staff warning with escalation points, XenForo style. Warnings
  * are visible to the member and to the staff team but never to the public.
  */
+@Audited
 @Entity
 @Table(name = "user_warnings")
 public class UserWarning extends AuditableEntity {

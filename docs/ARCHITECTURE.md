@@ -169,7 +169,9 @@ cada uno está en su propio README.
 | V26     | Reglas de borrado del contenido: las denuncias sobreviven a su contenido (`reports.post_id`/`profile_post_id ON DELETE SET NULL`) y la encuesta, sus votos y los marcadores de un hilo se van con él (`ON DELETE CASCADE`). |
 | V27     | Pista de auditoría en las 43 tablas (ADR 0006): `created_at`/`created_by`, `updated_at`/`updated_by` y `deleted`/`deleted_at`/`deleted_by`, con relleno desde el autor natural de cada fila. `invite_codes.created_by` (nombre de usuario) pasa a `created_by_name` para que `created_by` signifique lo mismo en todo el esquema. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V28`.
+| V28     | Historia de revisiones de Envers (ADR 0006): `revinfo` con el autor de cada revisión y 22 tablas `_aud`, una por entidad de contenido y gobierno. El DDL es el que genera Hibernate con Envers activado, congelado en la migración porque `ddl-auto: validate` exige que coincidan. |
+
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V29`.
 
 ## Borrado lógico y pista de auditoría
 
@@ -185,8 +187,8 @@ modificarse. El actor sale del contexto de seguridad, donde
 
 El contenido borrado se marca y deja de cargarse: cada entidad de contenido
 declara `@SQLRestriction("deleted = false")`, que Hibernate aplica a toda consulta
-y a toda asociación perezosa. La invisibilidad no depende de que cada una de las
-167 consultas del proyecto recuerde filtrar. Dos consecuencias que se resuelven a
+y a toda asociación perezosa. La invisibilidad no depende de que cada
+consulta del proyecto recuerde filtrar. Dos consecuencias que se resuelven a
 propósito:
 
 - Las rutas que **sí** deben ver lo borrado usan SQL nativo, la única puerta que el
@@ -210,6 +212,29 @@ no se borran al ocultar su contenido: se esconden con él y vuelven si él vuelv
 sus listas juntan el hilo para no cargar una fila oculta. La excepción son los «me
 gusta» del muro, que sí se retiran: su comentario se carga de forma ansiosa y una
 fila viva no puede apuntar a contenido oculto.
+
+Las siete columnas recuerdan **la última mano**. La historia completa vive en las
+revisiones de Hibernate Envers (`V28`): cada transacción que toca contenido
+auditado escribe una fila en `revinfo` —con el instante y el autor, que
+`audit.AuditRevisionListener` lee del mismo contexto de seguridad— y una fila por
+registro afectado en su tabla `_aud`. Dos detalles que no son obvios:
+
+- `@Audited` va también en `AuditableEntity`. Sin él Envers no audita lo heredado
+  de un `@MappedSuperclass` y las tablas `_aud` nacen sin las siete columnas; con
+  él, cada versión guarda además el estado de borrado que tenía entonces. Anotar la
+  superclase **no** arrastra a las demás entidades: siguen siendo 22 las auditadas.
+- Borrar en lógico es una **modificación**, así que su revisión es `MODIFICADO` y
+  no `BORRADO`. Saber que esa versión fue la que ocultó la fila se lee en las
+  columnas auditadas de la revisión, que es justo lo que permite el punto anterior.
+
+Se auditan contenido y gobierno. Fuera quedan los interruptores y vínculos por la
+misma decisión que los dejó fuera del borrado lógico, las tablas que ya son una
+pista en sí mismas (`audit_log`, `moderation_log`, `system_logs`,
+`post_edit_history`, `user_login_ips`), las preferencias (`tags`, `user_settings`)
+y, dentro de las auditadas, los contadores y la presencia: `view_count`,
+`like_count`, `hits`, `last_seen_at` y compañía cambiarían en cada visita o cada
+me gusta y llenarían la historia de ruido. La consecuencia aceptada es que la base
+de datos solo crece: no hay purga (ADR 0006, decisión 3).
 
 ## Estrategia anti-obsolescencia
 

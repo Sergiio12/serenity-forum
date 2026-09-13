@@ -7,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 import java.time.Instant;
 
@@ -15,6 +16,7 @@ import java.time.Instant;
  * administration hands these codes to the people it authorizes, and only
  * holders of a live code can create an account.
  */
+@Audited
 @Entity
 @Table(name = "invite_codes")
 public class InviteCode extends AuditableEntity {

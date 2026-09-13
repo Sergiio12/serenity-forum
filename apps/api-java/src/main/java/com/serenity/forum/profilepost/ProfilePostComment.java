@@ -12,6 +12,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
 
@@ -19,6 +21,7 @@ import java.time.Instant;
  * A threaded reply to a profile wall post (XenForo profile post comment).
  * Comments can be liked on their own, exactly like the wall post above them.
  */
+@Audited
 @Entity
 @SQLRestriction("deleted = false")
 @Table(name = "profile_post_comments")
@@ -39,6 +42,7 @@ public class ProfilePostComment extends AuditableEntity {
     @Column(nullable = false, length = 500)
     private String body;
 
+    @NotAudited
     @Column(nullable = false)
     private long likeCount = 0;
 

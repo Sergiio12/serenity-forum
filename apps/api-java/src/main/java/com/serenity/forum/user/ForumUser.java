@@ -9,6 +9,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
 
@@ -29,6 +31,7 @@ import java.time.Instant;
  * accounts of the moderation panel do show it—, so that decision belongs to each
  * service rather than to a blanket filter.</p>
  */
+@Audited
 @Entity
 @Table(name = "users")
 public class ForumUser extends AuditableEntity {
@@ -59,10 +62,12 @@ public class ForumUser extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     private Role role = Role.MEMBER;
 
+    @NotAudited
     @Column(nullable = false)
     private Instant lastSeenAt = Instant.now();
 
     /** Bumped to invalidate every previously issued session token. */
+    @NotAudited
     @Column(name = "token_version", nullable = false)
     private int tokenVersion = 0;
 
@@ -88,12 +93,15 @@ public class ForumUser extends AuditableEntity {
     @Column(name = "birth_date")
     private java.time.LocalDate birthDate;
 
+    @NotAudited
     @Column(nullable = false)
     private long postCount = 0;
 
+    @NotAudited
     @Column(nullable = false)
     private long likesReceived = 0;
 
+    @NotAudited
     @Column(nullable = false)
     private int trophyPoints = 0;
 

@@ -12,6 +12,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
 
@@ -19,6 +21,7 @@ import java.time.Instant;
  * A short public message a member leaves on another member's profile wall
  * (XenForo style profile post).
  */
+@Audited
 @Entity
 @SQLRestriction("deleted = false")
 @Table(name = "profile_posts")
@@ -39,6 +42,7 @@ public class ProfilePost extends AuditableEntity {
     @Column(nullable = false, length = 1000)
     private String body;
 
+    @NotAudited
     @Column(nullable = false)
     private long likeCount = 0;
 

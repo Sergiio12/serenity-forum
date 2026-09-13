@@ -68,6 +68,7 @@ import {
   WordFilterAction,
   RecordAudit,
   RecordEntityOption,
+  RecordRevision,
 } from './models/api.models';
 
 /**
@@ -366,6 +367,13 @@ export class ForumApi {
   /** The audit card of one row, whether the board can still load it or not. */
   recordCard(entity: string, id: number): Observable<RecordAudit> {
     return this.http.get<RecordAudit>(`/api/admin/records/${entity}/${id}`);
+  }
+
+  /** The revisions of one row, newest first. Administrators only. */
+  recordHistory(entity: string, id: number, limit = 50): Observable<RecordRevision[]> {
+    return this.http.get<RecordRevision[]>(`/api/admin/records/${entity}/${id}/history`, {
+      params: { limit },
+    });
   }
 
   /** The who-is-online summary. */

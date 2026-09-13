@@ -11,6 +11,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
 
@@ -19,6 +21,7 @@ import java.time.Instant;
  * read it: not even the staff team sees the contents, mirroring XenForo
  * conversations.
  */
+@Audited
 @Entity
 @Table(name = "conversations")
 public class Conversation extends AuditableEntity {
@@ -35,6 +38,7 @@ public class Conversation extends AuditableEntity {
     @JoinColumn(name = "created_by_id", nullable = false)
     private ForumUser creator;
 
+    @NotAudited
     @Column(nullable = false)
     private Instant lastMessageAt = Instant.now();
 

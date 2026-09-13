@@ -76,4 +76,14 @@ public class RecordAuditController {
             @PathVariable String entity, @PathVariable long id) {
         return records.record(principal.getUsername(), entity, id);
     }
+
+    /**
+     * The revisions of one row: every version with its author and its instant.
+     */
+    @GetMapping("/{entity}/{id}/history")
+    public List<RecordRevisionDto> history(@AuthenticationPrincipal UserDetails principal,
+            @PathVariable String entity, @PathVariable long id,
+            @RequestParam(defaultValue = "50") int limit) {
+        return records.history(principal.getUsername(), entity, id, limit);
+    }
 }

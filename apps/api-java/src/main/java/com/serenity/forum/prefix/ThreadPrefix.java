@@ -7,11 +7,13 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 /**
  * A staff-defined label a thread can wear, with its own visual styling.
  * XenForo calls these thread prefixes.
  */
+@Audited
 @Entity
 @Table(name = "thread_prefixes")
 public class ThreadPrefix extends AuditableEntity {

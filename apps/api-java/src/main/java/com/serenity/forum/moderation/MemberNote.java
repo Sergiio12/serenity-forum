@@ -12,12 +12,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
 
 /**
  * A private staff note about a member: shared knowledge for the team
  * (context of warnings, patterns of behaviour, agreements). Never visible
  * to the member or anyone outside the staff.
  */
+@Audited
 @Entity
 @SQLRestriction("deleted = false")
 @Table(name = "member_notes")

@@ -12,12 +12,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
 
 import java.time.Instant;
 
 /**
  * One message written by a participant inside a conversation.
  */
+@Audited
 @Entity
 @SQLRestriction("deleted = false")
 @Table(name = "conversation_messages")

@@ -82,6 +82,21 @@ public class RecordAuditService {
     }
 
     /**
+     * The revisions of one record: every version of the row with its author and its
+     * instant, newest first. The history of a deleted row is the point of the
+     * sections —it is the only place where it can still be read—.
+     */
+    @Transactional(readOnly = true)
+    public List<RecordRevisionDto> history(String adminUsername, String entity, long id, int limit) {
+        requireAdmin(adminUsername);
+        RecordEntity kind = entity(entity);
+        // The card is asked for first: a row that never existed answers 404 instead of
+        // an empty history, which is the same lie told more quietly.
+        repository.find(kind, id).orElseThrow(() -> new NotFoundException("Registro", entity + "/" + id));
+        return repository.history(kind, id, Math.min(Math.max(limit, 1), MAX_ROWS));
+    }
+
+    /**
      * What can be inspected, for the selector of the panel.
      */
     @Transactional(readOnly = true)

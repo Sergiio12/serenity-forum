@@ -634,6 +634,18 @@ export interface RecordEntityOption {
   title: string;
 }
 
+/**
+ * One revision of a record: a version of the row with whoever wrote it. The audit
+ * columns remember the last hand; the revisions remember all of them.
+ */
+export interface RecordRevision {
+  rev: number;
+  type: string;
+  at: string;
+  memberId: number | null;
+  username: string;
+}
+
 export type CoverStyle = 'AURORA' | 'EMBER' | 'OCEAN' | 'FOREST' | 'SLATE';
 
 export type ContactPolicy = 'EVERYONE' | 'FOLLOWING' | 'NOBODY';

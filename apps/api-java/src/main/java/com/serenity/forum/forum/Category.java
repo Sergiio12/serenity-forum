@@ -10,10 +10,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 /**
  * A forum board. Boards with a null {@code parent} act as group headers and hold child boards.
  */
+@Audited
 @Entity
 @Table(name = "categories")
 public class Category extends AuditableEntity {

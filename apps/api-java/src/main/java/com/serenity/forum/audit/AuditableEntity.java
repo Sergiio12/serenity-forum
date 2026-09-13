@@ -5,6 +5,8 @@ import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 
+import org.hibernate.envers.Audited;
+
 import java.time.Instant;
 
 /**
@@ -37,6 +39,7 @@ import java.time.Instant;
  * mantienen, así que una fila no puede declararse borrada sin fecha ni conservar
  * la fecha del borrado mientras es visible.</p>
  */
+@Audited
 @MappedSuperclass
 public abstract class AuditableEntity {
 
