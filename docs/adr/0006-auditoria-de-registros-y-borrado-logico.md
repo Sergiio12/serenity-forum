@@ -1,7 +1,7 @@
 # ADR 0006 — Auditoría de registros y borrado lógico
 
-- **Estado**: propuesta (pendiente de cuatro decisiones, ver
-  [Decisiones pendientes](#decisiones-pendientes))
+- **Estado**: aceptada, con las cuatro decisiones tomadas (ver
+  [Decisiones](#decisiones)) y la fase 1 en el código
 - **Fecha**: 2026-09-13
 - **Decide**: que cada tabla del foro lleve su propia pista de auditoría (quién y
   cuándo creó, modificó y borró cada fila), que **ningún registro se borre
@@ -318,16 +318,86 @@ independiente y reversible.
   día hace falta una ruta que liste borrados fuera de la administración, habrá que
   hacerla nativa a propósito.
 
-## Decisiones pendientes
+## Decisiones
 
-1. **Alcance del borrado lógico.** ¿Las tres familias (contenido + gobierno +
-   interruptores), o se dejan los interruptores (*me gusta*, marcadores,
-   seguimientos) con borrado físico por ser preferencias de baja relevancia y alto
-   volumen?
-2. **Quién ve el contenido borrado.** ¿Solo el rol ADMIN, o también STAFF con un
-   permiso nuevo (`audit.records`) que por defecto solo tenga ADMIN?
-3. **Restauración y derecho de supresión.** ¿El panel puede restaurar (propuesta:
-   sí) y existe además una purga física reservada a ADMIN para cumplir una
-   solicitud de supresión de datos?
-4. **Profundidad de la pista.** ¿Bastan las siete columnas (último estado) o se
-   añade Envers para conservar cada revisión de cada campo?
+Las cuatro preguntas con las que se cerró el diseño y lo que se decidió:
+
+1. **Alcance del borrado lógico: contenido y gobierno; los interruptores, no.**
+   Las 14 tablas de preferencias (*me gusta*, reacciones, marcadores, vigilias,
+   seguimientos, ignorados, votos de encuesta, participantes, etiquetas de hilo,
+   visitas, trofeos…) siguen borrándose en físico: son de alto volumen, de baja
+   relevancia para una investigación y su restricción única por par de
+   identificadores obligaría a revivir la fila en cada reactivación para conservar
+   solo el último estado. Reciben las siete columnas igual que las demás, y con
+   Envers su borrado queda registrado como revisión, así que tampoco se pierde.
+2. **Quién ve el contenido borrado: solo el rol ADMIN.** Las secciones de
+   auditoría viven bajo `/api/admin/records/**` y no se añade un permiso nuevo.
+   STAFF conserva lo que ya tiene hoy —la cola de moderación, el registro de
+   acciones y la restauración de hilos—, que no es poco, pero no ve la pista.
+3. **Ni restaurar ni purgar desde la auditoría: solo leer.** Las secciones
+   muestran y filtran quién borró qué y cuándo; no hay botón de restauración ni
+   purga física. La restauración de hilos que ya existe (`ThreadAdminService`) se
+   mantiene tal cual. **Consecuencia aceptada y pendiente**: el proyecto no tiene
+   vía para atender una solicitud real de supresión de datos personales, y la base
+   de datos solo crece. Si algún día hace falta, se añade como operación
+   independiente, no como parte de la consola.
+4. **Profundidad: las siete columnas **y** Hibernate Envers.** Cada cambio de cada
+   entidad auditada deja una revisión con su autor. Es la pieza que hace que la
+   decisión 3 sea aceptable: sin restauración en la fila, la historia completa
+   vive en las revisiones.
+
+## Anexo de la fase 2: tres trampas localizadas antes de escribir el código
+
+Preparar el borrado lógico sobre el código real —no sobre el diseño— destapó tres
+sitios donde `@SQLRestriction` cambiaría algo más que la visibilidad. Quedan
+anotados para que la fase los resuelva en vez de redescubrirlos:
+
+1. **Los marcadores de un hilo borrado revientan la lista.**
+   `BookmarkRepository.findByUserIdOrderByCreatedAtDescIdDesc` no junta el hilo y
+   `BookmarkService.toDto` llama a `bookmark.getThread()`: con el filtro, esa
+   asociación (`optional = false`) lanza `EntityNotFoundException` en lugar de no
+   devolver nada —un 500 en `GET /api/bookmarks`—. Hoy no ocurre porque al borrar
+   un hilo se borran también sus marcadores, pero el borrado de un hilo por el
+   equipo (`ThreadAdminService.softDelete`) sí los deja colgando. Se resuelve
+   juntando el hilo en la consulta: el filtro del hilo excluye sus marcadores sin
+   tocar el mapeador. Los vigilados ya juntan (`join fetch w.thread`) y no
+   necesitan cambio.
+2. **Una denuncia sobre un mensaje de un hilo borrado por el equipo.**
+   `ModerationService.toDto` hace `post.getThread().getId()` y `.getTitle()`, y el
+   mensaje sigue vivo cuando el equipo borra el hilo (hoy solo se marca el hilo),
+   así que la cola cargaría un hilo filtrado y lanzaría la misma excepción. La
+   fase marca también los mensajes del hilo al borrarlo: `report.getPost()`
+   devuelve `null` y la denuncia se renderiza como «contenido eliminado», el
+   camino que 2.17.0 ya dejó probado.
+3. **Restaurar un hilo no puede resucitar mensajes borrados por otra razón.** Si
+   al borrar el hilo se marcan sus mensajes, al restaurarlo hay que marcar solo los
+   que se fueron **con él**: un mensaje que su autor borró antes no debe volver. Se
+   resuelve compartiendo el instante del borrado —el mismo `moment` para el hilo y
+   sus mensajes— y restaurando los mensajes cuyo `deleted_at` sea exactamente ese.
+   Comparar instantes es frágil si cada llamada usa su propio `Instant.now()`; por
+   eso el instante se pasa como parámetro.
+
+Y tres consecuencias que la fase debe conservar a propósito:
+
+- **Dejar de borrar lo que cuelga.** Con borrado lógico ya no hace falta limpiar
+  reacciones, marcadores ni vigilias al borrar un hilo: se esconden con él y
+  vuelven si él vuelve. Son dos `@Modifying` menos por borrado y una restauración
+  que no pierde datos. Los contadores (`post_count`, `reply_count`,
+  `likes_received`) sí se ajustan, porque el contenido deja de verse.
+- **`countByThreadId` cuenta solo lo vivo**, así que borrar el último mensaje
+  visible de un hilo que ya tenía mensajes borrados se lleva el hilo: el filtro
+  arregla de paso un caso que antes dejaba un hilo vacío en el índice.
+- **Dos rutas del equipo necesitan ver lo borrado** y pasan a consulta nativa, la
+  puerta que el filtro no cierra: `ThreadAdminService.restore` (cargar el hilo
+  oculto para restaurarlo) y `ModerationService.overview` (contar los hilos
+  borrados del resumen). Sin eso, la primera daría 404 y la segunda contaría
+  siempre cero.
+
+## Estado de la ejecución
+
+- **Fase 1 — hecha** (`V27` + `audit.AuditableEntity` + `AuditActors` +
+  `auth.AuthenticatedMember` + las 43 entidades + `RecordAuditTrailTest`): las
+  siete columnas están en las 43 tablas y se rellenan solas. Todavía no hay
+  borrado lógico: `deleted` nace a `false` en todas las filas y los 27 borrados
+  físicos siguen donde estaban.
+- **Fase 2 a 5 — pendientes**, con el orden y el tamaño de la tabla de arriba.
