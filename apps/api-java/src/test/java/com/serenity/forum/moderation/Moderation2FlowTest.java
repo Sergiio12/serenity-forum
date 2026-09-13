@@ -133,6 +133,7 @@ class Moderation2FlowTest extends BaseIntegrationTest {
         assertThat(detail.path("posts").path("items").get(0).path("id").asLong()).isEqualTo(replyId);
         assertThat(detail.path("posts").path("items").get(0).path("pinned").asBoolean()).isTrue();
 
+        postAs("/api/posts/" + firstPost + "/spam", authorToken, null).andExpect(status().isForbidden());
         postAs("/api/posts/" + firstPost + "/spam", staff, null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.category").value("SPAM"));

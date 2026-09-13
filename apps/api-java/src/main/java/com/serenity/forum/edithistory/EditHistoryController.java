@@ -31,11 +31,12 @@ public class EditHistoryController {
     }
 
     /**
-     * The revisions of a message, newest first.
+     * The revisions of a message, newest first. Only its author or the staff.
      */
     @GetMapping
-    public List<EditHistoryDto> revisions(@PathVariable long postId) {
-        return editHistory.revisionsOf(postId);
+    public List<EditHistoryDto> revisions(@PathVariable long postId,
+            @AuthenticationPrincipal UserDetails principal) {
+        return editHistory.revisionsOf(postId, users.requireUser(principal.getUsername()));
     }
 
     /**

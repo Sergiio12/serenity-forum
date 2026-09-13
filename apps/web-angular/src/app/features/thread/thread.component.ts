@@ -112,6 +112,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly tagSuggestions = signal<Tag[]>([]);
   readonly revealedIgnored = signal<ReadonlySet<number>>(new Set());
   readonly historyPostId = signal<number | null>(null);
+  readonly historyCanRestore = signal(false);
 
   readonly thread = signal<ThreadDetail | null>(null);
   readonly currentPage = signal(0);
@@ -354,9 +355,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   // ---- Historial de ediciones ----
 
-  /** Opens the edit history dialog of a message. */
+  /** Opens the edit history dialog of a message (its author or the staff). */
   openHistory(post: Post): void {
     this.historyPostId.set(post.id);
+    this.historyCanRestore.set(this.canManage(post));
   }
 
   /** Applies a restored revision to the visible page. */
@@ -365,7 +367,6 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.historyPostId.set(null);
   }
 
-  /** Staff: pins/unpins the message; pinned posts lead the thread. */
   /** Pins or unpins a message instantly; the server corrects on failure. */
   togglePin(post: Post): void {
     const previous = post.pinned;

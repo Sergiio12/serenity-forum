@@ -161,11 +161,19 @@
                 <span class="solved-badge"><app-icon name="check" [size]="12" /> Solución</span>
               }
               @if (post.editCount > 0) {
-                <button class="edit-note" type="button" (click)="openHistory(post)"
-                        [title]="post.editReason ? 'Motivo: ' + post.editReason : 'Ver historial de ediciones'">
-                  <app-icon name="edit" [size]="11" />
-                  Editado ({{ post.editCount }}) · ver historial
-                </button>
+                @if (canManage(post)) {
+                  <button class="edit-note" type="button" (click)="openHistory(post)"
+                          [title]="post.editReason ? 'Motivo: ' + post.editReason : 'Ver historial de ediciones'">
+                    <app-icon name="edit" [size]="11" />
+                    Editado ({{ post.editCount }}) · ver historial
+                  </button>
+                } @else {
+                  <span class="edit-note static"
+                        [title]="post.editReason ? 'Motivo: ' + post.editReason : 'Mensaje editado'">
+                    <app-icon name="edit" [size]="11" />
+                    Editado ({{ post.editCount }})
+                  </span>
+                }
               }
               <span class="spacer"></span>
               @if (canManage(post) && editingPostId() === post.id) {
@@ -452,7 +460,7 @@
 
 @if (historyPostId() !== null) {
   <app-edit-history-dialog [postId]="historyPostId()!"
-                           [canRestore]="auth.isAuthenticated()"
+                           [canRestore]="historyCanRestore()"
                            (closed)="historyPostId.set(null)"
                            (restored)="onRevisionRestored($event)" />
 }
