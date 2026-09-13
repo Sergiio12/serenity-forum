@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
@@ -30,13 +31,15 @@ public class WordFilterService {
     private final UserRepository userRepository;
     private final ModerationService moderationService;
     private final WordFilterHitCounter hits;
+    private final AuditService audit;
 
     public WordFilterService(WordFilterRepository repository, UserRepository userRepository,
-            ModerationService moderationService, WordFilterHitCounter hits) {
+            ModerationService moderationService, WordFilterHitCounter hits, AuditService audit) {
         this.repository = repository;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
         this.hits = hits;
+        this.audit = audit;
     }
 
     /**
@@ -103,6 +106,7 @@ public class WordFilterService {
         filter.markDeleted(AuditActors.currentOrNull());
         moderationService.log(adminUsername, ModAction.WORD_FILTER_REMOVED, TARGET, filter.getPattern(),
                 "Filtro de palabras eliminado");
+        audit.record(adminUsername, "record_deleted", "Filtro de palabras " + filterId + " retirado");
     }
 
     /**

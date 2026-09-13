@@ -4,6 +4,7 @@ import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.forum.Category;
 import com.serenity.forum.forum.CategoryRepository;
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.notification.NotificationService;
@@ -34,11 +35,13 @@ public class ThreadAdminService {
     private final ModerationService moderationService;
     private final NotificationService notificationService;
     private final ThreadService threadService;
+    private final AuditService audit;
 
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ThreadAdminService(ForumThreadRepository threadRepository, PostRepository postRepository,
             CategoryRepository categoryRepository, UserRepository userRepository,
             ModerationService moderationService, NotificationService notificationService,
-            ThreadService threadService) {
+            ThreadService threadService, AuditService audit) {
         this.threadRepository = threadRepository;
         this.postRepository = postRepository;
         this.categoryRepository = categoryRepository;
@@ -46,6 +49,7 @@ public class ThreadAdminService {
         this.moderationService = moderationService;
         this.notificationService = notificationService;
         this.threadService = threadService;
+        this.audit = audit;
     }
 
     /**
@@ -120,6 +124,7 @@ public class ThreadAdminService {
         messages.forEach(message -> message.markDeleted(staff.getId(), moment));
         recount(messages.stream().map(message -> message.getAuthor().getId()).distinct().toList());
         moderationService.log(username, ModAction.DELETE_THREAD, TARGET_THREAD, thread.getTitle(), reason);
+        audit.record(username, "record_deleted", "Hilo " + threadId + " borrado por la moderación");
         notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
                 "Tu hilo «" + thread.getTitle() + "» ha sido eliminado por la moderación.");
         return threadService.toListItem(thread);
@@ -149,6 +154,7 @@ public class ThreadAdminService {
         }
         thread.markRestored();
         moderationService.log(username, ModAction.RESTORE_THREAD, TARGET_THREAD, thread.getTitle(), null);
+        audit.record(username, "record_restored", "Hilo " + threadId + " restaurado");
         return threadService.toListItem(thread);
     }
 

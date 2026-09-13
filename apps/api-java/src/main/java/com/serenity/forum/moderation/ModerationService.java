@@ -47,12 +47,14 @@ public class ModerationService {
     private final NotificationService notificationService;
     private final ModerationCounters counters;
     private final WallStores wallStores;
+    private final com.serenity.forum.access.AuditService audit;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ModerationService(ReportRepository reportRepository, ModerationLogRepository logRepository,
             MemberNoteRepository noteRepository,
             PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository,
-            NotificationService notificationService, ModerationCounters counters, WallStores wallStores) {
+            NotificationService notificationService, ModerationCounters counters, WallStores wallStores,
+            com.serenity.forum.access.AuditService audit) {
         this.reportRepository = reportRepository;
         this.logRepository = logRepository;
         this.noteRepository = noteRepository;
@@ -62,6 +64,7 @@ public class ModerationService {
         this.notificationService = notificationService;
         this.counters = counters;
         this.wallStores = wallStores;
+        this.audit = audit;
     }
 
     /**
@@ -259,6 +262,7 @@ public class ModerationService {
         note.markDeleted(viewer.getId());
         log(viewerUsername, ModAction.MEMBER_NOTE_REMOVED, "MIEMBRO", note.getUser().getUsername(),
                 "Nota del equipo eliminada");
+        audit.record(viewerUsername, "record_deleted", "Nota del equipo " + noteId + " retirada");
     }
 
     private static MemberNoteDto toNoteDto(MemberNote note) {

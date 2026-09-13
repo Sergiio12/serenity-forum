@@ -22,6 +22,9 @@ import java.util.Optional;
  */
 public final class AuditActors {
 
+    /** Actor of a write with no member behind it: the seed and the maintenance tasks. */
+    public static final String SYSTEM = "sistema";
+
     private AuditActors() {
         // Utility class: no instances.
     }
@@ -38,5 +41,18 @@ public final class AuditActors {
     /** The same identifier, or {@code null} for system writes. */
     public static Long currentOrNull() {
         return current().orElse(null);
+    }
+
+    /**
+     * Name of the member behind the current request, for the trails that record a
+     * username instead of an identifier. Read from the same principal, so it costs no
+     * query either.
+     */
+    public static Optional<String> currentUsername() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof AuthenticatedMember member) {
+            return Optional.ofNullable(member.getUsername());
+        }
+        return Optional.empty();
     }
 }

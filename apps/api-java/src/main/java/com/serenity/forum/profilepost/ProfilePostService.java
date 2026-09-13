@@ -4,6 +4,7 @@ import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.moderation.ModAction;
@@ -41,10 +42,12 @@ public class ProfilePostService {
     private final IsolationService isolationService;
     private final MentionService mentionService;
     private final com.serenity.forum.user.SettingsService settingsService;
+    private final AuditService audit;
 
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ProfilePostService(WallStores stores, UserService userService, NotificationService notificationService,
             ModerationService moderationService, IsolationService isolationService, MentionService mentionService,
-            com.serenity.forum.user.SettingsService settingsService) {
+            com.serenity.forum.user.SettingsService settingsService, AuditService audit) {
         this.stores = stores;
         this.userService = userService;
         this.notificationService = notificationService;
@@ -52,6 +55,7 @@ public class ProfilePostService {
         this.isolationService = isolationService;
         this.mentionService = mentionService;
         this.settingsService = settingsService;
+        this.audit = audit;
     }
 
     /**
@@ -211,6 +215,7 @@ public class ProfilePostService {
             moderationService.log(requesterUsername, ModAction.DELETE_PROFILE_POST, "MURO",
                     post.getOwner().getUsername(), "Publicación de " + post.getAuthor().getUsername());
         }
+        audit.record(requesterUsername, "record_deleted", "Publicación de muro " + postId + " borrada");
     }
 
     private ForumUser viewer(String viewerUsername) {

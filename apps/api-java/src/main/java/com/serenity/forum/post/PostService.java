@@ -1,5 +1,6 @@
 package com.serenity.forum.post;
 
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.automod.WordFilterAction;
 import com.serenity.forum.automod.WordFilterDecision;
@@ -33,15 +34,18 @@ public class PostService {
     private final EditHistoryService editHistory;
     private final PostDtoAssembler assembler;
     private final WordFilterService wordFilters;
+    private final AuditService audit;
 
     public PostService(PostRepository postRepository, UserRepository userRepository,
             EditHistoryService editHistory, PostDtoAssembler assembler,
-            WordFilterService wordFilters, com.serenity.forum.config.AppProperties properties) {
+            WordFilterService wordFilters, AuditService audit,
+            com.serenity.forum.config.AppProperties properties) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.editHistory = editHistory;
         this.assembler = assembler;
         this.wordFilters = wordFilters;
+        this.audit = audit;
         this.quarantineThreshold = properties.moderation() == null ? 3 : properties.moderation().quarantineFirstPosts();
     }
 
@@ -216,6 +220,8 @@ public class PostService {
         author.setPostCount(Math.max(0, author.getPostCount() - 1));
         onlyPost.markDeleted(actor, moment);
         thread.markDeleted(actor, moment);
+        trail("Mensaje " + onlyPost.getId() + " borrado");
+        trail("Hilo " + thread.getId() + " borrado al perder su último mensaje");
     }
 
     private void deleteSinglePost(ForumThread thread, Post post, Long actor) {
@@ -224,6 +230,15 @@ public class PostService {
         post.getAuthor().setPostCount(Math.max(0, post.getAuthor().getPostCount() - 1));
         thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
         post.markDeleted(actor);
+        trail("Mensaje " + post.getId() + " borrado");
+    }
+
+    /**
+     * Writes the deletion into the security trail, so the console that already reads
+     * it sees what left the board without knowing about the audit columns.
+     */
+    private void trail(String detail) {
+        audit.record(AuditActors.currentUsername().orElse(AuditActors.SYSTEM), "record_deleted", detail);
     }
 
     /** The solved mark of a thread cannot outlive the message it points at. */
