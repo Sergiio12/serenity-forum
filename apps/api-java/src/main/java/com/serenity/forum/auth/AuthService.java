@@ -22,7 +22,6 @@ import com.serenity.forum.user.UserLoginIpRepository;
 
 import java.security.SecureRandom;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -162,10 +161,6 @@ public class AuthService {
     }
 
     /**
-     * Loads the representation of the currently authenticated member.
-     */
-    @Transactional
-    /**
      * Live availability check used by the registration form while typing: the
      * username is the member's unique public identity and never repeats.
      */
@@ -188,20 +183,23 @@ public class AuthService {
         return RESERVED_USERNAMES.contains(username.toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * Loads the representation of the currently authenticated member. The
+     * "last seen" stamp is not written here: the authentication filter already
+     * refreshes it on every authenticated request.
+     */
+    @Transactional
     public SelfDto currentUser(String username) {
-        ForumUser user = requireUser(username);
-        user.setLastSeenAt(Instant.now());
-        return userMapper.toSelf(user);
+        return userMapper.toSelf(requireUser(username));
     }
 
     /**
-     * Changes the password of the logged-in member after verifying the
-     * current one.
+     * Issues the short-lived, single-use token that the second factor step
+     * exchanges for the session once the code is verified.
      */
     private AuthResponse secondFactorChallenge(ForumUser user) {
         purgeExpiredChallenges();
-        String challengeToken = Base64.getUrlEncoder().withoutPadding()
-                .encodeToString(new byte[0]) + java.util.UUID.randomUUID();
+        String challengeToken = java.util.UUID.randomUUID().toString();
         challenges.put(challengeToken, new Challenge(user.getUsername(), Instant.now().plusSeconds(180)));
         return new AuthResponse(null, null, true, challengeToken);
     }
@@ -289,6 +287,10 @@ public class AuthService {
                 user.getTokenVersion()), userMapper.toSelf(user));
     }
 
+    /**
+     * Changes the password of the logged-in member after verifying the
+     * current one.
+     */
     @Transactional
     public void changePassword(String username, ChangePasswordRequest request) {
         ForumUser user = requireUser(username);

@@ -20,9 +20,6 @@ public class SearchController {
     }
 
     /**
-     * Searches threads, messages and members by keyword.
-     */
-    /**
      * Live results for the header search dropdown.
      */
     @GetMapping("/quick")
@@ -30,6 +27,10 @@ public class SearchController {
         return searchService.quick(query);
     }
 
+    /**
+     * Searches threads, messages and members by keyword, or every content of
+     * one member when only the author is given.
+     */
     @GetMapping
     public SearchResultsDto search(@RequestParam(value = "q", required = false) String query,
             @RequestParam(value = "author", required = false) String author) {

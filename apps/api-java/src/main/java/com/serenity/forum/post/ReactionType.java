@@ -1,5 +1,7 @@
 package com.serenity.forum.post;
 
+import java.util.Locale;
+
 /**
  * The six XenForo style reactions members can give to a message, with the
  * weight each one adds to the author's reaction score.
@@ -38,7 +40,7 @@ public enum ReactionType {
             return null;
         }
         try {
-            return valueOf(raw.trim().toUpperCase());
+            return valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
             return null;
         }

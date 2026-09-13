@@ -8,6 +8,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.Locale;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -135,8 +136,7 @@ public class TotpService {
     }
 
     private byte[] base32Decode(String text) {
-        int padding = 0;
-        String clean = text.trim().replace("=", "").replace(" ", "").toUpperCase();
+        String clean = text.trim().replace("=", "").replace(" ", "").toUpperCase(Locale.ROOT);
         byte[] out = new byte[clean.length() * 5 / 8];
         int buffer = 0;
         int bits = 0;
@@ -153,7 +153,7 @@ public class TotpService {
                 bits -= 8;
             }
         }
-        if (padding >= 0 && written == out.length) {
+        if (written == out.length) {
             return out;
         }
         return java.util.Arrays.copyOf(out, written);

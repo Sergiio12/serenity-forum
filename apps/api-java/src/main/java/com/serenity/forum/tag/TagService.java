@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -126,7 +127,7 @@ public class TagService {
      * Builds the URL slug of a tag from its display title.
      */
     static String slugOf(String title) {
-        return title.toLowerCase().replaceAll("[^\\p{L}\\d]+", "-").replaceAll("^-+|-+$", "");
+        return title.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\d]+", "-").replaceAll("^-+|-+$", "");
     }
 
     /**
