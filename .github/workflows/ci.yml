@@ -169,6 +169,10 @@ jobs:
 
       # El paquete se regenera solo cuando cambia el pom.xml, así que su hash
       # identifica también la caché: mientras el pom no cambie, no se descarga.
+      # La clave es exacta a propósito: restaurar el paquete de un pom anterior
+      # entrega unos JARs incompletos y bootstrap-deps.sh los da por buenos
+      # (solo comprueba que la carpeta existe), así que la compilación revienta
+      # con la dependencia nueva sin descargar.
       - name: Caché del paquete de dependencias
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -176,8 +180,6 @@ jobs:
             ~/.m2/serenity
             ~/tools/jdk21
           key: deps-bundle-${{ runner.os }}-${{ hashFiles('apps/api-java/pom.xml') }}
-          restore-keys: |
-            deps-bundle-${{ runner.os }}-
 
       - name: Restaurar el paquete (si no estaba en caché)
         run: bash scripts/bootstrap-deps.sh
