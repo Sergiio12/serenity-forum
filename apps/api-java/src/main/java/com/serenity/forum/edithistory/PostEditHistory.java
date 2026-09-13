@@ -27,6 +27,14 @@ public class PostEditHistory extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /**
+     * Identifier of the revised message, readable on its own: checking that a
+     * revision belongs to a message must not load the message, which the
+     * visibility filter no longer returns once it is deleted.
+     */
+    @Column(name = "post_id", insertable = false, updatable = false)
+    private Long postId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "post_id")
     private Post post;
@@ -46,6 +54,10 @@ public class PostEditHistory extends AuditableEntity {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getPostId() {
+        return postId;
     }
 
     public Post getPost() {

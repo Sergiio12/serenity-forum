@@ -4,6 +4,7 @@ import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.IsolationService;
@@ -193,12 +194,19 @@ public class ProfilePostService {
         if (!isAuthor && !requester.isStaff()) {
             throw new ForbiddenException("Solo el autor o el equipo pueden eliminar esta publicación.");
         }
-        stores.likes().deleteByPostId(postId);
+        // Content is flagged, not removed: the post and its comments hide at one
+        // shared instant, and the reports that pointed here render as deleted
+        // content instead of disappearing from the queue. The likes do go away —
+        // they are preferences, not content (ADR 0006)— and leaving them would
+        // keep rows whose eagerly loaded comment is hidden.
+        Instant moment = Instant.now();
+        Long actor = AuditActors.currentOrNull();
+        post.markDeleted(actor, moment);
         for (ProfilePostComment comment : stores.comments().findByPostIdOrderByCreatedAtAscIdAsc(postId)) {
             stores.commentLikes().deleteByCommentId(comment.getId());
+            comment.markDeleted(actor, moment);
         }
-        stores.comments().deleteByPostId(postId);
-        stores.posts().delete(post);
+        stores.likes().deleteByPostId(postId);
         if (!isAuthor) {
             moderationService.log(requesterUsername, ModAction.DELETE_PROFILE_POST, "MURO",
                     post.getOwner().getUsername(), "Publicación de " + post.getAuthor().getUsername());

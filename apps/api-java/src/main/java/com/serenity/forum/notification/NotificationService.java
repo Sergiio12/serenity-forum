@@ -137,7 +137,9 @@ public class NotificationService {
         if (!notification.getRecipient().getUsername().equals(username)) {
             throw new ForbiddenException("Esa notificación no es tuya.");
         }
-        notificationRepository.delete(notification);
+        // Discarding hides the notification for its recipient without destroying
+        // it: the row keeps who dismissed it and when.
+        notification.markDeleted(notification.getRecipient().getId());
         stream.push(username, "refresh", java.util.Map.of("unread", unreadCount(username)));
     }
 

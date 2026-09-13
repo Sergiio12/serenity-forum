@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -39,6 +40,37 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      * The opening message of a thread, used by the RSS feed excerpt.
      */
     java.util.Optional<Post> findFirstByThreadIdOrderByCreatedAtAsc(Long threadId);
+
+    /**
+     * Every visible message of a thread, for the staff actions that hide or bring
+     * back the thread with everything inside it.
+     */
+    List<Post> findByThreadId(Long threadId);
+
+    /**
+     * The messages that left with a thread, at the exact instant it was hidden.
+     * Native on purpose: the visibility filter of the entity closes the door to
+     * deleted rows, and a restore has to walk through it.
+     */
+    @Query(value = "select * from posts where thread_id = :threadId and deleted_at = :moment",
+            nativeQuery = true)
+    List<Post> findDeletedWithThreadAt(@Param("threadId") Long threadId, @Param("moment") Instant moment);
+
+    /**
+     * Authors of the messages that left with a thread, as identifiers: the
+     * counters of the profile are recalculated for them and nothing else.
+     */
+    @Query(value = "select distinct author_id from posts where thread_id = :threadId "
+            + "and deleted_at = :moment", nativeQuery = true)
+    List<Long> findAuthorIdsDeletedWithThreadAt(@Param("threadId") Long threadId,
+            @Param("moment") Instant moment);
+
+    /**
+     * Likes of the visible messages of an author, to recalculate the denormalized
+     * counter of the profile instead of adding and subtracting deltas.
+     */
+    @Query("select coalesce(sum(p.likeCount), 0) from Post p where p.author.id = :authorId")
+    long sumLikeCountByAuthorId(@Param("authorId") Long authorId);
 
     /**
      * Loads a message together with its thread and author for rendering.

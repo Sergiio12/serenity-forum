@@ -72,7 +72,7 @@ public class EditHistoryService {
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
         requireAuthorOrStaff(post, restorer, "restaurar ediciones");
         PostEditHistory revision = revisions.findById(revisionId)
-                .filter(candidate -> candidate.getPost().getId().equals(postId))
+                .filter(candidate -> postId.equals(candidate.getPostId()))
                 .orElseThrow(() -> new NotFoundException("Revisión", revisionId));
         String restored = revision.getPreviousContent();
         recordPreviousContent(post, restorer, "Restauración de una edición anterior");

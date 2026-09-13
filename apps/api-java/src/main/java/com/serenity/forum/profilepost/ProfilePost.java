@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.Instant;
 
@@ -19,6 +20,7 @@ import java.time.Instant;
  * (XenForo style profile post).
  */
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "profile_posts")
 public class ProfilePost extends AuditableEntity {
 

@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.Instant;
 
@@ -19,6 +20,7 @@ import java.time.Instant;
  * Comments can be liked on their own, exactly like the wall post above them.
  */
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "profile_post_comments")
 public class ProfilePostComment extends AuditableEntity {
 

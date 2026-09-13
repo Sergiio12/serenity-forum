@@ -1,5 +1,6 @@
 package com.serenity.forum.post;
 
+import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.automod.WordFilterAction;
 import com.serenity.forum.automod.WordFilterDecision;
 import com.serenity.forum.automod.WordFilterService;
@@ -9,10 +10,9 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.edithistory.EditHistoryService;
 import com.serenity.forum.thread.ForumThread;
-import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
-import com.serenity.forum.watch.ThreadWatchRepository;
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,24 +29,16 @@ public class PostService {
     private final int quarantineThreshold;
 
     private final PostRepository postRepository;
-    private final PostReactionRepository postReactionRepository;
-    private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
-    private final ThreadWatchRepository watchRepository;
     private final EditHistoryService editHistory;
     private final PostDtoAssembler assembler;
     private final WordFilterService wordFilters;
 
-    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
-    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository,
-            ForumThreadRepository threadRepository, UserRepository userRepository,
-            ThreadWatchRepository watchRepository, EditHistoryService editHistory, PostDtoAssembler assembler,
+    public PostService(PostRepository postRepository, UserRepository userRepository,
+            EditHistoryService editHistory, PostDtoAssembler assembler,
             WordFilterService wordFilters, com.serenity.forum.config.AppProperties properties) {
         this.postRepository = postRepository;
-        this.postReactionRepository = postReactionRepository;
-        this.threadRepository = threadRepository;
         this.userRepository = userRepository;
-        this.watchRepository = watchRepository;
         this.editHistory = editHistory;
         this.assembler = assembler;
         this.wordFilters = wordFilters;
@@ -179,47 +171,59 @@ public class PostService {
     }
 
     /**
-     * Removes a message with everything that hangs from it (reactions, edit
-     * revisions and the reports pointing at it) and keeps the counters of its
-     * author and its thread straight. When it was the only message of the
-     * thread, the thread goes with it and takes its poll, bookmarks and watches
-     * along. Callers authorize the removal themselves: the member endpoint
-     * checks the authorship and the staff queue checks its own permission.
+     * Marks a message as deleted and keeps the counters of its author and its
+     * thread straight. When it was the only visible message of the thread, the
+     * thread goes with it. Callers authorize the removal themselves: the member
+     * endpoint checks the authorship and the staff queue checks its own
+     * permission.
+     *
+     * <p>Nothing leaves the database (ADR 0006). The message keeps its reactions,
+     * its edit revisions and the reports filed against it; what changes is that
+     * the visibility filter stops loading it, so it disappears from every listing,
+     * from the search and from the thread —and the moderation queue renders the
+     * reports that pointed at it as deleted content. The actor comes from the
+     * security context, the same source that stamps every other write.</p>
      */
     @Transactional
     public void remove(Post post) {
         ForumThread thread = post.getThread();
+        Long actor = AuditActors.currentOrNull();
+        // The filter counts visible messages only, so a thread whose other
+        // messages were already deleted goes with the last one left: no empty
+        // thread survives in the index.
         if (postRepository.countByThreadId(thread.getId()) <= 1) {
-            deleteWholeThread(thread, post);
+            deleteWholeThread(thread, post, actor);
         } else {
-            deleteSinglePost(thread, post);
+            deleteSinglePost(thread, post, actor);
         }
     }
 
     /**
-     * Removes the thread that has just lost its only message. The message is
-     * deleted as an entity, never with a bulk statement: a bulk delete would
-     * leave it managed in the session while its thread disappears, and the flush
-     * would refuse to write a message whose thread is already gone.
+     * Hides the thread that has just lost its only visible message, at one shared
+     * instant for both rows. That instant is the mark a later restore looks for to
+     * bring back exactly the message that left with the thread, and no other.
+     *
+     * <p>Reactions, bookmarks and watches are deliberately left alone: they hide
+     * with the thread and come back if the thread does. Cleaning them up was only
+     * ever needed because the thread row used to disappear, and V26 turned those
+     * foreign keys into cascades for a case that no longer happens.</p>
      */
-    private void deleteWholeThread(ForumThread thread, Post onlyPost) {
+    private void deleteWholeThread(ForumThread thread, Post onlyPost, Long actor) {
+        Instant moment = Instant.now();
         removeLikeCounters(onlyPost);
-        postReactionRepository.deleteByThreadId(thread.getId());
         clearBestAnswer(thread, onlyPost);
         ForumUser author = onlyPost.getAuthor();
         author.setPostCount(Math.max(0, author.getPostCount() - 1));
-        watchRepository.deleteByThreadId(thread.getId());
-        postRepository.delete(onlyPost);
-        threadRepository.delete(thread);
+        onlyPost.markDeleted(actor, moment);
+        thread.markDeleted(actor, moment);
     }
 
-    private void deleteSinglePost(ForumThread thread, Post post) {
+    private void deleteSinglePost(ForumThread thread, Post post, Long actor) {
         removeLikeCounters(post);
-        postReactionRepository.deleteByPostId(post.getId());
         clearBestAnswer(thread, post);
         post.getAuthor().setPostCount(Math.max(0, post.getAuthor().getPostCount() - 1));
         thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
-        postRepository.delete(post);
+        post.markDeleted(actor);
     }
 
     /** The solved mark of a thread cannot outlive the message it points at. */

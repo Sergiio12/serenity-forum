@@ -171,6 +171,46 @@ cada uno está en su propio README.
 
 Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V28`.
 
+## Borrado lógico y pista de auditoría
+
+Ningún registro sale de la base de datos (ADR 0006). Cada tabla lleva siete
+columnas —quién y cuándo la creó, quién y cuándo la modificó por última vez, y si
+está borrada, por quién y cuándo— declaradas una vez en `audit.AuditableEntity` y
+rellenas por callbacks de JPA: `@PrePersist` completa lo que falta sin pisar las
+fechas que un servicio fija a propósito (la semilla escalona las cuentas de
+demostración días atrás) y `@PreUpdate` sella quién modificó, de modo que
+`updated_at` queda en `NULL` hasta la primera escritura real: nacer no es
+modificarse. El actor sale del contexto de seguridad, donde
+`auth.AuthenticatedMember` ya lleva el identificador del miembro.
+
+El contenido borrado se marca y deja de cargarse: cada entidad de contenido
+declara `@SQLRestriction("deleted = false")`, que Hibernate aplica a toda consulta
+y a toda asociación perezosa. La invisibilidad no depende de que cada una de las
+167 consultas del proyecto recuerde filtrar. Dos consecuencias que se resuelven a
+propósito:
+
+- Las rutas que **sí** deben ver lo borrado usan SQL nativo, la única puerta que el
+  filtro no cierra: restaurar un hilo (`ForumThreadRepository.findIncludingHidden`,
+  con los mensajes que se fueron con él y no los que su autor borró antes) y contar
+  los hilos ocultos del resumen de moderación (`countHiddenThreads`).
+- Una asociación a una fila oculta **falla** en lugar de devolver nada, así que
+  quien necesita tolerar contenido borrado lee el identificador y pregunta al
+  repositorio: las denuncias (`Report.postId`, `Report.profilePostId`) y las
+  revisiones (`PostEditHistory.postId`) llevan una columna de solo lectura sobre la
+  misma clave ajena para eso. Es lo que permite que una denuncia sobreviva a su
+  contenido y se renderice como «contenido eliminado».
+
+Los contadores desnormalizados (`post_count`, `likes_received`, `reply_count`)
+siguen a la visibilidad y se **recalculan** desde los mensajes que quedan al ocultar
+o restaurar un hilo, en vez de sumar y restar deltas: da igual por qué camino se
+ocultó el contenido y se repara cualquier descuadre anterior.
+
+Los vínculos y preferencias (reacciones, marcadores, vigilias, etiquetas de hilo)
+no se borran al ocultar su contenido: se esconden con él y vuelven si él vuelve, y
+sus listas juntan el hilo para no cargar una fila oculta. La excepción son los «me
+gusta» del muro, que sí se retiran: su comentario se carga de forma ansiosa y una
+fila viva no puede apuntar a contenido oculto.
+
 ## Estrategia anti-obsolescencia
 
 1. **Versiones exactas en todo**: Maven sin rangos, `package-lock.json` + `npm ci`, `engines`

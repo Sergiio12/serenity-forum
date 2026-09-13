@@ -276,7 +276,7 @@ public class ModerationService {
                 reportRepository.countByStatus(ReportStatus.RESOLVED),
                 userRepository.countByBannedTrue(),
                 userRepository.countByMutedUntilAfter(Instant.now()),
-                threadRepository.countByDeletedTrue(),
+                threadRepository.countHiddenThreads(),
                 logRepository.countBy(),
                 counters.activeBans(),
                 counters.openAppeals(),
@@ -316,13 +316,15 @@ public class ModerationService {
         reportRepository.save(report);
         boolean resolved = status == ReportStatus.RESOLVED;
         String verdict;
-        if (report.getPost() != null) {
-            String title = report.getPost().getThread().getTitle();
+        Post reportedPost = reportedPost(report);
+        ProfilePost reportedWall = reportedWallPost(report);
+        if (reportedPost != null) {
+            String title = reportedPost.getThread().getTitle();
             verdict = "Tu denuncia sobre «" + title + "» fue " + (resolved ? "resuelta." : "descartada.");
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
-                    report.getPost().getThread().getId(), title, verdict);
-        } else if (report.getProfilePost() != null) {
-            String label = "el muro de @" + report.getProfilePost().getOwner().getUsername();
+                    reportedPost.getThread().getId(), title, verdict);
+        } else if (reportedWall != null) {
+            String label = "el muro de @" + reportedWall.getOwner().getUsername();
             verdict = "Tu denuncia sobre " + label + " fue " + (resolved ? "resuelta." : "descartada.");
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     null, null, verdict);
@@ -340,9 +342,26 @@ public class ModerationService {
      * review keeps its place in the queue, without subject, so the moderation
      * history of the reporter and of the member is not lost.
      */
+    /**
+     * The reported message, or {@code null} when there is nothing to show: the
+     * report was filed without subject, or its content was deleted. Asking the
+     * repository instead of touching the association is what keeps the queue
+     * standing when the content is gone —the lazy proxy of a hidden row fails
+     * rather than answering «not found»—.
+     */
+    private Post reportedPost(Report report) {
+        return report.getPostId() == null ? null : postRepository.findById(report.getPostId()).orElse(null);
+    }
+
+    /** The reported wall post, or {@code null}: same rule as {@link #reportedPost}. */
+    private ProfilePost reportedWallPost(Report report) {
+        return report.getProfilePostId() == null ? null
+                : wallStores.posts().findById(report.getProfilePostId()).orElse(null);
+    }
+
     private ReportDto toDto(Report report) {
-        Post post = report.getPost();
-        ProfilePost wall = report.getProfilePost();
+        Post post = reportedPost(report);
+        ProfilePost wall = reportedWallPost(report);
         String reporter = report.getReporter().getUsername();
         String handledBy = report.getHandledBy() == null ? null : report.getHandledBy().getUsername();
         if (post == null && wall == null) {

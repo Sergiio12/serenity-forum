@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.Instant;
 
@@ -20,6 +21,7 @@ import java.time.Instant;
  * One unread/read event delivered to a member's notification bell.
  */
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "notifications")
 public class Notification extends AuditableEntity {
 

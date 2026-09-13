@@ -32,9 +32,25 @@ public class Report extends AuditableEntity {
     @JoinColumn(name = "post_id")
     private Post post;
 
+    /**
+     * Identifier of the reported message, readable on its own.
+     *
+     * <p>A deleted message is not loaded any more —that is the point of the
+     * visibility filter—, and the association above is a lazy proxy that fails
+     * instead of returning nothing when the row it points at is hidden. The queue
+     * reads the identifier and asks the repository, which answers «not found» the
+     * way the filter intends, so a report outlives its content.</p>
+     */
+    @Column(name = "post_id", insertable = false, updatable = false)
+    private Long postId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "profile_post_id")
     private com.serenity.forum.profilepost.ProfilePost profilePost;
+
+    /** Identifier of the reported wall post; same reason as {@link #postId}. */
+    @Column(name = "profile_post_id", insertable = false, updatable = false)
+    private Long profilePostId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "reporter_id", nullable = false)
@@ -62,6 +78,14 @@ public class Report extends AuditableEntity {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getPostId() {
+        return postId;
+    }
+
+    public Long getProfilePostId() {
+        return profilePostId;
     }
 
     public Post getPost() {

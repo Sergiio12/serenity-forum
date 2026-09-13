@@ -90,8 +90,18 @@ public abstract class AuditableEntity {
      * dependent rows are the caller's business: this only touches the trail.
      */
     public void markDeleted(Long actor) {
+        markDeleted(actor, Instant.now());
+    }
+
+    /**
+     * Flags the row as deleted at a given instant. Sharing the instant between a
+     * parent and the rows that go with it is what lets a restore tell them apart
+     * from the rows deleted on their own: a thread hidden by the staff takes its
+     * messages with it, and only those come back.
+     */
+    public void markDeleted(Long actor, Instant moment) {
         this.deleted = true;
-        this.deletedAt = Instant.now();
+        this.deletedAt = moment;
         this.deletedBy = actor;
     }
 
