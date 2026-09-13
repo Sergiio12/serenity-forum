@@ -1,0 +1,13 @@
+# Política del repositorio de ejemplo del auditor.
+#
+# Es un repositorio de juguete con defectos a propósito: sirve para comprobar
+# que el auditor los encuentra y que respeta lo que aquí se decide.
+
+# Presupuesto de deuda del ejemplo: cero.
+budget.todo-budget = 0
+
+# Techo bajo a propósito: `Larguisimo.java` lo supera y el resto no.
+max-file-lines = 40
+
+# El fichero de estilo se aparta solo de la regla de tamaño; las demás siguen.
+ignore.oversized-file = apps/**/*.scss

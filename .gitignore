@@ -1,20 +1,67 @@
-# Build outputs
-backend/target/
-frontend/dist/
-frontend/.angular/
-frontend/coverage/
-node_modules/
+# ─────────────────────────────────────────────────────────────────────────────
+# Salidas de build (por componente)
+# ─────────────────────────────────────────────────────────────────────────────
+apps/api-java/target/
+apps/web-angular/dist/
+apps/web-angular/.angular/
+apps/web-angular/coverage/
+apps/web-angular/out-tsc/
 
-# IDE / OS
+# ─────────────────────────────────────────────────────────────────────────────
+# Estado en tiempo de ejecución (nunca se versiona: se recrea solo al arrancar)
+# ─────────────────────────────────────────────────────────────────────────────
+apps/api-java/data/
+data/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Node
+# ─────────────────────────────────────────────────────────────────────────────
+node_modules/
+*.tsbuildinfo
+npm-debug.log*
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Python (herramientas de tools/)
+# ─────────────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.whl
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Zig (herramientas de tools/)
+# ─────────────────────────────────────────────────────────────────────────────
+.zig-cache/
+zig-out/
+zig-cache/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Salidas de las herramientas propias
+# ─────────────────────────────────────────────────────────────────────────────
+tools/audit-viewer/export/
+scripts/e2e/artifacts/
+scripts/e2e/node_modules/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Herramientas de desarrollo
+# ─────────────────────────────────────────────────────────────────────────────
 .idea/
 .vscode/
 *.iml
 .DS_Store
+Thumbs.db
 
-# Local state
+# ─────────────────────────────────────────────────────────────────────────────
+# Estado local
+# ─────────────────────────────────────────────────────────────────────────────
 *.log
 .HISTORY
-
-# Runtime state
-backend/data/
-data/
+.env
+.env.local

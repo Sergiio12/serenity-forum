@@ -1,0 +1,8 @@
+{
+  "name": "serenity-forum-web-angular",
+  "version": "2.13.1",
+  "private": true,
+  "scripts": {
+    "build": "ng build"
+  }
+}

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "serenity-deps-audit"
+version = "1.0.0"
+description = "Comprobación de dependencias del foro Serenity contra una política declarada (npm audit)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-only" }
+authors = [{ name = "Serenity Forum" }]
+keywords = ["security", "dependencies", "npm", "advisories", "supply-chain"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+]
+# Solo la librería estándar: el informe lo produce `npm audit`, no esta herramienta.
+dependencies = []
+
+[project.scripts]
+serenity-deps-audit = "serenity_deps_audit.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

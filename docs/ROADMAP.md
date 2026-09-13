@@ -77,7 +77,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 
 ## Convenciones que no negociamos
 
-- Dos apps (`frontend/`, `backend/`), paquetes por dominio, DTOs explícitos,
+- Dos apps (`apps/web-angular/`, `apps/api-java/`), paquetes por dominio, DTOs explícitos,
   migraciones inmutables: ver `docs/ARCHITECTURE.md`.
 - Cero dependencias nuevas sin justificación de seguridad/escalabilidad (R27).
 - Cada funcionalidad llega con tests, capturas verificadas, CHANGELOG y

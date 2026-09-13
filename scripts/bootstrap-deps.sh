@@ -1,35 +1,38 @@
 #!/usr/bin/env bash
-# Restaura el bundle offline de dependencias (jars + JDK jlink + herramientas)
-# desde la rama `ci/deps-cache` del repositorio. Necesario solo en entornos
-# sin acceso a Maven Central; en una máquina normal basta Maven.
-# Usage: scripts/bootstrap-deps.sh
+# Restaura el bundle offline de dependencias (JARs + JDK portátil + herramientas)
+# desde la rama `ci/deps-cache` del repositorio.
+#
+# Solo es necesario en entornos sin acceso a Maven Central; en una máquina con
+# Maven y red basta `mvn`. Con el bundle restaurado, toda la verificación de la
+# API funciona sin conexión.
+#
+# Uso: scripts/bootstrap-deps.sh
+source "$(dirname "$0")/lib.sh"
 set -euo pipefail
-cd "$(dirname "$0")/.."
 
 BRANCH="ci/deps-cache"
-DEST_TOOLS="$HOME/tools/jdk21"
-DEST_LIBS="$HOME/.m2/serenity/libs"
-DEST_TOOLS_DIR="$HOME/.m2/serenity/tools"
+DEST_LIBS="$LIBS_DIR/libs"
+DEST_TOOLS="$LIBS_DIR/tools"
+DEST_JDK="$JDK_DIR"
 
-if [ -d "$DEST_LIBS" ] && [ -d "$DEST_TOOLS" ]; then
-  echo "El bundle offline ya está restaurado en ~/.m2/serenity y ~/tools."
+if [ -d "$DEST_LIBS" ] && [ -x "$DEST_JDK/bin/java" ]; then
+  ok "El bundle offline ya está restaurado ($LIBS_DIR y $JDK_DIR)."
   exit 0
 fi
 
-echo "Descargando bundle de dependencias desde la rama $BRANCH…"
+info "Descargando el bundle de dependencias desde la rama $BRANCH…"
+cd "$REPO_ROOT"
 git fetch origin "$BRANCH"
 WORK="$(mktemp -d)"
-git archive "FETCH_HEAD" cache-bundle | tar -x -C "$WORK"
+trap 'rm -rf "$WORK"' EXIT
+git archive FETCH_HEAD cache-bundle | tar -x -C "$WORK"
 
-mkdir -p "$HOME/.m2/serenity" "$HOME/tools"
+mkdir -p "$LIBS_DIR" "$(dirname "$DEST_JDK")"
 mv "$WORK/cache-bundle/libs" "$DEST_LIBS"
-if [ -d "$WORK/cache-bundle/tools" ]; then
-  mv "$WORK/cache-bundle/tools" "$DEST_TOOLS_DIR"
-fi
-mv "$WORK/cache-bundle/jdk21" "$DEST_TOOLS"
-rm -rf "$WORK"
+[ -d "$WORK/cache-bundle/tools" ] && mv "$WORK/cache-bundle/tools" "$DEST_TOOLS"
+mv "$WORK/cache-bundle/jdk21" "$DEST_JDK"
 
-echo "Bundle restaurado:"
-echo "  - bibliotecas: $DEST_LIBS"
-echo "  - herramientas: $DEST_TOOLS_DIR"
-echo "  - JDK portátil: $DEST_TOOLS"
+ok "Bundle restaurado:"
+printf '  · bibliotecas:  %s\n' "$DEST_LIBS"
+printf '  · herramientas: %s\n' "$DEST_TOOLS"
+printf '  · JDK portátil: %s\n' "$DEST_JDK"

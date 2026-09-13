@@ -2,7 +2,269 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
-proyecto (`backend/pom.xml`, `frontend/package.json`) se actualiza con ella.
+proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
+
+## [2.16.0] — 2026-09-12
+
+Integración continua más rápida y con más gobierno: cachés, artefactos, versión obligatoria y release automático
+
+La aplicación no cambia: cambia lo que cuesta y lo que comprueba la integración
+continua. La primera ejecución completa de la CI del ADR 0004 tardó 3 min 52 s y
+sumó 445 s de trabajo, con `npm ci` seis veces, el jar de la API empaquetado dos
+veces, el navegador de Puppeteer descargado de cero y las ruedas de Zig bajadas
+de PyPI en cada push. Ahora todo eso se paga una vez y se reutiliza, y a cambio
+la CI comprueba tres cosas que antes no miraba (la vía sin Maven, el suelo de
+Python declarado y el estilo de los scripts de shell) y publica la cobertura. El
+motivo de cada decisión, lo descartado y las cifras están en
+[`docs/adr/0005`](docs/adr/0005-ci-cache-artefactos-y-gobierno.md).
+
+### Añadido — la CI deja de pagar dos veces lo mismo
+
+- **Caché del entorno de herramientas** (`~/.venv-tools`, clave = hash del
+  bootstrap y de los `pyproject`): eran ~60 MB de ruedas de Zig, Ruff y
+  ShellCheck descargadas en cada push. La clave se invalida sola cuando cambian
+  las versiones fijadas, así que nadie tiene que purgar nada a mano.
+- **Caché del navegador de Puppeteer** (`/tmp/puppeteer-cache`, clave = hash del
+  lockfile de la suite E2E), que hasta ahora se descargaba entero cada vez.
+- **Caché del paquete de dependencias de la API** para el trabajo de la vía
+  offline (clave = hash del `pom.xml`): el paquete solo se regenera cuando cambia
+  el pom.
+- **El jar de la API se empaqueta una vez**: el estado `mvn build` lo publica
+  como artefacto (7 días) y el E2E lo descarga, en lugar de repetir el
+  empaquetado (17 s por push) con el mismo código.
+- **Action compuesta [`.github/actions/setup-web`](.github/actions/setup-web/action.yml)**:
+  la versión de Node y la instalación desde el lockfile se declaran en un solo
+  sitio en lugar de repetirse en cinco trabajos, y con la caché de npm activada.
+
+### Añadido — se verifica más, no menos
+
+- **`Vía offline (sin Maven)`**: un estado que ejecuta
+  `scripts/bootstrap-deps.sh` y `scripts/api-test.sh` —compilar con `javac`
+  contra el paquete de dependencias y pasar la suite con la consola de JUnit—.
+  Es la vía que usa el entorno sin red y podía romperse sin que la CI lo supiera.
+- **ShellCheck en la CI** (`make lint-sh`), con `shellcheck-py` añadido a
+  `scripts/bootstrap-tools.sh`: vigila `scripts/` y `.github/scripts/` con
+  `-x -S warning`. Ruff pasa a revisar también `.github/scripts`.
+- **Matriz de Python (`3.10` y `3.13`)**: los tres `pyproject` declaran
+  `requires-python >= 3.10` y no se probaba en ningún sitio. Se prueba el suelo y
+  una versión alta, no todas.
+- **La cobertura de la SPA se mide y se publica**: `Jest --coverage` deja
+  `coverage-summary.json`, el estado `Tests Web (Jest)` lo resume en el panel de
+  la ejecución (hoy 18,7 % de sentencias) y el informe completo va como
+  artefacto. **Sin umbral**: una cifra que aún se mueve no se convierte en
+  examen; el día que se quiera exigir que no baje, se discute en un commit.
+- **`npm audit signatures`** como aviso: detecta un paquete publicado distinto
+  de lo que dice el lockfile. No bloquea mientras no haya claves de confianza
+  configuradas.
+- **`retention-days: 7`** en los artefactos y `concurrency` por rama: un push
+  nuevo cancela la ejecución anterior del mismo commit en curso.
+
+### Añadido — la versión y la release dejan de depender de la memoria
+
+- **Estado `Versión (SemVer)`** en cada push: los cinco sitios siguen cuadrando
+  (`make version-check`) y, si el push toca `apps/`, la versión tiene que ir por
+  delante de la última etiqueta publicada. Para eso se añade `check
+  --require-ahead` a `tools/versioning` (con sus pruebas): quedarse en la versión
+  ya publicada es un **error**, que es exactamente lo que había pasado con las
+  últimas versiones.
+- **Estado `Cambios del push`**: un cambio que no toca la aplicación no necesita
+  el navegador. El E2E se omite (`skipped`, que el resumen cuenta como omitido y
+  no como fallo) cuando el push solo toca documentación o herramientas; ante la
+  duda —rama nueva, historial ausente— se ejecuta. La misma detección decide si
+  se exige subir la versión.
+- **Release automático al fusionar en `main`**
+  ([`.github/workflows/release.yml`](.github/workflows/release.yml)): lee la
+  versión, escribe las notas con las del CHANGELOG, crea la etiqueta anotada y
+  publica la release. Hasta hoy había etiquetas hasta la `v2.10.0` y **ninguna
+  release** en GitHub. Se puede relanzar a mano para republicar una versión
+  antigua, y no duplica nada si la etiqueta ya existe.
+- **Dependabot** ([`.github/dependabot.yml`](.github/dependabot.yml)): un PR
+  semanal agrupado por ecosistema (SPA, suite E2E, API y acciones del flujo),
+  que pasa la misma verificación que cualquier cambio.
+- **Acciones fijadas por SHA** en todos los flujos, con el `# v5` al lado: una
+  etiqueta es un puntero móvil y Dependabot es quien mantiene los SHA al día.
+
+### Cambiado
+
+- `make check` incluye `make lint-sh`; `make tools-setup` instala también
+  ShellCheck; el estado `Herramientas (Python y Zig)` pasa a llamarse igual pero
+  comprueba más.
+- `CONTRIBUTING.md`: tabla de estados actualizada (trece), secciones nuevas
+  «Dependencias al día, sin que nadie se acuerde» y «Versión y publicación», y el
+  árbol del repositorio con `actions/` y `scripts/` de la CI.
+- Las acciones nuevas de la CI (`cambios.sh` y `cobertura.py` en
+  `.github/scripts/`) son scripts probados en local con los mismos comandos que
+  usa el flujo, no fragmentos de YAML imposibles de ejecutar a mano.
+
+## [2.15.0] — 2026-09-12
+
+Estados de verificación en la CI, política de dependencias y dos fallos de CI corregidos
+
+La aplicación no cambia. Lo que cambia es cómo se comprueba: la integración
+continua pasa de tres trabajos enormes a un estado por verificación, con los
+nombres que se marcan como obligatorios en la protección de ramas, y los avisos
+de seguridad de dependencias dejan de ser un número que nadie mira para
+convertirse en una decisión escrita. De paso, se arreglan dos fallos que la CI
+anterior tenía escondidos en un rojo sin detalle: uno de ellos hacía fallar el
+push de la 2.14.0.
+
+### Añadido — estados de verificación en cada push
+
+- **La CI se lanza en cualquier push**, sea la rama que sea (antes solo en `main`
+  y en las ramas `arena/**`, así que una rama cualquiera podía estar roja sin que
+  nadie se enterara), y en cada pull request. La única excepción es la rama
+  `ci/deps-cache`, que la escribe una máquina y no contiene código.
+- **Un estado por verificación**, en lugar de tres trabajos que mezclaban
+  compilación, estilo y tests: `mvn build`, `Tests Java (JUnit + MockMvc)`,
+  `Tests Web (Jest)`, `Build web (Angular)`, `Lint web (ESLint)`, `npm audit`,
+  `Herramientas (Python y Zig)` y `E2E navegable (Puppeteer)`. Los trabajos son
+  independientes: un fallo de estilo ya no oculta el resultado de los tests.
+- **`Resumen de la verificación`**: un noveno estado que resume los anteriores en
+  una tabla, dentro del resumen del flujo, y falla si alguno falló. Es el que
+  basta marcar como obligatorio cuando solo se quiere exigir uno.
+- **Anotaciones en los fallos**: los tests de la API traducen el informe de
+  Surefire a `::error::` con la línea exacta (antes solo lo hacía el paso previo
+  de Maven, que no siempre se ejecuta) y muestran el informe aunque pasen. El
+  estado del build web se pone rojo si Angular emite warnings, que es lo que
+  `CONTRIBUTING.md` promete desde siempre.
+- **`make check-all`**: la verificación completa en local, E2E incluida, con los
+  mismos comandos que ejecuta la CI.
+- El porqué del reparto, y las alternativas descartadas, en
+  [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md); cómo exigir los estados en
+  la protección de ramas, en [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+### Añadido — política de dependencias (`tools/deps-audit`)
+
+- El estado `npm audit` ya no publica «29 vulnerabilidades» y se queda ahí: aplica
+  [`.deps-audit.json`](.deps-audit.json) mediante la nueva herramienta
+  [`tools/deps-audit`](tools/deps-audit/README.md) (Python, sin dependencias).
+- **Umbral** (`fail-at: high`): de esa gravedad hacia arriba y sin aceptar, la
+  comprobación falla. **Excepciones con nombre y apellidos**: se aceptan avisos
+  concretos (`GHSA-…`), nunca un paquete entero — aceptar «`tar`» aceptaría su
+  duodécimo aviso sin que nadie lo mirase. **Motivo y fecha de revisión** por
+  grupo: al vencer, la comprobación falla aunque no haya nada nuevo, así que una
+  excepción no se vuelve eterna. Lo aceptado que ya no aparece se señala para
+  poder limpiar la política.
+- Hoy quedan aceptados, con su motivo escrito, 8 avisos de Angular 19 (la
+  corrección llega en Angular 20, un salto de versión mayor: la excepción caduca
+  el 31/12/2026, cuando toque migrar) y los de las herramientas de compilación
+  (no se despliegan). Cualquier aviso nuevo y grave bloquea la rama hasta que se
+  arregle o se acepte por escrito.
+- En la CI, además, un paso informa de la comprobación de firmas de npm y de la
+  fidelidad del lockfile (`npm ci`), que es la primera red frente a una
+  dependencia colada sin revisión.
+- La tabla de avisos aceptados va también al resumen del flujo, en Markdown.
+
+### Corregido — dos fallos de la CI, uno de ellos de la 2.14.0
+
+- **`AuditExportFlowTest.actionHistogramCountsEveryCodeOfTheTrail` fallaba en la
+  CI y no en local**: leía el histograma de auditoría y exigía que hubiera algo,
+  pero el histograma depende de lo que hayan escrito las demás pruebas; cuando la
+  clase se ejecuta la primera (como en el orden de Surefire) contra una base de
+  datos recién creada, la tabla está vacía y la prueba medía el azar del orden de
+  ejecución. Ahora la prueba deja su propia huella (un alta y dos intentos de
+  acceso fallidos), exige encontrarla con su recuento y comprueba que el
+  histograma va de más a menos. Verificado ejecutando la clase sola contra una
+  base nueva, que es el escenario que fallaba.
+- **El flujo del paquete de dependencias fallaba desde el renombrado a `apps/`**:
+  las rutas de salida de los plugin de Maven son relativas al directorio del
+  `pom.xml`, así que el paquete se generaba en `apps/cache-bundle/` mientras se
+  empaquetaba `cache-bundle/`, y el `tar` acababa con un directorio vacío. Las
+  rutas pasan a ser absolutas (`$GITHUB_WORKSPACE`), con una comprobación de que
+  el classpath existe. Era el único trabajo que seguía usando `actions@v4`;
+  también sube a v5, junto con el disparador (cualquier rama que toque el
+  `pom.xml`) y un grupo de concurrencia para que dos refrescos no se pisen.
+- El estado del build web comprueba de verdad que no haya warnings, en lugar de
+  confiar en que no aparezcan.
+
+### Cómo se ha verificado
+
+- API: 125/125 pruebas; la clase que fallaba en la CI, también ejecutada sola
+  contra una base de datos nueva. Checkstyle sin avisos.
+- Web: build de producción y 90/90 tests (Jest); ESLint sin errores.
+- Herramientas: 60/60 (`versioning`), 74/74 (`audit-viewer`), 35/35
+  (`deps-audit`), `zig build test` y prueba de oro en verde (`guard`), Ruff limpio.
+- Dependencias: la política aplicada al informe real de `npm audit` (45 pares
+  aviso×paquete, todos con decisión escrita) y una prueba con un aviso inventado
+  comprobando que un aviso nuevo sí bloquea.
+- Los dos flujos de trabajo validados como YAML y la lógica del estado de resumen
+  ejecutada en local con resultados simulados (todo en verde y con fallos).
+
+## [2.14.0] — 2026-09-12
+
+Reorganización profesional del repositorio, herramientas propias y licencia
+
+La aplicación no cambia: el foro se comporta igual que en la 2.13.1. Lo que cambia es el
+repositorio que lo sostiene, que pasa a tener la forma que se espera de un proyecto en
+producción: aplicaciones separadas por rol y lenguaje, herramientas propias con pruebas,
+política de auditoría escrita, decisiones documentadas y licencia explícita.
+
+### Cambiado — estructura del monorepo
+
+- `backend/` y `frontend/` pasan a **`apps/api-java/`** y **`apps/web-angular/`**. El nombre
+  dice primero el rol y después el lenguaje: en un repositorio con cuatro lenguajes, quien
+  llega nuevo sabe con qué se compila cada directorio sin abrirlo. Se descartan
+  `java-cli`/`angular-cli`: nombran por herramienta (`angular-cli` es además el compilador
+  oficial de Angular) y envejecen mal. El razonamiento completo está en `docs/adr/0001`.
+- Las rutas se actualizan de una vez en scripts, CI, README, documentación y rutas de datos
+  (`apps/api-java/data/`); el artefacto de la API pasa a llamarse `serenity-forum-api`.
+- `CONTRIBUTING.md` sube a la raíz, donde se busca, y `docs/adr/` estrena el registro de
+  decisiones estructurales (monorepo, lenguajes de las herramientas, licencia).
+
+### Añadido — herramientas propias (`tools/`)
+
+Software del proyecto que no se despliega, todo con biblioteca estándar o binario único y
+con pruebas propias:
+
+- **`tools/versioning`** (Python): la versión del proyecto vive en cinco sitios
+  (`pom.xml`, `package.json`, `package-lock.json`, `CHANGELOG.md` y la insignia del README)
+  y esta herramienta los compara y los escribe de una vez, con SemVer de verdad
+  (pre-releases incluidas), notas de release y etiquetado. Órdenes: `show`, `check`, `next`,
+  `bump`, `notes`, `tag`, con `--format text|json|github`.
+- **`tools/audit-viewer`** (Python + Tkinter): consola de escritorio para el registro de
+  auditoría del foro. Lee el volcado de `GET /api/admin/audit/export` o la API en vivo,
+  filtra (`actor:`, `action:`, `category:`, `severity>=`, `since:`/`until:`, `id:`), resume,
+  exporta a `csv`/`ndjson`/`json`/`md` y **redacta** correos, tokens, IP y códigos de
+  invitación antes de compartir un informe. La orden `pii` comprueba que no queda nada.
+- **`tools/guard`** (Zig, binario único): auditor estático con ocho reglas (secretos,
+  credenciales literales, migraciones destructivas, salida de depuración, pruebas
+  enfocadas, presupuesto de deuda, tamaño de fichero y ficheros grandes), salida en
+  texto/JSON/GitHub, códigos de salida encadenables y política escrita en `.guard`.
+  Incluye pruebas unitarias y una prueba de oro contra un repositorio de ejemplo con
+  defectos deliberados.
+- **`Makefile`** en la raíz: un solo punto de entrada (`make check`, `make audit`,
+  `make api-test`, `make version-check`…) para lo que se hace a diario, llamando a las
+  mismas herramientas que usa la CI.
+- **`scripts/bootstrap-tools.sh`**: prepara el compilador de Zig y Ruff en un entorno
+  aislado y con versiones fijadas, sin tocar el sistema.
+
+### Añadido — licencia y gobierno
+
+- **`LICENSE` con AGPL-3.0**: quien ofrezca el foro como servicio debe publicar también el
+  código de la versión que ejecuta (sección 13). En un foro, quien administra y quien
+  participa son personas distintas; con una licencia permisiva, un despliegue modificado
+  podría cerrarse sin que la comunidad vea los cambios. Motivos y alternativas en
+  `docs/adr/0003`.
+- **ADR**: el registro de decisiones se documenta en `docs/adr/README.md` y cada decisión
+  en su fichero, con contexto, alternativas y consecuencias.
+
+### Corregido
+
+- La documentación describía rutas que ya no eran las del repositorio; ahora README,
+  `CONTRIBUTING.md`, `docs/`, plantillas de GitHub y CI coinciden con el árbol.
+- El recuento de pruebas de la API en el README (122 → 125) y la URL de clonado, que
+  apuntaba a otro repositorio.
+
+### Cómo se ha verificado
+
+- API: 125/125 tests de integración y Checkstyle sin avisos.
+- Web: build de producción y 90/90 tests (Jest).
+- Herramientas: 60/60 (`versioning`), 74/74 (`audit-viewer`), `zig build test` y prueba de
+  oro en verde (`guard`), Ruff sin hallazgos.
+- Auditoría: `make audit` sobre el repositorio completo, sin hallazgos.
+
+El propio `bump` de esta versión lo ha ejecutado `tools/versioning` sobre el repositorio
+real: es la primera versión que estrena la herramienta.
 
 ## [2.13.1] — 2026-09-10
 
@@ -1037,3 +1299,6 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
+
+
