@@ -43,6 +43,13 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-jpa</artifactId>
     </dependency>
+    <!-- Pista de auditoría de Hibernate Envers (ADR 0006): una revisión por cada
+         cambio de cada entidad auditada, con su autor. La versión la gestiona el
+         BOM de Spring Boot, la misma que la de hibernate-core. -->
+    <dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-envers</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-core</artifactId>
