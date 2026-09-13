@@ -222,9 +222,17 @@ insertar. Como `@SQLRestriction` oculta las filas borradas, la reactivación se
 hace con un `UPDATE` nativo por tabla (`revive(user_id, thread_id)`), encapsulado
 en un `ToggleRepository` genérico para no escribirlo doce veces.
 
-Para las claves únicas de gobierno (etiqueta, prefijo, filtro), la regla propuesta
-es la misma: **crear sobre una clave borrada la restaura**, con evento en
-`audit_log`.
+Para las claves únicas de gobierno (prefijo, filtro), la regla es la misma:
+**crear sobre una clave borrada la restaura**, con un `UPDATE` nativo sobre la fila
+oculta. Aplicada en `word_filters` (fase 3): retirar un filtro lo saca del cribado
+al instante y volver a crear ese patrón devuelve la misma fila —con su contador de
+aciertos— en vez de fallar por la restricción única o apilar duplicados.
+
+Las **etiquetas** quedan fuera, y es un ajuste sobre la tabla de arriba: su único
+borrado no es una decisión de gobierno sino la poda automática de `TagService`
+cuando se quedan sin usos, en el camino caliente de etiquetar un hilo. Es higiene
+de alto volumen, así que sigue la regla de los interruptores: borrado físico, las
+siete columnas igual que las demás y su revisión en Envers.
 
 Coste de auditar interruptores: cada *me gusta* retirado deja una fila con
 `deleted_by`/`deleted_at` que se sobrescribe al volver a pulsar. Es decir, se
@@ -259,9 +267,13 @@ independiente y reversible.
 | **0** | Este ADR + las cuatro decisiones. | — |
 | **1** | Infraestructura: paquete `audit` (`AuditableEntity`, `AuditorAware`, `@EnableJpaAuditing`, `RecordAuditDto`, mapper), V27 con las columnas de las tablas de contenido y sus backfills, y las entidades de contenido extendiendo la superclase. Sin cambio de comportamiento: todavía se borra en físico. | Grande |
 | **2** | Borrado lógico del contenido publicado (mensajes, hilos, mensajes de perfil y sus comentarios, mensajes de conversaciones) + restauración interna + tests de que nada asoma por las rutas públicas. | Grande |
-| **3** | Borrado lógico de gobierno y moderación (denuncias, notas, avisos, sanciones, aislamientos, apelaciones, filtros, etiquetas, categorías, prefijos, trofeos, invitaciones, permisos) con la regla de revivir claves únicas. | Grande |
-| **4** | Interruptores y vínculos (`ToggleRepository` genérico + las 14 tablas) y exenciones documentadas. | Media |
-| **5** | Secciones de administración: 4 endpoints, repositorios nativos, eventos en `audit_log`, pestaña **Auditoría** en el panel y sus tests; documentación (`docs/API.md`, `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`), CHANGELOG y versión. | Grande |
+| **3** | Borrado lógico de gobierno y moderación con la regla de revivir claves únicas. | Media |
+| **4** | Secciones de administración de solo lectura: endpoints bajo `/api/admin/records/**`, repositorios nativos, eventos en `audit_log`, pestaña **Auditoría** en el panel y sus tests; documentación (`docs/API.md`, `docs/ARCHITECTURE.md`). | Grande |
+| **5** | Envers: `V28` con `revinfo` y las tablas `_aud`, `@Audited` con una `RevisionEntity` que lleva el actor, y la ventana de cambios de un registro. CHANGELOG y versión del conjunto. | Grande |
+
+La fase que faltaba —interruptores y vínculos con un `ToggleRepository` genérico—
+**se cayó de la tabla** al decidir el alcance (decisión 1): esos borrados siguen
+siendo físicos y su rastro lo lleva Envers.
 
 ## Alternativas consideradas
 
@@ -400,4 +412,15 @@ Y tres consecuencias que la fase debe conservar a propósito:
   siete columnas están en las 43 tablas y se rellenan solas. Todavía no hay
   borrado lógico: `deleted` nace a `false` en todas las filas y los 27 borrados
   físicos siguen donde estaban.
-- **Fase 2 a 5 — pendientes**, con el orden y el tamaño de la tabla de arriba.
+- **Fase 2 — hecha** (`@SQLRestriction` en las seis entidades de contenido,
+  `PostService`, `ThreadAdminService`, `ProfilePostService`, `NotificationService`,
+  `BookmarkRepository.findVisibleByUserId`, las consultas nativas de restauración y
+  recuento, y `LogicalDeletionFlowTest` con 5 casos): el contenido publicado se
+  marca y deja de cargarse, y las tres trampas del anexo siguiente están resueltas.
+- **Fase 3 — hecha** (`@SQLRestriction` en `WordFilter` y `MemberNote`,
+  `WordFilterService.delete`, la regla de revivir en `WordFilterRepository.revive`,
+  `ModerationService.removeMemberNote` y `GovernmentDeletionFlowTest` con 3 casos).
+  Las denuncias ya no se borraban en físico desde antes, así que no hacía falta
+  tocarlas; los avisos, sanciones, aislamientos, apelaciones, categorías, prefijos,
+  trofeos e invitaciones no tienen ruta de borrado hoy y solo reciben las columnas.
+- **Fases 4 y 5 — pendientes**, con el orden y el tamaño de la tabla de arriba.

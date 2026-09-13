@@ -11,6 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
 
 /**
  * A private staff note about a member: shared knowledge for the team
@@ -18,6 +19,7 @@ import jakarta.persistence.Table;
  * to the member or anyone outside the staff.
  */
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "member_notes")
 public class MemberNote extends AuditableEntity {
 

@@ -14,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
 
 /**
  * One automoderation rule. The pattern is stored lowercased and is matched as
@@ -21,6 +22,7 @@ import jakarta.persistence.Table;
  * it must not be able to change meaning or hang a request.
  */
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "word_filters")
 public class WordFilter extends AuditableEntity {
 

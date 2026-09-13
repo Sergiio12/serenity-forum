@@ -256,7 +256,7 @@ public class ModerationService {
         if (!note.getAuthor().getId().equals(viewer.getId()) && !viewer.isAdmin()) {
             throw new ForbiddenException("Solo el autor de la nota o un administrador pueden borrarla.");
         }
-        noteRepository.delete(note);
+        note.markDeleted(viewer.getId());
         log(viewerUsername, ModAction.MEMBER_NOTE_REMOVED, "MIEMBRO", note.getUser().getUsername(),
                 "Nota del equipo eliminada");
     }

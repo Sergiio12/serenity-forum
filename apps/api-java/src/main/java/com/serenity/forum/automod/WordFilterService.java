@@ -1,11 +1,13 @@
 package com.serenity.forum.automod;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.NotFoundException;
@@ -59,6 +61,15 @@ public class WordFilterService {
             throw new ConflictException("Ya existe un filtro para esa expresión.");
         }
         ForumUser admin = requireUser(adminUsername);
+        // A removed rule still owns its pattern, so recreating it restores that row and
+        // keeps one trail per rule instead of a pile of duplicates.
+        if (repository.revive(pattern, request.action().name(), admin.getId(), Instant.now()) > 0) {
+            WordFilter revived = repository.findByPattern(pattern)
+                    .orElseThrow(() -> new ConflictException("Ya existe un filtro para esa expresión."));
+            moderationService.log(adminUsername, ModAction.WORD_FILTER_CREATED, TARGET, pattern,
+                    "Filtro de palabras recuperado (" + request.action() + ")");
+            return toDto(revived);
+        }
         WordFilter saved = repository.save(new WordFilter(pattern, request.action(), admin));
         moderationService.log(adminUsername, ModAction.WORD_FILTER_CREATED, TARGET, pattern,
                 "Filtro de palabras creado (" + request.action() + ")");
@@ -82,12 +93,14 @@ public class WordFilterService {
     }
 
     /**
-     * Removes a rule for good.
+     * Takes a rule out of the screening. The rule stops matching messages right away
+     * and the row stays, so the audit trail keeps who removed it and when; recreating
+     * the same pattern brings the row back instead of adding a second one.
      */
     @Transactional
     public void delete(String adminUsername, long filterId) {
         WordFilter filter = requireFilter(filterId);
-        repository.delete(filter);
+        filter.markDeleted(AuditActors.currentOrNull());
         moderationService.log(adminUsername, ModAction.WORD_FILTER_REMOVED, TARGET, filter.getPattern(),
                 "Filtro de palabras eliminado");
     }
