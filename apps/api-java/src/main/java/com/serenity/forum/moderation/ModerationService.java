@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -201,7 +202,7 @@ public class ModerationService {
         ModAction actionEnum = null;
         if (action != null && !action.isBlank()) {
             try {
-                actionEnum = ModAction.valueOf(action.trim().toUpperCase());
+                actionEnum = ModAction.valueOf(action.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException ignored) {
                 throw new BadRequestException("Acción de auditoría desconocida: " + action);
             }
@@ -320,18 +321,36 @@ public class ModerationService {
             verdict = "Tu denuncia sobre «" + title + "» fue " + (resolved ? "resuelta." : "descartada.");
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     report.getPost().getThread().getId(), title, verdict);
-        } else {
+        } else if (report.getProfilePost() != null) {
             String label = "el muro de @" + report.getProfilePost().getOwner().getUsername();
             verdict = "Tu denuncia sobre " + label + " fue " + (resolved ? "resuelta." : "descartada.");
+            notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
+                    null, null, verdict);
+        } else {
+            // The reported content was deleted before the review: the verdict
+            // still reaches the reporter, without a link to follow.
+            verdict = "Tu denuncia sobre un contenido eliminado fue " + (resolved ? "resuelta." : "descartada.");
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     null, null, verdict);
         }
     }
 
+    /**
+     * Renders one complaint. A complaint whose content was deleted before the
+     * review keeps its place in the queue, without subject, so the moderation
+     * history of the reporter and of the member is not lost.
+     */
     private ReportDto toDto(Report report) {
         Post post = report.getPost();
+        ProfilePost wall = report.getProfilePost();
         String reporter = report.getReporter().getUsername();
         String handledBy = report.getHandledBy() == null ? null : report.getHandledBy().getUsername();
+        if (post == null && wall == null) {
+            return new ReportDto(report.getId(), 0, 0, null, reporter, report.getReason(), report.getCategory(),
+                    report.getStatus().name(), report.getResolutionNote(), handledBy,
+                    report.getCreatedAt(), report.getHandledAt(), ReportDto.CONTEXT_DELETED,
+                    ReportDto.LABEL_DELETED, null, null);
+        }
         if (post != null) {
             return new ReportDto(report.getId(), post.getId(), post.getThread().getId(), post.getThread().getTitle(),
                     reporter, report.getReason(), report.getCategory(), report.getStatus().name(),
@@ -341,7 +360,6 @@ public class ModerationService {
                             FormatUtils.excerpt(post.getContent(), EXCERPT_LENGTH),
                             post.getCreatedAt(), post.isSensitiveContent()));
         }
-        ProfilePost wall = report.getProfilePost();
         String label = "Muro de " + wall.getOwner().getUsername();
         return new ReportDto(report.getId(), 0, 0, null, reporter, report.getReason(), report.getCategory(),
                 report.getStatus().name(), report.getResolutionNote(), handledBy,

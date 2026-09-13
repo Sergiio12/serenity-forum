@@ -210,11 +210,13 @@
           Denunciado por <strong>{{ report.reporterUsername }}</strong> en
           @if (report.contextType === 'MURO') {
             <a [routerLink]="['/miembros', report.contextOwner]">{{ report.contextLabel }}</a>
-          } @else {
+          } @else if (report.contextType === 'HILO') {
             <a [routerLink]="['/t', report.threadId]" [fragment]="'post-' + report.postId">{{ report.threadTitle }}</a>
             <a class="jump" [routerLink]="['/t', report.threadId]" [fragment]="'post-' + report.postId">
               <app-icon name="reply" [size]="11" /> Ver mensaje
             </a>
+          } @else {
+            <span class="meta">{{ report.contextLabel ?? 'contenido eliminado' }}</span>
           }
         </p>
 

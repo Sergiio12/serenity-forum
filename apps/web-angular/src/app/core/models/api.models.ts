@@ -100,8 +100,8 @@ export interface Report {
   handledByUsername: string | null;
   createdAt: string;
   handledAt: string | null;
-  /** Where the reported content lives: a thread or a member wall. */
-  contextType?: 'HILO' | 'MURO';
+  /** Where the reported content lives: a thread, a member wall, or nowhere once deleted. */
+  contextType?: 'HILO' | 'MURO' | 'ELIMINADO';
   contextLabel?: string | null;
   contextOwner?: string | null;
   /** The reported content itself, so the queue can be read in place. */

@@ -175,34 +175,58 @@ public class PostService {
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
         ForumUser requester = requireUser(username);
         requireAuthorOrStaff(post, requester);
+        remove(post);
+    }
+
+    /**
+     * Removes a message with everything that hangs from it (reactions, edit
+     * revisions and the reports pointing at it) and keeps the counters of its
+     * author and its thread straight. When it was the only message of the
+     * thread, the thread goes with it and takes its poll, bookmarks and watches
+     * along. Callers authorize the removal themselves: the member endpoint
+     * checks the authorship and the staff queue checks its own permission.
+     */
+    @Transactional
+    public void remove(Post post) {
         ForumThread thread = post.getThread();
         if (postRepository.countByThreadId(thread.getId()) <= 1) {
-            deleteWholeThread(thread);
+            deleteWholeThread(thread, post);
         } else {
             deleteSinglePost(thread, post);
         }
     }
 
-    private void deleteWholeThread(ForumThread thread) {
-        removeLikeCountersOfThread(thread);
-        watchRepository.deleteByThreadId(thread.getId());
-        postRepository.deleteByThreadId(thread.getId());
-        ForumUser author = thread.getAuthor();
+    /**
+     * Removes the thread that has just lost its only message. The message is
+     * deleted as an entity, never with a bulk statement: a bulk delete would
+     * leave it managed in the session while its thread disappears, and the flush
+     * would refuse to write a message whose thread is already gone.
+     */
+    private void deleteWholeThread(ForumThread thread, Post onlyPost) {
+        removeLikeCounters(onlyPost);
+        postReactionRepository.deleteByThreadId(thread.getId());
+        clearBestAnswer(thread, onlyPost);
+        ForumUser author = onlyPost.getAuthor();
         author.setPostCount(Math.max(0, author.getPostCount() - 1));
+        watchRepository.deleteByThreadId(thread.getId());
+        postRepository.delete(onlyPost);
         threadRepository.delete(thread);
     }
 
     private void deleteSinglePost(ForumThread thread, Post post) {
         removeLikeCounters(post);
         postReactionRepository.deleteByPostId(post.getId());
+        clearBestAnswer(thread, post);
         post.getAuthor().setPostCount(Math.max(0, post.getAuthor().getPostCount() - 1));
         thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
         postRepository.delete(post);
     }
 
-    private void removeLikeCountersOfThread(ForumThread thread) {
-        postRepository.listByThreadId(thread.getId(), Pageable.ofSize(1000))
-                .forEach(this::removeLikeCounters);
+    /** The solved mark of a thread cannot outlive the message it points at. */
+    private void clearBestAnswer(ForumThread thread, Post post) {
+        if (post.getId().equals(thread.getBestAnswerPostId())) {
+            thread.setBestAnswerPostId(null);
+        }
     }
 
     private void removeLikeCounters(Post post) {
