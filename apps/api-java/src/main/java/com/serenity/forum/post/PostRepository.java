@@ -4,7 +4,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
@@ -41,10 +40,6 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      */
     java.util.Optional<Post> findFirstByThreadIdOrderByCreatedAtAsc(Long threadId);
 
-    @Query("SELECT p FROM Post p WHERE p.thread.id = :threadId "
-            + "ORDER BY p.pinned DESC, p.createdAt ASC")
-    List<Post> listByThreadId(@Param("threadId") Long threadId, Pageable pageable);
-
     /**
      * Loads a message together with its thread and author for rendering.
      */
@@ -59,25 +54,23 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             countQuery = "select count(p.id) from Post p where p.thread.deleted = false and p.quarantined = false")
     Page<Post> findLatest(Pageable pageable);
 
-    /** All visible messages of one author, newest first ("find all content"). */
-    Page<Post> findByAuthorIdOrderByCreatedAtDesc(Long authorId, Pageable pageable);
+    /**
+     * All visible messages of one author, newest first ("find all content").
+     * Messages still held in the quarantine and messages of a deleted thread
+     * stay out, exactly as in every other public listing.
+     */
+    Page<Post> findByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(Long authorId,
+            Pageable pageable);
 
     /**
-     * Finds the latest messages written by a member.
+     * Finds the latest visible messages written by a member.
      */
-    List<Post> findTop5ByAuthorIdAndThreadDeletedFalseOrderByCreatedAtDesc(Long authorId);
+    List<Post> findTop5ByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(Long authorId);
 
     /**
      * Counts the messages of a thread.
      */
     long countByThreadId(Long threadId);
-
-    /**
-     * Deletes every message of a thread, used when the thread is removed.
-     */
-    @Modifying
-    @Query("delete from Post p where p.thread.id = :threadId")
-    void deleteByThreadId(Long threadId);
 
     /**
      * Counts the messages written by a member.
