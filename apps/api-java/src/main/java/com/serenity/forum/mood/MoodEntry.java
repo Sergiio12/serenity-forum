@@ -2,6 +2,7 @@ package com.serenity.forum.mood;
 
 import java.time.LocalDate;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 
 import jakarta.persistence.Column;
@@ -20,7 +21,7 @@ import jakarta.persistence.UniqueConstraint;
  */
 @Entity
 @Table(name = "mood_entries", uniqueConstraints = @UniqueConstraint(columnNames = { "user_id", "entry_date" }))
-public class MoodEntry {
+public class MoodEntry extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

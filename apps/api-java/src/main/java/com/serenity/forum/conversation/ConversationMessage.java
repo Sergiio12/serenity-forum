@@ -1,5 +1,6 @@
 package com.serenity.forum.conversation;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,7 +19,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "conversation_messages")
-public class ConversationMessage {
+public class ConversationMessage extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,9 +36,6 @@ public class ConversationMessage {
     @Column(nullable = false, length = 5000)
     private String body;
 
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
-
     public ConversationMessage() {
         // JPA constructor.
     }
@@ -46,7 +44,7 @@ public class ConversationMessage {
         this.conversation = conversation;
         this.author = author;
         this.body = body;
-        this.createdAt = createdAt;
+        setCreatedAt(createdAt);
     }
 
     public Conversation getConversation() {
@@ -65,7 +63,4 @@ public class ConversationMessage {
         return body;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
 }

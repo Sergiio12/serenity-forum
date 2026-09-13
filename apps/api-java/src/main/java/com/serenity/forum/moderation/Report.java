@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
@@ -21,7 +22,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "reports")
-public class Report {
+public class Report extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,9 +56,6 @@ public class Report {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "handled_by_id")
     private ForumUser handledBy;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     @Column
     private Instant handledAt;
@@ -128,14 +126,6 @@ public class Report {
 
     public void setHandledBy(ForumUser handledBy) {
         this.handledBy = handledBy;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public Instant getHandledAt() {

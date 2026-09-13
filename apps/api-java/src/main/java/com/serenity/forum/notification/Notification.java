@@ -1,5 +1,6 @@
 package com.serenity.forum.notification;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,7 +21,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "notifications")
-public class Notification {
+public class Notification extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -49,9 +50,6 @@ public class Notification {
 
     @Column
     private Instant readAt;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     public Long getId() {
         return id;
@@ -113,11 +111,4 @@ public class Notification {
         this.readAt = readAt;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
 }

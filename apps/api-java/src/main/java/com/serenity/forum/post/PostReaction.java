@@ -1,5 +1,6 @@
 package com.serenity.forum.post;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,7 +24,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "post_reactions", uniqueConstraints = @UniqueConstraint(name = "uq_reaction_user_post",
         columnNames = {"post_id", "user_id"}))
-public class PostReaction {
+public class PostReaction extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,9 +42,6 @@ public class PostReaction {
     @Enumerated(EnumType.STRING)
     private ReactionType type;
 
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
-
     public PostReaction() {
         // JPA constructor.
     }
@@ -52,7 +50,7 @@ public class PostReaction {
         this.post = post;
         this.user = user;
         this.type = type;
-        this.createdAt = createdAt;
+        setCreatedAt(createdAt);
     }
 
     public Long getId() {
@@ -75,7 +73,4 @@ public class PostReaction {
         this.type = type;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
 }

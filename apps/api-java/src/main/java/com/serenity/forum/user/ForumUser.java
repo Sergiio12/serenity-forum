@@ -1,5 +1,6 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.audit.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,10 +17,21 @@ import java.time.Instant;
  *
  * <p>Counters ({@code postCount}, {@code likesReceived}, {@code trophyPoints}) are denormalized
  * and kept consistent inside the service transactions that create posts or likes.</p>
+ *
+ * <p>Deleting an account does not remove it: it tombstones it. The tombstone lives
+ * in the inherited {@code deletedAt} and {@code deleted} of
+ * {@link com.serenity.forum.audit.AuditableEntity} —V15 introduced the date, V27
+ * the flag— and means the member cannot log in and disappears from every listing,
+ * while the content they wrote keeps the thread history and the staff can still
+ * investigate the account. Unlike the rest of the entities, {@code ForumUser} does
+ * not declare {@code @SQLRestriction("deleted = false")}: whether a tombstone is
+ * visible depends on who asks —the search by author answers 404, the related
+ * accounts of the moderation panel do show it—, so that decision belongs to each
+ * service rather than to a blanket filter.</p>
  */
 @Entity
 @Table(name = "users")
-public class ForumUser {
+public class ForumUser extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,9 +60,6 @@ public class ForumUser {
     private Role role = Role.MEMBER;
 
     @Column(nullable = false)
-    private Instant createdAt = Instant.now();
-
-    @Column(nullable = false)
     private Instant lastSeenAt = Instant.now();
 
     /** Bumped to invalidate every previously issued session token. */
@@ -75,13 +84,6 @@ public class ForumUser {
     /** Section of the forum the member is currently viewing, for "viewing X". */
     @Column(length = 80)
     private String lastSection;
-
-    /**
-     * Tombstone of a deleted account: non null once an administrator has
-     * removed the account. Deleted members cannot log in and disappear from
-     * every listing while their posts keep the thread history.
-     */
-    private Instant deletedAt;
 
     @Column(name = "birth_date")
     private java.time.LocalDate birthDate;
@@ -173,14 +175,6 @@ public class ForumUser {
         this.role = role;
     }
 
-    public Instant getDeletedAt() {
-        return deletedAt;
-    }
-
-    public void setDeletedAt(Instant deletedAt) {
-        this.deletedAt = deletedAt;
-    }
-
     public String getGender() {
         return gender;
     }
@@ -195,19 +189,6 @@ public class ForumUser {
 
     public void setLastSection(String lastSection) {
         this.lastSection = lastSection;
-    }
-
-    /** Whether an administrator has deleted this account. */
-    public boolean isDeleted() {
-        return deletedAt != null;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public Instant getLastSeenAt() {

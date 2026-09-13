@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,7 +20,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "bans")
-public class Ban {
+public class Ban extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,9 +36,6 @@ public class Ban {
 
     @Column(nullable = false, length = 400)
     private String reason;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     @Column
     private Instant expiresAt;
@@ -78,14 +76,6 @@ public class Ban {
 
     public void setReason(String reason) {
         this.reason = reason;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public Instant getExpiresAt() {

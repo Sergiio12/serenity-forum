@@ -1,5 +1,6 @@
 package com.serenity.forum.tag;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.thread.ForumThread;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -17,7 +18,7 @@ import jakarta.persistence.UniqueConstraint;
 @Entity
 @Table(name = "thread_tags", uniqueConstraints = @UniqueConstraint(name = "uq_thread_tags",
         columnNames = {"thread_id", "tag_id"}))
-public class ThreadTag {
+public class ThreadTag extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

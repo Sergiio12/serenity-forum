@@ -1,5 +1,6 @@
 package com.serenity.forum.forum;
 
+import com.serenity.forum.audit.AuditableEntity;
 import java.time.Instant;
 
 import jakarta.persistence.Column;
@@ -16,7 +17,7 @@ import jakarta.persistence.UniqueConstraint;
  */
 @Entity
 @Table(name = "forum_visits", uniqueConstraints = @UniqueConstraint(columnNames = { "user_id", "category_slug" }))
-public class ForumVisit {
+public class ForumVisit extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

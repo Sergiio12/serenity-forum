@@ -1,5 +1,6 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.audit.AuditableEntity;
 import java.time.Instant;
 
 import jakarta.persistence.Column;
@@ -15,7 +16,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "user_login_ips")
-public class UserLoginIp {
+public class UserLoginIp extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -129,7 +129,7 @@ public class WordFilterService {
 
     private static WordFilterDto toDto(WordFilter filter) {
         return new WordFilterDto(filter.getId(), filter.getPattern(), filter.getAction().name(), filter.isEnabled(),
-                filter.getHits(), filter.getCreatedBy() == null ? null : filter.getCreatedBy().getUsername(),
+                filter.getHits(), filter.getAuthor() == null ? null : filter.getAuthor().getUsername(),
                 filter.getCreatedAt());
     }
 }

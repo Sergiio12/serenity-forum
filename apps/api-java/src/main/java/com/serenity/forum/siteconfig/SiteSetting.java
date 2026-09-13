@@ -1,5 +1,6 @@
 package com.serenity.forum.siteconfig;
 
+import com.serenity.forum.audit.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -11,7 +12,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "site_settings")
-public class SiteSetting {
+public class SiteSetting extends AuditableEntity {
 
     @Id
     @Column(name = "setting_key", length = 100)

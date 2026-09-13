@@ -1,5 +1,6 @@
 package com.serenity.forum.post;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
@@ -19,7 +20,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "posts")
-public class Post {
+public class Post extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -38,9 +39,6 @@ public class Post {
 
     @Column(nullable = false)
     private int likeCount = 0;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     @Column(nullable = false)
     private boolean pinned = false;
@@ -128,14 +126,6 @@ public class Post {
 
     public void setLikeCount(int likeCount) {
         this.likeCount = likeCount;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public boolean isSensitiveContent() {

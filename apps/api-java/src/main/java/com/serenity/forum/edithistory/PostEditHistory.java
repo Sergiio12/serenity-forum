@@ -1,5 +1,6 @@
 package com.serenity.forum.edithistory;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
@@ -20,7 +21,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "post_edit_history")
-public class PostEditHistory {
+public class PostEditHistory extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

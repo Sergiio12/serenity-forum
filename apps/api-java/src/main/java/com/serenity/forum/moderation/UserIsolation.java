@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,15 +12,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-import java.time.Instant;
-
 /**
  * Isolation between two members: {@code user} cannot interact with
  * {@code target} (reactions, wall posts, conversations) until staff removes it.
  */
 @Entity
 @Table(name = "user_isolations")
-public class UserIsolation {
+public class UserIsolation extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,9 +38,6 @@ public class UserIsolation {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "issued_by_id")
     private ForumUser issuedBy;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     public Long getId() {
         return id;
@@ -79,11 +75,4 @@ public class UserIsolation {
         this.issuedBy = issuedBy;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
 }

@@ -1,5 +1,6 @@
 package com.serenity.forum.watch;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
@@ -20,7 +21,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "thread_watches", uniqueConstraints = @UniqueConstraint(columnNames = {"thread_id", "user_id"}))
-public class ThreadWatch {
+public class ThreadWatch extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,9 +34,6 @@ public class ThreadWatch {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id")
     private ForumUser user;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     @Column(nullable = false)
     private Instant lastReadAt = Instant.now();
@@ -58,14 +56,6 @@ public class ThreadWatch {
 
     public void setUser(ForumUser user) {
         this.user = user;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public Instant getLastReadAt() {

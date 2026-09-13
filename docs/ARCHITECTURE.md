@@ -122,6 +122,7 @@ cada uno está en su propio README.
 | `feed`         | RSS 2.0 (`RssFeedService`, `RssFeedController`). |
 | `siteconfig`   | Configuración pública del foro (`GET /api/site`) editable por la administración (`PUT /api/admin/site`). |
 | `prefix`, `tag`| Metadatos de clasificación de hilos. |
+| `audit`        | Pista de auditoría de cada fila (ADR 0006): `AuditableEntity` con quién y cuándo creó, modificó y borró cada registro, y `AuditActors`, que lee el autor del contexto de seguridad. |
 | `common`       | Utilidades compartidas (paginación, slug, extraacción). |
 | `config`       | Seguridad, semilla de datos de demostración (`DataSeeder`). |
 | `health`       | Sondeo de estado. |
@@ -166,8 +167,9 @@ cada uno está en su propio README.
 | V22–V24 | Registro diario de ánimo (`mood_entries`), notas privadas del equipo (`member_notes`) y registros del sistema (`system_logs`). |
 | V25     | Reglas de automoderación (`word_filters`): expresión, acción, estado y contador de aciertos. |
 | V26     | Reglas de borrado del contenido: las denuncias sobreviven a su contenido (`reports.post_id`/`profile_post_id ON DELETE SET NULL`) y la encuesta, sus votos y los marcadores de un hilo se van con él (`ON DELETE CASCADE`). |
+| V27     | Pista de auditoría en las 43 tablas (ADR 0006): `created_at`/`created_by`, `updated_at`/`updated_by` y `deleted`/`deleted_at`/`deleted_by`, con relleno desde el autor natural de cada fila. `invite_codes.created_by` (nombre de usuario) pasa a `created_by_name` para que `created_by` signifique lo mismo en todo el esquema. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V27`.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V28`.
 
 ## Estrategia anti-obsolescencia
 
