@@ -27,9 +27,9 @@ estimado y, si existe, propuesta de mitigación.
 
 ## Áreas de interés particular
 
-- El motor de markdown propio (`frontend/src/app/shared/rich-text.ts`):
+- El motor de markdown propio (`apps/web-angular/src/app/shared/rich-text.ts`):
   cualquier bypass de saneamiento es crítico.
-- Sesiones JWT HS256 y segundo factor TOTP (`backend/src/main/java/
+- Sesiones JWT HS256 y segundo factor TOTP (`apps/api-java/src/main/java/
   com/serenity/forum/security/`).
 - Limitador de tasa de login y validaciones de registro
   (`LoginRateGuard`, `AccessAdminController`).
@@ -44,5 +44,9 @@ estimado y, si existe, propuesta de mitigación.
   `localStorage` **por decisión de producto explícita**: la sesión expira
   igualmente y el autocompletado es la única función. Cualquier cambio
   debe discutirse antes.
+- **Dependencias**: los avisos de seguridad se revisan en cada push
+  (`npm audit` con la política de `.deps-audit.json`). Un aviso nuevo de
+  gravedad alta o crítica bloquea la rama hasta que se arregle o se acepte por
+  escrito, con motivo y fecha de revisión. Ver `tools/deps-audit/README.md`.
 - El backend nunca confía en ocultaciones de frontend: toda acción de
   moderación y de administración revalida permisos en el servidor.

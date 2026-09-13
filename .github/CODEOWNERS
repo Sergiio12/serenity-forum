@@ -3,4 +3,9 @@
 
 # Las decisiones de arquitectura y seguridad siempre las revisa el propietario.
 /docs/ @Sergiio12
-/backend/src/main/java/com/serenity/forum/security/ @Sergiio12
+/apps/api-java/src/main/java/com/serenity/forum/security/ @Sergiio12
+
+# La política de auditoría y las herramientas que la aplican: cambiar una regla
+# o una exclusión aquí cambia lo que vigila todo el repositorio.
+/.guard @Sergiio12
+/tools/ @Sergiio12

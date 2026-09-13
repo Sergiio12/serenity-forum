@@ -1,0 +1,49 @@
+# Git Attributes — https://git-scm.com/docs/gitattributes
+# Normalización de finales de línea y metadatos de lenguaje para el monorepo.
+
+# ── Normalización ────────────────────────────────────────────────────────────
+* text=auto eol=lf
+
+# Ficheros que Git debe tratar siempre como binarios.
+*.jar   binary
+*.jks   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.otf   binary
+*.pdf   binary
+*.mv.db binary
+
+# ── Shell y scripts (deben conservar el bit de ejecución y LF) ───────────────
+*.sh   text eol=lf
+*.bash text eol=lf
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# ── Gestión del ruido en los diffs y en GitHub ───────────────────────────────
+# Los lockfiles son generados: se revisan, pero no se leen línea a línea.
+package-lock.json  linguist-generated=true -diff
+*.lock             linguist-generated=true -diff
+
+# El historial de versiones y la hoja de ruta se revisan aparte.
+CHANGELOG.md linguist-documentation=true
+
+# ── Estadísticas de lenguaje en GitHub (evita que el repo parezca otra cosa) ─
+docs/**            linguist-documentation=true
+*.md               linguist-documentation=true
+.github/**         linguist-detectable=false
+scripts/e2e/**     linguist-vendored=false
+
+# ── Exportaciones (`git archive`) ───────────────────────────────────────────
+/.github          export-ignore
+/.editorconfig    export-ignore
+/.gitattributes   export-ignore
+/docs             export-ignore
+/tools            export-ignore
+CONTRIBUTING.md   export-ignore

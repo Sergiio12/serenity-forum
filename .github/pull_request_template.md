@@ -4,14 +4,14 @@
 
 ## Versión
 
-- [ ] `frontend/package.json`, `package-lock.json` y `backend/pom.xml`
+- [ ] `apps/web-angular/package.json`, `package-lock.json` y `apps/api-java/pom.xml`
       llevan la versión SemVer nueva de este push.
 - [ ] `CHANGELOG.md` tiene entrada nueva bajo esa versión.
 
 ## Verificación realizada
 
-- [ ] Backend: `scripts/test-backend.sh` en verde y
-      `scripts/checkstyle-backend.sh` sin avisos.
+- [ ] Backend: `scripts/api-test.sh` en verde y
+      `scripts/api-checkstyle.sh` sin avisos.
 - [ ] Frontend: `npx ng build` sin warnings, `npm test -- --watch=false`
       en verde y `npx ng lint` limpio.
 - [ ] Cambios de interfaz verificados en navegador con capturas
