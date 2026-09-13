@@ -3,6 +3,7 @@ package com.serenity.forum.profilepost;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.IsolationService;
@@ -66,16 +67,14 @@ public class ProfilePostService {
     }
 
     /**
-     * Writes on a member's wall. Silenced members cannot write and the owner
-     * gets a notification unless the post is their own.
+     * Writes on a member's wall. Suspended or silenced members cannot write and
+     * the owner gets a notification unless the post is their own.
      */
     @Transactional
     public ProfilePostDto write(String ownerUsername, String authorUsername, CreateProfilePostRequest request) {
         ForumUser owner = userService.requireUser(ownerUsername);
         ForumUser author = userService.requireUser(authorUsername);
-        if (author.isMuted()) {
-            throw new ForbiddenException("Estás silenciado y no puedes escribir en los muros.");
-        }
+        WriteAccess.requireWritable(author);
         if (!owner.getId().equals(author.getId()) && isolationService.blocks(author, owner)) {
             throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de "
                     + owner.getUsername() + ".");
@@ -112,16 +111,15 @@ public class ProfilePostService {
     }
 
     /**
-     * Comments on a wall post. Silenced or isolated members cannot comment
-     * and the post author is notified (unless the commenter is the author).
+     * Comments on a wall post. Suspended, silenced or isolated members cannot
+     * comment and the post author is notified (unless the commenter is the
+     * author).
      */
     @Transactional
     public ProfilePostDto comment(long postId, String commenterUsername, CreateProfileCommentRequest request) {
         ProfilePost post = requirePost(postId);
         ForumUser commenter = userService.requireUser(commenterUsername);
-        if (commenter.isMuted()) {
-            throw new ForbiddenException("Estás silenciado y no puedes comentar en los muros.");
-        }
+        WriteAccess.requireWritable(commenter);
         ForumUser postAuthor = post.getAuthor();
         if (!postAuthor.getId().equals(commenter.getId())
                 && isolationService.blocks(commenter, postAuthor)) {

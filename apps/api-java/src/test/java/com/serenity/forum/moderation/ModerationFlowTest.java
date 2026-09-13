@@ -39,6 +39,11 @@ class ModerationFlowTest extends BaseIntegrationTest {
         demoLogin(member, "Password123").andExpect(status().isOk());
         postAs("/api/threads/" + threadId + "/posts", memberToken, "{\"content\":\"respuesta tras baneo\"}")
                 .andExpect(status().isForbidden());
+        postAs("/api/conversations", memberToken,
+                "{\"title\":\"Asunto privado\",\"recipients\":[\"nube_tinta\"],\"message\":\"mensaje tras baneo\"}")
+                .andExpect(status().isForbidden());
+        postAs("/api/members/" + member + "/wall", memberToken, "{\"body\":\"publicacion en el muro tras baneo\"}")
+                .andExpect(status().isForbidden());
         getAs("/api/me/sanction", memberToken)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.banned").value(true));

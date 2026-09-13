@@ -4,6 +4,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
@@ -81,7 +82,7 @@ public class ConversationService {
     @Transactional
     public ConversationDetailDto create(String viewerUsername, CreateConversationRequest request) {
         ForumUser viewer = userService.requireUser(viewerUsername);
-        ensureCanWrite(viewer);
+        WriteAccess.requireWritable(viewer);
         List<ForumUser> recipients = resolveRecipients(viewer, request.recipients());
         for (ForumUser recipient : recipients) {
             if (isolationService.blocks(viewer, recipient)) {
@@ -130,7 +131,7 @@ public class ConversationService {
     public ConversationMessageDto reply(String viewerUsername, long conversationId,
             ConversationMessageRequest request) {
         ForumUser viewer = userService.requireUser(viewerUsername);
-        ensureCanWrite(viewer);
+        WriteAccess.requireWritable(viewer);
         ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
         if (participant.getLeftAt() != null) {
             throw new ForbiddenException("Has abandonado esta conversación; no puedes volver a escribir en ella.");
@@ -164,13 +165,6 @@ public class ConversationService {
         ForumUser viewer = userService.requireUser(viewerUsername);
         return participantRepository.findByConversationIdAndUserId(conversationId, viewer.getId())
                 .orElseThrow(() -> new NotFoundException("Conversación", conversationId));
-    }
-
-    private void ensureCanWrite(ForumUser user) {
-        if (user.isMuted()) {
-            throw new ForbiddenException("Estás silenciado hasta " + user.getMutedUntil()
-                    + " y no puedes escribir mensajes privados.");
-        }
     }
 
     private List<ForumUser> resolveRecipients(ForumUser viewer, List<String> recipients) {
