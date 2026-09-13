@@ -1,0 +1,21 @@
+/* Estilo de ejemplo: largo para la política del ejemplo, pero apartado de la
+   regla de tamaño en el `.guard` del fixture. */
+
+.demo {
+  color: #1e7a54;
+  background: #171c19;
+
+  &:hover {
+    color: #23915f;
+  }
+}
+
+.demo--panel {
+  border: 1px solid #2b342f;
+  padding: 8px 12px;
+}
+
+.demo--footer {
+  margin-top: 12px;
+  font-size: 12px;
+}

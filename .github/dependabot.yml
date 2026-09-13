@@ -1,0 +1,110 @@
+# Avisos de dependencias desactualizadas, agrupados por ecosistema.
+#
+# El motivo de fondo no es «tener la última versión», sino no enterarse tarde:
+# hoy la política de .deps-audit.json acepta 45 avisos conocidos con una fecha
+# de revisión, y la mitad de ellos se resuelven solos al subir dependencias. Con
+# el grupo semanal llega un PR con el resumen, se pasa la verificación completa
+# y se actualiza la fecha de revisión con datos.
+#
+# Sin `open-pull-requests-limit` alto a propósito: en un repositorio pequeño,
+# veinte PR abiertos hacen más ruido que ayuda.
+version: 2
+updates:
+  # SPA: Angular, sus dependencias y el propio CLI.
+  - package-ecosystem: npm
+    directory: /apps/web-angular
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Madrid
+    open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
+          - "@angular-devkit/*"
+          - "angular-eslint"
+          - "typescript"
+        update-types:
+          - minor
+          - patch
+      resto:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    labels:
+      - dependencias
+
+  # Suite E2E: Puppeteer es la que arrastra el navegador.
+  - package-ecosystem: npm
+    directory: /scripts/e2e
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Madrid
+    open-pull-requests-limit: 3
+    groups:
+      e2e:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    labels:
+      - dependencias
+
+  # API: Spring Boot, Flyway, la consola de JUnit y los plugins del pom.
+  - package-ecosystem: maven
+    directory: /apps/api-java
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Madrid
+    open-pull-requests-limit: 5
+    groups:
+      spring:
+        patterns:
+          - "org.springframework*"
+        update-types:
+          - minor
+          - patch
+      resto:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    labels:
+      - dependencias
+
+  # Acciones del flujo. Fijadas por SHA (para que una etiqueta movida a mitad de
+  # un ataque no entre sola), y este es el cauce por el que se actualizan los
+  # SHA: un PR que cambia la revisión y su comentario `# vN`.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Madrid
+    open-pull-requests-limit: 5
+    groups:
+      acciones:
+        patterns:
+          - "*"
+    labels:
+      - dependencias
+
+  # Nota sobre Python: las tres herramientas del repositorio solo usan la
+  # librería estándar, así que no hay dependencias de ejecución que vigilar. Las
+  # versiones que sí envejecen (ziglang, ruff y shellcheck-py) están fijadas en
+  # scripts/bootstrap-tools.sh, que no es un manifiesto que Dependabot entienda;
+  # se suben a mano cuando toca, y la caché del flujo se rehace con el hash de
+  # ese script. Las extras `lint` de los pyproject (ruff, mypy) son solo para
+  # quien las instale en su propio entorno.
+

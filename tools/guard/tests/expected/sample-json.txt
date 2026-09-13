@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {"rule": "todo-budget", "severity": "warning", "path": ".guard", "line": 0, "message": "hay 2 marcas de deuda en el código y el techo es 0 — apps/api-java/src/main/java/com/serenity/demo/Deuda.java (2)"},
+    {"rule": "credentials-in-code", "severity": "warning", "path": "apps/api-java/src/main/java/com/serenity/demo/Api.java", "line": 7, "message": "contraseña literal en el código"},
+    {"rule": "secrets", "severity": "error", "path": "apps/api-java/src/main/java/com/serenity/demo/Api.java", "line": 10, "message": "identificador de acceso de AWS"},
+    {"rule": "debug-output", "severity": "error", "path": "apps/api-java/src/main/java/com/serenity/demo/Api.java", "line": 13, "message": "System.out en el código de la aplicación"},
+    {"rule": "debug-output", "severity": "error", "path": "apps/api-java/src/main/java/com/serenity/demo/Api.java", "line": 21, "message": "volcado de pila impreso en lugar de registrado"},
+    {"rule": "oversized-file", "severity": "warning", "path": "apps/api-java/src/main/java/com/serenity/demo/Larguisimo.java", "line": 0, "message": "fichero con demasiadas líneas"},
+    {"rule": "destructive-migration", "severity": "error", "path": "apps/api-java/src/main/resources/db/migration/V99__peligrosa.sql", "line": 2, "message": "migración que borra una tabla"},
+    {"rule": "focused-test", "severity": "error", "path": "apps/web-angular/src/app/demo.component.spec.ts", "line": 3, "message": "prueba enfocada (fit)"},
+    {"rule": "debug-output", "severity": "error", "path": "apps/web-angular/src/app/demo.component.ts", "line": 4, "message": "console.log en el código de la aplicación"}
+  ],
+  "summary": {"files": 7, "findings": 9, "errors": 6, "warnings": 3, "infos": 0, "skipped": 0}
+}

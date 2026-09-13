@@ -9,8 +9,8 @@ un pantallazo en `artifacts/` con el nombre del paso.
 ## Requisitos
 
 1. Backend Spring Boot en `:8080` (desde la raíz:
-   `scripts/build-backend.sh && scripts/run-backend.sh 8080`).
-2. Frontend Angular en `:4200` (desde `frontend/`: `npm start`).
+   `scripts/api-build.sh && scripts/api-run.sh 8080`).
+2. Frontend Angular en `:4200` (desde `apps/web-angular/`: `npm start`).
 3. Node 20+.
 
 ## Ejecución

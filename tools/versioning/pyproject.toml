@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "serenity-version"
+version = "1.0.0"
+description = "Versionado SemVer del foro Serenity: fuente única de verdad, CHANGELOG y etiquetas de release"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-only" }
+authors = [{ name = "Serenity Forum" }]
+keywords = ["semver", "changelog", "release", "keep-a-changelog"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Build Tools",
+]
+# Sin dependencias de ejecución: solo la librería estándar (urllib, re, json…).
+dependencies = []
+
+[project.optional-dependencies]
+# Opcionales, para quien quiera el ciclo de desarrollo "de siempre".
+# La suite del proyecto corre con `unittest`, así que el CI no los necesita.
+lint = ["ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+serenity-version = "serenity_version.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.mypy]
+strict = true
+files = ["src"]

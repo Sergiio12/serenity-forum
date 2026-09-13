@@ -1,0 +1,56 @@
+# Política del auditor propio (`tools/guard`).
+#
+# Es un fichero de `clave = valor` a propósito: se revisa de un vistazo en el
+# diff y no necesita dependencias. Los cambios de política se justifican aquí
+# mismo, al lado de la línea que los aplica, y quedan en el historial de Git.
+#
+#   ignore = PATRÓN                  no audita esa ruta con ninguna regla
+#   ignore.<regla> = PATRÓN          no la audita con esa regla (las demás siguen)
+#   rule.<regla> = off|info|warning|error
+#   budget.<regla> = N               umbral (líneas, bytes o marcas)
+#   max-file-lines = N               atajo de budget.oversized-file
+#   max-file-bytes = N               atajo de budget.large-file
+#
+# Además, cada línea puede eximirse desde el propio código, con su motivo:
+#   // guard:allow secrets — es un ejemplo de la documentación
+# y un fichero entero con `guard:allow-file`.
+
+# ── Exclusiones justificadas ────────────────────────────────────────────────
+# Migraciones ya aplicadas: son historia congelada (la política del proyecto
+# prohíbe editarlas), así que se apartan de esa regla en lugar de apagarla y
+# quedarnos sin vigilancia sobre las migraciones nuevas.
+ignore.destructive-migration = apps/api-java/src/main/resources/db/migration/V8__reactions_signatures.sql
+ignore.destructive-migration = apps/api-java/src/main/resources/db/migration/V21__wall_reports_and_login_ip_hygiene.sql
+
+# El estilo de la página de miembro arrastra 1.223 líneas del componente
+# XenForo y está en la hoja de ruta trocearlo (F6). Se aparta solo de la regla
+# de tamaño: sigue vigilado por las demás.
+ignore.oversized-file = apps/web-angular/src/app/features/profile/profile.component.scss
+
+# El catálogo del propio auditor nombra TODO/FIXME/XXX para poder buscarlos: no
+# son deuda, son el patrón de la regla.
+ignore.todo-budget = tools/guard/src/**
+
+# Los datos de ejemplo del auditor son un yacimiento de hallazgos a propósito.
+ignore = tools/guard/fixtures/**
+
+# ── Presupuestos ────────────────────────────────────────────────────────────
+# Techos actuales, no deseos: solo pueden bajar. Si un cambio los supera, o se
+# arregla o se sube el techo aquí a conciencia, en un diff que se lee.
+#
+# El código no lleva marcas de deuda: hoy hay cero TODO/FIXME/XXX en el código,
+# y el techo se queda en cero para que la primera que aparezca se discuta. Para
+# una nota puntual: `guard:allow todo-budget — motivo`.
+budget.todo-budget = 0
+max-file-lines = 1000
+max-file-bytes = 1048576
+
+# ── Gravedad por regla ──────────────────────────────────────────────────────
+rule.secrets = error
+rule.destructive-migration = error
+rule.debug-output = error
+rule.focused-test = error
+rule.credentials-in-code = warning
+rule.todo-budget = warning
+rule.oversized-file = warning
+rule.large-file = warning

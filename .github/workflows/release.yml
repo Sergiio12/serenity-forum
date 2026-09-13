@@ -1,0 +1,89 @@
+name: Versión y release
+
+# Publica la versión cuando el código llega a `main`.
+#
+# Hasta ahora la etiqueta se creaba a mano (y de hecho las últimas versiones se
+# quedaron sin ella), así que el historial de releases no contaba nada. Este
+# flujo cierra el circuito: `serenity_version` ya sabe leer la versión de los
+# cinco sitios y sacar las notas del CHANGELOG, así que fusionar en `main` basta
+# para que existan la etiqueta y la release.
+#
+# Se puede lanzar a mano con `workflow_dispatch` para republicar una versión que
+# se quedara sin etiqueta: si la etiqueta ya existe, no hace nada.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONPATH: tools/versioning/src
+
+jobs:
+  publicar:
+    name: Etiqueta y release de la versión
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # Historia y etiquetas completas: sin ellas no se sabe si la versión ya
+          # se publicó, y la etiqueta se crearía a ciegas.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: "3.12"
+
+      # Se comprueba que la versión cuadra en los cinco sitios, pero sin exigir
+      # que vaya por delante de la última etiqueta: eso ya lo hace la CI de cada
+      # push, y aquí estorbaría al caso de republicar una versión que se quedó
+      # sin etiqueta (su versión es justo la última etiquetada).
+      - name: Comprobar y leer la versión
+        id: version
+        run: |
+          python3 -m serenity_version --format github check --tag
+          version=$(python3 -m serenity_version --format json show \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: ¿Ya estaba publicada?
+        id: estado
+        run: |
+          if git rev-parse -q --verify "refs/tags/v${{ steps.version.outputs.version }}" > /dev/null; then
+            echo "publicada=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::La versión ${{ steps.version.outputs.version }} ya tiene etiqueta; no hay nada que publicar"
+          else
+            echo "publicada=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Las notas salen del CHANGELOG (que es donde se escriben de verdad al
+      # preparar cada versión), no del historial de commits: así la release
+      # cuenta lo mismo que el fichero.
+      - name: Preparar las notas
+        if: steps.estado.outputs.publicada == 'false'
+        run: python3 -m serenity_version notes --out /tmp/notas.md
+
+      - name: Crear la etiqueta anotada
+        if: steps.estado.outputs.publicada == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -m serenity_version tag
+          git push origin "v${{ steps.version.outputs.version }}"
+
+      - name: Publicar la release
+        if: steps.estado.outputs.publicada == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" \
+            --title "v${{ steps.version.outputs.version }}" \
+            --notes-file /tmp/notas.md \
+            --verify-tag
