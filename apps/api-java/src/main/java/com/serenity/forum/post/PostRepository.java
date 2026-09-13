@@ -4,10 +4,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -41,9 +41,36 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      */
     java.util.Optional<Post> findFirstByThreadIdOrderByCreatedAtAsc(Long threadId);
 
-    @Query("SELECT p FROM Post p WHERE p.thread.id = :threadId "
-            + "ORDER BY p.pinned DESC, p.createdAt ASC")
-    List<Post> listByThreadId(@Param("threadId") Long threadId, Pageable pageable);
+    /**
+     * Every visible message of a thread, for the staff actions that hide or bring
+     * back the thread with everything inside it.
+     */
+    List<Post> findByThreadId(Long threadId);
+
+    /**
+     * The messages that left with a thread, at the exact instant it was hidden.
+     * Native on purpose: the visibility filter of the entity closes the door to
+     * deleted rows, and a restore has to walk through it.
+     */
+    @Query(value = "select * from posts where thread_id = :threadId and deleted_at = :moment",
+            nativeQuery = true)
+    List<Post> findDeletedWithThreadAt(@Param("threadId") Long threadId, @Param("moment") Instant moment);
+
+    /**
+     * Authors of the messages that left with a thread, as identifiers: the
+     * counters of the profile are recalculated for them and nothing else.
+     */
+    @Query(value = "select distinct author_id from posts where thread_id = :threadId "
+            + "and deleted_at = :moment", nativeQuery = true)
+    List<Long> findAuthorIdsDeletedWithThreadAt(@Param("threadId") Long threadId,
+            @Param("moment") Instant moment);
+
+    /**
+     * Likes of the visible messages of an author, to recalculate the denormalized
+     * counter of the profile instead of adding and subtracting deltas.
+     */
+    @Query("select coalesce(sum(p.likeCount), 0) from Post p where p.author.id = :authorId")
+    long sumLikeCountByAuthorId(@Param("authorId") Long authorId);
 
     /**
      * Loads a message together with its thread and author for rendering.
@@ -59,25 +86,23 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             countQuery = "select count(p.id) from Post p where p.thread.deleted = false and p.quarantined = false")
     Page<Post> findLatest(Pageable pageable);
 
-    /** All visible messages of one author, newest first ("find all content"). */
-    Page<Post> findByAuthorIdOrderByCreatedAtDesc(Long authorId, Pageable pageable);
+    /**
+     * All visible messages of one author, newest first ("find all content").
+     * Messages still held in the quarantine and messages of a deleted thread
+     * stay out, exactly as in every other public listing.
+     */
+    Page<Post> findByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(Long authorId,
+            Pageable pageable);
 
     /**
-     * Finds the latest messages written by a member.
+     * Finds the latest visible messages written by a member.
      */
-    List<Post> findTop5ByAuthorIdAndThreadDeletedFalseOrderByCreatedAtDesc(Long authorId);
+    List<Post> findTop5ByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(Long authorId);
 
     /**
      * Counts the messages of a thread.
      */
     long countByThreadId(Long threadId);
-
-    /**
-     * Deletes every message of a thread, used when the thread is removed.
-     */
-    @Modifying
-    @Query("delete from Post p where p.thread.id = :threadId")
-    void deleteByThreadId(Long threadId);
 
     /**
      * Counts the messages written by a member.

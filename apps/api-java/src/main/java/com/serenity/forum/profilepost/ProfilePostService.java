@@ -3,6 +3,9 @@ package com.serenity.forum.profilepost;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.access.AuditService;
+import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.IsolationService;
@@ -39,10 +42,12 @@ public class ProfilePostService {
     private final IsolationService isolationService;
     private final MentionService mentionService;
     private final com.serenity.forum.user.SettingsService settingsService;
+    private final AuditService audit;
 
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ProfilePostService(WallStores stores, UserService userService, NotificationService notificationService,
             ModerationService moderationService, IsolationService isolationService, MentionService mentionService,
-            com.serenity.forum.user.SettingsService settingsService) {
+            com.serenity.forum.user.SettingsService settingsService, AuditService audit) {
         this.stores = stores;
         this.userService = userService;
         this.notificationService = notificationService;
@@ -50,6 +55,7 @@ public class ProfilePostService {
         this.isolationService = isolationService;
         this.mentionService = mentionService;
         this.settingsService = settingsService;
+        this.audit = audit;
     }
 
     /**
@@ -66,16 +72,14 @@ public class ProfilePostService {
     }
 
     /**
-     * Writes on a member's wall. Silenced members cannot write and the owner
-     * gets a notification unless the post is their own.
+     * Writes on a member's wall. Suspended or silenced members cannot write and
+     * the owner gets a notification unless the post is their own.
      */
     @Transactional
     public ProfilePostDto write(String ownerUsername, String authorUsername, CreateProfilePostRequest request) {
         ForumUser owner = userService.requireUser(ownerUsername);
         ForumUser author = userService.requireUser(authorUsername);
-        if (author.isMuted()) {
-            throw new ForbiddenException("Estás silenciado y no puedes escribir en los muros.");
-        }
+        WriteAccess.requireWritable(author);
         if (!owner.getId().equals(author.getId()) && isolationService.blocks(author, owner)) {
             throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de "
                     + owner.getUsername() + ".");
@@ -112,16 +116,15 @@ public class ProfilePostService {
     }
 
     /**
-     * Comments on a wall post. Silenced or isolated members cannot comment
-     * and the post author is notified (unless the commenter is the author).
+     * Comments on a wall post. Suspended, silenced or isolated members cannot
+     * comment and the post author is notified (unless the commenter is the
+     * author).
      */
     @Transactional
     public ProfilePostDto comment(long postId, String commenterUsername, CreateProfileCommentRequest request) {
         ProfilePost post = requirePost(postId);
         ForumUser commenter = userService.requireUser(commenterUsername);
-        if (commenter.isMuted()) {
-            throw new ForbiddenException("Estás silenciado y no puedes comentar en los muros.");
-        }
+        WriteAccess.requireWritable(commenter);
         ForumUser postAuthor = post.getAuthor();
         if (!postAuthor.getId().equals(commenter.getId())
                 && isolationService.blocks(commenter, postAuthor)) {
@@ -195,16 +198,24 @@ public class ProfilePostService {
         if (!isAuthor && !requester.isStaff()) {
             throw new ForbiddenException("Solo el autor o el equipo pueden eliminar esta publicación.");
         }
-        stores.likes().deleteByPostId(postId);
+        // Content is flagged, not removed: the post and its comments hide at one
+        // shared instant, and the reports that pointed here render as deleted
+        // content instead of disappearing from the queue. The likes do go away —
+        // they are preferences, not content (ADR 0006)— and leaving them would
+        // keep rows whose eagerly loaded comment is hidden.
+        Instant moment = Instant.now();
+        Long actor = AuditActors.currentOrNull();
+        post.markDeleted(actor, moment);
         for (ProfilePostComment comment : stores.comments().findByPostIdOrderByCreatedAtAscIdAsc(postId)) {
             stores.commentLikes().deleteByCommentId(comment.getId());
+            comment.markDeleted(actor, moment);
         }
-        stores.comments().deleteByPostId(postId);
-        stores.posts().delete(post);
+        stores.likes().deleteByPostId(postId);
         if (!isAuthor) {
             moderationService.log(requesterUsername, ModAction.DELETE_PROFILE_POST, "MURO",
                     post.getOwner().getUsername(), "Publicación de " + post.getAuthor().getUsername());
         }
+        audit.record(requesterUsername, "record_deleted", "Publicación de muro " + postId + " borrada");
     }
 
     private ForumUser viewer(String viewerUsername) {

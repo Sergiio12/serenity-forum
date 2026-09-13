@@ -1,5 +1,6 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.audit.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -16,7 +17,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "user_settings")
-public class UserSettings {
+public class UserSettings extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

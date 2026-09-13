@@ -2,15 +2,21 @@ package com.serenity.forum.post;
 
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Integration tests for the edit history: revisions are recorded on every
- * edit, listed newest first and restorable by the author or the staff.
+ * edit, listed newest first and readable and restorable only by the author of
+ * the message or the staff.
  */
 class EditHistoryFlowTest extends BaseIntegrationTest {
+
+    private static final String DEMO_PASSWORD = "Serenidad2026";
 
     @Test
     void editingRecordsRevisionsAndRestoreBringsTheOldContentBack() throws Exception {
@@ -36,6 +42,12 @@ class EditHistoryFlowTest extends BaseIntegrationTest {
         // A stranger cannot restore; the author can, and the old content returns.
         postAs("/api/posts/" + postId + "/edit-history/" + revisionId + "/restore", strangerToken, null)
                 .andExpect(status().isForbidden());
+
+        // Reading what the message said before is reserved to the author and the staff.
+        getAs("/api/posts/" + postId + "/edit-history", strangerToken).andExpect(status().isForbidden());
+        getAs("/api/posts/" + postId + "/edit-history", demoToken("EquipoSerenidad"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
 
         postAs("/api/posts/" + postId + "/edit-history/" + revisionId + "/restore", token, null)
                 .andExpect(status().isOk())
@@ -71,6 +83,14 @@ class EditHistoryFlowTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].editReason").doesNotExist())
                 .andExpect(jsonPath("$[0].editor.username").value(author));
+    }
+
+    private String demoToken(String username) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"" + username + "\",\"password\":\"" + DEMO_PASSWORD + "\"}"))
+                .andExpect(status().isOk()).andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).path("token").asText();
     }
 
     private long firstPostId(long threadId, String token) throws Exception {

@@ -106,9 +106,6 @@ public class ThreadController {
     }
 
     /**
-     * Renders a thread with one page of its messages.
-     */
-    /**
      * Public "similar threads" block for the thread page: same tags first,
      * then the latest threads of the same board.
      */
@@ -121,6 +118,9 @@ public class ThreadController {
         return threadService.similar(id, limit);
     }
 
+    /**
+     * Renders a thread with one page of its messages.
+     */
     @GetMapping("/threads/{id}")
     public ThreadDetailDto get(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_SIZE) int size) {

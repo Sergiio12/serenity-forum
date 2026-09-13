@@ -1,17 +1,20 @@
 package com.serenity.forum.siteconfig;
 
+import com.serenity.forum.audit.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 /**
  * One configuration entry of the board, stored as a plain key/value pair so
  * administrators can extend the board settings without schema changes.
  */
+@Audited
 @Entity
 @Table(name = "site_settings")
-public class SiteSetting {
+public class SiteSetting extends AuditableEntity {
 
     @Id
     @Column(name = "setting_key", length = 100)

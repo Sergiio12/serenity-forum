@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Edit history use cases: snapshotting content before every edit, listing
@@ -45,10 +46,17 @@ public class EditHistoryService {
     }
 
     /**
-     * Every revision of a message, newest first.
+     * Every revision of a message, newest first. Reading what a message said
+     * before being edited is reserved to its author and to the staff; a message
+     * that does not exist simply has no revisions.
      */
     @Transactional(readOnly = true)
-    public List<EditHistoryDto> revisionsOf(Long postId) {
+    public List<EditHistoryDto> revisionsOf(Long postId, ForumUser viewer) {
+        Optional<Post> post = posts.findById(postId);
+        if (post.isEmpty()) {
+            return List.of();
+        }
+        requireAuthorOrStaff(post.get(), viewer, "consultar el historial de ediciones");
         return revisions.findByPostIdOrderByEditedAtDesc(postId).stream()
                 .map(this::toDto)
                 .toList();
@@ -62,9 +70,9 @@ public class EditHistoryService {
     public Post restore(Long postId, Long revisionId, ForumUser restorer) {
         Post post = posts.findWithRelationsById(postId)
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
-        requireAuthorOrStaff(post, restorer);
+        requireAuthorOrStaff(post, restorer, "restaurar ediciones");
         PostEditHistory revision = revisions.findById(revisionId)
-                .filter(candidate -> candidate.getPost().getId().equals(postId))
+                .filter(candidate -> postId.equals(candidate.getPostId()))
                 .orElseThrow(() -> new NotFoundException("Revisión", revisionId));
         String restored = revision.getPreviousContent();
         recordPreviousContent(post, restorer, "Restauración de una edición anterior");
@@ -73,12 +81,13 @@ public class EditHistoryService {
     }
 
     /**
-     * Only the author of the message or the staff may restore a revision.
+     * Only the author of the message or the staff may read its revisions or
+     * restore one of them.
      */
-    private void requireAuthorOrStaff(Post post, ForumUser user) {
+    private void requireAuthorOrStaff(Post post, ForumUser user, String action) {
         boolean author = post.getAuthor().getId().equals(user.getId());
         if (!author && !user.isStaff()) {
-            throw new ForbiddenException("Solo el autor del mensaje o el equipo pueden restaurar ediciones.");
+            throw new ForbiddenException("Solo el autor del mensaje o el equipo pueden " + action + ".");
         }
     }
 

@@ -34,16 +34,19 @@ public class UserAdminService {
     private final UserMapper userMapper;
     private final NotificationService notificationService;
     private final BanService banService;
+    private final com.serenity.forum.access.AuditService audit;
 
     public UserAdminService(UserRepository userRepository, ModerationService moderationService,
             UserMapper userMapper, NotificationService notificationService,
-            ModerationLogRepository moderationLogRepository, BanService banService) {
+            ModerationLogRepository moderationLogRepository, BanService banService,
+            com.serenity.forum.access.AuditService audit) {
         this.userRepository = userRepository;
         this.moderationLogRepository = moderationLogRepository;
         this.moderationService = moderationService;
         this.userMapper = userMapper;
         this.notificationService = notificationService;
         this.banService = banService;
+        this.audit = audit;
     }
 
     /**
@@ -115,7 +118,9 @@ public class UserAdminService {
         if (target.isDeleted()) {
             throw new BadRequestException("Esa cuenta ya fue eliminada.");
         }
-        target.setDeletedAt(Instant.now());
+        // markDeleted stamps the three columns at once: until now the account kept
+        // the instant it left but not who sent it away.
+        target.markDeleted(admin.getId());
         target.setBio(null);
         target.setLocation(null);
         target.setSignature(null);
@@ -123,6 +128,7 @@ public class UserAdminService {
         userRepository.save(target);
         moderationService.log(adminUsername, ModAction.DELETE_ACCOUNT, TARGET_USER, target.getUsername(),
                 "Cuenta eliminada por la administración");
+        audit.record(adminUsername, "record_deleted", "Cuenta " + target.getId() + " eliminada");
     }
 
     /**

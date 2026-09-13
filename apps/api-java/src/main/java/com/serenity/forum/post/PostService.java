@@ -1,5 +1,7 @@
 package com.serenity.forum.post;
 
+import com.serenity.forum.access.AuditService;
+import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.automod.WordFilterAction;
 import com.serenity.forum.automod.WordFilterDecision;
 import com.serenity.forum.automod.WordFilterService;
@@ -9,10 +11,9 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.edithistory.EditHistoryService;
 import com.serenity.forum.thread.ForumThread;
-import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
-import com.serenity.forum.watch.ThreadWatchRepository;
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,27 +30,22 @@ public class PostService {
     private final int quarantineThreshold;
 
     private final PostRepository postRepository;
-    private final PostReactionRepository postReactionRepository;
-    private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
-    private final ThreadWatchRepository watchRepository;
     private final EditHistoryService editHistory;
     private final PostDtoAssembler assembler;
     private final WordFilterService wordFilters;
+    private final AuditService audit;
 
-    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
-    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository,
-            ForumThreadRepository threadRepository, UserRepository userRepository,
-            ThreadWatchRepository watchRepository, EditHistoryService editHistory, PostDtoAssembler assembler,
-            WordFilterService wordFilters, com.serenity.forum.config.AppProperties properties) {
+    public PostService(PostRepository postRepository, UserRepository userRepository,
+            EditHistoryService editHistory, PostDtoAssembler assembler,
+            WordFilterService wordFilters, AuditService audit,
+            com.serenity.forum.config.AppProperties properties) {
         this.postRepository = postRepository;
-        this.postReactionRepository = postReactionRepository;
-        this.threadRepository = threadRepository;
         this.userRepository = userRepository;
-        this.watchRepository = watchRepository;
         this.editHistory = editHistory;
         this.assembler = assembler;
         this.wordFilters = wordFilters;
+        this.audit = audit;
         this.quarantineThreshold = properties.moderation() == null ? 3 : properties.moderation().quarantineFirstPosts();
     }
 
@@ -175,34 +171,81 @@ public class PostService {
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
         ForumUser requester = requireUser(username);
         requireAuthorOrStaff(post, requester);
+        remove(post);
+    }
+
+    /**
+     * Marks a message as deleted and keeps the counters of its author and its
+     * thread straight. When it was the only visible message of the thread, the
+     * thread goes with it. Callers authorize the removal themselves: the member
+     * endpoint checks the authorship and the staff queue checks its own
+     * permission.
+     *
+     * <p>Nothing leaves the database (ADR 0006). The message keeps its reactions,
+     * its edit revisions and the reports filed against it; what changes is that
+     * the visibility filter stops loading it, so it disappears from every listing,
+     * from the search and from the thread —and the moderation queue renders the
+     * reports that pointed at it as deleted content. The actor comes from the
+     * security context, the same source that stamps every other write.</p>
+     */
+    @Transactional
+    public void remove(Post post) {
         ForumThread thread = post.getThread();
+        Long actor = AuditActors.currentOrNull();
+        // The filter counts visible messages only, so a thread whose other
+        // messages were already deleted goes with the last one left: no empty
+        // thread survives in the index.
         if (postRepository.countByThreadId(thread.getId()) <= 1) {
-            deleteWholeThread(thread);
+            deleteWholeThread(thread, post, actor);
         } else {
-            deleteSinglePost(thread, post);
+            deleteSinglePost(thread, post, actor);
         }
     }
 
-    private void deleteWholeThread(ForumThread thread) {
-        removeLikeCountersOfThread(thread);
-        watchRepository.deleteByThreadId(thread.getId());
-        postRepository.deleteByThreadId(thread.getId());
-        ForumUser author = thread.getAuthor();
+    /**
+     * Hides the thread that has just lost its only visible message, at one shared
+     * instant for both rows. That instant is the mark a later restore looks for to
+     * bring back exactly the message that left with the thread, and no other.
+     *
+     * <p>Reactions, bookmarks and watches are deliberately left alone: they hide
+     * with the thread and come back if the thread does. Cleaning them up was only
+     * ever needed because the thread row used to disappear, and V26 turned those
+     * foreign keys into cascades for a case that no longer happens.</p>
+     */
+    private void deleteWholeThread(ForumThread thread, Post onlyPost, Long actor) {
+        Instant moment = Instant.now();
+        removeLikeCounters(onlyPost);
+        clearBestAnswer(thread, onlyPost);
+        ForumUser author = onlyPost.getAuthor();
         author.setPostCount(Math.max(0, author.getPostCount() - 1));
-        threadRepository.delete(thread);
+        onlyPost.markDeleted(actor, moment);
+        thread.markDeleted(actor, moment);
+        trail("Mensaje " + onlyPost.getId() + " borrado");
+        trail("Hilo " + thread.getId() + " borrado al perder su último mensaje");
     }
 
-    private void deleteSinglePost(ForumThread thread, Post post) {
+    private void deleteSinglePost(ForumThread thread, Post post, Long actor) {
         removeLikeCounters(post);
-        postReactionRepository.deleteByPostId(post.getId());
+        clearBestAnswer(thread, post);
         post.getAuthor().setPostCount(Math.max(0, post.getAuthor().getPostCount() - 1));
         thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
-        postRepository.delete(post);
+        post.markDeleted(actor);
+        trail("Mensaje " + post.getId() + " borrado");
     }
 
-    private void removeLikeCountersOfThread(ForumThread thread) {
-        postRepository.listByThreadId(thread.getId(), Pageable.ofSize(1000))
-                .forEach(this::removeLikeCounters);
+    /**
+     * Writes the deletion into the security trail, so the console that already reads
+     * it sees what left the board without knowing about the audit columns.
+     */
+    private void trail(String detail) {
+        audit.record(AuditActors.currentUsername().orElse(AuditActors.SYSTEM), "record_deleted", detail);
+    }
+
+    /** The solved mark of a thread cannot outlive the message it points at. */
+    private void clearBestAnswer(ForumThread thread, Post post) {
+        if (post.getId().equals(thread.getBestAnswerPostId())) {
+            thread.setBestAnswerPostId(null);
+        }
     }
 
     private void removeLikeCounters(Post post) {

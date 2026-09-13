@@ -1,7 +1,6 @@
 package com.serenity.forum.automod;
 
-import java.time.Instant;
-
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 
 import jakarta.persistence.Column;
@@ -15,15 +14,20 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 /**
  * One automoderation rule. The pattern is stored lowercased and is matched as
  * a whole word, never as a regular expression: an administrator types it and
  * it must not be able to change meaning or hang a request.
  */
+@Audited
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "word_filters")
-public class WordFilter {
+public class WordFilter extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,24 +43,27 @@ public class WordFilter {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @NotAudited
     @Column(nullable = false)
     private long hits;
 
+    /**
+     * Who created the rule, as a read-only view of the audit column
+     * {@code created_by}: the trail writes the identifier and the member is loaded
+     * from it, so there are not two sources for the same datum.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "created_by")
-    private ForumUser createdBy;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
+    @JoinColumn(name = "created_by", insertable = false, updatable = false)
+    private ForumUser author;
 
     public WordFilter() {
         // Required by JPA.
     }
 
-    public WordFilter(String pattern, WordFilterAction action, ForumUser createdBy) {
+    public WordFilter(String pattern, WordFilterAction action, ForumUser author) {
         this.pattern = pattern;
         this.action = action;
-        this.createdBy = createdBy;
+        setCreatedBy(author == null ? null : author.getId());
     }
 
     public Long getId() {
@@ -96,11 +103,8 @@ public class WordFilter {
         this.hits++;
     }
 
-    public ForumUser getCreatedBy() {
-        return createdBy;
+    public ForumUser getAuthor() {
+        return author;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
 }

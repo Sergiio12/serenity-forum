@@ -13,7 +13,7 @@
 
   <groupId>com.serenity</groupId>
   <artifactId>serenity-forum-api</artifactId>
-  <version>2.16.0</version>
+  <version>2.18.0</version>
   <name>Serenity Forum API</name>
   <description>API REST del foro comunitario Serenity (salud mental)</description>
 
@@ -42,6 +42,13 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-jpa</artifactId>
+    </dependency>
+    <!-- Pista de auditoría de Hibernate Envers (ADR 0006): una revisión por cada
+         cambio de cada entidad auditada, con su autor. La versión la gestiona el
+         BOM de Spring Boot, la misma que la de hibernate-core. -->
+    <dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-envers</artifactId>
     </dependency>
     <dependency>
       <groupId>org.flywaydb</groupId>

@@ -1,6 +1,6 @@
 package com.serenity.forum.observability;
 
-import java.time.Instant;
+import com.serenity.forum.audit.AuditableEntity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,7 +16,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "system_logs")
-public class SystemLog {
+public class SystemLog extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -56,9 +56,6 @@ public class SystemLog {
 
     @Column(name = "resolved_by", length = 20)
     private String resolvedBy;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     public SystemLog() {
     }
@@ -116,10 +113,6 @@ public class SystemLog {
 
     public String getResolvedBy() {
         return resolvedBy;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 
     public void markResolved(String by) {

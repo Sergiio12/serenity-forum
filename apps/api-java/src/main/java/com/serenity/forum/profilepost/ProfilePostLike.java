@@ -1,7 +1,7 @@
 package com.serenity.forum.profilepost;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -20,7 +20,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "profile_post_likes", uniqueConstraints = @UniqueConstraint(name = "uq_profile_post_like",
         columnNames = {"post_id", "user_id"}))
-public class ProfilePostLike {
+public class ProfilePostLike extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,9 +34,6 @@ public class ProfilePostLike {
     @JoinColumn(name = "user_id", nullable = false)
     private ForumUser user;
 
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
-
     public ProfilePostLike() {
         // JPA constructor.
     }
@@ -44,7 +41,7 @@ public class ProfilePostLike {
     public ProfilePostLike(ProfilePost post, ForumUser user, Instant createdAt) {
         this.post = post;
         this.user = user;
-        this.createdAt = createdAt;
+        setCreatedAt(createdAt);
     }
 
     public ProfilePost getPost() {

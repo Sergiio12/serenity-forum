@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -60,7 +61,7 @@ public class PollService {
             if (label.length() > 120) {
                 throw new BadRequestException("Cada opción puede tener hasta 120 caracteres.");
             }
-            if (!seen.add(label.toLowerCase())) {
+            if (!seen.add(label.toLowerCase(Locale.ROOT))) {
                 throw new BadRequestException("Hay opciones repetidas en la encuesta.");
             }
             labels.add(label);

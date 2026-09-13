@@ -35,10 +35,13 @@ public class PostModerationService {
     private final ModerationService moderationService;
     private final NotificationService notificationService;
     private final com.serenity.forum.user.UserMapper userMapper;
+    private final PostService postService;
 
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public PostModerationService(PostRepository postRepository, ForumThreadRepository threadRepository,
             UserRepository userRepository, PermissionService permissionService, ModerationService moderationService,
-            NotificationService notificationService, com.serenity.forum.user.UserMapper userMapper) {
+            NotificationService notificationService, com.serenity.forum.user.UserMapper userMapper,
+            PostService postService) {
         this.postRepository = postRepository;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
@@ -46,6 +49,7 @@ public class PostModerationService {
         this.moderationService = moderationService;
         this.notificationService = notificationService;
         this.userMapper = userMapper;
+        this.postService = postService;
     }
 
     /**
@@ -154,7 +158,9 @@ public class PostModerationService {
 
     /**
      * Rejects a quarantined message: it is removed and the author is warned
-     * through the safety notice channel.
+     * through the safety notice channel. The removal goes through the ordinary
+     * message deletion so the counters of the author and of the thread stay
+     * straight and an opening message takes its thread with it.
      */
     @Transactional
     public void rejectQuarantined(long postId, String moderatorUsername) {
@@ -166,7 +172,7 @@ public class PostModerationService {
                 com.serenity.forum.notification.NotificationType.THREAD_MODERATED,
                 post.getThread().getId(), post.getThread().getTitle(),
                 "Tu primer mensaje no superó la revisión del equipo y fue retirado.");
-        postRepository.delete(post);
+        postService.remove(post);
         moderationService.log(moderatorUsername, ModAction.POST_REJECTED, "post",
                 "Mensaje #" + postId + " rechazado desde la cuarentena", null);
     }

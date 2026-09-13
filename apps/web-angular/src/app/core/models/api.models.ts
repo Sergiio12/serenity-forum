@@ -100,8 +100,8 @@ export interface Report {
   handledByUsername: string | null;
   createdAt: string;
   handledAt: string | null;
-  /** Where the reported content lives: a thread or a member wall. */
-  contextType?: 'HILO' | 'MURO';
+  /** Where the reported content lives: a thread, a member wall, or nowhere once deleted. */
+  contextType?: 'HILO' | 'MURO' | 'ELIMINADO';
   contextLabel?: string | null;
   contextOwner?: string | null;
   /** The reported content itself, so the queue can be read in place. */
@@ -609,6 +609,41 @@ export interface AuditEntry {
   action: string;
   detail: string | null;
   createdAt: string;
+}
+
+/**
+ * Audit card of one row (ADR 0006): who created it, who touched it last and, when
+ * it is gone, who deleted it. A null actor reads as «the system».
+ */
+export interface RecordAudit {
+  entity: string;
+  id: number;
+  label: string;
+  deleted: boolean;
+  createdAt: string | null;
+  createdBy: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  deletedAt: string | null;
+  deletedBy: string | null;
+}
+
+/** One entry of the selector of the audit sections: table name and its title. */
+export interface RecordEntityOption {
+  entity: string;
+  title: string;
+}
+
+/**
+ * One revision of a record: a version of the row with whoever wrote it. The audit
+ * columns remember the last hand; the revisions remember all of them.
+ */
+export interface RecordRevision {
+  rev: number;
+  type: string;
+  at: string;
+  memberId: number | null;
+  username: string;
 }
 
 export type CoverStyle = 'AURORA' | 'EMBER' | 'OCEAN' | 'FOREST' | 'SLATE';

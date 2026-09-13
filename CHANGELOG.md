@@ -4,6 +4,157 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.18.0] — 2026-09-13
+
+Auditoría de registros y borrado lógico: ningún registro sale de la base de datos (ADR 0006)
+
+Ronda completa en cinco fases, cada una verificada y publicada por separado. Desde
+ahora cada tabla del foro recuerda quién creó cada fila y cuándo, quién la modificó
+por última vez y, si ya no está, quién la borró; el contenido borrado se marca en
+vez de destruirse, y la administración puede consultarlo en una pestaña nueva. La
+historia completa de cada registro —todas sus versiones con su autor— vive en las
+revisiones de Hibernate Envers, que es lo que hace aceptable que el panel sea de
+solo lectura: desde él no se restaura ni se purga, pero nada se pierde.
+
+### Añadido — la pista de cada fila
+
+- **V27**: las siete columnas de auditoría (`created_at`, `created_by`,
+  `updated_at`, `updated_by`, `deleted`, `deleted_at`, `deleted_by`) en las 43
+  tablas vivas, rellenadas desde las fechas naturales que ya existían. La
+  migración no inventa fechas: lo que se borró antes sigue sin instante de borrado.
+- **`audit.AuditableEntity`**, la superclase con los callbacks que sellan cada
+  escritura: `@PrePersist` completa lo que falta sin pisar las fechas fijadas a
+  propósito (la semilla escalona las cuentas días atrás) y `@PreUpdate` sella la
+  modificación, de modo que `updated_at` queda en `NULL` hasta la primera escritura
+  real. El actor sale del contexto de seguridad, que ya lo llevaba, y no cuesta una
+  consulta. El invariante es `deleted == (deleted_at != null)` y lo mantienen los
+  setters.
+- **V28 + Envers**: `revinfo` y 22 tablas `_aud`, con una entidad de revisión propia
+  (`audit.AuditRevision`) que guarda el identificador **y el nombre** de quien
+  escribió cada versión. Se auditan contenido y gobierno; quedan fuera los
+  interruptores y vínculos, las tablas que ya son una pista en sí mismas
+  (`audit_log`, `moderation_log`, `system_logs`, `post_edit_history`,
+  `user_login_ips`), las preferencias (`tags`, `user_settings`) y, dentro de las
+  auditadas, los contadores y la presencia.
+
+### Añadido — las secciones de auditoría, solo ADMIN y solo lectura
+
+- `GET /api/admin/records/entities`, `/deleted`, `/changes`, `/{entity}/{id}` y
+  `/{entity}/{id}/history`: qué se puede inspeccionar, qué se borró y quién, qué se
+  modificó en una ventana, la ficha de una fila exista o no para la aplicación, y
+  todas sus versiones con su autor.
+- Leen con SQL nativo las filas que el filtro de visibilidad oculta a propósito.
+  `audit.RecordEntity` fija qué tablas se pueden inspeccionar y con qué resumen, así
+  que ningún parámetro de la petición acaba dentro del SQL; los resúmenes dejan
+  fuera por construcción las columnas sensibles (ni direcciones, ni credenciales, ni
+  segundo factor, ni el cuerpo de un mensaje privado, ni el texto de una
+  notificación). La puerta es el rol ADMIN, no un permiso delegable del catálogo.
+- Pestaña **Auditoría de registros** en el panel: selector de registro alimentado
+  por la API, conmutador entre borrados y cambios, filtros por quién borró y desde
+  cuándo, tabla con autores y fechas, y ficha lateral con las siete columnas y el
+  historial de revisiones.
+- Cada borrado deja además un evento en la pista de seguridad (`record_deleted`, y
+  `record_restored` al restaurar un hilo), de modo que la consola del panel y
+  `tools/audit-viewer` los ven sin cambiar una línea.
+
+### Cambiado — borrar es marcar
+
+- Mensajes, hilos, publicaciones de muro y sus comentarios, mensajes de
+  conversaciones, notificaciones, filtros de palabras y notas del equipo declaran
+  `@SQLRestriction("deleted = false")`: dejan de cargarse en toda consulta y en toda
+  asociación perezosa sin que cada consulta del proyecto tenga que acordarse de
+  filtrar. Las 14 tablas de interruptores y vínculos siguen borrándose en físico,
+  por decisión del ADR.
+- Un hilo que oculta el equipo se va **con sus mensajes**, en un instante compartido,
+  y restaurarlo devuelve solo los que se fueron con él, no los que su autor borró
+  antes. Los contadores de los autores se **recalculan** desde los mensajes visibles
+  en vez de sumar y restar deltas, lo que repara de paso cualquier descuadre
+  anterior.
+- Los vínculos y preferencias no se borran al ocultar su contenido: se esconden con
+  él y vuelven si él vuelve. Los marcadores dejan de listar hilos ocultos —y vuelven
+  a listarlos si el hilo vuelve— en vez de fallar al cargar una fila que ya no está.
+- Retirar un filtro de palabras lo saca del cribado en el acto, y volver a crear ese
+  patrón **resucita la misma fila**, con su contador de aciertos, en vez de chocar
+  con la restricción única o apilar duplicados.
+
+### Corregido
+
+- **La cola de moderación perdía las denuncias sobre contenido borrado**: el proxy
+  perezoso de una fila oculta falla en vez de devolver nada. Las denuncias y las
+  revisiones de edición leen ahora el identificador como columna de solo lectura y
+  preguntan al repositorio, así que la denuncia sigue en la cola y se renderiza como
+  «contenido eliminado».
+- **Eliminar una cuenta no registraba quién la eliminó**: se fijaba el instante de la
+  salida pero `deleted_by` quedaba vacío en el borrado más relevante de todos. Ahora
+  se sellan las tres columnas a la vez.
+
+## [2.17.0] — 2026-09-13
+
+Auditoría de corrección: borrado de contenido, permisos de moderación y visibilidad pública
+
+Ronda de auditoría sobre el código existente: ninguna función nueva, siete
+defectos corregidos y verificados con tests de regresión. El más grave estaba en
+el borrado: `DELETE /api/posts/{id}` respondía **500** en cinco situaciones
+cotidianas (borrar el único mensaje de un hilo con reacciones, guardado por otro
+miembro, con encuesta, denunciado o marcado como solución), así que ese contenido
+no se podía borrar. Le siguen cuatro fugas de autorización o de visibilidad y dos
+incoherencias menores de contador y de documentación.
+
+### Corregido — el borrado de contenido dejaba de funcionar
+
+- **Borrado de mensajes e hilos** (`PostService`): el hilo que pierde su único
+  mensaje se borra como entidad, no con un `DELETE` masivo que dejaba el mensaje
+  gestionado en la sesión contra un hilo ya inexistente; las reacciones se limpian
+  con el helper que ya existía para eso y la marca de *solución* del hilo se
+  retira cuando apuntaba al mensaje borrado.
+- **V26 — reglas de borrado en el esquema**: una denuncia sobrevive a su
+  contenido (`reports.post_id` y `reports.profile_post_id ON DELETE SET NULL`) y
+  la cola de moderación la muestra como **contenido eliminado** en lugar de
+  perderla; la encuesta, sus opciones y sus votos, y los marcadores del hilo se
+  van con él (`ON DELETE CASCADE`).
+- **Rechazo desde la cuarentena** (`PostModerationService`): delega en el borrado
+  ordinario, de modo que los contadores del autor y del hilo no se quedan
+  descolgados y el hilo vacío desaparece con su único mensaje retenido.
+
+### Corregido — autorización y visibilidad
+
+- **Marcar como spam** exigía estar autenticado y nada más: ahora pide el permiso
+  `moderation.posts`, el mismo que fija mensajes, y la documentación de la API ya
+  lo describía como acción del equipo.
+- **Historial de ediciones** de un mensaje: lo leían todos los miembros
+  autenticados; ahora solo su autor y el equipo (403 para el resto), y el hilo
+  muestra la nota «Editado (N)» sin el acceso al historial a quien no puede
+  leerlo. Restaurar una revisión ya estaba protegido.
+- **Búsqueda por autor** (`GET /api/search?author=`) resucitaba las cuentas dadas
+  de baja: ahora la tumba es opaca (404), coherente con V15.
+- **Listados públicos** (búsqueda por autor y actividad reciente del perfil) ya no
+  exponen mensajes retenidos en la cuarentena ni mensajes de hilos borrados.
+- **Miembros sancionados** no podían escribir en el foro, pero sí enviar mensajes
+  privados y publicar en muros: los tres caminos usan ahora la misma regla
+  compartida (`WriteAccess.requireWritable`).
+
+### Corregido — detalles menores
+
+- Documentación colgada sobre el método equivocado en cinco puntos (`AuthService`,
+  `ModerationController`, `SearchController`, `ThreadController` y la base de los
+  tests de integración) y un `@Transactional` que acababa en la disponibilidad de
+  nombre de usuario en lugar de en `currentUser`, donde además se escribía un
+  «última visita» sobre una entidad desacoplada que nunca llegaba a la base de
+  datos (el filtro de autenticación ya lo actualiza en cada petición).
+- Código muerto: la concatenación `Base64` vacía del desafío del segundo factor,
+  el `padding` inutilizado del decodificador Base32 y dos consultas del
+  repositorio de mensajes que quedaron sin llamadores.
+- `Locale.ROOT` en los ocho plegados de mayúsculas que comparan identificadores
+  (enums, claves de prefijo, Base32, slugs de etiqueta y patrones de búsqueda):
+  su resultado ya no depende de la configuración regional del servidor.
+
+### Verificación
+
+132 tests de la API (7 nuevos: `PostDeletionFlowTest` y los casos de regresión de
+permisos, historial, tumbas, sanciones y cuarentena), 91 de la SPA (uno nuevo: la
+denuncia sin contenido en la cola), Checkstyle, ESLint, `ng build`, guard
+(685 ficheros), Ruff, ShellCheck y las 172 pruebas de las herramientas.
+
 ## [2.16.0] — 2026-09-12
 
 Integración continua más rápida y con más gobierno: cachés, artefactos, versión obligatoria y release automático
@@ -1299,6 +1450,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

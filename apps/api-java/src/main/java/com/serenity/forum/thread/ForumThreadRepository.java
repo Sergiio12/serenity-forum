@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,20 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
 
     /** Visible discussions only: soft-deleted threads stay out of the site totals. */
     long countByDeletedFalse();
+
+    /**
+     * Hidden threads of the moderation overview. Native because the visibility
+     * filter of the entity excludes exactly the rows this has to count.
+     */
+    @Query(value = "select count(*) from forum_threads where deleted = true", nativeQuery = true)
+    long countHiddenThreads();
+
+    /**
+     * Loads a thread whether it is hidden or not: the staff restore needs the row
+     * the filter hides from everybody else.
+     */
+    @Query(value = "select * from forum_threads where id = :id", nativeQuery = true)
+    Optional<ForumThread> findIncludingHidden(@Param("id") Long id);
 
     /**
      * Lists the threads of a board, fixed threads first, then by latest activity.

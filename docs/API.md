@@ -61,8 +61,8 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión       |
 | DELETE | `/posts/{id}`               | Borrar con motivo                                 |
 | POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |
-| GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}`                        |
-| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión           |
+| GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}` (autor o STAFF)        |
+| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión (autor o STAFF) |
 
 ## Miembros — `/members`
 
@@ -180,6 +180,45 @@ Reglas de autoridad: los miembros del equipo (STAFF/ADMIN) no pueden ser ignorad
 (`PUT /members/{u}/ignore` → 400) ni denunciados (`POST /reports` sobre sus mensajes → 400), y el
 equipo no puede ignorar a nadie. El perfil expone `viewerCanIgnore` y `viewerCanReport` para que
 la interfaz refleje siempre la decisión del servidor.
+
+## Auditoría de registros (ADMIN)
+
+Las cuatro rutas son de lectura y exigen el rol ADMIN: el equipo conserva la cola de
+moderación y la restauración de hilos, pero no ve la pista de quién borró qué (ADR 0006).
+Leen con SQL nativo las filas que la aplicación ya no carga, y no hay escritura en ellas:
+ni restaurar ni purgar.
+
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| GET    | `/admin/records/entities` | Qué se puede inspeccionar: `{entity, title}` por tabla |
+| GET    | `/admin/records/deleted?entity=&actor=&since=&page=&size=` | Filas borradas, la más reciente primero, filtrables por quién borró y desde cuándo |
+| GET    | `/admin/records/changes?entity=&since=&limit=` | Filas modificadas en una ventana, vivas o borradas, y quién las tocó |
+| GET    | `/admin/records/{entity}/{id}` | La ficha de una fila: creación, última modificación y borrado, exista o no |
+| GET    | `/admin/records/{entity}/{id}/history?limit=` | Todas las versiones de esa fila con su autor y su instante, la más reciente primero |
+
+`entity` es el nombre de la tabla y solo se aceptan los que devuelve `/entities`
+(mensajes, hilos, publicaciones y comentarios de muro, mensajes privados,
+notificaciones, filtros de palabras, notas del equipo y cuentas); cualquier otro da 404
+antes de tocar la base de datos, que es lo que impide que un parámetro acabe dentro del
+SQL. `actor` es un nombre de miembro, y uno que no existe devuelve una lista vacía en vez
+de un error. `since` es ISO-8601 (`2026-09-01T00:00:00Z`). Las filas borradas antes de
+que existiera la pista conservan `deletedAt` nulo —la migración no inventa fechas—, así
+que aparecen sin filtrar y quedan fuera de cualquier ventana.
+
+Cada fila lleva un `label`: un resumen corto que deja fuera las columnas sensibles por
+construcción —ni direcciones, ni credenciales, ni segundo factor, ni el cuerpo de un
+mensaje privado, ni el texto de una notificación—. Los tres actores (`createdBy`,
+`updatedBy`, `deletedBy`) son nombres de miembro resueltos en una sola consulta por
+página; `null` significa «el sistema»: la semilla de demostración, una tarea de
+mantenimiento o un backfill.
+
+Las siete columnas recuerdan la última mano; `/history` devuelve todas. Cada revisión
+lleva `{rev, type, at, memberId, username}`, con `type` en `CREADO`, `MODIFICADO` o
+`BORRADO` y `username` tal y como era entonces —una revisión es un dato histórico, no
+una referencia viva a la tabla de miembros—. Borrar contenido es una modificación de
+la fila, así que su revisión dice `MODIFICADO` y lo que la distingue es el estado de
+borrado guardado en esa versión. Las revisiones solo existen desde `V28`: el
+contenido anterior a esa migración no tiene historia, y no se inventa.
 
 ## Salud y sindicación
 

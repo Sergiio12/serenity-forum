@@ -1,11 +1,13 @@
 package com.serenity.forum.access;
 
+import com.serenity.forum.audit.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 import java.time.Instant;
 
@@ -14,9 +16,10 @@ import java.time.Instant;
  * administration hands these codes to the people it authorizes, and only
  * holders of a live code can create an account.
  */
+@Audited
 @Entity
 @Table(name = "invite_codes")
-public class InviteCode {
+public class InviteCode extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,11 +32,13 @@ public class InviteCode {
     @Column(length = 200)
     private String note;
 
-    @Column(name = "created_by", nullable = false, length = 20)
-    private String createdBy;
-
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt = Instant.now();
+    /**
+     * Username of the administrator who minted the code. Lives in its own column
+     * ({@code created_by_name}) because {@code created_by} is the identifier of the
+     * audit trail, common to every table.
+     */
+    @Column(name = "created_by_name", nullable = false, length = 20)
+    private String createdByName;
 
     @Column(name = "expires_at")
     private Instant expiresAt;
@@ -51,10 +56,10 @@ public class InviteCode {
         // JPA requires the no-arg constructor.
     }
 
-    public InviteCode(String code, String note, String createdBy, Instant expiresAt) {
+    public InviteCode(String code, String note, String createdByName, Instant expiresAt) {
         this.code = code;
         this.note = note;
-        this.createdBy = createdBy;
+        this.createdByName = createdByName;
         this.expiresAt = expiresAt;
     }
 
@@ -77,12 +82,8 @@ public class InviteCode {
         return note;
     }
 
-    public String getCreatedBy() {
-        return createdBy;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
+    public String getCreatedByName() {
+        return createdByName;
     }
 
     public Instant getExpiresAt() {

@@ -14,9 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 
 /**
- * Thread bookmarks: members star threads to find them quickly later. The list
- * is private to each member and removing the thread keeps behaviour simple by
- * leaving the bookmark (deleted threads still show their state).
+ * Thread bookmarks: members star threads to find them quickly later. The list is
+ * private to each member. A bookmark outlives its thread —hiding a thread no
+ * longer removes the bookmarks pointing at it—, so the list only shows the ones
+ * over visible threads: if the thread comes back, its bookmarks are still there.
  */
 @Service
 public class BookmarkService {
@@ -67,7 +68,7 @@ public class BookmarkService {
     public PageResponse<BookmarkDto> list(String username, int page, int size) {
         ForumUser user = userService.requireUser(username);
         Page<BookmarkDto> rows = bookmarkRepository
-                .findByUserIdOrderByCreatedAtDescIdDesc(user.getId(), PageRequest.of(page, size))
+                .findVisibleByUserId(user.getId(), PageRequest.of(page, size))
                 .map(this::toDto);
         return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());

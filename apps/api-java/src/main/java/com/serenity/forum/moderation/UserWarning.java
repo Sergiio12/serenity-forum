@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,16 +11,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-
-import java.time.Instant;
+import org.hibernate.envers.Audited;
 
 /**
  * A formal staff warning with escalation points, XenForo style. Warnings
  * are visible to the member and to the staff team but never to the public.
  */
+@Audited
 @Entity
 @Table(name = "user_warnings")
-public class UserWarning {
+public class UserWarning extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -38,9 +39,6 @@ public class UserWarning {
 
     @Column(nullable = false)
     private int points;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     public Long getId() {
         return id;
@@ -78,7 +76,4 @@ public class UserWarning {
         this.points = points;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
 }

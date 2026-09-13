@@ -122,6 +122,7 @@ cada uno está en su propio README.
 | `feed`         | RSS 2.0 (`RssFeedService`, `RssFeedController`). |
 | `siteconfig`   | Configuración pública del foro (`GET /api/site`) editable por la administración (`PUT /api/admin/site`). |
 | `prefix`, `tag`| Metadatos de clasificación de hilos. |
+| `audit`        | Pista de auditoría de cada fila (ADR 0006): `AuditableEntity` con quién y cuándo creó, modificó y borró cada registro, `AuditActors`, que lee el autor del contexto de seguridad, y las secciones de solo lectura `/api/admin/records/**` (solo ADMIN), que consultan con SQL nativo las filas que el filtro de visibilidad ya no carga: `RecordEntity` fija qué tablas se pueden inspeccionar y con qué resumen. |
 | `common`       | Utilidades compartidas (paginación, slug, extraacción). |
 | `config`       | Seguridad, semilla de datos de demostración (`DataSeeder`). |
 | `health`       | Sondeo de estado. |
@@ -165,8 +166,75 @@ cada uno está en su propio README.
 | V18–V21 | Control de acceso (invitaciones, modo privado, permisos finos), integridad de sesión, participación comunitaria e higiene de IPs. |
 | V22–V24 | Registro diario de ánimo (`mood_entries`), notas privadas del equipo (`member_notes`) y registros del sistema (`system_logs`). |
 | V25     | Reglas de automoderación (`word_filters`): expresión, acción, estado y contador de aciertos. |
+| V26     | Reglas de borrado del contenido: las denuncias sobreviven a su contenido (`reports.post_id`/`profile_post_id ON DELETE SET NULL`) y la encuesta, sus votos y los marcadores de un hilo se van con él (`ON DELETE CASCADE`). |
+| V27     | Pista de auditoría en las 43 tablas (ADR 0006): `created_at`/`created_by`, `updated_at`/`updated_by` y `deleted`/`deleted_at`/`deleted_by`, con relleno desde el autor natural de cada fila. `invite_codes.created_by` (nombre de usuario) pasa a `created_by_name` para que `created_by` signifique lo mismo en todo el esquema. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V26`.
+| V28     | Historia de revisiones de Envers (ADR 0006): `revinfo` con el autor de cada revisión y 22 tablas `_aud`, una por entidad de contenido y gobierno. El DDL es el que genera Hibernate con Envers activado, congelado en la migración porque `ddl-auto: validate` exige que coincidan. |
+
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V29`.
+
+## Borrado lógico y pista de auditoría
+
+Ningún registro sale de la base de datos (ADR 0006). Cada tabla lleva siete
+columnas —quién y cuándo la creó, quién y cuándo la modificó por última vez, y si
+está borrada, por quién y cuándo— declaradas una vez en `audit.AuditableEntity` y
+rellenas por callbacks de JPA: `@PrePersist` completa lo que falta sin pisar las
+fechas que un servicio fija a propósito (la semilla escalona las cuentas de
+demostración días atrás) y `@PreUpdate` sella quién modificó, de modo que
+`updated_at` queda en `NULL` hasta la primera escritura real: nacer no es
+modificarse. El actor sale del contexto de seguridad, donde
+`auth.AuthenticatedMember` ya lleva el identificador del miembro.
+
+El contenido borrado se marca y deja de cargarse: cada entidad de contenido
+declara `@SQLRestriction("deleted = false")`, que Hibernate aplica a toda consulta
+y a toda asociación perezosa. La invisibilidad no depende de que cada
+consulta del proyecto recuerde filtrar. Dos consecuencias que se resuelven a
+propósito:
+
+- Las rutas que **sí** deben ver lo borrado usan SQL nativo, la única puerta que el
+  filtro no cierra: restaurar un hilo (`ForumThreadRepository.findIncludingHidden`,
+  con los mensajes que se fueron con él y no los que su autor borró antes) y contar
+  los hilos ocultos del resumen de moderación (`countHiddenThreads`).
+- Una asociación a una fila oculta **falla** en lugar de devolver nada, así que
+  quien necesita tolerar contenido borrado lee el identificador y pregunta al
+  repositorio: las denuncias (`Report.postId`, `Report.profilePostId`) y las
+  revisiones (`PostEditHistory.postId`) llevan una columna de solo lectura sobre la
+  misma clave ajena para eso. Es lo que permite que una denuncia sobreviva a su
+  contenido y se renderice como «contenido eliminado».
+
+Los contadores desnormalizados (`post_count`, `likes_received`, `reply_count`)
+siguen a la visibilidad y se **recalculan** desde los mensajes que quedan al ocultar
+o restaurar un hilo, en vez de sumar y restar deltas: da igual por qué camino se
+ocultó el contenido y se repara cualquier descuadre anterior.
+
+Los vínculos y preferencias (reacciones, marcadores, vigilias, etiquetas de hilo)
+no se borran al ocultar su contenido: se esconden con él y vuelven si él vuelve, y
+sus listas juntan el hilo para no cargar una fila oculta. La excepción son los «me
+gusta» del muro, que sí se retiran: su comentario se carga de forma ansiosa y una
+fila viva no puede apuntar a contenido oculto.
+
+Las siete columnas recuerdan **la última mano**. La historia completa vive en las
+revisiones de Hibernate Envers (`V28`): cada transacción que toca contenido
+auditado escribe una fila en `revinfo` —con el instante y el autor, que
+`audit.AuditRevisionListener` lee del mismo contexto de seguridad— y una fila por
+registro afectado en su tabla `_aud`. Dos detalles que no son obvios:
+
+- `@Audited` va también en `AuditableEntity`. Sin él Envers no audita lo heredado
+  de un `@MappedSuperclass` y las tablas `_aud` nacen sin las siete columnas; con
+  él, cada versión guarda además el estado de borrado que tenía entonces. Anotar la
+  superclase **no** arrastra a las demás entidades: siguen siendo 22 las auditadas.
+- Borrar en lógico es una **modificación**, así que su revisión es `MODIFICADO` y
+  no `BORRADO`. Saber que esa versión fue la que ocultó la fila se lee en las
+  columnas auditadas de la revisión, que es justo lo que permite el punto anterior.
+
+Se auditan contenido y gobierno. Fuera quedan los interruptores y vínculos por la
+misma decisión que los dejó fuera del borrado lógico, las tablas que ya son una
+pista en sí mismas (`audit_log`, `moderation_log`, `system_logs`,
+`post_edit_history`, `user_login_ips`), las preferencias (`tags`, `user_settings`)
+y, dentro de las auditadas, los contadores y la presencia: `view_count`,
+`like_count`, `hits`, `last_seen_at` y compañía cambiarían en cada visita o cada
+me gusta y llenarían la historia de ruido. La consecuencia aceptada es que la base
+de datos solo crece: no hay purga (ADR 0006, decisión 3).
 
 ## Estrategia anti-obsolescencia
 

@@ -17,4 +17,10 @@ public record ReportDto(long id, long postId, long threadId, String threadTitle,
 
     /** Context of a report about a profile wall post. */
     public static final String CONTEXT_WALL = "MURO";
+
+    /** Context of a report whose content was deleted before the review. */
+    public static final String CONTEXT_DELETED = "ELIMINADO";
+
+    /** Label of a report whose content was deleted before the review. */
+    public static final String LABEL_DELETED = "contenido eliminado";
 }

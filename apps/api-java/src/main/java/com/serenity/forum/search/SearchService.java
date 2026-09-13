@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -65,6 +66,9 @@ public class SearchService {
     @Transactional(readOnly = true)
     public SearchResultsDto byAuthor(String rawUsername) {
         ForumUser author = userRepository.findByUsernameIgnoreCase(rawUsername.trim())
+                // A deleted account is a tombstone: neither its card nor its
+                // messages are searchable, as in every other public listing.
+                .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new NotFoundException("Miembro", rawUsername.trim()));
         PageResponse<ThreadListItemDto> threadPage;
         PageResponse<SearchResultsDto.PostWithThreadDto> postPage;
@@ -76,7 +80,7 @@ public class SearchService {
         threadPage = new PageResponse<>(threadItems.getContent(), threadItems.getNumber(),
                 threadItems.getSize(), threadItems.getTotalElements(), threadItems.getTotalPages());
         Page<SearchResultsDto.PostWithThreadDto> postItems = postRepository
-                .findByAuthorIdOrderByCreatedAtDesc(author.getId(),
+                .findByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(author.getId(),
                         PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt")))
                 .map(this::toPostResult);
         postPage = new PageResponse<>(postItems.getContent(), postItems.getNumber(), postItems.getSize(),
@@ -95,7 +99,7 @@ public class SearchService {
         if (query.length() < MIN_QUERY_LENGTH) {
             return new QuickResultsDto(java.util.List.of(), java.util.List.of());
         }
-        String pattern = "%" + query.toLowerCase() + "%";
+        String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
         java.util.List<QuickResultsDto.QuickThread> threads = mergedThreadMatches(pattern, 4)
                 .stream()
                 .map(thread -> new QuickResultsDto.QuickThread(thread.getId(), thread.getTitle(),
@@ -120,7 +124,7 @@ public class SearchService {
         if (query.length() < MIN_QUERY_LENGTH) {
             throw new BadRequestException("La búsqueda necesita al menos " + MIN_QUERY_LENGTH + " caracteres.");
         }
-        String pattern = "%" + query.toLowerCase() + "%";
+        String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
         return new SearchResultsDto(query, searchThreads(pattern), searchPosts(pattern), searchMembers(query));
     }
 

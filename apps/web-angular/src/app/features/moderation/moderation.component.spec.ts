@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
@@ -60,8 +60,9 @@ describe('ModerationComponent — cola de denuncias', () => {
   let contextCalls: string[];
   let toasts: string[];
   let confirmed: boolean;
+  let fixture: ComponentFixture<ModerationComponent>;
 
-  const setup = (confirmAnswer = true) => {
+  const setup = (confirmAnswer = true, page: Page<Report> = queue()) => {
     bulkCalls = [];
     contextCalls = [];
     toasts = [];
@@ -74,7 +75,7 @@ describe('ModerationComponent — cola de denuncias', () => {
           provide: ForumApi,
           useValue: {
             moderationOverview: () => of(null),
-            reports: () => of(queue()),
+            reports: () => of(page),
             bulkReports: (ids: number[], action: string, note?: string) => {
               bulkCalls.push({ ids, action, note });
               return of({ requested: ids.length, processed: ids.length, skipped: 0 });
@@ -96,7 +97,8 @@ describe('ModerationComponent — cola de denuncias', () => {
         { provide: ConfirmService, useValue: { confirm: async () => confirmed } },
       ],
     });
-    const component = TestBed.createComponent(ModerationComponent).componentInstance;
+    fixture = TestBed.createComponent(ModerationComponent);
+    const component = fixture.componentInstance;
     component.loadReports();
     return component;
   };
@@ -157,6 +159,25 @@ describe('ModerationComponent — cola de denuncias', () => {
     component.toggleContext('autor1');
     component.toggleContext('autor1');
     expect(contextCalls).toEqual(['autor1']);
+  });
+
+  it('muestra sin enlace la denuncia cuyo contenido fue eliminado', () => {
+    const gone: Report = {
+      ...buildReport(9, 'OPEN'),
+      postId: 0,
+      threadId: null,
+      threadTitle: null,
+      contextType: 'ELIMINADO',
+      contextLabel: 'contenido eliminado',
+      content: null,
+    };
+    const component = setup(true, { items: [gone], page: 0, size: 15, totalElements: 1, totalPages: 1 });
+    component.selectTab('reports');
+    fixture.detectChanges();
+
+    const rendered = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(rendered).toContain('contenido eliminado');
+    expect(rendered).not.toContain('Ver mensaje');
   });
 
   it('vacia la selección al recargar la cola', () => {

@@ -1,5 +1,6 @@
 package com.serenity.forum.poll;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.thread.ForumThread;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -13,8 +14,9 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,9 +24,10 @@ import java.util.List;
  * A poll attached to a thread: one question with ordered options. A thread can
  * hold at most one poll.
  */
+@Audited
 @Entity
 @Table(name = "polls")
-public class Poll {
+public class Poll extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,9 +43,7 @@ public class Poll {
     @Column(nullable = false)
     private boolean closed = false;
 
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
-
+    @NotAudited
     @OneToMany(mappedBy = "poll", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("position asc")
     private List<PollOption> options = new ArrayList<>();
@@ -73,10 +74,6 @@ public class Poll {
 
     public void setClosed(boolean closed) {
         this.closed = closed;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 
     public List<PollOption> getOptions() {

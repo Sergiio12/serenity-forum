@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,12 +47,14 @@ public class ModerationService {
     private final NotificationService notificationService;
     private final ModerationCounters counters;
     private final WallStores wallStores;
+    private final com.serenity.forum.access.AuditService audit;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ModerationService(ReportRepository reportRepository, ModerationLogRepository logRepository,
             MemberNoteRepository noteRepository,
             PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository,
-            NotificationService notificationService, ModerationCounters counters, WallStores wallStores) {
+            NotificationService notificationService, ModerationCounters counters, WallStores wallStores,
+            com.serenity.forum.access.AuditService audit) {
         this.reportRepository = reportRepository;
         this.logRepository = logRepository;
         this.noteRepository = noteRepository;
@@ -61,6 +64,7 @@ public class ModerationService {
         this.notificationService = notificationService;
         this.counters = counters;
         this.wallStores = wallStores;
+        this.audit = audit;
     }
 
     /**
@@ -201,7 +205,7 @@ public class ModerationService {
         ModAction actionEnum = null;
         if (action != null && !action.isBlank()) {
             try {
-                actionEnum = ModAction.valueOf(action.trim().toUpperCase());
+                actionEnum = ModAction.valueOf(action.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException ignored) {
                 throw new BadRequestException("Acción de auditoría desconocida: " + action);
             }
@@ -255,9 +259,10 @@ public class ModerationService {
         if (!note.getAuthor().getId().equals(viewer.getId()) && !viewer.isAdmin()) {
             throw new ForbiddenException("Solo el autor de la nota o un administrador pueden borrarla.");
         }
-        noteRepository.delete(note);
+        note.markDeleted(viewer.getId());
         log(viewerUsername, ModAction.MEMBER_NOTE_REMOVED, "MIEMBRO", note.getUser().getUsername(),
                 "Nota del equipo eliminada");
+        audit.record(viewerUsername, "record_deleted", "Nota del equipo " + noteId + " retirada");
     }
 
     private static MemberNoteDto toNoteDto(MemberNote note) {
@@ -275,7 +280,7 @@ public class ModerationService {
                 reportRepository.countByStatus(ReportStatus.RESOLVED),
                 userRepository.countByBannedTrue(),
                 userRepository.countByMutedUntilAfter(Instant.now()),
-                threadRepository.countByDeletedTrue(),
+                threadRepository.countHiddenThreads(),
                 logRepository.countBy(),
                 counters.activeBans(),
                 counters.openAppeals(),
@@ -315,23 +320,60 @@ public class ModerationService {
         reportRepository.save(report);
         boolean resolved = status == ReportStatus.RESOLVED;
         String verdict;
-        if (report.getPost() != null) {
-            String title = report.getPost().getThread().getTitle();
+        Post reportedPost = reportedPost(report);
+        ProfilePost reportedWall = reportedWallPost(report);
+        if (reportedPost != null) {
+            String title = reportedPost.getThread().getTitle();
             verdict = "Tu denuncia sobre «" + title + "» fue " + (resolved ? "resuelta." : "descartada.");
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
-                    report.getPost().getThread().getId(), title, verdict);
-        } else {
-            String label = "el muro de @" + report.getProfilePost().getOwner().getUsername();
+                    reportedPost.getThread().getId(), title, verdict);
+        } else if (reportedWall != null) {
+            String label = "el muro de @" + reportedWall.getOwner().getUsername();
             verdict = "Tu denuncia sobre " + label + " fue " + (resolved ? "resuelta." : "descartada.");
+            notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
+                    null, null, verdict);
+        } else {
+            // The reported content was deleted before the review: the verdict
+            // still reaches the reporter, without a link to follow.
+            verdict = "Tu denuncia sobre un contenido eliminado fue " + (resolved ? "resuelta." : "descartada.");
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     null, null, verdict);
         }
     }
 
+    /**
+     * Renders one complaint. A complaint whose content was deleted before the
+     * review keeps its place in the queue, without subject, so the moderation
+     * history of the reporter and of the member is not lost.
+     */
+    /**
+     * The reported message, or {@code null} when there is nothing to show: the
+     * report was filed without subject, or its content was deleted. Asking the
+     * repository instead of touching the association is what keeps the queue
+     * standing when the content is gone —the lazy proxy of a hidden row fails
+     * rather than answering «not found»—.
+     */
+    private Post reportedPost(Report report) {
+        return report.getPostId() == null ? null : postRepository.findById(report.getPostId()).orElse(null);
+    }
+
+    /** The reported wall post, or {@code null}: same rule as {@link #reportedPost}. */
+    private ProfilePost reportedWallPost(Report report) {
+        return report.getProfilePostId() == null ? null
+                : wallStores.posts().findById(report.getProfilePostId()).orElse(null);
+    }
+
     private ReportDto toDto(Report report) {
-        Post post = report.getPost();
+        Post post = reportedPost(report);
+        ProfilePost wall = reportedWallPost(report);
         String reporter = report.getReporter().getUsername();
         String handledBy = report.getHandledBy() == null ? null : report.getHandledBy().getUsername();
+        if (post == null && wall == null) {
+            return new ReportDto(report.getId(), 0, 0, null, reporter, report.getReason(), report.getCategory(),
+                    report.getStatus().name(), report.getResolutionNote(), handledBy,
+                    report.getCreatedAt(), report.getHandledAt(), ReportDto.CONTEXT_DELETED,
+                    ReportDto.LABEL_DELETED, null, null);
+        }
         if (post != null) {
             return new ReportDto(report.getId(), post.getId(), post.getThread().getId(), post.getThread().getTitle(),
                     reporter, report.getReason(), report.getCategory(), report.getStatus().name(),
@@ -341,7 +383,6 @@ public class ModerationService {
                             FormatUtils.excerpt(post.getContent(), EXCERPT_LENGTH),
                             post.getCreatedAt(), post.isSensitiveContent()));
         }
-        ProfilePost wall = report.getProfilePost();
         String label = "Muro de " + wall.getOwner().getUsername();
         return new ReportDto(report.getId(), 0, 0, null, reporter, report.getReason(), report.getCategory(),
                 report.getStatus().name(), report.getResolutionNote(), handledBy,

@@ -571,6 +571,16 @@
     color: var(--accent);
     background: rgb(10 149 255 / 8%);
   }
+
+  // Quien no puede leer el historial ve la nota, pero no abre nada.
+  &.static {
+    cursor: default;
+
+    &:hover {
+      color: var(--text-faint);
+      background: none;
+    }
+  }
 }
 
 .edit-reason {

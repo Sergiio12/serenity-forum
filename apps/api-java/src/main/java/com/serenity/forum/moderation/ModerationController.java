@@ -129,9 +129,6 @@ public class ModerationController {
     }
 
     /**
-     * Lists the moderation history of one member. Requires the audit permission.
-     */
-    /**
      * Issues a formal warning with escalation points. Requires the warnings permission.
      */
     @PostMapping("/moderation/users/{username}/warn")
@@ -440,9 +437,11 @@ public class ModerationController {
 
     /**
      * Staff quick action: flags a message as spam into the review queue.
+     * Requires the posts permission, like the pin toggle next to it.
      */
     @PostMapping("/posts/{id}/spam")
     public ReportDto flagSpam(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.POSTS);
         return moderationService.flagSpam(id, principal.getUsername());
     }
 }

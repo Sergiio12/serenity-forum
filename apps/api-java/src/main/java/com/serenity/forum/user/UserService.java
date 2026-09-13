@@ -189,7 +189,8 @@ public class UserService {
     }
 
     private List<MemberProfileDto.RecentPostDto> recentPosts(ForumUser user) {
-        return stores.posts().findTop5ByAuthorIdAndThreadDeletedFalseOrderByCreatedAtDesc(user.getId()).stream()
+        return stores.posts()
+                .findTop5ByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(user.getId()).stream()
                 .map(this::toRecentPost)
                 .toList();
     }
