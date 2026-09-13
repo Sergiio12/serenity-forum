@@ -174,6 +174,39 @@ class WordFilterFlowTest extends BaseIntegrationTest {
         assertThat(rendered).contains("zarandajaauditoria");
     }
 
+    @Test
+    void rejectingAQuarantinedOpeningMessageRemovesTheWholeThread() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("rechazo");
+        String memberToken = login(member, "Password123");
+        createFilter(admin, "zarandajarechazo", "QUARANTINE");
+
+        // the opening message is held, so the thread exists but stays invisible
+        long threadId = jsonOf(postAs("/api/categories/habitos/threads", memberToken,
+                "{\"title\":\"Hilo retenido por el filtro\",\"content\":\"Mensaje inicial con zarandajarechazo\"}"))
+                .path("id").asLong();
+        long postId = quarantinedPostOf(jsonOf(getAs("/api/moderation/quarantine", admin)), threadId);
+        assertThat(postId).isGreaterThan(0);
+
+        postAs("/api/moderation/quarantine/" + postId + "/reject", admin, null)
+                .andExpect(status().isNoContent());
+
+        // the thread had no other message, so it goes with the rejected one and
+        // the counter of the author stops counting a message that is not there
+        getAs("/api/threads/" + threadId, null).andExpect(status().isNotFound());
+        assertThat(jsonOf(getAs("/api/members/" + member, null)).path("member").path("postCount").asLong())
+                .isZero();
+    }
+
+    private long quarantinedPostOf(JsonNode queue, long threadId) {
+        for (JsonNode item : queue) {
+            if (item.path("threadId").asLong() == threadId) {
+                return item.path("postId").asLong();
+            }
+        }
+        return 0L;
+    }
+
     private long createFilter(String admin, String pattern, String action) throws Exception {
         JsonNode created = jsonOf(postAs("/api/admin/word-filters", admin,
                 "{\"pattern\":\"" + pattern + "\",\"action\":\"" + action + "\"}"));
