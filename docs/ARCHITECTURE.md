@@ -122,7 +122,7 @@ cada uno está en su propio README.
 | `feed`         | RSS 2.0 (`RssFeedService`, `RssFeedController`). |
 | `siteconfig`   | Configuración pública del foro (`GET /api/site`) editable por la administración (`PUT /api/admin/site`). |
 | `prefix`, `tag`| Metadatos de clasificación de hilos. |
-| `audit`        | Pista de auditoría de cada fila (ADR 0006): `AuditableEntity` con quién y cuándo creó, modificó y borró cada registro, y `AuditActors`, que lee el autor del contexto de seguridad. |
+| `audit`        | Pista de auditoría de cada fila (ADR 0006): `AuditableEntity` con quién y cuándo creó, modificó y borró cada registro, `AuditActors`, que lee el autor del contexto de seguridad, y las secciones de solo lectura `/api/admin/records/**` (solo ADMIN), que consultan con SQL nativo las filas que el filtro de visibilidad ya no carga: `RecordEntity` fija qué tablas se pueden inspeccionar y con qué resumen. |
 | `common`       | Utilidades compartidas (paginación, slug, extraacción). |
 | `config`       | Seguridad, semilla de datos de demostración (`DataSeeder`). |
 | `health`       | Sondeo de estado. |

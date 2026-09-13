@@ -66,6 +66,8 @@ import {
   SystemLogStats,
   WordFilter,
   WordFilterAction,
+  RecordAudit,
+  RecordEntityOption,
 } from './models/api.models';
 
 /**
@@ -329,6 +331,41 @@ export class ForumApi {
     return this.http.get<Page<AuditEntry>>('/api/admin/audit', {
       params: { page, size },
     });
+  }
+
+  /** What the record audit sections can inspect. Administrators only. */
+  recordEntities(): Observable<RecordEntityOption[]> {
+    return this.http.get<RecordEntityOption[]>('/api/admin/records/entities');
+  }
+
+  /**
+   * Deleted rows of one entity, newest deletion first. Administrators only, and
+   * read-only: nothing is restored or purged from here (ADR 0006).
+   */
+  deletedRecords(entity: string, page = 0, size = 20, actor?: string, since?: string):
+      Observable<Page<RecordAudit>> {
+    let params = pageParams(page, size).set('entity', entity);
+    if (actor) {
+      params = params.set('actor', actor);
+    }
+    if (since) {
+      params = params.set('since', since);
+    }
+    return this.http.get<Page<RecordAudit>>('/api/admin/records/deleted', { params });
+  }
+
+  /** Rows modified inside a window of time, deleted or not. Administrators only. */
+  recordChanges(entity: string, since?: string, limit = 100): Observable<RecordAudit[]> {
+    let params = new HttpParams().set('entity', entity).set('limit', limit);
+    if (since) {
+      params = params.set('since', since);
+    }
+    return this.http.get<RecordAudit[]>('/api/admin/records/changes', { params });
+  }
+
+  /** The audit card of one row, whether the board can still load it or not. */
+  recordCard(entity: string, id: number): Observable<RecordAudit> {
+    return this.http.get<RecordAudit>(`/api/admin/records/${entity}/${id}`);
   }
 
   /** The who-is-online summary. */

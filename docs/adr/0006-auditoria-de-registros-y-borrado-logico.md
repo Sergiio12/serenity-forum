@@ -188,20 +188,39 @@ pestaña **Auditoría de registros**, con cuatro capacidades:
 
 | Endpoint | Qué hace |
 | -------- | -------- |
-| `GET /api/admin/records/deleted?entity=&actor=&since=&page=` | Lista paginada del contenido borrado, filtrable por entidad, quién borró y desde cuándo. |
+| `GET /api/admin/records/entities` | Qué se puede inspeccionar: tabla y nombre legible. |
+| `GET /api/admin/records/deleted?entity=&actor=&since=&page=&size=` | Lista paginada del contenido borrado, filtrable por entidad, quién borró y desde cuándo. |
 | `GET /api/admin/records/{entity}/{id}` | La ficha de auditoría completa de una fila (`RecordAuditDto`), exista o esté borrada. |
-| `GET /api/admin/records/changes?entity=&since=` | Qué se ha modificado en una ventana de tiempo y por quién (`updated_at`/`updated_by`). |
-| `POST /api/admin/records/{entity}/{id}/restore` | Restaura una fila borrada (y lo que cuelga de ella), dejando evento en `audit_log`. |
+| `GET /api/admin/records/changes?entity=&since=&limit=` | Qué se ha modificado en una ventana de tiempo y por quién (`updated_at`/`updated_by`). |
 
-Y en la web: selector de entidad, tabla con autor / fecha / quién borró, detalle
-lateral con la pista completa y botón **Restaurar** con confirmación modal —el
-mismo patrón de `admin.component.html` y `AccessConfirm`.
+La cuarta ruta que se propuso —`POST /{entity}/{id}/restore`— **no existe**: la
+decisión 3 dejó las secciones en solo lectura, y la restauración que ya existía
+(`ThreadAdminService`, con su ruta y sus permisos del equipo) se queda donde
+estaba. El botón **Restaurar** de la web se cayó con ella.
 
-**Todo borrado y toda restauración emiten un evento en `audit_log`**
-(`RECORD_DELETED`, `RECORD_RESTORED`, con entidad, identificador y resumen). Así
-la pista de filas y la pista de eventos se cruzan, y la consola Python existente
-(`tools/audit-viewer`) ve las nuevas acciones sin cambiar una línea: sus filtros
-`action=` y `severity=` ya sirven.
+Y en la web, la pestaña **Auditoría de registros** del panel: selector de entidad,
+conmutador entre borrados y cambios, filtros por quién borró y desde cuándo, tabla
+con autor y fechas, ficha lateral con las siete columnas y paginador —el mismo
+patrón de `admin.component.html` que la pestaña de registros del sistema—.
+
+**Todo borrado emite un evento en `audit_log`** (`record_deleted`, y
+`record_restored` en la restauración de hilos, con entidad, identificador y
+resumen). Las acciones van en minúsculas porque así está escrita toda la pista
+existente (`login_failed`, `invite_revoked`), y la consola Python
+(`tools/audit-viewer`) las ve sin cambiar una línea: sus filtros `action=` y
+`severity=` ya sirven.
+
+Dos ajustes sobre el DTO propuesto, los dos por no poder cumplirlo bien:
+
+- `events` no está. Las entradas de `audit_log` no guardan a qué fila se refieren
+  —solo actor, acción y un detalle libre—, así que relacionarlas con un registro
+  habría sido casar textos. Los eventos de borrado siguen emitiéndose y la historia
+  completa de una fila la dará Envers en la fase 5, que sí guarda la entidad y su
+  identificador.
+- Los nombres de entidad son los de la tabla (`posts`, `forum_threads`), y el
+  conjunto es una lista cerrada en `audit.RecordEntity`, que fija también la
+  expresión del resumen de cada una: es lo que impide que un parámetro de la
+  petición acabe dentro del SQL nativo.
 
 ### 6. Vínculos, interruptores y restricciones únicas
 
@@ -423,4 +442,12 @@ Y tres consecuencias que la fase debe conservar a propósito:
   Las denuncias ya no se borraban en físico desde antes, así que no hacía falta
   tocarlas; los avisos, sanciones, aislamientos, apelaciones, categorías, prefijos,
   trofeos e invitaciones no tienen ruta de borrado hoy y solo reciben las columnas.
-- **Fases 4 y 5 — pendientes**, con el orden y el tamaño de la tabla de arriba.
+- **Fase 4 — hecha** (`audit.RecordEntity`, `RecordAuditDto`, `RecordEntityDto`,
+  `RecordAuditRepository` sobre `JdbcTemplate`, `RecordAuditService`,
+  `RecordAuditController`, los eventos `record_deleted`/`record_restored` en la
+  pista de seguridad, la pestaña **Auditoría de registros** del panel con sus
+  contratos en la SPA, `RecordAuditSectionTest` con 5 casos y `DeletionTrailTest`
+  con 3). Las secciones son de lectura y solo para ADMIN —por el rol, no por un
+  permiso delegable—; los borrados de notificaciones propias no emiten evento, por
+  volumen y por ser una preferencia del miembro sobre su buzón.
+- **Fase 5 — pendiente**, con el tamaño de la tabla de arriba.

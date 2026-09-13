@@ -611,6 +611,29 @@ export interface AuditEntry {
   createdAt: string;
 }
 
+/**
+ * Audit card of one row (ADR 0006): who created it, who touched it last and, when
+ * it is gone, who deleted it. A null actor reads as «the system».
+ */
+export interface RecordAudit {
+  entity: string;
+  id: number;
+  label: string;
+  deleted: boolean;
+  createdAt: string | null;
+  createdBy: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  deletedAt: string | null;
+  deletedBy: string | null;
+}
+
+/** One entry of the selector of the audit sections: table name and its title. */
+export interface RecordEntityOption {
+  entity: string;
+  title: string;
+}
+
 export type CoverStyle = 'AURORA' | 'EMBER' | 'OCEAN' | 'FOREST' | 'SLATE';
 
 export type ContactPolicy = 'EVERYONE' | 'FOLLOWING' | 'NOBODY';
