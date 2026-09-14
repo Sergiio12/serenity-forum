@@ -244,7 +244,7 @@
 @if (permissionDialog(); as dialog) {
   <div class="modal-backdrop" role="presentation" (click)="closePermissions()">
     <div class="modal-card permissions-dialog" role="dialog" aria-modal="true"
-         [attr.aria-label]="'Permisos de ' + dialog.username" (click)="$event.stopPropagation()">
+         [attr.aria-label]="'Permisos de ' + dialog.username" appFocusOnShow (click)="$event.stopPropagation()">
       <header class="dialog-head">
         <span class="dialog-glyph"><app-icon name="shield" [size]="16" /></span>
         <div>

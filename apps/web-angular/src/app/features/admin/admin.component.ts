@@ -30,6 +30,7 @@ import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -58,7 +59,7 @@ export const ADMIN_TABS = [
   selector: 'app-admin',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent, RelativeTimePipe],
+    AppIconComponent, RelativeTimePipe, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',

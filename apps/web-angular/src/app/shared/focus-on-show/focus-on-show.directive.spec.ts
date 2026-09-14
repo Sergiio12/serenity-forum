@@ -34,6 +34,21 @@ class HostWithoutFieldComponent {
   open = false;
 }
 
+@Component({
+  standalone: true,
+  imports: [FocusOnShowDirective],
+  template: `
+    @if (open) {
+      <div appFocusOnShow focusSelf>
+        <textarea></textarea>
+      </div>
+    }
+  `,
+})
+class HostFocusSelfComponent {
+  open = false;
+}
+
 describe('FocusOnShowDirective', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
@@ -54,5 +69,14 @@ describe('FocusOnShowDirective', () => {
     const host = fixture.nativeElement.querySelector('[appFocusOnShow]') as HTMLElement;
     expect(document.activeElement).toBe(host);
     expect(host.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('focusSelf keeps the focus on the host even with fields inside', () => {
+    const fixture = TestBed.createComponent(HostFocusSelfComponent);
+    fixture.componentInstance.open = true;
+    fixture.detectChanges();
+    jest.runAllTimers();
+    const host = fixture.nativeElement.querySelector('[appFocusOnShow]') as HTMLElement;
+    expect(document.activeElement).toBe(host);
   });
 });

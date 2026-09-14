@@ -5,6 +5,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { SanctionAppeal, SanctionView } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 
 /**
  * Full-screen gate shown to sanctioned members while their ban is in force:
@@ -14,11 +15,11 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-sanction-gate',
   standalone: true,
-  imports: [FormsModule, AppIconComponent],
+  imports: [FormsModule, AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="gate-backdrop" role="dialog" aria-modal="true" aria-label="Cuenta suspendida">
-      <div class="gate-card">
+      <div class="gate-card" appFocusOnShow focusSelf>
         <div class="gate-head">
           <span class="gate-glyph"><app-icon name="lock" [size]="22" /></span>
           <div>

@@ -11,6 +11,7 @@ import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, Mode
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
@@ -70,7 +71,7 @@ const ACTION_LABELS: Record<string, string> = {
   selector: 'app-moderation',
   standalone: true,
   imports: [FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe,
-    AppIconComponent, AvatarComponent, MemberHoverDirective ],
+    AppIconComponent, AvatarComponent, MemberHoverDirective, FocusOnShowDirective ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',

@@ -595,7 +595,7 @@
 @if (banDialogOpen()) {
   <div class="modal-backdrop" role="presentation" (click)="closeBanDialog()">
     <div class="modal-card ban-dialog" role="dialog" aria-modal="true" aria-label="Nueva sanción"
-         (click)="$event.stopPropagation()">
+         appFocusOnShow (click)="$event.stopPropagation()">
       <header class="dialog-head danger">
         <app-icon name="lock" [size]="16" />
         <div>
