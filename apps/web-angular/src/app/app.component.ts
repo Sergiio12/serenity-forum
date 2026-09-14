@@ -139,12 +139,40 @@ export class AppComponent implements OnDestroy {
     return 'el foro';
   }
 
+  /** Closes the header popovers when the click lands outside of them. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (!target) {
+      return;
+    }
+    if (this.bellOpen() && !target.closest('.bell-menu')) {
+      this.bellOpen.set(false);
+    }
+    if (this.menuOpen() && !target.closest('.user-menu') && !target.closest('.nav-toggle')
+        && !target.closest('.main-nav')) {
+      this.menuOpen.set(false);
+    }
+    if (this.searchOpen() && !target.closest('.search-bar') && !target.closest('.search-toggle')) {
+      this.searchOpen.set(false);
+    }
+    if (this.quick() !== null && !target.closest('.header-search')) {
+      this.quick.set(null);
+      this.quickActive.set(-1);
+    }
+  }
+
   /** Pressing "/" anywhere jumps to the search box, like Discourse. */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.quick()) {
-      this.quick.set(null);
-      this.quickActive.set(-1);
+    if (event.key === 'Escape') {
+      if (this.quick()) {
+        this.quick.set(null);
+        this.quickActive.set(-1);
+      }
+      this.bellOpen.set(false);
+      this.menuOpen.set(false);
+      this.searchOpen.set(false);
       return;
     }
     if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
@@ -399,6 +427,9 @@ export class AppComponent implements OnDestroy {
 
   toggleMenu(): void {
     this.menuOpen.update((open) => !open);
+    if (this.menuOpen()) {
+      this.bellOpen.set(false);
+    }
   }
 
   toggleSearch(): void {
