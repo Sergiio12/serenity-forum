@@ -98,6 +98,25 @@
   }
 }
 
+/* Móvil: la ficha del autor se pliega en una fila compacta sobre el mensaje,
+   como hace XenForo en su vista estrecha. La tarjeta extendida (estadísticas
+   y medallas) se lee en el perfil; aquí repetirla bajo cada mensaje empuja el
+   contenido varias pantallas hacia abajo. */
+@media (max-width: 819px) {
+  .postbit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.4rem 0.6rem;
+    padding: 0.55rem 0.9rem;
+    text-align: left;
+
+    .postbit-stats,
+    .medals { display: none; }
+  }
+}
+
 .postbit-stats {
   margin: 0.4rem 0 0;
   display: grid;
