@@ -37,6 +37,7 @@ export class ConversationDetailComponent implements OnInit {
 
   readonly conversation = signal<ConversationDetail | null>(null);
   readonly notFound = signal(false);
+  readonly loading = signal(true);
   readonly replyBody = signal('');
   readonly sending = signal(false);
 
@@ -45,14 +46,20 @@ export class ConversationDetailComponent implements OnInit {
       const id = Number(params.get('id'));
       if (!Number.isFinite(id)) {
         this.notFound.set(true);
+        this.loading.set(false);
         return;
       }
       this.api.conversation(id).subscribe({
         next: (conversation) => {
           this.conversation.set(conversation);
+          this.loading.set(false);
           this.api.markConversationRead(id).subscribe();
+          this.scrollToLatest(false);
         },
-        error: () => this.notFound.set(true),
+        error: () => {
+          this.notFound.set(true);
+          this.loading.set(false);
+        },
       });
     });
   }
@@ -83,6 +90,7 @@ export class ConversationDetailComponent implements OnInit {
         }
         this.replyBody.set('');
         this.sending.set(false);
+        this.scrollToLatest(true);
       },
       error: () => {
         this.sending.set(false);
@@ -115,5 +123,17 @@ export class ConversationDetailComponent implements OnInit {
 
   back(): void {
     void this.router.navigate(['/mensajes']);
+  }
+
+  /**
+   * Carries the reader to the newest message, as a messaging view should:
+   * instantly when the conversation opens and smoothly when their own reply
+   * lands, so it never appears below the fold.
+   */
+  private scrollToLatest(smooth: boolean): void {
+    setTimeout(() => {
+      document.querySelector('.thread .bubble-row:last-child')
+        ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'end' });
+    }, 60);
   }
 }

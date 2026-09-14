@@ -5,6 +5,10 @@
     <p>Las conversaciones privadas solo pueden leerlas sus participantes.</p>
     <button class="btn btn-ghost" type="button" (click)="back()">Volver a la bandeja</button>
   </div>
+} @else if (loading() && !conversation()) {
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
 } @else {
   @if (conversation(); as c) {
     <nav class="breadcrumbs">
@@ -54,7 +58,7 @@
           <app-post-editor [(value)]="replyBody" [rows]="3" (saveShortcut)="send()"
                            placeholder="Escribe un mensaje amable…" />
           <div class="composer-foot">
-            <span class="hint">Ctrl + Intro para enviar</span>
+            <span class="hint">Ctrl+Enter para enviar</span>
             <button class="btn btn-primary" type="button" [disabled]="sending() || replyBody().trim().length === 0"
                     (click)="send()">Enviar</button>
           </div>
