@@ -82,6 +82,11 @@ const ICONS: Record<string, string> = {
   message: 'M4 3h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8l-5 4V4a1 1 0 0 1 1-1z',
   users:
     'M9 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm7 1a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM9 14c3.9 0 7 1.8 7 4v3H2v-3c0-2.2 3.1-4 7-4zm7.5.1c2.8.4 4.5 1.9 4.5 3.9v3h-3v-3c0-1.6-.5-2.9-1.5-3.9z',
+  /* Una sola persona (miembro), frente al grupo de \"users\". */
+  user: 'M12 4a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 11c4.2 0 8 2 8 5v1H4v-1c0-3 3.8-5 8-5z',
+  /* Documento con bloques: plantillas guiadas del editor de hilos. */
+  template:
+    'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v4h12V5H6zm0 6v6h5v-6H6zm7 0v6h5v-6h-5z',
   heart:
     'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
   star: 'M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2l-6.1 3.4 1.4-6.8L2.2 9.1l6.9-.8L12 2z',
