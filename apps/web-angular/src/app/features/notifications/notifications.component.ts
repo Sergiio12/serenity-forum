@@ -51,6 +51,11 @@ export class NotificationsComponent {
   readonly currentPage = signal(0);
   readonly loading = signal(true);
 
+  /** Contador del store compartido: la acción masiva solo tiene sentido con algo sin leer. */
+  get unreadCount(): number {
+    return this.store.unread();
+  }
+
 
 
   constructor() {
