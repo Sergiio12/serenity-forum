@@ -70,6 +70,23 @@ describe('SettingsComponent', () => {
     flushInitialLoads();
   });
 
+  it('announces the visible tab with aria-pressed on the section buttons', () => {
+    deepLink = 'perfil';
+
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    flushInitialLoads();
+    fixture.detectChanges();
+
+    const buttons = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.settings-nav button'));
+    const states = buttons.map((button) => button.getAttribute('aria-pressed'));
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(states.filter((state) => state === 'true')).toHaveLength(1);
+    const activeIndex = buttons.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
+    expect(buttons[activeIndex].textContent?.toLowerCase()).toContain('perfil');
+  });
+
   it('sends a single flipped field when a preference is toggled', () => {
     const fixture = TestBed.createComponent(SettingsComponent);
     fixture.detectChanges();

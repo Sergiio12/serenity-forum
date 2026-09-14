@@ -351,12 +351,16 @@
       }
 
       <nav class="profile-tabs" aria-label="Secciones del perfil">
-        <button type="button" [class.active]="tab() === 'muro'" (click)="openTab('muro')">
+        <button type="button" [class.active]="tab() === 'muro'" (click)="openTab('muro')"
+                [attr.aria-pressed]="tab() === 'muro'">
           Mensajes del perfil
         </button>
-        <button type="button" [class.active]="tab() === 'actividad'" (click)="openTab('actividad')">Actividad reciente</button>
-        <button type="button" [class.active]="tab() === 'mensajes'" (click)="openTab('mensajes')">Publicaciones</button>
-        <button type="button" [class.active]="tab() === 'info'" (click)="openTab('info')">Información</button>
+        <button type="button" [class.active]="tab() === 'actividad'" (click)="openTab('actividad')"
+                [attr.aria-pressed]="tab() === 'actividad'">Actividad reciente</button>
+        <button type="button" [class.active]="tab() === 'mensajes'" (click)="openTab('mensajes')"
+                [attr.aria-pressed]="tab() === 'mensajes'">Publicaciones</button>
+        <button type="button" [class.active]="tab() === 'info'" (click)="openTab('info')"
+                [attr.aria-pressed]="tab() === 'info'">Información</button>
       </nav>
 
       @switch (tab()) {

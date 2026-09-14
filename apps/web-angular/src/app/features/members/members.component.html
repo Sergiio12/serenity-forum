@@ -4,7 +4,8 @@
   <div class="card-header">
     <nav class="sort-tabs" aria-label="Ordenar miembros">
       @for (sort of sorts; track sort.key) {
-        <button type="button" [class.active]="activeSort() === sort.key" (click)="sortBy(sort.key)">
+        <button type="button" [class.active]="activeSort() === sort.key" (click)="sortBy(sort.key)"
+                [attr.aria-pressed]="activeSort() === sort.key">
           {{ sort.label }}
         </button>
       }
