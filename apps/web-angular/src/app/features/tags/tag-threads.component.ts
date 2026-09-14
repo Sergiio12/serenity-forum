@@ -42,6 +42,8 @@ export class TagThreadsComponent implements OnInit {
   }
 
   goToPage(page: number): void {
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.load(page);
   }
 

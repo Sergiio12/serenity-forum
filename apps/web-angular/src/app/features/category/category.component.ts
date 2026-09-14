@@ -82,6 +82,8 @@ export class CategoryComponent implements OnInit {
   goToPage(page: number): void {
     const slug = this.board()?.slug;
     if (slug) {
+      // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+      window.scrollTo({ top: 0, behavior: 'auto' });
       this.loadBoard(slug, page);
     }
   }

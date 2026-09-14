@@ -810,6 +810,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   goToPage(page: number): void {
     const current = this.thread();
     if (current) {
+      // Cambiar de página devuelve al principio del hilo, como una recarga de foro.
+      window.scrollTo({ top: 0, behavior: 'auto' });
       this.load(current.id, page);
     }
   }

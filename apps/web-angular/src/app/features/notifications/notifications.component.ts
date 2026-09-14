@@ -51,6 +51,8 @@ export class NotificationsComponent {
   readonly currentPage = signal(0);
   readonly loading = signal(true);
 
+
+
   constructor() {
     this.load();
   }
@@ -124,6 +126,8 @@ export class NotificationsComponent {
   }
 
   goToPage(page: number): void {
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.currentPage.set(page);
     this.load();
   }
