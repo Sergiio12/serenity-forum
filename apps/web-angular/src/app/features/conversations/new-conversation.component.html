@@ -24,7 +24,8 @@
     </datalist>
     <div class="directory">
       @for (member of directory().slice(0, 8); track member.username) {
-        <button type="button" class="member-chip" (click)="recipients.set(member.username)">
+        <button type="button" class="member-chip" [class.added]="hasRecipient(member.username)"
+                [attr.aria-pressed]="hasRecipient(member.username)" (click)="addRecipient(member.username)">
           <app-avatar [username]="member.username" [size]="22" />
           {{ member.username }}
         </button>

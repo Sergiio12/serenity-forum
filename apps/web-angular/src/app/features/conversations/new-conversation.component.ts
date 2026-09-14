@@ -40,11 +40,28 @@ export class NewConversationComponent implements OnInit {
     }
   }
 
-  send(): void {
-    const recipients = this.recipients()
+  /** Adds a member chip to the recipient list instead of replacing it. */
+  addRecipient(username: string): void {
+    const name = username.trim();
+    if (name.length > 0 && !this.hasRecipient(name)) {
+      this.recipients.set([...this.recipientList(), name].join(', '));
+    }
+  }
+
+  /** Whether the username is already among the recipients. */
+  hasRecipient(username: string): boolean {
+    return this.recipientList().includes(username.trim());
+  }
+
+  private recipientList(): string[] {
+    return this.recipients()
       .split(',')
       .map((name) => name.trim())
       .filter((name) => name.length > 0);
+  }
+
+  send(): void {
+    const recipients = this.recipientList();
     const subject = this.title().trim();
     const body = this.message().trim();
 
