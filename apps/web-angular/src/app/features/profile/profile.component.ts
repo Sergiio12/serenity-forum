@@ -19,6 +19,7 @@ import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.com
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { FeedbackService } from '../../core/feedback.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 
 const MUTE_OPTIONS = [
   { hours: 1, label: 'Silenciar 1 hora', short: '1 h' },
@@ -46,7 +47,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
   selector: 'app-profile',
   standalone: true,
   imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent, PostEditorComponent,
-    MemberHoverDirective],
+    MemberHoverDirective, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',

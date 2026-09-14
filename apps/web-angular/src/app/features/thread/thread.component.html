@@ -404,7 +404,7 @@
 
 @if (reportingPostId() !== null) {
   <div class="modal-backdrop" role="presentation" (click)="cancelReport()">
-    <div class="modal-card report-dialog" role="dialog" aria-modal="true" aria-label="Denunciar mensaje"
+    <div class="modal-card report-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Denunciar mensaje"
          (click)="$event.stopPropagation()">
       <h3><app-icon name="flag" [size]="15" /> Denunciar mensaje</h3>
       <p class="muted">
@@ -433,7 +433,7 @@
 
 @if (warningPost(); as warned) {
   <div class="modal-backdrop" role="presentation" (click)="cancelWarn()">
-    <div class="modal-card report-dialog" role="dialog" aria-modal="true" aria-label="Advertir miembro"
+    <div class="modal-card report-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Advertir miembro"
          (click)="$event.stopPropagation()">
       <h3><app-icon name="warn" [size]="15" /> Advertir a {{ warned.author.username }}</h3>
       <p class="muted">
@@ -467,7 +467,7 @@
 
 @if (decorateOpen()) {
   <div class="modal-backdrop" role="presentation" (click)="decorateOpen.set(false)">
-    <div class="modal-card decorate-dialog" role="dialog" aria-modal="true" aria-label="Prefijo y etiquetas del hilo"
+    <div class="modal-card decorate-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Prefijo y etiquetas del hilo"
          (click)="$event.stopPropagation()">
       <h3><app-icon name="tag" [size]="15" /> Prefijo y etiquetas</h3>
       <p class="muted">Elige cómo se lee tu hilo en los listados del foro.</p>

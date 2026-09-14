@@ -37,6 +37,7 @@ import { PollBoxComponent } from './poll-box.component';
 import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edit-history-dialog.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 
 /**
  * Thread page: chronological messages with author cards, likes, replies,
@@ -69,7 +70,7 @@ const REPORT_CATEGORIES: ReadonlyArray<{
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
-    TagChipComponent, EditHistoryDialogComponent],
+    TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread.component.html',
   styleUrl: './thread.component.scss',
