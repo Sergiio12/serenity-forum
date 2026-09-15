@@ -218,6 +218,9 @@
                   <button class="reaction-chip" type="button"
                           [class]="'reaction-chip r-' + reaction.type"
                           [class.mine]="post.myReaction === reaction.type"
+                          [attr.aria-label]="labelOf(reaction.type) + ': ' + reaction.count"
+                          [attr.aria-pressed]="post.myReaction === reaction.type"
+                          [title]="labelOf(reaction.type)"
                           (click)="react(post, reaction.type)">
                     <app-icon [name]="iconOf(reaction.type)" [size]="13" />
                     {{ reaction.count }}
@@ -236,7 +239,9 @@
                       <span class="picker">
                         @for (kind of reactionKinds; track kind) {
                           <button type="button" class="picker-option"
-                                  [class.mine]="post.myReaction === kind" (click)="react(post, kind)">
+                                  [class.mine]="post.myReaction === kind"
+                                  [attr.aria-pressed]="post.myReaction === kind"
+                                  (click)="react(post, kind)">
                             <app-icon [name]="iconOf(kind)" [size]="14" />
                             <span>{{ labelOf(kind) }}</span>
                           </button>
