@@ -14,6 +14,12 @@
 
   @if (loading()) {
     <div class="loading">Cargando miembros…</div>
+  } @else if (members().items.length === 0) {
+    <div class="empty-state">
+      <app-icon name="users" [size]="26" aria-hidden="true" />
+      <h3>Aún no hay miembros por estos lares</h3>
+      <p>Cuando alguien se registre en la comunidad aparecerá en este listado.</p>
+    </div>
   } @else {
     @for (member of members().items; track member.username) {
       <article class="member-row" [appMemberCard]="member">
