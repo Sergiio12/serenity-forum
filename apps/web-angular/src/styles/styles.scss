@@ -571,6 +571,17 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Universal kill-switch: cualquier animación/transición cae a ~0 ms pero
+     sigue disparando sus eventos; así dependencias JS (timers de tarjetas,
+     barras de progreso) no se rompen y ninguna animación futura se escapa. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
   .skeleton-block { animation: none; }
 
   .loading::after { animation: none; }
