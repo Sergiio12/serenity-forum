@@ -14,6 +14,11 @@
 
 .unwatch-btn { flex-shrink: 0; }
 
+/* Móviles: el botón de baja pasa a su propia línea en vez de comprimir el título. */
+@media (max-width: 640px) {
+  .watch-row { flex-wrap: wrap; }
+}
+
 .title-line {
   display: flex;
   align-items: center;
