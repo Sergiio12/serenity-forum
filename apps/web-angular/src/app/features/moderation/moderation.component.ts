@@ -264,7 +264,10 @@ export class ModerationComponent {
         this.reports.set(page);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudieron cargar los reportes.');
+      },
     });
   }
 
@@ -386,7 +389,10 @@ export class ModerationComponent {
         this.log.set(page);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudo cargar el registro de auditoría.');
+      },
     });
   }
 
@@ -401,7 +407,10 @@ export class ModerationComponent {
         this.bans.set(page);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudo cargar la lista de sanciones.');
+      },
     });
   }
 
@@ -418,7 +427,10 @@ export class ModerationComponent {
         this.appeals.set(page);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudieron cargar las apelaciones.');
+      },
     });
   }
 
@@ -435,7 +447,10 @@ export class ModerationComponent {
         this.isolations.set(list);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudieron cargar los aislamientos.');
+      },
     });
   }
 

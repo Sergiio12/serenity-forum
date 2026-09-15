@@ -14,6 +14,13 @@
 @if (loading()) {
   <div class="skeleton-block" aria-hidden="true"></div>
   <div class="skeleton-block" aria-hidden="true"></div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos cargar quién está conectado</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+  </div>
 } @else {
   @if (staffOnline().length > 0) {
     <section class="card">

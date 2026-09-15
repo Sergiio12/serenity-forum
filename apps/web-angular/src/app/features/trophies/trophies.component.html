@@ -22,6 +22,13 @@
 
 @if (loading()) {
   <div class="loading">Cargando trofeos…</div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos cargar los trofeos</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+  </div>
 } @else {
   <section class="card">
     <div class="card-header"><h2>Catálogo de trofeos ({{ trophies().length }})</h2></div>

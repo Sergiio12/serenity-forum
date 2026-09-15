@@ -9,6 +9,13 @@
 
   @if (loading()) {
     <div class="loading">Cargando novedades…</div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar las novedades</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="load(currentPage())">Reintentar</button>
+    </div>
   } @else if (feed().items.length === 0) {
     <div class="empty-state"><h3>Todavía tranquilo por aquí</h3><p>No hay mensajes publicados todavía.</p></div>
   } @else {
