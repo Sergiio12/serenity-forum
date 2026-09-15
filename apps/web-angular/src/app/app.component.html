@@ -211,7 +211,7 @@
 
   @if (searchOpen()) {
     <div class="search-bar">
-      <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…"
+      <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…" aria-label="Buscar en el foro"
              (keyup.enter)="submitSearch(searchBox.value)" autofocus />
       <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)">Buscar</button>
     </div>

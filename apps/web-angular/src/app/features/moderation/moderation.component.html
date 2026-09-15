@@ -149,6 +149,7 @@
         {{ selected().size === 1 ? 'denuncia seleccionada' : 'denuncias seleccionadas' }}
       </span>
       <input type="text" class="bulk-note" maxlength="400"
+             aria-label="Nota común para el lote (opcional)"
              placeholder="Nota común para el lote (opcional)"
              [value]="bulkNote()" (input)="bulkNote.set($any($event.target).value)" />
       <button class="btn btn-primary btn-sm" type="button" [disabled]="bulkBusy()"
@@ -270,6 +271,7 @@
         @if (report.status === 'OPEN') {
           <div class="resolution">
             <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"
+                   [attr.aria-label]="'Nota de resolución para el reporte #' + report.id"
                    [value]="note(report.id)" (input)="writeNote(report.id, $any($event.target).value)" />
             <button class="btn btn-primary btn-sm" type="button" (click)="resolve(report)">
               <app-icon name="check" [size]="13" /> Resolver
@@ -448,6 +450,7 @@
           @if (appeal.status === 'PENDING') {
             <div class="resolution">
               <input type="text" maxlength="30" placeholder="Reasignar a… (vacío = yo)"
+                     aria-label="Reasignar la apelación a otro moderador; vacío te la asigna a ti"
                      [value]="assignee(appeal.id)" (input)="writeAssignee(appeal.id, $any($event.target).value)" />
               <button class="btn btn-ghost btn-sm" type="button" (click)="assignToMe(appeal)">
                 <app-icon name="at" [size]="13" /> Asignármela
@@ -458,6 +461,7 @@
             </div>
             <div class="resolution">
               <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"
+                     [attr.aria-label]="'Nota de resolución para la apelación #' + appeal.id"
                      [value]="appealNote(appeal.id)"
                      (input)="writeAppealNote(appeal.id, $any($event.target).value)" />
               <button class="btn btn-primary btn-sm" type="button" (click)="resolveAppeal(appeal, true)">
@@ -488,14 +492,15 @@
       <p class="muted">El miembro aislado no podrá reaccionar a los mensajes del perfil objetivo, escribir
         en su muro ni escribirle por mensaje privado, hasta que se retire.</p>
       <div class="isolation-fields">
-        <input type="text" maxlength="30" placeholder="Miembro aislado"
+        <input type="text" maxlength="30" placeholder="Miembro aislado" aria-label="Miembro aislado"
                [ngModel]="isolationUser()" (ngModelChange)="isolationUser.set($event)" />
         <span class="muted">no puede interactuar con</span>
-        <input type="text" maxlength="30" placeholder="Perfil objetivo"
+        <input type="text" maxlength="30" placeholder="Perfil objetivo" aria-label="Perfil objetivo de la restricción"
                [ngModel]="isolationTarget()" (ngModelChange)="isolationTarget.set($event)" />
       </div>
       <div class="resolution">
         <input type="text" maxlength="400" placeholder="Motivo (opcional, queda en el registro)"
+               aria-label="Motivo de la restricción (opcional; queda en el registro)"
                [ngModel]="isolationReason()" (ngModelChange)="isolationReason.set($event)" />
         <button class="btn btn-primary" type="button" (click)="createIsolation()">
           <app-icon name="eye-off" [size]="13" /> Aislar
@@ -559,6 +564,7 @@
           }
         </select>
         <input type="text" placeholder="Filtrar por moderador…" maxlength="30"
+               aria-label="Filtrar el registro por moderador"
                [value]="logModerator()" (input)="logModerator.set($any($event.target).value)"
                (keyup.enter)="applyLogFilters()" aria-label="Filtrar por moderador" />
         <button class="btn btn-ghost btn-sm" type="button" (click)="applyLogFilters()">
@@ -608,13 +614,13 @@
         </div>
       </header>
       <div class="form-field">
-        <label>Usuario a sancionar</label>
-        <input type="text" maxlength="30" placeholder="nombre de usuario"
+        <label for="ban-target">Usuario a sancionar</label>
+        <input id="ban-target" type="text" maxlength="30" placeholder="nombre de usuario"
                [ngModel]="banTarget()" (ngModelChange)="banTarget.set($event)" />
       </div>
       <div class="form-field">
-        <label>Motivo (lo verá el sancionado)</label>
-        <textarea rows="3" maxlength="400" placeholder="Describe con precisión qué norma se incumplió…"
+        <label for="ban-reason">Motivo (lo verá el sancionado)</label>
+        <textarea id="ban-reason" rows="3" maxlength="400" placeholder="Describe con precisión qué norma se incumplió…"
                   [ngModel]="banReason()" (ngModelChange)="banReason.set($event)"></textarea>
       </div>
       <div class="form-field">
