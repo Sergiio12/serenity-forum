@@ -19,7 +19,7 @@
             {{ t.viewCount }} {{ t.viewCount === 1 ? 'vista' : 'vistas' }}</span>
       <span class="spacer"></span>
       @if (auth.isAuthenticated()) {
-        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()" [attr.aria-pressed]="t.bookmarked">
           @if (t.bookmarked) {
             <app-icon name="bookmark-filled" [size]="13" />
           } @else {
@@ -27,7 +27,7 @@
           }
           {{ t.bookmarked ? 'Guardado' : 'Guardar' }}
         </button>
-        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleWatch()">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleWatch()" [attr.aria-pressed]="t.watching">
           <app-icon name="eye" [size]="13" />
           {{ t.watching ? 'Vigilando' : 'Vigilar hilo' }}
         </button>
@@ -43,17 +43,17 @@
     @if (auth.isStaff()) {
       <div class="mod-strip">
         <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> Moderación</span>
-        <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)">
+        <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)" [attr.aria-pressed]="t.sticky">
           <app-icon name="pin" [size]="13" /> {{ t.sticky ? 'Quitar fijado' : 'Fijar' }}
         </button>
-        <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)">
+        <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)" [attr.aria-pressed]="t.locked">
           @if (t.locked) {
             <app-icon name="unlock" [size]="13" /> Abrir
           } @else {
             <app-icon name="lock" [size]="13" /> Cerrar
           }
         </button>
-        <button class="mod-strip-btn" type="button" (click)="toggleStaffPanel()">
+        <button class="mod-strip-btn" type="button" (click)="toggleStaffPanel()" [attr.aria-expanded]="staffPanelOpen()">
           <app-icon name="gear" [size]="13" /> Gestionar
         </button>
         @if (t.deleted) {
