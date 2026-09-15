@@ -151,4 +151,23 @@ describe('ProfileComponent', () => {
     const component = create();
     expect(component.shortDate('2020-06-08T00:00:00Z')).toBe('8 jun 2020');
   });
+
+  it('the social dialog drops stale entries and shows retry on failure', () => {
+    const component = create();
+    component.socialMembers.set([card('rancio')]); // contenido de un diálogo anterior
+    component.openSocial('followers');
+
+    expect(component.socialMembers()).toEqual([]); // nada rancio mientras carga
+    expect(component.socialLoading()).toBe(true);
+
+    http.expectOne('/api/members/nube_tinta/followers')
+      .flush('boom', { status: 500, statusText: 'Server Error' });
+    expect(component.socialLoading()).toBe(false);
+    expect(component.socialFailed()).toBe(true);
+
+    component.loadSocialList('followers', 'nube_tinta'); // Reintentar
+    http.expectOne('/api/members/nube_tinta/followers').flush([card('apuntes_y_cafe')]);
+    expect(component.socialFailed()).toBe(false);
+    expect(component.socialMembers().map((member) => member.username)).toEqual(['apuntes_y_cafe']);
+  });
 });

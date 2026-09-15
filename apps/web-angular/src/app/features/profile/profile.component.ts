@@ -509,6 +509,8 @@ export class ProfileComponent implements OnInit {
   readonly related = signal<RelatedAccount[] | null>(null);
   readonly relatedLoading = signal(false);
   readonly socialMembers = signal<MemberCard[]>([]);
+  readonly socialLoading = signal(false);
+  readonly socialFailed = signal(false);
 
   // ---- Ignorar miembro (solo afecta a quien ignora) ----
 
@@ -602,8 +604,28 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.socialDialog.set(kind);
+    this.loadSocialList(kind, username);
+  }
+
+  /** Carga la lista social del diálogo (con reintento desde el propio diálogo). */
+  loadSocialList(kind: 'followers' | 'following', username: string): void {
+    // Vuelve a los estados base: la lista anterior del OTRO diálogo no se
+    // enseña mientras carga (datos rancios) y un fallo no se disfraza de
+    // «todavía nadie».
+    this.socialMembers.set([]);
+    this.socialFailed.set(false);
+    this.socialLoading.set(true);
     const request = kind === 'followers' ? this.api.followers(username) : this.api.following(username);
-    request.subscribe((list) => this.socialMembers.set(list));
+    request.subscribe({
+      next: (list) => {
+        this.socialMembers.set(list);
+        this.socialLoading.set(false);
+      },
+      error: () => {
+        this.socialLoading.set(false);
+        this.socialFailed.set(true);
+      },
+    });
   }
 
   closeSocial(): void {

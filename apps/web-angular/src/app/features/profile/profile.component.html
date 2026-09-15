@@ -648,7 +648,16 @@
         <app-icon name="users" [size]="15" />
         {{ socialDialog() === 'followers' ? 'Seguidores de ' + p.member.username : p.member.username + ' sigue a' }}
       </h3>
-      @if (socialMembers().length === 0) {
+      @if (socialLoading()) {
+        <div class="loading">Cargando…</div>
+      } @else if (socialFailed()) {
+        <p class="muted empty-hint">
+          <app-icon name="warn" [size]="16" />
+          No se pudo cargar la lista.
+          <button class="btn btn-ghost btn-sm" type="button"
+                  (click)="loadSocialList(socialDialog()!, p.member.username)">Reintentar</button>
+        </p>
+      } @else if (socialMembers().length === 0) {
         <p class="muted empty-hint">
           <app-icon name="users" [size]="16" />
           @if (socialDialog() === 'followers') {
