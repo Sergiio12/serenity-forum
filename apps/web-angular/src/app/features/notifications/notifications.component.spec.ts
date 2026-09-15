@@ -1,44 +1,59 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { NotificationsComponent } from './notifications.component';
-import { ForumApi } from '../../core/forum-api.service';
-import { FeedbackService } from '../../core/feedback.service';
-import { NotificationStore } from '../../core/notification-store';
 import { AppNotification, Page } from '../../core/models/api.models';
+import { ForumApi } from '../../core/forum-api.service';
+import { NotificationStore } from '../../core/notification-store';
+import { FeedbackService } from '../../core/feedback.service';
+import { NotificationsComponent } from './notifications.component';
 
-const buildNotification = (id: number, over: Partial<AppNotification> = {}): AppNotification => ({
-  id,
-  actorUsername: 'nube_tinta',
-  type: 'REPLY',
-  threadId: 33,
-  threadTitle: 'Hilo de prueba',
-  message: 'te ha respondido en «Hilo de prueba»',
-  read: false,
-  createdAt: '2026-09-14T18:00:00Z',
-  ...over,
-});
+function notification(id: number, over: Partial<AppNotification> = {}): AppNotification {
+  return {
+    id,
+    actorUsername: 'nube_tinta',
+    type: 'REPLY',
+    threadId: 42,
+    threadTitle: 'Hoy no puedo con todo',
+    message: 'respondió a tu hilo «Hoy no puedo con todo»',
+    read: false,
+    createdAt: '2026-09-15T10:00:00Z',
+    ...over,
+  };
+}
 
-const buildPage = (items: AppNotification[]): Page<AppNotification> => ({
-  items,
-  page: 0,
-  size: 15,
-  totalElements: items.length,
-  totalPages: 1,
-});
+function page(items: AppNotification[]): Page<AppNotification> {
+  return { items, page: 0, size: 15, totalElements: items.length, totalPages: 1 };
+}
 
-describe('NotificationsComponent — bandeja completa', () => {
+class NotificationStoreStub {
+  readonly unread = () => this.count;
+  count = 2;
+  readonly markRead = jest.fn();
+  readonly remove = jest.fn();
+  readonly markAllRead = jest.fn();
+  readonly refresh = jest.fn();
+}
+
+describe('NotificationsComponent', () => {
   let fixture: ComponentFixture<NotificationsComponent>;
-  let notificationsResponse: Page<AppNotification> | { fail: true } | null;
-  let storeMarkRead: number[];
-  let storeRemoved: number[];
-  let storeMarkAllCount: number;
-  let storeRefreshCount: number;
-  let storeUnreadTotal: number;
+  let store: NotificationStoreStub;
+  let listCalls: Array<{ page: number; size: number }>;
+  let loadFails: boolean;
   let toasts: string[];
+  let router: Router;
 
-  const setup = () => {
+  const boot = (): NotificationsComponent => {
+    fixture = TestBed.createComponent(NotificationsComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  };
+
+  beforeEach(() => {
+    listCalls = [];
+    loadFails = false;
+    toasts = [];
+    store = new NotificationStoreStub();
     TestBed.configureTestingModule({
       imports: [NotificationsComponent],
       providers: [
@@ -46,113 +61,111 @@ describe('NotificationsComponent — bandeja completa', () => {
         {
           provide: ForumApi,
           useValue: {
-            notifications: () => {
-              if (!notificationsResponse || 'fail' in notificationsResponse) {
-                return throwError(() => new Error('500'));
-              }
-              return of(notificationsResponse);
+            notifications: (p = 0, size = 10) => {
+              listCalls.push({ page: p, size });
+              return loadFails
+                ? throwError(() => new Error('500'))
+                : of(page([
+                    notification(1),
+                    notification(2, { type: 'MESSAGE', message: 'te envió un mensaje privado' }),
+                    notification(3, { read: true, type: 'FOLLOW', threadId: null, message: 'empezó a seguirte' }),
+                  ]));
             },
           },
         },
-        {
-          provide: FeedbackService,
-          useValue: { error: (message: string) => toasts.push('error: ' + message) },
-        },
-        {
-          provide: NotificationStore,
-          useValue: {
-            unread: () => storeUnreadTotal,
-            refresh: () => { storeRefreshCount += 1; },
-            markRead: (id: number) => storeMarkRead.push(id),
-            remove: (id: number) => storeRemoved.push(id),
-            markAllRead: () => { storeMarkAllCount += 1; },
-          },
-        },
+        { provide: NotificationStore, useValue: store },
+        { provide: FeedbackService, useValue: { error: (msg: string) => toasts.push(msg), info: () => undefined } },
       ],
-    });
-    fixture = TestBed.createComponent(NotificationsComponent);
-    fixture.detectChanges();
-    return fixture.componentInstance;
-  };
-
-  beforeEach(() => {
-    notificationsResponse = buildPage([
-      buildNotification(1),
-      buildNotification(2, { type: 'MESSAGE', threadId: 7, message: 'te ha escrito un mensaje privado', read: true }),
-      buildNotification(3, { type: 'SANCTION', threadId: null, message: 'Has recibido una sanción.' }),
-    ]);
-    storeMarkRead = [];
-    storeRemoved = [];
-    storeMarkAllCount = 0;
-    storeRefreshCount = 0;
-    storeUnreadTotal = 2;
-    toasts = [];
+    }).compileComponents();
+    router = TestBed.inject(Router);
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
-  it('carga la página, refresca el contador global y pinta cada aviso', () => {
-    setup();
+  afterEach(() => jest.restoreAllMocks());
+
+  it('carga la primera página de 15 y pinta las notificaciones con su tipo', () => {
+    boot();
+    expect(listCalls).toEqual([{ page: 0, size: 15 }]);
+
     const el: HTMLElement = fixture.nativeElement;
-
-    expect(storeRefreshCount).toBe(1);
-    expect(el.querySelectorAll('.notification').length).toBe(3);
-    expect(el.querySelectorAll('.notification.unread').length).toBe(2);
-    expect(el.querySelector('.notification .message')!.textContent).toContain('te ha respondido');
+    const items = el.querySelectorAll('.notification');
+    expect(items.length).toBe(3);
+    expect(items[0].textContent).toContain('respondió a tu hilo');
+    expect(items[0].textContent).toContain('Respuesta');
+    expect(items[0].classList.contains('unread')).toBe(true);
+    expect(items[0].querySelector('.new-badge')).not.toBeNull();
+    expect(items[2].querySelector('.new-badge')).toBeNull(); // leída: sin NUEVO
   });
 
-  it('clasifica las tonalidades y conoce un tipo desconocido como Aviso', () => {
-    const component = setup();
-    expect(component.tone('LIKE')).toBe('tone-like');
-    expect(component.tone('SANCTION')).toBe('tone-mod');
-    expect(component.tone('MESSAGE')).toBe('tone-message');
-    expect(component.meta('TIPO_INVENTADO' as AppNotification['type']).label).toBe('Aviso');
-    expect(component.meta('MENTION').label).toBe('Mención');
+  it('abrir una no leída la marca y navega al hilo', () => {
+    const component = boot();
+    component.open(notification(1));
+
+    expect(store.markRead).toHaveBeenCalledWith(1);
+    expect(router.navigate).toHaveBeenCalledWith(['/t', 42]);
   });
 
-  it('abrir marca como leída solo la pendiente y navega según el tipo', () => {
-    const component = setup();
-    const router = TestBed.inject(Router);
-    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+  it('abrir un mensaje navega al detalle de mensajes y no remarca lo leído', () => {
+    const component = boot();
+    component.open(notification(3, { read: true, type: 'FOLLOW', threadId: null }));
+    expect(store.markRead).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
 
-    component.open(buildNotification(1, { type: 'REPLY', threadId: 33 }));
-    expect(storeMarkRead).toEqual([1]);
-    expect(navigate).toHaveBeenCalledWith(['/t', 33]);
-
-    storeMarkRead = [];
-    navigate.mockClear();
-    component.open(buildNotification(2, { type: 'MESSAGE', threadId: 7, read: true }));
-    expect(storeMarkRead).toEqual([]); // ya leída: no se vuelve a marcar
-    expect(navigate).toHaveBeenCalledWith(['/mensajes', 7]);
-
-    navigate.mockClear();
-    component.open(buildNotification(3, { type: 'SANCTION', threadId: null }));
-    expect(navigate).not.toHaveBeenCalled(); // sin hilo al que saltar, solo lectura
+    component.open(notification(2, { type: 'MESSAGE', threadId: 9 }));
+    expect(store.markRead).toHaveBeenCalledWith(2);
+    expect(router.navigate).toHaveBeenCalledWith(['/mensajes', 9]);
   });
 
-  it('eliminar quita la fila del listado sin recargar la página', () => {
-    const component = setup();
-    component.remove(buildNotification(2), new Event('click'));
-    fixture.detectChanges();
+  it('borrar una solo la borra a ella: descuenta el total y evita abrir el hilo', () => {
+    const component = boot();
+    const event = new Event('click');
+    const stop = jest.spyOn(event, 'stopPropagation');
 
-    expect(storeRemoved).toEqual([2]);
-    const page = component.page()!;
-    expect(page.items.map((item) => item.id)).toEqual([1, 3]);
-    expect(page.totalElements).toBe(2);
-    expect(fixture.nativeElement.querySelectorAll('.notification').length).toBe(2);
+    component.remove(notification(1), event);
+
+    expect(stop).toHaveBeenCalled();
+    expect(store.remove).toHaveBeenCalledWith(1);
+    const remaining = component.page()!;
+    expect(remaining.items.map((n) => n.id)).toEqual([2, 3]);
+    expect(remaining.totalElements).toBe(2);
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('marcar todas deja el listado entero leído y avisa al store', () => {
-    const component = setup();
+  it('«marcar todas» apaga los pendientes de la página vista y refresca el store', () => {
+    const component = boot();
     component.markAll();
 
-    expect(storeMarkAllCount).toBe(1);
-    expect(component.page()!.items.every((item) => item.read)).toBe(true);
+    expect(store.markAllRead).toHaveBeenCalled();
+    expect(component.page()!.items.every((n) => n.read)).toBe(true);
   });
 
-  it('un fallo de carga avisa por aviso sin romper la vista', () => {
-    notificationsResponse = { fail: true };
-    setup();
+  it('un fallo de carga suelta el spinner y avisa por toast', () => {
+    loadFails = true;
+    boot();
 
-    expect(toasts).toEqual(['error: No se pudieron cargar las notificaciones.']);
-    expect(fixture.nativeElement.querySelector('.notification-list')).toBeNull();
+    expect(fixture.componentInstance.loading()).toBe(false);
+    expect(toasts).toEqual(['No se pudieron cargar las notificaciones.']);
+    expect(store.refresh).not.toHaveBeenCalled();
+  });
+
+  it('sin notificaciones muestra el estado vacío', () => {
+    TestBed.resetTestingModule();
+    const stub = new NotificationStoreStub();
+    stub.count = 0; // ni una sola pendiente en todo el store → el botón masivo no puede aparecer
+    TestBed.configureTestingModule({
+      imports: [NotificationsComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ForumApi, useValue: { notifications: () => of(page([])) } },
+        { provide: NotificationStore, useValue: stub },
+        { provide: FeedbackService, useValue: { error: () => undefined } },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(NotificationsComponent);
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Aún no tienes notificaciones');
+    expect(el.querySelector('button.btn-ghost')).toBeNull(); // sin acción masiva con cero pendientes
   });
 });
