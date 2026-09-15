@@ -453,10 +453,6 @@ export class ForumApi {
     return this.http.post<void>(`/api/conversations/${id}/leave`, {});
   }
 
-  unreadConversations(): Observable<{ count: number }> {
-    return this.http.get<{ count: number }>('/api/conversations/unread-count');
-  }
-
   // ---- Watched ----
 
   watched(page = 0, size = 15): Observable<Page<WatchedThread>> {
@@ -494,10 +490,6 @@ export class ForumApi {
 
   userWarnings(username: string): Observable<Warning[]> {
     return this.http.get<Warning[]>(`/api/moderation/users/${encodeURIComponent(username)}/warnings`);
-  }
-
-  allWarnings(): Observable<Warning[]> {
-    return this.http.get<Warning[]>('/api/moderation/warnings');
   }
 
   createReport(postId: number, reason: string, category: ReportCategory = 'RULE_BREAK'): Observable<Report> {
@@ -702,18 +694,6 @@ export class ForumApi {
 
   unreadCount(): Observable<{ count: number }> {
     return this.http.get<{ count: number }>('/api/notifications/unread-count');
-  }
-
-  markNotificationRead(id: number): Observable<void> {
-    return this.http.post<void>(`/api/notifications/${id}/read`, {});
-  }
-
-  markAllNotificationsRead(): Observable<void> {
-    return this.http.post<void>('/api/notifications/read-all', {});
-  }
-
-  deleteNotification(id: number): Observable<void> {
-    return this.http.delete<void>(`/api/notifications/${id}`);
   }
 
   // ---- Online ----
