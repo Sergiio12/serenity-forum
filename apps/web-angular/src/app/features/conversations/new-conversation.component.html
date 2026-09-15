@@ -33,6 +33,7 @@
     <label for="subject">Asunto</label>
     <input id="subject" type="text" maxlength="150" placeholder="¿De qué queréis hablar?"
            [ngModel]="title()" (ngModelChange)="title.set($event)" />
+    <div class="char-count" aria-hidden="true">{{ title().length }} / 150</div>
 
     <label for="body">Mensaje</label>
     <app-post-editor id="body" [(value)]="message" [rows]="6"

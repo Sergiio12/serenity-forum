@@ -361,6 +361,14 @@ button.card,
   label { font-size: 0.85rem; font-weight: 600; color: var(--text-soft); }
 }
 
+/* Contador de caracteres junto a un input con maxlength; discreto para no
+   competir con el campo, y aria-hidden porque el límite ya lo impone maxlength. */
+.char-count {
+  text-align: right;
+  color: var(--text-faint);
+  font-size: 0.72rem;
+}
+
 input[type="text"], input[type="search"], input[type="email"], input[type="password"], textarea, select {
   background: var(--panel);
   border: 1px solid var(--line-strong);
