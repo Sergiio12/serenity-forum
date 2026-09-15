@@ -131,6 +131,24 @@ describe('NotificationsComponent', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
+  it('clasifica las tonalidades y conoce un tipo desconocido como Aviso', () => {
+    const component = boot();
+
+    expect(component.tone('LIKE')).toBe('tone-like');
+    expect(component.tone('REPLY')).toBe('tone-reply');
+    expect(component.tone('MENTION')).toBe('tone-reply');
+    expect(component.tone('MESSAGE')).toBe('tone-message');
+    expect(component.tone('SANCTION')).toBe('tone-mod');
+    expect(component.tone('WARNING')).toBe('tone-mod');
+    expect(component.tone('SANCTION_LIFTED')).toBe('tone-ok');
+    expect(component.tone('APPEAL_RESOLVED')).toBe('tone-ok');
+    expect(component.tone('ROLE_CHANGE')).toBe('tone-social');
+    expect(component.tone('FOLLOW')).toBe('tone-social');
+    expect(component.tone('LO_QUE_SEA')).toBe('tone-neutral');
+    expect(component.meta('LO_QUE_SEA').label).toBe('Aviso');
+    expect(component.meta('APPEAL_FILED').label).toBe('Apelación');
+  });
+
   it('«marcar todas» apaga los pendientes de la página vista y refresca el store', () => {
     const component = boot();
     component.markAll();
