@@ -359,7 +359,7 @@
           @if (multiQuote.count() > 0) {
             <div class="quote-bar" role="status">
               <app-icon name="quote" [size]="14" />
-              <strong>{{ multiQuote.count() }}</strong> mensaje(s) seleccionados para citar.
+              <strong>{{ multiQuote.count() }}</strong> {{ multiQuote.count() === 1 ? 'mensaje seleccionado' : 'mensajes seleccionados' }} para citar.
               <span class="spacer"></span>
               <button class="btn btn-ghost btn-sm" type="button" (click)="multiQuote.clear()">Quitar selección</button>
               <button class="btn btn-primary btn-sm" type="button" (click)="insertQuotes()">

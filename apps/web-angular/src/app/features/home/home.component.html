@@ -53,7 +53,7 @@
                 <div class="board-main">
                   <a class="board-name" [routerLink]="['/c', forum.slug]">{{ forum.name }}</a>
                   @if ((forum.newThreads ?? 0) > 0) {
-                    <span class="new-count" [title]="forum.newThreads + ' hilo(s) sin leer'">
+                    <span class="new-count" [title]="forum.newThreads + (forum.newThreads === 1 ? ' hilo sin leer' : ' hilos sin leer')">
                       {{ forum.newThreads }} nuevo{{ forum.newThreads === 1 ? '' : 's' }}
                     </span>
                   }
@@ -100,7 +100,7 @@
           @if (mood(); as m) {
             @if (m.streak > 0) {
               <span class="spacer"></span>
-              <span class="mood-streak" [title]="'Mejor racha: ' + m.longest + ' día(s)'">
+              <span class="mood-streak" [title]="'Mejor racha: ' + m.longest + (m.longest === 1 ? ' día' : ' días')">
                 <app-icon name="check" [size]="12" /> {{ m.streak }} día{{ m.streak === 1 ? '' : 's' }}
               </span>
             }
@@ -231,7 +231,7 @@
                 <span class="birthday-flag">¡CUMPLE {{ entry.turningAge }} AÑOS HOY!</span>
               } @else {
                 <span class="muted">cumple {{ entry.turningAge }} años en
-                  {{ entry.daysUntilBirthday }} día(s)</span>
+                  {{ entry.daysUntilBirthday }} {{ entry.daysUntilBirthday === 1 ? 'día' : 'días' }}</span>
               }
             </li>
           }
@@ -261,7 +261,7 @@
         <a class="muted widget-link" routerLink="/conectados">Ver todos</a>
       </div>
       <div class="card-body online-widget">
-        <span class="count">{{ membersOnlineOnly().length }} miembro(s) conectados</span>
+        <span class="count">{{ membersOnlineOnly().length }} {{ membersOnlineOnly().length === 1 ? 'miembro conectado' : 'miembros conectados' }}</span>
         <div class="online-avatars">
           @for (member of membersOnlineOnly().slice(0, 12); track member.username) {
             <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"
