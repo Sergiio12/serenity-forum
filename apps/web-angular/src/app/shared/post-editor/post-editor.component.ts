@@ -6,6 +6,9 @@ import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../icon/icon.component';
 import { renderRichText } from '../rich-text';
 
+// Prefijos únicos por instancia: un hilo puede mostrar varios editores a la vez.
+let nextEditorId = 0;
+
 /**
  * Forum message editor in the spirit of XenForo: formatting toolbar,
  * live preview and @mention autocomplete. Two-way bind the value with
@@ -48,13 +51,17 @@ import { renderRichText } from '../rich-text';
         <div class="editor-preview" [innerHTML]="renderedValue()"></div>
       } @else {
         <textarea #box [rows]="rows()" [placeholder]="placeholder()" [(ngModel)]="value"
+                  aria-haspopup="listbox"
+                  [attr.aria-expanded]="suggestions().length > 0"
+                  [attr.aria-controls]="suggestions().length > 0 ? uid + '-mentions' : null"
+                  [attr.aria-activedescendant]="suggestions().length > 0 ? uid + '-mention-' + activeSuggestion() : null"
                   (input)="onInput()" (keydown)="onKeydown($event)"></textarea>
       }
 
       @if (suggestions().length > 0) {
-        <ul class="mention-list" role="listbox" aria-label="Miembros">
+        <ul class="mention-list" role="listbox" aria-label="Miembros" [id]="uid + '-mentions'">
           @for (option of suggestions(); track option.username; let i = $index) {
-            <li role="option" [attr.aria-selected]="i === activeSuggestion()"
+            <li role="option" [id]="uid + '-mention-' + i" [attr.aria-selected]="i === activeSuggestion()"
                 [class.active]="i === activeSuggestion()" (mousedown)="pickSuggestion(option.username)">
               <strong>{{ option.username }}</strong>
               <span>{{ option.title }}</span>
@@ -71,6 +78,7 @@ export class PostEditorComponent {
   readonly placeholder = input('');
   readonly saveShortcut = output<void>();
 
+  protected readonly uid = 'post-editor-' + nextEditorId++;
   protected readonly preview = signal(false);
   protected readonly suggestions = signal<MemberCard[]>([]);
   protected readonly activeSuggestion = signal(0);
