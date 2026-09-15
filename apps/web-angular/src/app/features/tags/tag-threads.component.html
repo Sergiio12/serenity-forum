@@ -5,7 +5,7 @@
     <h1><app-icon name="tag" [size]="18" /> {{ tag()?.title ?? '#' + slug() }}</h1>
     <p class="subtitle">
       @if (page(); as result) {
-        {{ result.totalElements }} hilo(s) llevan esta etiqueta.
+        {{ result.totalElements }} {{ result.totalElements === 1 ? 'hilo lleva' : 'hilos llevan' }} esta etiqueta.
       }
     </p>
   </div>
@@ -14,6 +14,13 @@
 @if (loading()) {
   <div class="skeleton-block" aria-hidden="true"></div>
   <div class="skeleton-block" aria-hidden="true"></div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos cargar los hilos de esta etiqueta</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="load(currentPage())">Reintentar</button>
+  </div>
 } @else {
   @if (page(); as result) {
     @if (result.items.length === 0) {

@@ -32,6 +32,8 @@ export class TagThreadsComponent implements OnInit {
   readonly tag = signal<Tag | null>(null);
   readonly page = signal<Page<ThreadListItem> | null>(null);
   readonly loading = signal(true);
+  readonly failed = signal(false);
+  readonly currentPage = signal(0);
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -47,7 +49,9 @@ export class TagThreadsComponent implements OnInit {
     this.load(page);
   }
 
-  private load(page: number): void {
+  load(page: number): void {
+    this.failed.set(false);
+    this.currentPage.set(page);
     this.loading.set(true);
     this.api.tagBySlug(this.slug()).subscribe({
       next: (tag) => this.tag.set(tag),
@@ -60,6 +64,7 @@ export class TagThreadsComponent implements OnInit {
       },
       error: () => {
         this.loading.set(false);
+        this.failed.set(true);
       },
     });
   }
