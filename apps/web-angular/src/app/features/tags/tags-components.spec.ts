@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { TagThreadsComponent } from './tag-threads.component';
 import { TagsCloudComponent } from './tags-cloud.component';
@@ -88,15 +88,75 @@ describe('TagThreadsComponent — hilos de una etiqueta', () => {
     expect(threadCalls).toEqual([{ slug: 'ansiedad', page: 0 }]);
     expect(component.tag()?.title).toBe('ansiedad');
     expect(el.textContent).toContain('Hilo etiquetado 1');
+    expect(el.querySelector('.subtitle')!.textContent).toContain('1 hilo lleva esta etiqueta.');
   });
 
   it('que la nube falle no impide ver los hilos de la etiqueta', () => {
     tagFails = true;
     const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
 
     expect(component.tag()).toBeNull();
     expect(component.page()!.totalElements).toBe(1);
     expect(component.failed()).toBe(false);
+    // sin título de etiqueta, la cabecera cae elegantemente al "#slug"
+    expect(el.querySelector('h1')!.textContent).toContain('#ansiedad');
+  });
+
+  it('cambiar de slug en la ruta recarga etiqueta e hilos desde la página 0', () => {
+    const routeParams = new BehaviorSubject<ParamMap>(convertToParamMap({ slug: 'ansiedad' }));
+    TestBed.configureTestingModule({
+      imports: [TagThreadsComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: routeParams.asObservable() } },
+        {
+          provide: ForumApi,
+          useValue: {
+            tagBySlug: (slug: string) => {
+              tagCalls.push(slug);
+              return of({ slug, title: slug, useCount: 3 } as Tag);
+            },
+            threadsByTag: (slug: string, page: number) => {
+              threadCalls.push({ slug, page });
+              return of({ items: [buildThread(1)], page, size: 15, totalElements: 1, totalPages: 1 } as Page<ThreadListItem>);
+            },
+          },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(TagThreadsComponent);
+    fixture.detectChanges();
+
+    routeParams.next(convertToParamMap({ slug: 'dormir' }));
+    fixture.detectChanges();
+
+    expect(tagCalls).toEqual(['ansiedad', 'dormir']);
+    expect(threadCalls.at(-1)).toEqual({ slug: 'dormir', page: 0 });
+  });
+
+  it('sin hilos muestra el estado vacío con enlace de vuelta a la nube', () => {
+    TestBed.configureTestingModule({
+      imports: [TagThreadsComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'ansiedad' })) } },
+        {
+          provide: ForumApi,
+          useValue: {
+            tagBySlug: (slug: string) => of({ slug, title: slug, useCount: 0 } as Tag),
+            threadsByTag: (_slug: string, page: number) =>
+              of({ items: [], page, size: 15, totalElements: 0, totalPages: 0 } as Page<ThreadListItem>),
+          },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(TagThreadsComponent);
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Nadie ha usado esta etiqueta todavía');
+    expect(el.querySelector<HTMLAnchorElement>('.empty-state a')!.textContent).toContain('Explora otras etiquetas');
   });
 
   it('el fallo de hilos entra en su estado y paginar repite la consulta', () => {
@@ -117,18 +177,49 @@ describe('TagThreadsComponent — hilos de una etiqueta', () => {
 describe('TagsCloudComponent — nube de etiquetas', () => {
   let component: TagsCloudComponent;
 
-  const setup = (tags: Tag[]) => {
+  const setup = (tags: Tag[], fails = false, limits: number[] = []) => {
     TestBed.configureTestingModule({
       imports: [TagsCloudComponent],
       providers: [
         provideRouter([]),
-        { provide: TagService, useValue: { cloud: () => of(tags) } },
+        {
+          provide: TagService,
+          useValue: {
+            cloud: (limit: number) => {
+              limits.push(limit);
+              return fails ? throwError(() => new Error('boom')) : of(tags);
+            },
+          },
+        },
       ],
     });
     const fixture = TestBed.createComponent(TagsCloudComponent);
     fixture.detectChanges();
     component = fixture.componentInstance;
+    return fixture;
   };
+
+  it('pide 60 etiquetas y las pinta con su recuento junto al título', () => {
+    const limits: number[] = [];
+    const tags: Tag[] = [{ slug: 'ansiedad', title: 'ansiedad', useCount: 10 }];
+    const fixture2 = setup(tags, false, limits);
+
+    expect(limits).toEqual([60]);
+    const el: HTMLElement = fixture2.nativeElement;
+    const link = el.querySelector<HTMLAnchorElement>('.cloud-tag')!;
+    expect(link.textContent).toContain('ansiedad');
+    expect(link.querySelector('.cloud-count')!.textContent!.trim()).toBe('10');
+    expect(component.loading()).toBe(false);
+  });
+
+  it('si la nube no carga, suelta el spinner y muestra su estado vacío', () => {
+    const fixture2 = setup([], true);
+
+    expect(component.loading()).toBe(false);
+    const el: HTMLElement = fixture2.nativeElement;
+    expect(el.querySelector('.skeleton-block')).toBeNull();
+    expect(el.textContent).toContain('Todavía no hay etiquetas');
+  });
 
   it('maxUse no baja de uno para que nunca divida por cero', () => {
     setup([]);
