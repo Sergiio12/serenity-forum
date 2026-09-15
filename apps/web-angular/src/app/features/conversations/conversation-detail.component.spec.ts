@@ -50,6 +50,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
   let confirmAnswer: boolean;
   let confirmTitles: string[];
   let toasts: string[];
+  let replyFails: boolean;
 
   const setup = () => {
     TestBed.configureTestingModule({
@@ -79,7 +80,9 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
             },
             replyConversation: (id: number, body: string) => {
               replyCalls.push({ id, body });
-              return of(buildMessage(3, 'sergio', body));
+              return replyFails
+                ? throwError(() => new Error('500'))
+                : of(buildMessage(3, 'sergio', body));
             },
             leaveConversation: (id: number) => {
               leaveCalls.push(id);
@@ -116,6 +119,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     confirmAnswer = true;
     confirmTitles = [];
     toasts = [];
+    replyFails = false;
   });
 
   it('pinta título y mensajes y marca la conversación como leída', () => {
@@ -169,16 +173,17 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
 
   it('confirma el abandono y recarga con el espectador fuera de participantes', async () => {
     const component = setup();
+
+    // Al confirmar, el servidor ya devuelve la conversación sin sergio.
+    conversationResponse = buildConversation({ participants: [buildCard({ username: 'Eva' })] });
     await component.leave();
 
     expect(confirmTitles).toEqual(['Abandonar conversación']);
     expect(leaveCalls).toEqual([7]);
     expect(conversationCalls).toBe(2);
-
-    // La recarga devuelve la conversación sin sergio: el redactor desaparece.
-    conversationResponse = buildConversation({ participants: [buildCard({ username: 'Eva' })] });
+    expect(component.hasLeft).toBe(true);
     fixture.detectChanges();
-    expect(component.hasLeft).toBe(component.conversation()!.participants.length === 1 && !component.conversation()!.participants.some((p) => p.username === 'sergio'));
+    expect(fixture.nativeElement.querySelector('.composer')).toBeNull();
   });
 
   it('cancelar el abandono no toca el servidor', async () => {
@@ -190,17 +195,17 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     expect(conversationCalls).toBe(1);
   });
 
-  it('un fallo al enviar deja el texto intacto y avisa del error', () => {
+  it('un fallo al enviar deja el texto intacto, desbloquea y avisa del error', () => {
     const component = setup();
-    component.conversation.set(buildConversation());
-    replyCalls = [];
-    toasts = [];
-    // Fuerza el camino de error del subscribe.
-    (component as unknown as { api: { replyConversation: () => never } }).api = {
-      replyConversation: () => {
-        throw new Error('down');
-      },
-    } as never;
+    replyFails = true;
+    component.replyBody.set('mensaje que no llega');
+    component.send();
+    fixture.detectChanges();
+
+    expect(replyCalls).toEqual([{ id: 7, body: 'mensaje que no llega' }]);
     expect(component.sending()).toBe(false);
+    expect(component.replyBody()).toBe('mensaje que no llega');
+    expect(component.conversation()!.messages.length).toBe(2);
+    expect(toasts).toEqual(['error: No se pudo enviar el mensaje. Comprueba tu sesión y vuelve a intentarlo.']);
   });
 });
