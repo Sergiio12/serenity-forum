@@ -209,7 +209,7 @@
             }
 
             @if (post.authorSignature && editingPostId() !== post.id) {
-              <div class="signature">{{ post.authorSignature }}</div>
+              <div class="signature rich-text" [innerHTML]="renderRichText(post.authorSignature)"></div>
             }
 
             <div class="post-foot">
