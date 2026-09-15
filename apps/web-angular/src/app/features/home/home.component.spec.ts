@@ -1,0 +1,258 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+
+import { HomeComponent } from './home.component';
+import { ForumApi } from '../../core/forum-api.service';
+import { AuthStore } from '../../core/auth-store';
+import { TagService } from '../../core/tag.service';
+import {
+  Category,
+  CategoryGroup,
+  MemberCard,
+  MoodSummary,
+  SiteStats,
+  Tag,
+  ThreadListItem,
+} from '../../core/models/api.models';
+
+const buildForum = (over: Partial<Category> = {}): Category => ({
+  slug: 'desahogo',
+  name: 'Desahogo',
+  description: 'Cuéntanos qué te pasa.',
+  threadsCount: 3,
+  messagesCount: 12,
+  unread: false,
+  latestPost: {
+    threadId: 44,
+    threadTitle: 'No puedo dormir',
+    authorUsername: 'nube_tinta',
+    at: '2026-09-14T20:00:00Z',
+  },
+  ...over,
+});
+
+const buildGroups = (forumOver: Partial<Category> = {}): CategoryGroup[] => [
+  {
+    slug: 'apoyo',
+    name: 'Apoyo y convivencia',
+    description: 'Foros de acompañamiento.',
+    forums: [buildForum(forumOver)],
+  },
+];
+
+const buildStats = (): SiteStats => ({
+  members: 41,
+  threads: 12,
+  messages: 101,
+  latestMemberUsername: 'nueva_alma',
+});
+
+const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
+  username: 'sergio',
+  role: 'MEMBER',
+  title: 'Miembro',
+  trophyPoints: 10,
+  postCount: 5,
+  likesReceived: 2,
+  staff: false,
+  online: true,
+  createdAt: '2026-01-01T10:00:00Z',
+  banned: false,
+  ...over,
+});
+
+const buildTrending = (): ThreadListItem[] => [
+  {
+    id: 88,
+    title: 'Técnicas para la primera cita con la psicóloga',
+    sticky: false,
+    locked: false,
+    replyCount: 9,
+    viewCount: 120,
+    createdAt: '2026-09-10T08:00:00Z',
+    lastPostAt: '2026-09-14T21:00:00Z',
+    solved: false,
+    author: buildCard({ username: 'apuntes_y_cafe' }),
+    categorySlug: 'ansiedad',
+    categoryName: 'Ansiedad',
+    prefix: null,
+    tags: [],
+  },
+];
+
+const buildMood = (): MoodSummary => ({
+  today: { date: '2026-09-15', mood: 4, note: 'día tranquilo' },
+  streak: 3,
+  longest: 5,
+  recent: [
+    { date: '2026-09-14', mood: 3, note: null },
+    { date: '2026-09-15', mood: 4, note: 'día tranquilo' },
+  ],
+});
+
+describe('HomeComponent — portada del foro', () => {
+  let fixture: ComponentFixture<HomeComponent>;
+  let authed: boolean;
+  let groupsResponse: CategoryGroup[];
+  let onlineMembers: MemberCard[];
+  let moodSummary: MoodSummary | null;
+  let readMarkedSlugs: string[];
+  let categoryLoads: number;
+  let moodSaves: Array<{ mood: number; note: string }>;
+  let moodLoads: number;
+
+  const setup = () => {
+    TestBed.configureTestingModule({
+      imports: [HomeComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthStore, useValue: { isAuthenticated: () => authed } },
+        {
+          provide: ForumApi,
+          useValue: {
+            categories: () => {
+              categoryLoads += 1;
+              return of(groupsResponse);
+            },
+            stats: () => of(buildStats()),
+            membersOnline: () => of(onlineMembers),
+            trending: () => of(buildTrending()),
+            birthdays: () => of([]),
+            markForumRead: (slug: string) => {
+              readMarkedSlugs.push(slug);
+              return of(undefined);
+            },
+            moodSummary: () => {
+              moodLoads += 1;
+              return of(moodSummary);
+            },
+            saveMood: (mood: number, note: string) => {
+              moodSaves.push({ mood, note });
+              return of({
+                today: { date: '2026-09-15', mood, note: note || null },
+                streak: 3,
+                longest: 5,
+                recent: [],
+              } as MoodSummary);
+            },
+          },
+        },
+        { provide: TagService, useValue: { cloud: () => of([{ slug: 'ansiedad', title: 'ansiedad' } as Tag]) } },
+      ],
+    });
+    fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  };
+
+  beforeEach(() => {
+    authed = false;
+    groupsResponse = buildGroups();
+    onlineMembers = [];
+    moodSummary = null;
+    readMarkedSlugs = [];
+    categoryLoads = 0;
+    moodSaves = [];
+    moodLoads = 0;
+  });
+
+  it('dibuja los foros de cada categoría con contadores y último mensaje', () => {
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.loading')).toBeNull();
+    expect(el.querySelector('.group-header h2')!.textContent).toContain('Apoyo y convivencia');
+    expect(el.querySelector('.board-name')!.textContent).toContain('Desahogo');
+
+    const stats = Array.from(el.querySelectorAll('.board-stats .stat strong')).map((n) => n.textContent!.trim());
+    expect(stats).toEqual(['3', '12']);
+
+    expect(el.querySelector('.latest-title')!.textContent).toContain('No puedo dormir');
+    expect(el.querySelector('.stats-latest')!.textContent).toContain('nueva_alma');
+    expect(el.querySelectorAll('.trending-list li').length).toBe(1);
+  });
+
+  it('pliega y despliega una categoría, reflejando aria-expanded', () => {
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+    const header = el.querySelector<HTMLElement>('.group-header')!;
+
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    header.click();
+    fixture.detectChanges();
+
+    expect(component.collapsed()['apoyo']).toBe(true);
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('.board-row')).toBeNull();
+
+    header.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.board-row')).not.toBeNull();
+  });
+
+  it('marcar leído apunta a cada categoría y recarga el estado', () => {
+    authed = true;
+    groupsResponse = [
+      ...buildGroups({ unread: true, newThreads: 2 }),
+      { slug: 'comunidad', name: 'Comunidad', description: null, forums: [] },
+    ];
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    const markButton = Array.from(el.querySelectorAll<HTMLButtonElement>('.notice-actions button'))
+      .find((b) => b.textContent!.includes('Marcar leído'));
+    expect(markButton).toBeTruthy();
+
+    // El servidor deja de reportar novedades tras el marcado.
+    groupsResponse = buildGroups({ unread: false });
+    markButton!.click();
+    fixture.detectChanges();
+
+    expect(readMarkedSlugs).toEqual(['apoyo', 'comunidad']);
+    expect(categoryLoads).toBe(2);
+    expect(Array.from(el.querySelectorAll<HTMLButtonElement>('.notice-actions button'))
+      .some((b) => b.textContent!.includes('Marcar leído'))).toBe(false);
+  });
+
+  it('separa el equipo conectado del resto de miembros en línea', () => {
+    onlineMembers = [
+      buildCard({ username: 'Eva', staff: true, role: 'STAFF' }),
+      buildCard({ username: 'admin', staff: true, role: 'ADMIN' }),
+      buildCard({ username: 'sergio' }),
+    ];
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    const team = Array.from(el.querySelectorAll('.team-row .team-name')).map((n) => n.textContent!.trim());
+    expect(team).toEqual(['Eva', 'admin']);
+    expect(el.querySelector('.online-widget .count')!.textContent).toContain('1 miembro conectado');
+  });
+
+  it('no carga ni muestra el diario de ánimo a visitantes', () => {
+    setup();
+    expect(moodLoads).toBe(0);
+    expect(fixture.nativeElement.querySelector('.mood-widget')).toBeNull();
+  });
+
+  it('rellena el check-in de hoy y permite actualizarlo', () => {
+    authed = true;
+    moodSummary = buildMood();
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(moodLoads).toBe(1);
+    expect(component.pickedMood()).toBe(4);
+    expect(component.moodNote()).toBe('día tranquilo');
+    expect(el.querySelector('.mood-streak')!.textContent).toContain('3 días');
+    expect(el.querySelector<HTMLButtonElement>('.mood-save')!.textContent).toContain('Actualizar');
+
+    component.pickedMood.set(2);
+    component.moodNote.set('  semana rara  ');
+    component.saveMood();
+    fixture.detectChanges();
+
+    expect(moodSaves).toEqual([{ mood: 2, note: 'semana rara' }]);
+    expect(component.pickedMood()).toBe(2);
+  });
+});
