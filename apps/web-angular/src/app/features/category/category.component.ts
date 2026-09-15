@@ -14,6 +14,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 /**
  * Board page: the thread list with sticky threads first, XenForo style.
@@ -21,7 +22,7 @@ import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 @Component({
   selector: 'app-category',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective, PrefixBadgeComponent, TagChipComponent],
+  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective, PrefixBadgeComponent, TagChipComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category.component.html',
   styleUrl: './category.component.scss',

@@ -1,6 +1,4 @@
-<nav class="breadcrumbs">
-  <a routerLink="/">Foros</a> / <a [routerLink]="['/c', board()?.slug]">{{ board()?.name }}</a> / <span>Nuevo hilo</span>
-</nav>
+<app-breadcrumbs [items]="crumbs()" />
 
 <div class="page-title"><h1>Nuevo hilo en «{{ board()?.name }}»</h1></div>
 

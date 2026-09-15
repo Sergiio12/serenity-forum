@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 /** One breadcrumb step; when `link` is set the step is clickable. */
 export interface Crumb {
   label: string;
-  link?: string | number[];
+  link?: string | (string | number)[];
 }
 
 /**

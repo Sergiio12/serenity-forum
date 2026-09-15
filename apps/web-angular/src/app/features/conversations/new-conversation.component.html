@@ -1,6 +1,4 @@
-<nav class="breadcrumbs">
-  <a routerLink="/mensajes">Mensajes privados</a> / <span>Nueva conversación</span>
-</nav>
+<app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: 'Nueva conversación' }]" />
 
 <section class="card">
   <div class="card-header"><h2>Iniciar una conversación privada</h2></div>

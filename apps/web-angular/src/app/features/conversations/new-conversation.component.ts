@@ -7,6 +7,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 /**
  * "Start a conversation" form: recipients, subject and opening message.
@@ -14,7 +15,7 @@ import { PostEditorComponent } from '../../shared/post-editor/post-editor.compon
 @Component({
   selector: 'app-new-conversation',
   standalone: true,
-  imports: [PostEditorComponent, RouterLink, FormsModule, AvatarComponent],
+  imports: [PostEditorComponent, RouterLink, FormsModule, AvatarComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-conversation.component.html',
   styleUrl: './new-conversation.component.scss',

@@ -5,10 +5,8 @@
   <div class="skeleton-block" aria-hidden="true"></div>
 } @else {
   @if (thread(); as t) {
-    <nav class="breadcrumbs">
-      <a routerLink="/">Foros</a> / <a [routerLink]="['/c', t.categorySlug]">{{ t.categoryName }}</a> /
-      <span>{{ t.title }}</span>
-    </nav>
+    <app-breadcrumbs
+      [items]="[{ label: t.categoryName, link: ['/c', t.categorySlug] }, { label: t.title }]" />
 
     <div class="page-title">
       <app-thread-icons [sticky]="t.sticky" [locked]="t.locked" />

@@ -5,9 +5,7 @@
   </div>
 } @else {
   @if (profile(); as p) {
-  <nav class="breadcrumbs">
-    <a routerLink="/">Foros</a> / <a routerLink="/miembros">Miembros</a> / <span>{{ p.member.username }}</span>
-  </nav>
+  <app-breadcrumbs [items]="[{ label: 'Miembros', link: '/miembros' }, { label: p.member.username }]" />
 
   <div class="member-page">
     <aside class="member-side">

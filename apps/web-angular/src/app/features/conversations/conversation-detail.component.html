@@ -11,9 +11,7 @@
   <div class="skeleton-block" aria-hidden="true"></div>
 } @else {
   @if (conversation(); as c) {
-    <nav class="breadcrumbs">
-      <a routerLink="/mensajes">Mensajes privados</a> / <span>{{ c.title }}</span>
-    </nav>
+    <app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: c.title }]" />
 
     <section class="card conversation-card">
       <div class="card-header conversation-head">
