@@ -28,6 +28,7 @@ export class SearchComponent implements OnInit {
   readonly results = signal<SearchResultsModel | null>(null);
   readonly loading = signal(false);
   readonly searched = signal(false);
+  readonly failed = signal(false);
   /** When set, the page shows the "find all content" view of this member. */
   readonly author = signal('');
   /** Most used tags, suggested when a search finds nothing. */
@@ -61,13 +62,25 @@ export class SearchComponent implements OnInit {
     }
   }
 
+  /** Repite la última búsqueda: por autor si había, si no por palabras clave. */
+  retry(): void {
+    const author = this.author();
+    if (author) {
+      this.runAuthor(author);
+    } else if (this.query().trim().length >= 2) {
+      this.run(this.query().trim());
+    }
+  }
+
   private run(query: string): void {
+    this.failed.set(false);
     this.loading.set(true);
     this.searched.set(true);
     this.api.search(query).subscribe(this.observer());
   }
 
   private runAuthor(username: string): void {
+    this.failed.set(false);
     this.loading.set(true);
     this.searched.set(true);
     this.api.searchByAuthor(username).subscribe(this.observer());
@@ -82,6 +95,7 @@ export class SearchComponent implements OnInit {
       error: () => {
         this.results.set(null);
         this.loading.set(false);
+        this.failed.set(true);
       },
     };
   }

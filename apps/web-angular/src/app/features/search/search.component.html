@@ -5,13 +5,21 @@
 
 <section class="card search-box">
   <div class="card-body">
-    <input type="search" placeholder="Palabras clave…" [(ngModel)]="query" (keyup.enter)="submit()" />
+    <input type="search" placeholder="Palabras clave…" aria-label="Palabras clave"
+           [(ngModel)]="query" (keyup.enter)="submit()" />
     <button class="btn btn-primary" type="button" (click)="submit()">Buscar</button>
   </div>
 </section>
 
 @if (loading()) {
   <div class="loading">Buscando…</div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos completar la búsqueda</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="retry()">Reintentar</button>
+  </div>
 } @else {
   @if (results(); as r) {
   @if (r.threads.totalElements === 0 && r.posts.totalElements === 0 && r.members.totalElements === 0) {
