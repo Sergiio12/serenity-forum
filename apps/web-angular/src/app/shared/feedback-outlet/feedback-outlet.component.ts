@@ -25,7 +25,8 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
   template: `
     <div class="feedback-outlet" aria-live="polite">
       @for (card of feedback.messages(); track card.id) {
-        <div class="card" [class]="'card--' + card.kind" role="status">
+        <div class="card" [class]="'card--' + card.kind"
+             [attr.role]="card.kind === 'error' || card.kind === 'critical' ? 'alert' : 'status'">
           <span class="card-icon" aria-hidden="true">
             <app-icon [name]="iconOf(card)" [size]="15" />
           </span>
