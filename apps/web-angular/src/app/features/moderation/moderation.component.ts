@@ -397,7 +397,10 @@ export class ModerationComponent {
   }
 
   loadOverview(): void {
-    this.api.moderationOverview().subscribe((snapshot) => this.overview.set(snapshot));
+    this.api.moderationOverview().subscribe({
+      next: (snapshot) => this.overview.set(snapshot),
+      error: () => this.toast.info('No se pudo cargar el resumen de moderación.'),
+    });
   }
 
   loadBans(): void {

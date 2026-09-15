@@ -673,7 +673,10 @@ export class AdminComponent {
   // ---- Board structure ----
 
   private loadGroups(): void {
-    this.api.categories().subscribe((tree) => this.groups.set(tree));
+    this.api.categories().subscribe({
+      next: (tree) => this.groups.set(tree),
+      error: () => this.toast.info('No se pudo cargar la estructura del foro.'),
+    });
   }
 
   startEdit(forum: Category): void {
