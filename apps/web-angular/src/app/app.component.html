@@ -194,13 +194,17 @@
 
   <nav class="main-nav" [class.open]="menuOpen()" aria-label="Navegación principal">
     @for (link of visibleLinks(); track link.path) {
-      <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }"
+      <a [routerLink]="link.path" routerLinkActive="active" #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: link.exact }"
+         [attr.aria-current]="rla.isActive ? 'page' : null"
          [class.nav-optional]="link.optional" (click)="menuOpen.set(false)">{{ link.label }}</a>
     }
     @if (auth.isAuthenticated()) {
-      <a routerLink="/vigilados" routerLinkActive="active" (click)="menuOpen.set(false)">Vigilados</a>
-      <a routerLink="/marcadores" routerLinkActive="active" (click)="menuOpen.set(false)">Marcadores</a>
-      <a routerLink="/mensajes" routerLinkActive="active" (click)="menuOpen.set(false)" class="mail-link">
+      <a routerLink="/vigilados" routerLinkActive="active" #rlVig="routerLinkActive"
+         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="menuOpen.set(false)">Vigilados</a>
+      <a routerLink="/marcadores" routerLinkActive="active" #rlMar="routerLinkActive"
+         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="menuOpen.set(false)">Marcadores</a>
+      <a routerLink="/mensajes" routerLinkActive="active" #rlMen="routerLinkActive"
+         [attr.aria-current]="rlMen.isActive ? 'page' : null" (click)="menuOpen.set(false)" class="mail-link">
         Mensajes
         @if (notifications.conversationBadge()) {
           <span class="mail-badge">{{ notifications.conversationBadge() }}</span>
