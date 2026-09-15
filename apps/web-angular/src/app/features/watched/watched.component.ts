@@ -28,14 +28,24 @@ export class WatchedComponent implements OnInit {
     items: [], page: 0, size: 15, totalElements: 0, totalPages: 0,
   });
   readonly loading = signal(true);
+  readonly failed = signal(false);
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.failed.set(false);
+    this.loading.set(true);
     this.api.watched().subscribe({
       next: (watched) => {
         this.watched.set(watched);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
   }
 

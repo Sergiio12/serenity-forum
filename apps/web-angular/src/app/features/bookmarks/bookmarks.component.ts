@@ -26,6 +26,7 @@ export class BookmarksComponent implements OnInit {
 
   readonly bookmarks = signal<Bookmark[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
 
   ngOnInit(): void {
     this.reload();
@@ -40,13 +41,18 @@ export class BookmarksComponent implements OnInit {
     });
   }
 
-  private reload(): void {
+  reload(): void {
+    this.failed.set(false);
+    this.loading.set(true);
     this.api.bookmarks().subscribe({
       next: (page) => {
         this.bookmarks.set(page.items);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
   }
 }

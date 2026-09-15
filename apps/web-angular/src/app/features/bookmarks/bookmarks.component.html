@@ -7,6 +7,13 @@
 
   @if (loading()) {
     <div class="loading">Cargando marcadores…</div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar tus marcadores</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="reload()">Reintentar</button>
+    </div>
   } @else if (bookmarks().length === 0) {
     <div class="empty-state">
       <app-icon name="bookmark" [size]="26" aria-hidden="true" />

@@ -40,6 +40,13 @@
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar los hilos de esta categoría</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="retry()">Reintentar</button>
+    </div>
   } @else if (threads().items.length === 0) {
     <div class="empty-state">
       <h3>Aún no hay hilos aquí</h3>

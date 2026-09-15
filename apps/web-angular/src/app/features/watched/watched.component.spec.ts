@@ -104,4 +104,24 @@ describe('WatchedComponent unwatch', () => {
     expect(component.watched().items.map((item) => item.thread.id)).toEqual([1]);
     expect(component.watched().totalElements).toBe(1);
   });
+
+  it('flags a failed load and recovers when retrying', () => {
+    const fixture = TestBed.createComponent(WatchedComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/watched?page=0&size=15').flush('fallo', { status: 500, statusText: 'Server Error' });
+
+    const component = fixture.componentInstance;
+    expect(component.failed()).toBe(true);
+    expect(component.loading()).toBe(false);
+
+    component.load();
+    expect(component.failed()).toBe(false);
+    expect(component.loading()).toBe(true);
+
+    http.expectOne('/api/watched?page=0&size=15')
+      .flush({ items: [entry(7, 'Hilo recuperado')], page: 0, size: 15, totalElements: 1, totalPages: 1 });
+    expect(component.failed()).toBe(false);
+    expect(component.loading()).toBe(false);
+    expect(component.watched().items.map((item) => item.thread.id)).toEqual([7]);
+  });
 });

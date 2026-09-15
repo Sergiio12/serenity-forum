@@ -35,9 +35,10 @@ export class MembersComponent implements OnInit {
 
   readonly sorts = SORTS;
   readonly activeSort = signal<string>('points');
+  readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly members = signal<Page<MemberCard>>({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
   readonly currentPage = signal(0);
-  readonly loading = signal(true);
 
   ngOnInit(): void {
     this.load(0);
@@ -54,7 +55,8 @@ export class MembersComponent implements OnInit {
     this.load(page);
   }
 
-  private load(page: number): void {
+  load(page: number): void {
+    this.failed.set(false);
     this.loading.set(true);
     this.currentPage.set(page);
     this.api.members(page, 20, this.activeSort()).subscribe({
@@ -62,7 +64,10 @@ export class MembersComponent implements OnInit {
         this.members.set(members);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
   }
 }

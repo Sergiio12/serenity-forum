@@ -3,6 +3,13 @@
 <section class="card">
   @if (loading()) {
     <div class="loading">Cargando…</div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar tus hilos vigilados</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+    </div>
   } @else if (watched().items.length === 0) {
     <div class="empty-state">
       <app-icon name="eye" [size]="26" aria-hidden="true" />

@@ -29,6 +29,7 @@ export class LeaderboardComponent implements OnInit {
 
   readonly members = signal<MemberCard[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
 
   readonly podium = computed(() => this.members().slice(0, 3));
   readonly rest = computed(() => this.members().slice(3));
@@ -42,16 +43,25 @@ export class LeaderboardComponent implements OnInit {
   /** Medal of a podium position, with a fallback for small boards. */
 
   ngOnInit(): void {
+    this.load();
+    const me = this.auth.user()?.username;
+    if (me) {
+      this.api.memberRank(me).subscribe((rank) => this.myRank.set(rank));
+    }
+  }
+
+  load(): void {
+    this.failed.set(false);
+    this.loading.set(true);
     this.api.members(0, 25, 'points').subscribe({
       next: (page) => {
         this.members.set(page.items);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
-    const me = this.auth.user()?.username;
-    if (me) {
-      this.api.memberRank(me).subscribe((rank) => this.myRank.set(rank));
-    }
   }
 }

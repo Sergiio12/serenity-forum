@@ -38,6 +38,7 @@ export class CategoryComponent implements OnInit {
   readonly threads = signal<Page<ThreadListItem>>({ items: [], page: 0, size: 15, totalElements: 0, totalPages: 0 });
   readonly currentPage = signal(0);
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly sort = signal<'last' | 'replies' | 'views' | 'new'>('last');
   readonly prefixOptions = signal<ThreadPrefix[]>([]);
   readonly prefixFilter = signal('');
@@ -89,7 +90,18 @@ export class CategoryComponent implements OnInit {
     }
   }
 
+  /** Reintenta la última carga fallida sin volver a leer la ruta. */
+  retry(): void {
+    if (this.lastSlug) {
+      this.loadBoard(this.lastSlug, this.currentPage());
+    }
+  }
+
+  private lastSlug = '';
+
   private loadBoard(slug: string, page: number): void {
+    this.lastSlug = slug;
+    this.failed.set(false);
     this.loading.set(true);
     this.currentPage.set(page);
     this.api.category(slug).subscribe({
@@ -106,7 +118,10 @@ export class CategoryComponent implements OnInit {
         this.threads.set(threads);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
   }
 }

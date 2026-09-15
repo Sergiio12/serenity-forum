@@ -26,14 +26,24 @@ export class ConversationsListComponent implements OnInit {
 
   readonly conversations = signal<ConversationSummary[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.failed.set(false);
+    this.loading.set(true);
     this.api.conversations().subscribe({
       next: (page) => {
         this.conversations.set(page.items);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
   }
 
