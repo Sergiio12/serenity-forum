@@ -6,6 +6,7 @@ import { HomeComponent } from './home.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { TagService } from '../../core/tag.service';
+import { throwError } from 'rxjs';
 import {
   Category,
   CategoryGroup,
@@ -101,6 +102,7 @@ describe('HomeComponent — portada del foro', () => {
   let categoryLoads: number;
   let moodSaves: Array<{ mood: number; note: string }>;
   let moodLoads: number;
+  let categoriesFail: boolean;
 
   const setup = () => {
     TestBed.configureTestingModule({
@@ -113,7 +115,9 @@ describe('HomeComponent — portada del foro', () => {
           useValue: {
             categories: () => {
               categoryLoads += 1;
-              return of(groupsResponse);
+              return categoriesFail
+                ? throwError(() => new Error('500'))
+                : of(groupsResponse);
             },
             stats: () => of(buildStats()),
             membersOnline: () => of(onlineMembers),
@@ -148,6 +152,7 @@ describe('HomeComponent — portada del foro', () => {
 
   beforeEach(() => {
     authed = false;
+    categoriesFail = false;
     groupsResponse = buildGroups();
     onlineMembers = [];
     moodSummary = null;
@@ -227,6 +232,27 @@ describe('HomeComponent — portada del foro', () => {
     const team = Array.from(el.querySelectorAll('.team-row .team-name')).map((n) => n.textContent!.trim());
     expect(team).toEqual(['Eva', 'admin']);
     expect(el.querySelector('.online-widget .count')!.textContent).toContain('1 miembro conectado');
+  });
+
+  it('un fallo del índice lleva a su estado de error y Reintentar recupera', () => {
+    categoriesFail = true;
+    setup();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(fixture.componentInstance.failed()).toBe(true);
+    expect(el.querySelector('.loading')).toBeNull();
+    expect(el.querySelector('.empty-state')!.textContent)
+      .toContain('No pudimos cargar el índice del foro');
+    expect(el.querySelector('.board-row')).toBeNull();
+
+    categoriesFail = false;
+    fixture.nativeElement.querySelector<HTMLButtonElement>('.empty-state button')!.click();
+    fixture.detectChanges();
+
+    expect(categoryLoads).toBe(2);
+    expect(fixture.componentInstance.failed()).toBe(false);
+    expect(el.querySelector('.board-row')).not.toBeNull();
   });
 
   it('no carga ni muestra el diario de ánimo a visitantes', () => {

@@ -31,6 +31,13 @@
 
     @if (loading()) {
       <div class="loading">Cargando el foro…</div>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <app-icon name="warn" [size]="26" aria-hidden="true" />
+        <h3>No pudimos cargar el índice del foro</h3>
+        <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+        <button class="btn btn-ghost" type="button" (click)="loadCategories()">Reintentar</button>
+      </div>
     } @else {
       @for (group of groups(); track group.slug) {
         <section class="card group-card">

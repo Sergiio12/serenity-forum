@@ -69,6 +69,7 @@ export class HomeComponent {
   readonly tagCloud = signal<Tag[]>([]);
   readonly birthdays = signal<BirthdayEntry[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly collapsed = signal<Record<string, boolean>>({});
   readonly markingRead = signal(false);
 
@@ -86,10 +87,7 @@ export class HomeComponent {
   ];
 
   constructor() {
-    this.api.categories().subscribe((groups) => {
-      this.groups.set(groups);
-      this.loading.set(false);
-    });
+    this.loadCategories();
     this.api.stats().subscribe((stats) => this.stats.set(stats));
     this.api.membersOnline().subscribe((members) => this.online.set(members));
     this.api.trending().subscribe((threads) => this.trending.set(threads));
@@ -98,6 +96,22 @@ export class HomeComponent {
     if (this.auth.isAuthenticated()) {
       this.api.moodSummary().subscribe((summary) => this.applyMood(summary));
     }
+  }
+
+  /** Fetches the forum index, with an error path on the main fetch. */
+  loadCategories(): void {
+    this.loading.set(true);
+    this.failed.set(false);
+    this.api.categories().subscribe({
+      next: (groups) => {
+        this.groups.set(groups);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
+    });
   }
 
   /** Applies a journal snapshot and pre-fills today's check-in. */
@@ -157,7 +171,7 @@ export class HomeComponent {
     forkJoin(slugs.map((slug) => this.api.markForumRead(slug))).subscribe({
       next: () => {
         this.markingRead.set(false);
-        this.api.categories().subscribe((groups) => this.groups.set(groups));
+        this.loadCategories();
       },
       error: () => this.markingRead.set(false),
     });
