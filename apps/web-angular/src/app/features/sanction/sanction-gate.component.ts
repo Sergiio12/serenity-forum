@@ -117,7 +117,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
       height: 44px;
       border-radius: var(--radius);
       background: var(--danger-soft);
-      color: var(--danger);
+      color: var(--danger-text);
       border: 1px solid rgba(194, 46, 50, 0.3);
       flex: none;
     }
@@ -165,7 +165,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
     .appeal-msg { margin: 0 0 6px; color: var(--text-soft); }
     .appeal-state p { margin: 0 0 4px; }
     .appeal-accepted { border-left-color: var(--brand); }
-    .appeal-rejected { border-left-color: var(--danger); }
+    .appeal-rejected { border-left-color: var(--danger-text); }
 
     .appeal-form h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 0.92rem; }
     .appeal-form textarea { width: 100%; }
@@ -186,7 +186,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
       text-align: center;
     }
 
-    .gate-crisis strong { color: var(--danger); }
+    .gate-crisis strong { color: var(--danger-text); }
   `,
 })
 export class SanctionGateComponent {

@@ -32,6 +32,9 @@
   --orange-soft: rgba(179, 135, 43, 0.12);
   --danger: #c22e32;
   --danger-soft: rgba(194, 46, 50, 0.07);
+  /* Danger coloreado para TINTAR texto/iconos (errores, acciones destructivas);
+     en claro coincide con --danger (contraste suficiente), en oscuro se alarga. */
+  --danger-text: #c22e32;
   --warn: #a98a01;
   --warn-soft: rgba(169, 138, 1, 0.1);
   --like: #c22e32;
@@ -86,6 +89,7 @@ html[data-theme='dark'] {
   --orange-soft: rgba(217, 164, 65, 0.14);
   --danger: #d1383d;
   --danger-soft: rgba(209, 56, 61, 0.12);
+  --danger-text: #f08a8e;
   --warn: #bb9f05;
   --warn-soft: rgba(187, 159, 5, 0.12);
   --like: #d1383d;
@@ -219,7 +223,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 
 .btn-danger {
   background: transparent;
-  color: var(--danger);
+  color: var(--danger-text);
   border-color: var(--line-strong);
   font-weight: 600;
 
@@ -393,7 +397,7 @@ input[type="text"], input[type="search"], input[type="email"], input[type="passw
 
 textarea { min-height: 120px; resize: vertical; }
 
-.field-error { color: var(--danger); font-size: 0.8rem; }
+.field-error { color: var(--danger-text); font-size: 0.8rem; }
 
 /* ---------- Alerts (inline messages) ---------- */
 
@@ -410,7 +414,7 @@ textarea { min-height: 120px; resize: vertical; }
 .alert-danger {
   background: var(--danger-soft);
   border-color: rgba(194, 46, 50, 0.3);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .alert-info {

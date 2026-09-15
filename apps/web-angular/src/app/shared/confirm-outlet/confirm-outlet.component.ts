@@ -74,7 +74,7 @@ import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
 
       &.danger {
         background: var(--danger-soft);
-        color: var(--danger);
+        color: var(--danger-text);
         border-color: rgba(224, 82, 82, 0.4);
       }
     }

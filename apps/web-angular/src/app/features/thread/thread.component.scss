@@ -52,7 +52,7 @@
 
   &:hover { color: var(--warn); background: var(--warn-soft); }
 
-  &.danger:hover { color: var(--danger); background: var(--danger-soft); }
+  &.danger:hover { color: var(--danger-text); background: var(--danger-soft); }
 
   &.restore:hover { color: var(--brand); background: var(--brand-soft); }
 }
@@ -217,7 +217,7 @@
   margin: 0 4px;
 
   &.positive { color: var(--brand); font-weight: 700; }
-  &.negative { color: var(--danger); font-weight: 700; }
+  &.negative { color: var(--danger-text); font-weight: 700; }
 }
 
 .picker-anchor { position: relative; display: inline-flex; }
@@ -724,7 +724,7 @@
     }
 
     &.danger {
-      color: var(--danger);
+      color: var(--danger-text);
 
       &:hover { background: rgb(220 68 55 / 8%); }
     }

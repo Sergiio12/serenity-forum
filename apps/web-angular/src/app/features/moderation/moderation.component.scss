@@ -31,7 +31,7 @@
       border-color: rgb(194 46 50 / 0.4);
       background: var(--danger-soft);
 
-      strong { color: var(--danger); }
+      strong { color: var(--danger-text); }
     }
   }
 }
@@ -190,12 +190,12 @@
   &.attention {
     border-color: rgb(194 46 50 / 0.45);
 
-    .card-icon { background: var(--danger-soft); color: var(--danger); border-color: rgb(194 46 50 / 0.3); }
-    .value { color: var(--danger); }
+    .card-icon { background: var(--danger-soft); color: var(--danger-text); border-color: rgb(194 46 50 / 0.3); }
+    .value { color: var(--danger-text); }
   }
 
-  &.danger .card-icon { background: var(--danger-soft); color: var(--danger); border-color: rgb(194 46 50 / 0.3); }
-  &.danger .value { color: var(--danger); }
+  &.danger .card-icon { background: var(--danger-soft); color: var(--danger-text); border-color: rgb(194 46 50 / 0.3); }
+  &.danger .value { color: var(--danger-text); }
 
   &.warning .card-icon { background: var(--warn-soft); color: var(--warn); border-color: rgb(214 158 46 / 0.3); }
   &.warning .value { color: var(--warn); }
@@ -385,7 +385,7 @@ button.stat-card {
     font-size: 0.75rem;
     font-weight: 600;
 
-    &.danger { background: var(--danger-soft); color: var(--danger); }
+    &.danger { background: var(--danger-soft); color: var(--danger-text); }
     &.warning { background: var(--warn-soft); color: var(--warn); }
     &.calm { background: var(--brand-soft); color: var(--brand); }
 
@@ -410,7 +410,7 @@ button.stat-card {
 
   &.open {
     background: rgb(231 76 60 / 0.16);
-    color: var(--danger);
+    color: var(--danger-text);
   }
 
   &.resolved {
@@ -446,7 +446,7 @@ button.stat-card {
   color: var(--text-soft);
   border: 1px solid var(--line);
 
-  &.active { background: var(--danger-soft); color: var(--danger); border-color: rgba(194, 46, 50, 0.3); }
+  &.active { background: var(--danger-soft); color: var(--danger-text); border-color: rgba(194, 46, 50, 0.3); }
   &.lifted { background: var(--brand-soft); color: var(--brand); border-color: rgba(46, 125, 50, 0.3); }
   &.expired { background: var(--panel-raised); color: var(--text-faint); }
 }
@@ -597,7 +597,7 @@ tr.inactive td { opacity: 0.62; }
       background: var(--danger-soft);
       border-bottom-color: rgb(194 46 50 / 0.3);
 
-      app-icon { color: var(--danger); }
+      app-icon { color: var(--danger-text); }
     }
 
     h3 {
