@@ -440,11 +440,14 @@ export class ModerationComponent {
   }
 
   goToReportPage(page: number): void {
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.reportPage.set(page);
     this.loadReports();
   }
 
   goToLogPage(page: number): void {
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.logPage.set(page);
     this.loadLog();
   }
@@ -463,11 +466,13 @@ export class ModerationComponent {
   }
 
   goToBanPage(page: number): void {
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.banPage.set(page);
     this.loadBans();
   }
 
   goToAppealPage(page: number): void {
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.appealPage.set(page);
     this.loadAppeals();
   }
