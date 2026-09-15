@@ -35,10 +35,10 @@ export class HelpComponent {
     'Sin spam ni promociones: este es un espacio para cuidarnos, no para vender.',
   ];
 
-  readonly resources = [
-    { name: 'Línea de atención a la conducta suicida', detail: '024 — gratuita, 24 horas, toda España', urgent: true },
-    { name: 'Emergencias sanitarias', detail: '112 — atención inmediata', urgent: true },
-    { name: 'Teléfono de la Esperanza', detail: '717 003 717 — escucha anónima', urgent: false },
+  readonly resources: ReadonlyArray<{ name: string; detail: string; tel?: string; urgent: boolean }> = [
+    { name: 'Línea de atención a la conducta suicida', detail: 'gratuita, 24 horas, toda España', tel: '024', urgent: true },
+    { name: 'Emergencias sanitarias', detail: 'atención inmediata', tel: '112', urgent: true },
+    { name: 'Teléfono de la Esperanza', detail: 'escucha anónima', tel: '717003717', urgent: false },
     { name: 'FundaciónARED Información y apoyo', detail: 'Asociaciones locales de salud mental', urgent: false },
   ];
 }

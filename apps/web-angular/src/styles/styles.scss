@@ -121,6 +121,12 @@ h3 { font-size: 0.95rem; }
 
 a { color: var(--accent); }
 
+/* Números de las líneas de ayuda: pinchables en móvil, heredan el color del
+   contexto (banner de crisis verde, pie apagado, avisos de auth…) en vez de
+   pintarse como enlaces normales. */
+
+a[href^='tel:'] { color: inherit; }
+
 p { margin: 0.3rem 0; }
 
 ::selection { background: rgba(79, 174, 131, 0.22); }

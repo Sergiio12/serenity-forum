@@ -79,7 +79,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
           </form>
         }
 
-        <p class="gate-crisis">Si necesitas ayuda urgente, llama al <strong>024</strong> (24 h, gratuito).</p>
+        <p class="gate-crisis">Si necesitas ayuda urgente, llama al <strong><a href="tel:024">024</a></strong> (24 h, gratuito).</p>
       </div>
     </div>
   `,
