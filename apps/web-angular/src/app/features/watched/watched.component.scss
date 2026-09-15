@@ -1,4 +1,7 @@
 .watch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   padding: 0.8rem 1rem;
   border-top: 1px solid var(--line);
 
@@ -6,6 +9,10 @@
   &:hover { background: var(--panel-raised); }
   &.unread { border-left: 3px solid var(--accent); }
 }
+
+.watch-main { flex: 1; min-width: 0; }
+
+.unwatch-btn { flex-shrink: 0; }
 
 .title-line {
   display: flex;

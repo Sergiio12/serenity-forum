@@ -7,7 +7,7 @@
     <div class="empty-state">
       <app-icon name="eye" [size]="26" aria-hidden="true" />
       <h3>No vigilas ningún hilo</h3>
-      <p>Usa el botón «Vigilar hilo» dentro de cualquier conversación para seguir su actividad.</p>
+      <p>Usa el botón «Vigilar hilo» dentro de cualquier conversación para seguir su actividad. Los hilos que vigiles aparecerán aquí y podrás dejar de seguirlos desde esta misma lista.</p>
     </div>
   } @else {
     @for (entry of watched().items; track entry.thread.id) {
@@ -21,6 +21,11 @@
           <span class="muted">{{ entry.thread.categoryName }} · <a [routerLink]="['/miembros', entry.thread.author.username]" [appMemberCard]="entry.thread.author">{{ entry.thread.author.username }}</a> ·
             {{ entry.thread.lastPostAt | timeAgo }}</span>
         </div>
+        <button class="btn btn-ghost btn-sm unwatch-btn" type="button" (click)="unwatch(entry)"
+                title="Dejar de vigilar" [attr.aria-label]="'Dejar de vigilar «' + entry.thread.title + '»'">
+          <app-icon name="eye-off" [size]="13" aria-hidden="true" />
+          Dejar de vigilar
+        </button>
       </article>
     }
   }
