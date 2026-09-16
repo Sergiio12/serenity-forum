@@ -1,58 +1,92 @@
 /* ============================================================
    Lenguaje visual de las consolas del equipo (moderación y
-   administración). Un solo sitio para lo que ambas comparten:
-   cabecera, tira de pestañas y tablas.
+   administración): sobrio, compacto y consistente.
+
+   Paleta: superficies neutras del tema; el color queda reservado
+   para estados, foco decorativo y acciones peligrosas. Formas
+   rectilíneas con radios discretos; densidad de trabajo (ficheros
+   y tableros), no de páginas de producto.
    ============================================================ */
 
 .console-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  background:
-    radial-gradient(120% 180% at 0% 0%, rgb(46 168 134 / 0.14), transparent 55%),
-    var(--panel);
+  background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 1.1rem 1.3rem;
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1.1rem;
 }
 
 .console-title {
   display: flex;
-  align-items: center;
-  gap: 0.85rem;
+  flex-direction: column;
+  gap: 0.1rem;
+
+  .eyebrow {
+    margin: 0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
 
   h1 {
     margin: 0;
-    font-size: 1.45rem;
+    font-size: 1.2rem;
     color: var(--text-strong);
   }
 
   .subtitle {
-    margin: 0.2rem 0 0;
+    margin: 0.15rem 0 0;
     color: var(--text-muted);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
   }
 }
 
-.console-glyph {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  color: var(--brand);
-  background: var(--brand-soft);
-  border: 1px solid rgb(46 168 134 / 0.3);
+/* Resumen de trabajo de la cabecera: cifras directas, unidas por
+   separadores de aire, sin chapitas de color. Solo el dato que exige
+   atención inmediata se tiñe. */
+.console-stats {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+
+  .stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    white-space: nowrap;
+
+    strong {
+      color: var(--text-strong);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+    }
+  }
+
+  .stat + .stat {
+    border-left: 1px solid var(--line);
+    padding-left: 1rem;
+  }
+
+  .stat.attention strong { color: var(--danger-text); }
+  .stat.attention { color: var(--danger-text); }
 }
 
 /* ---------- Pestañas con icono ---------- */
 
 .console-tabs {
   display: flex;
-  gap: 0.25rem;
-  margin: 1.1rem 0;
+  gap: 0.15rem;
+  margin: 1rem 0 0.9rem;
   border-bottom: 1px solid var(--line);
 
   /* Móvil: pestañas desplazables en horizontal, sin romper la página. */
@@ -70,7 +104,8 @@
     color: var(--text-muted);
     font: inherit;
     font-weight: 600;
-    padding: 0.55rem 0.85rem;
+    font-size: 0.88rem;
+    padding: 0.5rem 0.75rem;
     cursor: pointer;
     white-space: nowrap;
 
@@ -96,14 +131,14 @@
   border-collapse: collapse;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   overflow: hidden;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
 
   th,
   td {
     text-align: left;
-    padding: 0.6rem 0.8rem;
+    padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--line);
     vertical-align: middle;
   }
@@ -111,7 +146,8 @@
   thead th {
     background: var(--panel-raised);
     color: var(--text-muted);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -128,3 +164,64 @@
     overflow-x: auto;
   }
 }
+
+/* ---------- Acciones de fila: icono + texto ligeros ----------
+
+   El patrón de acciones en tablas, fichas y comentarios: un enlace de
+   trabajo discreto (icono + palabra), jamás una pastilla de botón. Solo
+   la variante .danger se colorea, porque sugestiona peligro. La acción
+   primaria de cada pantalla sigue siendo un .btn real, fuera de filas. */
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-wrap: wrap;
+}
+
+.row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.25rem 0.4rem;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+
+  app-icon { color: var(--text-faint); }
+
+  &:hover {
+    color: var(--text-strong);
+    background: var(--accent-soft);
+
+    app-icon { color: var(--accent); }
+  }
+
+  &:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 1px; }
+
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  &.danger {
+    color: var(--danger-text);
+
+    app-icon { color: var(--danger-text); }
+
+    &:hover { background: var(--danger-soft); color: var(--danger-text); }
+  }
+}
+
+/* Separador de agrupaciones de acciones dentro de una fila. */
+.row-sep {
+  width: 1px;
+  height: 1rem;
+  background: var(--line);
+  margin: 0 0.25rem;
+}
+
+a.row-action { line-height: 1.4; }

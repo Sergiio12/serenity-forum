@@ -34,7 +34,7 @@
   background: var(--panel);
   border: 1px solid rgb(194 46 50 / 0.4);
   border-left: 3px solid var(--danger);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 1rem 1.2rem;
   margin-bottom: 1rem;
 
@@ -161,7 +161,7 @@
 .tool-card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 1rem 1.2rem;
 
   h3 {
@@ -348,7 +348,7 @@
 
   .config-block {
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
     padding: 0.9rem 1.1rem;
     margin-bottom: 0.9rem;
     background: var(--panel);

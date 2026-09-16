@@ -2,17 +2,17 @@
 
 <div class="page-head console-head">
   <div class="console-title">
-    <span class="console-glyph" aria-hidden="true"><app-icon name="shield" [size]="22" /></span>
-    <div>
-      <h1>Centro de moderación</h1>
-      <p class="subtitle">Denuncias, sanciones con apelación, aislamientos y auditoría del equipo.</p>
-    </div>
+    <p class="eyebrow">Equipo del foro</p>
+    <h1>Centro de moderación</h1>
+    <p class="subtitle">Denuncias, sanciones con apelación, aislamientos y auditoría del equipo.</p>
   </div>
   @if (overview(); as snapshot) {
-    <div class="console-pills">
-      <span class="pill danger"><strong>{{ snapshot.openReports }}</strong> denuncias abiertas</span>
-      <span class="pill"><strong>{{ snapshot.activeBans }}</strong> sanciones activas</span>
-      <span class="pill"><strong>{{ snapshot.openAppeals }}</strong> apelaciones</span>
+    <div class="console-stats" aria-label="Estado de la cola">
+      <span class="stat" [class.attention]="snapshot.openReports > 0">
+        <strong>{{ snapshot.openReports }}</strong> denuncias abiertas
+      </span>
+      <span class="stat"><strong>{{ snapshot.activeBans }}</strong> sanciones activas</span>
+      <span class="stat"><strong>{{ snapshot.openAppeals }}</strong> apelaciones</span>
     </div>
   }
 </div>
@@ -39,23 +39,19 @@
 @if (activeTab() === 'overview') {
   @if (overview(); as snapshot) {
     <div class="overview-grid">
-      <button type="button" class="stat-card attention" (click)="selectTab('reports')">
-        <span class="card-icon"><app-icon name="flag" [size]="17" /></span>
+      <button type="button" class="stat-card" [class.attention]="snapshot.openReports > 0" (click)="selectTab('reports')">
         <span class="value">{{ snapshot.openReports }}</span>
         <span class="label">Denuncias abiertas</span>
       </button>
       <div class="stat-card">
-        <span class="card-icon"><app-icon name="check" [size]="17" /></span>
         <span class="value">{{ snapshot.resolvedReports }}</span>
         <span class="label">Denuncias resueltas</span>
       </div>
-      <button type="button" class="stat-card danger" (click)="selectTab('bans')">
-        <span class="card-icon"><app-icon name="lock" [size]="17" /></span>
+      <button type="button" class="stat-card" (click)="selectTab('bans')">
         <span class="value">{{ snapshot.activeBans }}</span>
         <span class="label">Sanciones activas</span>
       </button>
-      <button type="button" class="stat-card warning" (click)="selectTab('appeals')">
-        <span class="card-icon"><app-icon name="reply" [size]="17" /></span>
+      <button type="button" class="stat-card" [class.attention]="snapshot.openAppeals > 0" (click)="selectTab('appeals')">
         <span class="value">{{ snapshot.openAppeals }}</span>
         <span class="label">Apelaciones pendientes</span>
       </button>
