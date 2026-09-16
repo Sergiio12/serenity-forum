@@ -130,6 +130,19 @@
           </div>
         </div>
         <p class="quarantine-content">{{ item.content }}</p>
+        <button type="button" class="context-toggle"
+                [attr.aria-expanded]="openContext() === item.author.username"
+                (click)="toggleContext(item.author.username)">
+          <app-icon [name]="openContext() === item.author.username ? 'close' : 'users'" [size]="12" />
+          {{ openContext() === item.author.username ? 'Ocultar ficha del autor'
+            : 'Ficha de ' + item.author.username }}
+        </button>
+        @if (openContext() === item.author.username) {
+          <ng-container *ngTemplateOutlet="dossierTpl; context: {
+            $implicit: contexts()[item.author.username],
+            loading: contextLoading() === item.author.username
+          }"></ng-container>
+        }
         <footer class="report-actions row-actions">
           <button type="button" class="row-action" (click)="approveQuarantine(item.postId)">
             <app-icon name="check" [size]="13" /> Aprobar y publicar
