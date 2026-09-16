@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
+import { ConfirmService } from '../../core/confirm.service';
 import { UserSettings } from '../../core/models/api.models';
 import { SettingsComponent } from './settings.component';
 
@@ -24,11 +25,13 @@ describe('SettingsComponent', () => {
   let deepLink: string | null;
   let logoutCalls: number;
   let applyCalls: string[];
+  let confirmAnswer: boolean;
 
   beforeEach(async () => {
     deepLink = null;
     logoutCalls = 0;
     applyCalls = [];
+    confirmAnswer = true;
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule],
       providers: [
@@ -50,6 +53,12 @@ describe('SettingsComponent', () => {
             user: () => null,
             logout: () => { logoutCalls += 1; },
             applyResponse: (response: { token?: string | null }) => { if (response.token) { applyCalls.push(response.token); } },
+          },
+        },
+        {
+          provide: ConfirmService,
+          useValue: {
+            confirm: () => Promise.resolve(confirmAnswer),
           },
         },
       ],
@@ -175,6 +184,48 @@ describe('SettingsComponent', () => {
 
       expect(logoutCalls).toBe(0);
       expect(component.savingPassword()).toBe(false);
+    });
+  });
+
+  describe('cerrar sesión en todos los dispositivos', () => {
+    function bootSettings(): [SettingsComponent, Router] {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      return [fixture.componentInstance, TestBed.inject(Router)];
+    }
+
+    it('cancelar no toca la red ni la sesión', async () => {
+      const [component] = bootSettings();
+      confirmAnswer = false;
+
+      await component.closeAllSessions();
+
+      http.expectNone('/api/auth/logout-sessions');
+      expect(logoutCalls).toBe(0);
+      expect(component.closingSessions()).toBe(false);
+    });
+
+    it('confirmado: roba todo en el servidor, cierra aquí y manda al login', async () => {
+      const [component, router] = bootSettings();
+      const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      await component.closeAllSessions();
+
+      http.expectOne('/api/auth/logout-sessions').flush(null);
+      expect(logoutCalls).toBe(1);
+      expect(navigate).toHaveBeenCalledWith(['/login']);
+      expect(component.closingSessions()).toBe(false);
+    });
+
+    it('si el servidor falla, la sesión sigue y el botón queda libre', async () => {
+      const [component] = bootSettings();
+
+      await component.closeAllSessions();
+
+      http.expectOne('/api/auth/logout-sessions').flush({}, { status: 500, statusText: 'Server Error' });
+      expect(logoutCalls).toBe(0);
+      expect(component.closingSessions()).toBe(false);
     });
   });
 });

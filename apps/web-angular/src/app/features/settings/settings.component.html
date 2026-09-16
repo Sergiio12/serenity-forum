@@ -38,7 +38,7 @@
                 <input type="password" autocomplete="current-password" [(ngModel)]="currentPassword" />
               </label>
               <label class="field">
-                <span>Nueva contraseña (mínimo 8 caracteres)</span>
+                <span>Nueva contraseña (mínimo 10, con mayúsculas, minúsculas y números)</span>
                 <input type="password" autocomplete="new-password" [(ngModel)]="newPassword" />
               </label>
               <label class="field">
@@ -47,6 +47,14 @@
               </label>
               <button class="btn btn-primary" type="button" [disabled]="savingPassword() || !currentPassword() || !newPassword()"
                       (click)="savePassword()">Actualizar contraseña</button>
+            </div>
+
+            <div class="settings-block">
+              <h3><app-icon name="shield" [size]="13" /> Sesiones en otros dispositivos</h3>
+              <p class="muted">Si crees que tu cuenta quedó abierta en algún equipo que no controlas
+                (o desapareció un dispositivo), puedes cerrar todas tus sesiones ahora, incluida esta.</p>
+              <button class="btn btn-danger" type="button" [disabled]="closingSessions()" [class.busy]="closingSessions()"
+                      (click)="closeAllSessions()">Cerrar sesión en todos los dispositivos</button>
             </div>
 
             <div class="settings-block">

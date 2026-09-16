@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -109,5 +109,16 @@ public class AuthController {
             @Valid @RequestBody ChangePasswordRequest request) {
         authService.changePassword(principal.getUsername(), request);
         return authService.issueSessionAfterPasswordChange(principal.getUsername());
+    }
+
+    /**
+     * Closes the session on EVERY device, this one included. The current
+     * token dies with the rotation, so the response is only an
+     * acknowledgement: the SPA then sends the member back to the login.
+     */
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PostMapping("/logout-sessions")
+    public void revokeAllSessions(@AuthenticationPrincipal UserDetails principal) {
+        authService.revokeSessions(principal.getUsername());
     }
 }

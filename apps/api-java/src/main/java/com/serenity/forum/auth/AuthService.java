@@ -310,6 +310,22 @@ public class AuthService {
     }
 
     /**
+     * Signs the member out of EVERY device: a token version bump on the spot
+     * makes every previously issued JWT die on its first next use, without
+     * needing to know any password. Nothing is returned — the caller then
+     * points the member at the login. Recorded so the security trail shows
+     * deliberate mass revocations.
+     */
+    @Transactional
+    public void revokeSessions(String username) {
+        ForumUser user = requireUser(username);
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        userRepository.save(user);
+        audit.record(username, "sessions_revoked",
+                "El miembro cerró la sesión en todos los dispositivos.");
+    }
+
+    /**
      * Loads a member entity by username or fails with a 404.
      */
     @Transactional(readOnly = true)

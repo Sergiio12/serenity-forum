@@ -485,6 +485,15 @@ export class ForumApi {
     return this.http.post<AuthResponse>('/api/auth/change-password', { currentPassword, newPassword });
   }
 
+  /**
+   * Signs the member out of EVERY device, this one included (the token dies
+   * with the server bump of the token version). The caller cleans the local
+   * session right after and lands on the login.
+   */
+  logoutAllSessions(): Observable<void> {
+    return this.http.post<void>('/api/auth/logout-sessions', {});
+  }
+
   /** Staff investigation: possibly related accounts (never shows addresses). */
   relatedAccounts(username: string): Observable<RelatedAccount[]> {
     return this.http.get<RelatedAccount[]>(`/api/moderation/related/${encodeURIComponent(username)}`);

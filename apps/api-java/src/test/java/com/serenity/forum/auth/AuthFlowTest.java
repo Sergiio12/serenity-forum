@@ -129,6 +129,25 @@ class AuthFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void revokesEverySessionOnDemand() throws Exception {
+        String account = "comprospecto";
+        String registration = """
+                {"username":"comprospecto","email":"comprospecto@test.local","password":"Password123"}
+                """;
+        postAs("/api/auth/register", null, registration).andExpect(status().isCreated());
+        String token = login(account, "Password123");
+
+        postAs("/api/auth/logout-sessions", token, null).andExpect(status().isNoContent());
+        getAs("/api/auth/me", token).andExpect(status().isUnauthorized()); // este también muere
+
+        // Solo murieron las sesiones: el mismo identificador vuelve a entrar sin problema.
+        String backIn = """
+                {"identifier":"comprospecto","password":"Password123"}
+                """;
+        postAs("/api/auth/login", null, backIn).andExpect(status().isOk());
+    }
+
+    @Test
     void hidesPrivateEndpointsWithoutToken() throws Exception {
         String response = mockMvc.perform(post("/api/categories/ansiedad/threads")
                         .contentType(MediaType.APPLICATION_JSON)
