@@ -464,6 +464,19 @@
               <span class="muted">sin asignar</span>
             }
           </p>
+          <button type="button" class="context-toggle"
+                  [attr.aria-expanded]="openContext() === appeal.username"
+                  (click)="toggleContext(appeal.username)">
+            <app-icon [name]="openContext() === appeal.username ? 'close' : 'users'" [size]="12" />
+            {{ openContext() === appeal.username ? 'Ocultar ficha del apelante'
+              : 'Ficha de ' + appeal.username }}
+          </button>
+          @if (openContext() === appeal.username) {
+            <ng-container *ngTemplateOutlet="dossierTpl; context: {
+              $implicit: contexts()[appeal.username],
+              loading: contextLoading() === appeal.username
+            }"></ng-container>
+          }
           @if (appeal.status === 'PENDING') {
             <div class="resolution">
               <input type="text" maxlength="30" placeholder="Reasignar a… (vacío = yo)"
