@@ -264,6 +264,60 @@ describe('ModerationComponent — cola de denuncias', () => {
     expect(component.banTarget()).toBe('');
   });
 
+  it('formatea duraciones completas con todas las unidades', () => {
+    const component = setup();
+    expect(component.durationText(0)).toBe('0s');
+    expect(component.durationText(45)).toBe('45s');
+    expect(component.durationText(125)).toBe('2m 5s');
+    expect(component.durationText(3_780)).toBe('1h 3m 0s');
+    expect(component.durationText(181_481)).toBe('2d 2h 24m 41s');
+  });
+
+  it('la ficha de una sanción muestra el tiempo vivo y la duración original', () => {
+    jest.useFakeTimers({ now: new Date('2026-09-15T12:00:00Z') });
+    const component = setup();
+    const ban = {
+      id: 7,
+      username: 'tormenta',
+      issuedByUsername: 'Eva',
+      reason: 'Incumplimiento de normas',
+      createdAt: '2026-09-15T06:00:00Z',
+      expiresAt: '2026-09-15T18:00:00Z',
+      remainingSeconds: 21_600,
+      liftedAt: null,
+      liftedByUsername: null,
+      liftNote: null,
+    };
+    component.openBanDetail(ban);
+    expect(component.liveSeconds(ban)).toBe(21_600);
+    expect(component.originalDuration(ban)).toBe('12h 0m 0s');
+    expect(component.banProgress(ban)).toBe(50);
+    expect(component.longDateTime(ban.createdAt)).toContain('septiembre de 2026');
+    component.closeBanDetail();
+    expect(component.banDetail()).toBeNull();
+    jest.useRealTimers();
+  });
+
+  it('una sanción permanente no informa caducidad y la levada no consume reloj', () => {
+    const component = setup();
+    const base = {
+      id: 8,
+      username: 'tormenta',
+      issuedByUsername: 'Eva',
+      reason: 'Spam reiterado',
+      createdAt: '2026-09-15T06:00:00Z',
+      expiresAt: null,
+      remainingSeconds: -1,
+      liftedAt: null,
+      liftedByUsername: null,
+      liftNote: null,
+    };
+    expect(component.liveSeconds(base)).toBe(-1);
+    expect(component.originalDuration(base)).toBe('Permanente');
+    const lifted = { ...base, remainingSeconds: 300, expiresAt: '2026-09-15T18:00:00Z', liftedAt: '2026-09-15T10:00:00Z' };
+    expect(component.liveSeconds(lifted)).toBe(0);
+  });
+
   it('muestra sin enlace la denuncia cuyo contenido fue eliminado', () => {
     const gone: Report = {
       ...buildReport(9, 'OPEN'),

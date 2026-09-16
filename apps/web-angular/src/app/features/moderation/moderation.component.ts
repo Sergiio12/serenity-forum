@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -143,6 +143,13 @@ export class ModerationComponent {
   readonly bulkNote = signal('');
   readonly bulkBusy = signal(false);
 
+  /* Reloj vivo de la consola: las cuentas atrás de las sanciones tic-tac. */
+  private readonly now = signal(Date.now());
+  private readonly ticker = setInterval(() => this.now.set(Date.now()), 1000);
+
+  /* Ficha detallada de una sanción */
+  readonly banDetail = signal<Ban | null>(null);
+
   /* Mensaje denunciado que se está eliminando (0 = ninguno) */
   readonly destroying = signal<number | null>(null);
 
@@ -178,7 +185,12 @@ export class ModerationComponent {
   readonly actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;
 
   constructor() {
+    this.injectorCleanup();
     this.loadOverview();
+  }
+
+  private injectorCleanup(): void {
+    inject(DestroyRef).onDestroy(() => clearInterval(this.ticker));
   }
 
   selectTab(tab: BanTab): void {
@@ -731,6 +743,20 @@ export class ModerationComponent {
     });
   }
 
+  /** Live remaining seconds of a sanction, ticking with the console clock. */
+  liveSeconds(ban: Ban): number {
+    if (ban.remainingSeconds < 0) {
+      return -1;
+    }
+    if (ban.liftedAt || ban.remainingSeconds === 0) {
+      return 0;
+    }
+    if (ban.expiresAt) {
+      return Math.max(0, Math.floor((new Date(ban.expiresAt).getTime() - this.now()) / 1000));
+    }
+    return ban.remainingSeconds;
+  }
+
   remainingLabel(ban: Ban): string {
     if (ban.remainingSeconds < 0) {
       return 'Permanente';
@@ -738,7 +764,7 @@ export class ModerationComponent {
     if (ban.liftedAt) {
       return 'Levantada';
     }
-    const seconds = ban.remainingSeconds;
+    const seconds = this.liveSeconds(ban);
     const days = Math.floor(seconds / 86_400);
     const hours = Math.floor(seconds % 86_400 / 3_600);
     const minutes = Math.floor(seconds % 3_600 / 60);
@@ -749,6 +775,69 @@ export class ModerationComponent {
       return hours + 'h ' + minutes + 'm';
     }
     return minutes + 'm ' + (seconds % 60) + 's';
+  }
+
+  /** Duration in «2d 5h 12m 43s» style, every unit present and live-ticking. */
+  durationText(seconds: number): string {
+    if (seconds <= 0) {
+      return '0s';
+    }
+    const days = Math.floor(seconds / 86_400);
+    const hours = Math.floor(seconds % 86_400 / 3_600);
+    const minutes = Math.floor(seconds % 3_600 / 60);
+    const rest = Math.floor(seconds % 60);
+    if (days > 0) {
+      return `${days}d ${hours}h ${minutes}m ${rest}s`;
+    }
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${rest}s`;
+    }
+    if (minutes > 0) {
+      return `${minutes}m ${rest}s`;
+    }
+    return `${rest}s`;
+  }
+
+  /** Duration of the sanction as it was issued. */
+  originalDuration(ban: Ban): string {
+    if (!ban.expiresAt || ban.remainingSeconds < 0) {
+      return 'Permanente';
+    }
+    const span = Math.floor((new Date(ban.expiresAt).getTime() - new Date(ban.createdAt).getTime()) / 1000);
+    return this.durationText(Math.max(0, span));
+  }
+
+  /** Share (0–100) of the sanction window already served, ticking live. */
+  banProgress(ban: Ban): number {
+    if (!ban.expiresAt || ban.remainingSeconds < 0) {
+      return 100;
+    }
+    const start = new Date(ban.createdAt).getTime();
+    const end = new Date(ban.expiresAt).getTime();
+    if (end <= start) {
+      return 100;
+    }
+    const served = Math.min(Math.max(this.now() - start, 0), end - start);
+    return Math.round((served / (end - start)) * 1000) / 10;
+  }
+
+  /** Exact date with time (seconds included) for the sanction audit detail. */
+  longDateTime(iso: string | null): string {
+    if (!iso) {
+      return '—';
+    }
+    return new Intl.DateTimeFormat('es-ES',
+        { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+          second: '2-digit' }).format(new Date(iso));
+  }
+
+  /** Opens the detailed audit sheet of one sanction. */
+  openBanDetail(ban: Ban): void {
+    this.banDetail.set(ban);
+  }
+
+  closeBanDetail(): void {
+    this.banDetail.set(null);
   }
 
   /* ---------- Apelaciones ---------- */
