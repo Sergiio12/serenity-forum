@@ -98,39 +98,37 @@
               }
             </td>
             <td class="actions">
-              <button class="btn btn-sm btn-ghost" type="button"
-                      (click)="openPermissions(member)">
-                <app-icon name="shield" [size]="12" /> Permisos
-              </button>
-              @if (member.banned) {
-                <button class="btn btn-sm btn-ghost" type="button"
-                        (click)="liftSanction(member.username, 'ban')">
-                  <app-icon name="unlock" [size]="12" /> Levantar suspensión
+              <span class="row-actions">
+                <button class="row-action" type="button" (click)="openPermissions(member)">
+                  <app-icon name="shield" [size]="12" /> Permisos
                 </button>
-              } @else {
-                <button class="btn btn-sm btn-danger" type="button"
-                        (click)="startSanction(member.username, 'ban')">
-                  <app-icon name="lock" [size]="12" /> Suspender
-                </button>
-              }
-              @if (member.mutedUntil) {
-                <button class="btn btn-sm btn-ghost" type="button"
-                        (click)="liftSanction(member.username, 'mute')">
-                  <app-icon name="restore" [size]="12" /> Levantar silencio
-                </button>
-              } @else {
-                <button class="btn btn-sm" type="button"
-                        (click)="startSanction(member.username, 'mute')">
-                  <app-icon name="eye-off" [size]="12" /> Silenciar…
-                </button>
-              }
-              @if (!member.staff) {
-                <button class="btn btn-sm btn-danger" type="button" title="Eliminar cuenta"
-                        [disabled]="deleting() === member.username"
-                        (click)="deleteAccount(member)">
-                  <app-icon name="trash" [size]="12" /> Eliminar
-                </button>
-              }
+                @if (member.banned) {
+                  <button class="row-action" type="button" (click)="liftSanction(member.username, 'ban')">
+                    <app-icon name="unlock" [size]="12" /> Levantar suspensión
+                  </button>
+                } @else {
+                  <button class="row-action danger" type="button" (click)="startSanction(member.username, 'ban')">
+                    <app-icon name="lock" [size]="12" /> Suspender
+                  </button>
+                }
+                @if (member.mutedUntil) {
+                  <button class="row-action" type="button" (click)="liftSanction(member.username, 'mute')">
+                    <app-icon name="restore" [size]="12" /> Levantar silencio
+                  </button>
+                } @else {
+                  <button class="row-action" type="button" (click)="startSanction(member.username, 'mute')">
+                    <app-icon name="eye-off" [size]="12" /> Silenciar…
+                  </button>
+                }
+                @if (!member.staff) {
+                  <span class="row-sep" aria-hidden="true"></span>
+                  <button class="row-action danger" type="button" title="Eliminar cuenta"
+                          [disabled]="deleting() === member.username"
+                          (click)="deleteAccount(member)">
+                    <app-icon name="trash" [size]="12" /> Eliminar
+                  </button>
+                }
+              </span>
             </td>
           </tr>
         }
@@ -204,7 +202,7 @@
               <td class="num">{{ forum.threadsCount }}</td>
               <td class="num">{{ forum.messagesCount }}</td>
               <td>
-                <button class="btn btn-sm" type="button" (click)="startEdit(forum)">
+                <button class="row-action" type="button" (click)="startEdit(forum)">
                   <app-icon name="edit" [size]="12" /> Editar
                 </button>
               </td>
@@ -349,16 +347,18 @@
                     {{ filter.createdAt | timeAgo }}
                     @if (filter.createdByUsername) { · {{ filter.createdByUsername }} }
                   </td>
-                  <td class="row-actions">
-                    <button class="btn btn-ghost btn-sm" type="button"
+                  <td><span class="row-actions">
+                    <button class="row-action" type="button"
                             [disabled]="busyFilterId() === filter.id" (click)="toggleWordFilter(filter)">
-                      {{ filter.enabled ? 'Pausar' : 'Reactivar' }}
+                      <app-icon [name]="filter.enabled ? 'eye-off' : 'eye'" [size]="12" /> {{ filter.enabled ? 'Pausar' : 'Reactivar' }}
                     </button>
-                    <button class="btn btn-ghost btn-sm" type="button"
-                            [disabled]="busyFilterId() === filter.id" (click)="removeWordFilter(filter)">
-                      <app-icon name="trash" [size]="12" />
+                    <span class="row-sep" aria-hidden="true"></span>
+                    <button class="row-action danger" type="button" aria-label="Eliminar filtro"
+                            [disabled]="busyFilterId() === filter.id" (click)="removeWordFilter(filter)"
+                            title="Eliminar filtro">
+                      <app-icon name="trash" [size]="12" /> Eliminar
                     </button>
-                  </td>
+                  </span></td>
                 </tr>
               }
             </tbody>
@@ -449,7 +449,7 @@
                   <td>@if (invite.expiresAt) { {{ invite.expiresAt | timeAgo }} } @else { — }</td>
                   <td>
                     @if (!invite.revoked && !invite.usedBy) {
-                      <button class="btn btn-ghost btn-sm" type="button" (click)="revokeInvite(invite.code)">
+                      <button class="row-action danger" type="button" (click)="revokeInvite(invite.code)">
                         <app-icon name="close" [size]="12" /> Retirar
                       </button>
                     }
@@ -676,7 +676,7 @@
                 </td>
                 <td class="col-actions">
                   @if (!entry.resolved) {
-                    <button type="button" class="btn btn-ghost syslog-resolve" title="Marcar como revisado"
+                    <button type="button" class="row-action" title="Marcar como revisado"
                             [disabled]="systemLogBusy()" (click)="resolveSystemLog(entry.id)">
                       <app-icon name="check" [size]="13" />
                       Cerrar
@@ -804,7 +804,7 @@
                   </td>
                 }
                 <td class="col-actions">
-                  <button type="button" class="btn btn-ghost" (click)="openRecord(row)">
+                  <button type="button" class="row-action" (click)="openRecord(row)">
                     <app-icon name="eye" [size]="13" />
                     Ficha
                   </button>

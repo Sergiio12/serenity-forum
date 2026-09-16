@@ -109,11 +109,14 @@
           </div>
         </div>
         <p class="quarantine-content">{{ item.content }}</p>
-        <footer class="report-actions">
-          <button type="button" class="btn btn-brand btn-sm" (click)="approveQuarantine(item.postId)">
-            Aprobar y publicar
+        <footer class="report-actions row-actions">
+          <button type="button" class="row-action" (click)="approveQuarantine(item.postId)">
+            <app-icon name="check" [size]="13" /> Aprobar y publicar
           </button>
-          <button type="button" class="btn btn-danger btn-sm" (click)="rejectQuarantine(item.postId)">Rechazar</button>
+          <span class="row-sep" aria-hidden="true"></span>
+          <button type="button" class="row-action danger" (click)="rejectQuarantine(item.postId)">
+            <app-icon name="close" [size]="13" /> Rechazar
+          </button>
         </footer>
       </article>
     }
@@ -272,7 +275,7 @@
             <button class="btn btn-primary btn-sm" type="button" (click)="resolve(report)">
               <app-icon name="check" [size]="13" /> Resolver
             </button>
-            <button class="btn btn-ghost btn-sm" type="button" (click)="dismiss(report)">
+            <button class="row-action danger" type="button" (click)="dismiss(report)">
               <app-icon name="close" [size]="13" /> Descartar
             </button>
           </div>
@@ -352,8 +355,7 @@
               </td>
               <td>
                 @if (!ban.liftedAt && ban.remainingSeconds !== 0) {
-                  <button class="btn btn-ghost btn-sm" type="button"
-                          (click)="liftBan(ban)">
+                  <button class="row-action" type="button" (click)="liftBan(ban)">
                     <app-icon name="unlock" [size]="13" /> Levantar
                   </button>
                 }
@@ -448,11 +450,13 @@
               <input type="text" maxlength="30" placeholder="Reasignar a… (vacío = yo)"
                      aria-label="Reasignar la apelación a otro moderador; vacío te la asigna a ti"
                      [value]="assignee(appeal.id)" (input)="writeAssignee(appeal.id, $any($event.target).value)" />
-              <button class="btn btn-ghost btn-sm" type="button" (click)="assignToMe(appeal)">
+              <button class="row-action" type="button" (click)="assignToMe(appeal)">
                 <app-icon name="at" [size]="13" /> Asignármela
               </button>
               @if (assignee(appeal.id).trim()) {
-                <button class="btn btn-ghost btn-sm" type="button" (click)="assignToWritten(appeal)">Asignar</button>
+                <button class="row-action" type="button" (click)="assignToWritten(appeal)">
+                  <app-icon name="users" [size]="13" /> Asignar
+                </button>
               }
             </div>
             <div class="resolution">
@@ -532,7 +536,7 @@
               <td class="detail">{{ iso.reason || '—' }}</td>
               <td>{{ iso.issuedByUsername }}</td>
               <td>
-                <button class="btn btn-ghost btn-sm" type="button" (click)="removeIsolation(iso)">
+                <button class="row-action" type="button" (click)="removeIsolation(iso)">
                   <app-icon name="restore" [size]="13" /> Retirar
                 </button>
               </td>
