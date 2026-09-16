@@ -65,15 +65,32 @@ describe('AuthStore', () => {
     expect(localStorage.getItem('serenity.session')).toBeNull();
   });
 
-  it('"Recuérdame" stores obfuscated credentials for the next login form', () => {
+  it('"Recuérdame" keeps ONLY the identifier: the password never persists', () => {
     const { store } = buildStore();
 
     store.login('nube_tinta', 'Password123', true).subscribe();
 
     const raw = localStorage.getItem('serenity.remember') ?? '';
     expect(raw).not.toContain('Password123');
-    const saved = store.rememberedCredentials();
-    expect(saved).toEqual({ identifier: 'nube_tinta', password: 'Password123' });
+    expect(raw).not.toContain('secret'); // ni el material obsoleto
+    expect(raw).toContain('nube_tinta');
+    expect(store.rememberedId()).toEqual({ identifier: 'nube_tinta' });
+  });
+
+  it('una entrada antigua con contraseña obfuscada se purga al primer contacto', () => {
+    // Formato heredado: identificador + contraseña en base64. La primera
+    // lectura reescribe la entrada sin el secreto, para que ningún material
+    // de contraseña sobreviva en el almacenamiento.
+    localStorage.setItem('serenity.remember',
+      JSON.stringify({ identifier: 'vieja', secret: btoa(encodeURIComponent('Antigua1')), savedAt: 1 }));
+    const { store } = buildStore();
+
+    expect(store.rememberedId()).toEqual({ identifier: 'vieja' });
+
+    const rewritten = localStorage.getItem('serenity.remember') ?? '';
+    expect(rewritten).not.toContain('secret');
+    expect(rewritten).not.toContain(btoa(encodeURIComponent('Antigua1')));
+    expect(JSON.parse(rewritten).identifier).toBe('vieja');
   });
 
   it('drops remembered credentials when the box is unchecked', () => {
@@ -83,7 +100,7 @@ describe('AuthStore', () => {
 
     store.login('nube_tinta', 'Password123', false).subscribe();
 
-    expect(store.rememberedCredentials()).toBeNull();
+    expect(store.rememberedId()).toBeNull();
   });
 
   it('logout wipes the session and the remembered credentials', () => {
@@ -110,8 +127,8 @@ describe('AuthStore', () => {
     expect(store.sessionEpoch()).toBe(epochBefore + 1);
     expect(feedback.warning).toHaveBeenCalledWith(expect.stringContaining('expirado'), expect.anything());
     expect(router.navigate).toHaveBeenCalledWith(['/login'], expect.anything());
-    // Remembered credentials survive an expiry: that is when they are useful.
-    expect(store.rememberedCredentials()).not.toBeNull();
+    // El identificador recordado sobrevive a una expiración: es cuando se usa.
+    expect(store.rememberedId()).not.toBeNull();
     // A second expiry without session is a no-op (no duplicated card).
     store.sessionExpired();
     expect(feedback.warning).toHaveBeenCalledTimes(1);

@@ -16,18 +16,19 @@ interface StoredSession {
 }
 
 /**
- * Credentials the member asked us to remember ("Recuérdame"). They are NOT a
- * session: they only prefill the login form of the next visit. Obfuscated at
- * rest so they never sit as plain readable text in the browser storage.
+ * What "Recuérdame" keeps: the identifier ONLY, to prefill the login form of
+ * the next visit. The password is NEVER persisted: anything stored in the
+ * browser (localStorage included, obfuscated or not) is readable by any
+ * in-page script, any XSS payload and DevTools, and a leaked account password
+ * is the worst secret we can lose. Entries from older releases did carry the
+ * obfuscated password (`secret`) and {@link rememberedId} rewrites them on
+ * read so the legacy material is purged from the disk the first time it is
+ * seen.
  */
-interface RememberedCredentials {
+interface RememberedIdentifier {
   identifier: string;
-  secret: string;
   savedAt: number;
 }
-
-const obfuscate = (value: string): string => btoa(encodeURIComponent(value));
-const deobfuscate = (value: string): string => decodeURIComponent(atob(value));
 
 /**
  * Holds the authenticated session (JWT + user). The BACKEND is the source of
@@ -77,8 +78,12 @@ export class AuthStore {
     }
   }
 
-  /** Credentials saved by "Recuérdame", to prefill the login form. */
-  rememberedCredentials(): { identifier: string; password: string } | null {
+  /**
+   * The saved identifier, for the login prefill. Malformed entries are
+   * dropped; legacy entries with an obfuscated password are rewritten on the
+   * spot (identifier only) so no password material survives in the store.
+   */
+  rememberedId(): { identifier: string } | null {
     if (typeof window === 'undefined') {
       return null;
     }
@@ -87,8 +92,19 @@ export class AuthStore {
       return null;
     }
     try {
-      const saved = JSON.parse(raw) as RememberedCredentials;
-      return { identifier: saved.identifier, password: deobfuscate(saved.secret) };
+      const parsed = JSON.parse(raw) as { identifier?: unknown; secret?: unknown; savedAt?: unknown };
+      if (typeof parsed.identifier !== 'string' || parsed.identifier.length === 0) {
+        throw new Error('entrada de recuerdo malformada');
+      }
+      if ('secret' in parsed) {
+        // Legacy format: purge the stored password silently and keep only the id.
+        const cleaned: RememberedIdentifier = {
+          identifier: parsed.identifier,
+          savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : Date.now(),
+        };
+        localStorage.setItem(REMEMBERED_KEY, JSON.stringify(cleaned));
+      }
+      return { identifier: parsed.identifier };
     } catch {
       localStorage.removeItem(REMEMBERED_KEY);
       return null;
@@ -115,11 +131,7 @@ export class AuthStore {
         }
         this.store(response);
         if (remember) {
-          const saved: RememberedCredentials = {
-            identifier,
-            secret: obfuscate(password),
-            savedAt: Date.now(),
-          };
+          const saved: RememberedIdentifier = { identifier, savedAt: Date.now() };
           localStorage.setItem(REMEMBERED_KEY, JSON.stringify(saved));
         } else {
           localStorage.removeItem(REMEMBERED_KEY);
@@ -143,7 +155,7 @@ export class AuthStore {
 
   /**
    * Signs out and wipes every private trace of the session in this browser:
-   * tokens, remembered credentials of anonymous sessions, private caches and
+   * tokens, the remembered identifier, private caches and
    * the notification state. Public content caches survive on purpose.
    */
   logout(): void {
@@ -162,7 +174,7 @@ export class AuthStore {
   /**
    * The API rejected the session (401): drop everything and offer login.
    * Called by the HTTP interceptor, so it must stay cheap and idempotent.
-   * Remembered credentials survive: this is exactly when they are useful.
+   * The remembered identifier survives: this is exactly when it is useful.
    */
   sessionExpired(): void {
     if (!this.currentToken()) {

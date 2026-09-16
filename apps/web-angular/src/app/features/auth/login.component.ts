@@ -36,11 +36,11 @@ export class LoginComponent {
 
   constructor() {
     this.api.site().subscribe({ next: (config) => this.privateBoard.set(config.accessMode === 'PRIVATE') });
-    // "Recuérdame" prefills the form of the next visit; it never signs in.
-    const saved = this.auth.rememberedCredentials();
+    // "Recuérdame" prefills the identifier of the next visit; it never signs
+    // in and never restores the password (that secret never persists).
+    const saved = this.auth.rememberedId();
     if (saved) {
       this.identifier.set(saved.identifier);
-      this.password.set(saved.password);
       this.remember.set(true);
     }
   }

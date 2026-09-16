@@ -16,7 +16,7 @@ describe('LoginComponent — puerta de entrada', () => {
   let loginCalls: Array<{ identifier: string; password: string; remember: boolean; totp: string | undefined }>;
   let verifyCalls: Array<{ challenge: string; code: string }>;
   let toasts: string[];
-  let remembered: { identifier: string; password: string } | null;
+  let remembered: { identifier: string } | null;
   let loginResponder: () => ReturnType<typeof of>;
   let verifyFails: boolean;
   let board: typeof BOARD_PUBLIC;
@@ -45,7 +45,7 @@ describe('LoginComponent — puerta de entrada', () => {
         {
           provide: AuthStore,
           useValue: {
-            rememberedCredentials: () => remembered,
+            rememberedId: () => remembered,
             login: (identifier: string, password: string, remember: boolean, totp?: string) => {
               loginCalls.push({ identifier, password, remember, totp });
               return loginResponder();
@@ -78,12 +78,12 @@ describe('LoginComponent — puerta de entrada', () => {
     expect(component.privateBoard()).toBe(true);
   });
 
-  it('«recuérdame» de una visita anterior prellena el formulario sin entrar', () => {
-    remembered = { identifier: 'nube_tinta', password: 'recordada' };
+  it('«recuérdame» de una visita anterior prellena SÓLO el identificador', () => {
+    remembered = { identifier: 'nube_tinta' };
     const component = boot();
 
     expect(component.identifier()).toBe('nube_tinta');
-    expect(component.password()).toBe('recordada');
+    expect(component.password()).toBe(''); // la contraseña nunca se restaura
     expect(component.remember()).toBe(true);
     expect(loginCalls).toEqual([]); // prellena, jamás entra solo
   });
