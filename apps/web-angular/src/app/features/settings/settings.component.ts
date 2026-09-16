@@ -253,18 +253,16 @@ export class SettingsComponent implements OnInit {
     }
     this.savingPassword.set(true);
     this.api.changePassword(current, next).subscribe({
-      next: () => {
+      next: (response) => {
         this.savingPassword.set(false);
         this.currentPassword.set('');
         this.newPassword.set('');
         this.repeatedPassword.set('');
-        // El backend revoca todos los tokens (tokenVersion), incluido el que
-        // sigue en esta pestaña: cerramos la sesión de inmediato en vez de
-        // dejar que el próximo click sorprenda con un 401, y pedimos entrar
-        // con la contraseña nueva.
-        this.auth.logout();
-        void this.router.navigate(['/login']);
-        this.toast.info('Contraseña actualizada. Tu sesión anterior se ha cerrado: entra con la nueva.');
+        // El backend ROBA el acceso: sube tokenVersion (todas las demás
+        // sesiones mueren) y devuelve un token de recambio para este equipo.
+        // Lo adoptamos: la sesión aquí sigue; allá fuera, todo cerrado.
+        this.auth.applyResponse(response);
+        this.toast.info('Contraseña actualizada. El resto de tus sesiones se han cerrado.');
       },
       error: () => {
         this.savingPassword.set(false);

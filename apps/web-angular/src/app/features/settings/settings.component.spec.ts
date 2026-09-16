@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { UserSettings } from '../../core/models/api.models';
@@ -23,10 +23,12 @@ describe('SettingsComponent', () => {
   let http: HttpTestingController;
   let deepLink: string | null;
   let logoutCalls: number;
+  let applyCalls: string[];
 
   beforeEach(async () => {
     deepLink = null;
     logoutCalls = 0;
+    applyCalls = [];
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule],
       providers: [
@@ -41,7 +43,15 @@ describe('SettingsComponent', () => {
             },
           },
         },
-        { provide: AuthStore, useValue: { isAuthenticated: () => true, user: () => null, logout: () => { logoutCalls += 1; } } },
+        {
+          provide: AuthStore,
+          useValue: {
+            isAuthenticated: () => true,
+            user: () => null,
+            logout: () => { logoutCalls += 1; },
+            applyResponse: (response: { token?: string | null }) => { if (response.token) { applyCalls.push(response.token); } },
+          },
+        },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -130,13 +140,11 @@ describe('SettingsComponent', () => {
       http.expectNone('/api/auth/change-password');
     });
 
-    it('un cambio correcto cierra la sesión propia y pide entrar con la nueva', () => {
+    it('un cambio correcto adopta el token de recambio y cierra el resto de sesiones', () => {
       const fixture = TestBed.createComponent(SettingsComponent);
       const component = fixture.componentInstance;
       fixture.detectChanges();
       flushInitialLoads();
-      const router = TestBed.inject(Router);
-      const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 
       component.currentPassword.set('Antigua1');
       component.newPassword.set('NuevaContra123');
@@ -147,10 +155,11 @@ describe('SettingsComponent', () => {
       const request = http.expectOne('/api/auth/change-password');
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ currentPassword: 'Antigua1', newPassword: 'NuevaContra123' });
-      request.flush(null); // cambio aplicado: el backend revoca los tokens
+      // El backend roba sesiones, devuelve un token de recambio para ESTE equipo.
+      request.flush({ token: 'jwt-fresco', user: null });
 
-      expect(logoutCalls).toBe(1); // cerramos ya, no dejamos al 401 del siguiente click
-      expect(navigate).toHaveBeenCalledWith(['/login']);
+      expect(applyCalls).toEqual(['jwt-fresco']);
+      expect(logoutCalls).toBe(0); // aquí seguimos dentro
       expect(component.newPassword()).toBe('');
       expect(component.savingPassword()).toBe(false);
     });

@@ -134,6 +134,18 @@ describe('AuthStore', () => {
     expect(feedback.warning).toHaveBeenCalledTimes(1);
   });
 
+  it('applyResponse sustituye el token manteniendo la sesión viva en esta pestaña', () => {
+    const { store } = buildStore();
+    store.login('nube_tinta', 'Password123', false).subscribe();
+
+    store.applyResponse({ token: 'jwt-de-recambio', user: { username: 'nube_tinta' } } as never);
+
+    expect(store.isAuthenticated()).toBe(true);
+    expect(store.token()).toBe('jwt-de-recambio');
+    const stored = JSON.parse(sessionStorage.getItem('serenity.session') ?? '{}');
+    expect(stored.token).toBe('jwt-de-recambio');
+  });
+
   it('mirrors a logout performed in another tab through the storage event', () => {
     const { store } = buildStore();
     store.login('nube_tinta', 'Password123', true).subscribe();

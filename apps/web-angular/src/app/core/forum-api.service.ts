@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import {
+  AuthResponse,
   RelatedAccount,
   AppNotification,
   AuditEntry,
@@ -475,8 +476,13 @@ export class ForumApi {
     return this.http.put<UserSettings>('/api/members/me/settings', changes);
   }
 
-  changePassword(currentPassword: string, newPassword: string): Observable<void> {
-    return this.http.post<void>('/api/auth/change-password', { currentPassword, newPassword });
+  /**
+   * Changes the password; the answer carries a FRESH session: the backend
+   * bumps the token version (every other session dies right there) but this
+   * device receives a replacement token so the member keeps working.
+   */
+  changePassword(currentPassword: string, newPassword: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>('/api/auth/change-password', { currentPassword, newPassword });
   }
 
   /** Staff investigation: possibly related accounts (never shows addresses). */

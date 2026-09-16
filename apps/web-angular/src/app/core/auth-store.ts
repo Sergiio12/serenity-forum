@@ -140,6 +140,17 @@ export class AuthStore {
   }
 
   /**
+   * Adopts a freshly issued session (password change): the previous tokens
+   * all die at the backend, but this tab receives a replacement so the
+   * member stays signed in. NOT used for remembered identifiers.
+   */
+  applyResponse(response: AuthResponse): void {
+    if (response.token) {
+      this.store(response);
+    }
+  }
+
+  /**
    * Second step of the login with TOTP: exchanges the challenge plus the
    * six-digit code for the session.
    */
