@@ -2,6 +2,7 @@ package com.serenity.forum.config;
 
 import com.serenity.forum.auth.JwtAuthenticationFilter;
 import com.serenity.forum.observability.SystemLogService;
+import com.serenity.forum.security.AnonymousAttemptAuditor;
 import com.serenity.forum.security.PrivateModeFilter;
 import com.serenity.forum.security.SecurityHeadersFilter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -38,15 +39,18 @@ public class SecurityConfig {
     private final PrivateModeFilter privateModeFilter;
     private final AppProperties properties;
     private final SystemLogService systemLogService;
+    private final AnonymousAttemptAuditor anonymousAttempts;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
             SecurityHeadersFilter securityHeadersFilter, PrivateModeFilter privateModeFilter,
-            AppProperties properties, SystemLogService systemLogService) {
+            AppProperties properties, SystemLogService systemLogService,
+            AnonymousAttemptAuditor anonymousAttempts) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.securityHeadersFilter = securityHeadersFilter;
         this.privateModeFilter = privateModeFilter;
         this.properties = properties;
         this.systemLogService = systemLogService;
+        this.anonymousAttempts = anonymousAttempts;
     }
 
     /**
@@ -121,10 +125,19 @@ public class SecurityConfig {
     /**
      * Records the rejection and writes the problem body.
      */
+    /**
+     * Records the rejection and writes the problem body. A request without a
+     * session (401) also lands in the admin security trail with the client
+     * address, per the anonymity requirement; a signed-in request lacking the
+     * authority (403) carries an actor already and stays in the system log.
+     */
     private void reject(HttpServletRequest request, HttpServletResponse response, int status,
             String detail, Exception ex) throws IOException {
         systemLogService.captureFilterReject(status, request.getRequestURI(), request.getMethod(),
                 ex);
+        if (status == HttpServletResponse.SC_UNAUTHORIZED) {
+            anonymousAttempts.record(request);
+        }
         writeProblem(response, status, detail);
     }
 

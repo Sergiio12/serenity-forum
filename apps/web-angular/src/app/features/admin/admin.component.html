@@ -484,8 +484,8 @@
               @for (entry of auditEntries(); track entry.id) {
                 <tr>
                   <td>{{ entry.createdAt | timeAgo }}</td>
-                  <td>{{ entry.actor }}</td>
-                  <td><code>{{ entry.action }}</code></td>
+                  <td [class.audit-anon]="isAnonymousActor(entry.actor)">{{ entry.actor }}</td>
+                  <td>{{ auditActionLabel(entry.action) }}</td>
                   <td>{{ entry.detail || '—' }}</td>
                 </tr>
               }

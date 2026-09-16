@@ -221,6 +221,30 @@ export class AdminComponent {
   }
 
   /** The human state of an invite code for the table. */
+  /** Human label for the audited events; unknown actions render as-is. */
+  auditActionLabel(action: string): string {
+    const labels: Record<string, string> = {
+      register: 'Registro de cuenta',
+      login_failed: 'Acceso rechazado',
+      totp_enabled: 'Segundo factor activado',
+      totp_disabled: 'Segundo factor desactivado',
+      password_changed: 'Contraseña cambiada',
+      sessions_revoked: 'Sesiones cerradas',
+      invite_created: 'Invitación creada',
+      invite_revoked: 'Invitación retirada',
+      invite_used: 'Invitación usada',
+      record_deleted: 'Registro eliminado',
+      related_accounts_checked: 'Consulta de cuentas relacionadas',
+      request_unauthenticated: 'Petición sin sesión',
+    };
+    return labels[action] ?? action;
+  }
+
+  /** Whether the audited event belongs to a request without a session. */
+  isAnonymousActor(actor: string): boolean {
+    return actor === 'anónimo';
+  }
+
   inviteState(invite: InviteCode): string {
     if (invite.revoked) {
       return 'Retirada';

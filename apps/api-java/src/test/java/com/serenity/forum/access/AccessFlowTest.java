@@ -110,4 +110,22 @@ class AccessFlowTest extends BaseIntegrationTest {
         }
         assertThat(hasFailedLogin).isTrue();
     }
+
+    @Test
+    void guestActionsLandInTheSecurityTrailWithTheirAddress() throws Exception {
+        postAs("/api/auth/2fa/setup", null, null).andExpect(status().isUnauthorized());
+
+        String admin = login("admin", "Serenidad2026");
+        var audit = jsonOf(getAs("/api/admin/audit?page=0&size=30", admin));
+        boolean anonymousAttempt = false;
+        for (var entry : audit.path("items")) {
+            if ("request_unauthenticated".equals(entry.path("action").asText())
+                    && "anónimo".equals(entry.path("actor").asText())
+                    && entry.path("detail").asText().contains("ip=")
+                    && entry.path("detail").asText().contains("/api/auth/2fa/setup")) {
+                anonymousAttempt = true;
+            }
+        }
+        assertThat(anonymousAttempt).isTrue();
+    }
 }

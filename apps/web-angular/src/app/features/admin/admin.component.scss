@@ -916,3 +916,10 @@
     font-weight: 600;
   }
 }
+
+/* Eventos del registro de seguridad sin sesión: el actor es la etiqueta
+   «anónimo» porque la dirección viaja en el detalle. */
+.audit-anon {
+  color: var(--text-faint);
+  font-style: italic;
+}
