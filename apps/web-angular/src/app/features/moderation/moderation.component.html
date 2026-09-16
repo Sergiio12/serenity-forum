@@ -262,6 +262,31 @@
                   }
                   <a class="flag link" [routerLink]="['/miembros', dossier.username]">Abrir perfil</a>
                 </p>
+                <div class="related-block">
+                  @if (related()[dossier.username]; as found) {
+                    @if (found.length === 0) {
+                      <p class="muted">Sin cuentas relacionadas conocidas.</p>
+                    } @else {
+                      <p class="related-title"><app-icon name="users" [size]="12" /> Cuentas relacionadas</p>
+                      <ul class="related-list">
+                        @for (candidate of found; track candidate.member.username) {
+                          <li>
+                            <a [routerLink]="['/miembros', candidate.member.username]"
+                               [appMemberCard]="candidate.member.username">{{ candidate.member.username }}</a>
+                            <span class="related-hint">{{ relatedHint(candidate) }}</span>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  } @else {
+                    <button type="button" class="row-action"
+                            [disabled]="relatedLoading() === dossier.username"
+                            (click)="loadRelated(dossier.username)">
+                      <app-icon name="users" [size]="12" />
+                      {{ relatedLoading() === dossier.username ? 'Comprobando…' : 'Comprobar cuentas relacionadas' }}
+                    </button>
+                  }
+                </div>
               }
             </div>
           }

@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, ModerationOverview, Page,
+         RelatedAccount,
   QuarantinedPost, Report, ReportStatus, Warning } from
   '../../core/models/api.models';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -358,6 +359,37 @@ export class ModerationComponent {
   }
 
   /* ---------- Ficha del autor ---------- */
+
+  /** Staff-only: possibly related accounts per dossier username, fetched on demand. */
+  readonly related = signal<Record<string, RelatedAccount[]>>({});
+  readonly relatedLoading = signal<string | null>(null);
+
+  /** Loads the staff-only related-accounts hint for an open dossier. */
+  loadRelated(username: string): void {
+    if (this.related()[username] || this.relatedLoading() === username) {
+      return;
+    }
+    this.relatedLoading.set(username);
+    this.api.relatedAccounts(username).subscribe({
+      next: (list) => {
+        this.related.update((current) => ({ ...current, [username]: list }));
+        this.relatedLoading.set(null);
+      },
+      error: () => {
+        this.related.update((current) => ({ ...current, [username]: [] }));
+        this.relatedLoading.set(null);
+      },
+    });
+  }
+
+  /** Short human-readable confidence hint for a related-account candidate. */
+  relatedHint(candidate: RelatedAccount): string {
+    if (candidate.sharesLastAddress) {
+      return 'Posible cuenta relacionada · mismo último acceso';
+    }
+    const count = candidate.sharedAccesses ?? 0;
+    return `Posible cuenta relacionada · ${count} ${count === 1 ? 'acceso compartido' : 'accesos compartidos'}`;
+  }
 
   /** Opens the author dossier, fetching it the first time it is asked for. */
   toggleContext(username: string): void {

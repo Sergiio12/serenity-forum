@@ -6,7 +6,7 @@ import { ModerationComponent } from './moderation.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
-import { MemberContext, Page, Report } from '../../core/models/api.models';
+import { MemberContext, Page, RelatedAccount, Report } from '../../core/models/api.models';
 
 const buildReport = (id: number, status: Report['status']): Report => ({
   id,
@@ -58,6 +58,7 @@ const dossier = (username: string): MemberContext => ({
 describe('ModerationComponent — cola de denuncias', () => {
   let bulkCalls: Array<{ ids: number[]; action: string; note?: string }>;
   let contextCalls: string[];
+  let relatedCalls: string[];
   let toasts: string[];
   let confirmed: boolean;
   let fixture: ComponentFixture<ModerationComponent>;
@@ -65,6 +66,7 @@ describe('ModerationComponent — cola de denuncias', () => {
   const setup = (confirmAnswer = true, page: Page<Report> = queue()) => {
     bulkCalls = [];
     contextCalls = [];
+    relatedCalls = [];
     toasts = [];
     confirmed = confirmAnswer;
     TestBed.configureTestingModule({
@@ -83,6 +85,28 @@ describe('ModerationComponent — cola de denuncias', () => {
             memberContext: (username: string) => {
               contextCalls.push(username);
               return of(dossier(username));
+            },
+            relatedAccounts: (username: string) => {
+              relatedCalls.push(username);
+              const candidate: RelatedAccount = {
+                member: {
+                  username: 'alt-de-' + username,
+                  role: 'MEMBER',
+                  title: '',
+                  trophyPoints: 4,
+                  postCount: 12,
+                  likesReceived: 0,
+                  staff: false,
+                  online: false,
+                  createdAt: '2026-02-01T10:00:00Z',
+                  banned: false,
+                  mutedUntil: null,
+                  lastSeenAt: null,
+                },
+                sharesLastAddress: username === 'autor1',
+                sharedAccesses: username === 'autor1' ? 3 : 2,
+              };
+              return of([candidate]);
             },
           },
         },
@@ -159,6 +183,22 @@ describe('ModerationComponent — cola de denuncias', () => {
     component.toggleContext('autor1');
     component.toggleContext('autor1');
     expect(contextCalls).toEqual(['autor1']);
+  });
+
+  it('comprueba las cuentas relacionadas del autor una sola vez y las guarda en caché', () => {
+    const component = setup();
+    component.loadRelated('autor1');
+    component.loadRelated('autor1');
+    expect(relatedCalls).toEqual(['autor1']);
+
+    const found = component.related()['autor1'];
+    expect(found.length).toBe(1);
+    expect(component.relatedHint(found[0])).toContain('mismo último acceso');
+
+    component.loadRelated('autor2');
+    const other = component.related()['autor2'];
+    expect(component.relatedHint(other[0])).toContain('2 accesos compartidos');
+    expect(relatedCalls).toEqual(['autor1', 'autor2']);
   });
 
   it('muestra sin enlace la denuncia cuyo contenido fue eliminado', () => {

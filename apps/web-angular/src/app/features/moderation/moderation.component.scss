@@ -343,6 +343,48 @@ button.stat-card {
       &:hover { border-color: var(--accent); }
     }
   }
+
+  .related-block {
+    margin-top: 0.6rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--line);
+
+    > .muted { margin: 0; font-size: 0.82rem; }
+  }
+
+  .related-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0 0 0.3rem;
+    color: var(--text-faint);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .related-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.3rem;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    a { font-size: 0.86rem; font-weight: 600; }
+
+    .related-hint {
+      color: var(--text-faint);
+      font-size: 0.78rem;
+    }
+  }
 }
 
 .status-badge {
