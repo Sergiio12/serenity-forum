@@ -56,32 +56,53 @@
         <span class="label">Apelaciones pendientes</span>
       </button>
       <button type="button" class="stat-card" (click)="selectTab('isolations')">
-        <span class="card-icon"><app-icon name="users" [size]="17" /></span>
         <span class="value">{{ snapshot.isolations }}</span>
         <span class="label">Aislamientos</span>
       </button>
       <button type="button" class="stat-card warning" (click)="selectTab('bans')">
-        <span class="card-icon"><app-icon name="warn" [size]="17" /></span>
         <span class="value">{{ snapshot.warnings }}</span>
         <span class="label">Avisos emitidos</span>
       </button>
       <div class="stat-card warning">
-        <span class="card-icon"><app-icon name="eye-off" [size]="17" /></span>
         <span class="value">{{ snapshot.mutedUsers }}</span>
         <span class="label">Miembros silenciados</span>
       </div>
       <div class="stat-card">
-        <span class="card-icon"><app-icon name="trash" [size]="17" /></span>
         <span class="value">{{ snapshot.deletedThreads }}</span>
         <span class="label">Hilos eliminados</span>
       </div>
       <div class="stat-card">
-        <span class="card-icon"><app-icon name="list" [size]="17" /></span>
         <span class="value">{{ snapshot.logEntries }}</span>
         <span class="label">Acciones registradas</span>
       </div>
     </div>
   }
+
+  <section class="inspector-panel" aria-labelledby="inspector-title">
+    <header class="section-head">
+      <h2 id="inspector-title"><app-icon name="search" [size]="16" /> Inspector de miembros</h2>
+    </header>
+    <form class="inspector-form" (ngSubmit)="inspectMember()">
+      <input type="text" maxlength="30" placeholder="Nombre de usuario"
+             aria-label="Inspeccionar el estado de un miembro"
+             [value]="inspectorQuery()" (input)="inspectorQuery.set($any($event.target).value)" />
+      <button type="submit" class="btn btn-primary btn-sm"
+              [disabled]="inspectorLoading() || !inspectorQuery().trim()">
+        {{ inspectorLoading() ? 'Buscando…' : 'Inspeccionar' }}
+      </button>
+    </form>
+    @if (inspectorFailed()) {
+      <p class="inspector-error" role="alert">
+        No se encontró a «{{ inspectorQuery().trim() }}» o no se pudo cargar su ficha.
+      </p>
+    }
+    @if (inspector(); as inspected) {
+      <ng-container *ngTemplateOutlet="dossierTpl; context: {
+        $implicit: contexts()[inspected],
+        loading: inspectorLoading()
+      }"></ng-container>
+    }
+  </section>
 }
 
 @if (activeTab() === 'quarantine') {
@@ -230,65 +251,10 @@
               : 'Ficha de ' + report.content.authorUsername }}
           </button>
           @if (openContext() === report.content.authorUsername) {
-            <div class="member-context">
-              @if (contextLoading() === report.content.authorUsername) {
-                <p class="muted">Cargando la ficha…</p>
-              }
-              @if (contexts()[report.content.authorUsername]; as dossier) {
-                <dl>
-                  <div><dt>Rol</dt>
-                    <dd>{{ dossier.staff ? 'Equipo del foro' : 'Miembro' }} · desde
-                      {{ dossier.joinedAt | timeAgo }}</dd></div>
-                  <div [class.alert]="dossier.warningPoints > 0"><dt>Puntos de aviso</dt>
-                    <dd>{{ dossier.warningPoints }} en {{ dossier.warningCount }}
-                      {{ dossier.warningCount === 1 ? 'aviso' : 'avisos' }}</dd></div>
-                  <div [class.alert]="dossier.openContentReports > 0"><dt>Contenido denunciado</dt>
-                    <dd>{{ dossier.openContentReports }} abiertas de {{ dossier.contentReports }}</dd></div>
-                  <div><dt>Denuncias presentadas</dt><dd>{{ dossier.reportsFiled }}</dd></div>
-                  <div><dt>Notas del equipo</dt><dd>{{ dossier.noteCount }}</dd></div>
-                  <div><dt>Aislamientos</dt><dd>{{ dossier.isolationCount }}</dd></div>
-                </dl>
-                <p class="context-flags">
-                  @if (dossier.banned) {
-                    <span class="flag danger"><app-icon name="lock" [size]="11" />
-                      Sancionado{{ dossier.bannedUntil ? ' hasta ' + (dossier.bannedUntil | timeAgo) : ' de forma permanente' }}
-                    </span>
-                  }
-                  @if (dossier.muted) {
-                    <span class="flag warning"><app-icon name="eye-off" [size]="11" /> Silenciado</span>
-                  }
-                  @if (!dossier.banned && !dossier.muted) {
-                    <span class="flag calm"><app-icon name="check" [size]="11" /> Sin sanciones activas</span>
-                  }
-                  <a class="flag link" [routerLink]="['/miembros', dossier.username]">Abrir perfil</a>
-                </p>
-                <div class="related-block">
-                  @if (related()[dossier.username]; as found) {
-                    @if (found.length === 0) {
-                      <p class="muted">Sin cuentas relacionadas conocidas.</p>
-                    } @else {
-                      <p class="related-title"><app-icon name="users" [size]="12" /> Cuentas relacionadas</p>
-                      <ul class="related-list">
-                        @for (candidate of found; track candidate.member.username) {
-                          <li>
-                            <a [routerLink]="['/miembros', candidate.member.username]"
-                               [appMemberCard]="candidate.member.username">{{ candidate.member.username }}</a>
-                            <span class="related-hint">{{ relatedHint(candidate) }}</span>
-                          </li>
-                        }
-                      </ul>
-                    }
-                  } @else {
-                    <button type="button" class="row-action"
-                            [disabled]="relatedLoading() === dossier.username"
-                            (click)="loadRelated(dossier.username)">
-                      <app-icon name="users" [size]="12" />
-                      {{ relatedLoading() === dossier.username ? 'Comprobando…' : 'Comprobar cuentas relacionadas' }}
-                    </button>
-                  }
-                </div>
-              }
-            </div>
+            <ng-container *ngTemplateOutlet="dossierTpl; context: {
+              $implicit: contexts()[report.content.authorUsername],
+              loading: contextLoading() === report.content.authorUsername
+            }"></ng-container>
           }
         }
 
@@ -684,3 +650,65 @@
     </div>
   </div>
 }
+
+<ng-template #dossierTpl let-dossier let-loading="loading">
+  <div class="member-context">
+    @if (loading) {
+      <p class="muted">Cargando la ficha…</p>
+    }
+    @if (dossier) {
+      <dl>
+        <div><dt>Rol</dt>
+          <dd>{{ dossier.staff ? 'Equipo del foro' : 'Miembro' }} · desde
+            {{ dossier.joinedAt | timeAgo }}</dd></div>
+        <div [class.alert]="dossier.warningPoints > 0"><dt>Puntos de aviso</dt>
+          <dd>{{ dossier.warningPoints }} en {{ dossier.warningCount }}
+            {{ dossier.warningCount === 1 ? 'aviso' : 'avisos' }}</dd></div>
+        <div [class.alert]="dossier.openContentReports > 0"><dt>Contenido denunciado</dt>
+          <dd>{{ dossier.openContentReports }} abiertas de {{ dossier.contentReports }}</dd></div>
+        <div><dt>Denuncias presentadas</dt><dd>{{ dossier.reportsFiled }}</dd></div>
+        <div><dt>Notas del equipo</dt><dd>{{ dossier.noteCount }}</dd></div>
+        <div><dt>Aislamientos</dt><dd>{{ dossier.isolationCount }}</dd></div>
+      </dl>
+      <p class="context-flags">
+        @if (dossier.banned) {
+          <span class="flag danger"><app-icon name="lock" [size]="11" />
+            Sancionado{{ dossier.bannedUntil ? ' hasta ' + (dossier.bannedUntil | timeAgo) : ' de forma permanente' }}
+          </span>
+        }
+        @if (dossier.muted) {
+          <span class="flag warning"><app-icon name="eye-off" [size]="11" /> Silenciado</span>
+        }
+        @if (!dossier.banned && !dossier.muted) {
+          <span class="flag calm"><app-icon name="check" [size]="11" /> Sin sanciones activas</span>
+        }
+        <a class="flag link" [routerLink]="['/miembros', dossier.username]">Abrir perfil</a>
+      </p>
+      <div class="related-block">
+        @if (related()[dossier.username]; as found) {
+          @if (found.length === 0) {
+            <p class="muted">Sin cuentas relacionadas conocidas.</p>
+          } @else {
+            <p class="related-title"><app-icon name="users" [size]="12" /> Cuentas relacionadas</p>
+            <ul class="related-list">
+              @for (candidate of found; track candidate.member.username) {
+                <li>
+                  <a [routerLink]="['/miembros', candidate.member.username]"
+                     [appMemberCard]="candidate.member.username">{{ candidate.member.username }}</a>
+                  <span class="related-hint">{{ relatedHint(candidate) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <button type="button" class="row-action"
+                  [disabled]="relatedLoading() === dossier.username"
+                  (click)="loadRelated(dossier.username)">
+            <app-icon name="users" [size]="12" />
+            {{ relatedLoading() === dossier.username ? 'Comprobando…' : 'Comprobar cuentas relacionadas' }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+</ng-template>

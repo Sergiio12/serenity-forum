@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -71,7 +72,7 @@ const ACTION_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-moderation',
   standalone: true,
-  imports: [FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe,
+  imports: [NgTemplateOutlet, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe,
     AppIconComponent, AvatarComponent, MemberHoverDirective, FocusOnShowDirective ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
@@ -359,6 +360,34 @@ export class ModerationComponent {
   }
 
   /* ---------- Ficha del autor ---------- */
+
+  /** Quick member inspector on the overview tab. */
+  readonly inspectorQuery = signal('');
+  readonly inspector = signal<string | null>(null);
+  readonly inspectorLoading = signal(false);
+  readonly inspectorFailed = signal(false);
+
+  /** Looks up a member dossier by username and keeps it in the shared cache. */
+  inspectMember(): void {
+    const username = this.inspectorQuery().trim();
+    if (!username || this.inspectorLoading()) {
+      return;
+    }
+    this.inspectorLoading.set(true);
+    this.inspectorFailed.set(false);
+    this.api.memberContext(username).subscribe({
+      next: (context) => {
+        this.contexts.update((current) => ({ ...current, [username]: context }));
+        this.inspector.set(username);
+        this.inspectorLoading.set(false);
+      },
+      error: () => {
+        this.inspector.set(null);
+        this.inspectorFailed.set(true);
+        this.inspectorLoading.set(false);
+      },
+    });
+  }
 
   /** Staff-only: possibly related accounts per dossier username, fetched on demand. */
   readonly related = signal<Record<string, RelatedAccount[]>>({});

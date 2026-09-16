@@ -201,6 +201,28 @@ describe('ModerationComponent — cola de denuncias', () => {
     expect(relatedCalls).toEqual(['autor1', 'autor2']);
   });
 
+  it('inspecciona un miembro desde el resumen y reutiliza la misma caché del dossier', () => {
+    const component = setup();
+    component.inspectorQuery.set('  autor1  ');
+    component.inspectMember();
+
+    expect(component.inspector()).toBe('autor1');
+    expect(component.inspectorFailed()).toBe(false);
+    expect(component.contexts()['autor1'].warningPoints).toBe(3);
+    expect(contextCalls).toEqual(['autor1']);
+
+    // Una ficha abierta en la cola aprovecha la misma caché sin reconsultar.
+    component.toggleContext('autor1');
+    expect(contextCalls).toEqual(['autor1']);
+  });
+
+  it('no lanza la inspección con el nombre vacío', () => {
+    const component = setup();
+    component.inspectMember();
+    expect(component.inspector()).toBeNull();
+    expect(contextCalls).toEqual([]);
+  });
+
   it('muestra sin enlace la denuncia cuyo contenido fue eliminado', () => {
     const gone: Report = {
       ...buildReport(9, 'OPEN'),
