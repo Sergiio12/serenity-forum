@@ -3,14 +3,16 @@ import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { AuthStore } from '../../core/auth-store';
 import { SanctionAppeal, SanctionView } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 
 /**
  * Full-screen gate shown to sanctioned members while their ban is in force:
- * reason, remaining time with a live countdown, the state of their appeal
- * and the form to file one.
+ * a status page with the live countdown, how much of the sanction has
+ * already elapsed, the reason it was issued, the state of the appeal and the
+ * form to file one — plus a way out (logging out) and the crisis line.
  */
 @Component({
   selector: 'app-sanction-gate',
@@ -18,68 +20,135 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
   imports: [FormsModule, AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="gate-backdrop" role="dialog" aria-modal="true" aria-label="Cuenta suspendida">
-      <div class="gate-card" appFocusOnShow focusSelf>
-        <div class="gate-head">
-          <span class="gate-glyph"><app-icon name="lock" [size]="22" /></span>
-          <div>
-            <h1>Cuenta suspendida</h1>
-            <p class="muted">Tu participación está pausada mientras la moderación revisa tu situación.</p>
-          </div>
-        </div>
+    <div class="gate-backdrop">
+      <div class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" appFocusOnShow focusSelf>
+
+        <header class="gate-header">
+          <p class="gate-eyebrow">Serenity · Estado de la cuenta</p>
+          <h1 id="gate-title">Cuenta suspendida</h1>
+          <p class="gate-lede">El equipo de moderación ha pausado tu acceso a la comunidad.
+            Aquí tienes el detalle completo y cómo pedir revisión.</p>
+        </header>
+
+        @if (isPermanent()) {
+          <p class="gate-permanent">
+            <app-icon name="lock" [size]="14" />
+            <span><strong>Sanción permanente.</strong>
+              No tiene fecha de restablecimiento; solo un cambio de decisión del equipo la levanta.</span>
+          </p>
+        } @else {
+          <section class="gate-countdown" aria-label="Tiempo restante de la sanción">
+            <div class="cd-head">
+              <span class="cd-label"><app-icon name="clock" [size]="13" /> Tiempo restante</span>
+              <span class="cd-value">{{ remainingLabel() }}</span>
+            </div>
+            <div class="cd-track" role="progressbar" aria-label="Parte de la sanción ya cumplida"
+                 [attr.aria-valuenow]="elapsedPercent()" aria-valuemin="0" aria-valuemax="100">
+              <span class="cd-fill" [style.width.%]="elapsedPercent()"></span>
+            </div>
+            <p class="cd-ends">El acceso se restablece el <strong>{{ expiryLabel() }}</strong></p>
+          </section>
+        }
 
         <dl class="gate-facts">
-          <div><dt>Motivo</dt><dd>{{ sanction().reason }}</dd></div>
-          <div><dt>Emitida por</dt><dd>&#64;{{ sanction().issuedByUsername }}</dd></div>
+          <div class="fact-wide">
+            <dt>Motivo</dt>
+            <dd>{{ sanction().reason ?? 'El equipo no dejó un motivo registrado.' }}</dd>
+          </div>
           <div>
-            <dt>Duración</dt>
-            <dd>
-              @if (sanction().remainingSeconds < 0) {
-                Permanente
-              } @else {
-                Quedan <strong class="countdown">{{ remainingLabel() }}</strong>
-              }
-            </dd>
+            <dt>Emitida por</dt>
+            <dd>&#64;{{ sanction().issuedByUsername ?? 'equipo' }}</dd>
+          </div>
+          <div>
+            <dt>Emitida el</dt>
+            <dd>{{ issuedLabel() }}</dd>
           </div>
         </dl>
 
         @if (sanction().isolatedFrom.length > 0) {
           <p class="isolated">
             <app-icon name="users" [size]="13" />
-            Además, no puedes interactuar con: {{ sanction().isolatedFrom.join(', ') }}.
+            <span>Además, no puedes interactuar con: {{ sanction().isolatedFrom.join(', ') }}.</span>
           </p>
         }
 
         @if (sanction().appeal; as appeal) {
-          <div class="appeal-state" [class]="'appeal-' + appeal.status.toLowerCase()">
-            <h3>
-              <app-icon name="reply" [size]="14" />
-              Tu apelación está {{ appealLabel(appeal.status) }}
-            </h3>
+          <section class="gate-appeal" aria-label="Estado de tu apelación">
+            <h2><app-icon name="reply" [size]="15" /> Tu apelación</h2>
+            <ol class="appeal-steps">
+              <li class="done">
+                <span class="step-dot" aria-hidden="true"><app-icon name="check" [size]="10" /></span>
+                <div class="step-body">
+                  <strong>Presentada</strong>
+                  <span class="step-meta">{{ appealDate(appeal.createdAt) }}</span>
+                </div>
+              </li>
+              <li [class.done]="appeal.status !== 'PENDING'" [class.current]="appeal.status === 'PENDING'">
+                <span class="step-dot" aria-hidden="true">
+                  @if (appeal.status !== 'PENDING') { <app-icon name="check" [size]="10" /> }
+                </span>
+                <div class="step-body">
+                  <strong>{{ appeal.status === 'PENDING' ? 'En revisión' : 'Revisada por el equipo' }}</strong>
+                  @if (appeal.status === 'PENDING' && appeal.assignedToUsername) {
+                    <span class="step-meta">La está mirando &#64;{{ appeal.assignedToUsername }}</span>
+                  }
+                </div>
+              </li>
+              <li [class.decided]="appeal.status !== 'PENDING'"
+                  [class.good]="appeal.status === 'ACCEPTED'" [class.bad]="appeal.status === 'REJECTED'">
+                <span class="step-dot" aria-hidden="true">
+                  @if (appeal.status !== 'PENDING') { <app-icon name="check" [size]="10" /> }
+                </span>
+                <div class="step-body">
+                  <strong>{{ appeal.status === 'PENDING' ? 'Resolución pendiente'
+                        : appeal.status === 'ACCEPTED' ? 'Aceptada' : 'Rechazada' }}</strong>
+                  @if (appeal.resolvedAt) {
+                    <span class="step-meta">{{ appealDate(appeal.resolvedAt) }}</span>
+                  }
+                </div>
+              </li>
+            </ol>
             <p class="appeal-msg">«{{ appeal.message }}»</p>
             @if (appeal.resolutionNote) {
-              <p class="muted">Respuesta del equipo: {{ appeal.resolutionNote }}</p>
+              <p class="appeal-answer">
+                <strong>Respuesta del equipo</strong>
+                {{ appeal.resolutionNote }}
+              </p>
             }
-            @if (appeal.assignedToUsername) {
-              <p class="muted">Asignada a &#64;{{ appeal.assignedToUsername }}</p>
+            @if (appeal.status === 'REJECTED') {
+              <p class="appeal-note">Si necesitas aclarar algo más, el canal es escribir a
+                moderación&#64;serenity.local indicando tu nombre de cuenta.</p>
             }
-          </div>
+          </section>
         } @else {
-          <form class="appeal-form" (ngSubmit)="fileAppeal()">
-            <h3><app-icon name="reply" [size]="14" /> Apelar la sanción</h3>
-            <textarea rows="4" maxlength="1000" [(ngModel)]="appealBox" name="appealBox"
-                      placeholder="Explica con calma por qué deberíamos revisar la sanción (mínimo 10 caracteres)…"></textarea>
-            <div class="appeal-actions">
-              <span class="muted">La revisará el moderador que la emitió.</span>
-              <button class="btn btn-primary" type="submit"
-                      [disabled]="sending() || appealBox().trim().length < 10">
-                {{ sending() ? 'Enviando…' : 'Enviar apelación' }}
-              </button>
-            </div>
-          </form>
+          <section class="gate-appeal" aria-label="Apelar la sanción">
+            <h2><app-icon name="reply" [size]="15" /> Apelar la sanción</h2>
+            <p class="appeal-hint">Cuéntanos por qué deberíamos revisarla: qué ocurrió, qué entendiste
+              mal o qué compromiso haces. La revisará el equipo que la emitió.</p>
+            <form class="appeal-form" (ngSubmit)="fileAppeal()">
+              <label class="sr-only" for="appeal-box">Tu apelación</label>
+              <textarea id="appeal-box" rows="5" maxlength="1000" [(ngModel)]="appealBox" name="appealBox"
+                        placeholder="Escribe tu apelación (mínimo 10 caracteres)…"></textarea>
+              <div class="appeal-foot">
+                <span class="char-count" [class.warn]="appealBox().length > 900">
+                  {{ appealBox().length }}/1000
+                </span>
+                <button class="btn btn-primary" type="submit"
+                        [disabled]="sending() || appealBox().trim().length < 10">
+                  {{ sending() ? 'Enviando…' : 'Enviar apelación' }}
+                </button>
+              </div>
+            </form>
+          </section>
         }
 
-        <p class="gate-crisis">Si necesitas ayuda urgente, llama al <strong><a href="tel:024">024</a></strong> (24 h, gratuito).</p>
+        <footer class="gate-footer">
+          <p class="gate-crisis">Si necesitas ayuda urgente, llama al
+            <strong><a href="tel:024">024</a></strong> (24&nbsp;h, gratuito).</p>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="logout()">
+            Cerrar sesión y volver a la entrada
+          </button>
+        </footer>
       </div>
     </div>
   `,
@@ -88,63 +157,160 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
       position: fixed;
       inset: 0;
       z-index: var(--z-modal);
-      background: var(--panel-raised);
+      background:
+        radial-gradient(120% 90% at 50% 0%, var(--brand-soft) 0%, transparent 55%),
+        var(--panel-raised);
       display: grid;
       place-items: center;
-      padding: 1rem;
+      padding: 1.2rem 1rem 2.5rem;
       overflow-y: auto;
     }
 
-    .gate-card {
-      width: min(34rem, 100%);
+    .gate {
+      width: min(37rem, 100%);
       background: var(--panel);
       border: 1px solid var(--line);
+      border-top: 3px solid var(--danger-text);
       border-radius: var(--radius);
-      padding: 1.4rem 1.5rem;
+      padding: 1.6rem 1.7rem 1.2rem;
+      box-shadow: 0 18px 50px rgba(10, 12, 16, 0.18);
     }
 
-    .gate-head {
+    /* ---------- Cabecera ---------- */
+
+    .gate-header { margin-bottom: 1.1rem; }
+
+    .gate-eyebrow {
+      margin: 0 0 4px;
+      color: var(--text-faint);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-strong);
+    }
+
+    .gate-lede {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      line-height: 1.45;
+      max-width: 30rem;
+    }
+
+    /* ---------- Cuenta atrás ---------- */
+
+    .gate-countdown {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-raised);
+      padding: 0.9rem 1rem 0.85rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .cd-head {
       display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      margin-bottom: 1rem;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
 
-    .gate-glyph {
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
+    .cd-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-faint);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .cd-value {
+      color: var(--text-strong);
+      font-size: 1.9rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+
+    .cd-track {
+      margin: 0.65rem 0 0.55rem;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .cd-fill {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 1s linear;
+    }
+
+    .cd-ends {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    .gate-permanent {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 0 0 0.9rem;
+      padding: 0.7rem 0.85rem;
+      border: 1px solid rgba(194, 46, 50, 0.3);
       border-radius: var(--radius);
       background: var(--danger-soft);
       color: var(--danger-text);
-      border: 1px solid rgba(194, 46, 50, 0.3);
-      flex: none;
+      font-size: 0.88rem;
+      line-height: 1.4;
+
+      app-icon { flex: none; margin-top: 2px; }
     }
 
-    h1 { margin: 0 0 2px; font-size: 1.3rem; font-weight: 600; }
-    .gate-head p { margin: 0; }
+    /* ---------- Datos de la sanción ---------- */
 
     .gate-facts {
       display: grid;
-      gap: 8px;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem 1.2rem;
       margin: 0 0 0.9rem;
-      padding: 0.8rem 0.9rem;
+      padding: 0.85rem 1rem;
       background: var(--panel-raised);
       border: 1px solid var(--line);
       border-radius: var(--radius);
     }
 
-    .gate-facts div { display: grid; gap: 2px; }
-    dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint); }
-    dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+    .gate-facts .fact-wide { grid-column: 1 / -1; }
+    .gate-facts div { display: grid; gap: 2px; min-width: 0; }
 
-    .countdown { color: var(--accent); font-variant-numeric: tabular-nums; }
+    dt {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-faint);
+    }
+
+    dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 
     .isolated {
       display: flex;
       align-items: center;
       gap: 6px;
+      margin: 0 0 0.9rem;
       color: var(--warn);
       font-size: 0.85rem;
       background: var(--warn-soft);
@@ -153,40 +319,165 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
       padding: 0.45rem 0.6rem;
     }
 
-    .appeal-state {
+    /* ---------- Apelación ---------- */
+
+    .gate-appeal {
       border: 1px solid var(--line);
-      border-left: 3px solid var(--accent-bright);
       border-radius: var(--radius);
-      padding: 0.7rem 0.85rem;
-      margin-bottom: 0.8rem;
+      padding: 0.9rem 1rem;
+      margin-bottom: 0.9rem;
     }
 
-    .appeal-state h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 0.92rem; }
-    .appeal-msg { margin: 0 0 6px; color: var(--text-soft); }
-    .appeal-state p { margin: 0 0 4px; }
-    .appeal-accepted { border-left-color: var(--brand); }
-    .appeal-rejected { border-left-color: var(--danger-text); }
-
-    .appeal-form h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 0.92rem; }
-    .appeal-form textarea { width: 100%; }
-
-    .appeal-actions {
+    .gate-appeal h2 {
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 6px;
+      margin: 0 0 0.55rem;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-strong);
+    }
+
+    .appeal-hint {
+      margin: 0 0 0.55rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    .appeal-form textarea { width: 100%; }
+
+    .appeal-foot {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
+      gap: 0.6rem;
       margin-top: 0.5rem;
     }
 
+    .char-count {
+      color: var(--text-faint);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+
+      &.warn { color: var(--warn); font-weight: 600; }
+    }
+
+    .appeal-steps {
+      list-style: none;
+      margin: 0 0 0.7rem;
+      padding: 0;
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .appeal-steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: var(--text-faint);
+    }
+
+    .step-dot {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      border-radius: 50%;
+      border: 1.5px solid var(--line);
+      background: var(--panel);
+      color: var(--panel);
+    }
+
+    .appeal-steps li.done { color: var(--text); }
+
+    .appeal-steps li.done .step-dot {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .appeal-steps li.current { color: var(--text); }
+
+    .appeal-steps li.current .step-dot {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .appeal-steps li.decided.bad .step-dot {
+      background: var(--danger-text);
+      border-color: var(--danger-text);
+      color: #fff;
+    }
+
+    .step-body { display: grid; gap: 1px; min-width: 0; }
+    .step-body strong { font-size: 0.9rem; }
+    .step-meta { font-size: 0.78rem; color: var(--text-faint); }
+
+    .appeal-msg {
+      margin: 0 0 0.5rem;
+      padding: 0.55rem 0.7rem;
+      background: var(--panel-raised);
+      border-radius: var(--radius-sm);
+      color: var(--text-soft);
+      font-size: 0.9rem;
+      overflow-wrap: anywhere;
+    }
+
+    .appeal-answer {
+      margin: 0;
+      padding: 0.6rem 0.7rem;
+      border-left: 3px solid var(--accent-bright);
+      background: var(--accent-soft);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      color: var(--text);
+      font-size: 0.88rem;
+      display: grid;
+      gap: 2px;
+    }
+
+    .appeal-note {
+      margin: 0.5rem 0 0;
+      color: var(--text-faint);
+      font-size: 0.8rem;
+    }
+
+    /* ---------- Pie ---------- */
+
+    .gate-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--line);
+      padding-top: 0.8rem;
+    }
+
     .gate-crisis {
-      margin: 1rem 0 0;
+      margin: 0;
       color: var(--text-faint);
       font-size: 0.82rem;
-      text-align: center;
     }
 
     .gate-crisis strong { color: var(--danger-text); }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 560px) {
+      .gate { padding: 1.2rem 1.1rem 1rem; }
+      .gate-facts { grid-template-columns: 1fr; }
+      .cd-value { font-size: 1.55rem; }
+    }
   `,
 })
 export class SanctionGateComponent {
@@ -196,6 +487,7 @@ export class SanctionGateComponent {
 
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
+  private readonly auth = inject(AuthStore);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly appealBox = signal('');
@@ -221,12 +513,54 @@ export class SanctionGateComponent {
         : `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
   });
 
+  /** Share (0–100) of the sanction window already served, for the progress bar. */
+  readonly elapsedPercent = computed(() => {
+    const { createdAt, expiresAt, remainingSeconds } = this.sanction();
+    if (!createdAt || !expiresAt || remainingSeconds < 0) {
+      return 0;
+    }
+    const start = new Date(createdAt).getTime();
+    const end = new Date(expiresAt).getTime();
+    if (end <= start) {
+      return 100;
+    }
+    const served = Math.min(Math.max(this.now() - start, 0), end - start);
+    return Math.round((served / (end - start)) * 1000) / 10;
+  });
+
   constructor() {
     this.destroyRef.onDestroy(() => clearInterval(this.ticker));
   }
 
+  /** Whether the sanction never expires on its own. */
+  isPermanent(): boolean {
+    return this.sanction().remainingSeconds < 0 || !this.sanction().expiresAt;
+  }
+
+  /** Exact date and time when the access comes back. */
+  expiryLabel(): string {
+    return this.longDate(this.sanction().expiresAt);
+  }
+
+  /** Date when the sanction was issued, or an em-dash when unknown. */
+  issuedLabel(): string {
+    const created = this.sanction().createdAt;
+    return created ? this.longDate(created) : '—';
+  }
+
+  /** Short date for appeal milestones. */
+  appealDate(iso: string): string {
+    return this.longDate(iso);
+  }
+
   appealLabel(status: SanctionAppeal['status']): string {
     return status === 'PENDING' ? 'en revisión' : status === 'ACCEPTED' ? 'aceptada' : 'rechazada';
+  }
+
+  /** Ends the session so another account (or the login screen) takes over. */
+  logout(): void {
+    this.auth.logout();
+    this.toast.info('Sesión cerrada.');
   }
 
   fileAppeal(): void {
@@ -246,5 +580,15 @@ export class SanctionGateComponent {
         this.toast.error(error?.error?.message ?? 'No se pudo enviar la apelación.');
       },
     });
+  }
+
+  /** es-ES rendering with date and time, e.g. «18 de septiembre de 2026, 20:41». */
+  private longDate(value: string | null): string {
+    if (!value) {
+      return '—';
+    }
+    return new Intl.DateTimeFormat('es-ES',
+        { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        .format(new Date(value));
   }
 }

@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { SanctionGateComponent } from './sanction-gate.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { AuthStore } from '../../core/auth-store';
 import { SanctionView } from '../../core/models/api.models';
 
 const FIXED_NOW = new Date('2026-09-15T12:00:00Z');
@@ -23,6 +24,7 @@ const buildSanction = (over: Partial<SanctionView> = {}): SanctionView => ({
 describe('SanctionGateComponent — puerta de sanción', () => {
   let fixture: ComponentFixture<SanctionGateComponent>;
   let createCalls: string[];
+  let logouts: number;
   let createFails: boolean;
   let toasts: Array<{ kind: string; message: string }>;
 
@@ -48,6 +50,7 @@ describe('SanctionGateComponent — puerta de sanción', () => {
             error: (message: string) => toasts.push({ kind: 'error', message }),
           },
         },
+        { provide: AuthStore, useValue: { logout: () => logouts++ } },
       ],
     });
     fixture = TestBed.createComponent(SanctionGateComponent);
@@ -60,6 +63,7 @@ describe('SanctionGateComponent — puerta de sanción', () => {
     jest.useFakeTimers({ now: FIXED_NOW });
     createCalls = [];
     createFails = false;
+    logouts = 0;
     toasts = [];
   });
 
@@ -114,6 +118,31 @@ describe('SanctionGateComponent — puerta de sanción', () => {
     expect(toasts).toEqual([{ kind: 'info', message: 'Apelación enviada. El equipo que te sancionó la revisará.' }]);
     expect(emit).toHaveBeenCalledTimes(1);
     expect(component.sending()).toBe(false);
+  });
+
+  it('la sanción temporal ofrece el porcentaje cumplido y la fecha exacta de fin', () => {
+    const component = setup(buildSanction({
+      createdAt: '2026-09-15T06:00:00Z',
+      expiresAt: '2026-09-15T18:00:00Z',
+      remainingSeconds: 21_600,
+    }));
+    expect(component.elapsedPercent()).toBe(50);
+    expect(component.expiryLabel()).toContain('septiembre de 2026');
+    expect(component.isPermanent()).toBe(false);
+    expect(component.issuedLabel()).toContain('septiembre de 2026');
+  });
+
+  it('la permanente no informa de porcentaje y marca el tipo', () => {
+    const component = setup();
+    expect(component.isPermanent()).toBe(true);
+    expect(component.elapsedPercent()).toBe(0);
+  });
+
+  it('cerrar sesión limpia la sesión y avisa', () => {
+    const component = setup();
+    component.logout();
+    expect(logouts).toBe(1);
+    expect(toasts).toEqual([{ kind: 'info', message: 'Sesión cerrada.' }]);
   });
 
   it('un rechazo del backend desbloquea y muestra su mensaje', () => {
