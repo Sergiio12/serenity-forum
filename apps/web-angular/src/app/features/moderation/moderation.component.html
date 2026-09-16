@@ -572,7 +572,7 @@
         <input type="text" placeholder="Filtrar por moderador…" maxlength="30"
                aria-label="Filtrar el registro por moderador"
                [value]="logModerator()" (input)="logModerator.set($any($event.target).value)"
-               (keyup.enter)="applyLogFilters()" aria-label="Filtrar por moderador" />
+               (keyup.enter)="applyLogFilters()" />
         <button class="btn btn-ghost btn-sm" type="button" (click)="applyLogFilters()">
           <app-icon name="search" [size]="13" /> Filtrar
         </button>
