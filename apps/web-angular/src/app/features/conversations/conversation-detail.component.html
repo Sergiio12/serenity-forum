@@ -56,7 +56,7 @@
           <app-post-editor [(value)]="replyBody" [rows]="3" (saveShortcut)="send()"
                            placeholder="Escribe un mensaje amable…" />
           <div class="composer-foot">
-            <span class="hint">Ctrl+Enter para enviar</span>
+            <span class="hint">Ctrl+Enter para enviar · {{ replyBody().length }}/5000</span>
             <button class="btn btn-primary" type="button" [disabled]="sending() || replyBody().trim().length === 0"
                     (click)="send()">Enviar</button>
           </div>
