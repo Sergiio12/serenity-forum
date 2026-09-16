@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
 import { ForumApi } from '../../core/forum-api.service';
@@ -22,7 +22,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 @Component({
   selector: 'app-conversation-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent, AppIconComponent, BreadcrumbsComponent],
+  imports: [FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent, AppIconComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conversation-detail.component.html',
   styleUrl: './conversation-detail.component.scss',
