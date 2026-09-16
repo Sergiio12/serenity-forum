@@ -81,10 +81,6 @@ export class ForumApi {
 
   // ---- Auth ----
 
-  me(): Observable<SelfUser> {
-    return this.http.get<SelfUser>('/api/auth/me');
-  }
-
   // ---- Boards ----
 
   categories(): Observable<CategoryGroup[]> {
@@ -705,10 +701,6 @@ export class ForumApi {
 
   notifications(page = 0, size = 10): Observable<Page<AppNotification>> {
     return this.http.get<Page<AppNotification>>('/api/notifications', { params: pageParams(page, size) });
-  }
-
-  unreadCount(): Observable<{ count: number }> {
-    return this.http.get<{ count: number }>('/api/notifications/unread-count');
   }
 
   // ---- Online ----
