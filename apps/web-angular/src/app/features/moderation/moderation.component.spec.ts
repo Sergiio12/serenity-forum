@@ -59,6 +59,7 @@ describe('ModerationComponent — cola de denuncias', () => {
   let bulkCalls: Array<{ ids: number[]; action: string; note?: string }>;
   let contextCalls: string[];
   let relatedCalls: string[];
+  let deletedPosts: number[];
   let toasts: string[];
   let confirmed: boolean;
   let fixture: ComponentFixture<ModerationComponent>;
@@ -67,6 +68,7 @@ describe('ModerationComponent — cola de denuncias', () => {
     bulkCalls = [];
     contextCalls = [];
     relatedCalls = [];
+    deletedPosts = [];
     toasts = [];
     confirmed = confirmAnswer;
     TestBed.configureTestingModule({
@@ -85,6 +87,10 @@ describe('ModerationComponent — cola de denuncias', () => {
             memberContext: (username: string) => {
               contextCalls.push(username);
               return of(dossier(username));
+            },
+            deletePost: (postId: number) => {
+              deletedPosts.push(postId);
+              return of(undefined);
             },
             relatedAccounts: (username: string) => {
               relatedCalls.push(username);
@@ -221,6 +227,29 @@ describe('ModerationComponent — cola de denuncias', () => {
     component.inspectMember();
     expect(component.inspector()).toBeNull();
     expect(contextCalls).toEqual([]);
+  });
+
+  it('elimina el mensaje denunciado solo tras la confirmación y mantiene la denuncia abierta', () => {
+    const component = setup();
+    const report = component.reports()!.items[0];
+
+    return component.deleteReported(report).then(() => {
+      expect(deletedPosts).toEqual([report.postId]);
+      expect(component.destroying()).toBeNull();
+      expect(toasts.join(' ')).toContain('Mensaje eliminado.');
+      // La denuncia sigue en la cola para registrar la resolución.
+      expect(component.reports()!.items.some((item) => item.id === report.id)).toBe(true);
+    });
+  });
+
+  it('no elimina el mensaje denunciado si se cancela la confirmación', () => {
+    const component = setup(false);
+    const report = component.reports()!.items[0];
+
+    return component.deleteReported(report).then(() => {
+      expect(deletedPosts).toEqual([]);
+      expect(component.destroying()).toBeNull();
+    });
   });
 
   it('muestra sin enlace la denuncia cuyo contenido fue eliminado', () => {

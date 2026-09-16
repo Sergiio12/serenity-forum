@@ -143,6 +143,9 @@ export class ModerationComponent {
   readonly bulkNote = signal('');
   readonly bulkBusy = signal(false);
 
+  /* Mensaje denunciado que se está eliminando (0 = ninguno) */
+  readonly destroying = signal<number | null>(null);
+
   /* Ficha del autor de lo denunciado, cargada a demanda y cacheada */
   readonly contexts = signal<Record<string, MemberContext>>({});
   readonly openContext = signal<string | null>(null);
@@ -596,6 +599,35 @@ export class ModerationComponent {
       error: () => {
         this.loadReports();
         this.toast.error('No se pudo resolver la denuncia.');
+      },
+    });
+  }
+
+  /** Removes the reported message itself, after explicit confirmation. The
+   * report stays open so the resolution can still be registered with a note. */
+  async deleteReported(report: Report): Promise<void> {
+    if (!report.postId || this.destroying() !== null) {
+      return;
+    }
+    const ok = await this.confirm.confirm({
+      title: 'Eliminar mensaje denunciado',
+      message: 'El mensaje desaparecerá del hilo. La denuncia seguirá abierta para que puedas registrar su resolución.',
+      confirmLabel: 'Eliminar mensaje',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+    this.destroying.set(report.id);
+    this.api.deletePost(report.postId).subscribe({
+      next: () => {
+        this.destroying.set(null);
+        this.toast.success('Mensaje eliminado.');
+        this.loadReports();
+      },
+      error: () => {
+        this.destroying.set(null);
+        this.toast.error('No se pudo eliminar el mensaje.');
       },
     });
   }

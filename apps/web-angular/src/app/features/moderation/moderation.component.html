@@ -269,6 +269,15 @@
             <button class="row-action" type="button" (click)="dismiss(report)">
               <app-icon name="close" [size]="13" /> Descartar
             </button>
+            @if (report.postId) {
+              <span class="row-sep" aria-hidden="true"></span>
+              <button class="row-action danger" type="button"
+                      [disabled]="destroying() === report.id"
+                      (click)="deleteReported(report)">
+                <app-icon name="trash" [size]="13" />
+                {{ destroying() === report.id ? 'Eliminando…' : 'Eliminar mensaje' }}
+              </button>
+            }
           </div>
         } @else {
           <p class="handled">
