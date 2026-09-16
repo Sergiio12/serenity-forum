@@ -269,6 +269,12 @@
             <button class="row-action" type="button" (click)="dismiss(report)">
               <app-icon name="close" [size]="13" /> Descartar
             </button>
+            @if (report.content; as content) {
+              <span class="row-sep" aria-hidden="true"></span>
+              <button class="row-action" type="button" (click)="openBanDialog(content.authorUsername)">
+                <app-icon name="lock" [size]="13" /> Sancionar autor
+              </button>
+            }
             @if (report.postId) {
               <span class="row-sep" aria-hidden="true"></span>
               <button class="row-action danger" type="button"

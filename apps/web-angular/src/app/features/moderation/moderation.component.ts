@@ -662,8 +662,8 @@ export class ModerationComponent {
     this.banSeconds.set(preset.seconds);
   }
 
-  openBanDialog(): void {
-    this.banTarget.set('');
+  openBanDialog(target = ''): void {
+    this.banTarget.set(target);
     this.banReason.set('');
     this.banPermanent.set(true);
     this.banDays.set(0);

@@ -252,6 +252,18 @@ describe('ModerationComponent — cola de denuncias', () => {
     });
   });
 
+  it('sanciona al autor de una denuncia con el diálogo prefijado', () => {
+    const component = setup();
+    component.openBanDialog('autor1');
+    expect(component.banDialogOpen()).toBe(true);
+    expect(component.banTarget()).toBe('autor1');
+
+    // La apertura manual sigue arrancando en blanco.
+    component.closeBanDialog();
+    component.openBanDialog();
+    expect(component.banTarget()).toBe('');
+  });
+
   it('muestra sin enlace la denuncia cuyo contenido fue eliminado', () => {
     const gone: Report = {
       ...buildReport(9, 'OPEN'),
