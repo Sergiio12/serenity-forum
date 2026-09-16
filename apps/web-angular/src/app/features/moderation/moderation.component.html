@@ -724,6 +724,11 @@
           <span class="flag calm"><app-icon name="check" [size]="11" /> Sin sanciones activas</span>
         }
         <a class="flag link" [routerLink]="['/miembros', dossier.username]">Abrir perfil</a>
+        @if (!dossier.banned) {
+          <button type="button" class="row-action dossier-ban" (click)="openBanDialog(dossier.username)">
+            <app-icon name="lock" [size]="12" /> Sancionar a {{ dossier.username }}
+          </button>
+        }
       </p>
       <div class="related-block">
         @if (related()[dossier.username]; as found) {
