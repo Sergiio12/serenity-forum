@@ -111,16 +111,21 @@ describe('SettingsComponent', () => {
       return fixture.componentInstance;
     }
 
-    it('exige 8+ caracteres y coincidencia sin llamar al servidor', () => {
+    it('exige la política (10+ y tres clases) y la coincidencia sin llamar al servidor', () => {
       const component = bootPassword();
       component.currentPassword.set('Antigua1');
-      component.newPassword.set('corta');
-      component.repeatedPassword.set('corta');
+      component.newPassword.set('Corta1');
+      component.repeatedPassword.set('Corta1');
       component.savePassword();
       http.expectNone('/api/auth/change-password');
 
-      component.newPassword.set('Nueva123');
-      component.repeatedPassword.set('Otra123');
+      component.newPassword.set('solo-letras-aqui'); // larga pero sin clases
+      component.repeatedPassword.set('solo-letras-aqui');
+      component.savePassword();
+      http.expectNone('/api/auth/change-password');
+
+      component.newPassword.set('NuevaContra123');
+      component.repeatedPassword.set('OtraContra123');
       component.savePassword();
       http.expectNone('/api/auth/change-password');
     });
@@ -134,14 +139,14 @@ describe('SettingsComponent', () => {
       const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 
       component.currentPassword.set('Antigua1');
-      component.newPassword.set('Nueva123');
-      component.repeatedPassword.set('Nueva123');
+      component.newPassword.set('NuevaContra123');
+      component.repeatedPassword.set('NuevaContra123');
 
       component.savePassword();
 
       const request = http.expectOne('/api/auth/change-password');
       expect(request.request.method).toBe('POST');
-      expect(request.request.body).toEqual({ currentPassword: 'Antigua1', newPassword: 'Nueva123' });
+      expect(request.request.body).toEqual({ currentPassword: 'Antigua1', newPassword: 'NuevaContra123' });
       request.flush(null); // cambio aplicado: el backend revoca los tokens
 
       expect(logoutCalls).toBe(1); // cerramos ya, no dejamos al 401 del siguiente click
@@ -153,8 +158,8 @@ describe('SettingsComponent', () => {
     it('si el servidor lo rechaza, la sesión sigue viva y el aviso lo dice', () => {
       const component = bootPassword();
       component.currentPassword.set('Mal1');
-      component.newPassword.set('Nueva123');
-      component.repeatedPassword.set('Nueva123');
+      component.newPassword.set('NuevaContra123');
+      component.repeatedPassword.set('NuevaContra123');
 
       component.savePassword();
       http.expectOne('/api/auth/change-password').flush({ detail: 'La contraseña actual no coincide.' }, { status: 403, statusText: 'Forbidden' });

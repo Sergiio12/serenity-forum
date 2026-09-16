@@ -101,9 +101,31 @@ class AuthFlowTest extends BaseIntegrationTest {
         String body = """
                 {"username":"a","email":"not-an-email","password":"123"}
                 """;
+                postAs("/api/auth/register", null, body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors").isNotEmpty());
+    }
+
+    @Test
+    void rejectsLongButWeakPasswords() throws Exception {
+        // Larga pero sin clases de caracteres: la política es la misma en la
+        // API que en la SPA; no depende de lo que pida el cliente.
+        String body = """
+                {"username":"debilsinclases","email":"debil@test.local","password":"solo-letras-aqui"}
+                """;
         postAs("/api/auth/register", null, body)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors").isNotEmpty());
+    }
+
+    @Test
+    void rejectsWeakPasswordChanges() throws Exception {
+        String token = register("cambiador");
+        String body = """
+                {"currentPassword":"Password123","newPassword":"solo-letras-aqui"}
+                """;
+        postAs("/api/auth/change-password", token, body)
+                .andExpect(status().isBadRequest());
     }
 
     @Test

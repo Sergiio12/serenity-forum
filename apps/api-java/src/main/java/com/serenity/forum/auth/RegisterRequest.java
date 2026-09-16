@@ -20,7 +20,9 @@ public record RegisterRequest(
         String email,
 
         @NotBlank
-        @Size(min = 8, max = 100)
+        @Size(min = 10, max = 72, message = "la contraseña debe tener entre 10 y 72 caracteres")
+        @Pattern(regexp = "(?=.*[A-Z])(?=.*[a-z])(?=.*\\d).*",
+                message = "la contraseña debe incluir mayúscula, minúscula y número")
         String password,
 
         /** Required only while the board runs in private mode. */

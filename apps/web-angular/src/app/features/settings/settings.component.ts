@@ -241,8 +241,10 @@ export class SettingsComponent implements OnInit {
     const current = this.currentPassword();
     const next = this.newPassword();
     const repeated = this.repeatedPassword();
-    if (next.length < 8) {
-      this.toast.error('La nueva contraseña debe tener al menos 8 caracteres.');
+    // La misma regla del registro, y la misma que ahora exige también la API:
+    // 10+ caracteres mezclando mayúsculas, minúsculas y números.
+    if (!/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{10,72}$/.test(next)) {
+      this.toast.error('La nueva contraseña debe tener al menos 10 caracteres y mezclar mayúsculas, minúsculas y números.');
       return;
     }
     if (next !== repeated) {
