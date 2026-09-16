@@ -200,6 +200,26 @@ export class AuthStore {
   }
 
   /**
+   * An anonymous visitor fired an action that requires a session: the API
+   * already wrote the attempt to the security trail with their address; the
+   * browser mirrors the answer by landing on the login page with where they
+   * came from, so completing the login continues the action's flow. Idempotent:
+   * nothing was stored locally, and once on /login nothing more happens.
+   */
+  redirectGuestToLogin(): void {
+    if (this.currentToken()) {
+      return;
+    }
+    const wasHere = window.location.pathname;
+    if (wasHere === '/login' || wasHere === '/register') {
+      return;
+    }
+    this.feedback.info('Inicia sesión para continuar con esa acción.');
+    const returnUrl = wasHere + window.location.search;
+    void this.router.navigate(['/login'], { queryParams: { returnUrl } });
+  }
+
+  /**
    * Checks the local session against the backend. Used on boot and when the
    * tab regains focus: a revoked or deleted session disappears silently.
    */

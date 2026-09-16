@@ -61,7 +61,8 @@ class AnonymousAttemptAuditorTest {
 
         assertThat(audit.actors).containsExactly(AnonymousAttemptAuditor.ANONYMOUS_ACTOR);
         assertThat(audit.actions).containsExactly(AnonymousAttemptAuditor.ACTION);
-        assertThat(audit.details).containsExactly("ip=203.0.113.7 · DELETE /api/admin/users/nube");
+        assertThat(audit.details).containsExactly(
+                "ip=203.0.113.7 · DELETE /api/admin/users/nube → el visitante es reconducido al inicio de sesión");
     }
 
     @Test
@@ -88,6 +89,13 @@ class AnonymousAttemptAuditorTest {
     }
 
     @Test
+    void readsOfAnonymousBrowsingDoNotMentionAnyRedirect() {
+        AnonymousAttemptAuditor auditor = auditor();
+        auditor.record(request("GET", "/api/notifications", "198.51.100.7"));
+        assertThat(audit.details).containsExactly("ip=198.51.100.7 · GET /api/notifications");
+    }
+
+    @Test
     void forwardedAddressWinsOverTheTcpPeer() {
         AnonymousAttemptAuditor auditor = auditor();
         MockHttpServletRequest attempt = request("PUT", "/api/site", "10.0.0.9");
@@ -95,6 +103,7 @@ class AnonymousAttemptAuditorTest {
 
         auditor.record(attempt);
 
-        assertThat(audit.details).containsExactly("ip=203.0.113.9 · PUT /api/site");
+        assertThat(audit.details)
+                .containsExactly("ip=203.0.113.9 · PUT /api/site → el visitante es reconducido al inicio de sesión");
     }
 }

@@ -61,8 +61,11 @@ public class AnonymousAttemptAuditor {
         if (!firstInWindow(key)) {
             return;
         }
+        String destiny = "GET".equals(request.getMethod())
+                ? ""
+                : " → el visitante es reconducido al inicio de sesión";
         audit.record(ANONYMOUS_ACTOR, ACTION,
-                "ip=" + ip + " · " + request.getMethod() + ' ' + request.getRequestURI());
+                "ip=" + ip + " · " + request.getMethod() + ' ' + request.getRequestURI() + destiny);
     }
 
     /**
