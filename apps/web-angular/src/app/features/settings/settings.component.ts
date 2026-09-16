@@ -256,7 +256,13 @@ export class SettingsComponent implements OnInit {
         this.currentPassword.set('');
         this.newPassword.set('');
         this.repeatedPassword.set('');
-        this.toast.info('Contraseña actualizada. Úsala la próxima vez que entres.');
+        // El backend revoca todos los tokens (tokenVersion), incluido el que
+        // sigue en esta pestaña: cerramos la sesión de inmediato en vez de
+        // dejar que el próximo click sorprenda con un 401, y pedimos entrar
+        // con la contraseña nueva.
+        this.auth.logout();
+        void this.router.navigate(['/login']);
+        this.toast.info('Contraseña actualizada. Tu sesión anterior se ha cerrado: entra con la nueva.');
       },
       error: () => {
         this.savingPassword.set(false);

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { UserSettings } from '../../core/models/api.models';
@@ -22,9 +22,11 @@ const SETTINGS: UserSettings = {
 describe('SettingsComponent', () => {
   let http: HttpTestingController;
   let deepLink: string | null;
+  let logoutCalls: number;
 
   beforeEach(async () => {
     deepLink = null;
+    logoutCalls = 0;
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule],
       providers: [
@@ -39,7 +41,7 @@ describe('SettingsComponent', () => {
             },
           },
         },
-        { provide: AuthStore, useValue: { isAuthenticated: () => true, user: () => null } },
+        { provide: AuthStore, useValue: { isAuthenticated: () => true, user: () => null, logout: () => { logoutCalls += 1; } } },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -99,5 +101,66 @@ describe('SettingsComponent', () => {
     expect(req.request.body).toEqual({ notifyLikes: false });
     req.flush({ ...SETTINGS, notifyLikes: false });
     expect(fixture.componentInstance.settings()?.notifyLikes).toBe(false);
+  });
+
+  describe('cambio de contraseña', () => {
+    function bootPassword(): SettingsComponent {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      return fixture.componentInstance;
+    }
+
+    it('exige 8+ caracteres y coincidencia sin llamar al servidor', () => {
+      const component = bootPassword();
+      component.currentPassword.set('Antigua1');
+      component.newPassword.set('corta');
+      component.repeatedPassword.set('corta');
+      component.savePassword();
+      http.expectNone('/api/auth/change-password');
+
+      component.newPassword.set('Nueva123');
+      component.repeatedPassword.set('Otra123');
+      component.savePassword();
+      http.expectNone('/api/auth/change-password');
+    });
+
+    it('un cambio correcto cierra la sesión propia y pide entrar con la nueva', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+      flushInitialLoads();
+      const router = TestBed.inject(Router);
+      const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      component.currentPassword.set('Antigua1');
+      component.newPassword.set('Nueva123');
+      component.repeatedPassword.set('Nueva123');
+
+      component.savePassword();
+
+      const request = http.expectOne('/api/auth/change-password');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ currentPassword: 'Antigua1', newPassword: 'Nueva123' });
+      request.flush(null); // cambio aplicado: el backend revoca los tokens
+
+      expect(logoutCalls).toBe(1); // cerramos ya, no dejamos al 401 del siguiente click
+      expect(navigate).toHaveBeenCalledWith(['/login']);
+      expect(component.newPassword()).toBe('');
+      expect(component.savingPassword()).toBe(false);
+    });
+
+    it('si el servidor lo rechaza, la sesión sigue viva y el aviso lo dice', () => {
+      const component = bootPassword();
+      component.currentPassword.set('Mal1');
+      component.newPassword.set('Nueva123');
+      component.repeatedPassword.set('Nueva123');
+
+      component.savePassword();
+      http.expectOne('/api/auth/change-password').flush({ detail: 'La contraseña actual no coincide.' }, { status: 403, statusText: 'Forbidden' });
+
+      expect(logoutCalls).toBe(0);
+      expect(component.savingPassword()).toBe(false);
+    });
   });
 });
