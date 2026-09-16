@@ -13,6 +13,7 @@ import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FocusOnShowDirective],
   template: `
+    <!-- eslint-disable @angular-eslint/template/click-events-have-key-events -- el teclado cierra con Escape (HostListener document:keydown.escape más abajo); el click del backdrop es sólo el gesto de puntero/táctil. -->
     @if (confirm.current(); as request) {
       <div class="confirm-backdrop" role="presentation" (click)="confirm.settle(false)">
         <div class="confirm-dialog" role="alertdialog" aria-modal="true" [attr.aria-label]="request.title"
@@ -34,6 +35,7 @@ import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
         </div>
       </div>
     }
+    <!-- eslint-enable @angular-eslint/template/click-events-have-key-events -->
   `,
   styles: `
     .confirm-backdrop {
