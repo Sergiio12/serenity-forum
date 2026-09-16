@@ -53,7 +53,7 @@
       <div class="auth-row">
         <label class="check-mini">
           <input type="checkbox" [ngModel]="remember()" (ngModelChange)="remember.set($event)" name="remember" />
-          <span>Recuérdame</span>
+          <span title="Solo recuerda tu apodo; jamás tu contraseña">Recuérdame</span>
         </label>
         <a class="auth-forgot" routerLink="/ayuda">¿Olvidaste tu contraseña?</a>
       </div>
