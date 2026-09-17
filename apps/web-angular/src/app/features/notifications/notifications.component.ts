@@ -99,7 +99,7 @@ export class NotificationsComponent {
     }
     if (notification.threadId !== null) {
       if (notification.type === 'MESSAGE') {
-        void this.router.navigate(['/mensajes', notification.threadId]);
+        void this.router.navigate(['/mensajes', notification.threadKey ?? notification.threadId]);
       } else {
         void this.router.navigate(['/t', notification.threadKey ?? notification.threadId]);
       }

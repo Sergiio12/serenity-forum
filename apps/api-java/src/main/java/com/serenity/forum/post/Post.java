@@ -17,6 +17,9 @@ import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.PrePersist;
 
 /**
  * A single message inside a thread. The first post of a thread holds its original content.
@@ -30,6 +33,10 @@ public class Post extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @NotAudited
+    @Column(name = "public_key", nullable = false, unique = true, length = 36)
+    private String publicKey;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "thread_id")
@@ -68,6 +75,21 @@ public class Post extends AuditableEntity {
 
     public Long getId() {
         return id;
+    }
+
+    public String getPublicKey() {
+        return publicKey;
+    }
+
+    /**
+     * Generates the public identifier on first write; the V31 migration
+     * backfills the messages that already existed.
+     */
+    @PrePersist
+    void assignPublicKey() {
+        if (publicKey == null || publicKey.isBlank()) {
+            publicKey = UUID.randomUUID().toString();
+        }
     }
 
     public boolean isPinned() {

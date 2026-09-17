@@ -369,13 +369,14 @@ public class ModerationService {
         String reporter = report.getReporter().getUsername();
         String handledBy = report.getHandledBy() == null ? null : report.getHandledBy().getUsername();
         if (post == null && wall == null) {
-            return new ReportDto(report.getId(), 0, 0, null, reporter, report.getReason(), report.getCategory(),
+            return new ReportDto(report.getId(), 0, null, 0, null, reporter, report.getReason(), report.getCategory(),
                     report.getStatus().name(), report.getResolutionNote(), handledBy,
                     report.getCreatedAt(), report.getHandledAt(), ReportDto.CONTEXT_DELETED,
                     ReportDto.LABEL_DELETED, null, null);
         }
         if (post != null) {
-            return new ReportDto(report.getId(), post.getId(), post.getThread().getId(), post.getThread().getTitle(),
+            return new ReportDto(report.getId(), post.getId(), post.getPublicKey(),
+                    post.getThread().getId(), post.getThread().getTitle(),
                     reporter, report.getReason(), report.getCategory(), report.getStatus().name(),
                     report.getResolutionNote(), handledBy, report.getCreatedAt(), report.getHandledAt(),
                     ReportDto.CONTEXT_THREAD, post.getThread().getTitle(), null,
@@ -384,7 +385,7 @@ public class ModerationService {
                             post.getCreatedAt(), post.isSensitiveContent()));
         }
         String label = "Muro de " + wall.getOwner().getUsername();
-        return new ReportDto(report.getId(), 0, 0, null, reporter, report.getReason(), report.getCategory(),
+        return new ReportDto(report.getId(), 0, null, 0, null, reporter, report.getReason(), report.getCategory(),
                 report.getStatus().name(), report.getResolutionNote(), handledBy,
                 report.getCreatedAt(), report.getHandledAt(), ReportDto.CONTEXT_WALL, label,
                 wall.getOwner().getUsername(),

@@ -123,7 +123,7 @@
 
     <section class="posts">
       @for (post of t.posts.items; track post.id) {
-        <article class="post card" [id]="'post-' + post.id">
+        <article class="post card" [id]="'post-' + (post.publicKey || post.id)">
           <aside class="postbit">
             <app-avatar [username]="post.author.username" [size]="48" [appMemberCard]="post.author" />
             <a class="username" [routerLink]="['/miembros', post.author.username]"

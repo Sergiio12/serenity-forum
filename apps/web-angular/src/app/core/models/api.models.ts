@@ -91,6 +91,7 @@ export interface ReportedContent {
 export interface Report {
   id: number;
   postId: number;
+  postKey?: string | null;
   threadId: number | null;
   threadTitle: string | null;
   reporterUsername: string;
@@ -389,6 +390,8 @@ export interface ReactionCount {
 
 export interface Post {
   id: number;
+  /** Random public identifier; actions over a post travel with it. */
+  publicKey?: string;
   content: string;
   createdAt: string;
   author: MemberCard;

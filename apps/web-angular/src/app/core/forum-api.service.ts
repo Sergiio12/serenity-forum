@@ -129,12 +129,12 @@ export class ForumApi {
     return this.http.get<ThreadListItem[]>('/api/threads/trending');
   }
 
-  setBestAnswer(threadId: number, postId: number): Observable<{ threadId: number; bestAnswerPostId: number }> {
+  setBestAnswer(threadId: number | string, postId: number | string): Observable<{ threadId: number; bestAnswerPostId: number }> {
     return this.http.post<{ threadId: number; bestAnswerPostId: number }>(
       `/api/threads/${threadId}/best-answer/${postId}`, {});
   }
 
-  clearBestAnswer(threadId: number): Observable<{ threadId: number; bestAnswerPostId: number | null }> {
+  clearBestAnswer(threadId: number | string): Observable<{ threadId: number; bestAnswerPostId: number | null }> {
     return this.http.delete<{ threadId: number; bestAnswerPostId: number | null }>(
       `/api/threads/${threadId}/best-answer`);
   }
@@ -213,17 +213,17 @@ export class ForumApi {
 
   // ---- Messages ----
 
-  react(postId: number, type: ReactionKind): Observable<{ reactionScore: number; myReaction: ReactionKind | null;
+  react(postId: number | string, type: ReactionKind): Observable<{ reactionScore: number; myReaction: ReactionKind | null;
     reactions: ReactionCount[] }> {
     return this.http.post<{ reactionScore: number; myReaction: ReactionKind | null;
       reactions: ReactionCount[] }>(`/api/posts/${postId}/react`, { type });
   }
 
-  editPost(postId: number, content: string, reason?: string): Observable<Post> {
+  editPost(postId: number | string, content: string, reason?: string): Observable<Post> {
     return this.http.put<Post>(`/api/posts/${postId}`, { content, reason });
   }
 
-  deletePost(postId: number): Observable<void> {
+  deletePost(postId: number | string): Observable<void> {
     return this.http.delete<void>(`/api/posts/${postId}`);
   }
 

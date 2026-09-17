@@ -59,4 +59,24 @@ class PublicKeyExposureTest extends BaseIntegrationTest {
         var inbox = jsonOf(getAs("/api/conversations", hostToken));
         assertThat(inbox.path("items").get(0).path("publicKey").asText()).isEqualTo(key);
     }
+
+
+    @Test
+    void postActionsTravelWithThePostPublicKey() throws Exception {
+        String author = register("llavero2");
+        long threadId = createThread(author, "general", "Hilo con mensaje claveable",
+                "El contenido inicial del hilo.");
+        var detail = jsonOf(getAs("/api/threads/" + threadId, author));
+        String postKey = detail.path("posts").path("items").get(0).path("publicKey").asText();
+        String threadKey = detail.path("publicKey").asText();
+        assertThat(postKey).matches(UUID_SHAPE);
+
+        var reaction = jsonOf(postAs("/api/posts/" + postKey + "/react", author,
+                "{\"type\":\"LIKE\"}"));
+        assertThat(reaction.path("reactionScore").asLong()).isEqualTo(1);
+
+        jsonOf(postAs("/api/threads/" + threadKey + "/best-answer/" + postKey, author));
+        var reloaded = jsonOf(getAs("/api/threads/" + threadKey, author));
+        assertThat(reloaded.path("bestAnswerPostId").isNull()).isFalse();
+    }
 }

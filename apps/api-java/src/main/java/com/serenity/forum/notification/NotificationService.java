@@ -28,15 +28,18 @@ public class NotificationService {
 
     private final NotificationStreamService stream;
     private final com.serenity.forum.thread.ForumThreadRepository threads;
+    private final com.serenity.forum.conversation.ConversationRepository conversations;
 
     public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
             UserSettingsRepository settingsRepository, NotificationStreamService stream,
-            com.serenity.forum.thread.ForumThreadRepository threads) {
+            com.serenity.forum.thread.ForumThreadRepository threads,
+            com.serenity.forum.conversation.ConversationRepository conversations) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.settingsRepository = settingsRepository;
         this.stream = stream;
         this.threads = threads;
+        this.conversations = conversations;
     }
 
     /**
@@ -152,14 +155,26 @@ public class NotificationService {
     public NotificationDto toDto(Notification notification) {
         String threadKey = null;
         if (notification.getThreadId() != null) {
-            threadKey = threads.findById(notification.getThreadId())
-                    .map(com.serenity.forum.thread.ForumThread::getPublicKey).orElse(null);
+            threadKey = resolveLinkKey(notification.getType(), notification.getThreadId());
         }
         return new NotificationDto(notification.getId(),
                 notification.getActor() == null ? null : notification.getActor().getUsername(),
                 notification.getType().name(), notification.getThreadId(), threadKey,
                 notification.getThreadTitle(), notification.getMessage(), notification.getReadAt() != null,
                 notification.getCreatedAt());
+    }
+
+    /**
+     * Public key of the link target: conversation notifications navigate to
+     * the inbox, the rest point at public thread pages.
+     */
+    private String resolveLinkKey(NotificationType type, Long linkId) {
+        if (type == NotificationType.MESSAGE) {
+            return conversations.findById(linkId)
+                    .map(com.serenity.forum.conversation.Conversation::getPublicKey).orElse(null);
+        }
+        return threads.findById(linkId)
+                .map(com.serenity.forum.thread.ForumThread::getPublicKey).orElse(null);
     }
 
     private String truncate(String text, int maxLength) {

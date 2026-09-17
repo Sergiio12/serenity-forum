@@ -3,6 +3,8 @@ package com.serenity.forum.post;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -14,6 +16,9 @@ import java.util.Optional;
  * Persistence access for {@link Post} entities.
  */
 public interface PostRepository extends JpaRepository<Post, Long> {
+
+    /** Lookup by the public identifier shown in URLs. */
+    Optional<Post> findByPublicKey(String publicKey);
 
     /** Messages of visible threads: the totals ignore soft-deleted discussions. */
     @org.springframework.data.jpa.repository.Query("select count(p) from Post p where p.thread.deleted = false")

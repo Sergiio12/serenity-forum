@@ -246,8 +246,8 @@
           @if (report.contextType === 'MURO') {
             <a [routerLink]="['/miembros', report.contextOwner]">{{ report.contextLabel }}</a>
           } @else if (report.contextType === 'HILO') {
-            <a [routerLink]="['/t', report.threadId]" [fragment]="'post-' + report.postId">{{ report.threadTitle }}</a>
-            <a class="jump" [routerLink]="['/t', report.threadId]" [fragment]="'post-' + report.postId">
+            <a [routerLink]="['/t', report.threadId]" [fragment]="'post-' + (report.postKey || report.postId)">{{ report.threadTitle }}</a>
+            <a class="jump" [routerLink]="['/t', report.threadId]" [fragment]="'post-' + (report.postKey || report.postId)">
               <app-icon name="reply" [size]="11" /> Ver mensaje
             </a>
           } @else {

@@ -23,20 +23,23 @@ public class PostController {
 
     private final PostService postService;
     private final PostReactionService postReactionService;
+    private final PostRefs postRefs;
 
-    public PostController(PostService postService, PostReactionService postReactionService) {
+    public PostController(PostService postService, PostReactionService postReactionService,
+            PostRefs postRefs) {
         this.postService = postService;
         this.postReactionService = postReactionService;
+        this.postRefs = postRefs;
     }
 
     /**
      * Sets, switches or removes the caller's reaction on a message.
      */
     @PostMapping("/{id}/react")
-    public ReactionResultDto react(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
-            @Valid @RequestBody ReactRequest request) {
+    public ReactionResultDto react(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody ReactRequest request) {
         ReactionType type = ReactionType.fromName(request.type());
-        return postReactionService.react(id, principal.getUsername(), type);
+        return postReactionService.react(postRefs.idOf(ref), principal.getUsername(), type);
     }
 
     /**
@@ -49,9 +52,9 @@ public class PostController {
      * Edits a message. Author or staff only.
      */
     @PutMapping("/{id}")
-    public PostDto edit(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+    public PostDto edit(@PathVariable("id") String ref, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody EditPostRequest request) {
-        return postService.edit(id, principal.getUsername(), request);
+        return postService.edit(postRefs.idOf(ref), principal.getUsername(), request);
     }
 
     /**
@@ -59,7 +62,7 @@ public class PostController {
      */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
-        postService.delete(id, principal.getUsername());
+    public void delete(@PathVariable("id") String ref, @AuthenticationPrincipal UserDetails principal) {
+        postService.delete(postRefs.idOf(ref), principal.getUsername());
     }
 }
