@@ -59,6 +59,7 @@ tools/deps-audit/     política de dependencias sobre `npm audit` (Python)
 tools/guard/          auditor estático del repositorio (Zig, binario único)
 tools/journal-inspector/  inspector del diario unificado: cola, filtros, correlación e informes (Python)
 tools/doctor/          diagnóstico integral del entorno: versiones, migraciones, config, artefactos, puertos y vida (Python)
+tools/schema-map/      mapa vivo del esquema a partir de las migraciones Flyway: resumen, docs y Mermaid (Python)
 scripts/              build/test/lint/run de la API + suite E2E en navegador
 docs/                 decisiones y contratos (ARCHITECTURE, API, BUNDLE-AUDIT, ROADMAP)
 .github/              CI, plantillas, políticas de contribución y seguridad

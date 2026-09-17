@@ -13,6 +13,7 @@ finales, se muda a `apps/`.
 | [`guard`](guard/README.md) | Zig | Auditoría estática del repositorio: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y tamaño. | `zig build test` + `tests/golden.sh` |
 | [`journal-inspector`](journal-inspector/README.md) | Python | Inspector del diario unificado: cola y filtros, resúmenes, cadena completa por `correlation_id` cruzando canales, exportación replicable y cierre de incidencias. | `python3 -m unittest discover -s tools/journal-inspector` |
 | [`doctor`](doctor/README.md) | Python | Diagnóstico integral del entorno: versiones, migraciones Flyway, configuración, artefactos, puertos y servicios vivos, con la vía de reparación junto a cada hallazgo. | `python3 -m unittest discover -s tools/doctor` |
+| [`schema-map`](schema-map/README.md) | Python | Mapa vivo del esquema: reproduce las migraciones Flyway y devuelve resumen, descripción por tabla, `docs/SCHEMA.md` con diagrama Mermaid y un guardián de anomalías para CI. | `python3 -m unittest discover -s tools/schema-map` |
 
 ## Reglas de la casa
 
