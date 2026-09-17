@@ -16,6 +16,7 @@ import {
   PermissionOverride,
   SiteConfig,
   SystemLog,
+  JournalEvent,
   SystemLogStats,
   UserPermissions,
   WordFilter,
@@ -49,6 +50,7 @@ export const ADMIN_TABS = [
   { id: 'security', label: 'Acceso y seguridad', icon: 'lock' },
   { id: 'settings', label: 'Configuración', icon: 'gear' },
   { id: 'logs', label: 'Registros del sistema', icon: 'shield' },
+  { id: 'events', label: 'Diario de eventos', icon: 'list' },
   { id: 'records', label: 'Auditoría de registros', icon: 'search' },
 ] as const;
 
@@ -345,6 +347,9 @@ export class AdminComponent {
     if (tab === 'records' && this.recordEntities().length === 0) {
       void this.loadRecordEntities();
     }
+    if (tab === 'events' && this.journalEvents() === null && !this.eventsLoading()) {
+      void this.loadJournal(0);
+    }
   }
 
   // ---- Automoderación ----
@@ -428,6 +433,76 @@ export class AdminComponent {
   /** What the rule does, in the words of the console. */
   filterActionLabel(action: WordFilterAction): string {
     return action === 'BLOCK' ? 'Rechazar el mensaje' : 'Retener para el equipo';
+  }
+
+  // ---- Diario de eventos unificado ----
+
+  readonly journalEvents = signal<Page<JournalEvent> | null>(null);
+  readonly eventsLoading = signal(false);
+  readonly eventsFailed = signal(false);
+  readonly evLevel = signal('');
+  readonly evChannel = signal('');
+  readonly evActor = signal('');
+  readonly evIp = signal('');
+  readonly evCorrelation = signal('');
+  readonly evTerm = signal('');
+  readonly evPage = signal(0);
+  readonly evExpanded = signal<number | null>(null);
+
+  /** Loads the journal page with the active filters. */
+  loadJournal(page: number): void {
+    this.eventsLoading.set(true);
+    this.eventsFailed.set(false);
+    this.api.journalEvents(page, 20, {
+      level: this.evLevel(), channel: this.evChannel(), actor: this.evActor(),
+      ip: this.evIp(), correlation: this.evCorrelation(), term: this.evTerm(),
+    }).subscribe({
+      next: (result) => {
+        this.journalEvents.set(result);
+        this.evPage.set(result.page);
+        this.eventsLoading.set(false);
+      },
+      error: () => {
+        this.eventsLoading.set(false);
+        this.eventsFailed.set(true);
+        this.toast.error('No se pudo cargar el diario de eventos.');
+      },
+    });
+  }
+
+  applyJournalFilters(): void {
+    this.evExpanded.set(null);
+    void this.loadJournal(0);
+  }
+
+  clearJournalFilters(): void {
+    this.evLevel.set('');
+    this.evChannel.set('');
+    this.evActor.set('');
+    this.evIp.set('');
+    this.evCorrelation.set('');
+    this.evTerm.set('');
+    this.evExpanded.set(null);
+    void this.loadJournal(0);
+  }
+
+  /** Follows one event's request chain: every lane that fired together. */
+  followChain(event: JournalEvent): void {
+    if (!event.correlationId) {
+      return;
+    }
+    this.evCorrelation.set(event.correlationId);
+    this.evExpanded.set(null);
+    void this.loadJournal(0);
+  }
+
+  toggleEvent(event: JournalEvent): void {
+    this.evExpanded.set(this.evExpanded() === event.id ? null : event.id);
+  }
+
+  /** Head of the correlation identifier for compact display. */
+  shortCorrelation(correlationId: string | null): string {
+    return correlationId ? correlationId.slice(0, 8) + '…' : '—';
   }
 
   // ---- System log ----

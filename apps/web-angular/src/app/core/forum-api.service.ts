@@ -64,6 +64,7 @@ import {
   MoodSummary,
   MemberNote,
   SystemLog,
+  JournalEvent,
   SystemLogStats,
   WordFilter,
   WordFilterAction,
@@ -555,6 +556,24 @@ export class ForumApi {
   /** Removes a staff note (its author or an administrator). */
   removeMemberNote(noteId: number): Observable<void> {
     return this.http.delete<void>(`/api/moderation/notes/${noteId}`);
+  }
+
+  /** Unified event journal of the whole application, filtered on the server. */
+  journalEvents(page = 0, size = 20, filters: {
+    level?: string;
+    channel?: string;
+    actor?: string;
+    ip?: string;
+    correlation?: string;
+    term?: string;
+  } = {}): Observable<Page<JournalEvent>> {
+    let params = pageParams(page, size);
+    for (const [key, value] of Object.entries(filters)) {
+      if (value && value.trim()) {
+        params = params.set(key, value.trim());
+      }
+    }
+    return this.http.get<Page<JournalEvent>>('/api/system/events', { params });
   }
 
   /** System incidents, filtered for the administration console. */

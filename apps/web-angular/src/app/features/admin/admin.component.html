@@ -703,6 +703,148 @@
   </section>
 }
 
+@if (activeTab() === 'events') {
+  <section class="panel journal-panel">
+    <h2 class="panel-title"><app-icon name="list" [size]="15" /> Diario de eventos</h2>
+    <p class="panel-hint">
+      Todo lo que hace la aplicación, unido por correlación de petición: auditoría, seguridad e
+      incidentes. Filtra por nivel, canal, actor o IP, y sigue una petición entera con «Ver cadena».
+    </p>
+
+    <div class="syslog-filters journal-filters">
+      <label class="syslog-filter">
+        <span>Nivel</span>
+        <select [ngModel]="evLevel()" (ngModelChange)="evLevel.set($event); applyJournalFilters()"
+                aria-label="Filtrar por nivel de gravedad">
+          <option value="">Todos</option>
+          <option value="INFO">INFO</option>
+          <option value="WARN">WARN</option>
+          <option value="ERROR">ERROR</option>
+        </select>
+      </label>
+      <label class="syslog-filter">
+        <span>Canal</span>
+        <select [ngModel]="evChannel()" (ngModelChange)="evChannel.set($event); applyJournalFilters()"
+                aria-label="Filtrar por canal">
+          <option value="">Todos</option>
+          <option value="audit">audit</option>
+          <option value="system">system</option>
+        </select>
+      </label>
+      <label class="syslog-filter">
+        <span>Actor</span>
+        <input type="text" maxlength="20" placeholder="nombre o anónimo"
+               aria-label="Filtrar por actor"
+               [ngModel]="evActor()" (ngModelChange)="evActor.set($event)"
+               (keyup.enter)="applyJournalFilters()" />
+      </label>
+      <label class="syslog-filter">
+        <span>IP</span>
+        <input type="text" maxlength="45" placeholder="203.0.113.7"
+               aria-label="Filtrar por dirección IP"
+               [ngModel]="evIp()" (ngModelChange)="evIp.set($event)"
+               (keyup.enter)="applyJournalFilters()" />
+      </label>
+      <label class="syslog-filter">
+        <span>Correlación</span>
+        <input type="text" maxlength="40" placeholder="uuid de la petición"
+               aria-label="Filtrar por correlación de petición"
+               [ngModel]="evCorrelation()" (ngModelChange)="evCorrelation.set($event)"
+               (keyup.enter)="applyJournalFilters()" />
+      </label>
+      <label class="syslog-filter">
+        <span>Texto</span>
+        <input type="text" maxlength="60" placeholder="en la acción o el detalle"
+               aria-label="Buscar texto en la acción o el detalle"
+               [ngModel]="evTerm()" (ngModelChange)="evTerm.set($event)"
+               (keyup.enter)="applyJournalFilters()" />
+      </label>
+      <button type="button" class="btn btn-primary btn-sm" (click)="applyJournalFilters()">
+        <app-icon name="search" [size]="13" /> Filtrar
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="clearJournalFilters()">
+        Quitar filtros
+      </button>
+    </div>
+
+    @if (eventsLoading() && journalEvents() === null) {
+      <div class="loading">Leyendo el diario…</div>
+    } @else if ((journalEvents()?.items.length ?? 0) === 0) {
+      <div class="empty-line muted">
+        @if (eventsFailed()) { No se pudo cargar el diario. }
+        @else { Sin eventos que coincidan con los filtros. }
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="console-table journal-table">
+          <thead>
+            <tr>
+              <th>Cuándo</th><th>Nivel</th><th>Canal</th><th>Acción</th><th>Actor</th><th>IP</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (event of journalEvents()!.items; track event.id) {
+              <tr [class.row-error]="event.level === 'ERROR'" [class.row-warn]="event.level === 'WARN'">
+                <td>{{ event.createdAt | timeAgo }}</td>
+                <td><span class="journal-level" [class]="'journal-level ' + event.level.toLowerCase()">
+                  {{ event.level }}</span></td>
+                <td><code class="journal-channel">{{ event.channel }}</code></td>
+                <td class="journal-action">{{ event.action }}</td>
+                <td>{{ event.actor ?? '—' }}</td>
+                <td class="muted">{{ event.ip ?? '—' }}</td>
+                <td><span class="row-actions">
+                  <button class="row-action" type="button" (click)="toggleEvent(event)">
+                    <app-icon [name]="evExpanded() === event.id ? 'chevron-down' : 'chevron-right'" [size]="12" />
+                    {{ evExpanded() === event.id ? 'Cerrar' : 'Detalle' }}
+                  </button>
+                  @if (event.correlationId) {
+                    <button class="row-action" type="button" title="Todos los eventos de esta petición"
+                            (click)="followChain(event)">
+                      <app-icon name="link" [size]="12" /> Ver cadena
+                    </button>
+                  }
+                </span></td>
+              </tr>
+              @if (evExpanded() === event.id) {
+                <tr class="journal-detail">
+                  <td colspan="7">
+                    <div class="journal-meta">
+                      <span>Instante: <strong>{{ event.createdAt }}</strong></span>
+                      @if (event.correlationId) {
+                        <span>Correlación: <code>{{ event.correlationId }}</code></span>
+                      }
+                    </div>
+                    @if (event.detail) {
+                      <pre class="journal-trace">{{ event.detail }}</pre>
+                    } @else {
+                      <p class="muted">Sin detalle adicional.</p>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="journal-pager">
+        @if (evPage() > 0) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="loadJournal(evPage() - 1)">
+            <app-icon name="chevron-left" [size]="13" /> Anteriores
+          </button>
+        }
+        <span class="muted">Página {{ evPage() + 1 }} de {{ journalEvents()!.totalPages || 1 }}
+          · {{ journalEvents()!.totalElements }} eventos</span>
+        @if (evPage() + 1 < journalEvents()!.totalPages) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="loadJournal(evPage() + 1)">
+            Siguientes <app-icon name="chevron-right" [size]="13" />
+          </button>
+        }
+      </div>
+    }
+  </section>
+}
+
 @if (activeTab() === 'records') {
   <section class="panel records-panel">
     <h2 class="panel-title"><app-icon name="search" [size]="15" /> Auditoría de registros</h2>

@@ -153,6 +153,19 @@ export interface SystemLog {
   createdAt: string;
 }
 
+/** One row of the unified event journal, as the admin explorer receives it. */
+export interface JournalEvent {
+  id: number;
+  createdAt: string;
+  level: 'INFO' | 'WARN' | 'ERROR';
+  channel: string;
+  actor: string | null;
+  ip: string | null;
+  correlationId: string | null;
+  action: string;
+  detail: string | null;
+}
+
 export interface SystemLogStats {
   errors24h: number;
   warnings24h: number;
