@@ -266,30 +266,32 @@
             </div>
           </div>
 
-          <div class="card-body history">
-            <h3>Posibles cuentas relacionadas</h3>
-            <p class="muted">
-              Comparativa de último acceso del equipo. Las direcciones nunca se muestran.
-            </p>
-            <button class="btn btn-ghost btn-sm" type="button" (click)="loadRelated()"
-                    [disabled]="relatedLoading()">
-              {{ relatedLoading() ? 'Comprobando…' : 'Comprobar ahora' }}
-            </button>
-            @if (related() !== null) {
-              @if (related()!.length === 0) {
-                <p class="muted">Sin coincidencias de acceso compartido.</p>
-              } @else {
-                <ul class="related-list">
-                  @for (candidate of related()!; track candidate.member.username) {
-                    <li>
-                      <a [routerLink]="['/miembros', candidate.member.username]">{{ candidate.member.username }}</a>
-                      <span class="related-hint">Posible cuenta relacionada · mismo último acceso</span>
-                    </li>
-                  }
-                </ul>
+          @if (canInspectAccounts()) {
+              <div class="card-body history">
+                <h3>Posibles cuentas relacionadas</h3>
+              <p class="muted">
+                Comparativa de último acceso del equipo. Las direcciones nunca se muestran.
+              </p>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="loadRelated()"
+                      [disabled]="relatedLoading()">
+                {{ relatedLoading() ? 'Comprobando…' : 'Comprobar ahora' }}
+              </button>
+              @if (related() !== null) {
+                @if (related()!.length === 0) {
+                  <p class="muted">Sin coincidencias de acceso compartido.</p>
+                } @else {
+                  <ul class="related-list">
+                    @for (candidate of related()!; track candidate.member.username) {
+                      <li>
+                        <a [routerLink]="['/miembros', candidate.member.username]">{{ candidate.member.username }}</a>
+                        <span class="related-hint">Posible cuenta relacionada · mismo último acceso</span>
+                      </li>
+                    }
+                  </ul>
+                }
               }
-            }
-          </div>
+              </div>
+          }
 
           <div class="card-body history">
             <h3>Historial de moderación</h3>

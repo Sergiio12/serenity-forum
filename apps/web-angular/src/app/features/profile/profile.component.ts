@@ -134,6 +134,8 @@ export class ProfileComponent implements OnInit {
   });
 
   readonly canChangeRole = computed(() => this.auth.isAdmin() && !this.isOwnProfile());
+  /** Researchers of the related-accounts probe: administrators only. */
+  readonly canInspectAccounts = computed(() => this.auth.isAdmin() && !this.isOwnProfile());
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -588,7 +590,7 @@ export class ProfileComponent implements OnInit {
   /** Loads (once per open) the staff-only related-accounts hint. */
   loadRelated(): void {
     const username = this.profile()?.member.username;
-    if (!username || this.auth.isStaff() === false) {
+    if (!username || this.auth.isAdmin() === false) {
       return;
     }
     this.relatedLoading.set(true);

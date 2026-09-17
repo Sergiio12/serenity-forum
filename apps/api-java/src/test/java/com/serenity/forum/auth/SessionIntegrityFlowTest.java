@@ -15,7 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * The backend is the single source of truth of a session: remember-me extends
  * the lifetime, a password change revokes every older token, and the
- * "possibly related accounts" tool is staff-only and never leaks addresses.
+ * "possibly related accounts" tool stays administrator-only —its hint rides on
+ * confidential sign-in data— and never leaks addresses.
  */
 class SessionIntegrityFlowTest extends BaseIntegrationTest {
 
@@ -74,7 +75,7 @@ class SessionIntegrityFlowTest extends BaseIntegrationTest {
     }
 
     @Test
-    void relatedAccountsAreStaffOnlyAndNeverShowAddresses() throws Exception {
+    void relatedAccountsStayWithAdministratorsAndNeverShowAddresses() throws Exception {
         String admin = "admin";
         String adminToken = login(admin, "Serenidad2026");
         String memberToken;
@@ -110,9 +111,16 @@ class SessionIntegrityFlowTest extends BaseIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(related).contains("\"username\":\"" + neighbour + "\"");
         org.assertj.core.api.Assertions.assertThat(related).contains("sharedAccesses");
 
-        // A plain member gets nothing: the tool is staff-only.
+        // A plain member gets nothing: the tool is administration-only.
         mockMvc.perform(get("/api/moderation/related/" + admin)
                         .header("Authorization", "Bearer " + memberToken))
+                .andExpect(status().isForbidden());
+
+        // Ni siquiera el equipo de moderación: el enlace nace de datos
+        // confidenciales de inicio de sesión, así que la línea está en ADMIN.
+        String staffToken = login("EquipoSerenidad", "Serenidad2026");
+        mockMvc.perform(get("/api/moderation/related/" + admin)
+                        .header("Authorization", "Bearer " + staffToken))
                 .andExpect(status().isForbidden());
 
         // The response carries usernames, never addresses.

@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, ModerationOverview, Page,
@@ -82,6 +83,10 @@ export class ModerationComponent {
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
+  private readonly auth = inject(AuthStore);
+
+  /** Confidential probes (related accounts) answer administrators only. */
+  readonly isAdmin = computed(() => this.auth.isAdmin());
 
   /** Each tab carries its own icon, so the template stays free of conditionals. */
   readonly tabs = MODERATION_TABS;
@@ -408,9 +413,9 @@ export class ModerationComponent {
   readonly related = signal<Record<string, RelatedAccount[]>>({});
   readonly relatedLoading = signal<string | null>(null);
 
-  /** Loads the staff-only related-accounts hint for an open dossier. */
+  /** Loads the admin-only related-accounts hint for an open dossier. */
   loadRelated(username: string): void {
-    if (this.related()[username] || this.relatedLoading() === username) {
+    if (!this.isAdmin() || this.related()[username] || this.relatedLoading() === username) {
       return;
     }
     this.relatedLoading.set(username);

@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { ModerationComponent } from './moderation.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { MemberContext, Page, RelatedAccount, Report } from '../../core/models/api.models';
 
@@ -64,7 +65,9 @@ describe('ModerationComponent — cola de denuncias', () => {
   let confirmed: boolean;
   let fixture: ComponentFixture<ModerationComponent>;
 
-  const setup = (confirmAnswer = true, page: Page<Report> = queue()) => {
+
+
+  const setup = (confirmAnswer = true, page: Page<Report> = queue(), role: 'ADMIN' | 'STAFF' = 'ADMIN') => {
     bulkCalls = [];
     contextCalls = [];
     relatedCalls = [];
@@ -125,6 +128,7 @@ describe('ModerationComponent — cola de denuncias', () => {
           },
         },
         { provide: ConfirmService, useValue: { confirm: async () => confirmed } },
+        { provide: AuthStore, useValue: { isAdmin: () => role === 'ADMIN' } },
       ],
     });
     fixture = TestBed.createComponent(ModerationComponent);
@@ -205,6 +209,13 @@ describe('ModerationComponent — cola de denuncias', () => {
     const other = component.related()['autor2'];
     expect(component.relatedHint(other[0])).toContain('2 accesos compartidos');
     expect(relatedCalls).toEqual(['autor1', 'autor2']);
+  });
+
+  it('a un moderador se le niega la doble investigación confidencial', () => {
+    const component = setup(true, queue(), 'STAFF');
+    component.loadRelated('autor1');
+    expect(relatedCalls).toEqual([]);
+    expect(component.related()['autor1']).toBeUndefined();
   });
 
   it('inspecciona un miembro desde el resumen y reutiliza la misma caché del dossier', () => {
