@@ -55,4 +55,18 @@ public class LoginRateGuard {
                     "Se han registrado demasiadas cuentas desde esta conexión. Inténtalo más tarde.");
         }
     }
+
+    /**
+     * Throws 429 past the hourly username probes: the availability check is
+     * an open endpoint, so without a wall it doubles as an enumeration
+     * oracle of registered names. The limit is sized for forms —debounced
+     * keystrokes of a human registering—, not for dictionary sweeps.
+     */
+    public void checkUsernameProbe(String clientIp) {
+        if (!limiter.tryAcquire("username-ajax|" + clientIp, limits.usernameChecksPerHour(),
+                REGISTER_WINDOW)) {
+            throw new TooManyAttemptsException(
+                    "Demasiadas consultas de disponibilidad de nombre. Inténtalo más tarde.");
+        }
+    }
 }

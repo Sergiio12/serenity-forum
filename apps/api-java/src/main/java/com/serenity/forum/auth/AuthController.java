@@ -46,7 +46,8 @@ public class AuthController {
      * reserved usernames before submitting.
      */
     @GetMapping("/username-available")
-    public UsernameAvailability usernameAvailable(@RequestParam String username) {
+    public UsernameAvailability usernameAvailable(@RequestParam String username, HttpServletRequest http) {
+        rateGuard.checkUsernameProbe(ClientIp.of(http));
         return authService.usernameAvailability(username);
     }
 

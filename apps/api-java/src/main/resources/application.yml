@@ -46,6 +46,7 @@ serenity:
     login-attempts: 8
     login-window-minutes: 15
     register-per-hour: 10
+    username-checks-per-hour: 60
   moderation:
     quarantine-first-posts: 3
 

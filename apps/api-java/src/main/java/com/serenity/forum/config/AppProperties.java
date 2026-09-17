@@ -26,7 +26,8 @@ public record AppProperties(Jwt jwt, Cors cors, boolean seedDemoData, Security s
     /**
      * Brute-force guard thresholds of the authentication endpoints.
      */
-    public record Security(int loginAttempts, int loginWindowMinutes, int registerPerHour) {
+    public record Security(int loginAttempts, int loginWindowMinutes, int registerPerHour,
+            int usernameChecksPerHour) {
     }
 
     /**
