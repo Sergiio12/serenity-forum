@@ -1,5 +1,6 @@
 package com.serenity.forum.post;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.access.AuditService;
 import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.automod.WordFilterAction;
@@ -16,7 +17,6 @@ import com.serenity.forum.user.UserRepository;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -121,7 +121,7 @@ public class PostService {
      */
     @Transactional(readOnly = true)
     public Page<PostDto> pageOfThread(ForumThread thread, int page, int size, String viewerUsername) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = Pagination.limited(page, size);
         ForumUser viewer = findViewer(viewerUsername);
         boolean staff = viewer != null && (viewer.isStaff() || viewer.isAdmin());
         Page<Post> posts = staff || viewer == null

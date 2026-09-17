@@ -1,5 +1,6 @@
 package com.serenity.forum.bookmark;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ThreadListItemDto;
@@ -7,7 +8,6 @@ import com.serenity.forum.thread.ThreadService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserService;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,7 +68,7 @@ public class BookmarkService {
     public PageResponse<BookmarkDto> list(String username, int page, int size) {
         ForumUser user = userService.requireUser(username);
         Page<BookmarkDto> rows = bookmarkRepository
-                .findVisibleByUserId(user.getId(), PageRequest.of(page, size))
+                .findVisibleByUserId(user.getId(), Pagination.limited(page, size))
                 .map(this::toDto);
         return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());

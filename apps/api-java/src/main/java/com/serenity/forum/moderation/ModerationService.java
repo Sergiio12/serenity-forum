@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.ForbiddenException;
@@ -16,7 +17,6 @@ import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -145,8 +145,9 @@ public class ModerationService {
     @Transactional(readOnly = true)
     public PageResponse<ReportDto> list(String status, int page, int size) {
         Page<Report> reports = status == null
-                ? reportRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size))
-                : reportRepository.findByStatusOrderByCreatedAtDesc(parseStatus(status), PageRequest.of(page, size));
+                ? reportRepository.findAllByOrderByCreatedAtDesc(Pagination.limited(page, size))
+                : reportRepository.findByStatusOrderByCreatedAtDesc(parseStatus(status),
+                        Pagination.limited(page, size));
         return new PageResponse<>(reports.map(this::toDto).getContent(), reports.getNumber(), reports.getSize(),
                 reports.getTotalElements(), reports.getTotalPages());
     }
@@ -214,7 +215,7 @@ public class ModerationService {
             }
         }
         String moderatorName = moderator == null || moderator.isBlank() ? null : moderator.trim();
-        Pageable pageRequest = PageRequest.of(page, size);
+        Pageable pageRequest = Pagination.limited(page, size);
         Page<ModerationLog> entries = (actionEnum == null && moderatorName == null)
                 ? logRepository.findAllByOrderByCreatedAtDesc(pageRequest)
                 : logRepository.search(actionEnum, moderatorName, pageRequest);

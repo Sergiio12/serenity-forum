@@ -1,5 +1,6 @@
 package com.serenity.forum.observability;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.user.ForumUser;
@@ -7,7 +8,6 @@ import com.serenity.forum.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -73,7 +73,7 @@ public class EventJournalService {
         Page<JournalEvent> result = repository.search(normalize(filter.level()), normalize(filter.channel()),
                 normalize(filter.actor()), normalize(filter.ip()), normalize(filter.correlationId()),
                 normalize(filter.term() == null ? null : filter.term().toLowerCase()),
-                PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100)));
+                Pagination.limited(page, size)));
         return result.map(EventJournalService::toDto);
     }
 

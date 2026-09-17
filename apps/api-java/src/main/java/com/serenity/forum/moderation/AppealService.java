@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
@@ -9,7 +10,6 @@ import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,10 +73,10 @@ public class AppealService {
     public PageResponse<AppealDto> list(String status, int page, int size) {
         Page<Appeal> appeals;
         if (status == null || status.isBlank()) {
-            appeals = appealRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size));
+            appeals = appealRepository.findAllByOrderByCreatedAtDesc(Pagination.limited(page, size));
         } else {
             appeals = appealRepository.findByStatusOrderByCreatedAtDesc(parseStatus(status),
-                    PageRequest.of(page, size));
+                    Pagination.limited(page, size));
         }
         return new PageResponse<>(appeals.map(this::toDto).getContent(), appeals.getNumber(), appeals.getSize(),
                 appeals.getTotalElements(), appeals.getTotalPages());

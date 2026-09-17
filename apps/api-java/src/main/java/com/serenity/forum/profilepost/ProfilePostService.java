@@ -1,5 +1,6 @@
 package com.serenity.forum.profilepost;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
@@ -16,7 +17,6 @@ import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserService;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,7 +65,7 @@ public class ProfilePostService {
     public PageResponse<ProfilePostDto> list(String ownerUsername, String viewerUsername, int page, int size) {
         userService.requireUser(ownerUsername);
         Page<ProfilePostDto> rows = stores.posts()
-                .findByOwnerUsernameOrderByCreatedAtDescIdDesc(ownerUsername, PageRequest.of(page, size))
+                .findByOwnerUsernameOrderByCreatedAtDescIdDesc(ownerUsername, Pagination.limited(page, size))
                 .map(post -> toDto(post, viewer(viewerUsername)));
         return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());

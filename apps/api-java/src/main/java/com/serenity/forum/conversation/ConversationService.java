@@ -1,5 +1,6 @@
 package com.serenity.forum.conversation;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
@@ -61,7 +62,7 @@ public class ConversationService {
     public PageResponse<ConversationSummaryDto> list(String viewerUsername, int page, int size) {
         ForumUser viewer = userService.requireUser(viewerUsername);
         Page<ConversationSummaryDto> rows = participantRepository
-                .findActiveInbox(viewer.getId(), PageRequest.of(page, size))
+                .findActiveInbox(viewer.getId(), Pagination.limited(page, size))
                 .map(this::toSummary);
         return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());

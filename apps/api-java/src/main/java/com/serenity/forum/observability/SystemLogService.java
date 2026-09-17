@@ -1,5 +1,6 @@
 package com.serenity.forum.observability;
 
+import com.serenity.forum.common.Pagination;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.time.Instant;
@@ -109,7 +110,7 @@ public class SystemLogService {
             int page, int size) {
         requireAdmin(viewer);
         Page<SystemLog> result = repository.search(normalize(level), normalize(source), openOnly,
-                PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100)));
+                Pagination.limited(page, size)));
         return result.map(SystemLogService::toDto);
     }
 

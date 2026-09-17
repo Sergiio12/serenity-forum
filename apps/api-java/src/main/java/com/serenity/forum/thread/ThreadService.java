@@ -1,5 +1,6 @@
 package com.serenity.forum.thread;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
@@ -64,11 +65,11 @@ public class ThreadService {
             String prefixKey) {
         Page<ForumThread> threads;
         if (prefixKey == null || prefixKey.isBlank()) {
-            threads = stores.threads().findByCategorySlug(slug, PageRequest.of(page, size, sortOf(sort)));
+            threads = stores.threads().findByCategorySlug(slug, Pagination.limited(page, size, sortOf(sort)));
         } else {
             var prefix = metadata.resolvePrefix(prefixKey);
             threads = stores.threads().findByCategorySlugAndPrefixKey(slug, prefix.getPrefixKey(),
-                    PageRequest.of(page, size, sortOf(sort)));
+                    Pagination.limited(page, size, sortOf(sort)));
         }
         Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
         Page<ThreadListItemDto> items = threads.map(thread -> toListItem(thread, tags.get(thread.getId())));
@@ -212,7 +213,7 @@ public class ThreadService {
      */
     @Transactional(readOnly = true)
     public PageResponse<FeedItemDto> whatsNew(int page, int size) {
-        Page<FeedItemDto> feed = postService.findLatest(PageRequest.of(page, size))
+        Page<FeedItemDto> feed = postService.findLatest(Pagination.limited(page, size))
                 .map(this::toFeedItem);
         return new PageResponse<>(feed.getContent(), feed.getNumber(), feed.getSize(), feed.getTotalElements(),
                 feed.getTotalPages());
@@ -232,7 +233,7 @@ public class ThreadService {
      */
     @Transactional(readOnly = true)
     public PageResponse<ThreadListItemDto> listByTag(String slug, int page, int size) {
-        Page<ForumThread> threads = stores.threadTags().pageByTagSlug(slug, PageRequest.of(page, size))
+        Page<ForumThread> threads = stores.threadTags().pageByTagSlug(slug, Pagination.limited(page, size))
                 .map(ThreadTag::getThread);
         Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
         Page<ThreadListItemDto> items = threads.map(thread -> toListItem(thread, tags.get(thread.getId())));

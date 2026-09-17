@@ -1,5 +1,6 @@
 package com.serenity.forum.notification;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
@@ -8,7 +9,6 @@ import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.user.UserSettings;
 import com.serenity.forum.user.UserSettingsRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -93,7 +93,7 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public PageResponse<NotificationDto> list(String username, int page, int size) {
         Page<NotificationDto> notifications = notificationRepository
-                .findByRecipientUsernameOrderByCreatedAtDesc(username, PageRequest.of(page, size))
+                .findByRecipientUsernameOrderByCreatedAtDesc(username, Pagination.limited(page, size))
                 .map(this::toDto);
         return new PageResponse<>(notifications.getContent(), notifications.getNumber(), notifications.getSize(),
                 notifications.getTotalElements(), notifications.getTotalPages());

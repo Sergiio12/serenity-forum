@@ -1,5 +1,6 @@
 package com.serenity.forum.access;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.moderation.PermissionCatalog;
 import com.serenity.forum.moderation.PermissionService;
@@ -8,7 +9,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -96,8 +96,7 @@ public class AccessAdminController {
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size) {
         permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
         Page<AuditDto> entries = auditEntries
-                .findAll(PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
-                        Sort.by(Sort.Direction.DESC, "createdAt")))
+                .findAll(Pagination.limited(page, size, Sort.by(Sort.Direction.DESC, "createdAt")))
                 .map(entry -> new AuditDto(entry.getId(), entry.getActor(), entry.getAction(),
                         entry.getDetail(), entry.getCreatedAt()));
         return new PageResponse<>(entries.getContent(), entries.getNumber(), entries.getSize(),
