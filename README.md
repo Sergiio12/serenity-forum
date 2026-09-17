@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.18.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.19.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -220,7 +220,13 @@ Todo lo siguiente está operativo y verificado por los tests.
   accesos rechazados por seguridad y límites de frecuencia alcanzados.
   Cada incidente se revisa y se cierra (individual o en lote), con
   filtros por severidad y origen, tarjetas de las últimas 24 horas y
-  traza técnica desplegable.
+  traza técnica desplegable. Se conservan 60 días.
+- **Diario de la administración («Admin → Sistema»)**: una sola bitácora
+  junta auditores de seguridad, acciones del equipo (con renombres de
+  etiquetas y cierres de incidencias incluidos) y los propios recibos
+  operativos de la plataforma, todo filtrable por canal, nivel, actor,
+  IP y «huella» de correlación —para reconstruir cualquier cadena de
+  peticiones completa— y retención pactada de 180 días.
 - **Notas del equipo**: el staff deja notas privadas sobre un miembro en
   su perfil (contexto, patrones, acuerdos); el miembro nunca las ve y
   cada alta o borrado queda en el registro de auditoría.
@@ -317,7 +323,8 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Integridad de sesión multi-dispositivo**: cambiar la contraseña incrementa la versión del
   token (`token_version`) y **revoca al instante todas las sesiones emitidas**, mientras el
   dispositivo actual recibe una sesión nueva y continúa donde estaba. El login guarda la última
-  IP de la cuenta, base de la herramienta de cuentas relacionadas del staff.
+  IP de la cuenta, base de la herramienta de cuentas relacionadas **reservada a la
+  administración** — el moderador trabaja siempre fuera de los datos confidenciales—.
 - **Modo de acceso privado**: un interruptor de administración cierra el foro entero detrás del
   login — un visitante sin cuenta solo ve la pantalla de entrada, la API devuelve 401 a todo lo
   demás (backend y frontend lo aplican) y el registro exige un **código de invitación**.
@@ -326,6 +333,20 @@ Todo lo siguiente está operativo y verificado por los tests.
   retirada instantánea; solo pueden canjearse una vez.
 - **Muro antifuerza bruta**: límite de intentos por IP y por cuenta en el login (429 al
   superarlo) y de registros por IP; ventanas deslizantes en memoria, sin dependencias.
+- **Sin oráculo de nombres**: la comprobación en vivo de disponibilidad de usuario tiene su
+  propio techo (60/h por IP), así que no sirve para enumerar miembros registrados.
+- **Techos anti-flood por cuenta**: hilos 5/h, respuestas 60/h, acciones de muro 30/h, privados
+  120/h y reportes 10/h; una cuenta dañada no puede ahogar el foro y cada 429 explica el canal.
+- **URL con claves públicas**: hilos, posts, conversaciones y muro se nombran por `publicKey`
+  en la barra y en los enlaces; no hay PK numérico que enumerar ni adivinar, y los guards del
+  servidor aceptan la clave o el ID interno del staff indistintamente.
+- **Canal en vivo sin token en la URL**: la campana abre su SSE comprando primero un ticket
+  efímero de un solo uso ligado a la cuenta; el token jamás aparece en un enlace ni en un log.
+- **Listados con techo duro**: todo `?size=` queda acotado a 100 filas en el servidor y la
+  página nunca es negativa — un knob menos para martillear la base.
+- **Franja de roles contractual**: el administrador lo ve todo; el moderador, solo lo no
+  confidencial (nada de credenciales, datos de acceso ni configuración del sitio). El límite
+  está marcado en código y en sus tests.
 - **Contraseñas exigentes**: mínimo 10 caracteres con mayúsculas, minúsculas y números,
   comprobadas en el formulario y reforzadas en el servidor en registro y cambio de clave.
 - **Verificación en dos pasos (TOTP propio, RFC 6238)**: desde Ajustes → Seguridad generas tu

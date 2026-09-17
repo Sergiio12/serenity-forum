@@ -13,7 +13,7 @@ Spring Boot 3.5 (Tomcat embebido, :8080)
    │  Controladores REST → Servicios (@Transactional) → Repositorios (Spring Data JPA)
    │                                                    │
    │  Spring Security: filtro JWT + reglas por ruta     ▼
-   │  Flyway: migraciones V1–V14                H2 embebida (fichero)
+   │  Flyway: migraciones V1–V32                H2 embebida (fichero)
    ▼
 Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 ```
@@ -43,6 +43,9 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | — | Contadores globales | Las cifras del foro (hilos y mensajes) solo cuentan contenido visible: los hilos borrados blandamente y sus mensajes quedan fuera de `GET /stats`. |
 | — | Blindaje propio | Sesiones HS256 (codec manual, comparación de firma en tiempo constante), limitador de ventanas deslizantes en memoria, filtro de modo privado y cabeceras de endurecimiento: todo en `security/`, sin dependencias externas. El registro de seguridad (`audit_log`) se escribe en transacciones propias para sobrevivir a rollbacks. |
 | V14 | Cumpleaños con cálculo en memoria | `birth_date DATE` en `users`; `BirthdayService` calcula próximo aniversario (clamp 29-F→28-F) y ordena hoy primero. El RSS (`feed`) es solo lectura sobre datos existentes. |
+| V29 | Diario de eventos único | Una sola tabla (`event_journal`) con canal (`audit`/`security`/`moderation`/`system`), nivel con CHECK, actor, IP y `correlation_id`; las consolas del staff escriben en el mismo carril, así que la correlación de un incidente cruza límites de servicio. Retención: 180 días (diario) y 60 (registro de sistema), con recibo propio del barrido. |
+| V30–V32 | Claves públicas antes que PK | Las URL de contenido nombran por `public_key` (UUID con backfill): hilos y conversaciones (V30), posts (V31) y muro de perfil (V32); los `*Refs` aceptan la referencia dual —clave desde el navegador, PK desde consolas staff— así la superficie pública no enumera ni adivina. |
+| — | Límites anti-abuso en la propia app | Además del muro de autenticación por IP, el sondeo de nombres (60/h/IP) y los canales de creación por cuenta (hilos 5/h, respuestas 60/h, muro 30/h, privados 120/h, reportes 10/h) cortan el spray de spam sino de que comprometida una cuenta; toda paginación pasa por `Pagination.limited` (techo 100). El SSE se abre con tickets de un uso ligados a la cuenta, nunca con el token en la URL. |
 | V18 | Monorepo `apps/` + `tools/` | Las aplicaciones desplegables viven en `apps/` y el software propio que no se despliega, en `tools/`. El nombre de cada aplicación dice primero el rol y después el lenguaje (`api-java`, `web-angular`): con varios lenguajes en el repositorio, el sufijo evita tener que abrir el directorio para saber con qué se compila. Las herramientas se llaman por lo que hacen, no por cómo están escritas. |
 
 ## Estructura del repositorio y nombres de directorio
@@ -112,7 +115,8 @@ cada uno está en su propio README.
 | `mention`      | Menciones `@usuario`. |
 | `notification` | Notificaciones unificadas. |
 | `trophy`       | Trofeos automáticos, puntos, títulos por tier. |
-| `moderation`   | Denuncias, avisos, sanciones, baneos, aislamientos, permisos, registro. |
+| `moderation`   | Denuncias, avisos, sanciones, baneos, aislamientos, permisos, registro. El límite de roles (ADR 0007): confidencial y configuración → ADMIN; consolas de trabajo → staff. |
+| `observability` | Diario unificado (`event_journal`), registro de incidencias (`system_logs`), mantenimiento de retención y lectura solo ADMIN. |
 | `automod`      | Filtros de palabras: reglas que retienen o rechazan mensajes antes de publicarse. |
 | `bookmark`     | Marcadores privados. |
 | `watch`        | Hilos vigilados con aviso de respuesta. |
@@ -170,8 +174,12 @@ cada uno está en su propio README.
 | V27     | Pista de auditoría en las 43 tablas (ADR 0006): `created_at`/`created_by`, `updated_at`/`updated_by` y `deleted`/`deleted_at`/`deleted_by`, con relleno desde el autor natural de cada fila. `invite_codes.created_by` (nombre de usuario) pasa a `created_by_name` para que `created_by` signifique lo mismo en todo el esquema. |
 
 | V28     | Historia de revisiones de Envers (ADR 0006): `revinfo` con el autor de cada revisión y 22 tablas `_aud`, una por entidad de contenido y gobierno. El DDL es el que genera Hibernate con Envers activado, congelado en la migración porque `ddl-auto: validate` exige que coincidan. |
+| V29     | Diario de eventos unificado (ADR 0007): `event_journal` con canal, nivel CHECK `INFO|WARN|ERROR`, actor, IP y `correlation_id`; la primera migración que viaja acompañada de su propia retención (180 días diario, 60 registros de sistema). |
+| V30     | Claves públicas (ADR 0007): `forum_threads.public_key` y `conversations.public_key` (UUID con backfill `RANDOM_UUID()`, `NOT NULL`, `UNIQUE`). |
+| V31     | Idem: `posts.public_key`. |
+| V32     | Idem: `profile_posts.public_key` y `profile_post_comments.public_key`. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V29`.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V33`.
 
 ## Borrado lógico y pista de auditoría
 

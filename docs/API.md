@@ -6,7 +6,18 @@ Salvo que se indique lo contrario, los `GET` de lectura pública son anónimos; 
 Errores en formato RFC 7807 (`application/problem+json`) con `title`, `detail` y, en validaciones,
 `errors[]`.
 
-Esquema de base: migraciones Flyway `V1`–`V17` (ver `ARCHITECTURE.md`).
+Notas transversales desde la 2.19.0:
+
+- **Referencias externas**: toda `{id}` de una URL de contenido acepta en realidad una referencia
+  dual —la **clave pública** del recurso (lo que el navegador ve) y, desde las consolas del staff,
+  su PK numérico. Los DTO de hilos, posts, conversaciones y muro exponen su `publicKey`.
+- **Paginación**: todo listado acepta `page` (≥0) y `size`, acotado en servidor al techo duro de
+  **100** filas (`size=9999` → 100).
+- **429 anti-abuso**: login/registro por IP; sondeo de nombres 60/h e IP; y por cuenta autenticada
+  los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
+  por hora). El `detail` del error indica siempre qué canal se agotó.
+
+Esquema de base: migraciones Flyway `V1`–`V32` (ver `ARCHITECTURE.md`).
 
 ---
 
@@ -86,10 +97,11 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | ------ | ----------------------------------- | ---------------------------------- |
 | GET    | `/members/{username}/wall`          | Publicaciones con **comentarios anidados** y `likesUsernames` (para «A X le gusta esto.») |
 | POST   | `/members/{username}/wall`          | Publicar en el muro                |
-| POST   | `/profile-posts/{id}/comments`      | Comentar una publicación del muro  |
-| POST   | `/profile-posts/comments/{id}/like` | Me gusta en un comentario          |
-| POST   | `/profile-posts/{id}/like`          | Me gusta                           |
-| DELETE | `/profile-posts/{id}`               | Borrar (autor/STAFF)               |
+| POST   | `/profile-posts/{ref}/comments`     | Comentar una publicación del muro  |
+| POST   | `/profile-posts/comments/{ref}/like` | Me gusta en un comentario         |
+| POST   | `/profile-posts/{ref}/like`         | Me gusta                           |
+| PUT    | `/profile-posts/{ref}`              | Editar cuerpo (autor/STAFF)        |
+| DELETE | `/profile-posts/{ref}`              | Borrar (autor/STAFF)               |
 
 ## Mensajería privada — `/conversations`
 
@@ -110,6 +122,8 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/notifications`, `…/unread-count`     | Campana                           |
 | POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
+| POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |
+| GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica |
 | GET    | `/search?q=&type=`                     | Hilos, mensajes, miembros         |
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
 | GET    | `/whats-new`                           | Novedades desde la última visita  |
@@ -156,7 +170,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN)                |
 | GET    | `/me/sanction`                                  | Sanción activa del espectador      |
 | POST   | `/appeals`, `GET /moderation/appeals`, `POST …/{id}/assign|resolve` | Recursos de sanción |
-| GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (staff; pistas, sin IP cruda; auditado) |
+| GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; auditado) |
 | GET    | `/moderation/log`, `/moderation/overview`       | Registro y panel                   |
 | GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (ADMIN)        |
 
@@ -180,6 +194,19 @@ Reglas de autoridad: los miembros del equipo (STAFF/ADMIN) no pueden ser ignorad
 (`PUT /members/{u}/ignore` → 400) ni denunciados (`POST /reports` sobre sus mensajes → 400), y el
 equipo no puede ignorar a nadie. El perfil expone `viewerCanIgnore` y `viewerCanReport` para que
 la interfaz refleje siempre la decisión del servidor.
+
+## Observabilidad — `/system` (solo ADMIN)
+
+| Método | Ruta                                       | Descripción                                      |
+| ------ | ------------------------------------------ | ------------------------------------------------ |
+| GET    | `/system/events`                           | Diario unificado (auditores, seguridad, moderación, sistema): `?level&channel&actor&ip&correlation&term`, paginado |
+| GET    | `/system/logs`                             | Registro de incidencias `?level&source&openOnly` |
+| GET    | `/system/logs/stats`                       | Cuadro de las últimas 24 horas                   |
+| POST   | `/system/logs/{id}/resolve`                | Cerrar una incidencia (audita `systemlog_resolved`) |
+| POST   | `/system/logs/resolve-all`                 | Cerrar todas las abiertas (`systemlog_resolved_all`) |
+
+Retención pactada: el diario conserva 180 días y los registros de sistema, 60; el barrido horario
+deja recibo propio en el diario (`observability_purged`).
 
 ## Auditoría de registros (ADMIN)
 

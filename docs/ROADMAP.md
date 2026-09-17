@@ -11,7 +11,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 
 | Item | Estado |
 |---|---|
-| CI en cada push: build backend+frontend, 122 tests + 90 tests, Checkstyle, ESLint | ✅ |
+| CI en cada push: build backend+frontend, suite Java + 373 tests Jest, Checkstyle, ESLint | ✅ |
 | Suite E2E navegable (`scripts/e2e`, 11 pasos) ejecutada en la CI | ✅ |
 | E2E integrado en CI (arrancar API + SPA en el runner y ejecutar la suite) | ✅ v2.8.0 |
 | Auditoría de bundle documentada y presupuestos de Angular vigilados | ✅ |
