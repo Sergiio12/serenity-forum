@@ -48,13 +48,15 @@ public class ModerationService {
     private final ModerationCounters counters;
     private final WallStores wallStores;
     private final com.serenity.forum.access.AuditService audit;
+    private final com.serenity.forum.observability.EventJournalService journal;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ModerationService(ReportRepository reportRepository, ModerationLogRepository logRepository,
             MemberNoteRepository noteRepository,
             PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository,
             NotificationService notificationService, ModerationCounters counters, WallStores wallStores,
-            com.serenity.forum.access.AuditService audit) {
+            com.serenity.forum.access.AuditService audit,
+            com.serenity.forum.observability.EventJournalService journal) {
         this.reportRepository = reportRepository;
         this.logRepository = logRepository;
         this.noteRepository = noteRepository;
@@ -65,6 +67,7 @@ public class ModerationService {
         this.counters = counters;
         this.wallStores = wallStores;
         this.audit = audit;
+        this.journal = journal;
     }
 
     /**
@@ -301,6 +304,10 @@ public class ModerationService {
         entry.setTargetLabel(truncate(targetLabel, 200));
         entry.setDetail(truncate(detail, 400));
         logRepository.save(entry);
+        // Espejo en el diario unificado: una misma petición puede así
+        // mostrar juntas la auditoría de seguridad y el acto de moderación.
+        journal.record("INFO", "moderation", moderatorUsername, action.name().toLowerCase(Locale.ROOT),
+                targetType + " «" + targetLabel + "»" + (detail == null ? "" : " · " + detail));
     }
 
     private Report requireOpen(long reportId) {

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.user.ForumUser;
@@ -40,12 +41,14 @@ public class SystemLogService {
     private final UserRepository userRepository;
 
     private final EventJournalService journal;
+    private final AuditService audit;
 
     public SystemLogService(SystemLogRepository repository, UserRepository userRepository,
-            EventJournalService journal) {
+            EventJournalService journal, AuditService audit) {
         this.repository = repository;
         this.userRepository = userRepository;
         this.journal = journal;
+        this.audit = audit;
     }
 
     /**
@@ -133,7 +136,10 @@ public class SystemLogService {
         SystemLog entry = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Incidente", String.valueOf(id)));
         entry.markResolved(viewer);
-        return toDto(repository.save(entry));
+        SystemLog saved = repository.save(entry);
+        audit.record(viewer, "systemlog_resolved",
+                "#" + id + " · " + saved.getLevel() + " · " + saved.getSource());
+        return toDto(saved);
     }
 
     /**
@@ -146,6 +152,7 @@ public class SystemLogService {
                 PageRequest.of(0, Integer.MAX_VALUE)).getContent();
         open.forEach(entry -> entry.markResolved(viewer));
         repository.saveAll(open);
+        audit.record(viewer, "systemlog_resolved_all", open.size() + " incidentes cerrados");
         return open.size();
     }
 
