@@ -266,12 +266,12 @@ export class ForumApi {
   }
 
   /** Comments on a profile wall post and returns the post with its thread. */
-  commentOnWallPost(postId: number, body: string): Observable<ProfilePost> {
+  commentOnWallPost(postId: number | string, body: string): Observable<ProfilePost> {
     return this.http.post<ProfilePost>(`/api/profile-posts/${postId}/comments`, { body });
   }
 
   /** Edits a profile wall post (its author or the staff). */
-  editProfilePost(id: number, body: string): Observable<ProfilePost> {
+  editProfilePost(id: number | string, body: string): Observable<ProfilePost> {
     return this.http.put<ProfilePost>(`/api/profile-posts/${id}`, { body });
   }
 
@@ -281,7 +281,7 @@ export class ForumApi {
   }
 
   /** Toggles the viewer's like on a wall comment and returns it fresh. */
-  likeWallComment(commentId: number): Observable<ProfilePostComment> {
+  likeWallComment(commentId: number | string): Observable<ProfilePostComment> {
     return this.http.post<ProfilePostComment>(`/api/profile-posts/comments/${commentId}/like`, {});
   }
 
@@ -417,11 +417,11 @@ export class ForumApi {
     return this.http.post<ProfilePost>(`/api/members/${encodeURIComponent(username)}/wall`, { body });
   }
 
-  likeProfilePost(id: number): Observable<ProfilePost> {
+  likeProfilePost(id: number | string): Observable<ProfilePost> {
     return this.http.post<ProfilePost>(`/api/profile-posts/${id}/like`, {});
   }
 
-  deleteProfilePost(id: number): Observable<void> {
+  deleteProfilePost(id: number | string): Observable<void> {
     return this.http.delete<void>(`/api/profile-posts/${id}`);
   }
 

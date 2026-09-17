@@ -25,9 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProfilePostController {
 
     private final ProfilePostService profilePostService;
+    private final ProfileWallRefs wallRefs;
 
-    public ProfilePostController(ProfilePostService profilePostService) {
+    public ProfilePostController(ProfilePostService profilePostService, ProfileWallRefs wallRefs) {
         this.profilePostService = profilePostService;
+        this.wallRefs = wallRefs;
     }
 
     /**
@@ -55,9 +57,10 @@ public class ProfilePostController {
      * Edits a profile wall post (its author or the staff).
      */
     @PutMapping("/profile-posts/{id}")
-    public ProfilePostDto edit(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
+    public ProfilePostDto edit(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody UpdateProfilePostRequest request) {
-        return profilePostService.edit(id, principal.getUsername(), request);
+        return profilePostService.edit(wallRefs.postIdOf(ref), principal.getUsername(), request);
     }
 
     /**
@@ -65,26 +68,29 @@ public class ProfilePostController {
      */
     @PostMapping("/profile-posts/{id}/comments")
     @ResponseStatus(HttpStatus.CREATED)
-    public ProfilePostDto comment(@PathVariable long id, @AuthenticationPrincipal UserDetails principal,
+    public ProfilePostDto comment(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateProfileCommentRequest request) {
-        return profilePostService.comment(id, principal.getUsername(), request);
+        return profilePostService.comment(wallRefs.postIdOf(ref), principal.getUsername(), request);
     }
 
     /**
      * Toggles the like of the logged-in member on a profile post comment.
      */
     @PostMapping("/profile-posts/comments/{commentId}/like")
-    public ProfilePostCommentDto likeComment(@PathVariable long commentId,
+    public ProfilePostCommentDto likeComment(@PathVariable("commentId") String commentRef,
             @AuthenticationPrincipal UserDetails principal) {
-        return profilePostService.toggleCommentLike(commentId, principal.getUsername());
+        return profilePostService.toggleCommentLike(wallRefs.commentIdOf(commentRef),
+                principal.getUsername());
     }
 
     /**
      * Toggles the like of the logged-in member on a profile post.
      */
     @PostMapping("/profile-posts/{id}/like")
-    public ProfilePostDto like(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
-        return profilePostService.toggleLike(id, principal.getUsername());
+    public ProfilePostDto like(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal) {
+        return profilePostService.toggleLike(wallRefs.postIdOf(ref), principal.getUsername());
     }
 
     /**
@@ -92,7 +98,7 @@ public class ProfilePostController {
      */
     @DeleteMapping("/profile-posts/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
-        profilePostService.delete(id, principal.getUsername());
+    public void delete(@PathVariable("id") String ref, @AuthenticationPrincipal UserDetails principal) {
+        profilePostService.delete(wallRefs.postIdOf(ref), principal.getUsername());
     }
 }

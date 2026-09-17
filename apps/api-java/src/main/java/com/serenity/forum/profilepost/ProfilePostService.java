@@ -235,7 +235,8 @@ public class ProfilePostService {
                 .findByPostIdOrderByCreatedAtAscIdAsc(post.getId()).stream()
                 .map(comment -> toCommentDto(comment, viewer))
                 .toList();
-        return new ProfilePostDto(post.getId(), author, post.getBody(), post.getLikeCount(), likedByMe,
+        return new ProfilePostDto(post.getId(), post.getPublicKey(), author, post.getBody(),
+                post.getLikeCount(), likedByMe,
                 likerUsernames(post.getId()), comments, post.getCreatedAt());
     }
 
@@ -249,7 +250,8 @@ public class ProfilePostService {
     private ProfilePostCommentDto toCommentDto(ProfilePostComment comment, ForumUser viewer) {
         boolean likedByMe = viewer != null
                 && stores.commentLikes().findByCommentIdAndUserId(comment.getId(), viewer.getId()).isPresent();
-        return new ProfilePostCommentDto(comment.getId(), userService.toCard(comment.getAuthor()),
+        return new ProfilePostCommentDto(comment.getId(), comment.getPublicKey(),
+                userService.toCard(comment.getAuthor()),
                 comment.getBody(), comment.getLikeCount(), likedByMe,
                 stores.commentLikes().findLikerUsernames(comment.getId()).stream()
                         .limit(LIKER_NAMES_SHOWN)

@@ -215,7 +215,7 @@ export class ProfileComponent implements OnInit {
   }
 
   like(post: ProfilePost): void {
-    this.api.likeProfilePost(post.id).subscribe({
+    this.api.likeProfilePost(post.publicKey || post.id).subscribe({
       next: (fresh) => this.replacePost(fresh),
       error: () => this.toast.error('No se pudo registrar el «me gusta».'),
     });
@@ -231,7 +231,7 @@ export class ProfileComponent implements OnInit {
     if (!ok) {
       return;
     }
-    this.api.deleteProfilePost(post.id).subscribe({
+    this.api.deleteProfilePost(post.publicKey || post.id).subscribe({
       next: () => {
         this.wallPosts.update((posts) => posts.filter((candidate) => candidate.id !== post.id));
         this.wallTotal.update((total) => Math.max(0, total - 1));
@@ -274,7 +274,7 @@ export class ProfileComponent implements OnInit {
     if (body.length === 0) {
       return;
     }
-    this.api.editProfilePost(post.id, body).subscribe({
+    this.api.editProfilePost(post.publicKey || post.id, body).subscribe({
       next: (fresh) => {
         this.editingPostId.set(null);
         this.replacePost(fresh);
@@ -877,7 +877,7 @@ export class ProfileComponent implements OnInit {
     if (body.length === 0) {
       return;
     }
-    this.api.commentOnWallPost(post.id, body).subscribe({
+    this.api.commentOnWallPost(post.publicKey || post.id, body).subscribe({
       next: (fresh) => {
         this.replacePost(fresh);
         this.commentingOn.set(null);
@@ -889,7 +889,7 @@ export class ProfileComponent implements OnInit {
 
   /** Toggles the viewer's like on a comment and updates the post thread. */
   likeComment(post: ProfilePost, comment: ProfilePostComment): void {
-    this.api.likeWallComment(comment.id).subscribe({
+    this.api.likeWallComment(comment.publicKey || comment.id).subscribe({
       next: (freshComment) => {
         this.wallPosts.update((posts) => posts.map((candidate) => candidate.id === post.id
           ? { ...candidate, comments: candidate.comments.map((c) => c.id === freshComment.id ? freshComment : c) }

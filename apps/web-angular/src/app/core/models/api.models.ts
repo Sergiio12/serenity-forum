@@ -28,6 +28,8 @@ export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | '
 /** A comment under a profile wall post, likeable on its own. */
 export interface ProfilePostComment {
   id: number;
+  /** Random public identifier; the actions travel with it. */
+  publicKey?: string;
   author: MemberCard;
   body: string;
   likeCount: number;
@@ -38,6 +40,8 @@ export interface ProfilePostComment {
 
 export interface ProfilePost {
   id: number;
+  /** Random public identifier; the actions travel with it. */
+  publicKey?: string;
   author: MemberCard;
   body: string;
   likeCount: number;
