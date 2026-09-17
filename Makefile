@@ -90,6 +90,7 @@ tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/audit-viewer -t tools/audit-viewer
 	$(PYTHON) -m unittest discover -s tools/deps-audit -t tools/deps-audit
 	$(PYTHON) -m unittest discover -s tools/journal-inspector -t tools/journal-inspector
+	$(PYTHON) -m unittest discover -s tools/doctor -t tools/doctor
 
 tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
 	bash -c 'source scripts/lib.sh && ruff_check'

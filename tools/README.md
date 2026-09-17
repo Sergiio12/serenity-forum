@@ -12,6 +12,7 @@ finales, se muda a `apps/`.
 | [`deps-audit`](deps-audit/README.md) | Python | Convierte `npm audit` en un estado con política: umbral, excepciones con motivo y fecha de revisión. | `python3 -m unittest discover -s tools/deps-audit` |
 | [`guard`](guard/README.md) | Zig | Auditoría estática del repositorio: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y tamaño. | `zig build test` + `tests/golden.sh` |
 | [`journal-inspector`](journal-inspector/README.md) | Python | Inspector del diario unificado: cola y filtros, resúmenes, cadena completa por `correlation_id` cruzando canales, exportación replicable y cierre de incidencias. | `python3 -m unittest discover -s tools/journal-inspector` |
+| [`doctor`](doctor/README.md) | Python | Diagnóstico integral del entorno: versiones, migraciones Flyway, configuración, artefactos, puertos y servicios vivos, con la vía de reparación junto a cada hallazgo. | `python3 -m unittest discover -s tools/doctor` |
 
 ## Reglas de la casa
 

@@ -58,6 +58,7 @@ tools/audit-viewer/   visor de escritorio del registro de auditoría (Python + T
 tools/deps-audit/     política de dependencias sobre `npm audit` (Python)
 tools/guard/          auditor estático del repositorio (Zig, binario único)
 tools/journal-inspector/  inspector del diario unificado: cola, filtros, correlación e informes (Python)
+tools/doctor/          diagnóstico integral del entorno: versiones, migraciones, config, artefactos, puertos y vida (Python)
 scripts/              build/test/lint/run de la API + suite E2E en navegador
 docs/                 decisiones y contratos (ARCHITECTURE, API, BUNDLE-AUDIT, ROADMAP)
 .github/              CI, plantillas, políticas de contribución y seguridad
