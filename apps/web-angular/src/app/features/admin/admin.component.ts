@@ -17,6 +17,7 @@ import {
   SiteConfig,
   SystemLog,
   JournalEvent,
+  Page,
   SystemLogStats,
   UserPermissions,
   WordFilter,

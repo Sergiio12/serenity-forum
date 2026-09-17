@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpRequest } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { throwError } from 'rxjs';
 
 import { apiErrorInterceptor } from './api-error.interceptor';
 import { AuthStore } from './auth-store';

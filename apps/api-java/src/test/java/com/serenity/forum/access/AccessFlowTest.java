@@ -151,4 +151,37 @@ class AccessFlowTest extends BaseIntegrationTest {
         assertThat(count).isGreaterThanOrEqualTo(2);
         assertThat(channels).contains("audit", "system");
     }
+
+
+    @Test
+    void deniedAuthenticatedRequestNamesTheActorWithTheSameCorrelation() throws Exception {
+        String member = login(registerNamed("husmeador"), "Password123");
+        var result = getAs("/api/system/events?size=1", member)
+                .andExpect(status().isForbidden()).andReturn();
+        String rid = result.getResponse().getHeader("X-Request-Id");
+        assertThat(rid).isNotBlank();
+
+        String admin = login("admin", "Serenidad2026");
+        var events = jsonOf(getAs("/api/system/events?correlation=" + rid + "&size=20", admin));
+        boolean auditNamesTheMember = false;
+        boolean systemLane = false;
+        for (var entry : events.path("items")) {
+            if (!rid.equals(entry.path("correlationId").asText())) {
+                continue;
+            }
+            if ("audit".equals(entry.path("channel").asText())
+                    && "request_forbidden".equals(entry.path("action").asText())
+                    && "husmeador".equals(entry.path("actor").asText())
+                    && entry.path("detail").asText().contains("ip=")) {
+                auditNamesTheMember = true;
+            }
+            if (entry.path("channel").asText().startsWith("system")) {
+                systemLane = true;
+            }
+        }
+        // El 403 deja dos carriles correlados: el intento con actor en audit
+        // y el incidente «Permiso insuficiente» en la fuente security.
+        assertThat(auditNamesTheMember).isTrue();
+        assertThat(systemLane).isTrue();
+    }
 }

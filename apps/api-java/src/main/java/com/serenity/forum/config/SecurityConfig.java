@@ -3,7 +3,7 @@ package com.serenity.forum.config;
 import com.serenity.forum.auth.JwtAuthenticationFilter;
 import com.serenity.forum.observability.RequestContextFilter;
 import com.serenity.forum.observability.SystemLogService;
-import com.serenity.forum.security.AnonymousAttemptAuditor;
+import com.serenity.forum.security.AuthRejectionAuditor;
 import com.serenity.forum.security.PrivateModeFilter;
 import com.serenity.forum.security.SecurityHeadersFilter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,19 +40,19 @@ public class SecurityConfig {
     private final PrivateModeFilter privateModeFilter;
     private final AppProperties properties;
     private final SystemLogService systemLogService;
-    private final AnonymousAttemptAuditor anonymousAttempts;
+    private final AuthRejectionAuditor rejectionAuditor;
     private final RequestContextFilter requestContextFilter;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
             SecurityHeadersFilter securityHeadersFilter, PrivateModeFilter privateModeFilter,
             AppProperties properties, SystemLogService systemLogService,
-            AnonymousAttemptAuditor anonymousAttempts, RequestContextFilter requestContextFilter) {
+            AuthRejectionAuditor rejectionAuditor, RequestContextFilter requestContextFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.securityHeadersFilter = securityHeadersFilter;
         this.privateModeFilter = privateModeFilter;
         this.properties = properties;
         this.systemLogService = systemLogService;
-        this.anonymousAttempts = anonymousAttempts;
+        this.rejectionAuditor = rejectionAuditor;
         this.requestContextFilter = requestContextFilter;
     }
 
@@ -147,7 +147,9 @@ public class SecurityConfig {
         systemLogService.captureFilterReject(status, request.getRequestURI(), request.getMethod(),
                 ex);
         if (status == HttpServletResponse.SC_UNAUTHORIZED) {
-            anonymousAttempts.record(request);
+            rejectionAuditor.record(request);
+        } else {
+            rejectionAuditor.recordForbidden(request);
         }
         writeProblem(response, status, detail);
     }

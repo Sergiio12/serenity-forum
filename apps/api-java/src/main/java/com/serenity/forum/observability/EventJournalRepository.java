@@ -15,7 +15,7 @@ public interface EventJournalRepository extends JpaRepository<JournalEvent, Long
      * «show me everything of this sort» explorations.
      */
     @Query("select e from JournalEvent e where (:level is null or e.level = :level) "
-            + "and (:channel is null or e.channel = :channel) "
+            + "and (:channel is null or e.channel = :channel or e.channel like concat(:channel, '.%')) "
             + "and (:actor is null or e.actor = :actor) "
             + "and (:ip is null or e.ip = :ip) "
             + "and (:correlation is null or e.correlationId = :correlation) "

@@ -729,6 +729,7 @@
           <option value="">Todos</option>
           <option value="audit">audit</option>
           <option value="system">system</option>
+          <option value="system.security">security</option>
         </select>
       </label>
       <label class="syslog-filter">
@@ -769,7 +770,7 @@
 
     @if (eventsLoading() && journalEvents() === null) {
       <div class="loading">Leyendo el diario…</div>
-    } @else if ((journalEvents()?.items.length ?? 0) === 0) {
+    } @else if ((journalEvents()?.items?.length ?? 0) === 0) {
       <div class="empty-line muted">
         @if (eventsFailed()) { No se pudo cargar el diario. }
         @else { Sin eventos que coincidan con los filtros. }

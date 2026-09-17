@@ -2,6 +2,8 @@ package com.serenity.forum.security;
 
 import com.serenity.forum.access.AuditService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -11,11 +13,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Feeds the admin security trail with the requests that reach protected
- * endpoints without a session. There is no username to stamp —that is the
- * point of the requirement— so the actor column carries {@code anónimo} and
- * the client address lands in the detail together with the attempted method
- * and path.
+ * Feeds the admin security trail with the requests rejected by the security
+ * chain. An anonymous hit has no username to stamp —that is the point of
+ * the requirement— so the actor column carries {@code anónimo}; a denied
+ * authenticated request names the account instead. The client address lands
+ * in the detail together with the attempted method and path.
  *
  * <p>A scraper would otherwise flood the table with one row per request, so
  * the same address/method/path combination is written at most once per
@@ -23,13 +25,16 @@ import org.springframework.stereotype.Component;
  * where every rejection of the security chain is captured.</p>
  */
 @Component
-public class AnonymousAttemptAuditor {
+public class AuthRejectionAuditor {
 
     /** Label written in the actor column when nobody is behind the request. */
     public static final String ANONYMOUS_ACTOR = "anónimo";
 
-    /** The audit action name, matched against the admin security trail. */
-    public static final String ACTION = "request_unauthenticated";
+    /** Audit action for anonymous hits, matched in the admin security trail. */
+    public static final String ACTION_ANONYMOUS = "request_unauthenticated";
+
+    /** Audit action for denied authenticated hits, matched in the admin trail. */
+    public static final String ACTION_FORBIDDEN = "request_forbidden";
 
     private static final Duration DEFAULT_WINDOW = Duration.ofSeconds(60);
     private static final int EVICT_ABOVE = 10_000;
@@ -40,12 +45,12 @@ public class AnonymousAttemptAuditor {
     private final Map<String, Instant> recorded = new ConcurrentHashMap<>();
 
     @Autowired
-    public AnonymousAttemptAuditor(AuditService audit) {
+    public AuthRejectionAuditor(AuditService audit) {
         this(audit, Clock.systemUTC(), DEFAULT_WINDOW);
     }
 
     /** Full constructor, package-private so tests own the clock and window. */
-    AnonymousAttemptAuditor(AuditService audit, Clock clock, Duration window) {
+    AuthRejectionAuditor(AuditService audit, Clock clock, Duration window) {
         this.audit = audit;
         this.clock = clock;
         this.window = window;
@@ -64,8 +69,28 @@ public class AnonymousAttemptAuditor {
         String destiny = "GET".equals(request.getMethod())
                 ? ""
                 : " → el visitante es reconducido al inicio de sesión";
-        audit.record(ANONYMOUS_ACTOR, ACTION,
+        audit.record(ANONYMOUS_ACTOR, ACTION_ANONYMOUS,
                 "ip=" + ip + " · " + request.getMethod() + ' ' + request.getRequestURI() + destiny);
+    }
+
+    /**
+     * Writes one audit row per actor/method/path and window while the access
+     * denied handler rejects an authenticated request. Both lanes of the
+     * unified journal then carry who tried, from where and against what —
+     * correlated with the 403 already captured in the system log.
+     */
+    public void recordForbidden(HttpServletRequest request) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
+            return;
+        }
+        String ip = ClientIp.of(request);
+        String key = auth.getName() + '|' + request.getMethod() + '|' + request.getRequestURI();
+        if (!firstInWindow(key)) {
+            return;
+        }
+        audit.record(auth.getName(), ACTION_FORBIDDEN,
+                "ip=" + ip + " · " + request.getMethod() + ' ' + request.getRequestURI());
     }
 
     /**
