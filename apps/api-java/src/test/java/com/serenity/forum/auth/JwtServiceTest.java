@@ -24,7 +24,8 @@ class JwtServiceTest {
     private JwtService service(String secret, long expirationMinutes) {
         return new JwtService(new AppProperties(new AppProperties.Jwt(secret, expirationMinutes, 30),
                 new AppProperties.Cors(List.of("http://localhost:4200")), true,
-                new AppProperties.Security(8, 15, 10, 60), new AppProperties.Moderation(3)), mapper);
+                new AppProperties.Security(8, 15, 10, 60), new AppProperties.Moderation(3),
+                new AppProperties.Posting(10, 60, 30, 120, 10)), mapper);
     }
 
     @Test

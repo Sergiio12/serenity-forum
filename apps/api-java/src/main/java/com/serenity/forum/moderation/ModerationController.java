@@ -37,16 +37,19 @@ public class ModerationController {
     private final PostModerationService postModerationService;
     private final MemberContextService memberContextService;
     private final StaffTools staff;
+    private final com.serenity.forum.security.PostingRateGuard flood;
 
     public ModerationController(ModerationService moderationService, UserAdminService userAdminService,
             PermissionService permissionService, PostModerationService postModerationService,
-            MemberContextService memberContextService, StaffTools staff) {
+            MemberContextService memberContextService, StaffTools staff,
+            com.serenity.forum.security.PostingRateGuard flood) {
         this.moderationService = moderationService;
         this.userAdminService = userAdminService;
         this.permissionService = permissionService;
         this.postModerationService = postModerationService;
         this.memberContextService = memberContextService;
         this.staff = staff;
+        this.flood = flood;
     }
 
     /**
@@ -82,6 +85,7 @@ public class ModerationController {
     @ResponseStatus(HttpStatus.CREATED)
     public ReportDto createReport(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateReportRequest request) {
+        flood.checkReport(principal.getUsername());
         return moderationService.create(principal.getUsername(), request);
     }
 

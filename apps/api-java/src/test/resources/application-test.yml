@@ -21,6 +21,12 @@ serenity:
     username-checks-per-hour: 1000
   moderation:
     quarantine-first-posts: 0
+  posting:
+    threads-per-hour: 10000
+    posts-per-hour: 10000
+    wall-actions-per-hour: 10000
+    messages-per-hour: 10000
+    reports-per-hour: 10000
 
 logging:
   level:

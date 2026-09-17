@@ -1,5 +1,6 @@
 package com.serenity.forum.profilepost;
 
+import com.serenity.forum.security.PostingRateGuard;
 import com.serenity.forum.common.PageResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -26,10 +27,13 @@ public class ProfilePostController {
 
     private final ProfilePostService profilePostService;
     private final ProfileWallRefs wallRefs;
+    private final PostingRateGuard flood;
 
-    public ProfilePostController(ProfilePostService profilePostService, ProfileWallRefs wallRefs) {
+    public ProfilePostController(ProfilePostService profilePostService, ProfileWallRefs wallRefs,
+            PostingRateGuard flood) {
         this.profilePostService = profilePostService;
         this.wallRefs = wallRefs;
+        this.flood = flood;
     }
 
     /**
@@ -50,6 +54,7 @@ public class ProfilePostController {
     @ResponseStatus(HttpStatus.CREATED)
     public ProfilePostDto write(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateProfilePostRequest request) {
+        flood.checkWall(principal.getUsername());
         return profilePostService.write(username, principal.getUsername(), request);
     }
 
@@ -71,6 +76,7 @@ public class ProfilePostController {
     public ProfilePostDto comment(@PathVariable("id") String ref,
             @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateProfileCommentRequest request) {
+        flood.checkWall(principal.getUsername());
         return profilePostService.comment(wallRefs.postIdOf(ref), principal.getUsername(), request);
     }
 

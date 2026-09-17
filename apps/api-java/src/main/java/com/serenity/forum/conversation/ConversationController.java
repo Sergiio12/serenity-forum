@@ -1,5 +1,6 @@
 package com.serenity.forum.conversation;
 
+import com.serenity.forum.security.PostingRateGuard;
 import com.serenity.forum.common.PageResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -23,10 +24,13 @@ public class ConversationController {
 
     private final ConversationService conversationService;
     private final ConversationRefs conversationRefs;
+    private final PostingRateGuard flood;
 
-    public ConversationController(ConversationService conversationService, ConversationRefs conversationRefs) {
+    public ConversationController(ConversationService conversationService, ConversationRefs conversationRefs,
+            PostingRateGuard flood) {
         this.conversationService = conversationService;
         this.conversationRefs = conversationRefs;
+        this.flood = flood;
     }
 
     /**
@@ -53,6 +57,7 @@ public class ConversationController {
     @ResponseStatus(HttpStatus.CREATED)
     public ConversationDetailDto create(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateConversationRequest request) {
+        flood.checkMessage(principal.getUsername());
         return conversationService.create(principal.getUsername(), request);
     }
 
@@ -71,6 +76,7 @@ public class ConversationController {
     @PostMapping("/{id}/messages")
     public ConversationMessageDto reply(@AuthenticationPrincipal UserDetails principal,
             @PathVariable("id") String ref, @Valid @RequestBody ConversationMessageRequest request) {
+        flood.checkMessage(principal.getUsername());
         return conversationService.reply(principal.getUsername(), conversationRefs.idOf(ref), request);
     }
 

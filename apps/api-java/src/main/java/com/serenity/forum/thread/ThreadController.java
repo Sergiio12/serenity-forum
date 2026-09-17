@@ -1,5 +1,6 @@
 package com.serenity.forum.thread;
 
+import com.serenity.forum.security.PostingRateGuard;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.poll.PollDto;
 import com.serenity.forum.poll.PollService;
@@ -46,13 +47,15 @@ public class ThreadController {
     private final BookmarkService bookmarkService;
     private final com.serenity.forum.post.PostModerationService postModerationService;
     private final ThreadSurfaceRefs surfaceRefs;
+    private final PostingRateGuard flood;
 
     public ThreadController(ThreadService threadService, ThreadAdminService threadAdminService,
             WatchService watchService, PollService pollService, BookmarkService bookmarkService,
             com.serenity.forum.post.PostModerationService postModerationService,
-            ThreadSurfaceRefs surfaceRefs) {
+            ThreadSurfaceRefs surfaceRefs, PostingRateGuard flood) {
         this.threadService = threadService;
         this.surfaceRefs = surfaceRefs;
+        this.flood = flood;
         this.threadAdminService = threadAdminService;
         this.watchService = watchService;
         this.pollService = pollService;
@@ -104,6 +107,7 @@ public class ThreadController {
     @PostMapping("/categories/{slug}/threads")
     public ResponseEntity<ThreadDetailDto> create(@PathVariable String slug,
             @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody CreateThreadRequest request) {
+        flood.checkThread(principal.getUsername());
         ThreadDetailDto created = threadService.create(slug, principal.getUsername(), request);
         URI location = URI.create("/api/threads/" + created.publicKey());
         return ResponseEntity.status(HttpStatus.CREATED).location(location).body(created);
@@ -142,6 +146,7 @@ public class ThreadController {
     @ResponseStatus(HttpStatus.CREATED)
     public PostDto reply(@PathVariable("id") String ref, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody ReplyRequest request) {
+        flood.checkPost(principal.getUsername());
         return threadService.reply(surfaceRefs.threadIdOf(ref), principal.getUsername(), request);
     }
 

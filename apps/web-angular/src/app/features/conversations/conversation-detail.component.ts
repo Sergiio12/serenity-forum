@@ -93,9 +93,10 @@ export class ConversationDetailComponent implements OnInit {
         this.sending.set(false);
         this.scrollToLatest(true);
       },
-      error: () => {
+      error: (error) => {
         this.sending.set(false);
-        this.toast.error('No se pudo enviar el mensaje. Comprueba tu sesión y vuelve a intentarlo.');
+        const detail = (error as { error?: { detail?: string } })?.error?.detail;
+        this.toast.error(detail ?? 'No se pudo enviar el mensaje. Comprueba tu sesión y vuelve a intentarlo.');
       },
     });
   }

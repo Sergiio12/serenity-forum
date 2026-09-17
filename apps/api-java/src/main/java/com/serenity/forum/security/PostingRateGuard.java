@@ -1,0 +1,73 @@
+package com.serenity.forum.security;
+
+import com.serenity.forum.common.ApiException;
+import com.serenity.forum.config.AppProperties;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+
+/**
+ * Anti-flood guard of the member content channels. The registration wall
+ * stops loose bots, but a legit account gone rogue —or hijacked— could
+ * still drown the forum: every content channel gets a per-account hourly
+ * ceiling sized for a very active human, so floods hit HTTP 429 instead of
+ * the database. Staff consoles and read paths stay free.
+ */
+@Component
+public class PostingRateGuard {
+
+    /** Domain exception the REST handler translates into HTTP 429. */
+    public static class FloodingException extends ApiException {
+
+        public FloodingException(String message) {
+            super(HttpStatus.TOO_MANY_REQUESTS, message);
+        }
+    }
+
+    private static final Duration HOUR = Duration.ofHours(1);
+
+    private final RateLimiter limiter;
+    private final AppProperties.Posting limits;
+
+    public PostingRateGuard(RateLimiter limiter, AppProperties properties) {
+        this.limiter = limiter;
+        this.limits = properties.posting();
+    }
+
+    /** Throws 429 when this account has started too many threads this hour. */
+    public void checkThread(String account) {
+        guard("thread|" + account, limits.threadsPerHour(),
+                "Has abierto demasiados hilos en la última hora. Espera un poco antes de crear otro.");
+    }
+
+    /** Throws 429 when this account has written too many replies this hour. */
+    public void checkPost(String account) {
+        guard("post|" + account, limits.postsPerHour(),
+                "Estás escribiendo demasiado deprisa. Espera un poco antes de seguir respondiendo.");
+    }
+
+    /** Throws 429 past the hourly wall actions (posts or comments on profiles). */
+    public void checkWall(String account) {
+        guard("wall|" + account, limits.wallActionsPerHour(),
+                "Demasiadas acciones en muros durante la última hora. Inténtalo más tarde.");
+    }
+
+    /** Throws 429 past the hourly private messages. */
+    public void checkMessage(String account) {
+        guard("message|" + account, limits.messagesPerHour(),
+                "Has enviado demasiados mensajes privados en la última hora. Inténtalo más tarde.");
+    }
+
+    /** Throws 429 past the hourly reports, keeping the queue actionable. */
+    public void checkReport(String account) {
+        guard("report|" + account, limits.reportsPerHour(),
+                "Has enviado demasiados reportes seguidos. El equipo ya está revisando los anteriores.");
+    }
+
+    private void guard(String bucket, int threshold, String message) {
+        if (!limiter.tryAcquire(bucket, threshold, HOUR)) {
+            throw new FloodingException(message);
+        }
+    }
+}

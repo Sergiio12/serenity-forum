@@ -207,9 +207,9 @@ export class ProfileComponent implements OnInit {
         this.composer.set('');
         this.wallSending.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.wallSending.set(false);
-        this.toast.error('No se pudo publicar en el muro.');
+        this.toast.error(this.detailOf(error, 'No se pudo publicar en el muro.'));
       },
     });
   }
@@ -243,6 +243,12 @@ export class ProfileComponent implements OnInit {
   /** True when the reader can delete the wall post (author or staff). */
   canDelete(post: ProfilePost): boolean {
     return this.auth.isStaff() || post.author.username === this.auth.user()?.username;
+  }
+
+  /** Server problem detail when it exists, the friendly fallback otherwise. */
+  private detailOf(error: unknown, fallback: string): string {
+    const detail = (error as { error?: { detail?: string } })?.error?.detail;
+    return detail ?? fallback;
   }
 
   /** Same rule as deletion: the author or the staff. */
@@ -883,7 +889,7 @@ export class ProfileComponent implements OnInit {
         this.commentingOn.set(null);
         this.commentDraft.set('');
       },
-      error: () => this.toast.error('No se pudo publicar el comentario.'),
+      error: (error) => this.toast.error(this.detailOf(error, 'No se pudo publicar el comentario.')),
     });
   }
 
