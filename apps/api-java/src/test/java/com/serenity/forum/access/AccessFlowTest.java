@@ -128,4 +128,27 @@ class AccessFlowTest extends BaseIntegrationTest {
         }
         assertThat(anonymousAttempt).isTrue();
     }
+
+    @Test
+    void oneRejectedGuestRequestLeavesEntriesInEveryLaneCorrelated() throws Exception {
+        var result = postAs("/api/auth/2fa/setup", null, null)
+                .andExpect(status().isUnauthorized()).andReturn();
+        String rid = result.getResponse().getHeader("X-Request-Id");
+        assertThat(rid).isNotBlank();
+
+        String admin = login("admin", "Serenidad2026");
+        var events = jsonOf(getAs("/api/system/events?correlation=" + rid + "&size=20", admin));
+        var channels = new java.util.HashSet<String>();
+        int count = 0;
+        for (var entry : events.path("items")) {
+            if (rid.equals(entry.path("correlationId").asText())) {
+                channels.add(entry.path("channel").asText());
+                count++;
+            }
+        }
+        // El intento auditable (canal audit) y el incidente del system log
+        // (canal system) comparten la misma correlación de la petición.
+        assertThat(count).isGreaterThanOrEqualTo(2);
+        assertThat(channels).contains("audit", "system");
+    }
 }

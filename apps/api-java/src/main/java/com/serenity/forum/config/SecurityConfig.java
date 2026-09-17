@@ -1,6 +1,7 @@
 package com.serenity.forum.config;
 
 import com.serenity.forum.auth.JwtAuthenticationFilter;
+import com.serenity.forum.observability.RequestContextFilter;
 import com.serenity.forum.observability.SystemLogService;
 import com.serenity.forum.security.AnonymousAttemptAuditor;
 import com.serenity.forum.security.PrivateModeFilter;
@@ -40,17 +41,19 @@ public class SecurityConfig {
     private final AppProperties properties;
     private final SystemLogService systemLogService;
     private final AnonymousAttemptAuditor anonymousAttempts;
+    private final RequestContextFilter requestContextFilter;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
             SecurityHeadersFilter securityHeadersFilter, PrivateModeFilter privateModeFilter,
             AppProperties properties, SystemLogService systemLogService,
-            AnonymousAttemptAuditor anonymousAttempts) {
+            AnonymousAttemptAuditor anonymousAttempts, RequestContextFilter requestContextFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.securityHeadersFilter = securityHeadersFilter;
         this.privateModeFilter = privateModeFilter;
         this.properties = properties;
         this.systemLogService = systemLogService;
         this.anonymousAttempts = anonymousAttempts;
+        this.requestContextFilter = requestContextFilter;
     }
 
     /**
@@ -77,6 +80,7 @@ public class SecurityConfig {
                                 (request, response, ex) -> reject(request, response, 401, "No autenticado.", ex))
                         .accessDeniedHandler(
                                 (request, response, ex) -> reject(request, response, 403, "No tienes permisos.", ex)))
+                .addFilterBefore(requestContextFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(privateModeFilter, JwtAuthenticationFilter.class)
                 .addFilterBefore(securityHeadersFilter, PrivateModeFilter.class);
@@ -108,6 +112,13 @@ public class SecurityConfig {
     @Bean
     public FilterRegistrationBean<PrivateModeFilter> privateModeRegistration(PrivateModeFilter filter) {
         FilterRegistrationBean<PrivateModeFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<RequestContextFilter> requestContextRegistration(RequestContextFilter filter) {
+        FilterRegistrationBean<RequestContextFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
     }

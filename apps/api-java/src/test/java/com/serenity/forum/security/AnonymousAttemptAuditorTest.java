@@ -61,8 +61,8 @@ class AnonymousAttemptAuditorTest {
 
         assertThat(audit.actors).containsExactly(AnonymousAttemptAuditor.ANONYMOUS_ACTOR);
         assertThat(audit.actions).containsExactly(AnonymousAttemptAuditor.ACTION);
-        assertThat(audit.details).containsExactly(
-                "ip=203.0.113.7 · DELETE /api/admin/users/nube → el visitante es reconducido al inicio de sesión");
+        assertThat(audit.details).containsExactly("ip=203.0.113.7 · DELETE /api/admin/users/nube "
+                + "→ el visitante es reconducido al inicio de sesión");
     }
 
     @Test
@@ -103,7 +103,7 @@ class AnonymousAttemptAuditorTest {
 
         auditor.record(attempt);
 
-        assertThat(audit.details)
-                .containsExactly("ip=203.0.113.9 · PUT /api/site → el visitante es reconducido al inicio de sesión");
+        assertThat(audit.details).containsExactly("ip=203.0.113.9 · PUT /api/site "
+                + "→ el visitante es reconducido al inicio de sesión");
     }
 }

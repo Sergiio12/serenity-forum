@@ -39,9 +39,13 @@ public class SystemLogService {
 
     private final UserRepository userRepository;
 
-    public SystemLogService(SystemLogRepository repository, UserRepository userRepository) {
+    private final EventJournalService journal;
+
+    public SystemLogService(SystemLogRepository repository, UserRepository userRepository,
+            EventJournalService journal) {
         this.repository = repository;
         this.userRepository = userRepository;
+        this.journal = journal;
     }
 
     /**
@@ -59,6 +63,9 @@ public class SystemLogService {
         } catch (RuntimeException failure) {
             log.error("No se pudo persistir el incidente del sistema: {}", event.message(), failure);
         }
+        journal.record(event.level(), "system", event.username(),
+                "system." + truncate(event.source(), 40, "api"),
+                event.message() + (event.detail() == null ? "" : "\n" + event.detail()));
     }
 
     /**
