@@ -15,6 +15,9 @@ import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.PrePersist;
 
 /**
  * A private exchange between two or more members. Only the participants can
@@ -29,6 +32,10 @@ public class Conversation extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @NotAudited
+    @Column(name = "public_key", nullable = false, unique = true, length = 36)
+    private String publicKey;
 
     @Column(nullable = false, length = 150)
     private String title;
@@ -55,6 +62,21 @@ public class Conversation extends AuditableEntity {
 
     public Long getId() {
         return id;
+    }
+
+    public String getPublicKey() {
+        return publicKey;
+    }
+
+    /**
+     * Generates the public identifier on first write; the V30 migration
+     * backfills the conversations that already existed.
+     */
+    @PrePersist
+    void assignPublicKey() {
+        if (publicKey == null || publicKey.isBlank()) {
+            publicKey = UUID.randomUUID().toString();
+        }
     }
 
     public String getTitle() {

@@ -22,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ConversationController {
 
     private final ConversationService conversationService;
+    private final ConversationRefs conversationRefs;
 
-    public ConversationController(ConversationService conversationService) {
+    public ConversationController(ConversationService conversationService, ConversationRefs conversationRefs) {
         this.conversationService = conversationService;
+        this.conversationRefs = conversationRefs;
     }
 
     /**
@@ -58,17 +60,18 @@ public class ConversationController {
      * Reads a conversation with its full history. Participants only.
      */
     @GetMapping("/{id}")
-    public ConversationDetailDto detail(@AuthenticationPrincipal UserDetails principal, @PathVariable long id) {
-        return conversationService.detail(principal.getUsername(), id);
+    public ConversationDetailDto detail(@AuthenticationPrincipal UserDetails principal,
+            @PathVariable("id") String ref) {
+        return conversationService.detail(principal.getUsername(), conversationRefs.idOf(ref));
     }
 
     /**
      * Replies inside a conversation.
      */
     @PostMapping("/{id}/messages")
-    public ConversationMessageDto reply(@AuthenticationPrincipal UserDetails principal, @PathVariable long id,
-            @Valid @RequestBody ConversationMessageRequest request) {
-        return conversationService.reply(principal.getUsername(), id, request);
+    public ConversationMessageDto reply(@AuthenticationPrincipal UserDetails principal,
+            @PathVariable("id") String ref, @Valid @RequestBody ConversationMessageRequest request) {
+        return conversationService.reply(principal.getUsername(), conversationRefs.idOf(ref), request);
     }
 
     /**
@@ -76,8 +79,8 @@ public class ConversationController {
      */
     @PostMapping("/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void markRead(@AuthenticationPrincipal UserDetails principal, @PathVariable long id) {
-        conversationService.markRead(principal.getUsername(), id);
+    public void markRead(@AuthenticationPrincipal UserDetails principal, @PathVariable("id") String ref) {
+        conversationService.markRead(principal.getUsername(), conversationRefs.idOf(ref));
     }
 
     /**
@@ -85,8 +88,8 @@ public class ConversationController {
      */
     @PostMapping("/{id}/leave")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void leave(@AuthenticationPrincipal UserDetails principal, @PathVariable long id) {
-        conversationService.leave(principal.getUsername(), id);
+    public void leave(@AuthenticationPrincipal UserDetails principal, @PathVariable("id") String ref) {
+        conversationService.leave(principal.getUsername(), conversationRefs.idOf(ref));
     }
 
     /**

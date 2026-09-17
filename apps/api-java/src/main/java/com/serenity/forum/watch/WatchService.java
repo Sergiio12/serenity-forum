@@ -120,7 +120,8 @@ public class WatchService {
      */
     public WatchedThreadDto toDto(ThreadWatch watch, ForumUser viewer) {
         ForumThread thread = watch.getThread();
-        ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(),
+        ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getPublicKey(),
+                thread.getTitle(), thread.isSticky(),
                 thread.isLocked(), thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(),
                 thread.getLastPostAt(), userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), thread.getBestAnswerPostId() != null,

@@ -45,11 +45,13 @@ public class ThreadController {
     private final PollService pollService;
     private final BookmarkService bookmarkService;
     private final com.serenity.forum.post.PostModerationService postModerationService;
+    private final ThreadRefs threadRefs;
 
     public ThreadController(ThreadService threadService, ThreadAdminService threadAdminService,
             WatchService watchService, PollService pollService, BookmarkService bookmarkService,
-            com.serenity.forum.post.PostModerationService postModerationService) {
+            com.serenity.forum.post.PostModerationService postModerationService, ThreadRefs threadRefs) {
         this.threadService = threadService;
+        this.threadRefs = threadRefs;
         this.threadAdminService = threadAdminService;
         this.watchService = watchService;
         this.pollService = pollService;
@@ -80,18 +82,19 @@ public class ThreadController {
      * Marks the best answer of a thread (thread author or staff).
      */
     @PostMapping("/threads/{id}/best-answer/{postId}")
-    public BestAnswerDto setBestAnswer(@PathVariable long id, @PathVariable long postId,
+    public BestAnswerDto setBestAnswer(@PathVariable("id") String ref, @PathVariable long postId,
             @AuthenticationPrincipal UserDetails principal) {
-        return postModerationService.setBestAnswer(id, postId, principal.getUsername());
+        return postModerationService.setBestAnswer(threadRefs.idOf(ref), postId,
+                principal.getUsername());
     }
 
     /**
      * Clears the best answer of a thread.
      */
     @DeleteMapping("/threads/{id}/best-answer")
-    public BestAnswerDto clearBestAnswer(@PathVariable long id,
+    public BestAnswerDto clearBestAnswer(@PathVariable("id") String ref,
             @AuthenticationPrincipal UserDetails principal) {
-        return postModerationService.clearBestAnswer(id, principal.getUsername());
+        return postModerationService.clearBestAnswer(threadRefs.idOf(ref), principal.getUsername());
     }
 
     /**
@@ -101,7 +104,7 @@ public class ThreadController {
     public ResponseEntity<ThreadDetailDto> create(@PathVariable String slug,
             @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody CreateThreadRequest request) {
         ThreadDetailDto created = threadService.create(slug, principal.getUsername(), request);
-        URI location = URI.create("/api/threads/" + created.id());
+        URI location = URI.create("/api/threads/" + created.publicKey());
         return ResponseEntity.status(HttpStatus.CREATED).location(location).body(created);
     }
 
@@ -110,20 +113,22 @@ public class ThreadController {
      * then the latest threads of the same board.
      */
     @GetMapping("/threads/{id}/similar")
-    public java.util.List<ThreadListItemDto> similar(@PathVariable Long id,
+    public java.util.List<ThreadListItemDto> similar(@PathVariable("id") String ref,
             @RequestParam(defaultValue = "5") int limit) {
         if (limit < 1 || limit > 10) {
             throw new BadRequestException("El límite debe estar entre 1 y 10.");
         }
-        return threadService.similar(id, limit);
+        return threadService.similar(threadRefs.idOf(ref), limit);
     }
 
     /**
      * Renders a thread with one page of its messages.
      */
     @GetMapping("/threads/{id}")
-    public ThreadDetailDto get(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+    public ThreadDetailDto get(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_SIZE) int size) {
+        Long id = threadRefs.idOf(ref);
         String viewer = principal == null ? null : principal.getUsername();
         ThreadDetailDto detail = threadService.get(id, viewer, page, size);
         return detail.withBookmarked(bookmarkService.isBookmarked(id, viewer));
@@ -134,97 +139,105 @@ public class ThreadController {
      */
     @PostMapping("/threads/{id}/posts")
     @ResponseStatus(HttpStatus.CREATED)
-    public PostDto reply(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+    public PostDto reply(@PathVariable("id") String ref, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody ReplyRequest request) {
-        return threadService.reply(id, principal.getUsername(), request);
+        return threadService.reply(threadRefs.idOf(ref), principal.getUsername(), request);
     }
 
     /**
      * Replaces the tags of a thread. Only its author or the staff.
      */
     @PutMapping("/threads/{id}/tags")
-    public java.util.List<TagDto> setTags(@PathVariable Long id,
+    public java.util.List<TagDto> setTags(@PathVariable("id") String ref,
             @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody SetTagsRequest request) {
-        return threadService.setTags(id, principal.getUsername(), request.tags());
+        return threadService.setTags(threadRefs.idOf(ref), principal.getUsername(), request.tags());
     }
 
     /**
      * Sets or clears the prefix of a thread. Only its author or the staff.
      */
     @PutMapping("/threads/{id}/prefix")
-    public PrefixDto setPrefix(@PathVariable Long id,
+    public PrefixDto setPrefix(@PathVariable("id") String ref,
             @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody SetPrefixRequest request) {
-        return threadService.setPrefix(id, principal.getUsername(), request.prefix());
+        return threadService.setPrefix(threadRefs.idOf(ref), principal.getUsername(), request.prefix());
     }
 
     /**
      * Applies a moderation action (fix or close) over a thread. Staff only.
      */
     @PostMapping("/threads/{id}/moderate")
-    public ThreadListItemDto moderate(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+    public ThreadListItemDto moderate(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody ModerateThreadRequest request) {
-        return threadAdminService.moderate(id, principal.getUsername(), request);
+        return threadAdminService.moderate(threadRefs.idOf(ref), principal.getUsername(), request);
     }
 
     /**
      * Renames a thread. Staff only.
      */
     @PostMapping("/threads/{id}/rename")
-    public ThreadDetailDto rename(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+    public ThreadDetailDto rename(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody RenameThreadRequest request) {
-        return threadAdminService.rename(id, principal.getUsername(), request.title());
+        return threadAdminService.rename(threadRefs.idOf(ref), principal.getUsername(), request.title());
     }
 
     /**
      * Moves a thread to another board. Staff only.
      */
     @PostMapping("/threads/{id}/move")
-    public ThreadDetailDto move(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+    public ThreadDetailDto move(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody MoveThreadRequest request) {
-        return threadAdminService.move(id, principal.getUsername(), request.categorySlug());
+        return threadAdminService.move(threadRefs.idOf(ref), principal.getUsername(),
+                request.categorySlug());
     }
 
     /**
      * Soft deletes a thread (hidden for members, restorable). Staff only.
      */
     @DeleteMapping("/threads/{id}")
-    public ThreadListItemDto delete(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+    public ThreadListItemDto delete(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal,
             @RequestBody(required = false) DeleteThreadRequest request) {
         String reason = request == null ? null : request.reason();
-        return threadAdminService.softDelete(id, principal.getUsername(), reason);
+        return threadAdminService.softDelete(threadRefs.idOf(ref), principal.getUsername(), reason);
     }
 
     /**
      * Restores a soft deleted thread. Staff only.
      */
     @PostMapping("/threads/{id}/restore")
-    public ThreadListItemDto restore(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
-        return threadAdminService.restore(id, principal.getUsername());
+    public ThreadListItemDto restore(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal) {
+        return threadAdminService.restore(threadRefs.idOf(ref), principal.getUsername());
     }
 
     /**
      * Casts or changes the caller's vote on the thread poll.
      */
     @PostMapping("/threads/{id}/poll/vote")
-    public PollDto vote(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal,
+    public PollDto vote(@PathVariable("id") String ref, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody PollVoteRequest request) {
-        return pollService.vote(id, principal.getUsername(), request.optionId());
+        return pollService.vote(threadRefs.idOf(ref), principal.getUsername(), request.optionId());
     }
 
     /**
      * Closes the thread poll. Thread author or staff only.
      */
     @PostMapping("/threads/{id}/poll/close")
-    public PollDto closePoll(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
-        return pollService.close(id, principal.getUsername());
+    public PollDto closePoll(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal) {
+        return pollService.close(threadRefs.idOf(ref), principal.getUsername());
     }
 
     /**
      * Toggles the caller's watch over a thread.
      */
     @PostMapping("/threads/{id}/watch")
-    public WatchResultDto toggleWatch(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
-        ForumThread thread = threadService.requireThread(id);
+    public WatchResultDto toggleWatch(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal) {
+        ForumThread thread = threadService.requireThread(threadRefs.idOf(ref));
         ForumUser user = watchService.requireUser(principal.getUsername());
         return new WatchResultDto(watchService.toggle(thread, user));
     }
@@ -233,8 +246,10 @@ public class ThreadController {
      * Toggles the caller's bookmark over a thread.
      */
     @PostMapping("/threads/{id}/bookmark")
-    public BookmarkResultDto toggleBookmark(@PathVariable Long id, @AuthenticationPrincipal UserDetails principal) {
-        return new BookmarkResultDto(bookmarkService.toggle(id, principal.getUsername()));
+    public BookmarkResultDto toggleBookmark(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal) {
+        return new BookmarkResultDto(bookmarkService.toggle(threadRefs.idOf(ref),
+                principal.getUsername()));
     }
 
     /**

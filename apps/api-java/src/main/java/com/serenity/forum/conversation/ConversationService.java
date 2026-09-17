@@ -216,7 +216,7 @@ public class ConversationService {
                 ? null
                 : new ConversationSummaryDto.LastMessageDto(last.getAuthor().getUsername(),
                         excerpt(last.getBody()), last.getCreatedAt());
-        return new ConversationSummaryDto(conversation.getId(), conversation.getTitle(),
+        return new ConversationSummaryDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
                 userService.toCard(conversation.getCreator()), toCards(recipients), preview, unread,
                 conversation.getCreatedAt());
     }
@@ -225,7 +225,7 @@ public class ConversationService {
         List<ConversationParticipant> recipients = participantRepository
                 .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId());
         List<ConversationMessageDto> rendered = messages.stream().map(this::toMessageDto).toList();
-        return new ConversationDetailDto(conversation.getId(), conversation.getTitle(),
+        return new ConversationDetailDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
                 userService.toCard(conversation.getCreator()), toCards(recipients), rendered,
                 conversation.getCreatedAt());
     }

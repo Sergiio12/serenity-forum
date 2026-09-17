@@ -31,6 +31,9 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     @Query(value = "select * from forum_threads where id = :id", nativeQuery = true)
     Optional<ForumThread> findIncludingHidden(@Param("id") Long id);
 
+    /** Lookup by the public identifier shown in URLs. */
+    Optional<ForumThread> findByPublicKey(String publicKey);
+
     /**
      * Lists the threads of a board, fixed threads first, then by latest activity.
      */

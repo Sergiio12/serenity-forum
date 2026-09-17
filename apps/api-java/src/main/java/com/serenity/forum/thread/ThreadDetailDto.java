@@ -17,7 +17,7 @@ import java.util.List;
  *                    always renders {@code false} and the controller enriches it
  *                    for authenticated viewers.
  */
-public record ThreadDetailDto(Long id, String title, boolean sticky, boolean locked, long viewCount,
+public record ThreadDetailDto(Long id, String publicKey, String title, boolean sticky, boolean locked, long viewCount,
         long replyCount, Instant createdAt, MemberCardDto author, String categorySlug, String categoryName,
         boolean watching, boolean deleted, PollDto poll, boolean bookmarked, Long bestAnswerPostId,
         PrefixDto prefix, List<TagDto> tags, PageResponse<PostDto> posts) {
@@ -26,7 +26,8 @@ public record ThreadDetailDto(Long id, String title, boolean sticky, boolean loc
      * Returns a copy of this detail with the bookmark flag set.
      */
     public ThreadDetailDto withBookmarked(boolean bookmarked) {
-        return new ThreadDetailDto(id, title, sticky, locked, viewCount, replyCount, createdAt, author,
+        return new ThreadDetailDto(id, publicKey, title, sticky, locked, viewCount, replyCount, createdAt,
+                author,
                 categorySlug, categoryName, watching, deleted, poll, bookmarked, bestAnswerPostId,
                 prefix, tags, posts);
     }

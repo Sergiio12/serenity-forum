@@ -147,7 +147,8 @@ public class ThreadService {
         boolean watching = isWatching(thread, viewerUsername);
         markWatchedAsRead(thread, viewerUsername);
         PollDto poll = pollService.getForThread(threadId, viewerUsername).orElse(null);
-        return new ThreadDetailDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
+        return new ThreadDetailDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
+                thread.isSticky(), thread.isLocked(),
                 thread.getViewCount(), thread.getReplyCount(), thread.getCreatedAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), watching, thread.isDeleted(), poll, false,
@@ -275,7 +276,8 @@ public class ThreadService {
      * Renders the compact representation with a preloaded tag list.
      */
     public ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags) {
-        return new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
+        return new ThreadListItemDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
+                thread.isSticky(), thread.isLocked(),
                 thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(), thread.getLastPostAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
@@ -285,7 +287,8 @@ public class ThreadService {
     private FeedItemDto toFeedItem(Post post) {
         PostDto postDto = postService.toDto(post, null);
         ForumThread thread = post.getThread();
-        return new FeedItemDto(postDto, thread.getId(), thread.getTitle(), thread.getCategory().getSlug(),
+        return new FeedItemDto(postDto, thread.getId(), thread.getPublicKey(), thread.getTitle(),
+                thread.getCategory().getSlug(),
                 thread.getCategory().getName());
     }
 
