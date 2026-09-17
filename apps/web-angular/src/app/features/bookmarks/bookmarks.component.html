@@ -26,7 +26,7 @@
       <div class="bookmark-row">
         <app-avatar [username]="bookmark.thread.author.username" [size]="42" [appMemberCard]="bookmark.thread.author" />
         <div class="bookmark-main">
-          <a class="bookmark-title" [routerLink]="['/t', bookmark.thread.id]">{{ bookmark.thread.title }}</a>
+          <a class="bookmark-title" [routerLink]="['/t', bookmark.thread.publicKey || bookmark.thread.id]">{{ bookmark.thread.title }}</a>
           <span class="muted">
             {{ bookmark.thread.categoryName }} · por
             <a class="author" [routerLink]="['/miembros', bookmark.thread.author.username]"

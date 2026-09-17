@@ -73,6 +73,7 @@ export interface AppNotification {
   actorUsername: string | null;
   type: NotificationType;
   threadId: number | null;
+  threadKey: string | null;
   threadTitle: string | null;
   message: string;
   read: boolean;
@@ -303,6 +304,7 @@ export interface BirthdayEntry {
 
 export interface LatestPost {
   threadId: number;
+  threadKey?: string | null;
   threadTitle: string;
   authorUsername: string;
   at: string;
@@ -361,6 +363,8 @@ export interface Tag {
 
 export interface ThreadListItem {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   sticky: boolean;
   locked: boolean;
@@ -481,6 +485,8 @@ export interface Page<T> {
 
 export interface ThreadDetail {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   sticky: boolean;
   locked: boolean;
@@ -517,6 +523,7 @@ export interface MemberRank {
 export interface FeedItem {
   post: Post;
   threadId: number;
+  threadKey?: string;
   threadTitle: string;
   categorySlug: string;
   categoryName: string;
@@ -546,6 +553,7 @@ export interface UserTrophy {
 
 export interface RecentThread {
   id: number;
+  publicKey?: string;
   title: string;
   categorySlug: string;
   categoryName: string;
@@ -556,6 +564,7 @@ export interface RecentThread {
 export interface RecentPost {
   id: number;
   threadId: number;
+  threadKey?: string | null;
   threadTitle: string;
   excerpt: string;
   createdAt: string;
@@ -700,6 +709,8 @@ export interface ConversationPreview {
 
 export interface ConversationSummary {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   createdBy: MemberCard;
   participants: MemberCard[];
@@ -710,6 +721,8 @@ export interface ConversationSummary {
 
 export interface ConversationDetail {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   createdBy: MemberCard;
   participants: MemberCard[];

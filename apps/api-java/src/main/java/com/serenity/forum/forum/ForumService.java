@@ -265,8 +265,8 @@ public class ForumService {
     }
 
     private LatestPostDto toLatestPost(ForumThread thread) {
-        return new LatestPostDto(thread.getId(), thread.getTitle(), thread.getAuthor().getUsername(),
-                thread.getLastPostAt());
+        return new LatestPostDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
+                thread.getAuthor().getUsername(), thread.getLastPostAt());
     }
 
     private Map<Long, CategoryTotals> totalsByCategory() {

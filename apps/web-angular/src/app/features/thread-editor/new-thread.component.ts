@@ -214,7 +214,7 @@ export class NewThreadComponent implements OnInit {
         this.drafts.save('new.' + board.slug + '.title', '');
         this.drafts.save('new.' + board.slug + '.body', '');
         this.sending.set(false);
-        void this.router.navigate(['/t', thread.id]);
+        void this.router.navigate(['/t', thread.publicKey || thread.id]);
       },
       error: (err) => {
         this.sending.set(false);

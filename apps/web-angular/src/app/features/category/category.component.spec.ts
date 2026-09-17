@@ -30,6 +30,7 @@ const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
 
 const buildThread = (id: number, over: Partial<ThreadListItem> = {}): ThreadListItem => ({
   id,
+  publicKey: '11111111-2222-3333-4444-00000000000' + id,
   title: 'Hilo de prueba ' + id,
   sticky: false,
   locked: false,
@@ -122,6 +123,16 @@ describe('CategoryComponent — tablón de categoría', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Desahogo — Serenity');
     expect(component.board()!.threadsCount).toBe(8);
     expect(el.textContent).toContain('Hilo de prueba 1');
+  });
+
+  it('enlaza los hilos con su clave pública, no con el id numérico', () => {
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a[href^="/t/"]'));
+    expect(links.length).toBeGreaterThan(1);
+    for (const link of links) {
+      expect(link.getAttribute('href')).toMatch(/^\/t\/[0-9a-f-]{36}$/);
+    }
   });
 
   it('marca el tablón como leído solo con sesión iniciada', () => {

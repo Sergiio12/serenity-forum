@@ -956,6 +956,7 @@ export class ProfileComponent implements OnInit {
       ...current.recentThreads.map((thread) => ({
         kind: 'thread' as const,
         id: thread.id,
+        publicKey: thread.publicKey,
         title: thread.title,
         detail: thread.categoryName,
         when: thread.createdAt,
@@ -963,6 +964,7 @@ export class ProfileComponent implements OnInit {
       ...current.recentPosts.map((post) => ({
         kind: 'post' as const,
         id: post.threadId,
+        publicKey: post.threadKey ?? undefined,
         title: post.threadTitle,
         detail: post.excerpt,
         when: post.createdAt,

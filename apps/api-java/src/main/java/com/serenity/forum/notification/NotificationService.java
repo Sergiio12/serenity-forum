@@ -27,13 +27,16 @@ public class NotificationService {
     private final UserSettingsRepository settingsRepository;
 
     private final NotificationStreamService stream;
+    private final com.serenity.forum.thread.ForumThreadRepository threads;
 
     public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
-            UserSettingsRepository settingsRepository, NotificationStreamService stream) {
+            UserSettingsRepository settingsRepository, NotificationStreamService stream,
+            com.serenity.forum.thread.ForumThreadRepository threads) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.settingsRepository = settingsRepository;
         this.stream = stream;
+        this.threads = threads;
     }
 
     /**
@@ -147,10 +150,16 @@ public class NotificationService {
      * Renders the DTO of a stored notification.
      */
     public NotificationDto toDto(Notification notification) {
+        String threadKey = null;
+        if (notification.getThreadId() != null) {
+            threadKey = threads.findById(notification.getThreadId())
+                    .map(com.serenity.forum.thread.ForumThread::getPublicKey).orElse(null);
+        }
         return new NotificationDto(notification.getId(),
                 notification.getActor() == null ? null : notification.getActor().getUsername(),
-                notification.getType().name(), notification.getThreadId(), notification.getThreadTitle(),
-                notification.getMessage(), notification.getReadAt() != null, notification.getCreatedAt());
+                notification.getType().name(), notification.getThreadId(), threadKey,
+                notification.getThreadTitle(), notification.getMessage(), notification.getReadAt() != null,
+                notification.getCreatedAt());
     }
 
     private String truncate(String text, int maxLength) {

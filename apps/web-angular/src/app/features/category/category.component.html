@@ -61,7 +61,7 @@
           <div class="thread-title">
             <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
             <app-prefix-badge [prefix]="thread.prefix" />
-            <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+            <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
           </div>
           @if (thread.tags.length > 0) {
             <div class="thread-row-tags">

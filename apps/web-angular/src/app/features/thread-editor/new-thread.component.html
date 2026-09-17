@@ -22,7 +22,7 @@
           <p class="muted">Quizá tu duda ya tenga respuesta en estos hilos:</p>
           <ul>
             @for (item of similar(); track item.id) {
-              <li><a [routerLink]="['/t', item.id]">{{ item.title }}</a>
+              <li><a [routerLink]="['/t', item.publicKey || item.id]">{{ item.title }}</a>
                 <span class="muted">· {{ item.replyCount }} respuestas</span></li>
             }
           </ul>

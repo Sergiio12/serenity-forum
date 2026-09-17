@@ -502,7 +502,7 @@
             @for (item of activityFeed(); track item.kind + '-' + item.id + '-' + item.when) {
               <div class="activity-row">
                 <app-icon [name]="item.kind === 'thread' ? 'message' : 'reply'" [size]="13" />
-                <a [routerLink]="['/t', item.id]">{{ item.title }}</a>
+                <a [routerLink]="['/t', item.publicKey || item.id]">{{ item.title }}</a>
                 <span class="muted">
                   @if (item.kind === 'post') { {{ item.detail }} · } {{ xenDate(item.when) }}
                 </span>
@@ -527,7 +527,7 @@
               }
               @for (thread of p.recentThreads; track thread.id) {
                 <div class="activity-row">
-                  <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+                  <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
                   <span class="muted">{{ thread.categoryName }} · {{ xenDate(thread.createdAt) }}</span>
                 </div>
               }
@@ -537,7 +537,7 @@
               }
               @for (post of p.recentPosts; track post.id) {
                 <div class="activity-row">
-                  <a [routerLink]="['/t', post.threadId]">{{ post.threadTitle }}</a>
+                  <a [routerLink]="['/t', post.threadKey || post.threadId]">{{ post.threadTitle }}</a>
                   <span class="excerpt muted">{{ post.excerpt }}</span>
                 </div>
               }

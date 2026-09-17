@@ -22,7 +22,7 @@
         <div class="watch-main">
           <div class="title-line">
             <app-thread-icons [sticky]="entry.thread.sticky" [locked]="entry.thread.locked" />
-            <a [routerLink]="['/t', entry.thread.id]">{{ entry.thread.title }}</a>
+            <a [routerLink]="['/t', entry.thread.publicKey || entry.thread.id]">{{ entry.thread.title }}</a>
             @if (entry.hasNewActivity) { <span class="new-badge">NUEVO</span> }
           </div>
           <span class="muted">{{ entry.thread.categoryName }} · <a [routerLink]="['/miembros', entry.thread.author.username]" [appMemberCard]="entry.thread.author">{{ entry.thread.author.username }}</a> ·

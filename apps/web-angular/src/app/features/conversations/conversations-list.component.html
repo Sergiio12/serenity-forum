@@ -23,7 +23,7 @@
     </div>
   } @else {
     @for (conversation of conversations(); track conversation.id) {
-      <a class="conversation-row" [class.unread]="conversation.unread > 0" [routerLink]="['/mensajes', conversation.id]">
+      <a class="conversation-row" [class.unread]="conversation.unread > 0" [routerLink]="['/mensajes', conversation.publicKey || conversation.id]">
         @for (other of othersOf(conversation); track other.username) {
           <app-avatar [username]="other.username" [size]="44" />
         }

@@ -82,7 +82,7 @@
                     <app-avatar [username]="latest.authorUsername" [size]="34"
                                [appMemberCard]="latest.authorUsername" />
                     <div class="latest-text">
-                      <a [routerLink]="['/t', latest.threadId]" class="latest-title">{{ latest.threadTitle }}</a>
+                      <a [routerLink]="['/t', latest.threadKey || latest.threadId]" class="latest-title">{{ latest.threadTitle }}</a>
                       <span class="muted"><a class="username-link" [routerLink]="['/miembros', latest.authorUsername]"
                          [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
                     </div>
@@ -166,7 +166,7 @@
             <li>
               <span class="trend-rank">{{ i + 1 }}</span>
               <div class="trend-main">
-                <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+                <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
                 <span class="muted">
                   <a [routerLink]="['/miembros', thread.author.username]" [appMemberCard]="thread.author">{{ thread.author.username }}</a>
                   · {{ thread.lastPostAt | timeAgo }}</span>

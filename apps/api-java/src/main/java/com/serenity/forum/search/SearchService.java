@@ -205,6 +205,7 @@ public class SearchService {
     private SearchResultsDto.PostWithThreadDto toPostResult(Post post) {
         PostDto postDto = postService.toDto(post, null);
         return new SearchResultsDto.PostWithThreadDto(postDto, post.getThread().getId(),
+                post.getThread().getPublicKey(),
                 post.getThread().getTitle());
     }
 }

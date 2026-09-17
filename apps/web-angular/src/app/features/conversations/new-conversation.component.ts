@@ -83,7 +83,7 @@ export class NewConversationComponent implements OnInit {
     this.sending.set(true);
     this.api.createConversation({ title: subject, recipients, message: body }).subscribe({
       next: (conversation) => {
-        void this.router.navigate(['/mensajes', conversation.id]);
+        void this.router.navigate(['/mensajes', conversation.publicKey || conversation.id]);
       },
       error: () => {
         this.sending.set(false);

@@ -26,7 +26,7 @@
           <div class="feed-line">
             <a [routerLink]="['/miembros', item.post.author.username]" [appMemberCard]="item.post.author"><strong>{{ item.post.author.username }}</strong></a>
             <span class="muted">respondió en</span>
-            <a [routerLink]="['/t', item.threadId]">{{ item.threadTitle }}</a>
+            <a [routerLink]="['/t', item.threadKey || item.threadId]">{{ item.threadTitle }}</a>
           </div>
           <p class="excerpt">{{ item.post.content }}</p>
           <span class="muted">{{ item.categoryName }} · {{ item.post.createdAt | timeAgo }}</span>

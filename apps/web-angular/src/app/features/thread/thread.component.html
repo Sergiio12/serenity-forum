@@ -331,7 +331,7 @@
         <ul>
           @for (item of similar(); track item.id) {
             <li>
-              <a routerLink="/t/{{ item.id }}">{{ item.title }}</a>
+              <a routerLink="/t/{{ item.publicKey || item.id }}">{{ item.title }}</a>
               <span class="similar-meta">
                 {{ item.categoryName }} · {{ item.replyCount }}
                 {{ item.replyCount === 1 ? 'respuesta' : 'respuestas' }}

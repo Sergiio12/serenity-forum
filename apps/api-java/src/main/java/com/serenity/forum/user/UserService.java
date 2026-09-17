@@ -183,7 +183,7 @@ public class UserService {
     }
 
     private MemberProfileDto.RecentThreadDto toRecentThread(ForumThread thread) {
-        return new MemberProfileDto.RecentThreadDto(thread.getId(), thread.getTitle(),
+        return new MemberProfileDto.RecentThreadDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.getCategory().getSlug(), thread.getCategory().getName(), thread.getReplyCount(),
                 thread.getCreatedAt());
     }
@@ -197,7 +197,8 @@ public class UserService {
 
     private MemberProfileDto.RecentPostDto toRecentPost(Post post) {
         return new MemberProfileDto.RecentPostDto(post.getId(), post.getThread().getId(),
-                post.getThread().getTitle(), excerpt(post.getContent()), post.getCreatedAt());
+                post.getThread().getPublicKey(), post.getThread().getTitle(), excerpt(post.getContent()),
+                post.getCreatedAt());
     }
 
     private String excerpt(String content) {

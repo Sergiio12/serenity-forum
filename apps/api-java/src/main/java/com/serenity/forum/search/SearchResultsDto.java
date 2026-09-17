@@ -14,6 +14,6 @@ public record SearchResultsDto(String query, PageResponse<ThreadListItemDto> thr
     /**
      * A message result enriched with the context of its thread.
      */
-    public record PostWithThreadDto(PostDto post, Long threadId, String threadTitle) {
+    public record PostWithThreadDto(PostDto post, Long threadId, String threadKey, String threadTitle) {
     }
 }
