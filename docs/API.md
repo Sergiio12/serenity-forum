@@ -41,6 +41,9 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/categories/{slug}`          | Un foro con sus subforos                       |
 | POST   | `/categories/{parentSlug}/forums` | Crear subforo (STAFF) `{name, description}` |
 | PUT    | `/categories/{slug}`          | Editar/reordenar (STAFF)                       |
+| POST   | `/categories/{slug}/visit`    | Marcar el nodo leído (marcador de visita)      |
+| POST   | `/categories/{slug}/read`     | Marcar leído el foro y sus subforos            |
+| POST   | `/categories/read-all`        | Marcar leídos todos los foros en una llamada; responde `{boards}` |
 
 ## Hilos — `/threads` (rutas bajo `/api`)
 

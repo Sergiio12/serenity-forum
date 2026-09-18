@@ -763,6 +763,11 @@ export class ForumApi {
     return this.http.post<void>(`/api/categories/${slug}/read`, {});
   }
 
+  /** Marks EVERY board as read for the member in a single call. */
+  markAllForumsRead(): Observable<{ boards: number }> {
+    return this.http.post<{ boards: number }>('/api/categories/read-all', {});
+  }
+
   /** Generates (not activates) the TOTP secret of the caller. */
   setupTotp(): Observable<TotpSetup> {
     return this.http.post<TotpSetup>('/api/auth/2fa/setup', {});

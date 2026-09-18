@@ -99,6 +99,7 @@ describe('HomeComponent — portada del foro', () => {
   let onlineMembers: MemberCard[];
   let moodSummary: MoodSummary | null;
   let readMarkedSlugs: string[];
+  let allReadCalls: number;
   let categoryLoads: number;
   let moodSaves: Array<{ mood: number; note: string }>;
   let moodLoads: number;
@@ -126,6 +127,10 @@ describe('HomeComponent — portada del foro', () => {
             markForumRead: (slug: string) => {
               readMarkedSlugs.push(slug);
               return of(undefined);
+            },
+            markAllForumsRead: () => {
+              allReadCalls += 1;
+              return of({ boards: 1 });
             },
             moodSummary: () => {
               moodLoads += 1;
@@ -157,6 +162,7 @@ describe('HomeComponent — portada del foro', () => {
     onlineMembers = [];
     moodSummary = null;
     readMarkedSlugs = [];
+    allReadCalls = 0;
     categoryLoads = 0;
     moodSaves = [];
     moodLoads = 0;
@@ -196,7 +202,7 @@ describe('HomeComponent — portada del foro', () => {
     expect(el.querySelector('.board-row')).not.toBeNull();
   });
 
-  it('marcar leído apunta a cada categoría y recarga el estado', () => {
+  it('marcar leído global es una sola llamada y recarga el estado', () => {
     authed = true;
     groupsResponse = [
       ...buildGroups({ unread: true, newThreads: 2 }),
@@ -214,10 +220,41 @@ describe('HomeComponent — portada del foro', () => {
     markButton!.click();
     fixture.detectChanges();
 
-    expect(readMarkedSlugs).toEqual(['apoyo', 'comunidad']);
+    expect(allReadCalls).toBe(1);
+    expect(readMarkedSlugs).toEqual([]);
     expect(categoryLoads).toBe(2);
     expect(Array.from(el.querySelectorAll<HTMLButtonElement>('.notice-actions button'))
       .some((b) => b.textContent!.includes('Marcar leído'))).toBe(false);
+  });
+
+  it('cada fila con novedades permite marcar solo ese foro, sin recargar el árbol', () => {
+    authed = true;
+    groupsResponse = buildGroups({ unread: true, newThreads: 2 });
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    const rowButton = el.querySelector<HTMLButtonElement>('.board-row .btn-mark-read')!;
+    expect(rowButton).toBeTruthy();
+    expect(rowButton.getAttribute('aria-label')).toBe('Marcar Desahogo como leído');
+
+    rowButton.click();
+    fixture.detectChanges();
+
+    // gesto individual: una columna marcada, árbol intacto y sin recarga
+    expect(readMarkedSlugs).toEqual(['desahogo']);
+    expect(categoryLoads).toBe(1);
+    expect(el.querySelector('.board-row')!.classList.contains('unread')).toBe(false);
+    expect(el.querySelector('.board-row .btn-mark-read')).toBeNull();
+    expect(el.querySelector('.board-row .new-count')).toBeNull();
+  });
+
+  it('la fila no ofrece el gesto individual a visitantes', () => {
+    authed = false;
+    groupsResponse = buildGroups({ unread: true, newThreads: 2 });
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.board-row .btn-mark-read')).toBeNull();
   });
 
   it('separa el equipo conectado del resto de miembros en línea', () => {

@@ -209,6 +209,39 @@ class ForumFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void markAllBoardsAsReadClearsEveryUnreadMarker() throws Exception {
+        String viewerName = registerNamed("markalluser");
+        String viewer = login(viewerName, "Password123");
+        String author = loginAs("admin");
+        createThread(author, "habitos", "Hilo para el marcado global", "Cuerpo del hilo.");
+
+        var before = jsonOf(getAs("/api/categories", viewer));
+        assertThat(anyUnread(before)).isTrue();
+
+        postAs("/api/categories/read-all", viewer, "{}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.boards").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+
+        var after = jsonOf(getAs("/api/categories", viewer));
+        assertThat(anyUnread(after)).isFalse();
+
+        // sin sesión es un 401, como el resto de marcadores
+        postAs("/api/categories/read-all", null, "{}").andExpect(status().isUnauthorized());
+    }
+
+    /** True when any board of the tree still shows the unread dot. */
+    private boolean anyUnread(JsonNode tree) {
+        for (JsonNode group : tree) {
+            for (JsonNode forum : group.path("forums")) {
+                if (forum.path("unread").asBoolean()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    @Test
     void membersCanEditAndDeleteTheirMessages() throws Exception {
         String author = register("editor");
         String other = register("intruder");

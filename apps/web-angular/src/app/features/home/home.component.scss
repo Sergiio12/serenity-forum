@@ -147,6 +147,15 @@
   }
 
   .dot-sep { color: var(--line-strong); }
+
+  .btn-mark-read {
+    color: var(--text-faint);
+    font-size: inherit;
+    padding: 0;
+
+    &:hover:not(:disabled) { color: var(--accent); background: transparent; }
+    &:disabled { opacity: 0.55; cursor: default; }
+  }
 }
 
 .board-stats {

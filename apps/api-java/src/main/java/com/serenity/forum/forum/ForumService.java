@@ -109,6 +109,34 @@ public class ForumService {
     }
 
     /**
+     * Marks EVERY board as read up to now for the member, in a single call:
+     * the global "mark all forums read" of the index, one transaction instead
+     * of one HTTP request per group. Returns how many boards were (re)marked;
+     * guests get zero, same no-op policy as the per-node marker.
+     */
+    @Transactional
+    public int markAllRead(String viewerUsername) {
+        if (viewerUsername == null) {
+            return 0;
+        }
+        ForumUser viewer = userRepository.findByUsername(viewerUsername).orElse(null);
+        if (viewer == null) {
+            return 0;
+        }
+        Instant now = Instant.now();
+        List<Category> boards = categoryRepository.findAll().stream()
+                .filter(candidate -> candidate.getParent() != null)
+                .toList();
+        for (Category board : boards) {
+            ForumVisit visit = visitRepository.findByUserIdAndCategorySlug(viewer.getId(), board.getSlug())
+                    .orElseGet(() -> new ForumVisit(viewer.getId(), board.getSlug(), now));
+            visit.setVisitedAt(now);
+            visitRepository.save(visit);
+        }
+        return boards.size();
+    }
+
+    /**
      * Returns a board with its counters, or its child boards when it is a group header.
      */
     @Transactional(readOnly = true)
