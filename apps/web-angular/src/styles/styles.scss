@@ -24,18 +24,19 @@
 
   /* Interactive colors */
   --accent: #1e7a54;            /* links, active text */
-  --accent-bright: #23915f;     /* primary CTA */
+  --accent-bright: #227e58;     /* primary CTA: texto blanco AA (5.01:1) */
+  --on-accent: #ffffff;         /* color del texto SOBRE acentos/CTA */
   --accent-soft: rgba(30, 122, 84, 0.09);
   --brand: #2e7d32;             /* semantic success / accepted */
   --brand-soft: rgba(46, 125, 50, 0.08);
-  --orange: #b3872b;            /* warm gold: warnings, trophies, spinner */
+  --orange: #96690f;            /* warm gold legible como texto AA (4.86:1) */
   --orange-soft: rgba(179, 135, 43, 0.12);
   --danger: #c22e32;
   --danger-soft: rgba(194, 46, 50, 0.07);
   /* Danger coloreado para TINTAR texto/iconos (errores, acciones destructivas);
      en claro coincide con --danger (contraste suficiente), en oscuro se alarga. */
   --danger-text: #c22e32;
-  --warn: #a98a01;
+  --warn: #8f7303;              /* mostaza legible como texto AA (4.54:1) */
   --warn-soft: rgba(169, 138, 1, 0.1);
   --like: #c22e32;
 
@@ -82,6 +83,7 @@ html[data-theme='dark'] {
 
   --accent: #4fae83;
   --accent-bright: #5cc493;
+  --on-accent: #171c19;         /* dark: texto oscuro SOBRE acentos claros (8:1) */
   --accent-soft: rgba(79, 174, 131, 0.13);
   --brand: #3f9d6d;
   --brand-soft: rgba(63, 157, 109, 0.14);
@@ -197,7 +199,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 /* Primary: the serene green CTA with a breath of gradient. */
 .btn-primary {
   background: linear-gradient(180deg, var(--accent-bright), var(--accent));
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), var(--shadow-soft);
 
   &:hover:not(:disabled) {
@@ -208,7 +210,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 
 .btn-brand {
   background: var(--brand);
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), var(--shadow-soft);
 
   &:hover:not(:disabled) { background: #2f8a41; box-shadow: var(--shadow-lift); }
@@ -288,7 +290,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 }
 
 .btn app-icon { color: currentColor; }
-.btn-primary app-icon, .btn-brand app-icon { color: #fff; }
+.btn-primary app-icon, .btn-brand app-icon { color: var(--on-accent); }
 
 /* Touch: fatter targets on small screens; dialogs stack their actions. */
 @media (max-width: 640px) {
@@ -932,13 +934,15 @@ textarea {
 }
 
 /* Modo calma: para momentos sensibles. Menos movimiento y un acento más
-   apagado; se recuerda por navegador y se alterna desde la hoja. */
+   apagado, pero SIEMPRE legible (AA): cada tema trae su valor — auditoría
+   tools/a11y-audit. */
 html.calm-mode {
-  --accent: #7d9488;
-  --accent-bright: #8aa79a;
-  --accent-soft: rgba(125, 148, 136, 0.12);
-  --brand: #7d9488;
-  --brand-soft: rgba(125, 148, 136, 0.1);
+  --accent: #657a6c;
+  --accent-bright: #657a6c;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(101, 122, 108, 0.12);
+  --brand: #657a6c;
+  --brand-soft: rgba(101, 122, 108, 0.1);
   --shadow-soft: none;
   --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.12);
   --shadow-pop: 0 2px 8px rgba(0, 0, 0, 0.16);
@@ -950,5 +954,16 @@ html.calm-mode {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Modo calma sobre el tema oscuro: los acentos descansan CLAROS y el texto
+   de los botones vuelve a ser el oscuro del tema. */
+html.calm-mode[data-theme='dark'] {
+  --accent: #a7b8ad;
+  --accent-bright: #8aa79a;
+  --on-accent: #171c19;
+  --accent-soft: rgba(167, 184, 173, 0.13);
+  --brand: #a7b8ad;
+  --brand-soft: rgba(167, 184, 173, 0.1);
 }
 

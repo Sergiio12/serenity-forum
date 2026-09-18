@@ -92,6 +92,7 @@ tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/journal-inspector -t tools/journal-inspector
 	$(PYTHON) -m unittest discover -s tools/doctor -t tools/doctor
 	$(PYTHON) -m unittest discover -s tools/schema-map -t tools/schema-map
+	$(PYTHON) -m unittest discover -s tools/a11y-audit -t tools/a11y-audit
 
 tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
 	bash -c 'source scripts/lib.sh && ruff_check'
