@@ -84,6 +84,7 @@ describe('SearchComponent — búsqueda global', () => {
   let searchResponse: SearchResults | { fail: true };
   let searchCalls: string[];
   let authorCalls: string[];
+  let scopedCalls: string[][];
   let cloudCalls: number;
 
   const setup = () => {
@@ -112,6 +113,12 @@ describe('SearchComponent — búsqueda global', () => {
                 ? throwError(() => new Error('500'))
                 : of(searchResponse);
             },
+            searchInAuthor: (query: string, username: string) => {
+              scopedCalls.push([query, username]);
+              return 'fail' in searchResponse
+                ? throwError(() => new Error('500'))
+                : of(searchResponse);
+            },
           },
         },
       ],
@@ -125,6 +132,7 @@ describe('SearchComponent — búsqueda global', () => {
     searchResponse = buildResults();
     searchCalls = [];
     authorCalls = [];
+    scopedCalls = [];
     cloudCalls = 0;
   });
 
@@ -152,6 +160,42 @@ describe('SearchComponent — búsqueda global', () => {
     expect(searchCalls).toEqual([]);
     expect(el.querySelector('h1')!.textContent).toContain('Contenido de nube_tinta');
     expect(el.textContent).not.toContain('Miembros (');
+  });
+
+  it('con ?q= y ?author= juntos busca la clave SOLO dentro del miembro', () => {
+    setup();
+    params$.next(convertToParamMap({ q: 'sueño', author: 'nube_tinta' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(scopedCalls).toEqual([['sueño', 'nube_tinta']]);
+    expect(searchCalls).toEqual([]);
+    expect(authorCalls).toEqual([]);
+    expect(el.querySelector('h1')!.textContent).toContain('Contenido de nube_tinta');
+    expect(el.querySelector('.page-sub')!.textContent).toContain('que mencionan «sueño»');
+
+    // la vía de escape: volver al contenido completo del miembro
+    const taste = Array.from(el.querySelectorAll<HTMLAnchorElement>('.page-sub a'))
+      .find((a) => a.textContent!.includes('Ver todo su contenido'));
+    expect(taste).toBeTruthy();
+    expect(taste!.getAttribute('href')).toContain('author=nube_tinta');
+    expect(taste!.getAttribute('href')).not.toContain('q=');
+  });
+
+  it('escribir una clave dentro del contenido de un miembro lanza la búsqueda acotada', () => {
+    setup();
+    params$.next(convertToParamMap({ author: 'nube_tinta' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(authorCalls).toEqual(['nube_tinta']);
+
+    fixture.componentInstance.query.set('fresa');
+    Array.from(el.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent!.includes('Buscar'))!.click();
+    fixture.detectChanges();
+
+    expect(scopedCalls).toEqual([['fresa', 'nube_tinta']]);
+    expect(el.querySelector('.page-sub')!.textContent).toContain('que mencionan «fresa»');
   });
 
   it('términos de una letra no disparan ninguna llamada', () => {

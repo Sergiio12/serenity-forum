@@ -95,6 +95,14 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     Page<ForumThread> searchByTitle(String pattern, Pageable pageable);
 
     /**
+     * Searches threads by title restricted to one author: the keyword search
+     * scoped to the content of a member.
+     */
+    @Query("select t from ForumThread t where t.deleted = false and t.author.id = :authorId "
+            + "and lower(t.title) like lower(:pattern)")
+    Page<ForumThread> searchByTitleAndAuthor(String pattern, Long authorId, Pageable pageable);
+
+    /**
      * Searches threads by the name of the forum they live in, so looking up
      * a board like "ansiedad" surfaces its discussions too.
      */

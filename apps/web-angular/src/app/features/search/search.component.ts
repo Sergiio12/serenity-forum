@@ -31,6 +31,8 @@ export class SearchComponent implements OnInit {
   readonly failed = signal(false);
   /** When set, the page shows the "find all content" view of this member. */
   readonly author = signal('');
+  /** Keyword of a scoped search ("within this member's content"), or none. */
+  readonly scopedQuery = signal('');
   /** Most used tags, suggested when a search finds nothing. */
   readonly popularTags = signal<Tag[]>([]);
 
@@ -44,7 +46,10 @@ export class SearchComponent implements OnInit {
       const query = params.get('q') ?? '';
       this.author.set(author);
       this.query.set(query);
-      if (author) {
+      this.scopedQuery.set('');
+      if (author && query.length >= 2) {
+        this.runScoped(author, query);
+      } else if (author) {
         this.runAuthor(author);
       } else if (query.length >= 2) {
         this.run(query);
@@ -57,15 +62,24 @@ export class SearchComponent implements OnInit {
 
   submit(): void {
     const term = this.query().trim();
-    if (term.length >= 2) {
+    if (term.length < 2) {
+      return;
+    }
+    const author = this.author();
+    if (author) {
+      this.runScoped(author, term);
+    } else {
       this.run(term);
     }
   }
 
-  /** Repite la última búsqueda: por autor si había, si no por palabras clave. */
+  /** Repite la última búsqueda: acotada, por autor o por palabras clave. */
   retry(): void {
     const author = this.author();
-    if (author) {
+    const term = this.scopedQuery();
+    if (author && term.length >= 2) {
+      this.runScoped(author, term);
+    } else if (author) {
       this.runAuthor(author);
     } else if (this.query().trim().length >= 2) {
       this.run(this.query().trim());
@@ -77,6 +91,14 @@ export class SearchComponent implements OnInit {
     this.loading.set(true);
     this.searched.set(true);
     this.api.search(query).subscribe(this.observer());
+  }
+
+  private runScoped(username: string, term: string): void {
+    this.failed.set(false);
+    this.loading.set(true);
+    this.searched.set(true);
+    this.scopedQuery.set(term);
+    this.api.searchInAuthor(term, username).subscribe(this.observer());
   }
 
   private runAuthor(username: string): void {

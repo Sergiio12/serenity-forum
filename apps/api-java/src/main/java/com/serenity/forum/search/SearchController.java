@@ -28,8 +28,9 @@ public class SearchController {
     }
 
     /**
-     * Searches threads, messages and members by keyword, or every content of
-     * one member when only the author is given.
+     * Searches threads, messages and members by keyword, every content of one
+     * member when only the author is given, or the keyword scoped to one
+     * member's content when both arrive together.
      */
     @GetMapping
     public SearchResultsDto search(@RequestParam(value = "q", required = false) String query,
@@ -39,6 +40,9 @@ public class SearchController {
                 throw new BadRequestException("Indica un texto de búsqueda o un miembro.");
             }
             return searchService.byAuthor(author);
+        }
+        if (author != null && !author.isBlank()) {
+            return searchService.searchByAuthor(query, author);
         }
         return searchService.search(query);
     }

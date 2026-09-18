@@ -24,7 +24,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 |---|---|
 | Búsqueda por título, contenido, etiqueta y foro | ✅ v2.5.1 |
 | Vacío de búsqueda con etiquetas populares | ✅ v2.5.1 |
-| Búsqueda combinada: palabra clave dentro del contenido de un miembro | 🔜 |
+| Búsqueda combinada: palabra clave dentro del contenido de un miembro (`?q=&author=`) | ✅ |
 | «Marcar foro como leído» (desde la fila de la portada) y «marcar todo» en una llamada única (clásico XenForo) | ✅ |
 | Contador «Nuevos» por foro en la portada (no solo punto leído/no leído) | ✅ v2.8.0 |
 | Sinónimos de etiquetas y fusión de etiquetas desde moderación | ⏳ |

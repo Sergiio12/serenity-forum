@@ -123,6 +123,18 @@ public interface PostRepository extends JpaRepository<Post, Long> {
                     + "and p.quarantined = false and lower(p.content) like lower(:pattern)")
     Page<Post> searchByContent(String pattern, Pageable pageable);
 
+    /**
+     * Searches messages by content restricted to one author: the keyword search
+     * scoped to the content of a member.
+     */
+    @Query(value = "select p from Post p join fetch p.thread join fetch p.author "
+            + "where p.thread.deleted = false and p.quarantined = false and p.author.id = :authorId "
+            + "and lower(p.content) like lower(:pattern)",
+            countQuery = "select count(p.id) from Post p where p.thread.deleted = false "
+                    + "and p.quarantined = false and p.author.id = :authorId "
+                    + "and lower(p.content) like lower(:pattern)")
+    Page<Post> searchByContentAndAuthor(String pattern, Long authorId, Pageable pageable);
+
     /** Quarantined messages waiting for the staff, oldest first. */
     List<Post> findByQuarantinedTrueOrderByCreatedAtAsc();
 

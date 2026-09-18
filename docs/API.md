@@ -129,6 +129,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica |
 | GET    | `/search?q=&type=`                     | Hilos, mensajes, miembros         |
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
+| GET    | `/search?q=&author=`                   | La clave solo en el contenido de ese miembro |
 | GET    | `/whats-new`                           | Novedades desde la última visita  |
 | GET    | `/watched`                             | Hilos vigilados                   |
 | GET    | `/bookmarks`                           | Marcadores                        |

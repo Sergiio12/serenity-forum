@@ -820,6 +820,11 @@ export class ForumApi {
     return this.http.get<SearchResults>('/api/search', { params: { author: username } });
   }
 
+  /** Keyword search scoped to the content of one member. */
+  searchInAuthor(query: string, username: string): Observable<SearchResults> {
+    return this.http.get<SearchResults>('/api/search', { params: { q: query, author: username } });
+  }
+
   /** Live check so nobody can claim an username that already exists. */
   usernameAvailable(username: string): Observable<UsernameAvailability> {
     return this.http.get<UsernameAvailability>('/api/auth/username-available',

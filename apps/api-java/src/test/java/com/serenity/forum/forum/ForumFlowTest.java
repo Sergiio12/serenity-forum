@@ -144,6 +144,47 @@ class ForumFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void searchesKeywordScopedToOneMember() throws Exception {
+        String sleeperName = registerNamed("sleepwriter");
+        String sleeper = login(sleeperName, "Password123");
+        long ownThreadId = createThread(sleeper, "desahogo", "Dormir fresa mejor cada noche",
+                "Cuerpo del hilo del primer miembro.");
+
+        String otherName = registerNamed("sleepwalker");
+        String other = login(otherName, "Password123");
+        long foreignThreadId = createThread(other, "desahogo", "Dormir fresa en su casa",
+                "Cuerpo del hilo del segundo miembro, nunca debe aparecer.");
+
+        postAs("/api/threads/" + ownThreadId + "/posts", sleeper,
+                "{\"content\":\"Yo duermo pensando en kiwano amarillo\"}").andExpect(status().isOk());
+        postAs("/api/threads/" + foreignThreadId + "/posts", other,
+                "{\"content\":\"Durmiendo con kiwano en la mesilla\"}").andExpect(status().isOk());
+
+        // palabra clave en el título, acotada al miembro: aparece el suyo, no el ajeno
+        var byTitle = jsonOf(getAs("/api/search?q=fresa&author=" + sleeperName, null));
+        assertThat(byTitle.path("query").asText()).isEqualTo("fresa");
+        assertThat(byTitle.path("threads").path("totalElements").asLong()).isEqualTo(1);
+        assertThat(byTitle.path("threads").path("items").get(0).path("id").asLong()).isEqualTo(ownThreadId);
+        assertThat(byTitle.path("members").path("items").get(0).path("username").asText())
+                .isEqualTo(sleeperName);
+
+        // palabra clave en el contenido de un mensaje: solo el del miembro
+        var byContent = jsonOf(getAs("/api/search?q=kiwano&author=" + sleeperName, null));
+        assertThat(byContent.path("posts").path("totalElements").asLong()).isEqualTo(1);
+        assertThat(byContent.path("posts").path("items").get(0).path("threadId").asLong())
+                .isEqualTo(ownThreadId);
+
+        // una clave que solo escribió el otro no produce resultados aquí
+        var empty = jsonOf(getAs("/api/search?q=mesilla&author=" + sleeperName, null));
+        assertThat(empty.path("threads").path("totalElements").asLong()).isZero();
+        assertThat(empty.path("posts").path("totalElements").asLong()).isZero();
+
+        // contratos de la vieja búsqueda: clave corta es 400, miembro fantasma es 404
+        getAs("/api/search?q=a&author=" + sleeperName, null).andExpect(status().isBadRequest());
+        getAs("/api/search?q=fresa&author=nadie-con-este-nombre", null).andExpect(status().isNotFound());
+    }
+
+    @Test
     void searchFindsThreadsByTagAndByForum() throws Exception {
         String authorName = registerNamed("tagsearchuser");
         String author = login(authorName, "Password123");
