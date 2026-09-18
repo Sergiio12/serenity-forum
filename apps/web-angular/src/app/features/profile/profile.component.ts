@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { IgnoreService } from '../../core/ignore.service';
+import { SeoService } from '../../core/seo.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
@@ -56,6 +57,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 export class ProfileComponent implements OnInit {
 
   private readonly title = inject(Title);
+  private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
   private readonly ignore = inject(IgnoreService);
   private readonly route = inject(ActivatedRoute);
@@ -851,6 +853,9 @@ export class ProfileComponent implements OnInit {
         this.profile.set(profile);
         this.staffRole.set(profile.member.role);
         this.title.setTitle(`${profile.member.username} — Serenity`);
+        this.seo.setDescription(
+          profile.bio ?? `${profile.member.username}, miembro de la comunidad Serenity.`,
+          'profile');
         if (this.auth.isStaff()) {
           this.loadStaffNotes(profile.member.username);
         }

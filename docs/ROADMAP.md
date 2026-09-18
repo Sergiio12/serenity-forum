@@ -56,7 +56,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 
 | Item | Estado |
 |---|---|
-| Meta tags SEO por página (description + Open Graph) | 🔜 |
+| Meta tags SEO por página (description + Open Graph + twitter card, `og:type` article/profile y `og:url`) | ✅ |
 | PWA instalable con lectura sin conexión de lo ya visitado | ⏳ |
 | Notificaciones push web (además de SSE) | ⏳ |
 | Accesibilidad AA auditada (contraste, foco, navegación por teclado) | ⏳ |

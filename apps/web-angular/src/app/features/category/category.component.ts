@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+
+import { SeoService } from '../../core/seo.service';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
@@ -30,6 +32,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 export class CategoryComponent implements OnInit {
 
   private readonly title = inject(Title);
+  private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthStore);
@@ -110,6 +113,7 @@ export class CategoryComponent implements OnInit {
         this.board.set(single ? { ...single, slug: group.slug, name: group.name } : null);
         if (single) {
           this.title.setTitle(`${single.name} — Serenity`);
+          this.seo.setDescription(single.description ?? `Hilos del foro ${single.name}.`);
         }
       },
     });

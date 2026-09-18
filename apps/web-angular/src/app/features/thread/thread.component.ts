@@ -878,7 +878,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.loading.set(false);
         this.title.setTitle(`${thread.title} — Serenity`);
         const firstPost = thread.posts.items[0] as { content?: string } | undefined;
-        this.seo.setDescription(firstPost?.content ?? thread.title);
+        this.seo.setDescription(firstPost?.content ?? thread.title, 'article');
         const draft = this.drafts.load('reply.' + id);
         if (draft && !this.replyBox().trim()) {
           this.replyBox.set(draft);
