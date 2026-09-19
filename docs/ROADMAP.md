@@ -73,7 +73,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Cache HTTP con ETag en listados públicos | ⏳ |
 | Subida de imágenes (almacen local con límites, luego S3 compatible) | ⏳ |
 | Especificación OpenAPI generada del controlador REST | 💡 |
-| Endpoint de salud/versión para monitorización externa | 💡 |
+| Endpoint de salud/versión para monitorización externa | ✅ parcial: `GET /api/health` (`{"status":"UP"}`) existe de raíz (verificado por `make api-surface`); la versión llegará cuando la CI vuelva a validar backend |
 
 ## Convenciones que no negociamos
 
