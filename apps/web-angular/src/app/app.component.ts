@@ -9,6 +9,9 @@ import { AppNotification, QuickResults, SanctionView, SiteConfig } from './core/
 import { ThemeService } from './core/theme.service';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
 import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outlet.component';
+import { CalmService } from './core/calm.service';
+import { ReadingNudgeService } from './core/reading-nudge.service';
+import { ReadingNudgeComponent } from './shared/reading-nudge/reading-nudge.component';
 import { NotificationStore } from './core/notification-store';
 import { NotificationStreamService } from './core/notification-stream.service';
 import { DraftStore } from './core/draft-store';
@@ -51,7 +54,7 @@ const NOTIFICATION_ICONS: Record<string, string> = {
     MemberHoverOutletComponent, RelativeTimePipe,
     AvatarComponent,
     AppIconComponent,
-    SanctionGateComponent],
+    SanctionGateComponent, ReadingNudgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
@@ -59,26 +62,21 @@ const NOTIFICATION_ICONS: Record<string, string> = {
 export class AppComponent implements OnDestroy {
 
   private readonly document = inject(DOCUMENT);
+  private readonly calmService = inject(CalmService);
+  private readonly readingNudge = inject(ReadingNudgeService);
 
   readonly showBackToTop = signal(false);
   readonly scrolled = signal(false);
 
-  /** Calm mode: less motion and color for sensitive moments. */
-  readonly calm = signal(false);
+  /** Calm mode: less motion and color for sensitive moments (CalmService). */
+  readonly calm = this.calmService.calm;
 
   /** Identity of the board, editable by the administration. */
   readonly site = signal<SiteConfig | null>(null);
 
   /** Flips calm mode and remembers the choice in this browser. */
   toggleCalm(): void {
-    const next = !this.calm();
-    this.calm.set(next);
-    this.document.defaultView?.localStorage.setItem('serenity.calm', next ? '1' : '0');
-    this.applyCalm(next);
-  }
-
-  private applyCalm(on: boolean): void {
-    this.document.documentElement.classList.toggle('calm-mode', on);
+    this.calmService.toggle();
   }
 
   @HostListener('window:scroll')
@@ -211,10 +209,7 @@ export class AppComponent implements OnDestroy {
   constructor() {
     // Meta description + Open Graph that follow the route.
     inject(SeoService).start();
-    // Calm mode persists per browser: apply it before first paint of views.
-    const savedCalm = this.document.defaultView?.localStorage.getItem('serenity.calm') === '1';
-    this.calm.set(savedCalm);
-    this.applyCalm(savedCalm);
+    this.readingNudge.start();
     // The backend owns the session: validate the restored one at boot.
     this.auth.verifySession();
     this.notifications.refresh();

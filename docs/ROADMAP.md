@@ -50,7 +50,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Modo calma: reduce animaciones y color para momentos de crisis | ✅ v2.7.0 |
 | Encuestas anónimas (sin autor visible ni resultados por usuario) | ⏳ |
 | Recursos de ayuda filtrados por país del miembro | 💡 |
-| Recordatorios amables («llevas 40 min leyendo: pausa») | 💡 |
+| Recordatorios amables («llevas 40 min leyendo: pausa») | ✅ en dispositivo (rama arena/01a…): la preferencia vive en localStorage; la sincronía con la cuenta queda como posible extensión |
 
 ## F4 — Plataforma y alcance
 
