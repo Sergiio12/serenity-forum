@@ -1,76 +1,94 @@
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
 
 import { HelpComponent } from './help.component';
-import { ForumApi } from '../../core/forum-api.service';
-import { SiteConfig } from '../../core/models/api.models';
+import { HELP_COUNTRIES } from './help-resources.data';
 
-const buildConfig = (rulesText: string): SiteConfig => ({ rulesText } as SiteConfig);
-
-describe('HelpComponent — ayuda y recursos', () => {
+describe('HelpComponent — ayuda y recursos por país', () => {
   let fixture: ComponentFixture<HelpComponent>;
-  let siteResponse: SiteConfig | { fail: true };
+  let http: HttpTestingController;
 
-  const setup = () => {
-    TestBed.configureTestingModule({
-      imports: [HelpComponent],
-      providers: [
-        provideRouter([]),
-        {
-          provide: ForumApi,
-          useValue: {
-            site: () => 'fail' in siteResponse
-              ? throwError(() => new Error('500'))
-              : of(siteResponse),
-          },
-        },
-      ],
-    });
-    fixture = TestBed.createComponent(HelpComponent);
-    fixture.detectChanges();
-    return fixture.componentInstance;
-  };
+  const text = (): string => fixture.nativeElement.textContent || '';
+  const flushSite = () =>
+    http.expectOne('/api/site').flush({ siteName: 'Serenity', rulesText: '' });
 
   beforeEach(() => {
-    siteResponse = buildConfig('');
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [HelpComponent, HttpClientTestingModule],
+      providers: [provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(HelpComponent);
+    fixture.detectChanges();
+    flushSite();
+    fixture.detectChanges();
   });
 
-  it('sin normas personalizadas lista la decena prudencial por defecto', () => {
-    const component = setup();
-    const el: HTMLElement = fixture.nativeElement;
-
-    expect(component.customRules()).toBe('');
-    expect(el.querySelector('.rules-list')).toBeTruthy();
-    expect(el.querySelectorAll('.rules-list li').length).toBe(5);
-    expect(el.querySelector('.custom-rules')).toBeNull();
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
   });
 
-  it('las normas escritas por la administración sustituyen a las de casa', () => {
-    siteResponse = buildConfig('  1. Nur-tinte: sé amable.  ');
-    const component = setup();
-    const el: HTMLElement = fixture.nativeElement;
-
-    expect(component.customRules()).toBe('1. Nur-tinte: sé amable.');
-    expect(el.querySelector('.custom-rules')!.textContent).toContain('Nur-tinte');
-    expect(el.querySelector('.rules-list')).toBeNull();
+  it('muestra las líneas de España por defecto en un navegador sin preferencia', () => {
+    expect(text()).toContain('024');
+    expect(text()).toContain('Mostramos las líneas de España');
   });
 
-  it('si el sitio no responde, la comunidad sigue viendo las normas de casa', () => {
-    siteResponse = { fail: true };
-    setup();
-
-    expect(fixture.nativeElement.querySelectorAll('.rules-list li').length).toBe(5);
-    expect(fixture.nativeElement.textContent).toContain('024'); // el banner de crisis no depende de la config
+  it('el banner de crisis enlaza el teléfono del país activo', () => {
+    const banner = fixture.nativeElement.querySelector('.crisis-banner');
+    expect(banner.textContent).toContain('024');
+    expect(
+      Array.from<HTMLAnchorElement>(banner.querySelectorAll('a'))
+        .some((a) => a.href === 'tel:024'),
+    ).toBe(true);
   });
 
-  it('los teléfonos del banner y las líneas son marcables en móvil', () => {
-    setup();
-    const links = Array.from(fixture.nativeElement.querySelectorAll<HTMLAnchorElement>('a[href^="tel:"]'))
-      .map((link) => link.getAttribute('href'));
+  it('cambiar de país cambia las líneas y lo recuerda en el navegador', () => {
+    const mexicoChip = Array.from<HTMLButtonElement>(
+      fixture.nativeElement.querySelectorAll('.chip'),
+    ).find((chip) => chip.textContent?.includes('México'));
+    mexicoChip?.click();
+    fixture.detectChanges();
 
-    expect(links).toContain('tel:024');
-    expect(links).toContain('tel:112');
-    expect(links).toContain('tel:717003717');
+    expect(text()).toContain('800 911 2000');
+    expect(text()).toContain('Línea de la Vida');
+    expect(text()).not.toContain('Teléfono de la Esperanza');
+    expect(text()).toContain('Mostramos las líneas de México');
+    expect(localStorage.getItem('serenity.help-country')).toBe('MX');
+  });
+
+  it('respeta la preferencia guardada al entrar de nuevo', () => {
+    localStorage.setItem('serenity.help-country', 'CO');
+
+    const again = TestBed.createComponent(HelpComponent);
+    again.detectChanges();
+    http.expectOne('/api/site').flush({ siteName: 'Serenity', rulesText: '' });
+    again.detectChanges();
+
+    expect(again.componentInstance.countryCode()).toBe('CO');
+    expect(again.nativeElement.textContent).toContain('Línea nacional de salud mental');
+  });
+
+  it('tolera una preferencia guardada desconocida y cae a la detección', () => {
+    localStorage.setItem('serenity.help-country', 'XX-no-existe');
+
+    const again = TestBed.createComponent(HelpComponent);
+    again.detectChanges();
+    http.expectOne('/api/site').flush({ siteName: 'Serenity', rulesText: '' });
+
+    expect(HELP_COUNTRIES.some((c) => c.code === again.componentInstance.countryCode()))
+      .toBe(true);
+  });
+
+  it('«Otro país» ofrece el directorio internacional en lugar de teléfonos locales', () => {
+    fixture.componentInstance.setCountry('INTL');
+    fixture.detectChanges();
+
+    expect(text()).toContain('findahelpline.com');
+    expect(text()).toContain('Befrienders');
+    const banner = fixture.nativeElement.querySelector('.crisis-banner');
+    expect(banner.textContent).toContain('Find a Helpline');
   });
 });

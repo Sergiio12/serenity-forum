@@ -49,7 +49,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Hilos guiados plantilla («mi semana», «lo que aprendí») al crear hilo | ✅ v2.8.0 |
 | Modo calma: reduce animaciones y color para momentos de crisis | ✅ v2.7.0 |
 | Encuestas anónimas (sin autor visible ni resultados por usuario) | ✅ construida de origen (V4__polls + PollService + poll-box); el estado ⏳ estaba desactualizado — verificada por `make api-surface` en rama arena/01a…: vote/close cruzan limpio front↔back |
-| Recursos de ayuda filtrados por país del miembro | 💡 |
+| Recursos de ayuda filtrados por país del miembro | ✅ en dispositivo (rama arena/01a…): detección por zona horaria, selector manual recordado en localStorage; cuenta como extensión |
 | Recordatorios amables («llevas 40 min leyendo: pausa») | ✅ en dispositivo (rama arena/01a…): la preferencia vive en localStorage; la sincronía con la cuenta queda como posible extensión |
 
 ## F4 — Plataforma y alcance
