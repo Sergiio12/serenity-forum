@@ -83,8 +83,10 @@ public class RestExceptionHandler {
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ProblemDetail handleParameterValidation(HandlerMethodValidationException ex) {
         ProblemDetail problem = build(HttpStatus.BAD_REQUEST, "La petición contiene parámetros inválidos.");
-        problem.setProperty("errors", ex.getAllValidationResults().stream()
-                .flatMap(result -> result.getResolvableErrors().stream())
+        // getAllErrors(), no getAllValidationResults(): este último está deprecado
+        // y marcado para eliminación en Spring 6.2, y compilar con una API que se
+        // va es dejar una rotura programada.
+        problem.setProperty("errors", ex.getAllErrors().stream()
                 .map(error -> error.getDefaultMessage() == null ? error.toString() : error.getDefaultMessage())
                 .toList());
         return problem;
