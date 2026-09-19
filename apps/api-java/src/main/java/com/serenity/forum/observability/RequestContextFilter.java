@@ -17,8 +17,13 @@ import java.util.regex.Pattern;
  * {@code X-Request-Id} sent by the client (so a whole journey can share one),
  * mints one otherwise, exposes it as a request attribute and response header
  * and leaves it in the MDC so every log line of the chain carries it.
+ *
+ * <p>The bean name is spelled out on purpose: the default one —the class name—
+ * is {@code requestContextFilter}, which Spring Boot already registers for its
+ * own {@code RequestContextFilter} (the one binding the request to the
+ * thread), and the collision stops the context from starting.</p>
  */
-@Component
+@Component("requestCorrelationFilter")
 public class RequestContextFilter extends OncePerRequestFilter {
 
     private static final Pattern SANE_ID = Pattern.compile("^[A-Za-z0-9-]{8,64}$");

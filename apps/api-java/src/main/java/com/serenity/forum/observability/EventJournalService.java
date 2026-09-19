@@ -73,7 +73,7 @@ public class EventJournalService {
         Page<JournalEvent> result = repository.search(normalize(filter.level()), normalize(filter.channel()),
                 normalize(filter.actor()), normalize(filter.ip()), normalize(filter.correlationId()),
                 normalize(filter.term() == null ? null : filter.term().toLowerCase()),
-                Pagination.limited(page, size)));
+                Pagination.limited(page, size));
         return result.map(EventJournalService::toDto);
     }
 

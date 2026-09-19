@@ -49,6 +49,7 @@ public class ThreadController {
     private final ThreadSurfaceRefs surfaceRefs;
     private final PostingRateGuard flood;
 
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ThreadController(ThreadService threadService, ThreadAdminService threadAdminService,
             WatchService watchService, PollService pollService, BookmarkService bookmarkService,
             com.serenity.forum.post.PostModerationService postModerationService,

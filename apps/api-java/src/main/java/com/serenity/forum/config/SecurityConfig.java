@@ -73,6 +73,13 @@ public class SecurityConfig {
                                 "/api/auth/username-available", "/api/notifications/stream",
                                 "/api/search/quick")
                         .permitAll()
+                        // The observability console is administrators only, and the
+                        // refusal is signed here rather than in the service so that a
+                        // denied signed-in account lands in both lanes of the journal
+                        // —the incident and the audit row naming the actor— tied to the
+                        // correlation of the very request that was refused.
+                        .requestMatchers("/api/system/**")
+                        .hasRole("ADMIN")
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.serenity.forum.observability.SystemLogService;
@@ -91,6 +92,20 @@ public class RestExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ProblemDetail handleNoResource(NoResourceFoundException ex) {
         return build(HttpStatus.NOT_FOUND, "Recurso no encontrado.");
+    }
+
+    /**
+     * Handles the responses raised with an explicit status —the plain 404 of a
+     * reference that matches no public key, the 401 of a burned stream ticket—
+     * so they reach the client with their own status instead of falling into
+     * the 500 below.
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ProblemDetail handleResponseStatus(ResponseStatusException ex) {
+        HttpStatus resolved = HttpStatus.resolve(ex.getStatusCode().value());
+        HttpStatus status = resolved == null ? HttpStatus.INTERNAL_SERVER_ERROR : resolved;
+        systemLogService.capture(ex, status.value(), currentPath(), currentMethod());
+        return build(status, ex.getReason() == null ? status.getReasonPhrase() : ex.getReason());
     }
 
     /**

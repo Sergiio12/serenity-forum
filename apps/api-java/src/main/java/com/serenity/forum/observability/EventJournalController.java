@@ -28,6 +28,7 @@ public class EventJournalController {
      * actor, client address, correlation identifier and free text.
      */
     @GetMapping
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ResponseEntity<PageResponse<JournalDtos.JournalEventDto>> list(Principal principal,
             @RequestParam(required = false) String level,
             @RequestParam(required = false) String channel,
