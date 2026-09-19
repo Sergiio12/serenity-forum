@@ -66,12 +66,59 @@ verificada de punta a punta.
 - El frontend muestra el detalle concreto del servidor en muro y
   conversaciones (incluido el 429 anti-flood) en lugar del genérico.
 
+### Corregido — la ronda, compilada y ejecutada de verdad
+
+Las ocho fases se escribieron sin JDK en el entorno, así que ninguna llegó a
+compilarse y ninguna prueba se ejecutó. Al pasarlas por `javac` y por la suite
+aparecieron fallos que la propia ronda debía haber cazado:
+
+- **La aplicación no arrancaba**: `RequestContextFilter` nacía con el nombre de
+  bean `requestContextFilter`, el mismo que Spring Boot registra para su propio
+  `RequestContextFilter` (el que liga la petición al hilo); el choque
+  (`BeanDefinitionOverrideException`) tumbaba el contexto y con él las 191
+  pruebas de la suite. El componente pasa a llamarse
+  `requestCorrelationFilter`.
+- **Los 404 y 401 con estado explícito salían como 500**: el manejador global no
+  trataba `ResponseStatusException`, de modo que una clave pública desconocida
+  (`PublicRef`) o un ticket de canal quemado caían en el respaldo de «error no
+  controlado», respondían 500 y se registraban como incidentes ERROR. Cada uno
+  responde ya con su propio estado y su motivo.
+- **El 403 de la consola de observabilidad no dejaba rastro correlado**:
+  `/api/system/**` se protegía solo dentro del servicio, así que su 403 lo
+  firmaba el manejador de errores y no pasaba por `reject()`; el diario perdía
+  los dos carriles que promete (el incidente «Permiso insuficiente» y la fila
+  `request_forbidden` con la cuenta y su IP). La regla de administrador sube a
+  la cadena de seguridad.
+- **La compilación no pasaba de la observabilidad**: dos paréntesis de más en la
+  búsqueda paginada del diario y de los registros del sistema, y un
+  `truncate(valor, techo, respaldo)` que se usaba sin existir.
+- **Checkstyle** (corre en `validate`, así que también rompía el build): tres
+  registros con líneas de más de 120 columnas, un import duplicado y dos firmas
+  con más de siete parámetros, con la supresión que ya usan el resto de
+  colaboradores numerosos.
+- **Las pruebas de la ronda**, que nunca se ejecutaron: imports ausentes,
+  `postAs` sin su cuerpo, el foro `general` (que no existe en la semilla), una
+  reacción a un mensaje propio (prohibida), respuestas 201 esperadas como 200,
+  un actor comparado con el prefijo en vez del nombre generado, un `created_at`
+  que no es actualizable y un reloj fijo que no puede envejecer un ticket.
+- El `package-lock.json` de la web se había quedado en 2.18.0 mientras los otros
+  cuatro sitios decían 2.19.0: `make version-check` vuelve a cuadrar.
+
 ### Verificación
 
 Suite del frontend en **373 pruebas** (+1 del límite de rol; +5 del canal
 SSE); flujos Java nuevos/extendidos: stream tickets, retención, sondeo de
 nombres, claves del muro (`wallActionsTravelWithPublicKeys`), techo de
 paginación y moderador 403 en cuentas relacionadas (API y componente).
+
+Backend ejecutado de verdad con el paquete offline de dependencias:
+`scripts/api-build.sh` compila, `scripts/api-checkstyle.sh` no da avisos y
+`scripts/api-test.sh` deja **191 pruebas en verde**. Además, con la API
+arrancada contra H2 y peticiones reales: health 200, clave pública
+desconocida 404 (antes 500), ticket de canal quemado 401 (antes 500) y un 403
+de miembro en `/api/system/events` que deja `audit` (`request_forbidden`, con
+la cuenta y su IP) y `system` («Permiso insuficiente») bajo el mismo
+`X-Request-Id`.
 
 ## [2.18.0] — 2026-09-13
 
