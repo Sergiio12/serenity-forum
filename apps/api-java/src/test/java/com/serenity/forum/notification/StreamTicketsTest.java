@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
@@ -44,9 +45,52 @@ class StreamTicketsTest {
 
     @Test
     void expiredTicketOpensNothing() {
-        StreamTickets tickets = ticketsAt(START.plus(TTL));
+        // Emitir y canjear no ocurre en el mismo instante: el reloj del test
+        // avanza entre las dos llamadas, y con él la vida útil del ticket.
+        MovableClock clock = new MovableClock(START);
+        StreamTickets tickets = new StreamTickets(clock, TTL);
         String ticket = tickets.issue("nube");
 
+        clock.advance(TTL);
         assertThat(tickets.exchange(ticket)).isEmpty();
+    }
+
+    /**
+     * A clock the test moves by hand: a fixed one cannot tell a fresh ticket
+     * from one that outlived its window, because nothing ever passes.
+     */
+    private static final class MovableClock extends Clock {
+
+        private final ZoneId zone;
+
+        private Instant now;
+
+        private MovableClock(Instant now) {
+            this(ZoneOffset.UTC, now);
+        }
+
+        private MovableClock(ZoneId zone, Instant now) {
+            this.zone = zone;
+            this.now = now;
+        }
+
+        private void advance(Duration duration) {
+            this.now = now.plus(duration);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return zone;
+        }
+
+        @Override
+        public Clock withZone(ZoneId otherZone) {
+            return new MovableClock(otherZone, now);
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
     }
 }

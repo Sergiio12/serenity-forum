@@ -155,7 +155,8 @@ class AccessFlowTest extends BaseIntegrationTest {
 
     @Test
     void deniedAuthenticatedRequestNamesTheActorWithTheSameCorrelation() throws Exception {
-        String member = login(registerNamed("husmeador"), "Password123");
+        String memberName = registerNamed("husmeador");
+        String member = login(memberName, "Password123");
         var result = getAs("/api/system/events?size=1", member)
                 .andExpect(status().isForbidden()).andReturn();
         String rid = result.getResponse().getHeader("X-Request-Id");
@@ -171,7 +172,7 @@ class AccessFlowTest extends BaseIntegrationTest {
             }
             if ("audit".equals(entry.path("channel").asText())
                     && "request_forbidden".equals(entry.path("action").asText())
-                    && "husmeador".equals(entry.path("actor").asText())
+                    && memberName.equals(entry.path("actor").asText())
                     && entry.path("detail").asText().contains("ip=")) {
                 auditNamesTheMember = true;
             }
