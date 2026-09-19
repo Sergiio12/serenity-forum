@@ -8,7 +8,7 @@ proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza
 
 La auditoría técnica sale de la aplicación: módulo externo en Rust con base de datos, autenticación y proceso propios.
 
-### Añadido — `apps/audit-rs`, el módulo externo de auditoría técnica
+### Añadido — `technical-audit-rs`, el módulo externo de auditoría técnica
 
 - **Separación de responsabilidades**: la administración funcional (borrar,
   banear, resolver denuncias) se queda en la aplicación; la técnica (trazas,

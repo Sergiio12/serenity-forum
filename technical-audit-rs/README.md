@@ -86,7 +86,7 @@ Cada pieza entra con sus pruebas y su commit; esta tabla se actualiza con ellos.
 ## Estructura
 
 ```
-apps/audit-rs/
+technical-audit-rs/
 ├── Cargo.toml            # sin dependencias; lints fijados
 ├── rust-toolchain.toml   # Rust 1.88.0
 ├── build.rs              # resuelve y enlaza libsqlite3 en cada plataforma

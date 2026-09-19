@@ -17,9 +17,9 @@ readonly REPO_ROOT
 readonly API_DIR="$REPO_ROOT/apps/api-java"
 readonly WEB_DIR="$REPO_ROOT/apps/web-angular"
 readonly TOOLS_DIR="$REPO_ROOT/tools"
-# Módulo externo de auditoría técnica (Rust). Vive junto a las aplicaciones pero
-# no forma parte de ellas: otro proceso, otra base de datos, otra autenticación.
-readonly AUDIT_RS_DIR="$REPO_ROOT/apps/audit-rs"
+# Módulo externo de auditoría técnica (Rust). No vive en apps/ porque no es una
+# aplicación del producto: otro proceso, otra base de datos, otra autenticación.
+readonly AUDIT_RS_DIR="$REPO_ROOT/technical-audit-rs"
 
 # Mensajes con el mismo formato en todas las herramientas.
 info()  { printf '\033[0;36m▸\033[0m %s\n' "$*"; }

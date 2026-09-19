@@ -53,6 +53,10 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 ```
 apps/api-java/        API REST: Spring Boot 3.5, Java 21, H2 + Flyway
 apps/web-angular/     SPA: Angular 19 standalone, signals, SCSS propio
+technical-audit-rs/   módulo EXTERNO de auditoría técnica (Rust, sin crates): otro proceso,
+                      otra base de datos (SQLite), otra autenticación. No es una aplicación
+                      del producto y por eso no vive en apps/: la administración funcional
+                      no puede leerlo ni verlo.
 tools/versioning/     versionado SemVer y CHANGELOG del proyecto (Python, sin dependencias)
 tools/audit-viewer/   visor de escritorio del registro de auditoría (Python + Tkinter)
 tools/deps-audit/     política de dependencias sobre `npm audit` (Python)

@@ -80,8 +80,8 @@ web-start: ## Arranca la SPA en el puerto 4200 (proxificando /api a la API)
 	cd $(WEB_DIR) && $(NPM) start
 
 # ── Auditoría técnica (módulo externo, Rust) ─────────────────────────────────
-# No forma parte de la aplicación: otro proceso, otra base de datos, otra
-# autenticación. Sin toolchain de Rust estos objetivos se saltan con un aviso;
+# No forma parte de la aplicación y por eso no vive en apps/: otro proceso, otra
+# base de datos, otra autenticación, otro lenguaje. Sin toolchain de Rust estos objetivos se saltan con un aviso;
 # con AUDIT_RS_STRICT=1 fallan, que es lo que hace la CI.
 audit-rs-setup: ## Instala el toolchain de Rust fijado por el proyecto
 	bash scripts/bootstrap-rust.sh
@@ -154,7 +154,7 @@ e2e: ## Ejecuta la suite E2E contra una API y una SPA ya arrancadas
 
 # ── Limpieza ─────────────────────────────────────────────────────────────────
 clean: ## Borra artefactos de build (no toca node_modules ni el bundle de dependencias)
-	rm -rf $(API_DIR)/target $(WEB_DIR)/dist $(WEB_DIR)/coverage apps/audit-rs/target
+	rm -rf $(API_DIR)/target $(WEB_DIR)/dist $(WEB_DIR)/coverage technical-audit-rs/target
 	rm -rf tools/guard/zig-out tools/guard/.zig-cache
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
 	@echo "Árbol limpio."

@@ -97,7 +97,7 @@ const APP_SOURCES = [_][]const u8{ "apps/api-java/src/**", "apps/web-angular/src
 const TEST_SOURCES = [_][]const u8{ "apps/**/src/test/**", "apps/web-angular/src/**/*.spec.ts" };
 const MIGRATIONS = [_][]const u8{"apps/api-java/src/main/resources/db/migration/**"};
 const GENERATED_OR_DOCS = [_][]const u8{ "**/*.md", "**/package-lock.json", "**/*.lock" };
-const SOURCE_TREES = [_][]const u8{ "apps/**", "tools/**", "scripts/**" };
+const SOURCE_TREES = [_][]const u8{ "apps/**", "tools/**", "scripts/**", "technical-audit-rs/**" };
 
 /// El catálogo completo. El orden es el de los informes.
 pub const CATALOG = [_]Rule{
