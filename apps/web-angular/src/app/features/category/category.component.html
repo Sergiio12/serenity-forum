@@ -1,6 +1,4 @@
-<nav class="breadcrumbs">
-  <a routerLink="/">Foros</a> / <span>{{ board()?.name ?? '…' }}</span>
-</nav>
+<app-breadcrumbs [items]="[{ label: board()?.name ?? '…' }]" />
 
 <div class="page-title">
   <h1>{{ board()?.name }}</h1>
@@ -42,6 +40,13 @@
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar los hilos de esta categoría</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="retry()">Reintentar</button>
+    </div>
   } @else if (threads().items.length === 0) {
     <div class="empty-state">
       <h3>Aún no hay hilos aquí</h3>
@@ -56,7 +61,7 @@
           <div class="thread-title">
             <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
             <app-prefix-badge [prefix]="thread.prefix" />
-            <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+            <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
           </div>
           @if (thread.tags.length > 0) {
             <div class="thread-row-tags">

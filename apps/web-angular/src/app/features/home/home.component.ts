@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { forkJoin } from 'rxjs';
 import { RouterLink } from '@angular/router';
 
 
@@ -69,8 +68,11 @@ export class HomeComponent {
   readonly tagCloud = signal<Tag[]>([]);
   readonly birthdays = signal<BirthdayEntry[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly collapsed = signal<Record<string, boolean>>({});
   readonly markingRead = signal(false);
+  /** Boards whose individual mark-read is in flight (one entry per row). */
+  readonly markingBoards = signal<ReadonlySet<string>>(new Set());
 
   /** Private mood journal of the viewer (only when signed in). */
   readonly mood = signal<MoodSummary | null>(null);
@@ -86,10 +88,7 @@ export class HomeComponent {
   ];
 
   constructor() {
-    this.api.categories().subscribe((groups) => {
-      this.groups.set(groups);
-      this.loading.set(false);
-    });
+    this.loadCategories();
     this.api.stats().subscribe((stats) => this.stats.set(stats));
     this.api.membersOnline().subscribe((members) => this.online.set(members));
     this.api.trending().subscribe((threads) => this.trending.set(threads));
@@ -98,6 +97,22 @@ export class HomeComponent {
     if (this.auth.isAuthenticated()) {
       this.api.moodSummary().subscribe((summary) => this.applyMood(summary));
     }
+  }
+
+  /** Fetches the forum index, with an error path on the main fetch. */
+  loadCategories(): void {
+    this.loading.set(true);
+    this.failed.set(false);
+    this.api.categories().subscribe({
+      next: (groups) => {
+        this.groups.set(groups);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
+    });
   }
 
   /** Applies a journal snapshot and pre-fills today's check-in. */
@@ -144,22 +159,53 @@ export class HomeComponent {
     return this.groups().some((group) => group.forums.some((forum) => forum.unread === true));
   }
 
-  /** Marks every board (and their children) as read, classic XenForo action. */
+  /** Marks every board as read with one API call, classic XenForo action. */
   markAllRead(): void {
     if (!this.auth.isAuthenticated() || this.markingRead()) {
       return;
     }
-    const slugs = this.groups().map((group) => group.slug);
-    if (slugs.length === 0) {
-      return;
-    }
     this.markingRead.set(true);
-    forkJoin(slugs.map((slug) => this.api.markForumRead(slug))).subscribe({
+    this.api.markAllForumsRead().subscribe({
       next: () => {
         this.markingRead.set(false);
-        this.api.categories().subscribe((groups) => this.groups.set(groups));
+        this.loadCategories();
       },
       error: () => this.markingRead.set(false),
+    });
+  }
+
+  /**
+   * Marks ONE board as read from its index row: the per-foro companion of the
+   * global action, without reloading the whole tree afterwards.
+   */
+  markBoardRead(slug: string): void {
+    if (!this.auth.isAuthenticated() || this.markingBoards().has(slug)) {
+      return;
+    }
+    this.setBoardMarking(slug, true);
+    this.api.markForumRead(slug).subscribe({
+      next: () => {
+        this.setBoardMarking(slug, false);
+        this.groups.update((groups) => groups.map((group) => ({
+          ...group,
+          forums: group.forums.map((forum) => forum.slug === slug
+            ? { ...forum, unread: false, newThreads: 0 }
+            : forum),
+        })));
+      },
+      error: () => this.setBoardMarking(slug, false),
+    });
+  }
+
+  private setBoardMarking(slug: string, active: boolean): void {
+    this.markingBoards.update((current) => {
+      const next = new Set(current);
+      if (active) {
+        next.add(slug);
+      } else {
+        next.delete(slug);
+      }
+      return next;
     });
   }
 

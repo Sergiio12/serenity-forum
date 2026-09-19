@@ -1,5 +1,6 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
@@ -54,7 +55,7 @@ public class UserService {
      */
     @Transactional(readOnly = true)
     public PageResponse<MemberCardDto> listMembers(int page, int size, String sort) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sortProperty(sort)));
+        Pageable pageable = Pagination.limited(page, size, Sort.by(Sort.Direction.DESC, sortProperty(sort)));
         Page<MemberCardDto> cards = userRepository.findAllActive(pageable).map(userMapper::toCard);
         return new PageResponse<>(cards.getContent(), cards.getNumber(), cards.getSize(), cards.getTotalElements(),
                 cards.getTotalPages());
@@ -183,7 +184,7 @@ public class UserService {
     }
 
     private MemberProfileDto.RecentThreadDto toRecentThread(ForumThread thread) {
-        return new MemberProfileDto.RecentThreadDto(thread.getId(), thread.getTitle(),
+        return new MemberProfileDto.RecentThreadDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.getCategory().getSlug(), thread.getCategory().getName(), thread.getReplyCount(),
                 thread.getCreatedAt());
     }
@@ -197,7 +198,8 @@ public class UserService {
 
     private MemberProfileDto.RecentPostDto toRecentPost(Post post) {
         return new MemberProfileDto.RecentPostDto(post.getId(), post.getThread().getId(),
-                post.getThread().getTitle(), excerpt(post.getContent()), post.getCreatedAt());
+                post.getThread().getPublicKey(), post.getThread().getTitle(), excerpt(post.getContent()),
+                post.getCreatedAt());
     }
 
     private String excerpt(String content) {

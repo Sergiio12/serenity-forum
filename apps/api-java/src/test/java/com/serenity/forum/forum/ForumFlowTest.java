@@ -144,6 +144,47 @@ class ForumFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void searchesKeywordScopedToOneMember() throws Exception {
+        String sleeperName = registerNamed("sleepwriter");
+        String sleeper = login(sleeperName, "Password123");
+        long ownThreadId = createThread(sleeper, "desahogo", "Dormir fresa mejor cada noche",
+                "Cuerpo del hilo del primer miembro.");
+
+        String otherName = registerNamed("sleepwalker");
+        String other = login(otherName, "Password123");
+        long foreignThreadId = createThread(other, "desahogo", "Dormir fresa en su casa",
+                "Cuerpo del hilo del segundo miembro, nunca debe aparecer.");
+
+        postAs("/api/threads/" + ownThreadId + "/posts", sleeper,
+                "{\"content\":\"Yo duermo pensando en kiwano amarillo\"}").andExpect(status().isOk());
+        postAs("/api/threads/" + foreignThreadId + "/posts", other,
+                "{\"content\":\"Durmiendo con kiwano en la mesilla\"}").andExpect(status().isOk());
+
+        // palabra clave en el título, acotada al miembro: aparece el suyo, no el ajeno
+        var byTitle = jsonOf(getAs("/api/search?q=fresa&author=" + sleeperName, null));
+        assertThat(byTitle.path("query").asText()).isEqualTo("fresa");
+        assertThat(byTitle.path("threads").path("totalElements").asLong()).isEqualTo(1);
+        assertThat(byTitle.path("threads").path("items").get(0).path("id").asLong()).isEqualTo(ownThreadId);
+        assertThat(byTitle.path("members").path("items").get(0).path("username").asText())
+                .isEqualTo(sleeperName);
+
+        // palabra clave en el contenido de un mensaje: solo el del miembro
+        var byContent = jsonOf(getAs("/api/search?q=kiwano&author=" + sleeperName, null));
+        assertThat(byContent.path("posts").path("totalElements").asLong()).isEqualTo(1);
+        assertThat(byContent.path("posts").path("items").get(0).path("threadId").asLong())
+                .isEqualTo(ownThreadId);
+
+        // una clave que solo escribió el otro no produce resultados aquí
+        var empty = jsonOf(getAs("/api/search?q=mesilla&author=" + sleeperName, null));
+        assertThat(empty.path("threads").path("totalElements").asLong()).isZero();
+        assertThat(empty.path("posts").path("totalElements").asLong()).isZero();
+
+        // contratos de la vieja búsqueda: clave corta es 400, miembro fantasma es 404
+        getAs("/api/search?q=a&author=" + sleeperName, null).andExpect(status().isBadRequest());
+        getAs("/api/search?q=fresa&author=nadie-con-este-nombre", null).andExpect(status().isNotFound());
+    }
+
+    @Test
     void searchFindsThreadsByTagAndByForum() throws Exception {
         String authorName = registerNamed("tagsearchuser");
         String author = login(authorName, "Password123");
@@ -206,6 +247,39 @@ class ForumFlowTest extends BaseIntegrationTest {
             }
         }
         throw new AssertionError("no se encontró el foro habitos en el árbol");
+    }
+
+    @Test
+    void markAllBoardsAsReadClearsEveryUnreadMarker() throws Exception {
+        String viewerName = registerNamed("markalluser");
+        String viewer = login(viewerName, "Password123");
+        String author = loginAs("admin");
+        createThread(author, "habitos", "Hilo para el marcado global", "Cuerpo del hilo.");
+
+        var before = jsonOf(getAs("/api/categories", viewer));
+        assertThat(anyUnread(before)).isTrue();
+
+        postAs("/api/categories/read-all", viewer, "{}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.boards").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+
+        var after = jsonOf(getAs("/api/categories", viewer));
+        assertThat(anyUnread(after)).isFalse();
+
+        // sin sesión es un 401, como el resto de marcadores
+        postAs("/api/categories/read-all", null, "{}").andExpect(status().isUnauthorized());
+    }
+
+    /** True when any board of the tree still shows the unread dot. */
+    private boolean anyUnread(JsonNode tree) {
+        for (JsonNode group : tree) {
+            for (JsonNode forum : group.path("forums")) {
+                if (forum.path("unread").asBoolean()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     @Test

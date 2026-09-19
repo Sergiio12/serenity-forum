@@ -90,6 +90,40 @@ public class SearchService {
     }
 
     /**
+     * Keyword search scoped to the content of ONE member, the classic
+     * "search this member's content for...": their matching discussions and
+     * messages, newest first, plus the member card for context.
+     */
+    @Transactional(readOnly = true)
+    public SearchResultsDto searchByAuthor(String rawQuery, String rawUsername) {
+        String query = normalizeQuery(rawQuery);
+        if (query.length() < MIN_QUERY_LENGTH) {
+            throw new BadRequestException("La búsqueda necesita al menos " + MIN_QUERY_LENGTH + " caracteres.");
+        }
+        ForumUser author = userRepository.findByUsernameIgnoreCase(rawUsername.trim())
+                .filter(found -> !found.isDeleted())
+                .orElseThrow(() -> new NotFoundException("Miembro", rawUsername.trim()));
+        String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
+        Page<ThreadListItemDto> threadItems = threadRepository
+                .searchByTitleAndAuthor(pattern, author.getId(),
+                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt")))
+                .map(threadService::toListItem);
+        PageResponse<ThreadListItemDto> threadPage = new PageResponse<>(threadItems.getContent(),
+                threadItems.getNumber(), threadItems.getSize(), threadItems.getTotalElements(),
+                threadItems.getTotalPages());
+        Page<SearchResultsDto.PostWithThreadDto> postItems = postRepository
+                .searchByContentAndAuthor(pattern, author.getId(),
+                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt")))
+                .map(this::toPostResult);
+        PageResponse<SearchResultsDto.PostWithThreadDto> postPage = new PageResponse<>(postItems.getContent(),
+                postItems.getNumber(), postItems.getSize(), postItems.getTotalElements(),
+                postItems.getTotalPages());
+        PageResponse<MemberCardDto> memberPage = new PageResponse<>(
+                java.util.List.of(userMapper.toCard(author)), 0, 1, 1, 0);
+        return new SearchResultsDto(query, threadPage, postPage, memberPage);
+    }
+
+    /**
      * Live dropdown results: up to four visible threads and four members.
      * Silent empty result when the query is too short.
      */
@@ -205,6 +239,7 @@ public class SearchService {
     private SearchResultsDto.PostWithThreadDto toPostResult(Post post) {
         PostDto postDto = postService.toDto(post, null);
         return new SearchResultsDto.PostWithThreadDto(postDto, post.getThread().getId(),
+                post.getThread().getPublicKey(),
                 post.getThread().getTitle());
     }
 }

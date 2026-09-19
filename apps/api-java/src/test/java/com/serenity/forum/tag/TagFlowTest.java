@@ -77,4 +77,30 @@ class TagFlowTest extends BaseIntegrationTest {
         putAs("/api/tags/relajación", strangerToken, "{\"title\":\"Sabotaje\"}")
                 .andExpect(status().isForbidden());
     }
+
+
+    @Test
+    void staffTagRenameLandsInTheAuditTrail() throws Exception {
+        String author = registerNamed("tagaudit");
+        String token = login(author, "Password123");
+        postAs("/api/categories/ansiedad/threads", token,
+                "{\"title\":\"Hilo para auditar etiquetas\",\"content\":\"Contenido base\","
+                        + "\"tags\":[\"conrostro\"]}").andExpect(status().isCreated());
+
+        String staffToken = login("EquipoSerenidad", "Serenidad2026");
+        putAs("/api/tags/conrostro", staffToken, "{\"title\":\"Renombrada y auditada\"}")
+                .andExpect(status().isOk());
+
+        String admin = login("admin", "Serenidad2026");
+        JsonNode audit = jsonOf(getAs("/api/admin/audit?page=0&size=30", admin));
+        boolean tagRenamed = false;
+        for (JsonNode entry : audit.path("items")) {
+            if ("tag_renamed".equals(entry.path("action").asText())
+                    && "EquipoSerenidad".equals(entry.path("actor").asText())
+                    && entry.path("detail").asText().contains("Renombrada y auditada")) {
+                tagRenamed = true;
+            }
+        }
+        assertThat(tagRenamed).as("payload: %s", audit).isTrue();
+    }
 }

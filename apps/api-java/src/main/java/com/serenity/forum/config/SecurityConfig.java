@@ -1,7 +1,9 @@
 package com.serenity.forum.config;
 
 import com.serenity.forum.auth.JwtAuthenticationFilter;
+import com.serenity.forum.observability.RequestContextFilter;
 import com.serenity.forum.observability.SystemLogService;
+import com.serenity.forum.security.AuthRejectionAuditor;
 import com.serenity.forum.security.PrivateModeFilter;
 import com.serenity.forum.security.SecurityHeadersFilter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -38,15 +40,20 @@ public class SecurityConfig {
     private final PrivateModeFilter privateModeFilter;
     private final AppProperties properties;
     private final SystemLogService systemLogService;
+    private final AuthRejectionAuditor rejectionAuditor;
+    private final RequestContextFilter requestContextFilter;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
             SecurityHeadersFilter securityHeadersFilter, PrivateModeFilter privateModeFilter,
-            AppProperties properties, SystemLogService systemLogService) {
+            AppProperties properties, SystemLogService systemLogService,
+            AuthRejectionAuditor rejectionAuditor, RequestContextFilter requestContextFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.securityHeadersFilter = securityHeadersFilter;
         this.privateModeFilter = privateModeFilter;
         this.properties = properties;
         this.systemLogService = systemLogService;
+        this.rejectionAuditor = rejectionAuditor;
+        this.requestContextFilter = requestContextFilter;
     }
 
     /**
@@ -73,6 +80,7 @@ public class SecurityConfig {
                                 (request, response, ex) -> reject(request, response, 401, "No autenticado.", ex))
                         .accessDeniedHandler(
                                 (request, response, ex) -> reject(request, response, 403, "No tienes permisos.", ex)))
+                .addFilterBefore(requestContextFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(privateModeFilter, JwtAuthenticationFilter.class)
                 .addFilterBefore(securityHeadersFilter, PrivateModeFilter.class);
@@ -108,6 +116,13 @@ public class SecurityConfig {
         return registration;
     }
 
+    @Bean
+    public FilterRegistrationBean<RequestContextFilter> requestContextRegistration(RequestContextFilter filter) {
+        FilterRegistrationBean<RequestContextFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
     private CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOriginPatterns(properties.cors().allowedOrigins());
@@ -121,10 +136,21 @@ public class SecurityConfig {
     /**
      * Records the rejection and writes the problem body.
      */
+    /**
+     * Records the rejection and writes the problem body. A request without a
+     * session (401) also lands in the admin security trail with the client
+     * address, per the anonymity requirement; a signed-in request lacking the
+     * authority (403) carries an actor already and stays in the system log.
+     */
     private void reject(HttpServletRequest request, HttpServletResponse response, int status,
             String detail, Exception ex) throws IOException {
         systemLogService.captureFilterReject(status, request.getRequestURI(), request.getMethod(),
                 ex);
+        if (status == HttpServletResponse.SC_UNAUTHORIZED) {
+            rejectionAuditor.record(request);
+        } else {
+            rejectionAuditor.recordForbidden(request);
+        }
         writeProblem(response, status, detail);
     }
 

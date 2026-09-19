@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
@@ -7,6 +7,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 /**
  * "Start a conversation" form: recipients, subject and opening message.
@@ -14,7 +15,7 @@ import { PostEditorComponent } from '../../shared/post-editor/post-editor.compon
 @Component({
   selector: 'app-new-conversation',
   standalone: true,
-  imports: [PostEditorComponent, RouterLink, FormsModule, AvatarComponent],
+  imports: [PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-conversation.component.html',
   styleUrl: './new-conversation.component.scss',
@@ -40,11 +41,28 @@ export class NewConversationComponent implements OnInit {
     }
   }
 
-  send(): void {
-    const recipients = this.recipients()
+  /** Adds a member chip to the recipient list instead of replacing it. */
+  addRecipient(username: string): void {
+    const name = username.trim();
+    if (name.length > 0 && !this.hasRecipient(name)) {
+      this.recipients.set([...this.recipientList(), name].join(', '));
+    }
+  }
+
+  /** Whether the username is already among the recipients. */
+  hasRecipient(username: string): boolean {
+    return this.recipientList().includes(username.trim());
+  }
+
+  private recipientList(): string[] {
+    return this.recipients()
       .split(',')
       .map((name) => name.trim())
       .filter((name) => name.length > 0);
+  }
+
+  send(): void {
+    const recipients = this.recipientList();
     const subject = this.title().trim();
     const body = this.message().trim();
 
@@ -65,7 +83,7 @@ export class NewConversationComponent implements OnInit {
     this.sending.set(true);
     this.api.createConversation({ title: subject, recipients, message: body }).subscribe({
       next: (conversation) => {
-        void this.router.navigate(['/mensajes', conversation.id]);
+        void this.router.navigate(['/mensajes', conversation.publicKey || conversation.id]);
       },
       error: () => {
         this.sending.set(false);

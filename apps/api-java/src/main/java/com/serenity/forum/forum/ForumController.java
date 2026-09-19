@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Board browsing endpoints: forum index and board details.
@@ -52,6 +53,16 @@ public class ForumController {
     @PostMapping("/{slug}/read")
     public void markRead(@PathVariable String slug, @AuthenticationPrincipal UserDetails principal) {
         forumService.markRead(slug, principal == null ? null : principal.getUsername());
+    }
+
+    /**
+     * Marks EVERY board as read for the member in one shot: the global
+     * mark-read of the index, one call instead of N. Guests get a no-op.
+     */
+    @PostMapping("/read-all")
+    public Map<String, Integer> markAllRead(@AuthenticationPrincipal UserDetails principal) {
+        int boards = forumService.markAllRead(principal == null ? null : principal.getUsername());
+        return Map.of("boards", boards);
     }
 
     /**

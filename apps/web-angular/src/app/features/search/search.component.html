@@ -1,17 +1,34 @@
 <div class="page-title">
   <h1>@if (author()) {Contenido de {{ author() }}} @else {Búsqueda}</h1>
-  @if (author()) { <p class="page-sub">Hilos y mensajes publicados por este miembro.</p> }
+  @if (author()) {
+    @if (scopedQuery()) {
+      <p class="page-sub">
+        Hilos y mensajes de este miembro que mencionan «{{ scopedQuery() }}».
+        <a [routerLink]="['/busqueda']" [queryParams]="{ author: author() }">Ver todo su contenido</a>
+      </p>
+    } @else {
+      <p class="page-sub">Hilos y mensajes publicados por este miembro.</p>
+    }
+  }
 </div>
 
 <section class="card search-box">
   <div class="card-body">
-    <input type="search" placeholder="Palabras clave…" [(ngModel)]="query" (keyup.enter)="submit()" />
+    <input type="search" placeholder="Palabras clave…" aria-label="Palabras clave"
+           [(ngModel)]="query" (keyup.enter)="submit()" />
     <button class="btn btn-primary" type="button" (click)="submit()">Buscar</button>
   </div>
 </section>
 
 @if (loading()) {
   <div class="loading">Buscando…</div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos completar la búsqueda</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="retry()">Reintentar</button>
+  </div>
 } @else {
   @if (results(); as r) {
   @if (r.threads.totalElements === 0 && r.posts.totalElements === 0 && r.members.totalElements === 0) {
@@ -35,7 +52,7 @@
     }
     @for (thread of r.threads.items; track thread.id) {
       <div class="result-row">
-        <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+        <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
         <span class="muted">{{ thread.categoryName }} · {{ thread.author.username }} ·
           {{ thread.lastPostAt | timeAgo }}</span>
       </div>
@@ -49,7 +66,7 @@
     }
     @for (item of r.posts.items; track item.post.id) {
       <div class="result-row">
-        <a [routerLink]="['/t', item.threadId]">{{ item.threadTitle }}</a>
+        <a [routerLink]="['/t', item.threadKey || item.threadId]">{{ item.threadTitle }}</a>
         <span class="excerpt muted">{{ item.post.content }}</span>
       </div>
     }

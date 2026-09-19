@@ -315,7 +315,7 @@
     background: none;
     border: none;
     border-top: 1px solid var(--line);
-    color: var(--danger);
+    color: var(--danger-text);
     font: inherit;
     font-size: 0.88rem;
     font-weight: 600;
@@ -450,7 +450,7 @@
   color: var(--text-faint);
   font-size: 0.85rem;
 
-  .crisis strong { color: var(--danger); }
+  .crisis strong { color: var(--danger-text); }
 }
 
 .footer-cols {

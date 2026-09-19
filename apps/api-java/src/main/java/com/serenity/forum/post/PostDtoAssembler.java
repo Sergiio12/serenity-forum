@@ -44,7 +44,7 @@ public class PostDtoAssembler {
     private PostDto toDto(Post post, ForumUser viewer, List<PostReaction> reactionsOnPost, Set<Long> ignored) {
         ReactionResultDto summary = reactionService.summarize(post, reactionsOnPost, viewer);
         boolean ignoredByViewer = viewer != null && ignored.contains(post.getAuthor().getId());
-        return new PostDto(post.getId(), post.getContent(), post.getCreatedAt(),
+        return new PostDto(post.getId(), post.getPublicKey(), post.getContent(), post.getCreatedAt(),
                 userMapper.toCard(post.getAuthor()), userMapper.signatureOf(post.getAuthor()),
                 summary.reactionScore(), summary.myReaction(), summary.reactions(), post.isPinned(),
                 post.getEditCount(), post.getEditReason(), ignoredByViewer,

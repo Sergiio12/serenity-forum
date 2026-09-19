@@ -99,4 +99,28 @@ class SystemLogFlowTest extends BaseIntegrationTest {
         assertThat(saved.getHttpMethod()).isEqualTo("TOOLONGMET");
     }
 
+
+
+    @Test
+    void resolvingIncidentsLeavesAnAuditTrail() throws Exception {
+        String admin = login("admin", "Serenidad2026");
+
+        systemLogService.record(new SystemLogDtos.SystemLogEvent("ERROR", "api",
+                "Incidente para auditar su resolución", null, null, "/api/audit-path", "GET", 500));
+        JsonNode errors = jsonOf(getAs("/api/system/logs?level=ERROR", admin));
+        long incidentId = errors.path("items").get(0).path("id").asLong();
+
+        postAs("/api/system/logs/" + incidentId + "/resolve", admin, "").andExpect(status().isOk());
+
+        JsonNode audit = jsonOf(getAs("/api/admin/audit?page=0&size=30", admin));
+        boolean resolvedEntry = false;
+        for (JsonNode entry : audit.path("items")) {
+            if ("systemlog_resolved".equals(entry.path("action").asText())
+                    && "admin".equals(entry.path("actor").asText())
+                    && entry.path("detail").asText().contains("#" + incidentId)) {
+                resolvedEntry = true;
+            }
+        }
+        assertThat(resolvedEntry).as("payload: %s", audit).isTrue();
+    }
 }

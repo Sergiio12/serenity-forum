@@ -1,0 +1,127 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+
+import { MemberCard, WatchedThread } from '../../core/models/api.models';
+import { WatchedComponent } from './watched.component';
+
+const AUTHOR: MemberCard = {
+  username: 'nube_tinta',
+  role: 'MEMBER',
+  title: '',
+  trophyPoints: 0,
+  postCount: 0,
+  likesReceived: 0,
+  staff: false,
+  online: false,
+  createdAt: '2026-01-01T00:00:00Z',
+  banned: false,
+  mutedUntil: null,
+  lastSeenAt: null,
+};
+
+function entry(id: number, title: string): WatchedThread {
+  return {
+    thread: {
+      id,
+      title,
+      sticky: false,
+      locked: false,
+      replyCount: 0,
+      viewCount: 0,
+      createdAt: '2026-09-01T10:00:00Z',
+      lastPostAt: '2026-09-10T10:00:00Z',
+      solved: false,
+      author: AUTHOR,
+      categorySlug: 'apoyo',
+      categoryName: 'Apoyo mutuo',
+      prefix: null,
+      tags: [],
+    },
+    hasNewActivity: false,
+    watchingSince: '2026-09-01T10:30:00Z',
+  };
+}
+
+describe('WatchedComponent unwatch', () => {
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [WatchedComponent, HttpClientTestingModule],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const create = (): WatchedComponent => {
+    const fixture = TestBed.createComponent(WatchedComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/watched?page=0&size=15').flush({
+      items: [entry(1, 'Primer hilo'), entry(2, 'Segundo hilo')],
+      page: 0,
+      size: 15,
+      totalElements: 2,
+      totalPages: 1,
+    });
+    return fixture.componentInstance;
+  };
+
+  it('drops the thread from the list as soon as unwatch is requested', () => {
+    const component = create();
+    const first = component.watched().items[0];
+    component.unwatch(first);
+
+    expect(component.watched().items.map((item) => item.thread.id)).toEqual([2]);
+    expect(component.watched().totalElements).toBe(1);
+
+    http.expectOne('/api/threads/1/watch').flush({ watching: false });
+    expect(component.watched().items.map((item) => item.thread.id)).toEqual([2]);
+  });
+
+  it('restores the thread at its original position when the request fails', () => {
+    const component = create();
+    const first = component.watched().items[0];
+    component.unwatch(first);
+
+    http.expectOne('/api/threads/1/watch').flush('fallo', { status: 500, statusText: 'Server Error' });
+
+    expect(component.watched().items.map((item) => item.thread.id)).toEqual([1, 2]);
+    expect(component.watched().totalElements).toBe(2);
+  });
+
+  it('re-appends a restored thread after other rows were removed meanwhile', () => {
+    const component = create();
+    const [first, second] = component.watched().items;
+
+    component.unwatch(first);
+    component.unwatch(second);
+    http.expectOne('/api/threads/2/watch').flush({ watching: false });
+    http.expectOne('/api/threads/1/watch').flush('fallo', { status: 500, statusText: 'Server Error' });
+
+    expect(component.watched().items.map((item) => item.thread.id)).toEqual([1]);
+    expect(component.watched().totalElements).toBe(1);
+  });
+
+  it('flags a failed load and recovers when retrying', () => {
+    const fixture = TestBed.createComponent(WatchedComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/watched?page=0&size=15').flush('fallo', { status: 500, statusText: 'Server Error' });
+
+    const component = fixture.componentInstance;
+    expect(component.failed()).toBe(true);
+    expect(component.loading()).toBe(false);
+
+    component.load();
+    expect(component.failed()).toBe(false);
+    expect(component.loading()).toBe(true);
+
+    http.expectOne('/api/watched?page=0&size=15')
+      .flush({ items: [entry(7, 'Hilo recuperado')], page: 0, size: 15, totalElements: 1, totalPages: 1 });
+    expect(component.failed()).toBe(false);
+    expect(component.loading()).toBe(false);
+    expect(component.watched().items.map((item) => item.thread.id)).toEqual([7]);
+  });
+});

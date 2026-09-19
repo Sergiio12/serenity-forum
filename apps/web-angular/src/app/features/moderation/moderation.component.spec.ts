@@ -5,8 +5,9 @@ import { of } from 'rxjs';
 import { ModerationComponent } from './moderation.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
-import { MemberContext, Page, Report } from '../../core/models/api.models';
+import { MemberContext, Page, RelatedAccount, Report } from '../../core/models/api.models';
 
 const buildReport = (id: number, status: Report['status']): Report => ({
   id,
@@ -58,13 +59,19 @@ const dossier = (username: string): MemberContext => ({
 describe('ModerationComponent — cola de denuncias', () => {
   let bulkCalls: Array<{ ids: number[]; action: string; note?: string }>;
   let contextCalls: string[];
+  let relatedCalls: string[];
+  let deletedPosts: number[];
   let toasts: string[];
   let confirmed: boolean;
   let fixture: ComponentFixture<ModerationComponent>;
 
-  const setup = (confirmAnswer = true, page: Page<Report> = queue()) => {
+
+
+  const setup = (confirmAnswer = true, page: Page<Report> = queue(), role: 'ADMIN' | 'STAFF' = 'ADMIN') => {
     bulkCalls = [];
     contextCalls = [];
+    relatedCalls = [];
+    deletedPosts = [];
     toasts = [];
     confirmed = confirmAnswer;
     TestBed.configureTestingModule({
@@ -84,6 +91,32 @@ describe('ModerationComponent — cola de denuncias', () => {
               contextCalls.push(username);
               return of(dossier(username));
             },
+            deletePost: (postId: number) => {
+              deletedPosts.push(postId);
+              return of(undefined);
+            },
+            relatedAccounts: (username: string) => {
+              relatedCalls.push(username);
+              const candidate: RelatedAccount = {
+                member: {
+                  username: 'alt-de-' + username,
+                  role: 'MEMBER',
+                  title: '',
+                  trophyPoints: 4,
+                  postCount: 12,
+                  likesReceived: 0,
+                  staff: false,
+                  online: false,
+                  createdAt: '2026-02-01T10:00:00Z',
+                  banned: false,
+                  mutedUntil: null,
+                  lastSeenAt: null,
+                },
+                sharesLastAddress: username === 'autor1',
+                sharedAccesses: username === 'autor1' ? 3 : 2,
+              };
+              return of([candidate]);
+            },
           },
         },
         {
@@ -95,6 +128,7 @@ describe('ModerationComponent — cola de denuncias', () => {
           },
         },
         { provide: ConfirmService, useValue: { confirm: async () => confirmed } },
+        { provide: AuthStore, useValue: { isAdmin: () => role === 'ADMIN' } },
       ],
     });
     fixture = TestBed.createComponent(ModerationComponent);
@@ -159,6 +193,140 @@ describe('ModerationComponent — cola de denuncias', () => {
     component.toggleContext('autor1');
     component.toggleContext('autor1');
     expect(contextCalls).toEqual(['autor1']);
+  });
+
+  it('comprueba las cuentas relacionadas del autor una sola vez y las guarda en caché', () => {
+    const component = setup();
+    component.loadRelated('autor1');
+    component.loadRelated('autor1');
+    expect(relatedCalls).toEqual(['autor1']);
+
+    const found = component.related()['autor1'];
+    expect(found.length).toBe(1);
+    expect(component.relatedHint(found[0])).toContain('mismo último acceso');
+
+    component.loadRelated('autor2');
+    const other = component.related()['autor2'];
+    expect(component.relatedHint(other[0])).toContain('2 accesos compartidos');
+    expect(relatedCalls).toEqual(['autor1', 'autor2']);
+  });
+
+  it('a un moderador se le niega la doble investigación confidencial', () => {
+    const component = setup(true, queue(), 'STAFF');
+    component.loadRelated('autor1');
+    expect(relatedCalls).toEqual([]);
+    expect(component.related()['autor1']).toBeUndefined();
+  });
+
+  it('inspecciona un miembro desde el resumen y reutiliza la misma caché del dossier', () => {
+    const component = setup();
+    component.inspectorQuery.set('  autor1  ');
+    component.inspectMember();
+
+    expect(component.inspector()).toBe('autor1');
+    expect(component.inspectorFailed()).toBe(false);
+    expect(component.contexts()['autor1'].warningPoints).toBe(3);
+    expect(contextCalls).toEqual(['autor1']);
+
+    // Una ficha abierta en la cola aprovecha la misma caché sin reconsultar.
+    component.toggleContext('autor1');
+    expect(contextCalls).toEqual(['autor1']);
+  });
+
+  it('no lanza la inspección con el nombre vacío', () => {
+    const component = setup();
+    component.inspectMember();
+    expect(component.inspector()).toBeNull();
+    expect(contextCalls).toEqual([]);
+  });
+
+  it('elimina el mensaje denunciado solo tras la confirmación y mantiene la denuncia abierta', () => {
+    const component = setup();
+    const report = component.reports()!.items[0];
+
+    return component.deleteReported(report).then(() => {
+      expect(deletedPosts).toEqual([report.postId]);
+      expect(component.destroying()).toBeNull();
+      expect(toasts.join(' ')).toContain('Mensaje eliminado.');
+      // La denuncia sigue en la cola para registrar la resolución.
+      expect(component.reports()!.items.some((item) => item.id === report.id)).toBe(true);
+    });
+  });
+
+  it('no elimina el mensaje denunciado si se cancela la confirmación', () => {
+    const component = setup(false);
+    const report = component.reports()!.items[0];
+
+    return component.deleteReported(report).then(() => {
+      expect(deletedPosts).toEqual([]);
+      expect(component.destroying()).toBeNull();
+    });
+  });
+
+  it('sanciona al autor de una denuncia con el diálogo prefijado', () => {
+    const component = setup();
+    component.openBanDialog('autor1');
+    expect(component.banDialogOpen()).toBe(true);
+    expect(component.banTarget()).toBe('autor1');
+
+    // La apertura manual sigue arrancando en blanco.
+    component.closeBanDialog();
+    component.openBanDialog();
+    expect(component.banTarget()).toBe('');
+  });
+
+  it('formatea duraciones completas con todas las unidades', () => {
+    const component = setup();
+    expect(component.durationText(0)).toBe('0s');
+    expect(component.durationText(45)).toBe('45s');
+    expect(component.durationText(125)).toBe('2m 5s');
+    expect(component.durationText(3_780)).toBe('1h 3m 0s');
+    expect(component.durationText(181_481)).toBe('2d 2h 24m 41s');
+  });
+
+  it('la ficha de una sanción muestra el tiempo vivo y la duración original', () => {
+    jest.useFakeTimers({ now: new Date('2026-09-15T12:00:00Z') });
+    const component = setup();
+    const ban = {
+      id: 7,
+      username: 'tormenta',
+      issuedByUsername: 'Eva',
+      reason: 'Incumplimiento de normas',
+      createdAt: '2026-09-15T06:00:00Z',
+      expiresAt: '2026-09-15T18:00:00Z',
+      remainingSeconds: 21_600,
+      liftedAt: null,
+      liftedByUsername: null,
+      liftNote: null,
+    };
+    component.openBanDetail(ban);
+    expect(component.liveSeconds(ban)).toBe(21_600);
+    expect(component.originalDuration(ban)).toBe('12h 0m 0s');
+    expect(component.banProgress(ban)).toBe(50);
+    expect(component.longDateTime(ban.createdAt)).toContain('septiembre de 2026');
+    component.closeBanDetail();
+    expect(component.banDetail()).toBeNull();
+    jest.useRealTimers();
+  });
+
+  it('una sanción permanente no informa caducidad y la levada no consume reloj', () => {
+    const component = setup();
+    const base = {
+      id: 8,
+      username: 'tormenta',
+      issuedByUsername: 'Eva',
+      reason: 'Spam reiterado',
+      createdAt: '2026-09-15T06:00:00Z',
+      expiresAt: null,
+      remainingSeconds: -1,
+      liftedAt: null,
+      liftedByUsername: null,
+      liftNote: null,
+    };
+    expect(component.liveSeconds(base)).toBe(-1);
+    expect(component.originalDuration(base)).toBe('Permanente');
+    const lifted = { ...base, remainingSeconds: 300, expiresAt: '2026-09-15T18:00:00Z', liftedAt: '2026-09-15T10:00:00Z' };
+    expect(component.liveSeconds(lifted)).toBe(0);
   });
 
   it('muestra sin enlace la denuncia cuyo contenido fue eliminado', () => {

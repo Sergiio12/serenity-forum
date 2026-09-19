@@ -20,19 +20,23 @@
   /* Text */
   --text: #262c28;
   --text-soft: #55605a;
-  --text-faint: #7a847e;
+  --text-faint: #646e69;
 
   /* Interactive colors */
   --accent: #1e7a54;            /* links, active text */
-  --accent-bright: #23915f;     /* primary CTA */
+  --accent-bright: #227e58;     /* primary CTA: texto blanco AA (5.01:1) */
+  --on-accent: #ffffff;         /* color del texto SOBRE acentos/CTA */
   --accent-soft: rgba(30, 122, 84, 0.09);
   --brand: #2e7d32;             /* semantic success / accepted */
   --brand-soft: rgba(46, 125, 50, 0.08);
-  --orange: #b3872b;            /* warm gold: warnings, trophies, spinner */
+  --orange: #96690f;            /* warm gold legible como texto AA (4.86:1) */
   --orange-soft: rgba(179, 135, 43, 0.12);
   --danger: #c22e32;
   --danger-soft: rgba(194, 46, 50, 0.07);
-  --warn: #a98a01;
+  /* Danger coloreado para TINTAR texto/iconos (errores, acciones destructivas);
+     en claro coincide con --danger (contraste suficiente), en oscuro se alarga. */
+  --danger-text: #c22e32;
+  --warn: #8f7303;              /* mostaza legible como texto AA (4.54:1) */
   --warn-soft: rgba(169, 138, 1, 0.1);
   --like: #c22e32;
 
@@ -44,7 +48,9 @@
   --shadow-soft: 0 1px 2px rgba(23, 32, 27, 0.05), 0 1px 6px rgba(23, 32, 27, 0.04);
   --shadow-lift: 0 2px 4px rgba(23, 32, 27, 0.06), 0 8px 20px rgba(23, 32, 27, 0.09);
   --shadow-pop: 0 4px 12px rgba(12, 16, 20, 0.16), 0 1px 3px rgba(12, 16, 20, 0.1);
-  --ring: 0 0 0 3px var(--accent-soft, rgba(79, 174, 131, 0.18));
+  /* Indicador de foco de controles: sólido (nunca tinte translúcido, que no
+   llega a 3:1). Mismo canal que el outline global — auditoría a11y. */
+  --ring: 0 0 0 2px var(--accent-bright);
   --ease-out: cubic-bezier(0.22, 0.9, 0.3, 1);
 
   --font-mono: Consolas, Menlo, Monaco, "Courier New", monospace;
@@ -75,10 +81,11 @@ html[data-theme='dark'] {
 
   --text: #c7cfc9;
   --text-soft: #97a29b;
-  --text-faint: #6e7973;
+  --text-faint: #8a968f;
 
   --accent: #4fae83;
   --accent-bright: #5cc493;
+  --on-accent: #171c19;         /* dark: texto oscuro SOBRE acentos claros (8:1) */
   --accent-soft: rgba(79, 174, 131, 0.13);
   --brand: #3f9d6d;
   --brand-soft: rgba(63, 157, 109, 0.14);
@@ -86,6 +93,7 @@ html[data-theme='dark'] {
   --orange-soft: rgba(217, 164, 65, 0.14);
   --danger: #d1383d;
   --danger-soft: rgba(209, 56, 61, 0.12);
+  --danger-text: #f08a8e;
   --warn: #bb9f05;
   --warn-soft: rgba(187, 159, 5, 0.12);
   --like: #d1383d;
@@ -116,6 +124,12 @@ h2 { font-size: 1.1rem; }
 h3 { font-size: 0.95rem; }
 
 a { color: var(--accent); }
+
+/* Números de las líneas de ayuda: pinchables en móvil, heredan el color del
+   contexto (banner de crisis verde, pie apagado, avisos de auth…) en vez de
+   pintarse como enlaces normales. */
+
+a[href^='tel:'] { color: inherit; }
 
 p { margin: 0.3rem 0; }
 
@@ -187,7 +201,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 /* Primary: the serene green CTA with a breath of gradient. */
 .btn-primary {
   background: linear-gradient(180deg, var(--accent-bright), var(--accent));
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), var(--shadow-soft);
 
   &:hover:not(:disabled) {
@@ -198,7 +212,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 
 .btn-brand {
   background: var(--brand);
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), var(--shadow-soft);
 
   &:hover:not(:disabled) { background: #2f8a41; box-shadow: var(--shadow-lift); }
@@ -219,7 +233,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 
 .btn-danger {
   background: transparent;
-  color: var(--danger);
+  color: var(--danger-text);
   border-color: var(--line-strong);
   font-weight: 600;
 
@@ -278,7 +292,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 }
 
 .btn app-icon { color: currentColor; }
-.btn-primary app-icon, .btn-brand app-icon { color: #fff; }
+.btn-primary app-icon, .btn-brand app-icon { color: var(--on-accent); }
 
 /* Touch: fatter targets on small screens; dialogs stack their actions. */
 @media (max-width: 640px) {
@@ -361,6 +375,14 @@ button.card,
   label { font-size: 0.85rem; font-weight: 600; color: var(--text-soft); }
 }
 
+/* Contador de caracteres junto a un input con maxlength; discreto para no
+   competir con el campo, y aria-hidden porque el límite ya lo impone maxlength. */
+.char-count {
+  text-align: right;
+  color: var(--text-faint);
+  font-size: 0.72rem;
+}
+
 input[type="text"], input[type="search"], input[type="email"], input[type="password"], textarea, select {
   background: var(--panel);
   border: 1px solid var(--line-strong);
@@ -385,7 +407,7 @@ input[type="text"], input[type="search"], input[type="email"], input[type="passw
 
 textarea { min-height: 120px; resize: vertical; }
 
-.field-error { color: var(--danger); font-size: 0.8rem; }
+.field-error { color: var(--danger-text); font-size: 0.8rem; }
 
 /* ---------- Alerts (inline messages) ---------- */
 
@@ -402,7 +424,7 @@ textarea { min-height: 120px; resize: vertical; }
 .alert-danger {
   background: var(--danger-soft);
   border-color: rgba(194, 46, 50, 0.3);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .alert-info {
@@ -434,14 +456,6 @@ textarea { min-height: 120px; resize: vertical; }
     font-weight: 400;
     letter-spacing: -0.01em;
   }
-}
-
-.breadcrumbs {
-  font-size: 0.85rem;
-  color: var(--text-faint);
-  margin-bottom: 0.6rem;
-
-  a { color: var(--text-soft); text-decoration: none; &:hover { color: var(--accent); } }
 }
 
 .crisis-banner {
@@ -571,6 +585,17 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Universal kill-switch: cualquier animación/transición cae a ~0 ms pero
+     sigue disparando sus eventos; así dependencias JS (timers de tarjetas,
+     barras de progreso) no se rompen y ninguna animación futura se escapa. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
   .skeleton-block { animation: none; }
 
   .loading::after { animation: none; }
@@ -911,13 +936,15 @@ textarea {
 }
 
 /* Modo calma: para momentos sensibles. Menos movimiento y un acento más
-   apagado; se recuerda por navegador y se alterna desde la hoja. */
+   apagado, pero SIEMPRE legible (AA): cada tema trae su valor — auditoría
+   tools/a11y-audit. */
 html.calm-mode {
-  --accent: #7d9488;
-  --accent-bright: #8aa79a;
-  --accent-soft: rgba(125, 148, 136, 0.12);
-  --brand: #7d9488;
-  --brand-soft: rgba(125, 148, 136, 0.1);
+  --accent: #657a6c;
+  --accent-bright: #657a6c;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(101, 122, 108, 0.12);
+  --brand: #657a6c;
+  --brand-soft: rgba(101, 122, 108, 0.1);
   --shadow-soft: none;
   --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.12);
   --shadow-pop: 0 2px 8px rgba(0, 0, 0, 0.16);
@@ -929,5 +956,16 @@ html.calm-mode {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Modo calma sobre el tema oscuro: los acentos descansan CLAROS y el texto
+   de los botones vuelve a ser el oscuro del tema. */
+html.calm-mode[data-theme='dark'] {
+  --accent: #a7b8ad;
+  --accent-bright: #8aa79a;
+  --on-accent: #171c19;
+  --accent-soft: rgba(167, 184, 173, 0.13);
+  --brand: #a7b8ad;
+  --brand-soft: rgba(167, 184, 173, 0.1);
 }
 

@@ -5,11 +5,13 @@ const angular = require('angular-eslint');
 
 module.exports = tseslint.config(
   { ignores: ['dist', '.angular', 'coverage', 'out-tsc'] },
-  eslint.configs.recommended,
-  ...tseslint.configs.recommended,
   {
     files: ['src/**/*.ts'],
-    extends: [...angular.configs.tsRecommended],
+    extends: [
+      eslint.configs.recommended,
+      ...tseslint.configs.recommended,
+      ...angular.configs.tsRecommended,
+    ],
     processor: angular.processInlineTemplates,
     rules: {
       '@angular-eslint/directive-selector': [
@@ -23,5 +25,11 @@ module.exports = tseslint.config(
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
+  },
+  {
+    // Plantillas: accesibilidad como guarda-CNE. Sin las reglas de estilo del
+    // templateRecommended para no pelearse con criterios de diseño ya tomados.
+    files: ['src/**/*.html'],
+    extends: [...angular.configs.templateAccessibility],
   },
 );

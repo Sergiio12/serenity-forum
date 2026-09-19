@@ -110,4 +110,78 @@ class AccessFlowTest extends BaseIntegrationTest {
         }
         assertThat(hasFailedLogin).isTrue();
     }
+
+    @Test
+    void guestActionsLandInTheSecurityTrailWithTheirAddress() throws Exception {
+        postAs("/api/auth/2fa/setup", null, null).andExpect(status().isUnauthorized());
+
+        String admin = login("admin", "Serenidad2026");
+        var audit = jsonOf(getAs("/api/admin/audit?page=0&size=30", admin));
+        boolean anonymousAttempt = false;
+        for (var entry : audit.path("items")) {
+            if ("request_unauthenticated".equals(entry.path("action").asText())
+                    && "anónimo".equals(entry.path("actor").asText())
+                    && entry.path("detail").asText().contains("ip=")
+                    && entry.path("detail").asText().contains("/api/auth/2fa/setup")) {
+                anonymousAttempt = true;
+            }
+        }
+        assertThat(anonymousAttempt).isTrue();
+    }
+
+    @Test
+    void oneRejectedGuestRequestLeavesEntriesInEveryLaneCorrelated() throws Exception {
+        var result = postAs("/api/auth/2fa/setup", null, null)
+                .andExpect(status().isUnauthorized()).andReturn();
+        String rid = result.getResponse().getHeader("X-Request-Id");
+        assertThat(rid).isNotBlank();
+
+        String admin = login("admin", "Serenidad2026");
+        var events = jsonOf(getAs("/api/system/events?correlation=" + rid + "&size=20", admin));
+        var channels = new java.util.HashSet<String>();
+        int count = 0;
+        for (var entry : events.path("items")) {
+            if (rid.equals(entry.path("correlationId").asText())) {
+                channels.add(entry.path("channel").asText());
+                count++;
+            }
+        }
+        // El intento auditable (canal audit) y el incidente del system log
+        // (canal system) comparten la misma correlación de la petición.
+        assertThat(count).isGreaterThanOrEqualTo(2);
+        assertThat(channels).contains("audit", "system");
+    }
+
+
+    @Test
+    void deniedAuthenticatedRequestNamesTheActorWithTheSameCorrelation() throws Exception {
+        String member = login(registerNamed("husmeador"), "Password123");
+        var result = getAs("/api/system/events?size=1", member)
+                .andExpect(status().isForbidden()).andReturn();
+        String rid = result.getResponse().getHeader("X-Request-Id");
+        assertThat(rid).isNotBlank();
+
+        String admin = login("admin", "Serenidad2026");
+        var events = jsonOf(getAs("/api/system/events?correlation=" + rid + "&size=20", admin));
+        boolean auditNamesTheMember = false;
+        boolean systemLane = false;
+        for (var entry : events.path("items")) {
+            if (!rid.equals(entry.path("correlationId").asText())) {
+                continue;
+            }
+            if ("audit".equals(entry.path("channel").asText())
+                    && "request_forbidden".equals(entry.path("action").asText())
+                    && "husmeador".equals(entry.path("actor").asText())
+                    && entry.path("detail").asText().contains("ip=")) {
+                auditNamesTheMember = true;
+            }
+            if (entry.path("channel").asText().startsWith("system")) {
+                systemLane = true;
+            }
+        }
+        // El 403 deja dos carriles correlados: el intento con actor en audit
+        // y el incidente «Permiso insuficiente» en la fuente security.
+        assertThat(auditNamesTheMember).isTrue();
+        assertThat(systemLane).isTrue();
+    }
 }

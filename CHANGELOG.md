@@ -4,6 +4,75 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.19.0] — 2026-09-17
+
+Ronda de seguridad y estabilidad en ocho fases: observabilidad unificada,
+claves públicas en toda la superficie visible, defensas anti-sondeo y
+anti-flood, retención pactada de los registros y la frontera de roles
+verificada de punta a punta.
+
+### Añadido — el diario de eventos unificado (V29)
+
+- **Diario de la administración** (`/admin/system`): una sola tabla
+  `event_journal` recibe todo lo que ocurre —auditores, seguridad,
+  moderación y sistema— por canal, nivel, actor, IP y `correlation_id`, con
+  búsqueda filtrada y desplegable de canales en la consola. Migración V29:
+  `level` con CHECK (`INFO|WARN|ERROR`), `channel` ≤24 y `action` ≤60.
+- **Trazabilidad de equipo**: cada acción del staff cae también al diario —
+  reportes resueltos/descartados/consolidados, sanciones, renombres de
+  etiquetas (`tag_renamed`) y cierres de incidencias (`systemlog_resolved`,
+  `systemlog_resolved_all`)— así que el «quién hizo qué» ya no exige cruzar
+  consolas.
+- **Canal en vivo firmado con tickets**: `POST /api/notifications/stream-ticket`
+  emite un ticket efímero (60 s, un solo uso, ligado a la cuenta) y
+  `GET /api/notifications/stream?ticket=` lo canjea; el viejo `?token=` ya no
+  autentica. El cliente reconecta cada 5 s, compra un ticket nuevo por
+  apertura y descarta respuestas tardías de sesiones abandonadas.
+
+### Añadido — defensas alrededor de los formularios
+
+- **Fin del oráculo de nombres** (`C1`): el chequeo de disponibilidad de
+  nombre tiene ahora techo por hora e IP (`serenity.security.username-checks-per-hour`, 60 en producción); pasado el cuarto umbral del
+  guardias, `429`.
+- **Techos anti-flood por cuenta** (`serenity.posting.*`): hilos 5/h,
+  respuestas 60/h, acciones de muro 30/h, mensajes privados 120/h y reportes
+  10/h —una cuenta dañada no puede ahogar el foro— con sus mensajes
+  explicativos al frente del muro, de la conversación y del editor.
+
+### Añadido — identidad externa indescifrable (V30 · V31 · V32)
+
+- Todas las URL de contenido viajan con **claves públicas** (`public_key`,
+  UUID con backfill e `UNIQUE`): hilos y conversaciones (V30), posts (V31) y
+  mensajes y comentarios del muro de perfil (V32). Los componentes
+  `ThreadSurfaceRefs`, `ConversationRefs` y `ProfileWallRefs` aceptan
+  referencia dual —clave pública desde el navegador, PK numérico desde las
+  consolas del staff— y responden 404 con mensajes amistosos.
+
+### Cambiado — límites de rol revisados y fijados por escrito
+
+- **El administrador lo ve todo; el moderador, solo lo no confidencial.**
+  Auditoría de la superficie completa: emails, contraseñas, configuración
+  del foro, diario, registros del sistema y rastro de seguridad ya estaban
+  del lado ADMIN; la única fuga —el detector de cuentas relacionadas, que
+  nace de las direcciones de inicio de sesión— pasa a `hasRole('ADMIN')`
+  acompañado del javadoc que explica por qué esa línea existe.
+- **Retención pactada** (`ObservabilityMaintenance`, cada hora): el diario
+  conserva 180 días y los registros de sistema, 60; el barrido deja su
+  propio recibo (`observability_purged`, canal system) solo cuando borró
+  algo.
+- **Techo de paginación común**: `Pagination.limited` fija toda petición
+  paginada al techo duro de 100 filas y página nunca negativa; los doce
+  controladores que aceptaban `size` crudo pasan por el mismo ayudante.
+- El frontend muestra el detalle concreto del servidor en muro y
+  conversaciones (incluido el 429 anti-flood) en lugar del genérico.
+
+### Verificación
+
+Suite del frontend en **373 pruebas** (+1 del límite de rol; +5 del canal
+SSE); flujos Java nuevos/extendidos: stream tickets, retención, sondeo de
+nombres, claves del muro (`wallActionsTravelWithPublicKeys`), techo de
+paginación y moderador 403 en cuentas relacionadas (API y componente).
+
 ## [2.18.0] — 2026-09-13
 
 Auditoría de registros y borrado lógico: ningún registro sale de la base de datos (ADR 0006)

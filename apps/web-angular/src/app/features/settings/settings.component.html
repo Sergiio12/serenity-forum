@@ -15,7 +15,8 @@
     <div class="settings-layout">
       <nav class="settings-nav" aria-label="Secciones de ajustes">
         @for (entry of tabs; track entry.id) {
-          <button type="button" [class.active]="tab() === entry.id" (click)="selectTab(entry.id)">
+          <button type="button" [class.active]="tab() === entry.id" (click)="selectTab(entry.id)"
+            [attr.aria-pressed]="tab() === entry.id">
             <app-icon [name]="entry.icon" [size]="14" /> {{ entry.label }}
           </button>
         }
@@ -37,7 +38,7 @@
                 <input type="password" autocomplete="current-password" [(ngModel)]="currentPassword" />
               </label>
               <label class="field">
-                <span>Nueva contraseña (mínimo 8 caracteres)</span>
+                <span>Nueva contraseña (mínimo 10, con mayúsculas, minúsculas y números)</span>
                 <input type="password" autocomplete="new-password" [(ngModel)]="newPassword" />
               </label>
               <label class="field">
@@ -46,6 +47,14 @@
               </label>
               <button class="btn btn-primary" type="button" [disabled]="savingPassword() || !currentPassword() || !newPassword()"
                       (click)="savePassword()">Actualizar contraseña</button>
+            </div>
+
+            <div class="settings-block">
+              <h3><app-icon name="shield" [size]="13" /> Sesiones en otros dispositivos</h3>
+              <p class="muted">Si crees que tu cuenta quedó abierta en algún equipo que no controlas
+                (o desapareció un dispositivo), puedes cerrar todas tus sesiones ahora, incluida esta.</p>
+              <button class="btn btn-danger" type="button" [disabled]="closingSessions()" [class.busy]="closingSessions()"
+                      (click)="closeAllSessions()">Cerrar sesión en todos los dispositivos</button>
             </div>
 
             <div class="settings-block">
@@ -193,7 +202,8 @@
               <h3><app-icon name="mail" [size]="13" /> Mensajes privados</h3>
               @for (option of policyOptions; track option.value) {
                 <button class="policy" type="button" (click)="setPolicy('dmPolicy', option.value)"
-                        [class.selected]="s.dmPolicy === option.value">
+                        [class.selected]="s.dmPolicy === option.value"
+                        [attr.aria-pressed]="s.dmPolicy === option.value">
                   <strong>{{ option.label }}</strong>
                   <span class="muted">{{ option.hint }}</span>
                 </button>
@@ -203,7 +213,8 @@
               <h3><app-icon name="message" [size]="13" /> Muro de mi perfil</h3>
               @for (option of policyOptions; track option.value) {
                 <button class="policy" type="button" (click)="setPolicy('wallPolicy', option.value)"
-                        [class.selected]="s.wallPolicy === option.value">
+                        [class.selected]="s.wallPolicy === option.value"
+                        [attr.aria-pressed]="s.wallPolicy === option.value">
                   <strong>{{ option.label }}</strong>
                   <span class="muted">{{ option.hint }}</span>
                 </button>
@@ -216,10 +227,12 @@
             <div class="settings-block">
               <h3><app-icon name="moon" [size]="13" /> Tema</h3>
               <div class="theme-row">
-                <button type="button" [class.selected]="theme.theme() === 'light'" (click)="setTheme('light')">
+                <button type="button" [class.selected]="theme.theme() === 'light'" (click)="setTheme('light')"
+                  [attr.aria-pressed]="theme.theme() === 'light'">
                   <app-icon name="sun" [size]="15" /> Claro
                 </button>
-                <button type="button" [class.selected]="theme.theme() === 'dark'" (click)="setTheme('dark')">
+                <button type="button" [class.selected]="theme.theme() === 'dark'" (click)="setTheme('dark')"
+                  [attr.aria-pressed]="theme.theme() === 'dark'">
                   <app-icon name="moon" [size]="15" /> Oscuro
                 </button>
               </div>
@@ -231,7 +244,8 @@
                 @for (option of coverOptions; track option.value) {
                   <button type="button" class="cover-swatch cover-{{ option.value }}"
                           [class.selected]="s.coverStyle === option.value"
-                          (click)="pickCover(option.value)" [attr.aria-label]="option.label">
+                          (click)="pickCover(option.value)" [attr.aria-label]="option.label"
+                          [attr.aria-pressed]="s.coverStyle === option.value">
                     <span>{{ option.label }}</span>
                   </button>
                 }

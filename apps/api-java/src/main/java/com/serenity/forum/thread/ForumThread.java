@@ -18,6 +18,9 @@ import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.PrePersist;
 
 /**
  * A conversation thread inside a board. Named {@code ForumThread} to avoid clashing with
@@ -51,6 +54,10 @@ public class ForumThread extends AuditableEntity {
     private boolean locked = false;
 
     @NotAudited
+    @Column(name = "public_key", nullable = false, unique = true, length = 36)
+    private String publicKey;
+
+    @NotAudited
     @Column(nullable = false)
     private long viewCount = 0;
 
@@ -70,6 +77,21 @@ public class ForumThread extends AuditableEntity {
 
     public Long getId() {
         return id;
+    }
+
+    public String getPublicKey() {
+        return publicKey;
+    }
+
+    /**
+     * Generates the public identifier on first write; the V30 migration
+     * backfills the threads that already existed.
+     */
+    @PrePersist
+    void assignPublicKey() {
+        if (publicKey == null || publicKey.isBlank()) {
+            publicKey = UUID.randomUUID().toString();
+        }
     }
 
     public Long getBestAnswerPostId() {

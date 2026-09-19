@@ -101,4 +101,36 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
         var wall = jsonOf(getAs("/api/members/" + author + "/wall", null));
         assertThat(wall.path("totalElements").asLong()).isZero();
     }
+
+
+    @Test
+    void wallActionsTravelWithPublicKeys() throws Exception {
+        String owner = registerNamed("wallclave");
+        String author = registerNamed("muroautor");
+        String authorToken = login(author, "Password123");
+
+        var created = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
+                "{\"body\":\"Mensaje de muro para las claves públicas.\"}"));
+        String postKey = created.path("publicKey").asText();
+        assertThat(postKey).isNotBlank();
+
+        var liked = jsonOf(postAs("/api/profile-posts/" + postKey + "/like", authorToken, null));
+        assertThat(liked.path("likeCount").asLong()).isEqualTo(1);
+
+        var commented = jsonOf(postAs("/api/profile-posts/" + postKey + "/comments", authorToken,
+                "{\"body\":\"Comentando por clave.\"}"));
+        String commentKey = commented.path("comments").get(0).path("publicKey").asText();
+        assertThat(commentKey).isNotBlank();
+
+        var likedComment = jsonOf(postAs("/api/profile-posts/comments/" + commentKey + "/like",
+                authorToken, null));
+        assertThat(likedComment.path("likeCount").asLong()).isEqualTo(1);
+
+        var edited = jsonOf(putAs("/api/profile-posts/" + postKey, authorToken,
+                "{\"body\":\"Mensaje de muro editado por clave pública.\"}"));
+        assertThat(edited.path("body").asText()).contains("editado por clave pública");
+
+        postAs("/api/profile-posts/no-es-una-clave/like", authorToken, null)
+                .andExpect(status().isNotFound());
+    }
 }

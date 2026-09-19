@@ -58,14 +58,16 @@ export class SeoService {
 
   /**
    * Dynamic pages (thread, member content…) set their own description:
-   * first paragraph, trimmed to a preview-safe length.
+   * first paragraph, trimmed to a preview-safe length. The og:type matches
+   * the page kind (a thread is an article, a member page a profile).
    */
-  setDescription(text: string): void {
+  setDescription(text: string, ogType: 'website' | 'article' | 'profile' = 'website'): void {
     const clean = text.replace(/\s+/g, ' ').trim();
     if (clean.length === 0) {
       return;
     }
-    this.apply(clean.length > 160 ? `${clean.slice(0, 157)}…` : clean);
+    // meta description cómoda: 160 con elipsis incluida
+    this.apply(clean.length > 160 ? `${clean.slice(0, 159)}…` : clean, ogType);
   }
 
   private describe(url: string): string {
@@ -73,11 +75,26 @@ export class SeoService {
       ?? SeoService.DEFAULT_DESCRIPTION;
   }
 
-  private apply(description: string): void {
+  /** Origen vivo del despliegue (sin dominio fijado: el que sirva la app). */
+  private static origin(): string {
+    return typeof document !== 'undefined' && document.baseURI
+      ? new URL(document.baseURI).origin
+      : 'http://localhost';
+  }
+
+  private apply(description: string, ogType: string = 'website'): void {
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ property: 'og:title', content: this.title.getTitle() });
     this.meta.updateTag({ property: 'og:description', content: description });
     this.meta.updateTag({ property: 'og:site_name', content: SeoService.SITE_NAME });
-    this.meta.updateTag({ property: 'og:type', content: 'website' });
+    this.meta.updateTag({ property: 'og:type', content: ogType });
+    this.meta.updateTag({ property: 'og:url', content: this.router.url });
+    // Tarjeta con la hoja de la casa (public/assets/og-default.png), origen vivo.
+    this.meta.updateTag({
+      property: 'og:image',
+      content: new URL('/assets/og-default.png', SeoService.origin()).toString(),
+    });
+    this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
+    this.meta.updateTag({ name: 'twitter:description', content: description });
   }
 }

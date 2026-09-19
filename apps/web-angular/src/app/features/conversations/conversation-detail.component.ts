@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
 import { ForumApi } from '../../core/forum-api.service';
@@ -13,6 +13,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 /**
  * Private conversation view: the full exchange between the participants with a
@@ -21,7 +22,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 @Component({
   selector: 'app-conversation-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent, AppIconComponent],
+  imports: [FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent, AppIconComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conversation-detail.component.html',
   styleUrl: './conversation-detail.component.scss',
@@ -37,6 +38,7 @@ export class ConversationDetailComponent implements OnInit {
 
   readonly conversation = signal<ConversationDetail | null>(null);
   readonly notFound = signal(false);
+  readonly loading = signal(true);
   readonly replyBody = signal('');
   readonly sending = signal(false);
 
@@ -45,14 +47,20 @@ export class ConversationDetailComponent implements OnInit {
       const id = Number(params.get('id'));
       if (!Number.isFinite(id)) {
         this.notFound.set(true);
+        this.loading.set(false);
         return;
       }
       this.api.conversation(id).subscribe({
         next: (conversation) => {
           this.conversation.set(conversation);
+          this.loading.set(false);
           this.api.markConversationRead(id).subscribe();
+          this.scrollToLatest(false);
         },
-        error: () => this.notFound.set(true),
+        error: () => {
+          this.notFound.set(true);
+          this.loading.set(false);
+        },
       });
     });
   }
@@ -83,10 +91,12 @@ export class ConversationDetailComponent implements OnInit {
         }
         this.replyBody.set('');
         this.sending.set(false);
+        this.scrollToLatest(true);
       },
-      error: () => {
+      error: (error) => {
         this.sending.set(false);
-        this.toast.error('No se pudo enviar el mensaje. Comprueba tu sesión y vuelve a intentarlo.');
+        const detail = (error as { error?: { detail?: string } })?.error?.detail;
+        this.toast.error(detail ?? 'No se pudo enviar el mensaje. Comprueba tu sesión y vuelve a intentarlo.');
       },
     });
   }
@@ -115,5 +125,17 @@ export class ConversationDetailComponent implements OnInit {
 
   back(): void {
     void this.router.navigate(['/mensajes']);
+  }
+
+  /**
+   * Carries the reader to the newest message, as a messaging view should:
+   * instantly when the conversation opens and smoothly when their own reply
+   * lands, so it never appears below the fold.
+   */
+  private scrollToLatest(smooth: boolean): void {
+    setTimeout(() => {
+      document.querySelector('.thread .bubble-row:last-child')
+        ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'end' });
+    }, 60);
   }
 }

@@ -34,3 +34,10 @@
   gap: 10px;
   white-space: nowrap;
 }
+
+/* Móviles: la acción pasa a su propia línea en vez de comprimir el título. */
+@media (max-width: 640px) {
+  .bookmark-row { flex-wrap: wrap; }
+
+  .bookmark-side { width: 100%; justify-content: space-between; }
+}

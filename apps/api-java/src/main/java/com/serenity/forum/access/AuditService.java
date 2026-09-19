@@ -1,5 +1,6 @@
 package com.serenity.forum.access;
 
+import com.serenity.forum.observability.EventJournalService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,9 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuditService {
 
     private final AuditEntryRepository entries;
+    private final EventJournalService journal;
 
-    public AuditService(AuditEntryRepository entries) {
+    public AuditService(AuditEntryRepository entries, EventJournalService journal) {
         this.entries = entries;
+        this.journal = journal;
     }
 
     /**
@@ -26,5 +29,6 @@ public class AuditService {
     public void record(String actor, String action, String detail) {
         String trimmed = detail == null ? null : (detail.length() > 400 ? detail.substring(0, 400) : detail);
         entries.save(new AuditEntry(actor == null ? "" : actor, action, trimmed));
+        journal.record("INFO", "audit", actor, action, trimmed);
     }
 }

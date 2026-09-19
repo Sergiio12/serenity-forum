@@ -1,5 +1,5 @@
 <div class="history-card" role="dialog" aria-modal="true" aria-label="Historial de ediciones"
-     (keydown.escape)="closed.emit()">
+     appFocusOnShow (keydown.escape)="closed.emit()">
   <div class="history-head">
     <app-icon name="clock" [size]="15" /> Historial de ediciones
     <span class="spacer"></span>

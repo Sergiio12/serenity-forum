@@ -9,6 +9,7 @@ import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 const SORTS = [
   { key: 'points', label: 'Puntos de trofeo' },
@@ -24,7 +25,7 @@ const SORTS = [
   selector: 'app-members',
   standalone: true,
   imports: [RouterLink, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
-    PresenceDotComponent, MemberHoverDirective],
+    PresenceDotComponent, MemberHoverDirective, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './members.component.html',
   styleUrl: './members.component.scss',
@@ -34,9 +35,10 @@ export class MembersComponent implements OnInit {
 
   readonly sorts = SORTS;
   readonly activeSort = signal<string>('points');
+  readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly members = signal<Page<MemberCard>>({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
   readonly currentPage = signal(0);
-  readonly loading = signal(true);
 
   ngOnInit(): void {
     this.load(0);
@@ -48,10 +50,13 @@ export class MembersComponent implements OnInit {
   }
 
   goToPage(page: number): void {
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.load(page);
   }
 
-  private load(page: number): void {
+  load(page: number): void {
+    this.failed.set(false);
     this.loading.set(true);
     this.currentPage.set(page);
     this.api.members(page, 20, this.activeSort()).subscribe({
@@ -59,7 +64,10 @@ export class MembersComponent implements OnInit {
         this.members.set(members);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
   }
 }

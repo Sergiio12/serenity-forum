@@ -28,8 +28,11 @@ export class SearchComponent implements OnInit {
   readonly results = signal<SearchResultsModel | null>(null);
   readonly loading = signal(false);
   readonly searched = signal(false);
+  readonly failed = signal(false);
   /** When set, the page shows the "find all content" view of this member. */
   readonly author = signal('');
+  /** Keyword of a scoped search ("within this member's content"), or none. */
+  readonly scopedQuery = signal('');
   /** Most used tags, suggested when a search finds nothing. */
   readonly popularTags = signal<Tag[]>([]);
 
@@ -43,7 +46,10 @@ export class SearchComponent implements OnInit {
       const query = params.get('q') ?? '';
       this.author.set(author);
       this.query.set(query);
-      if (author) {
+      this.scopedQuery.set('');
+      if (author && query.length >= 2) {
+        this.runScoped(author, query);
+      } else if (author) {
         this.runAuthor(author);
       } else if (query.length >= 2) {
         this.run(query);
@@ -56,18 +62,47 @@ export class SearchComponent implements OnInit {
 
   submit(): void {
     const term = this.query().trim();
-    if (term.length >= 2) {
+    if (term.length < 2) {
+      return;
+    }
+    const author = this.author();
+    if (author) {
+      this.runScoped(author, term);
+    } else {
       this.run(term);
     }
   }
 
+  /** Repite la última búsqueda: acotada, por autor o por palabras clave. */
+  retry(): void {
+    const author = this.author();
+    const term = this.scopedQuery();
+    if (author && term.length >= 2) {
+      this.runScoped(author, term);
+    } else if (author) {
+      this.runAuthor(author);
+    } else if (this.query().trim().length >= 2) {
+      this.run(this.query().trim());
+    }
+  }
+
   private run(query: string): void {
+    this.failed.set(false);
     this.loading.set(true);
     this.searched.set(true);
     this.api.search(query).subscribe(this.observer());
   }
 
+  private runScoped(username: string, term: string): void {
+    this.failed.set(false);
+    this.loading.set(true);
+    this.searched.set(true);
+    this.scopedQuery.set(term);
+    this.api.searchInAuthor(term, username).subscribe(this.observer());
+  }
+
   private runAuthor(username: string): void {
+    this.failed.set(false);
     this.loading.set(true);
     this.searched.set(true);
     this.api.searchByAuthor(username).subscribe(this.observer());
@@ -82,6 +117,7 @@ export class SearchComponent implements OnInit {
       error: () => {
         this.results.set(null);
         this.loading.set(false);
+        this.failed.set(true);
       },
     };
   }

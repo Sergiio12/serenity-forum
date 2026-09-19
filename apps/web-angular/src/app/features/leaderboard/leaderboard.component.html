@@ -27,6 +27,13 @@
 
 @if (loading()) {
   <div class="loading">Cargando clasificación…</div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos cargar la clasificación</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+  </div>
 } @else {
   <div class="podium">
     @for (member of podium(); track member.username) {

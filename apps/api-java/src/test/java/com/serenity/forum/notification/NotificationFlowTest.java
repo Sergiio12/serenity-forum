@@ -131,4 +131,17 @@ class NotificationFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isOk()).andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).path("token").asText();
     }
+
+
+    @Test
+    void pageSizesAreCappedAtTheSharedCeiling() throws Exception {
+        String member = registerNamed("tamanopagina");
+        String memberToken = login(member, "Password123");
+
+        var oversized = jsonOf(getAs("/api/notifications?size=9999", memberToken));
+        assertThat(oversized.path("size").asInt()).isEqualTo(100);
+
+        var negativePage = jsonOf(getAs("/api/notifications?page=-4", memberToken));
+        assertThat(negativePage.path("page").asInt()).isZero();
+    }
 }

@@ -1,5 +1,6 @@
 package com.serenity.forum.tag;
 
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
@@ -32,10 +33,12 @@ public class TagService {
 
     private final TagRepository tags;
     private final ThreadTagRepository threadTags;
+    private final AuditService audit;
 
-    public TagService(TagRepository tags, ThreadTagRepository threadTags) {
+    public TagService(TagRepository tags, ThreadTagRepository threadTags, AuditService audit) {
         this.tags = tags;
         this.threadTags = threadTags;
+        this.audit = audit;
     }
 
     /**
@@ -199,8 +202,12 @@ public class TagService {
         if (title.length() > MAX_TAG_LENGTH) {
             throw new BadRequestException("El título supera los " + MAX_TAG_LENGTH + " caracteres permitidos.");
         }
+        String previous = tag.getTitle();
         tag.setTitle(title);
-        return TagDto.from(tags.save(tag));
+        TagDto saved = TagDto.from(tags.save(tag));
+        audit.record(actor.getUsername(), "tag_renamed",
+                "«" + previous + "» → «" + title + "» (slug=" + slug + ")");
+        return saved;
     }
 
     /**

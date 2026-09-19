@@ -16,6 +16,8 @@ import {
   PermissionOverride,
   SiteConfig,
   SystemLog,
+  JournalEvent,
+  Page,
   SystemLogStats,
   UserPermissions,
   WordFilter,
@@ -30,6 +32,7 @@ import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -48,6 +51,7 @@ export const ADMIN_TABS = [
   { id: 'security', label: 'Acceso y seguridad', icon: 'lock' },
   { id: 'settings', label: 'Configuración', icon: 'gear' },
   { id: 'logs', label: 'Registros del sistema', icon: 'shield' },
+  { id: 'events', label: 'Diario de eventos', icon: 'list' },
   { id: 'records', label: 'Auditoría de registros', icon: 'search' },
 ] as const;
 
@@ -58,7 +62,7 @@ export const ADMIN_TABS = [
   selector: 'app-admin',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent, RelativeTimePipe],
+    AppIconComponent, RelativeTimePipe, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
@@ -220,6 +224,30 @@ export class AdminComponent {
   }
 
   /** The human state of an invite code for the table. */
+  /** Human label for the audited events; unknown actions render as-is. */
+  auditActionLabel(action: string): string {
+    const labels: Record<string, string> = {
+      register: 'Registro de cuenta',
+      login_failed: 'Acceso rechazado',
+      totp_enabled: 'Segundo factor activado',
+      totp_disabled: 'Segundo factor desactivado',
+      password_changed: 'Contraseña cambiada',
+      sessions_revoked: 'Sesiones cerradas',
+      invite_created: 'Invitación creada',
+      invite_revoked: 'Invitación retirada',
+      invite_used: 'Invitación usada',
+      record_deleted: 'Registro eliminado',
+      related_accounts_checked: 'Consulta de cuentas relacionadas',
+      request_unauthenticated: 'Petición sin sesión',
+    };
+    return labels[action] ?? action;
+  }
+
+  /** Whether the audited event belongs to a request without a session. */
+  isAnonymousActor(actor: string): boolean {
+    return actor === 'anónimo';
+  }
+
   inviteState(invite: InviteCode): string {
     if (invite.revoked) {
       return 'Retirada';
@@ -320,6 +348,9 @@ export class AdminComponent {
     if (tab === 'records' && this.recordEntities().length === 0) {
       void this.loadRecordEntities();
     }
+    if (tab === 'events' && this.journalEvents() === null && !this.eventsLoading()) {
+      void this.loadJournal(0);
+    }
   }
 
   // ---- Automoderación ----
@@ -403,6 +434,76 @@ export class AdminComponent {
   /** What the rule does, in the words of the console. */
   filterActionLabel(action: WordFilterAction): string {
     return action === 'BLOCK' ? 'Rechazar el mensaje' : 'Retener para el equipo';
+  }
+
+  // ---- Diario de eventos unificado ----
+
+  readonly journalEvents = signal<Page<JournalEvent> | null>(null);
+  readonly eventsLoading = signal(false);
+  readonly eventsFailed = signal(false);
+  readonly evLevel = signal('');
+  readonly evChannel = signal('');
+  readonly evActor = signal('');
+  readonly evIp = signal('');
+  readonly evCorrelation = signal('');
+  readonly evTerm = signal('');
+  readonly evPage = signal(0);
+  readonly evExpanded = signal<number | null>(null);
+
+  /** Loads the journal page with the active filters. */
+  loadJournal(page: number): void {
+    this.eventsLoading.set(true);
+    this.eventsFailed.set(false);
+    this.api.journalEvents(page, 20, {
+      level: this.evLevel(), channel: this.evChannel(), actor: this.evActor(),
+      ip: this.evIp(), correlation: this.evCorrelation(), term: this.evTerm(),
+    }).subscribe({
+      next: (result) => {
+        this.journalEvents.set(result);
+        this.evPage.set(result.page);
+        this.eventsLoading.set(false);
+      },
+      error: () => {
+        this.eventsLoading.set(false);
+        this.eventsFailed.set(true);
+        this.toast.error('No se pudo cargar el diario de eventos.');
+      },
+    });
+  }
+
+  applyJournalFilters(): void {
+    this.evExpanded.set(null);
+    void this.loadJournal(0);
+  }
+
+  clearJournalFilters(): void {
+    this.evLevel.set('');
+    this.evChannel.set('');
+    this.evActor.set('');
+    this.evIp.set('');
+    this.evCorrelation.set('');
+    this.evTerm.set('');
+    this.evExpanded.set(null);
+    void this.loadJournal(0);
+  }
+
+  /** Follows one event's request chain: every lane that fired together. */
+  followChain(event: JournalEvent): void {
+    if (!event.correlationId) {
+      return;
+    }
+    this.evCorrelation.set(event.correlationId);
+    this.evExpanded.set(null);
+    void this.loadJournal(0);
+  }
+
+  toggleEvent(event: JournalEvent): void {
+    this.evExpanded.set(this.evExpanded() === event.id ? null : event.id);
+  }
+
+  /** Head of the correlation identifier for compact display. */
+  shortCorrelation(correlationId: string | null): string {
+    return correlationId ? correlationId.slice(0, 8) + '…' : '—';
   }
 
   // ---- System log ----
@@ -672,7 +773,10 @@ export class AdminComponent {
   // ---- Board structure ----
 
   private loadGroups(): void {
-    this.api.categories().subscribe((tree) => this.groups.set(tree));
+    this.api.categories().subscribe({
+      next: (tree) => this.groups.set(tree),
+      error: () => this.toast.info('No se pudo cargar la estructura del foro.'),
+    });
   }
 
   startEdit(forum: Category): void {

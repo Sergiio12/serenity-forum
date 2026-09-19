@@ -1,0 +1,211 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+
+import { ConversationDetailComponent } from './conversation-detail.component';
+import { ForumApi } from '../../core/forum-api.service';
+import { AuthStore } from '../../core/auth-store';
+import { ConfirmService } from '../../core/confirm.service';
+import { FeedbackService } from '../../core/feedback.service';
+import { ConversationDetail, ConversationMessage, MemberCard } from '../../core/models/api.models';
+
+const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
+  username: 'sergio',
+  role: 'MEMBER',
+  title: 'Miembro',
+  trophyPoints: 10,
+  postCount: 5,
+  likesReceived: 2,
+  staff: false,
+  online: true,
+  createdAt: '2026-01-01T10:00:00Z',
+  banned: false,
+  ...over,
+});
+
+const buildMessage = (id: number, author: string, body: string): ConversationMessage => ({
+  id,
+  author: buildCard({ username: author }),
+  body,
+  createdAt: '2026-09-14T10:00:00Z',
+});
+
+const buildConversation = (over: Partial<ConversationDetail> = {}): ConversationDetail => ({
+  id: 7,
+  title: 'Plan de ánimo para el mes',
+  createdBy: buildCard({ username: 'Eva' }),
+  participants: [buildCard({ username: 'Eva' }), buildCard({ username: 'sergio' })],
+  messages: [buildMessage(1, 'Eva', 'Hola, ¿qué tal?'), buildMessage(2, 'sergio', 'Mejor, gracias.')],
+  createdAt: '2026-09-14T09:00:00Z',
+  ...over,
+});
+
+describe('ConversationDetailComponent — lectura y respuesta', () => {
+  let fixture: ComponentFixture<ConversationDetailComponent>;
+  let conversationResponse: ConversationDetail | { error: true };
+  let conversationCalls: number;
+  let readCalls: number[];
+  let replyCalls: Array<{ id: number; body: string }>;
+  let leaveCalls: number[];
+  let confirmAnswer: boolean;
+  let confirmTitles: string[];
+  let toasts: string[];
+  let replyFails: boolean;
+
+  const setup = () => {
+    TestBed.configureTestingModule({
+      imports: [ConversationDetailComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ id: '7' })) },
+        },
+        {
+          provide: AuthStore,
+          useValue: { isAuthenticated: () => true, user: () => buildCard() },
+        },
+        {
+          provide: ForumApi,
+          useValue: {
+            conversation: () => {
+              conversationCalls += 1;
+              return conversationResponse === (undefined as never) || (conversationResponse as { error?: boolean }).error
+                ? throwError(() => new Error('404'))
+                : of(conversationResponse);
+            },
+            markConversationRead: (id: number) => {
+              readCalls.push(id);
+              return of(undefined);
+            },
+            replyConversation: (id: number, body: string) => {
+              replyCalls.push({ id, body });
+              return replyFails
+                ? throwError(() => new Error('500'))
+                : of(buildMessage(3, 'sergio', body));
+            },
+            leaveConversation: (id: number) => {
+              leaveCalls.push(id);
+              return of(undefined);
+            },
+          },
+        },
+        {
+          provide: ConfirmService,
+          useValue: {
+            confirm: async (options: { title: string }) => {
+              confirmTitles.push(options.title);
+              return confirmAnswer;
+            },
+          },
+        },
+        {
+          provide: FeedbackService,
+          useValue: { error: (message: string) => toasts.push('error: ' + message) },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(ConversationDetailComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  };
+
+  beforeEach(() => {
+    conversationResponse = buildConversation();
+    conversationCalls = 0;
+    readCalls = [];
+    replyCalls = [];
+    leaveCalls = [];
+    confirmAnswer = true;
+    confirmTitles = [];
+    toasts = [];
+    replyFails = false;
+  });
+
+  it('pinta título y mensajes y marca la conversación como leída', () => {
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.conversation-head h2')!.textContent).toContain('Plan de ánimo para el mes');
+    expect(el.querySelectorAll('.bubble-row').length).toBe(2);
+    expect(readCalls).toEqual([7]);
+  });
+
+  it('muestra el estado de no encontrada cuando la API responde 404', () => {
+    conversationResponse = { error: true };
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(component.notFound()).toBe(true);
+    expect(el.querySelector('.empty-state')!.textContent).toContain('Conversación no encontrada');
+  });
+
+  it('quien abandonó la conversación lee la historia pero ya no puede responder', () => {
+    conversationResponse = buildConversation({ participants: [buildCard({ username: 'Eva' })] });
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(component.hasLeft).toBe(true);
+    expect(el.querySelector('.composer')).toBeNull();
+    expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent!.includes('Abandonar'))).toBe(false);
+  });
+
+  it('envía añadiendo el mensaje confirmado sin recargar la conversación', () => {
+    const component = setup();
+    component.replyBody.set('   Me apunto al plan.   ');
+    component.send();
+    fixture.detectChanges();
+
+    expect(replyCalls).toEqual([{ id: 7, body: 'Me apunto al plan.' }]);
+    expect(component.conversation()!.messages.length).toBe(3);
+    expect(component.conversation()!.messages[2].author.username).toBe('sergio');
+    expect(component.replyBody()).toBe('');
+    expect(component.sending()).toBe(false);
+    expect(conversationCalls).toBe(1);
+  });
+
+  it('no dispara la petición con el redactor vacío', () => {
+    const component = setup();
+    component.replyBody.set('   ');
+    component.send();
+    expect(replyCalls).toEqual([]);
+  });
+
+  it('confirma el abandono y recarga con el espectador fuera de participantes', async () => {
+    const component = setup();
+
+    // Al confirmar, el servidor ya devuelve la conversación sin sergio.
+    conversationResponse = buildConversation({ participants: [buildCard({ username: 'Eva' })] });
+    await component.leave();
+
+    expect(confirmTitles).toEqual(['Abandonar conversación']);
+    expect(leaveCalls).toEqual([7]);
+    expect(conversationCalls).toBe(2);
+    expect(component.hasLeft).toBe(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.composer')).toBeNull();
+  });
+
+  it('cancelar el abandono no toca el servidor', async () => {
+    confirmAnswer = false;
+    const component = setup();
+    await component.leave();
+
+    expect(leaveCalls).toEqual([]);
+    expect(conversationCalls).toBe(1);
+  });
+
+  it('un fallo al enviar deja el texto intacto, desbloquea y avisa del error', () => {
+    const component = setup();
+    replyFails = true;
+    component.replyBody.set('mensaje que no llega');
+    component.send();
+    fixture.detectChanges();
+
+    expect(replyCalls).toEqual([{ id: 7, body: 'mensaje que no llega' }]);
+    expect(component.sending()).toBe(false);
+    expect(component.replyBody()).toBe('mensaje que no llega');
+    expect(component.conversation()!.messages.length).toBe(2);
+    expect(toasts).toEqual(['error: No se pudo enviar el mensaje. Comprueba tu sesión y vuelve a intentarlo.']);
+  });
+});

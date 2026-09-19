@@ -9,7 +9,7 @@ import java.util.List;
  */
 @ConfigurationProperties(prefix = "serenity")
 public record AppProperties(Jwt jwt, Cors cors, boolean seedDemoData, Security security,
-        Moderation moderation) {
+        Moderation moderation, Posting posting) {
 
     /**
      * JWT signing settings: the normal session and the "remember me" session.
@@ -26,7 +26,8 @@ public record AppProperties(Jwt jwt, Cors cors, boolean seedDemoData, Security s
     /**
      * Brute-force guard thresholds of the authentication endpoints.
      */
-    public record Security(int loginAttempts, int loginWindowMinutes, int registerPerHour) {
+    public record Security(int loginAttempts, int loginWindowMinutes, int registerPerHour,
+            int usernameChecksPerHour) {
     }
 
     /**
@@ -34,5 +35,12 @@ public record AppProperties(Jwt jwt, Cors cors, boolean seedDemoData, Security s
      * wait in the staff quarantine before the account is trusted (0 disables).
      */
     public record Moderation(int quarantineFirstPosts) {
+    }
+
+    /**
+     * Anti-flood ceilings of the member content channels, per account and hour.
+     */
+    public record Posting(int threadsPerHour, int postsPerHour, int wallActionsPerHour,
+            int messagesPerHour, int reportsPerHour) {
     }
 }

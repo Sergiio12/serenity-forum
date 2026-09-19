@@ -1,5 +1,6 @@
 package com.serenity.forum.conversation;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
@@ -61,7 +62,7 @@ public class ConversationService {
     public PageResponse<ConversationSummaryDto> list(String viewerUsername, int page, int size) {
         ForumUser viewer = userService.requireUser(viewerUsername);
         Page<ConversationSummaryDto> rows = participantRepository
-                .findActiveInbox(viewer.getId(), PageRequest.of(page, size))
+                .findActiveInbox(viewer.getId(), Pagination.limited(page, size))
                 .map(this::toSummary);
         return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());
@@ -216,7 +217,7 @@ public class ConversationService {
                 ? null
                 : new ConversationSummaryDto.LastMessageDto(last.getAuthor().getUsername(),
                         excerpt(last.getBody()), last.getCreatedAt());
-        return new ConversationSummaryDto(conversation.getId(), conversation.getTitle(),
+        return new ConversationSummaryDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
                 userService.toCard(conversation.getCreator()), toCards(recipients), preview, unread,
                 conversation.getCreatedAt());
     }
@@ -225,7 +226,7 @@ public class ConversationService {
         List<ConversationParticipant> recipients = participantRepository
                 .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId());
         List<ConversationMessageDto> rendered = messages.stream().map(this::toMessageDto).toList();
-        return new ConversationDetailDto(conversation.getId(), conversation.getTitle(),
+        return new ConversationDetailDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
                 userService.toCard(conversation.getCreator()), toCards(recipients), rendered,
                 conversation.getCreatedAt());
     }

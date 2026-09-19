@@ -3,6 +3,8 @@ package com.serenity.forum.post;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -14,6 +16,9 @@ import java.util.Optional;
  * Persistence access for {@link Post} entities.
  */
 public interface PostRepository extends JpaRepository<Post, Long> {
+
+    /** Lookup by the public identifier shown in URLs. */
+    Optional<Post> findByPublicKey(String publicKey);
 
     /** Messages of visible threads: the totals ignore soft-deleted discussions. */
     @org.springframework.data.jpa.repository.Query("select count(p) from Post p where p.thread.deleted = false")
@@ -117,6 +122,18 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             countQuery = "select count(p.id) from Post p where p.thread.deleted = false "
                     + "and p.quarantined = false and lower(p.content) like lower(:pattern)")
     Page<Post> searchByContent(String pattern, Pageable pageable);
+
+    /**
+     * Searches messages by content restricted to one author: the keyword search
+     * scoped to the content of a member.
+     */
+    @Query(value = "select p from Post p join fetch p.thread join fetch p.author "
+            + "where p.thread.deleted = false and p.quarantined = false and p.author.id = :authorId "
+            + "and lower(p.content) like lower(:pattern)",
+            countQuery = "select count(p.id) from Post p where p.thread.deleted = false "
+                    + "and p.quarantined = false and p.author.id = :authorId "
+                    + "and lower(p.content) like lower(:pattern)")
+    Page<Post> searchByContentAndAuthor(String pattern, Long authorId, Pageable pageable);
 
     /** Quarantined messages waiting for the staff, oldest first. */
     List<Post> findByQuarantinedTrueOrderByCreatedAtAsc();

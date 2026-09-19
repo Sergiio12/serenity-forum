@@ -1,0 +1,253 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+
+import { SearchComponent } from './search.component';
+import { ForumApi } from '../../core/forum-api.service';
+import { MemberCard, Page, SearchResults, Tag, ThreadListItem } from '../../core/models/api.models';
+import { ParamMap } from '@angular/router';
+
+const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
+  username: 'nube_tinta',
+  role: 'MEMBER',
+  title: 'Veterana',
+  trophyPoints: 40,
+  postCount: 21,
+  likesReceived: 12,
+  staff: false,
+  online: false,
+  createdAt: '2024-02-01T10:00:00Z',
+  banned: false,
+  ...over,
+});
+
+const buildThread = (): ThreadListItem => ({
+  id: 55,
+  title: 'No consigo dormir: cuento mi rutina',
+  sticky: false,
+  locked: false,
+  replyCount: 6,
+  viewCount: 88,
+  createdAt: '2026-09-10T21:00:00Z',
+  lastPostAt: '2026-09-14T22:00:00Z',
+  solved: false,
+  author: buildCard(),
+  categorySlug: 'desahogo',
+  categoryName: 'Desahogo',
+  prefix: null,
+  tags: [],
+});
+
+const buildResults = (over: Partial<SearchResults> = {}): SearchResults => ({
+  query: 'sueño',
+  threads: { items: [buildThread()], page: 0, size: 5, totalElements: 1, totalPages: 1 } as Page<ThreadListItem>,
+  posts: {
+    items: [{
+      post: {
+        id: 301,
+        content: '…yo duermo con la tele encendida…',
+        createdAt: '2026-09-14T10:00:00Z',
+        author: buildCard(),
+        authorSignature: null,
+        reactionScore: 0,
+        myReaction: null,
+        reactions: [],
+        pinned: false,
+        editCount: 0,
+        editReason: null,
+        ignoredByViewer: false,
+      },
+      threadId: 55,
+      threadTitle: 'No consigo dormir: cuento mi rutina',
+      categorySlug: 'desahogo',
+      categoryName: 'Desahogo',
+    }],
+    page: 0,
+    size: 5,
+    totalElements: 1,
+    totalPages: 1,
+  },
+  members: { items: [buildCard()], page: 0, size: 5, totalElements: 1, totalPages: 1 } as Page<MemberCard>,
+  ...over,
+});
+
+const emptyResults = (): SearchResults => ({
+  query: 'nada',
+  threads: { items: [], page: 0, size: 5, totalElements: 0, totalPages: 0 },
+  posts: { items: [], page: 0, size: 5, totalElements: 0, totalPages: 0 },
+  members: { items: [], page: 0, size: 5, totalElements: 0, totalPages: 0 },
+});
+
+describe('SearchComponent — búsqueda global', () => {
+  let fixture: ComponentFixture<SearchComponent>;
+  let params$: BehaviorSubject<ParamMap>;
+  let searchResponse: SearchResults | { fail: true };
+  let searchCalls: string[];
+  let authorCalls: string[];
+  let scopedCalls: string[][];
+  let cloudCalls: number;
+
+  const setup = () => {
+    params$ = new BehaviorSubject<ParamMap>(convertToParamMap({}));
+    TestBed.configureTestingModule({
+      imports: [SearchComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { queryParamMap: params$.asObservable() } },
+        {
+          provide: ForumApi,
+          useValue: {
+            tagCloud: () => {
+              cloudCalls += 1;
+              return of([{ slug: 'ansiedad', title: 'ansiedad' } as Tag]);
+            },
+            search: (query: string) => {
+              searchCalls.push(query);
+              return 'fail' in searchResponse
+                ? throwError(() => new Error('500'))
+                : of(searchResponse);
+            },
+            searchByAuthor: (username: string) => {
+              authorCalls.push(username);
+              return 'fail' in searchResponse
+                ? throwError(() => new Error('500'))
+                : of(searchResponse);
+            },
+            searchInAuthor: (query: string, username: string) => {
+              scopedCalls.push([query, username]);
+              return 'fail' in searchResponse
+                ? throwError(() => new Error('500'))
+                : of(searchResponse);
+            },
+          },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(SearchComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  };
+
+  beforeEach(() => {
+    searchResponse = buildResults();
+    searchCalls = [];
+    authorCalls = [];
+    scopedCalls = [];
+    cloudCalls = 0;
+  });
+
+  it('busca con ?q= y pinta las tres columnas del informe xenforo', () => {
+    setup();
+    params$.next(convertToParamMap({ q: 'sueño' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(searchCalls).toEqual(['sueño']);
+    expect(cloudCalls).toBe(1);
+    expect(el.querySelector('.card-header h2')!.textContent).toContain('Hilos (1)');
+    expect(el.textContent).toContain('Mensajes (1)');
+    expect(el.textContent).toContain('Miembros (1)');
+    expect(el.querySelector('.result-row a')!.textContent).toContain('No consigo dormir');
+  });
+
+  it('con ?author= busca por autor, cambia el titular y oculta Miembros', () => {
+    setup();
+    params$.next(convertToParamMap({ author: 'nube_tinta' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(authorCalls).toEqual(['nube_tinta']);
+    expect(searchCalls).toEqual([]);
+    expect(el.querySelector('h1')!.textContent).toContain('Contenido de nube_tinta');
+    expect(el.textContent).not.toContain('Miembros (');
+  });
+
+  it('con ?q= y ?author= juntos busca la clave SOLO dentro del miembro', () => {
+    setup();
+    params$.next(convertToParamMap({ q: 'sueño', author: 'nube_tinta' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(scopedCalls).toEqual([['sueño', 'nube_tinta']]);
+    expect(searchCalls).toEqual([]);
+    expect(authorCalls).toEqual([]);
+    expect(el.querySelector('h1')!.textContent).toContain('Contenido de nube_tinta');
+    expect(el.querySelector('.page-sub')!.textContent).toContain('que mencionan «sueño»');
+
+    // la vía de escape: volver al contenido completo del miembro
+    const taste = Array.from(el.querySelectorAll<HTMLAnchorElement>('.page-sub a'))
+      .find((a) => a.textContent!.includes('Ver todo su contenido'));
+    expect(taste).toBeTruthy();
+    expect(taste!.getAttribute('href')).toContain('author=nube_tinta');
+    expect(taste!.getAttribute('href')).not.toContain('q=');
+  });
+
+  it('escribir una clave dentro del contenido de un miembro lanza la búsqueda acotada', () => {
+    setup();
+    params$.next(convertToParamMap({ author: 'nube_tinta' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(authorCalls).toEqual(['nube_tinta']);
+
+    fixture.componentInstance.query.set('fresa');
+    Array.from(el.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent!.includes('Buscar'))!.click();
+    fixture.detectChanges();
+
+    expect(scopedCalls).toEqual([['fresa', 'nube_tinta']]);
+    expect(el.querySelector('.page-sub')!.textContent).toContain('que mencionan «fresa»');
+  });
+
+  it('términos de una letra no disparan ninguna llamada', () => {
+    setup();
+    params$.next(convertToParamMap({ q: 'a' }));
+    fixture.detectChanges();
+
+    expect(searchCalls).toEqual([]);
+    expect(fixture.componentInstance.searched()).toBe(false);
+  });
+
+  it('un fallo cae en el estado de error y Reintentar repite la misma búsqueda', () => {
+    searchResponse = { fail: true };
+    setup();
+    params$.next(convertToParamMap({ q: 'sueño' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.empty-state')!.textContent).toContain('No pudimos completar la búsqueda');
+
+    searchResponse = buildResults();
+    Array.from(el.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent!.includes('Reintentar'))!.click();
+    fixture.detectChanges();
+
+    expect(searchCalls).toEqual(['sueño', 'sueño']);
+    expect(el.querySelector('.empty-state')).toBeNull();
+    expect(el.textContent).toContain('Hilos (1)');
+  });
+
+  it('sin resultados propone etiquetas populares del cloud', () => {
+    searchResponse = emptyResults();
+    setup();
+    params$.next(convertToParamMap({ q: 'nada' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.empty-state')!.textContent).toContain('Sin resultados');
+    expect(el.querySelector('.tag-suggestions')!.textContent).toContain('ansiedad');
+  });
+
+  it('el envío manual recorta espacios y respeta el mínimo de dos letras', () => {
+    const component = setup();
+    params$.next(convertToParamMap({}));
+    fixture.detectChanges();
+
+    component.query.set('  idea  ');
+    component.submit();
+    expect(searchCalls).toEqual(['idea']);
+
+    component.query.set(' h ');
+    component.submit();
+    expect(searchCalls).toEqual(['idea']); // sin nueva llamada: una sola letra
+  });
+});

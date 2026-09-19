@@ -7,7 +7,8 @@ import java.time.Instant;
  * content travels with it ({@link ReportedContentDto}) so the reviewer does not
  * have to open the thread to judge the complaint.
  */
-public record ReportDto(long id, long postId, long threadId, String threadTitle, String reporterUsername,
+public record ReportDto(long id, long postId, String postKey, long threadId, String threadTitle,
+        String reporterUsername,
         String reason, String category, String status, String resolutionNote, String handledByUsername,
         Instant createdAt, Instant handledAt, String contextType, String contextLabel, String contextOwner,
         ReportedContentDto content) {

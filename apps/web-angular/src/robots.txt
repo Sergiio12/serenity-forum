@@ -1,0 +1,18 @@
+# Serenity — comunidad de bienestar.
+# Lo público (foros, hilos, etiquetas, miembros) es indexable; lo privado,
+# administrativo y mecánico queda fuera por respeto a nuestros miembros.
+User-agent: *
+Allow: /
+
+# API y paneles: tráfico mecánico, nunca resultados de búsqueda.
+Disallow: /api/
+Disallow: /admin
+Disallow: /moderacion
+
+# Páginas personales: nadie debería toparse con lo íntimo de otra persona.
+Disallow: /ajustes
+Disallow: /marcadores
+Disallow: /mensajes
+Disallow: /notificaciones
+Disallow: /vigilados
+Disallow: /sancion

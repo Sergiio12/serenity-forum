@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.ForbiddenException;
@@ -16,7 +17,6 @@ import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -48,13 +48,15 @@ public class ModerationService {
     private final ModerationCounters counters;
     private final WallStores wallStores;
     private final com.serenity.forum.access.AuditService audit;
+    private final com.serenity.forum.observability.EventJournalService journal;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ModerationService(ReportRepository reportRepository, ModerationLogRepository logRepository,
             MemberNoteRepository noteRepository,
             PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository,
             NotificationService notificationService, ModerationCounters counters, WallStores wallStores,
-            com.serenity.forum.access.AuditService audit) {
+            com.serenity.forum.access.AuditService audit,
+            com.serenity.forum.observability.EventJournalService journal) {
         this.reportRepository = reportRepository;
         this.logRepository = logRepository;
         this.noteRepository = noteRepository;
@@ -65,6 +67,7 @@ public class ModerationService {
         this.counters = counters;
         this.wallStores = wallStores;
         this.audit = audit;
+        this.journal = journal;
     }
 
     /**
@@ -142,8 +145,9 @@ public class ModerationService {
     @Transactional(readOnly = true)
     public PageResponse<ReportDto> list(String status, int page, int size) {
         Page<Report> reports = status == null
-                ? reportRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size))
-                : reportRepository.findByStatusOrderByCreatedAtDesc(parseStatus(status), PageRequest.of(page, size));
+                ? reportRepository.findAllByOrderByCreatedAtDesc(Pagination.limited(page, size))
+                : reportRepository.findByStatusOrderByCreatedAtDesc(parseStatus(status),
+                        Pagination.limited(page, size));
         return new PageResponse<>(reports.map(this::toDto).getContent(), reports.getNumber(), reports.getSize(),
                 reports.getTotalElements(), reports.getTotalPages());
     }
@@ -211,7 +215,7 @@ public class ModerationService {
             }
         }
         String moderatorName = moderator == null || moderator.isBlank() ? null : moderator.trim();
-        Pageable pageRequest = PageRequest.of(page, size);
+        Pageable pageRequest = Pagination.limited(page, size);
         Page<ModerationLog> entries = (actionEnum == null && moderatorName == null)
                 ? logRepository.findAllByOrderByCreatedAtDesc(pageRequest)
                 : logRepository.search(actionEnum, moderatorName, pageRequest);
@@ -301,6 +305,10 @@ public class ModerationService {
         entry.setTargetLabel(truncate(targetLabel, 200));
         entry.setDetail(truncate(detail, 400));
         logRepository.save(entry);
+        // Espejo en el diario unificado: una misma petición puede así
+        // mostrar juntas la auditoría de seguridad y el acto de moderación.
+        journal.record("INFO", "moderation", moderatorUsername, action.name().toLowerCase(Locale.ROOT),
+                targetType + " «" + targetLabel + "»" + (detail == null ? "" : " · " + detail));
     }
 
     private Report requireOpen(long reportId) {
@@ -369,13 +377,14 @@ public class ModerationService {
         String reporter = report.getReporter().getUsername();
         String handledBy = report.getHandledBy() == null ? null : report.getHandledBy().getUsername();
         if (post == null && wall == null) {
-            return new ReportDto(report.getId(), 0, 0, null, reporter, report.getReason(), report.getCategory(),
+            return new ReportDto(report.getId(), 0, null, 0, null, reporter, report.getReason(), report.getCategory(),
                     report.getStatus().name(), report.getResolutionNote(), handledBy,
                     report.getCreatedAt(), report.getHandledAt(), ReportDto.CONTEXT_DELETED,
                     ReportDto.LABEL_DELETED, null, null);
         }
         if (post != null) {
-            return new ReportDto(report.getId(), post.getId(), post.getThread().getId(), post.getThread().getTitle(),
+            return new ReportDto(report.getId(), post.getId(), post.getPublicKey(),
+                    post.getThread().getId(), post.getThread().getTitle(),
                     reporter, report.getReason(), report.getCategory(), report.getStatus().name(),
                     report.getResolutionNote(), handledBy, report.getCreatedAt(), report.getHandledAt(),
                     ReportDto.CONTEXT_THREAD, post.getThread().getTitle(), null,
@@ -384,7 +393,7 @@ public class ModerationService {
                             post.getCreatedAt(), post.isSensitiveContent()));
         }
         String label = "Muro de " + wall.getOwner().getUsername();
-        return new ReportDto(report.getId(), 0, 0, null, reporter, report.getReason(), report.getCategory(),
+        return new ReportDto(report.getId(), 0, null, 0, null, reporter, report.getReason(), report.getCategory(),
                 report.getStatus().name(), report.getResolutionNote(), handledBy,
                 report.getCreatedAt(), report.getHandledAt(), ReportDto.CONTEXT_WALL, label,
                 wall.getOwner().getUsername(),

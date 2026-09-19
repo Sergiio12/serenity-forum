@@ -96,6 +96,10 @@ añade la suite E2E. Lo que se espera de cada capa:
   se ocultan solo en frontend; el backend es la autoridad.
 - **Diálogos anchos y accesibles**: todo modal nuevo debe cerrarse con
   Escape y revisarse en `onEscape()` del hilo cuando aplique.
+- **Accesibilidad de plantillas verificada**: ESLint aplica el set
+  `templateAccessibility` de angular-eslint a todos los HTML (clicks con
+  teclado, etiquetas asociadas, aria válido); `make web-lint` falla si
+  una plantilla nueva la rompe.
 - Mensajería informativa solo para cambios no visibles sin refresco;
   nada de toasts para acciones triviales.
 

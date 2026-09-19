@@ -25,6 +25,7 @@ export class OnlineComponent implements OnInit {
 
   readonly summary = signal<PresenceSummary | null>(null);
   readonly loading = signal(true);
+  readonly failed = signal(false);
 
   readonly staffOnline = computed<MemberCard[]>(() => {
     const current = this.summary();
@@ -37,12 +38,21 @@ export class OnlineComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.failed.set(false);
+    this.loading.set(true);
     this.presence.online(120).subscribe({
       next: (summary) => {
         this.summary.set(summary);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
   }
 }

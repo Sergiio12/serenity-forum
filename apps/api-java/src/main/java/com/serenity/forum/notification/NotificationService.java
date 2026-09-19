@@ -1,5 +1,6 @@
 package com.serenity.forum.notification;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
@@ -8,7 +9,6 @@ import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.user.UserSettings;
 import com.serenity.forum.user.UserSettingsRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,13 +27,19 @@ public class NotificationService {
     private final UserSettingsRepository settingsRepository;
 
     private final NotificationStreamService stream;
+    private final com.serenity.forum.thread.ForumThreadRepository threads;
+    private final com.serenity.forum.conversation.ConversationRepository conversations;
 
     public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
-            UserSettingsRepository settingsRepository, NotificationStreamService stream) {
+            UserSettingsRepository settingsRepository, NotificationStreamService stream,
+            com.serenity.forum.thread.ForumThreadRepository threads,
+            com.serenity.forum.conversation.ConversationRepository conversations) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.settingsRepository = settingsRepository;
         this.stream = stream;
+        this.threads = threads;
+        this.conversations = conversations;
     }
 
     /**
@@ -87,7 +93,7 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public PageResponse<NotificationDto> list(String username, int page, int size) {
         Page<NotificationDto> notifications = notificationRepository
-                .findByRecipientUsernameOrderByCreatedAtDesc(username, PageRequest.of(page, size))
+                .findByRecipientUsernameOrderByCreatedAtDesc(username, Pagination.limited(page, size))
                 .map(this::toDto);
         return new PageResponse<>(notifications.getContent(), notifications.getNumber(), notifications.getSize(),
                 notifications.getTotalElements(), notifications.getTotalPages());
@@ -147,10 +153,28 @@ public class NotificationService {
      * Renders the DTO of a stored notification.
      */
     public NotificationDto toDto(Notification notification) {
+        String threadKey = null;
+        if (notification.getThreadId() != null) {
+            threadKey = resolveLinkKey(notification.getType(), notification.getThreadId());
+        }
         return new NotificationDto(notification.getId(),
                 notification.getActor() == null ? null : notification.getActor().getUsername(),
-                notification.getType().name(), notification.getThreadId(), notification.getThreadTitle(),
-                notification.getMessage(), notification.getReadAt() != null, notification.getCreatedAt());
+                notification.getType().name(), notification.getThreadId(), threadKey,
+                notification.getThreadTitle(), notification.getMessage(), notification.getReadAt() != null,
+                notification.getCreatedAt());
+    }
+
+    /**
+     * Public key of the link target: conversation notifications navigate to
+     * the inbox, the rest point at public thread pages.
+     */
+    private String resolveLinkKey(NotificationType type, Long linkId) {
+        if (type == NotificationType.MESSAGE) {
+            return conversations.findById(linkId)
+                    .map(com.serenity.forum.conversation.Conversation::getPublicKey).orElse(null);
+        }
+        return threads.findById(linkId)
+                .map(com.serenity.forum.thread.ForumThread::getPublicKey).orElse(null);
     }
 
     private String truncate(String text, int maxLength) {

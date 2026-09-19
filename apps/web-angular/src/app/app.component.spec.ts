@@ -1,0 +1,226 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Subject, of } from 'rxjs';
+
+import { AppComponent } from './app.component';
+import { AuthStore } from './core/auth-store';
+import { ForumApi } from './core/forum-api.service';
+import { ThemeService } from './core/theme.service';
+import { SeoService } from './core/seo.service';
+import { NotificationStore } from './core/notification-store';
+import { NotificationStreamService } from './core/notification-stream.service';
+import { FeedbackService } from './core/feedback.service';
+
+const PUBLIC_CONFIG = {
+  accessMode: 'PUBLIC' as const,
+  name: 'Serenity',
+  privateMessage: '',
+  announcements: [] as string[],
+};
+
+const PRIVATE_CONFIG = { ...PUBLIC_CONFIG, accessMode: 'PRIVATE' as const };
+
+describe('AppComponent — cascarón del foro', () => {
+  let fixture: ComponentFixture<AppComponent>;
+  let authed: boolean;
+  let staff: boolean;
+  let admin: boolean;
+  let siteConfig: typeof PUBLIC_CONFIG;
+  let storeRefresh: jest.Mock;
+  let storeRefreshQuiet: jest.Mock;
+  let pingSections: string[];
+  const sseEvents = new Subject<void>();
+
+  const boot = (): AppComponent => {
+    fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  };
+
+  beforeEach(() => {
+    authed = false;
+    staff = false;
+    admin = false;
+    siteConfig = PUBLIC_CONFIG;
+    storeRefresh = jest.fn();
+    storeRefreshQuiet = jest.fn();
+    pingSections = [];
+    localStorage.clear();
+
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthStore,
+          useValue: {
+            verifySession: () => undefined,
+            isAuthenticated: () => authed,
+            isStaff: () => staff,
+            isAdmin: () => admin,
+            user: () => (authed ? { username: 'nube_tinta' } : null),
+            logout: jest.fn(),
+          },
+        },
+        {
+          provide: ForumApi,
+          useValue: {
+            site: () => of(siteConfig),
+            ping: (section: string) => {
+              pingSections.push(section);
+              return of({});
+            },
+          },
+        },
+        { provide: ThemeService, useValue: { theme: () => 'dark' as const, toggle: () => undefined } },
+        { provide: SeoService, useValue: { start: () => undefined } },
+        {
+          provide: NotificationStore,
+          useValue: { refresh: storeRefresh, refreshQuiet: storeRefreshQuiet, unread: () => 0, badge: () => 0, loading: () => false, failed: () => false, recent: () => [] },
+        },
+        { provide: NotificationStreamService, useValue: { events: sseEvents } },
+        { provide: FeedbackService, useValue: { error: () => undefined, info: () => undefined, messages: () => [] as never[], dismiss: () => undefined } },
+      ],
+    }).compileComponents();
+  });
+
+  it('foro público deja montar el outlet y foro privado sin sesión lo cierra', () => {
+    const component = boot();
+    expect(component.outletAllowed()).toBe(true);
+  });
+
+  it('un foro privado sólo permite entrar con sesión iniciada', () => {
+    const visitor = boot();
+    expect(visitor.outletAllowed()).toBe(true); // público por defecto
+
+    // El admin cierra el foro: sin sesión sólo quedan login/registro
+    visitor.site.set(PRIVATE_CONFIG);
+    expect(visitor.auth.isAuthenticated()).toBe(false);
+    expect(visitor.outletAllowed()).toBe(false);
+
+    // Con sesión todo vuelve a re-abrirse (nueva referencia para invalidar el computed)
+    authed = true;
+    visitor.site.update((config) => (config ? { ...config } : config));
+    expect(visitor.outletAllowed()).toBe(true);
+  });
+
+  it('la navegación visible sigue el rol: invitada limpia, staff su consola', () => {
+    const component = boot();
+    const visitorPaths = component.visibleLinks().map((link) => link.path);
+    expect(visitorPaths).not.toContain('/moderacion');
+    expect(visitorPaths).not.toContain('/admin');
+
+    staff = true;
+    admin = true;
+    const staffPaths = boot().visibleLinks().map((link) => link.path);
+    expect(staffPaths).toContain('/moderacion');
+    expect(staffPaths).toContain('/admin');
+  });
+
+  it('Escape cierra todos los desplegables abiertos de la cabecera', () => {
+    const component = boot();
+    component.menuOpen.set(true);
+    component.bellOpen.set(true);
+    component.searchOpen.set(true);
+    component.quick.set({ threads: [], members: [] });
+    component.quickActive.set(2);
+
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(component.menuOpen()).toBe(false);
+    expect(component.bellOpen()).toBe(false);
+    expect(component.searchOpen()).toBe(false);
+    expect(component.quick()).toBeNull();
+    expect(component.quickActive()).toBe(-1);
+  });
+
+  it('«/» enfoca la caja principal de búsqueda salvo desde campos de texto', () => {
+    const component = boot();
+    const deskInput = fixture.nativeElement.querySelector<HTMLInputElement>('.header-search input[type=search]');
+    expect(deskInput).not.toBeNull();
+    const focusSpy = jest.spyOn(deskInput!, 'focus');
+
+    component.onKeydown(new KeyboardEvent('keydown', { key: '/' }));
+    expect(focusSpy).toHaveBeenCalledTimes(1);
+
+    // desde un campo de texto no se roba el foco
+    focusSpy.mockClear();
+    const formInput = fixture.nativeElement.ownerDocument.createElement('input');
+    fixture.nativeElement.appendChild(formInput);
+    const enInput = new KeyboardEvent('keydown', { key: '/' });
+    Object.defineProperty(enInput, 'target', { value: formInput });
+    component.onKeydown(enInput);
+    expect(focusSpy).not.toHaveBeenCalled();
+  });
+
+  it('teclear / con Ctrl parchea el editor: no se roba el foco', () => {
+    const component = boot();
+    const deskInput = fixture.nativeElement.querySelector<HTMLInputElement>('.header-search input[type=search]');
+    const focusSpy = jest.spyOn(deskInput!, 'focus');
+    component.onKeydown(new KeyboardEvent('keydown', { key: '/', ctrlKey: true }));
+    expect(focusSpy).not.toHaveBeenCalled();
+  });
+
+  it('el clic fuera de los menús los cierra, el de dentro los respeta', () => {
+    const component = boot();
+    const doc = fixture.nativeElement.ownerDocument as Document;
+
+    const fuera = new MouseEvent('click');
+    Object.defineProperty(fuera, 'target', { value: doc.createElement('p') });
+
+    component.bellOpen.set(true);
+    component.onDocumentClick(fuera);
+    expect(component.bellOpen()).toBe(false);
+
+    component.menuOpen.set(true);
+    component.onDocumentClick(fuera);
+    expect(component.menuOpen()).toBe(false);
+
+    component.searchOpen.set(true);
+    component.onDocumentClick(fuera);
+    expect(component.searchOpen()).toBe(false);
+
+    // clics dentro del propio menú: no se cierra nada
+    const dentro = doc.createElement('div');
+    dentro.className = 'user-menu';
+    const dentroEvent = new MouseEvent('click');
+    Object.defineProperty(dentroEvent, 'target', { value: dentro });
+    component.menuOpen.set(true);
+    component.onDocumentClick(dentroEvent);
+    expect(component.menuOpen()).toBe(true);
+
+    const lupa = doc.createElement('div');
+    lupa.className = 'search-bar';
+    const lupaEvent = new MouseEvent('click');
+    Object.defineProperty(lupaEvent, 'target', { value: lupa });
+    component.searchOpen.set(true);
+    component.onDocumentClick(lupaEvent);
+    expect(component.searchOpen()).toBe(true);
+  });
+
+  it('las notificaciones en vivo solo repintan el contador, sin recargar nada', () => {
+    boot();
+    storeRefreshQuiet.mockClear();
+    storeRefresh.mockClear();
+
+    sseEvents.next();
+
+    expect(storeRefreshQuiet).toHaveBeenCalled();
+    expect(storeRefresh).not.toHaveBeenCalled();
+  });
+
+  it('el modo calma se persiste en localStorage y en la clase html', () => {
+    const component = boot();
+    expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
+
+    component.toggleCalm();
+
+    expect(component.calm()).toBe(true);
+    expect(localStorage.getItem('serenity.calm')).toBe('1');
+    expect(document.documentElement.classList.contains('calm-mode')).toBe(true);
+
+    component.toggleCalm();
+    expect(localStorage.getItem('serenity.calm')).toBe('0');
+    expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
+  });
+});

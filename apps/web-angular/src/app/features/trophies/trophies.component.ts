@@ -21,14 +21,24 @@ export class TrophiesComponent implements OnInit {
 
   readonly trophies = signal<Trophy[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.failed.set(false);
+    this.loading.set(true);
     this.api.trophies().subscribe({
       next: (trophies) => {
         this.trophies.set(trophies);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
   }
 

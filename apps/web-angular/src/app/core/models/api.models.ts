@@ -28,6 +28,8 @@ export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | '
 /** A comment under a profile wall post, likeable on its own. */
 export interface ProfilePostComment {
   id: number;
+  /** Random public identifier; the actions travel with it. */
+  publicKey?: string;
   author: MemberCard;
   body: string;
   likeCount: number;
@@ -38,6 +40,8 @@ export interface ProfilePostComment {
 
 export interface ProfilePost {
   id: number;
+  /** Random public identifier; the actions travel with it. */
+  publicKey?: string;
   author: MemberCard;
   body: string;
   likeCount: number;
@@ -73,6 +77,7 @@ export interface AppNotification {
   actorUsername: string | null;
   type: NotificationType;
   threadId: number | null;
+  threadKey: string | null;
   threadTitle: string | null;
   message: string;
   read: boolean;
@@ -90,6 +95,7 @@ export interface ReportedContent {
 export interface Report {
   id: number;
   postId: number;
+  postKey?: string | null;
   threadId: number | null;
   threadTitle: string | null;
   reporterUsername: string;
@@ -151,6 +157,19 @@ export interface SystemLog {
   resolved: boolean;
   resolvedBy: string | null;
   createdAt: string;
+}
+
+/** One row of the unified event journal, as the admin explorer receives it. */
+export interface JournalEvent {
+  id: number;
+  createdAt: string;
+  level: 'INFO' | 'WARN' | 'ERROR';
+  channel: string;
+  actor: string | null;
+  ip: string | null;
+  correlationId: string | null;
+  action: string;
+  detail: string | null;
 }
 
 export interface SystemLogStats {
@@ -290,6 +309,7 @@ export interface BirthdayEntry {
 
 export interface LatestPost {
   threadId: number;
+  threadKey?: string | null;
   threadTitle: string;
   authorUsername: string;
   at: string;
@@ -348,6 +368,8 @@ export interface Tag {
 
 export interface ThreadListItem {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   sticky: boolean;
   locked: boolean;
@@ -372,6 +394,8 @@ export interface ReactionCount {
 
 export interface Post {
   id: number;
+  /** Random public identifier; actions over a post travel with it. */
+  publicKey?: string;
   content: string;
   createdAt: string;
   author: MemberCard;
@@ -468,6 +492,8 @@ export interface Page<T> {
 
 export interface ThreadDetail {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   sticky: boolean;
   locked: boolean;
@@ -504,6 +530,7 @@ export interface MemberRank {
 export interface FeedItem {
   post: Post;
   threadId: number;
+  threadKey?: string;
   threadTitle: string;
   categorySlug: string;
   categoryName: string;
@@ -533,6 +560,7 @@ export interface UserTrophy {
 
 export interface RecentThread {
   id: number;
+  publicKey?: string;
   title: string;
   categorySlug: string;
   categoryName: string;
@@ -543,6 +571,7 @@ export interface RecentThread {
 export interface RecentPost {
   id: number;
   threadId: number;
+  threadKey?: string | null;
   threadTitle: string;
   excerpt: string;
   createdAt: string;
@@ -687,6 +716,8 @@ export interface ConversationPreview {
 
 export interface ConversationSummary {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   createdBy: MemberCard;
   participants: MemberCard[];
@@ -697,6 +728,8 @@ export interface ConversationSummary {
 
 export interface ConversationDetail {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   createdBy: MemberCard;
   participants: MemberCard[];

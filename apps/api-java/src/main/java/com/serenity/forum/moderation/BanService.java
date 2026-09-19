@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.ForbiddenException;
@@ -10,7 +11,6 @@ import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -154,10 +154,10 @@ public class BanService {
     public PageResponse<BanDto> list(String filter, int page, int size) {
         Page<BanDto> bans;
         if ("active".equalsIgnoreCase(filter)) {
-            bans = banRepository.findByLiftedAtIsNullOrderByCreatedAtDesc(PageRequest.of(page, size))
+            bans = banRepository.findByLiftedAtIsNullOrderByCreatedAtDesc(Pagination.limited(page, size))
                     .map(ban -> toDto(ban, Instant.now()));
         } else {
-            bans = banRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size))
+            bans = banRepository.findAllByOrderByCreatedAtDesc(Pagination.limited(page, size))
                     .map(ban -> toDto(ban, Instant.now()));
         }
         return new PageResponse<>(bans.getContent(), bans.getNumber(), bans.getSize(),

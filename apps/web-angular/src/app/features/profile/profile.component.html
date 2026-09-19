@@ -5,9 +5,7 @@
   </div>
 } @else {
   @if (profile(); as p) {
-  <nav class="breadcrumbs">
-    <a routerLink="/">Foros</a> / <a routerLink="/miembros">Miembros</a> / <span>{{ p.member.username }}</span>
-  </nav>
+  <app-breadcrumbs [items]="[{ label: 'Miembros', link: '/miembros' }, { label: p.member.username }]" />
 
   <div class="member-page">
     <aside class="member-side">
@@ -268,30 +266,32 @@
             </div>
           </div>
 
-          <div class="card-body history">
-            <h3>Posibles cuentas relacionadas</h3>
-            <p class="muted">
-              Comparativa de último acceso del equipo. Las direcciones nunca se muestran.
-            </p>
-            <button class="btn btn-ghost btn-sm" type="button" (click)="loadRelated()"
-                    [disabled]="relatedLoading()">
-              {{ relatedLoading() ? 'Comprobando…' : 'Comprobar ahora' }}
-            </button>
-            @if (related() !== null) {
-              @if (related()!.length === 0) {
-                <p class="muted">Sin coincidencias de acceso compartido.</p>
-              } @else {
-                <ul class="related-list">
-                  @for (candidate of related()!; track candidate.member.username) {
-                    <li>
-                      <a [routerLink]="['/miembros', candidate.member.username]">{{ candidate.member.username }}</a>
-                      <span class="related-hint">Posible cuenta relacionada · mismo último acceso</span>
-                    </li>
-                  }
-                </ul>
+          @if (canInspectAccounts()) {
+              <div class="card-body history">
+                <h3>Posibles cuentas relacionadas</h3>
+              <p class="muted">
+                Comparativa de último acceso del equipo. Las direcciones nunca se muestran.
+              </p>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="loadRelated()"
+                      [disabled]="relatedLoading()">
+                {{ relatedLoading() ? 'Comprobando…' : 'Comprobar ahora' }}
+              </button>
+              @if (related() !== null) {
+                @if (related()!.length === 0) {
+                  <p class="muted">Sin coincidencias de acceso compartido.</p>
+                } @else {
+                  <ul class="related-list">
+                    @for (candidate of related()!; track candidate.member.username) {
+                      <li>
+                        <a [routerLink]="['/miembros', candidate.member.username]">{{ candidate.member.username }}</a>
+                        <span class="related-hint">Posible cuenta relacionada · mismo último acceso</span>
+                      </li>
+                    }
+                  </ul>
+                }
               }
-            }
-          </div>
+              </div>
+          }
 
           <div class="card-body history">
             <h3>Historial de moderación</h3>
@@ -351,12 +351,16 @@
       }
 
       <nav class="profile-tabs" aria-label="Secciones del perfil">
-        <button type="button" [class.active]="tab() === 'muro'" (click)="openTab('muro')">
+        <button type="button" [class.active]="tab() === 'muro'" (click)="openTab('muro')"
+                [attr.aria-pressed]="tab() === 'muro'">
           Mensajes del perfil
         </button>
-        <button type="button" [class.active]="tab() === 'actividad'" (click)="openTab('actividad')">Actividad reciente</button>
-        <button type="button" [class.active]="tab() === 'mensajes'" (click)="openTab('mensajes')">Publicaciones</button>
-        <button type="button" [class.active]="tab() === 'info'" (click)="openTab('info')">Información</button>
+        <button type="button" [class.active]="tab() === 'actividad'" (click)="openTab('actividad')"
+                [attr.aria-pressed]="tab() === 'actividad'">Actividad reciente</button>
+        <button type="button" [class.active]="tab() === 'mensajes'" (click)="openTab('mensajes')"
+                [attr.aria-pressed]="tab() === 'mensajes'">Publicaciones</button>
+        <button type="button" [class.active]="tab() === 'info'" (click)="openTab('info')"
+                [attr.aria-pressed]="tab() === 'info'">Información</button>
       </nav>
 
       @switch (tab()) {
@@ -500,7 +504,7 @@
             @for (item of activityFeed(); track item.kind + '-' + item.id + '-' + item.when) {
               <div class="activity-row">
                 <app-icon [name]="item.kind === 'thread' ? 'message' : 'reply'" [size]="13" />
-                <a [routerLink]="['/t', item.id]">{{ item.title }}</a>
+                <a [routerLink]="['/t', item.publicKey || item.id]">{{ item.title }}</a>
                 <span class="muted">
                   @if (item.kind === 'post') { {{ item.detail }} · } {{ xenDate(item.when) }}
                 </span>
@@ -525,7 +529,7 @@
               }
               @for (thread of p.recentThreads; track thread.id) {
                 <div class="activity-row">
-                  <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+                  <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
                   <span class="muted">{{ thread.categoryName }} · {{ xenDate(thread.createdAt) }}</span>
                 </div>
               }
@@ -535,7 +539,7 @@
               }
               @for (post of p.recentPosts; track post.id) {
                 <div class="activity-row">
-                  <a [routerLink]="['/t', post.threadId]">{{ post.threadTitle }}</a>
+                  <a [routerLink]="['/t', post.threadKey || post.threadId]">{{ post.threadTitle }}</a>
                   <span class="excerpt muted">{{ post.excerpt }}</span>
                 </div>
               }
@@ -608,7 +612,7 @@
 @if (profile(); as p) {
   @if (reportingPostId() !== null) {
     <div class="modal-backdrop" role="presentation" (click)="cancelReport()">
-      <div class="modal-card report-dialog" role="dialog" aria-modal="true" aria-label="Denunciar publicación"
+      <div class="modal-card report-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Denunciar publicación"
            (click)="$event.stopPropagation()">
         <h3><app-icon name="flag" [size]="15" /> Denunciar publicación del muro</h3>
         <p class="muted">
@@ -639,14 +643,23 @@
 @if (profile(); as p) {
   @if (socialDialog() !== null) {
     <div class="modal-backdrop" role="presentation" (click)="closeSocial()">
-    <div class="modal-card social-dialog" role="dialog" aria-modal="true"
+    <div class="modal-card social-dialog" role="dialog" appFocusOnShow aria-modal="true"
          [attr.aria-label]="socialDialog() === 'followers' ? 'Seguidores' : 'Siguiendo'"
          (click)="$event.stopPropagation()">
       <h3>
         <app-icon name="users" [size]="15" />
         {{ socialDialog() === 'followers' ? 'Seguidores de ' + p.member.username : p.member.username + ' sigue a' }}
       </h3>
-      @if (socialMembers().length === 0) {
+      @if (socialLoading()) {
+        <div class="loading">Cargando…</div>
+      } @else if (socialFailed()) {
+        <p class="muted empty-hint">
+          <app-icon name="warn" [size]="16" />
+          No se pudo cargar la lista.
+          <button class="btn btn-ghost btn-sm" type="button"
+                  (click)="loadSocialList(socialDialog()!, p.member.username)">Reintentar</button>
+        </p>
+      } @else if (socialMembers().length === 0) {
         <p class="muted empty-hint">
           <app-icon name="users" [size]="16" />
           @if (socialDialog() === 'followers') {
@@ -676,7 +689,7 @@
 @if (profile(); as p) {
   @if (warnDialogOpen()) {
   <div class="modal-backdrop" role="presentation" (click)="warnDialogOpen.set(false)">
-    <div class="modal-card warn-dialog" role="dialog" aria-modal="true" aria-label="Emitir aviso"
+    <div class="modal-card warn-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Emitir aviso"
          (click)="$event.stopPropagation()">
       <h3><app-icon name="warn" [size]="15" /> Avisar a {{ p.member.username }}</h3>
       <p class="muted">

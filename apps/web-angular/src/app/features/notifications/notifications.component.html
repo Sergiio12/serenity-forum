@@ -5,7 +5,9 @@
     <h1>Notificaciones</h1>
     <p class="subtitle">Respuestas, me gusta y avisos del equipo de moderación.</p>
   </div>
-  <button class="btn btn-ghost btn-sm" type="button" (click)="markAll()">Marcar todas como leídas</button>
+  @if (unreadCount > 0) {
+    <button class="btn btn-ghost btn-sm" type="button" (click)="markAll()">Marcar todas como leídas</button>
+  }
 </div>
 
 @if (loading()) {

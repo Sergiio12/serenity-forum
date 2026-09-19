@@ -2,11 +2,9 @@
 
 <div class="page-head console-head">
   <div class="console-title">
-    <span class="console-glyph" aria-hidden="true"><app-icon name="gear" [size]="22" /></span>
-    <div>
-      <h1>Administración</h1>
-      <p class="subtitle">Gestión de miembros, sanciones, estructura del foro, configuración global y registros del sistema.</p>
-    </div>
+    <p class="eyebrow">Consola de administración</p>
+    <h1>Administración</h1>
+    <p class="subtitle">Gestión de miembros, sanciones, estructura del foro, configuración global y registros del sistema.</p>
   </div>
 </div>
 
@@ -23,7 +21,7 @@
 @if (activeTab() === 'users') {
   <div class="search-row">
     <span class="search-icon"><app-icon name="search" [size]="15" /></span>
-    <input type="search" placeholder="Buscar miembro por nombre de usuario…" [value]="query()"
+    <input type="search" placeholder="Buscar miembro por nombre de usuario…" aria-label="Buscar miembro por nombre de usuario" [value]="query()"
            (input)="query.set($any($event.target).value)" (keyup.enter)="searchMembers()" />
     <button class="btn btn-primary" type="button" (click)="searchMembers()">Buscar</button>
   </div>
@@ -82,6 +80,7 @@
             <td><app-rank-badge [title]="member.title" [isStaff]="member.staff" /></td>
             <td>
               <select class="role-select" [value]="member.role"
+                      [attr.aria-label]="'Rol de ' + member.username"
                       [disabled]="member.username === auth.user()?.username"
                       (change)="changeRole(member, $event)">
                 <option value="MEMBER">Miembro</option>
@@ -99,39 +98,37 @@
               }
             </td>
             <td class="actions">
-              <button class="btn btn-sm btn-ghost" type="button"
-                      (click)="openPermissions(member)">
-                <app-icon name="shield" [size]="12" /> Permisos
-              </button>
-              @if (member.banned) {
-                <button class="btn btn-sm btn-ghost" type="button"
-                        (click)="liftSanction(member.username, 'ban')">
-                  <app-icon name="unlock" [size]="12" /> Levantar suspensión
+              <span class="row-actions">
+                <button class="row-action" type="button" (click)="openPermissions(member)">
+                  <app-icon name="shield" [size]="12" /> Permisos
                 </button>
-              } @else {
-                <button class="btn btn-sm btn-danger" type="button"
-                        (click)="startSanction(member.username, 'ban')">
-                  <app-icon name="lock" [size]="12" /> Suspender
-                </button>
-              }
-              @if (member.mutedUntil) {
-                <button class="btn btn-sm btn-ghost" type="button"
-                        (click)="liftSanction(member.username, 'mute')">
-                  <app-icon name="restore" [size]="12" /> Levantar silencio
-                </button>
-              } @else {
-                <button class="btn btn-sm" type="button"
-                        (click)="startSanction(member.username, 'mute')">
-                  <app-icon name="eye-off" [size]="12" /> Silenciar…
-                </button>
-              }
-              @if (!member.staff) {
-                <button class="btn btn-sm btn-danger" type="button" title="Eliminar cuenta"
-                        [disabled]="deleting() === member.username"
-                        (click)="deleteAccount(member)">
-                  <app-icon name="trash" [size]="12" /> Eliminar
-                </button>
-              }
+                @if (member.banned) {
+                  <button class="row-action" type="button" (click)="liftSanction(member.username, 'ban')">
+                    <app-icon name="unlock" [size]="12" /> Levantar suspensión
+                  </button>
+                } @else {
+                  <button class="row-action danger" type="button" (click)="startSanction(member.username, 'ban')">
+                    <app-icon name="lock" [size]="12" /> Suspender
+                  </button>
+                }
+                @if (member.mutedUntil) {
+                  <button class="row-action" type="button" (click)="liftSanction(member.username, 'mute')">
+                    <app-icon name="restore" [size]="12" /> Levantar silencio
+                  </button>
+                } @else {
+                  <button class="row-action" type="button" (click)="startSanction(member.username, 'mute')">
+                    <app-icon name="eye-off" [size]="12" /> Silenciar…
+                  </button>
+                }
+                @if (!member.staff) {
+                  <span class="row-sep" aria-hidden="true"></span>
+                  <button class="row-action danger" type="button" title="Eliminar cuenta"
+                          [disabled]="deleting() === member.username"
+                          (click)="deleteAccount(member)">
+                    <app-icon name="trash" [size]="12" /> Eliminar
+                  </button>
+                }
+              </span>
             </td>
           </tr>
         }
@@ -205,7 +202,7 @@
               <td class="num">{{ forum.threadsCount }}</td>
               <td class="num">{{ forum.messagesCount }}</td>
               <td>
-                <button class="btn btn-sm" type="button" (click)="startEdit(forum)">
+                <button class="row-action" type="button" (click)="startEdit(forum)">
                   <app-icon name="edit" [size]="12" /> Editar
                 </button>
               </td>
@@ -244,7 +241,7 @@
 @if (permissionDialog(); as dialog) {
   <div class="modal-backdrop" role="presentation" (click)="closePermissions()">
     <div class="modal-card permissions-dialog" role="dialog" aria-modal="true"
-         [attr.aria-label]="'Permisos de ' + dialog.username" (click)="$event.stopPropagation()">
+         [attr.aria-label]="'Permisos de ' + dialog.username" appFocusOnShow (click)="$event.stopPropagation()">
       <header class="dialog-head">
         <span class="dialog-glyph"><app-icon name="shield" [size]="16" /></span>
         <div>
@@ -350,16 +347,18 @@
                     {{ filter.createdAt | timeAgo }}
                     @if (filter.createdByUsername) { · {{ filter.createdByUsername }} }
                   </td>
-                  <td class="row-actions">
-                    <button class="btn btn-ghost btn-sm" type="button"
+                  <td><span class="row-actions">
+                    <button class="row-action" type="button"
                             [disabled]="busyFilterId() === filter.id" (click)="toggleWordFilter(filter)">
-                      {{ filter.enabled ? 'Pausar' : 'Reactivar' }}
+                      <app-icon [name]="filter.enabled ? 'eye-off' : 'eye'" [size]="12" /> {{ filter.enabled ? 'Pausar' : 'Reactivar' }}
                     </button>
-                    <button class="btn btn-ghost btn-sm" type="button"
-                            [disabled]="busyFilterId() === filter.id" (click)="removeWordFilter(filter)">
-                      <app-icon name="trash" [size]="12" />
+                    <span class="row-sep" aria-hidden="true"></span>
+                    <button class="row-action danger" type="button" aria-label="Eliminar filtro"
+                            [disabled]="busyFilterId() === filter.id" (click)="removeWordFilter(filter)"
+                            title="Eliminar filtro">
+                      <app-icon name="trash" [size]="12" /> Eliminar
                     </button>
-                  </td>
+                  </span></td>
                 </tr>
               }
             </tbody>
@@ -450,7 +449,7 @@
                   <td>@if (invite.expiresAt) { {{ invite.expiresAt | timeAgo }} } @else { — }</td>
                   <td>
                     @if (!invite.revoked && !invite.usedBy) {
-                      <button class="btn btn-ghost btn-sm" type="button" (click)="revokeInvite(invite.code)">
+                      <button class="row-action danger" type="button" (click)="revokeInvite(invite.code)">
                         <app-icon name="close" [size]="12" /> Retirar
                       </button>
                     }
@@ -485,8 +484,8 @@
               @for (entry of auditEntries(); track entry.id) {
                 <tr>
                   <td>{{ entry.createdAt | timeAgo }}</td>
-                  <td>{{ entry.actor }}</td>
-                  <td><code>{{ entry.action }}</code></td>
+                  <td [class.audit-anon]="isAnonymousActor(entry.actor)">{{ entry.actor }}</td>
+                  <td>{{ auditActionLabel(entry.action) }}</td>
                   <td>{{ entry.detail || '—' }}</td>
                 </tr>
               }
@@ -677,7 +676,7 @@
                 </td>
                 <td class="col-actions">
                   @if (!entry.resolved) {
-                    <button type="button" class="btn btn-ghost syslog-resolve" title="Marcar como revisado"
+                    <button type="button" class="row-action" title="Marcar como revisado"
                             [disabled]="systemLogBusy()" (click)="resolveSystemLog(entry.id)">
                       <app-icon name="check" [size]="13" />
                       Cerrar
@@ -699,6 +698,150 @@
           Siguientes
           <app-icon name="chevron-right" [size]="13" />
         </button>
+      </div>
+    }
+  </section>
+}
+
+@if (activeTab() === 'events') {
+  <section class="panel journal-panel">
+    <h2 class="panel-title"><app-icon name="list" [size]="15" /> Diario de eventos</h2>
+    <p class="panel-hint">
+      Todo lo que hace la aplicación, unido por correlación de petición: auditoría, seguridad e
+      incidentes. Filtra por nivel, canal, actor o IP, y sigue una petición entera con «Ver cadena».
+    </p>
+
+    <div class="syslog-filters journal-filters">
+      <label class="syslog-filter">
+        <span>Nivel</span>
+        <select [ngModel]="evLevel()" (ngModelChange)="evLevel.set($event); applyJournalFilters()"
+                aria-label="Filtrar por nivel de gravedad">
+          <option value="">Todos</option>
+          <option value="INFO">INFO</option>
+          <option value="WARN">WARN</option>
+          <option value="ERROR">ERROR</option>
+        </select>
+      </label>
+      <label class="syslog-filter">
+        <span>Canal</span>
+        <select [ngModel]="evChannel()" (ngModelChange)="evChannel.set($event); applyJournalFilters()"
+                aria-label="Filtrar por canal">
+          <option value="">Todos</option>
+          <option value="audit">audit</option>
+          <option value="system">system</option>
+          <option value="system.security">security</option>
+          <option value="moderation">moderation</option>
+        </select>
+      </label>
+      <label class="syslog-filter">
+        <span>Actor</span>
+        <input type="text" maxlength="20" placeholder="nombre o anónimo"
+               aria-label="Filtrar por actor"
+               [ngModel]="evActor()" (ngModelChange)="evActor.set($event)"
+               (keyup.enter)="applyJournalFilters()" />
+      </label>
+      <label class="syslog-filter">
+        <span>IP</span>
+        <input type="text" maxlength="45" placeholder="203.0.113.7"
+               aria-label="Filtrar por dirección IP"
+               [ngModel]="evIp()" (ngModelChange)="evIp.set($event)"
+               (keyup.enter)="applyJournalFilters()" />
+      </label>
+      <label class="syslog-filter">
+        <span>Correlación</span>
+        <input type="text" maxlength="40" placeholder="uuid de la petición"
+               aria-label="Filtrar por correlación de petición"
+               [ngModel]="evCorrelation()" (ngModelChange)="evCorrelation.set($event)"
+               (keyup.enter)="applyJournalFilters()" />
+      </label>
+      <label class="syslog-filter">
+        <span>Texto</span>
+        <input type="text" maxlength="60" placeholder="en la acción o el detalle"
+               aria-label="Buscar texto en la acción o el detalle"
+               [ngModel]="evTerm()" (ngModelChange)="evTerm.set($event)"
+               (keyup.enter)="applyJournalFilters()" />
+      </label>
+      <button type="button" class="btn btn-primary btn-sm" (click)="applyJournalFilters()">
+        <app-icon name="search" [size]="13" /> Filtrar
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="clearJournalFilters()">
+        Quitar filtros
+      </button>
+    </div>
+
+    @if (eventsLoading() && journalEvents() === null) {
+      <div class="loading">Leyendo el diario…</div>
+    } @else if ((journalEvents()?.items?.length ?? 0) === 0) {
+      <div class="empty-line muted">
+        @if (eventsFailed()) { No se pudo cargar el diario. }
+        @else { Sin eventos que coincidan con los filtros. }
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="console-table journal-table">
+          <thead>
+            <tr>
+              <th>Cuándo</th><th>Nivel</th><th>Canal</th><th>Acción</th><th>Actor</th><th>IP</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (event of journalEvents()!.items; track event.id) {
+              <tr [class.row-error]="event.level === 'ERROR'" [class.row-warn]="event.level === 'WARN'">
+                <td>{{ event.createdAt | timeAgo }}</td>
+                <td><span class="journal-level" [class]="'journal-level ' + event.level.toLowerCase()">
+                  {{ event.level }}</span></td>
+                <td><code class="journal-channel">{{ event.channel }}</code></td>
+                <td class="journal-action">{{ event.action }}</td>
+                <td>{{ event.actor ?? '—' }}</td>
+                <td class="muted">{{ event.ip ?? '—' }}</td>
+                <td><span class="row-actions">
+                  <button class="row-action" type="button" (click)="toggleEvent(event)">
+                    <app-icon [name]="evExpanded() === event.id ? 'chevron-down' : 'chevron-right'" [size]="12" />
+                    {{ evExpanded() === event.id ? 'Cerrar' : 'Detalle' }}
+                  </button>
+                  @if (event.correlationId) {
+                    <button class="row-action" type="button" title="Todos los eventos de esta petición"
+                            (click)="followChain(event)">
+                      <app-icon name="link" [size]="12" /> Ver cadena
+                    </button>
+                  }
+                </span></td>
+              </tr>
+              @if (evExpanded() === event.id) {
+                <tr class="journal-detail">
+                  <td colspan="7">
+                    <div class="journal-meta">
+                      <span>Instante: <strong>{{ event.createdAt }}</strong></span>
+                      @if (event.correlationId) {
+                        <span>Correlación: <code>{{ event.correlationId }}</code></span>
+                      }
+                    </div>
+                    @if (event.detail) {
+                      <pre class="journal-trace">{{ event.detail }}</pre>
+                    } @else {
+                      <p class="muted">Sin detalle adicional.</p>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="journal-pager">
+        @if (evPage() > 0) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="loadJournal(evPage() - 1)">
+            <app-icon name="chevron-left" [size]="13" /> Anteriores
+          </button>
+        }
+        <span class="muted">Página {{ evPage() + 1 }} de {{ journalEvents()!.totalPages || 1 }}
+          · {{ journalEvents()!.totalElements }} eventos</span>
+        @if (evPage() + 1 < journalEvents()!.totalPages) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="loadJournal(evPage() + 1)">
+            Siguientes <app-icon name="chevron-right" [size]="13" />
+          </button>
+        }
       </div>
     }
   </section>
@@ -805,7 +948,7 @@
                   </td>
                 }
                 <td class="col-actions">
-                  <button type="button" class="btn btn-ghost" (click)="openRecord(row)">
+                  <button type="button" class="row-action" (click)="openRecord(row)">
                     <app-icon name="eye" [size]="13" />
                     Ficha
                   </button>

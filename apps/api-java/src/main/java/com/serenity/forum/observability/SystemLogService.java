@@ -1,5 +1,6 @@
 package com.serenity.forum.observability;
 
+import com.serenity.forum.common.Pagination;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.time.Instant;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.user.ForumUser;
@@ -39,9 +41,15 @@ public class SystemLogService {
 
     private final UserRepository userRepository;
 
-    public SystemLogService(SystemLogRepository repository, UserRepository userRepository) {
+    private final EventJournalService journal;
+    private final AuditService audit;
+
+    public SystemLogService(SystemLogRepository repository, UserRepository userRepository,
+            EventJournalService journal, AuditService audit) {
         this.repository = repository;
         this.userRepository = userRepository;
+        this.journal = journal;
+        this.audit = audit;
     }
 
     /**
@@ -59,6 +67,9 @@ public class SystemLogService {
         } catch (RuntimeException failure) {
             log.error("No se pudo persistir el incidente del sistema: {}", event.message(), failure);
         }
+        journal.record(event.level(), "system", event.username(),
+                "system." + truncate(event.source(), 40, "api"),
+                event.message() + (event.detail() == null ? "" : "\n" + event.detail()));
     }
 
     /**
@@ -99,7 +110,7 @@ public class SystemLogService {
             int page, int size) {
         requireAdmin(viewer);
         Page<SystemLog> result = repository.search(normalize(level), normalize(source), openOnly,
-                PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100)));
+                Pagination.limited(page, size)));
         return result.map(SystemLogService::toDto);
     }
 
@@ -126,7 +137,10 @@ public class SystemLogService {
         SystemLog entry = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Incidente", String.valueOf(id)));
         entry.markResolved(viewer);
-        return toDto(repository.save(entry));
+        SystemLog saved = repository.save(entry);
+        audit.record(viewer, "systemlog_resolved",
+                "#" + id + " · " + saved.getLevel() + " · " + saved.getSource());
+        return toDto(saved);
     }
 
     /**
@@ -139,6 +153,7 @@ public class SystemLogService {
                 PageRequest.of(0, Integer.MAX_VALUE)).getContent();
         open.forEach(entry -> entry.markResolved(viewer));
         repository.saveAll(open);
+        audit.record(viewer, "systemlog_resolved_all", open.size() + " incidentes cerrados");
         return open.size();
     }
 

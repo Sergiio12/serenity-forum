@@ -20,7 +20,10 @@
             ],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "assets": [],
+            "assets": [
+              "src/assets",
+              { "glob": "robots.txt", "input": "src", "output": "/" }
+            ],
             "styles": [
               "src/styles/styles.scss"
             ],

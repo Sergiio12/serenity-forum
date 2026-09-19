@@ -25,7 +25,8 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
   template: `
     <div class="feedback-outlet" aria-live="polite">
       @for (card of feedback.messages(); track card.id) {
-        <div class="card" [class]="'card--' + card.kind" role="status">
+        <div class="card" [class]="'card--' + card.kind"
+             [attr.role]="card.kind === 'error' || card.kind === 'critical' ? 'alert' : 'status'">
           <span class="card-icon" aria-hidden="true">
             <app-icon [name]="iconOf(card)" [size]="15" />
           </span>
@@ -83,12 +84,12 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
     .card--success { border-left-color: var(--ok, #3d9970); }
     .card--info { border-left-color: var(--brand); }
     .card--warning { border-left-color: var(--warn); }
-    .card--error, .card--critical { border-left-color: var(--danger); }
+    .card--error, .card--critical { border-left-color: var(--danger-text); }
 
     .card--critical {
       border-width: 1px 1px 1px 3px;
       border-style: solid;
-      border-color: var(--danger);
+      border-color: var(--danger-text);
     }
 
     .card-icon {
@@ -107,7 +108,7 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
     .card--success .card-icon { color: var(--ok, #3d9970); background: var(--brand-soft); }
     .card--info .card-icon { color: var(--accent); background: var(--accent-soft); }
     .card--warning .card-icon { color: var(--warn); background: var(--warn-soft); }
-    .card--error .card-icon, .card--critical .card-icon { color: var(--danger); background: var(--danger-soft); }
+    .card--error .card-icon, .card--critical .card-icon { color: var(--danger-text); background: var(--danger-soft); }
 
     .card-body { flex: 1; min-width: 0; }
 

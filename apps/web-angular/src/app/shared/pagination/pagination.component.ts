@@ -1,46 +1,86 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
+import { AppIconComponent } from '../icon/icon.component';
+
 /**
- * Numbered pagination bar in the XenForo style.
+ * Numbered pagination bar in the XenForo style: «Anterior / Siguiente» around
+ * the window of numbered pages. The controls are real buttons (they fire an
+ * action, they do not point to a URL), the current page carries
+ * `aria-current="page"` and every page button names its destination so screen
+ * readers announce «Página 4» instead of a bare number.
  */
 @Component({
   selector: 'app-pagination',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AppIconComponent],
   template: `
     @if (totalPages() > 1) {
       <nav class="pagination" aria-label="Paginación">
+        <button class="page page-step" type="button"
+                [disabled]="currentPage() <= 0"
+                (click)="goTo(currentPage() - 1)"
+                aria-label="Página anterior" title="Página anterior">
+          <app-icon name="chevron-left" [size]="13" />
+          <span class="page-label">Anterior</span>
+        </button>
         @for (page of visiblePages(); track page) {
           @if (page === -1) {
-            <span class="page gap">…</span>
+            <span class="page gap" aria-hidden="true">…</span>
           } @else {
-            <a class="page"
-               [class.current]="page === currentPage()"
-               href="javascript:void(0)"
-               (click)="pageSelected.emit(page)">
+            <button class="page" type="button"
+                    [class.current]="page === currentPage()"
+                    [attr.aria-current]="page === currentPage() ? 'page' : null"
+                    [attr.aria-label]="'Página ' + (page + 1)"
+                    (click)="goTo(page)">
               {{ page + 1 }}
-            </a>
+            </button>
           }
         }
+        <button class="page page-step" type="button"
+                [disabled]="currentPage() >= totalPages() - 1"
+                (click)="goTo(currentPage() + 1)"
+                aria-label="Página siguiente" title="Página siguiente">
+          <span class="page-label">Siguiente</span>
+          <app-icon name="chevron-right" [size]="13" />
+        </button>
       </nav>
     }
   `,
   styles: [`
     .pagination { display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center; }
     .page {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
       min-width: 2rem;
+      min-height: 2rem;
       text-align: center;
       padding: 0.3rem 0.5rem;
       border-radius: 4px;
       border: 1px solid var(--line);
       background: var(--panel);
       color: var(--text-soft);
-      text-decoration: none;
+      font: inherit;
       font-size: 0.85rem;
+      cursor: pointer;
+      user-select: none;
     }
-    .page:hover { border-color: var(--accent); color: var(--accent); }
-    .page.current { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-    .gap { border: none; background: none; }
+    .page:hover:not(:disabled):not(.current) { border-color: var(--accent); color: var(--accent); }
+    .page.current {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: default;
+    }
+    .page:disabled { opacity: 0.45; cursor: not-allowed; }
+    .page-step { font-weight: 600; }
+    .gap { border: none; background: none; cursor: default; }
+    @media (max-width: 640px) {
+      .page-label { display: none; }
+    }
   `],
 })
 export class PaginationComponent {
@@ -61,4 +101,11 @@ export class PaginationComponent {
     }
     return pages;
   });
+
+  /** Emits a page change only when the destination exists and differs. */
+  goTo(page: number): void {
+    if (page >= 0 && page < this.totalPages() && page !== this.currentPage()) {
+      this.pageSelected.emit(page);
+    }
+  }
 }

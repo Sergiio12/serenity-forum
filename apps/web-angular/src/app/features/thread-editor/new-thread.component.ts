@@ -8,6 +8,7 @@ import { TagService } from '../../core/tag.service';
 import { Category, NewPoll, Tag, ThreadListItem, ThreadPrefix } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { BreadcrumbsComponent, Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { DraftStore } from '../../core/draft-store';
 
 /**
@@ -16,7 +17,7 @@ import { DraftStore } from '../../core/draft-store';
 @Component({
   selector: 'app-new-thread',
   standalone: true,
-  imports: [AppIconComponent, FormsModule, RouterLink, PostEditorComponent],
+  imports: [AppIconComponent, FormsModule, RouterLink, PostEditorComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-thread.component.html',
   styleUrl: './new-thread.component.scss',
@@ -29,6 +30,14 @@ export class NewThreadComponent implements OnInit {
   private readonly tagService = inject(TagService);
 
   readonly board = signal<Category | null>(null);
+
+  /** Breadcrumb trail: home » board » Nuevo hilo (board fills in when loaded). */
+  crumbs(): Crumb[] {
+    const board = this.board();
+    return board
+      ? [{ label: board.name, link: ['/c', board.slug] }, { label: 'Nuevo hilo' }]
+      : [{ label: 'Nuevo hilo' }];
+  }
   readonly title = signal('');
   readonly content = model('');
   readonly sending = signal(false);
@@ -205,7 +214,7 @@ export class NewThreadComponent implements OnInit {
         this.drafts.save('new.' + board.slug + '.title', '');
         this.drafts.save('new.' + board.slug + '.body', '');
         this.sending.set(false);
-        void this.router.navigate(['/t', thread.id]);
+        void this.router.navigate(['/t', thread.publicKey || thread.id]);
       },
       error: (err) => {
         this.sending.set(false);

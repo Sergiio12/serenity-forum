@@ -1,10 +1,22 @@
 .watch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   padding: 0.8rem 1rem;
   border-top: 1px solid var(--line);
 
   &:first-child { border-top: none; }
   &:hover { background: var(--panel-raised); }
   &.unread { border-left: 3px solid var(--accent); }
+}
+
+.watch-main { flex: 1; min-width: 0; }
+
+.unwatch-btn { flex-shrink: 0; }
+
+/* Móviles: el botón de baja pasa a su propia línea en vez de comprimir el título. */
+@media (max-width: 640px) {
+  .watch-row { flex-wrap: wrap; }
 }
 
 .title-line {

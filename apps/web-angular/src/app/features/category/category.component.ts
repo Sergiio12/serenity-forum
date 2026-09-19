@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+
+import { SeoService } from '../../core/seo.service';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
@@ -14,6 +16,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 /**
  * Board page: the thread list with sticky threads first, XenForo style.
@@ -21,7 +24,7 @@ import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 @Component({
   selector: 'app-category',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective, PrefixBadgeComponent, TagChipComponent],
+  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective, PrefixBadgeComponent, TagChipComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category.component.html',
   styleUrl: './category.component.scss',
@@ -29,6 +32,7 @@ import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 export class CategoryComponent implements OnInit {
 
   private readonly title = inject(Title);
+  private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthStore);
@@ -37,6 +41,7 @@ export class CategoryComponent implements OnInit {
   readonly threads = signal<Page<ThreadListItem>>({ items: [], page: 0, size: 15, totalElements: 0, totalPages: 0 });
   readonly currentPage = signal(0);
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly sort = signal<'last' | 'replies' | 'views' | 'new'>('last');
   readonly prefixOptions = signal<ThreadPrefix[]>([]);
   readonly prefixFilter = signal('');
@@ -82,11 +87,24 @@ export class CategoryComponent implements OnInit {
   goToPage(page: number): void {
     const slug = this.board()?.slug;
     if (slug) {
+      // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+      window.scrollTo({ top: 0, behavior: 'auto' });
       this.loadBoard(slug, page);
     }
   }
 
+  /** Reintenta la última carga fallida sin volver a leer la ruta. */
+  retry(): void {
+    if (this.lastSlug) {
+      this.loadBoard(this.lastSlug, this.currentPage());
+    }
+  }
+
+  private lastSlug = '';
+
   private loadBoard(slug: string, page: number): void {
+    this.lastSlug = slug;
+    this.failed.set(false);
     this.loading.set(true);
     this.currentPage.set(page);
     this.api.category(slug).subscribe({
@@ -95,6 +113,7 @@ export class CategoryComponent implements OnInit {
         this.board.set(single ? { ...single, slug: group.slug, name: group.name } : null);
         if (single) {
           this.title.setTitle(`${single.name} — Serenity`);
+          this.seo.setDescription(single.description ?? `Hilos del foro ${single.name}.`);
         }
       },
     });
@@ -103,7 +122,10 @@ export class CategoryComponent implements OnInit {
         this.threads.set(threads);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
     });
   }
 }

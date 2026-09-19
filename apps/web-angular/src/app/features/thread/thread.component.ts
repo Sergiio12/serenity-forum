@@ -37,6 +37,8 @@ import { PollBoxComponent } from './poll-box.component';
 import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edit-history-dialog.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 /**
  * Thread page: chronological messages with author cards, likes, replies,
@@ -69,7 +71,7 @@ const REPORT_CATEGORIES: ReadonlyArray<{
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
-    TagChipComponent, EditHistoryDialogComponent],
+    TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread.component.html',
   styleUrl: './thread.component.scss',
@@ -439,7 +441,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
     this.reactionPickerFor.set(null);
 
-    this.api.react(post.id, type).subscribe({
+    this.api.react(post.publicKey || post.id, type).subscribe({
       next: (result) => {
         this.replacePost({ ...post, reactionScore: result.reactionScore, myReaction: result.myReaction,
           reactions: result.reactions });
@@ -716,7 +718,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     const previous = current.bestAnswerPostId;
     this.thread.set({ ...current, bestAnswerPostId: post.id });
-    this.api.setBestAnswer(current.id, post.id).subscribe({
+    this.api.setBestAnswer(current.publicKey || current.id, post.publicKey || post.id).subscribe({
       error: () => {
         this.thread.set({ ...current, bestAnswerPostId: previous });
         this.toast.error('No se pudo marcar la solución.');
@@ -731,7 +733,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     const previous = current.bestAnswerPostId;
     this.thread.set({ ...current, bestAnswerPostId: null });
-    this.api.clearBestAnswer(current.id).subscribe({
+    this.api.clearBestAnswer(current.publicKey || current.id).subscribe({
       error: () => {
         this.thread.set({ ...current, bestAnswerPostId: previous });
         this.toast.error('No se pudo retirar la solución.');
@@ -741,7 +743,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   // ---- Enlace permanente al mensaje ----
   sharePost(post: Post): void {
-    const url = window.location.origin + window.location.pathname + '#post-' + post.id;
+    const url = window.location.origin + window.location.pathname + '#post-' + (post.publicKey || post.id);
     void navigator.clipboard?.writeText(url);
     this.toast.info('Enlace del mensaje copiado.');
   }
@@ -767,7 +769,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (id === null || !content) {
       return;
     }
-    this.api.editPost(id, content, this.editReasonBox().trim() || undefined).subscribe({
+    const post = this.thread()?.posts.items.find((item) => item.id === id);
+    this.api.editPost(post?.publicKey || id, content, this.editReasonBox().trim() || undefined)
+        .subscribe({
       next: (updated) => {
         this.editingPostId.set(null);
         this.replacePost(updated);
@@ -794,7 +798,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!confirmed) {
       return;
     }
-    this.api.deletePost(post.id).subscribe({
+    this.api.deletePost(post.publicKey || post.id).subscribe({
       next: () => {
         void this.router.navigate(['/c', current.categorySlug]);
       },
@@ -810,6 +814,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   goToPage(page: number): void {
     const current = this.thread();
     if (current) {
+      // Cambiar de página devuelve al principio del hilo, como una recarga de foro.
+      window.scrollTo({ top: 0, behavior: 'auto' });
       this.load(current.id, page);
     }
   }
@@ -840,7 +846,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.thread.set({ ...current });
     this.newReplies.set(false);
     setTimeout(() => {
-      document.getElementById('post-' + created.id)
+      document.getElementById('post-' + (created.publicKey || created.id))
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 60);
   }
@@ -872,7 +878,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.loading.set(false);
         this.title.setTitle(`${thread.title} — Serenity`);
         const firstPost = thread.posts.items[0] as { content?: string } | undefined;
-        this.seo.setDescription(firstPost?.content ?? thread.title);
+        this.seo.setDescription(firstPost?.content ?? thread.title, 'article');
         const draft = this.drafts.load('reply.' + id);
         if (draft && !this.replyBox().trim()) {
           this.replyBox.set(draft);

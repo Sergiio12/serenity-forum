@@ -20,9 +20,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Staff-only investigation: accounts that may be operated by the same person
- * as the requested member. The tooling never shows raw addresses, only a
- * shared-access hint, and every lookup is written to the audit trail.
+ * Administrator-only investigation: accounts that may be operated by the
+ * same person as the requested member. The result rides on confidential
+ * sign-in data, so the role boundary sits at ADMIN, one step above the
+ * regular moderation console; the tooling never shows raw addresses, only
+ * a shared-access hint, and every lookup is written to the audit trail.
  */
 @RestController
 @RequestMapping("/api/moderation/related")
@@ -43,11 +45,11 @@ public class RelatedAccountsController {
 
     /**
      * Possibly related accounts for the member, newest first. Public access to
-     * this endpoint is denied by the private-mode filter; the permission check
+     * this endpoint is denied by the private-mode filter; the role check
      * below is the real security boundary.
      */
     @GetMapping("/{username}")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('moderation.audit')")
+    @PreAuthorize("hasRole('ADMIN')")
     public List<RelatedAccountDto> related(@PathVariable String username) {
         ForumUser source = users.findByUsernameIgnoreCase(username)
                 .filter(user -> !user.isDeleted())

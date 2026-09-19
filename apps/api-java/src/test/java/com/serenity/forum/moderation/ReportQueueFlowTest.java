@@ -202,4 +202,36 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
         }
         return labels;
     }
+
+
+    @Test
+    void moderationActionsLandInTheUnifiedJournalUnderTheirRequest() throws Exception {
+        String author = registerNamed("autordiario");
+        String authorToken = login(author, "Password123");
+        String reporter = registerNamed("denunciodia");
+        String reporterToken = login(reporter, "Password123");
+        String staff = login("admin", DEMO_PASSWORD);
+
+        long threadId = createThread(authorToken, "desahogo", "Hilo para el diario unificado",
+                "Mensaje inicial del hilo del diario");
+        long reportId = reportOf(authorToken, reporterToken, threadId, "diario-" + author);
+
+        var result = postAs("/api/reports/" + reportId + "/resolve", staff,
+                "{\"note\":\"revisada para el diario\"}").andExpect(status().isOk()).andReturn();
+        String rid = result.getResponse().getHeader("X-Request-Id");
+        assertThat(rid).isNotBlank();
+
+        // El cierre deja su marca en el canal de moderación del diario,
+        // correlado con la misma petición que lo ejecutó.
+        JsonNode events = jsonOf(getAs("/api/system/events?correlation=" + rid + "&size=20", staff));
+        boolean moderationLane = false;
+        for (JsonNode entry : events.path("items")) {
+            if (rid.equals(entry.path("correlationId").asText())
+                    && "moderation".equals(entry.path("channel").asText())
+                    && "admin".equals(entry.path("actor").asText())) {
+                moderationLane = true;
+            }
+        }
+        assertThat(moderationLane).as("payload: %s", events).isTrue();
+    }
 }

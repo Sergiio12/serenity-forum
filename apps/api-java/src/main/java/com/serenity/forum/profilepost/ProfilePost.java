@@ -16,6 +16,9 @@ import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.PrePersist;
 
 /**
  * A short public message a member leaves on another member's profile wall
@@ -46,6 +49,10 @@ public class ProfilePost extends AuditableEntity {
     @Column(nullable = false)
     private long likeCount = 0;
 
+    @NotAudited
+    @Column(name = "public_key", nullable = false, unique = true, length = 36)
+    private String publicKey;
+
     public ProfilePost() {
         // JPA constructor.
     }
@@ -59,6 +66,21 @@ public class ProfilePost extends AuditableEntity {
 
     public Long getId() {
         return id;
+    }
+
+    public String getPublicKey() {
+        return publicKey;
+    }
+
+    /**
+     * Generates the public identifier on first write; the V32 migration
+     * backfills the rows that already existed.
+     */
+    @PrePersist
+    void assignPublicKey() {
+        if (publicKey == null || publicKey.isBlank()) {
+            publicKey = UUID.randomUUID().toString();
+        }
     }
 
     public ForumUser getOwner() {

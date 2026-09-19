@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import {
+  AuthResponse,
   RelatedAccount,
   AppNotification,
   AuditEntry,
@@ -63,6 +64,7 @@ import {
   MoodSummary,
   MemberNote,
   SystemLog,
+  JournalEvent,
   SystemLogStats,
   WordFilter,
   WordFilterAction,
@@ -79,10 +81,6 @@ export class ForumApi {
   private readonly http = inject(HttpClient);
 
   // ---- Auth ----
-
-  me(): Observable<SelfUser> {
-    return this.http.get<SelfUser>('/api/auth/me');
-  }
 
   // ---- Boards ----
 
@@ -131,12 +129,12 @@ export class ForumApi {
     return this.http.get<ThreadListItem[]>('/api/threads/trending');
   }
 
-  setBestAnswer(threadId: number, postId: number): Observable<{ threadId: number; bestAnswerPostId: number }> {
+  setBestAnswer(threadId: number | string, postId: number | string): Observable<{ threadId: number; bestAnswerPostId: number }> {
     return this.http.post<{ threadId: number; bestAnswerPostId: number }>(
       `/api/threads/${threadId}/best-answer/${postId}`, {});
   }
 
-  clearBestAnswer(threadId: number): Observable<{ threadId: number; bestAnswerPostId: number | null }> {
+  clearBestAnswer(threadId: number | string): Observable<{ threadId: number; bestAnswerPostId: number | null }> {
     return this.http.delete<{ threadId: number; bestAnswerPostId: number | null }>(
       `/api/threads/${threadId}/best-answer`);
   }
@@ -215,17 +213,17 @@ export class ForumApi {
 
   // ---- Messages ----
 
-  react(postId: number, type: ReactionKind): Observable<{ reactionScore: number; myReaction: ReactionKind | null;
+  react(postId: number | string, type: ReactionKind): Observable<{ reactionScore: number; myReaction: ReactionKind | null;
     reactions: ReactionCount[] }> {
     return this.http.post<{ reactionScore: number; myReaction: ReactionKind | null;
       reactions: ReactionCount[] }>(`/api/posts/${postId}/react`, { type });
   }
 
-  editPost(postId: number, content: string, reason?: string): Observable<Post> {
+  editPost(postId: number | string, content: string, reason?: string): Observable<Post> {
     return this.http.put<Post>(`/api/posts/${postId}`, { content, reason });
   }
 
-  deletePost(postId: number): Observable<void> {
+  deletePost(postId: number | string): Observable<void> {
     return this.http.delete<void>(`/api/posts/${postId}`);
   }
 
@@ -268,12 +266,12 @@ export class ForumApi {
   }
 
   /** Comments on a profile wall post and returns the post with its thread. */
-  commentOnWallPost(postId: number, body: string): Observable<ProfilePost> {
+  commentOnWallPost(postId: number | string, body: string): Observable<ProfilePost> {
     return this.http.post<ProfilePost>(`/api/profile-posts/${postId}/comments`, { body });
   }
 
   /** Edits a profile wall post (its author or the staff). */
-  editProfilePost(id: number, body: string): Observable<ProfilePost> {
+  editProfilePost(id: number | string, body: string): Observable<ProfilePost> {
     return this.http.put<ProfilePost>(`/api/profile-posts/${id}`, { body });
   }
 
@@ -283,7 +281,7 @@ export class ForumApi {
   }
 
   /** Toggles the viewer's like on a wall comment and returns it fresh. */
-  likeWallComment(commentId: number): Observable<ProfilePostComment> {
+  likeWallComment(commentId: number | string): Observable<ProfilePostComment> {
     return this.http.post<ProfilePostComment>(`/api/profile-posts/comments/${commentId}/like`, {});
   }
 
@@ -419,11 +417,11 @@ export class ForumApi {
     return this.http.post<ProfilePost>(`/api/members/${encodeURIComponent(username)}/wall`, { body });
   }
 
-  likeProfilePost(id: number): Observable<ProfilePost> {
+  likeProfilePost(id: number | string): Observable<ProfilePost> {
     return this.http.post<ProfilePost>(`/api/profile-posts/${id}/like`, {});
   }
 
-  deleteProfilePost(id: number): Observable<void> {
+  deleteProfilePost(id: number | string): Observable<void> {
     return this.http.delete<void>(`/api/profile-posts/${id}`);
   }
 
@@ -453,10 +451,6 @@ export class ForumApi {
     return this.http.post<void>(`/api/conversations/${id}/leave`, {});
   }
 
-  unreadConversations(): Observable<{ count: number }> {
-    return this.http.get<{ count: number }>('/api/conversations/unread-count');
-  }
-
   // ---- Watched ----
 
   watched(page = 0, size = 15): Observable<Page<WatchedThread>> {
@@ -479,8 +473,22 @@ export class ForumApi {
     return this.http.put<UserSettings>('/api/members/me/settings', changes);
   }
 
-  changePassword(currentPassword: string, newPassword: string): Observable<void> {
-    return this.http.post<void>('/api/auth/change-password', { currentPassword, newPassword });
+  /**
+   * Changes the password; the answer carries a FRESH session: the backend
+   * bumps the token version (every other session dies right there) but this
+   * device receives a replacement token so the member keeps working.
+   */
+  changePassword(currentPassword: string, newPassword: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>('/api/auth/change-password', { currentPassword, newPassword });
+  }
+
+  /**
+   * Signs the member out of EVERY device, this one included (the token dies
+   * with the server bump of the token version). The caller cleans the local
+   * session right after and lands on the login.
+   */
+  logoutAllSessions(): Observable<void> {
+    return this.http.post<void>('/api/auth/logout-sessions', {});
   }
 
   /** Staff investigation: possibly related accounts (never shows addresses). */
@@ -494,10 +502,6 @@ export class ForumApi {
 
   userWarnings(username: string): Observable<Warning[]> {
     return this.http.get<Warning[]>(`/api/moderation/users/${encodeURIComponent(username)}/warnings`);
-  }
-
-  allWarnings(): Observable<Warning[]> {
-    return this.http.get<Warning[]>('/api/moderation/warnings');
   }
 
   createReport(postId: number, reason: string, category: ReportCategory = 'RULE_BREAK'): Observable<Report> {
@@ -552,6 +556,24 @@ export class ForumApi {
   /** Removes a staff note (its author or an administrator). */
   removeMemberNote(noteId: number): Observable<void> {
     return this.http.delete<void>(`/api/moderation/notes/${noteId}`);
+  }
+
+  /** Unified event journal of the whole application, filtered on the server. */
+  journalEvents(page = 0, size = 20, filters: {
+    level?: string;
+    channel?: string;
+    actor?: string;
+    ip?: string;
+    correlation?: string;
+    term?: string;
+  } = {}): Observable<Page<JournalEvent>> {
+    let params = pageParams(page, size);
+    for (const [key, value] of Object.entries(filters)) {
+      if (value && value.trim()) {
+        params = params.set(key, value.trim());
+      }
+    }
+    return this.http.get<Page<JournalEvent>>('/api/system/events', { params });
   }
 
   /** System incidents, filtered for the administration console. */
@@ -700,22 +722,6 @@ export class ForumApi {
     return this.http.get<Page<AppNotification>>('/api/notifications', { params: pageParams(page, size) });
   }
 
-  unreadCount(): Observable<{ count: number }> {
-    return this.http.get<{ count: number }>('/api/notifications/unread-count');
-  }
-
-  markNotificationRead(id: number): Observable<void> {
-    return this.http.post<void>(`/api/notifications/${id}/read`, {});
-  }
-
-  markAllNotificationsRead(): Observable<void> {
-    return this.http.post<void>('/api/notifications/read-all', {});
-  }
-
-  deleteNotification(id: number): Observable<void> {
-    return this.http.delete<void>(`/api/notifications/${id}`);
-  }
-
   // ---- Online ----
 
   membersOnline(): Observable<MemberCard[]> {
@@ -755,6 +761,11 @@ export class ForumApi {
   /** Marks a forum node and all its children as read for the member. */
   markForumRead(slug: string): Observable<void> {
     return this.http.post<void>(`/api/categories/${slug}/read`, {});
+  }
+
+  /** Marks EVERY board as read for the member in a single call. */
+  markAllForumsRead(): Observable<{ boards: number }> {
+    return this.http.post<{ boards: number }>('/api/categories/read-all', {});
   }
 
   /** Generates (not activates) the TOTP secret of the caller. */
@@ -807,6 +818,11 @@ export class ForumApi {
   /** "Find all content" of one member, XenForo style. */
   searchByAuthor(username: string): Observable<SearchResults> {
     return this.http.get<SearchResults>('/api/search', { params: { author: username } });
+  }
+
+  /** Keyword search scoped to the content of one member. */
+  searchInAuthor(query: string, username: string): Observable<SearchResults> {
+    return this.http.get<SearchResults>('/api/search', { params: { q: query, author: username } });
   }
 
   /** Live check so nobody can claim an username that already exists. */

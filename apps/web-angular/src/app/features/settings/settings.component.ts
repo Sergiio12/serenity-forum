@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
+import { ConfirmService } from '../../core/confirm.service';
 import { ContactPolicy, CoverStyle, UserSettings, TotpSetup } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
 import { IgnoreService } from '../../core/ignore.service';
@@ -51,6 +52,7 @@ export class SettingsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
+  private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
   readonly theme = inject(ThemeService);
 
@@ -97,6 +99,7 @@ export class SettingsComponent implements OnInit {
   readonly signaturePreview = computed(() => renderRichText(this.signature()));
 
   readonly currentPassword = signal('');
+  readonly closingSessions = signal(false);
 
   /** Two-factor (TOTP) state: secret pending activation and code inputs. */
   readonly totpSetup = signal<TotpSetup | null>(null);
@@ -241,8 +244,10 @@ export class SettingsComponent implements OnInit {
     const current = this.currentPassword();
     const next = this.newPassword();
     const repeated = this.repeatedPassword();
-    if (next.length < 8) {
-      this.toast.error('La nueva contraseña debe tener al menos 8 caracteres.');
+    // La misma regla del registro, y la misma que ahora exige también la API:
+    // 10+ caracteres mezclando mayúsculas, minúsculas y números.
+    if (!/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{10,72}$/.test(next)) {
+      this.toast.error('La nueva contraseña debe tener al menos 10 caracteres y mezclar mayúsculas, minúsculas y números.');
       return;
     }
     if (next !== repeated) {
@@ -251,16 +256,54 @@ export class SettingsComponent implements OnInit {
     }
     this.savingPassword.set(true);
     this.api.changePassword(current, next).subscribe({
-      next: () => {
+      next: (response) => {
         this.savingPassword.set(false);
         this.currentPassword.set('');
         this.newPassword.set('');
         this.repeatedPassword.set('');
-        this.toast.info('Contraseña actualizada. Úsala la próxima vez que entres.');
+        // El backend ROBA el acceso: sube tokenVersion (todas las demás
+        // sesiones mueren) y devuelve un token de recambio para este equipo.
+        // Lo adoptamos: la sesión aquí sigue; allá fuera, todo cerrado.
+        this.auth.applyResponse(response);
+        this.toast.info('Contraseña actualizada. El resto de tus sesiones se han cerrado.');
       },
       error: () => {
         this.savingPassword.set(false);
         this.toast.error('No se pudo cambiar la contraseña: revisa la actual.');
+      },
+    });
+  }
+
+  /**
+   * «Cerrar sesión en todos los dispositivos»: el miembro desconfía y lo quiere
+   * todo cerrado ya. El servidor gira la versión del token y TODO muere (también
+   * esta pestaña): por eso al volver limpiamos y mandamos al login.
+   */
+  async closeAllSessions(): Promise<void> {
+    if (this.closingSessions()) {
+      return;
+    }
+    const confirmed = await this.confirm.confirm({
+      title: 'Cerrar sesión en todos los dispositivos',
+      message: 'Todas tus sesiones abiertas —incluida esta— dejarán de valer ahora mismo. '
+        + 'Tendrás que entrar de nuevo con tu contraseña.',
+      confirmLabel: 'Cerrar todo',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.closingSessions.set(true);
+    this.api.logoutAllSessions().subscribe({
+      next: () => {
+        this.closingSessions.set(false);
+        this.auth.logout();
+        void this.router.navigate(['/login']);
+        this.toast.info('Sesión cerrada en todos los dispositivos. Entra de nuevo cuando quieras.');
+      },
+      error: () => {
+        this.closingSessions.set(false);
+        this.toast.error('No se pudieron cerrar las sesiones. Inténtalo otra vez.');
       },
     });
   }

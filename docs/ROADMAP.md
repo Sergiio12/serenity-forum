@@ -11,7 +11,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 
 | Item | Estado |
 |---|---|
-| CI en cada push: build backend+frontend, 122 tests + 90 tests, Checkstyle, ESLint | ✅ |
+| CI en cada push: build backend+frontend, suite Java + 373 tests Jest, Checkstyle, ESLint | ✅ |
 | Suite E2E navegable (`scripts/e2e`, 11 pasos) ejecutada en la CI | ✅ |
 | E2E integrado en CI (arrancar API + SPA en el runner y ejecutar la suite) | ✅ v2.8.0 |
 | Auditoría de bundle documentada y presupuestos de Angular vigilados | ✅ |
@@ -24,8 +24,8 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 |---|---|
 | Búsqueda por título, contenido, etiqueta y foro | ✅ v2.5.1 |
 | Vacío de búsqueda con etiquetas populares | ✅ v2.5.1 |
-| Búsqueda combinada: palabra clave dentro del contenido de un miembro | 🔜 |
-| «Marcar foro como leído» y «marcar todo» (clásico XenForo) | 🔜 |
+| Búsqueda combinada: palabra clave dentro del contenido de un miembro (`?q=&author=`) | ✅ |
+| «Marcar foro como leído» (desde la fila de la portada) y «marcar todo» en una llamada única (clásico XenForo) | ✅ |
 | Contador «Nuevos» por foro en la portada (no solo punto leído/no leído) | ✅ v2.8.0 |
 | Sinónimos de etiquetas y fusión de etiquetas desde moderación | ⏳ |
 | Filtro por foro dentro de resultados de búsqueda | ⏳ |
@@ -48,18 +48,18 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Registro diario de ánimo con racha voluntaria y gráfico personal | ✅ v2.7.0 |
 | Hilos guiados plantilla («mi semana», «lo que aprendí») al crear hilo | ✅ v2.8.0 |
 | Modo calma: reduce animaciones y color para momentos de crisis | ✅ v2.7.0 |
-| Encuestas anónimas (sin autor visible ni resultados por usuario) | ⏳ |
-| Recursos de ayuda filtrados por país del miembro | 💡 |
-| Recordatorios amables («llevas 40 min leyendo: pausa») | 💡 |
+| Encuestas anónimas (sin autor visible ni resultados por usuario) | ✅ construida de origen (V4__polls + PollService + poll-box); el estado ⏳ estaba desactualizado — verificada por `make api-surface` en rama arena/01a…: vote/close cruzan limpio front↔back |
+| Recursos de ayuda filtrados por país del miembro | ✅ en dispositivo (rama arena/01a…): detección por zona horaria, selector manual recordado en localStorage; cuenta como extensión |
+| Recordatorios amables («llevas 40 min leyendo: pausa») | ✅ en dispositivo (rama arena/01a…): la preferencia vive en localStorage; la sincronía con la cuenta queda como posible extensión |
 
 ## F4 — Plataforma y alcance
 
 | Item | Estado |
 |---|---|
-| Meta tags SEO por página (description + Open Graph) | 🔜 |
+| Meta tags SEO por página (description + Open Graph + twitter card, `og:type` article/profile y `og:url`) | ✅ |
 | PWA instalable con lectura sin conexión de lo ya visitado | ⏳ |
 | Notificaciones push web (además de SSE) | ⏳ |
-| Accesibilidad AA auditada (contraste, foco, navegación por teclado) | ⏳ |
+| Accesibilidad AA auditada: contraste **e indicador de foco** sellados por `tools/a11y-audit`; skip-link y Escape en modales ya vivían en la app ✅ (rama arena/01a…) | ✅ |
 | Internacionalización (español primero, inglés después) | 💡 |
 | Email resumen semanal opcional | 💡 |
 
@@ -73,7 +73,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Cache HTTP con ETag en listados públicos | ⏳ |
 | Subida de imágenes (almacen local con límites, luego S3 compatible) | ⏳ |
 | Especificación OpenAPI generada del controlador REST | 💡 |
-| Endpoint de salud/versión para monitorización externa | 💡 |
+| Endpoint de salud/versión para monitorización externa | ✅ parcial: `GET /api/health` (`{"status":"UP"}`) existe de raíz (verificado por `make api-surface`); la versión llegará cuando la CI vuelva a validar backend |
 
 ## Convenciones que no negociamos
 

@@ -51,6 +51,13 @@ export class NotificationsComponent {
   readonly currentPage = signal(0);
   readonly loading = signal(true);
 
+  /** Contador del store compartido: la acción masiva solo tiene sentido con algo sin leer. */
+  get unreadCount(): number {
+    return this.store.unread();
+  }
+
+
+
   constructor() {
     this.load();
   }
@@ -92,9 +99,9 @@ export class NotificationsComponent {
     }
     if (notification.threadId !== null) {
       if (notification.type === 'MESSAGE') {
-        void this.router.navigate(['/mensajes', notification.threadId]);
+        void this.router.navigate(['/mensajes', notification.threadKey ?? notification.threadId]);
       } else {
-        void this.router.navigate(['/t', notification.threadId]);
+        void this.router.navigate(['/t', notification.threadKey ?? notification.threadId]);
       }
     }
   }
@@ -124,6 +131,8 @@ export class NotificationsComponent {
   }
 
   goToPage(page: number): void {
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.currentPage.set(page);
     this.load();
   }

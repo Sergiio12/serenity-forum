@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 
 import { ConfirmService } from '../../core/confirm.service';
+import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
 
 /**
  * Renders the pending confirmation dialog of {@link ConfirmService}:
@@ -10,11 +11,13 @@ import { ConfirmService } from '../../core/confirm.service';
   selector: 'app-confirm-outlet',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FocusOnShowDirective],
   template: `
+    <!-- eslint-disable @angular-eslint/template/click-events-have-key-events -- el teclado cierra con Escape (HostListener document:keydown.escape más abajo); el click del backdrop es sólo el gesto de puntero/táctil. -->
     @if (confirm.current(); as request) {
       <div class="confirm-backdrop" role="presentation" (click)="confirm.settle(false)">
         <div class="confirm-dialog" role="alertdialog" aria-modal="true" [attr.aria-label]="request.title"
-             (click)="$event.stopPropagation()">
+             appFocusOnShow (click)="$event.stopPropagation()">
           <span class="confirm-glyph" [class.danger]="request.danger" aria-hidden="true">
             {{ request.danger ? '!' : '?' }}
           </span>
@@ -32,6 +35,7 @@ import { ConfirmService } from '../../core/confirm.service';
         </div>
       </div>
     }
+    <!-- eslint-enable @angular-eslint/template/click-events-have-key-events -->
   `,
   styles: `
     .confirm-backdrop {
@@ -72,7 +76,7 @@ import { ConfirmService } from '../../core/confirm.service';
 
       &.danger {
         background: var(--danger-soft);
-        color: var(--danger);
+        color: var(--danger-text);
         border-color: rgba(224, 82, 82, 0.4);
       }
     }

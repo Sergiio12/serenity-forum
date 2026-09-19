@@ -46,9 +46,18 @@ serenity:
     login-attempts: 8
     login-window-minutes: 15
     register-per-hour: 10
+    username-checks-per-hour: 60
   moderation:
     quarantine-first-posts: 3
+  posting:
+    threads-per-hour: 5
+    posts-per-hour: 60
+    wall-actions-per-hour: 30
+    messages-per-hour: 120
+    reports-per-hour: 10
 
 logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{rid:---}] %-40.40logger{39} : %msg%n"
   level:
     com.serenity.forum: INFO

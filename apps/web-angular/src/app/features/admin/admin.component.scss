@@ -34,7 +34,7 @@
   background: var(--panel);
   border: 1px solid rgb(194 46 50 / 0.4);
   border-left: 3px solid var(--danger);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 1rem 1.2rem;
   margin-bottom: 1rem;
 
@@ -130,7 +130,7 @@
 
   &.banned {
     background: var(--danger-soft);
-    color: var(--danger);
+    color: var(--danger-text);
     border-color: rgb(194 46 50 / 0.3);
   }
 
@@ -161,7 +161,7 @@
 .tool-card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 1rem 1.2rem;
 
   h3 {
@@ -337,7 +337,8 @@
     gap: 0.45rem;
     margin: 0 0 0.3rem;
 
-    app-icon { color: var(--accent); }
+    /* Icono informativo heredado del texto: el acento se reserva a estados y acciones. */
+    app-icon { color: var(--text-faint); }
   }
 
   .panel-hint {
@@ -348,7 +349,7 @@
 
   .config-block {
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
     padding: 0.9rem 1.1rem;
     margin-bottom: 0.9rem;
     background: var(--panel);
@@ -914,4 +915,84 @@
   .records-history-who {
     font-weight: 600;
   }
+}
+
+/* Eventos del registro de seguridad sin sesión: el actor es la etiqueta
+   «anónimo» porque la dirección viaja en el detalle. */
+.audit-anon {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+/* ---------- Diario de eventos unificado ---------- */
+
+.journal-filters {
+  input { min-width: 10rem; }
+}
+
+.journal-table {
+  margin-top: 0.7rem;
+
+  .journal-action { font-family: var(--font-mono, monospace); font-size: 0.8rem; }
+
+  .row-error td { background: var(--danger-soft); }
+  .row-warn td { background: var(--warn-soft); }
+}
+
+.journal-level {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+
+  &.info { background: var(--panel-raised); color: var(--text-muted); }
+  &.warn { background: var(--warn-soft); color: var(--warn); }
+  &.error { background: var(--danger-soft); color: var(--danger-text); }
+}
+
+.journal-channel {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.75rem;
+}
+
+.journal-detail td {
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-raised);
+}
+
+.journal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  padding: 0.55rem 0.9rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  border-bottom: 1px dashed var(--line);
+}
+
+.journal-trace {
+  margin: 0;
+  padding: 0.6rem 0.9rem 0.8rem;
+  max-height: 18rem;
+  overflow: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.journal-pager {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  justify-content: center;
+  margin-top: 0.7rem;
 }

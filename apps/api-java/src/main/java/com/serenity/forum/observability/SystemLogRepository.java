@@ -12,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 /** Data access for the persisted anomalies. */
 public interface SystemLogRepository extends JpaRepository<SystemLog, Long> {
 
+    /** Retention sweep: how many rows predate the cutoff. */
+    long deleteByCreatedAtBefore(Instant cutoff);
+
     /**
      * Filtered listing, newest first. The order lives in the query, so the
      * pageable stays unsorted.

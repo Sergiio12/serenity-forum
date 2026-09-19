@@ -1,6 +1,4 @@
-<nav class="breadcrumbs">
-  <a routerLink="/mensajes">Mensajes privados</a> / <span>Nueva conversación</span>
-</nav>
+<app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: 'Nueva conversación' }]" />
 
 <section class="card">
   <div class="card-header"><h2>Iniciar una conversación privada</h2></div>
@@ -24,7 +22,8 @@
     </datalist>
     <div class="directory">
       @for (member of directory().slice(0, 8); track member.username) {
-        <button type="button" class="member-chip" (click)="recipients.set(member.username)">
+        <button type="button" class="member-chip" [class.added]="hasRecipient(member.username)"
+                [attr.aria-pressed]="hasRecipient(member.username)" (click)="addRecipient(member.username)">
           <app-avatar [username]="member.username" [size]="22" />
           {{ member.username }}
         </button>
@@ -34,6 +33,7 @@
     <label for="subject">Asunto</label>
     <input id="subject" type="text" maxlength="150" placeholder="¿De qué queréis hablar?"
            [ngModel]="title()" (ngModelChange)="title.set($event)" />
+    <div class="char-count" aria-hidden="true">{{ title().length }} / 150</div>
 
     <label for="body">Mensaje</label>
     <app-post-editor id="body" [(value)]="message" [rows]="6"

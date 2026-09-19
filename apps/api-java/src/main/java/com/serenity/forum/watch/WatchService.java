@@ -1,5 +1,6 @@
 package com.serenity.forum.watch;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
@@ -109,7 +110,7 @@ public class WatchService {
     @Transactional(readOnly = true)
     public PageResponse<WatchedThreadDto> listWatched(ForumUser user, int page, int size) {
         Page<WatchedThreadDto> result = watchRepository
-                .findByUserId(user.getId(), PageRequest.of(page, size))
+                .findByUserId(user.getId(), Pagination.limited(page, size))
                 .map(watch -> toDto(watch, user));
         return new PageResponse<>(result.getContent(), result.getNumber(), result.getSize(),
                 result.getTotalElements(), result.getTotalPages());
@@ -120,7 +121,8 @@ public class WatchService {
      */
     public WatchedThreadDto toDto(ThreadWatch watch, ForumUser viewer) {
         ForumThread thread = watch.getThread();
-        ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(),
+        ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getPublicKey(),
+                thread.getTitle(), thread.isSticky(),
                 thread.isLocked(), thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(),
                 thread.getLastPostAt(), userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
