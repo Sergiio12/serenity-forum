@@ -38,6 +38,39 @@ La auditoría técnica sale de la aplicación: módulo externo en Rust con base 
   `-D warnings`, más `rustfmt --check`, igual que Checkstyle en la API y ESLint
   en la SPA.
 
+### Corregido — los errores del cliente ya no se cuentan como fallos del servidor
+
+- **4xx en vez de 500**: un parámetro obligatorio ausente (`entity`, `username`),
+  un `Accept` que la ruta no puede satisfacer (el RSS y la exportación NDJSON
+  pedidos como JSON) y un verbo no implementado caían en el manejador genérico y
+  salían como *500 Error interno del servidor*. Ahora responden 400, 406, 405 y
+  415, con el parámetro o el motivo en el mensaje. `RestExceptionHandler` cubre
+  las excepciones de proceso de petición que faltaban —`MissingServletRequest-
+  ParameterException`, `HandlerMethodValidationException`,
+  `ConstraintViolationException`, `MethodArgumentTypeMismatchException`,
+  `MissingRequestHeaderException`, `HttpMediaTypeNotAcceptableException`,
+  `HttpMediaTypeNotSupportedException`, `HttpRequestMethodNotSupportedException`—
+  y ninguna se registra como incidente: el canal técnico vuelve a llevar solo
+  fallos del servidor y sucesos de seguridad.
+- **`/api/members/me/**` exigía sesión y no la exigía**: el prefijo de miembros
+  es público para lectura, así que un anónimo llegaba a `me/settings` y
+  `me/ignored`, donde el controlador desreferenciaba un principal inexistente
+  (NPE → 500). La regla va ahora delante del `permitAll` y el rechazo lo firma el
+  punto de entrada: 401 limpio, sin revelar rutas y sin pila en el diario.
+- **Documento RFC 7807 único**: las negativas de seguridad se concatenaban a mano
+  (`{"title":"401",…}`), sin `type` ni `instance` y sin escapar el detalle ni la
+  ruta —una comilla en cualquiera de los dos producía JSON inválido—. Sale todo
+  de `common/ProblemResponses`, con Jackson escapando, y la API responde la misma
+  forma la rechace la capa que la rechace. El 405 incluye además la cabecera
+  `Allow`, que RFC 9110 exige.
+- **Clave `title` duplicada**: `ProblemDetail.forStatusAndDetail` ya la rellena, y
+  volver a escribirla como propiedad serializaba el miembro dos veces, que los
+  clientes JSON estrictos rechazan.
+- **`SecurityConfig` declaraba y además informaba**: el rechazo (diario + pista de
+  seguridad + cuerpo) vivía en la clase de configuración, que ya pasaba de los
+  siete parámetros que permite Checkstyle. Sale a `SecurityRejectionHandler`, con
+  los textos de rechazo como constantes nombradas.
+
 ## [2.19.0] — 2026-09-17
 
 Ronda de seguridad y estabilidad en ocho fases: observabilidad unificada,

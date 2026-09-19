@@ -2,13 +2,10 @@ package com.serenity.forum.config;
 
 import com.serenity.forum.auth.JwtAuthenticationFilter;
 import com.serenity.forum.observability.RequestContextFilter;
-import com.serenity.forum.observability.SystemLogService;
-import com.serenity.forum.security.AuthRejectionAuditor;
 import com.serenity.forum.security.PrivateModeFilter;
+import com.serenity.forum.security.SecurityRejectionHandler;
 import com.serenity.forum.security.SecurityHeadersFilter;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,21 +36,19 @@ public class SecurityConfig {
     private final SecurityHeadersFilter securityHeadersFilter;
     private final PrivateModeFilter privateModeFilter;
     private final AppProperties properties;
-    private final SystemLogService systemLogService;
-    private final AuthRejectionAuditor rejectionAuditor;
     private final RequestContextFilter requestContextFilter;
+    private final SecurityRejectionHandler rejections;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
             SecurityHeadersFilter securityHeadersFilter, PrivateModeFilter privateModeFilter,
-            AppProperties properties, SystemLogService systemLogService,
-            AuthRejectionAuditor rejectionAuditor, RequestContextFilter requestContextFilter) {
+            AppProperties properties, RequestContextFilter requestContextFilter,
+            SecurityRejectionHandler rejections) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.securityHeadersFilter = securityHeadersFilter;
         this.privateModeFilter = privateModeFilter;
         this.properties = properties;
-        this.systemLogService = systemLogService;
-        this.rejectionAuditor = rejectionAuditor;
         this.requestContextFilter = requestContextFilter;
+        this.rejections = rejections;
     }
 
     /**
@@ -65,6 +60,15 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // The member prefix is public, but the routes about *me*
+                        // are not: they read the signed-in account, so an
+                        // anonymous request has to be refused here, by the entry
+                        // point, instead of reaching a controller that
+                        // dereferences a principal that does not exist (a 500
+                        // caused by the caller, and a leak of which routes exist).
+                        // Order matters: this must come before the permitAll below.
+                        .requestMatchers("/api/members/me", "/api/members/me/**")
+                        .authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/threads/**", "/api/members/**",
                                 "/api/search", "/api/whats-new", "/api/trophies/**", "/api/stats", "/api/health",
                                 "/api/prefixes", "/api/tags/**", "/api/presence/**", "/api/feed/**", "/api/site")
@@ -83,10 +87,10 @@ public class SecurityConfig {
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint(
-                                (request, response, ex) -> reject(request, response, 401, "No autenticado.", ex))
-                        .accessDeniedHandler(
-                                (request, response, ex) -> reject(request, response, 403, "No tienes permisos.", ex)))
+                        .authenticationEntryPoint((request, response, ex) -> rejections.reject(request, response,
+                                HttpServletResponse.SC_UNAUTHORIZED, SecurityRejectionHandler.UNAUTHENTICATED, ex))
+                        .accessDeniedHandler((request, response, ex) -> rejections.reject(request, response,
+                                HttpServletResponse.SC_FORBIDDEN, SecurityRejectionHandler.FORBIDDEN, ex)))
                 .addFilterBefore(requestContextFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(privateModeFilter, JwtAuthenticationFilter.class)
@@ -140,32 +144,5 @@ public class SecurityConfig {
         return source;
     }
 
-    /**
-     * Records the rejection and writes the problem body.
-     */
-    /**
-     * Records the rejection and writes the problem body. A request without a
-     * session (401) also lands in the admin security trail with the client
-     * address, per the anonymity requirement; a signed-in request lacking the
-     * authority (403) carries an actor already and stays in the system log.
-     */
-    private void reject(HttpServletRequest request, HttpServletResponse response, int status,
-            String detail, Exception ex) throws IOException {
-        systemLogService.captureFilterReject(status, request.getRequestURI(), request.getMethod(),
-                ex);
-        if (status == HttpServletResponse.SC_UNAUTHORIZED) {
-            rejectionAuditor.record(request);
-        } else {
-            rejectionAuditor.recordForbidden(request);
-        }
-        writeProblem(response, status, detail);
-    }
 
-    private static void writeProblem(HttpServletResponse response, int status, String detail) throws IOException {
-        response.setStatus(status);
-        response.setContentType("application/problem+json");
-        response.setCharacterEncoding("UTF-8");
-        response.getWriter().write("{\"title\":\"" + status + "\",\"status\":" + status
-                + ",\"detail\":\"" + detail + "\"}");
-    }
 }

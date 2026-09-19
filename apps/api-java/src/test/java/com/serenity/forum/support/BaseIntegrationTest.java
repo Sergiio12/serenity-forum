@@ -145,7 +145,12 @@ public abstract class BaseIntegrationTest {
         return response.path("id").asLong();
     }
 
-    private MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder request, String token) {
+    /**
+     * Attaches the bearer token to a request built by the test itself, for the
+     * cases the helpers above do not cover (a custom {@code Accept}, a verb the
+     * helpers do not expose).
+     */
+    protected MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder request, String token) {
         return request.header("Authorization", "Bearer " + token);
     }
 }

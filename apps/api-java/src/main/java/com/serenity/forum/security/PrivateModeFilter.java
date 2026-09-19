@@ -1,5 +1,7 @@
 package com.serenity.forum.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.serenity.forum.common.ProblemResponses;
 import com.serenity.forum.siteconfig.SiteConfigService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -28,9 +30,11 @@ public class PrivateModeFilter extends OncePerRequestFilter {
     private static final Set<String> OPEN_PATHS = Set.of("/api/auth/", "/api/site", "/api/health");
 
     private final SiteConfigService siteConfig;
+    private final ObjectMapper objectMapper;
 
-    public PrivateModeFilter(SiteConfigService siteConfig) {
+    public PrivateModeFilter(SiteConfigService siteConfig, ObjectMapper objectMapper) {
         this.siteConfig = siteConfig;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -47,11 +51,10 @@ public class PrivateModeFilter extends OncePerRequestFilter {
         boolean open = "OPTIONS".equals(request.getMethod())
                 || OPEN_PATHS.stream().anyMatch(prefix -> path.equals(prefix) || path.startsWith(prefix));
         if (!open) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/problem+json");
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write("{\"title\":\"Foro privado\",\"status\":401,"
-                    + "\"detail\":\"Este foro es privado: inicia sesión para entrar.\"}");
+            // Mismo documento RFC 7807 que el resto de la API, con un título
+            // propio porque aquí el motivo no es la sesión sino el modo privado.
+            ProblemResponses.write(objectMapper, response, HttpServletResponse.SC_UNAUTHORIZED,
+                    "Foro privado", "Este foro es privado: inicia sesión para entrar.", path);
             return;
         }
         filterChain.doFilter(request, response);
