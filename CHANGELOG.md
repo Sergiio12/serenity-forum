@@ -4,6 +4,40 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.20.0] — 2026-09-19
+
+La auditoría técnica sale de la aplicación: módulo externo en Rust con base de datos, autenticación y proceso propios.
+
+### Añadido — `apps/audit-rs`, el módulo externo de auditoría técnica
+
+- **Separación de responsabilidades**: la administración funcional (borrar,
+  banear, resolver denuncias) se queda en la aplicación; la técnica (trazas,
+  excepciones, 4xx/5xx, correlación, retención) pasa a un servicio aparte —otro
+  proceso, otro puerto, otra base de datos, otras credenciales—. La aplicación
+  no puede leerla: solo le envía señales.
+- **Rust sin crates**: únicamente la biblioteca estándar y `libsqlite3` del
+  sistema por FFI. El build no descarga nada (`--offline` lo comprueba en cada
+  ejecución), la superficie de suministro es cero y el binario de release pesa
+  330 KB con LTO.
+- **`unsafe` bajo llave**: la crate lo prohíbe (`#![deny(unsafe_code)]`) y solo
+  lo reactiva `src/db`, donde vive el FFI. La frontera la vigila el compilador.
+- **Capa de datos verificada**: conexiones en modo serializado
+  (`SQLITE_OPEN_FULLMUTEX`), transacciones que revierten solas si no se
+  confirman, PRAGMAs con el identificador validado (no se puede enlazar como
+  parámetro) y lectura UTF-8 permisiva para que un volcado raro no tire el
+  servicio. 19 pruebas, incluida una que mueve la conexión a otro hilo: Debian
+  compila libsqlite3 en modo multi-hilo, no serializado, y la bandera de
+  apertura es justo lo que lo compensa.
+- **Toolchain reproducible sin red de Rust** (`scripts/bootstrap-rust.sh`):
+  instala 1.88.0 (rustc, cargo, rust-std, rustfmt, clippy) desde el registro de
+  npm, ensambla el sysroot y lo comprueba compilando y ejecutando un binario.
+  Quien ya tenga `cargo` en el PATH no descarga nada. Objetivos nuevos:
+  `make audit-rs-setup|build|test|lint`, incorporados a `make check` (se saltan
+  con aviso si no hay toolchain; la CI los exige con `AUDIT_RS_STRICT=1`).
+- **Lints al nivel del resto del proyecto**: Clippy con `pedantic` y
+  `-D warnings`, más `rustfmt --check`, igual que Checkstyle en la API y ESLint
+  en la SPA.
+
 ## [2.19.0] — 2026-09-17
 
 Ronda de seguridad y estabilidad en ocho fases: observabilidad unificada,
@@ -1566,6 +1600,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

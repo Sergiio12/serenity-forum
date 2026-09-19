@@ -14,6 +14,7 @@
 #   api-*    JDK 21 y el bundle offline de dependencias (scripts/bootstrap-deps.sh)
 #   web-*    Node 22 y `npm ci` dentro de apps/web-angular
 #   tools-*  Python 3.10+; el auditor necesita Zig (scripts/bootstrap-tools.sh)
+#   audit-rs-*  Rust 1.88 y libsqlite3 del sistema (scripts/bootstrap-rust.sh)
 #   e2e      API y SPA arrancadas, y `npm ci` dentro de scripts/e2e
 
 SHELL := /bin/bash
@@ -23,11 +24,13 @@ API_DIR := apps/api-java
 WEB_DIR := apps/web-angular
 PORT ?= 8080
 BUMP ?= patch
+AUDIT_RS_RELEASE ?=
 
 .DEFAULT_GOAL := help
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
         web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
-        guard-build guard-test audit version-show version-check version-next e2e clean
+        guard-build guard-test audit version-show version-check version-next e2e clean \
+        audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint
 
 # ── Ayuda ────────────────────────────────────────────────────────────────────
 help: ## Muestra este catálogo de objetivos
@@ -38,7 +41,8 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: api-test web-test web-lint deps-check tools-test tools-lint lint-sh api-surface audit ## Verifica API, web, dependencias, herramientas y auditoría
+check: api-test web-test web-lint deps-check tools-test tools-lint lint-sh api-surface audit \
+       audit-rs-lint audit-rs-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
 # La misma verificación que la CI, con el navegador incluido (necesita una API y
@@ -74,6 +78,22 @@ web-lint: ## Pasa ESLint a la SPA
 
 web-start: ## Arranca la SPA en el puerto 4200 (proxificando /api a la API)
 	cd $(WEB_DIR) && $(NPM) start
+
+# ── Auditoría técnica (módulo externo, Rust) ─────────────────────────────────
+# No forma parte de la aplicación: otro proceso, otra base de datos, otra
+# autenticación. Sin toolchain de Rust estos objetivos se saltan con un aviso;
+# con AUDIT_RS_STRICT=1 fallan, que es lo que hace la CI.
+audit-rs-setup: ## Instala el toolchain de Rust fijado por el proyecto
+	bash scripts/bootstrap-rust.sh
+
+audit-rs-build: ## Compila el módulo de auditoría técnica (AUDIT_RS_RELEASE=1 para release)
+	bash scripts/audit-rs-build.sh $(if $(AUDIT_RS_RELEASE),--release)
+
+audit-rs-test: ## Ejecuta la suite del módulo de auditoría técnica
+	bash scripts/audit-rs-test.sh
+
+audit-rs-lint: ## Pasa Clippy (-D warnings) y rustfmt al módulo de auditoría técnica
+	bash scripts/audit-rs-lint.sh
 
 # ── Dependencias ─────────────────────────────────────────────────────────────
 deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
@@ -134,7 +154,7 @@ e2e: ## Ejecuta la suite E2E contra una API y una SPA ya arrancadas
 
 # ── Limpieza ─────────────────────────────────────────────────────────────────
 clean: ## Borra artefactos de build (no toca node_modules ni el bundle de dependencias)
-	rm -rf $(API_DIR)/target $(WEB_DIR)/dist $(WEB_DIR)/coverage
+	rm -rf $(API_DIR)/target $(WEB_DIR)/dist $(WEB_DIR)/coverage apps/audit-rs/target
 	rm -rf tools/guard/zig-out tools/guard/.zig-cache
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
 	@echo "Árbol limpio."

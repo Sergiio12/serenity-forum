@@ -1,0 +1,12 @@
+# Versión de Rust fijada, igual que el resto de toolchains del proyecto
+# (JDK 21, Node 22, Zig 0.14.1): la comprobación de hoy debe dar el mismo
+# resultado dentro de dos años.
+#
+# Quien trabaje con rustup obtiene automáticamente esta versión. Quien no tenga
+# salida a static.rust-lang.org (CI aisladas, sandboxes) usa
+# `scripts/bootstrap-rust.sh`, que instala exactamente la misma desde el registro
+# de npm y no lee este fichero.
+[toolchain]
+channel = "1.88.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

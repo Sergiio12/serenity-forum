@@ -17,6 +17,9 @@ readonly REPO_ROOT
 readonly API_DIR="$REPO_ROOT/apps/api-java"
 readonly WEB_DIR="$REPO_ROOT/apps/web-angular"
 readonly TOOLS_DIR="$REPO_ROOT/tools"
+# Módulo externo de auditoría técnica (Rust). Vive junto a las aplicaciones pero
+# no forma parte de ellas: otro proceso, otra base de datos, otra autenticación.
+readonly AUDIT_RS_DIR="$REPO_ROOT/apps/audit-rs"
 
 # Mensajes con el mismo formato en todas las herramientas.
 info()  { printf '\033[0;36m▸\033[0m %s\n' "$*"; }
@@ -60,6 +63,76 @@ readonly TOOLS_VENV="${SERENITY_VENV:-$HOME/.venv-tools}"
 readonly ZIG_VERSION="0.14.1"
 readonly RUFF_VERSION="0.16.7"
 readonly SHELLCHECK_VERSION="0.11.0.1"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Toolchain de Rust (módulo externo de auditoría técnica)
+#
+# Mismo criterio que arriba: versiones clavadas. Los componentes de Rust se
+# versionan por separado en su distribución oficial — cargo 1.88.0 se publica
+# como 0.89.0, rustfmt como 1.8.0 y clippy como 0.1.88 — y aquí se respeta tal
+# cual para que la instalación resuelva siempre los mismos binarios.
+# `scripts/bootstrap-rust.sh` prepara el entorno; aquí solo se usa.
+# ─────────────────────────────────────────────────────────────────────────────
+readonly RUST_VERSION="1.88.0"
+readonly CARGO_PKG_VERSION="0.89.0"
+readonly RUSTFMT_PKG_VERSION="1.8.0"
+readonly CLIPPY_PKG_VERSION="0.1.88"
+readonly RUST_DIR="${SERENITY_RUST:-$HOME/tools/rust}"
+
+# Tripleta del host, que es como Rust nombra sus binarios por plataforma.
+rust_target() {
+  local os arch
+  case "$(uname -s)" in
+    Linux)  os="unknown-linux-gnu" ;;
+    Darwin) os="apple-darwin" ;;
+    *) fail "Plataforma sin soporte para el toolchain de Rust: $(uname -s). Instala Rust por tu cuenta y ponlo en el PATH." ;;
+  esac
+  case "$(uname -m)" in
+    x86_64|amd64)   arch="x86_64" ;;
+    aarch64|arm64)  arch="aarch64" ;;
+    *) fail "Arquitectura sin soporte para el toolchain de Rust: $(uname -m)" ;;
+  esac
+  printf '%s-%s' "$arch" "$os"
+}
+
+# ¿Hay un toolchain de Rust usable? Vale el del PATH (rustup, paquete del
+# sistema) o el que instala bootstrap-rust.sh.
+rust_ready() {
+  type -P cargo >/dev/null 2>&1 && return 0
+  [ -x "$RUST_DIR/bin/cargo" ]
+}
+
+# Ejecuta `cargo` con el toolchain que haya: primero el del PATH, después el del
+# proyecto (cargando su entorno, que es el que sabe dónde están las bibliotecas
+# dinámicas de rustc).
+cargo_cmd() {
+  if type -P cargo >/dev/null 2>&1; then command cargo "$@"; return; fi
+  if [ -f "$RUST_DIR/env.sh" ]; then
+    # El entorno lo genera bootstrap-rust.sh con rutas absolutas: se puede cargar.
+    # shellcheck disable=SC1091
+    source "$RUST_DIR/env.sh"
+    command cargo "$@"
+    return
+  fi
+  fail "No hay toolchain de Rust $RUST_VERSION: ejecuta scripts/bootstrap-rust.sh"
+}
+
+# Igual que cargo_cmd, pero falla con un mensaje claro si no está instalado.
+require_rust() {
+  rust_ready || fail "No hay toolchain de Rust $RUST_VERSION: ejecuta scripts/bootstrap-rust.sh"
+}
+
+# Los objetivos `audit-rs-*` del módulo externo: si no hay toolchain se saltan con
+# un aviso (quien trabaja en la aplicación no necesita compilar Rust), salvo que
+# se pida estrictez con AUDIT_RS_STRICT, que es lo que hace la CI.
+require_rust_or_skip() {
+  if rust_ready; then return 0; fi
+  warn "Sin toolchain de Rust $RUST_VERSION: se salta el módulo de auditoría técnica (instálalo con scripts/bootstrap-rust.sh)"
+  if [ -n "${AUDIT_RS_STRICT:-}" ]; then
+    fail "AUDIT_RS_STRICT está definida: el módulo de auditoría tiene que compilar y pasar sus pruebas"
+  fi
+  exit 0
+}
 
 # Intérprete de Python del entorno de herramientas.
 tools_python() { printf '%s' "$TOOLS_VENV/bin/python"; }
