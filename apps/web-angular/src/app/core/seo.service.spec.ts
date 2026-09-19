@@ -47,8 +47,15 @@ describe('SeoService — metadatos por página', () => {
     expect(ogTag('type')).toBe('website');
     expect(ogTag('description')).toBe(description());
     expect(ogTag('title')).toBe(TestBed.inject(Title).getTitle());
-    expect(twitterTag('card')).toBe('summary');
+    expect(twitterTag('card')).toBe('summary_large_image');
     expect(twitterTag('description')).toBe(description());
+  });
+
+  it('sirve la tarjeta Open Graph con la imagen de la casa y origen vivo', () => {
+    const image = document.head
+      .querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content;
+    expect(image).toBeTruthy();
+    expect(image).toMatch(/^https?:\/\/.+\/assets\/og-default\.png$/);
   });
 
   it('sigue al router: cada ruta aterriza en su descripción de la tabla', async () => {
