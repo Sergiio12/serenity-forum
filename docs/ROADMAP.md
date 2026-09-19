@@ -59,7 +59,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Meta tags SEO por página (description + Open Graph + twitter card, `og:type` article/profile y `og:url`) | ✅ |
 | PWA instalable con lectura sin conexión de lo ya visitado | ⏳ |
 | Notificaciones push web (además de SSE) | ⏳ |
-| Accesibilidad AA auditada: contraste sellado por `tools/a11y-audit` ✅; quedan foco y navegación por teclado | ⏳ |
+| Accesibilidad AA auditada: contraste **e indicador de foco** sellados por `tools/a11y-audit`; skip-link y Escape en modales ya vivían en la app ✅ (rama arena/01a…) | ✅ |
 | Internacionalización (español primero, inglés después) | 💡 |
 | Email resumen semanal opcional | 💡 |
 

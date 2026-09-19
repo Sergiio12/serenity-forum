@@ -19,7 +19,8 @@
     "Estado al escribir esto (2026-09-18): la auditoría encontró y arregló —en light—",
     "los textos dorados/mostaza de los chips (3.3:1), el CTA con texto blanco sobre",
     "--accent-bright (3.97:1); en dark ese mismo CTA (2.15:1) y el de marca (3.36:1);",
-    "y en modo calma sobre light los enlaces (3.25:1) y el CTA (2.6:1)."
+    "y en modo calma sobre light los enlaces (3.25:1) y el CTA (2.6:1).",
+    "Cierre F4 (2026-09-19): el indicador de foco pasa de tinte translúcido (--ring con alfa 0.18, por debajo de 3:1) a anillo sólido --accent-bright, el mismo canal que el outline global, y queda sellado por tres pares min=3.0 (2.4.11) contra panel, fondo y superficie elevada en los 4 temas."
   ],
   "review-by": "2027-03-19",
   "styles": [
@@ -27,29 +28,95 @@
     "apps/web-angular/src/styles/_console.scss"
   ],
   "pairs": [
-    { "fg": "--text", "bg": "--panel", "min": 4.5,
-      "context": "texto ordinario sobre tarjetas y paneles" },
-    { "fg": "--text", "bg": "--bg", "min": 4.5,
-      "context": "texto ordinario sobre el fondo del lienzo" },
-    { "fg": "--text-soft", "bg": "--panel", "min": 4.5,
-      "context": "texto secundario (resúmenes, descripciones)" },
-    { "fg": "--text-faint", "bg": "--panel", "min": 4.5,
-      "context": "texto auxiliar PERO esencial (fechas, contadores, autores)" },
-    { "fg": "--accent", "bg": "--panel", "min": 4.5,
-      "context": "enlaces y acciones de texto sobre paneles" },
-    { "fg": "--danger-text", "bg": "--panel", "min": 4.5,
-      "context": "mensajes de error y acciones destructivas como texto" },
-    { "fg": "--warn", "bg": "--panel", "min": 4.5,
-      "context": "chips de tono aviso (texto mostaza sobre tinte ≈ panel)" },
-    { "fg": "--orange", "bg": "--panel", "min": 4.5,
-      "context": "chips de tono social y dorado como texto (aprox ≈ panel)" },
-    { "fg": "--on-accent", "bg": "--accent-bright", "min": 4.5,
-      "context": "CTA primario (Publicar, Entrar): texto sobre el acento vivo" },
-    { "fg": "--on-accent", "bg": "--brand", "min": 4.5,
-      "context": "botones de marca/éxito con texto" },
-    { "fg": "#ffffff", "bg": "--danger", "min": 4.5,
-      "context": "botones destructivos: blanco sobre el fondo de peligro" },
-    { "fg": "--accent-bright", "bg": "--panel", "min": 3.0,
-      "context": "anillo de foco e iconos accionables (AA de componentes UI)" }
+    {
+      "fg": "--text",
+      "bg": "--panel",
+      "min": 4.5,
+      "context": "texto ordinario sobre tarjetas y paneles"
+    },
+    {
+      "fg": "--text",
+      "bg": "--bg",
+      "min": 4.5,
+      "context": "texto ordinario sobre el fondo del lienzo"
+    },
+    {
+      "fg": "--text-soft",
+      "bg": "--panel",
+      "min": 4.5,
+      "context": "texto secundario (resúmenes, descripciones)"
+    },
+    {
+      "fg": "--text-faint",
+      "bg": "--panel",
+      "min": 4.5,
+      "context": "texto auxiliar PERO esencial (fechas, contadores, autores)"
+    },
+    {
+      "fg": "--accent",
+      "bg": "--panel",
+      "min": 4.5,
+      "context": "enlaces y acciones de texto sobre paneles"
+    },
+    {
+      "fg": "--danger-text",
+      "bg": "--panel",
+      "min": 4.5,
+      "context": "mensajes de error y acciones destructivas como texto"
+    },
+    {
+      "fg": "--warn",
+      "bg": "--panel",
+      "min": 4.5,
+      "context": "chips de tono aviso (texto mostaza sobre tinte ≈ panel)"
+    },
+    {
+      "fg": "--orange",
+      "bg": "--panel",
+      "min": 4.5,
+      "context": "chips de tono social y dorado como texto (aprox ≈ panel)"
+    },
+    {
+      "fg": "--on-accent",
+      "bg": "--accent-bright",
+      "min": 4.5,
+      "context": "CTA primario (Publicar, Entrar): texto sobre el acento vivo"
+    },
+    {
+      "fg": "--on-accent",
+      "bg": "--brand",
+      "min": 4.5,
+      "context": "botones de marca/éxito con texto"
+    },
+    {
+      "fg": "#ffffff",
+      "bg": "--danger",
+      "min": 4.5,
+      "context": "botones destructivos: blanco sobre el fondo de peligro"
+    },
+    {
+      "fg": "--accent-bright",
+      "bg": "--panel",
+      "min": 3.0,
+      "context": "anillo de foco e iconos accionables (AA de componentes UI)"
+    },
+    {
+      "fg": "--accent-bright",
+      "bg": "--panel",
+      "min": 3.0,
+      "context": "indicador de foco (outline global y --ring) sobre tarjetas"
+    },
+    {
+      "fg": "--accent-bright",
+      "bg": "--bg",
+      "min": 3.0,
+      "context": "indicador de foco sobre el fondo de página"
+    },
+    {
+      "fg": "--accent-bright",
+      "bg": "--panel-raised",
+      "min": 3.0,
+      "context": "indicador de foco sobre superficies elevadas (modals, cabeceras)"
+    }
   ]
 }
