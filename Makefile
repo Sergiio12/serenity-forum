@@ -26,7 +26,7 @@ BUMP ?= patch
 
 .DEFAULT_GOAL := help
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
-        web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh \
+        web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean
 
 # ── Ayuda ────────────────────────────────────────────────────────────────────
@@ -38,7 +38,7 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: api-test web-test web-lint deps-check tools-test tools-lint lint-sh audit ## Verifica API, web, dependencias, herramientas y auditoría
+check: api-test web-test web-lint deps-check tools-test tools-lint lint-sh api-surface audit ## Verifica API, web, dependencias, herramientas y auditoría
 	@echo "Comprobación completa en verde."
 
 # La misma verificación que la CI, con el navegador incluido (necesita una API y
@@ -93,6 +93,11 @@ tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/doctor -t tools/doctor
 	$(PYTHON) -m unittest discover -s tools/schema-map -t tools/schema-map
 	$(PYTHON) -m unittest discover -s tools/a11y-audit -t tools/a11y-audit
+	$(PYTHON) -m unittest discover -s tools/api-surface-map -t tools/api-surface-map
+
+api-surface: ## Cruza las llamadas del frontend con las rutas del backend (rotas = fallo)
+	PYTHONPATH=tools/api-surface-map/src $(PYTHON) -m serenity_api_surface_map --root .
+	@echo "Superficie API cruzada: ninguna llamada rota."
 
 tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
 	bash -c 'source scripts/lib.sh && ruff_check'
