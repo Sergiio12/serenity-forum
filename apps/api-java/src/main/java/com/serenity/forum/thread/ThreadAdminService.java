@@ -2,8 +2,8 @@ package com.serenity.forum.thread;
 
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
-import com.serenity.forum.forum.Category;
-import com.serenity.forum.forum.CategoryRepository;
+import com.serenity.forum.category.Category;
+import com.serenity.forum.category.CategoryRepository;
 import com.serenity.forum.access.AuditService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;

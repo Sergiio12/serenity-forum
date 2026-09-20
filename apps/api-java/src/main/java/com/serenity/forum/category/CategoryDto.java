@@ -1,4 +1,4 @@
-package com.serenity.forum.forum;
+package com.serenity.forum.category;
 
 /**
  * Representation of a board with its counters and latest activity.

@@ -1,4 +1,4 @@
-package com.serenity.forum.forum;
+package com.serenity.forum.category;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,12 +21,12 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/categories")
-public class ForumController {
+public class CategoryController {
 
-    private final ForumService forumService;
+    private final CategoryService categoryService;
 
-    public ForumController(ForumService forumService) {
-        this.forumService = forumService;
+    public CategoryController(CategoryService categoryService) {
+        this.categoryService = categoryService;
     }
 
     /**
@@ -35,7 +35,7 @@ public class ForumController {
      */
     @GetMapping
     public List<CategoryGroupDto> index(@AuthenticationPrincipal UserDetails principal) {
-        return forumService.getCategoryTree(principal == null ? null : principal.getUsername());
+        return categoryService.getCategoryTree(principal == null ? null : principal.getUsername());
     }
 
     /**
@@ -43,7 +43,7 @@ public class ForumController {
      */
     @PostMapping("/{slug}/visit")
     public void visit(@PathVariable String slug, @AuthenticationPrincipal UserDetails principal) {
-        forumService.visit(slug, principal == null ? null : principal.getUsername());
+        categoryService.visit(slug, principal == null ? null : principal.getUsername());
     }
 
     /**
@@ -52,7 +52,7 @@ public class ForumController {
      */
     @PostMapping("/{slug}/read")
     public void markRead(@PathVariable String slug, @AuthenticationPrincipal UserDetails principal) {
-        forumService.markRead(slug, principal == null ? null : principal.getUsername());
+        categoryService.markRead(slug, principal == null ? null : principal.getUsername());
     }
 
     /**
@@ -61,7 +61,7 @@ public class ForumController {
      */
     @PostMapping("/read-all")
     public Map<String, Integer> markAllRead(@AuthenticationPrincipal UserDetails principal) {
-        int boards = forumService.markAllRead(principal == null ? null : principal.getUsername());
+        int boards = categoryService.markAllRead(principal == null ? null : principal.getUsername());
         return Map.of("boards", boards);
     }
 
@@ -70,7 +70,7 @@ public class ForumController {
      */
     @GetMapping("/{slug}")
     public CategoryGroupDto detail(@PathVariable String slug, @AuthenticationPrincipal UserDetails principal) {
-        return forumService.getCategoryDetail(slug, principal == null ? null : principal.getUsername());
+        return categoryService.getCategoryDetail(slug, principal == null ? null : principal.getUsername());
     }
 
     /**
@@ -80,7 +80,7 @@ public class ForumController {
     @ResponseStatus(HttpStatus.CREATED)
     public CategoryGroupDto createCategory(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateCategoryRequest request) {
-        return forumService.createCategory(principal.getUsername(), request);
+        return categoryService.createCategory(principal.getUsername(), request);
     }
 
     /**
@@ -90,7 +90,7 @@ public class ForumController {
     @ResponseStatus(HttpStatus.CREATED)
     public CategoryDto createForum(@PathVariable String parentSlug,
             @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody CreateCategoryRequest request) {
-        return forumService.createForum(parentSlug, principal.getUsername(), request);
+        return categoryService.createForum(parentSlug, principal.getUsername(), request);
     }
 
     /**
@@ -99,6 +99,6 @@ public class ForumController {
     @PutMapping("/{slug}")
     public CategoryDto updateCategory(@PathVariable String slug, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody UpdateCategoryRequest request) {
-        return forumService.updateCategory(slug, principal.getUsername(), request);
+        return categoryService.updateCategory(slug, principal.getUsername(), request);
     }
 }

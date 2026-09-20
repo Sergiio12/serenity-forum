@@ -5,7 +5,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
-import com.serenity.forum.forum.Category;
+import com.serenity.forum.category.Category;
 import com.serenity.forum.poll.PollDto;
 import com.serenity.forum.poll.PollService;
 import com.serenity.forum.post.Post;

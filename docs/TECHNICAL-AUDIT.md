@@ -612,7 +612,7 @@ controladores con más rutas:
 | 19 | `/api` | `ThreadController` |
 | 12 | `/api/members` | `MembersController` |
 | 10 | `/api/auth` | `AuthController` |
-| 8 | `/api/categories` | `ForumController` |
+| 8 | `/api/categories` | `CategoryController` |
 | 7 | `/api/conversations` | `ConversationController` |
 | 7 | `/api` | `ProfilePostController` |
 | 6 | `/api/admin` | `AccessAdminController` |

@@ -1,4 +1,4 @@
-package com.serenity.forum.forum;
+package com.serenity.forum.category;
 
 import java.util.List;
 

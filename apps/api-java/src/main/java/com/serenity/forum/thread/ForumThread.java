@@ -1,7 +1,7 @@
 package com.serenity.forum.thread;
 
 import com.serenity.forum.audit.AuditableEntity;
-import com.serenity.forum.forum.Category;
+import com.serenity.forum.category.Category;
 import com.serenity.forum.prefix.ThreadPrefix;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;

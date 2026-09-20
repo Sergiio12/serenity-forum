@@ -1,4 +1,4 @@
-package com.serenity.forum.forum;
+package com.serenity.forum.category;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.serenity.forum.support.BaseIntegrationTest;
@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Integration tests covering the whole forum flow: boards, threads, replies, likes,
  * moderation, watching, search and trophies.
  */
-class ForumFlowTest extends BaseIntegrationTest {
+class CategoryFlowTest extends BaseIntegrationTest {
 
     @Test
     void exposesTheBoardTree() throws Exception {

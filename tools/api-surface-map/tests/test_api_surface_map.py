@@ -17,11 +17,11 @@ from serenity_api_surface_map.model import Call, Endpoint, normalize_path
 from serenity_api_surface_map.report import analyze
 
 CONTROLLER = """
-package com.serenity.forum.forum;
+package com.serenity.forum.category;
 
 @RestController
 @RequestMapping("/api/forums")
-public class ForumController {
+public class CategoryController {
 
     @GetMapping
     public List<Board> all() { return null; }
@@ -93,7 +93,7 @@ class NormalizePathTest(unittest.TestCase):
 
 class BackendScanTest(unittest.TestCase):
     def test_class_prefix_joins_every_method_mapping(self) -> None:
-        endpoints = parse_controller(CONTROLLER, "forum/ForumController.java")
+        endpoints = parse_controller(CONTROLLER, "forum/CategoryController.java")
         self.assertEqual(
             {(e.method, e.path) for e in endpoints},
             {
@@ -106,9 +106,9 @@ class BackendScanTest(unittest.TestCase):
         )
 
     def test_sources_point_at_the_mapping_line(self) -> None:
-        endpoints = parse_controller(CONTROLLER, "forum/ForumController.java")
+        endpoints = parse_controller(CONTROLLER, "forum/CategoryController.java")
         read = next(e for e in endpoints if e.path == "/api/forums/{}/read")
-        self.assertTrue(read.source.startswith("forum/ForumController.java:"))
+        self.assertTrue(read.source.startswith("forum/CategoryController.java:"))
 
     def test_file_without_request_mapping_yields_nothing(self) -> None:
         self.assertEqual(parse_controller("class Plain {}", "Plain.java"), [])

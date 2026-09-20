@@ -1,4 +1,4 @@
-package com.serenity.forum.forum;
+package com.serenity.forum.category;
 
 import com.serenity.forum.audit.AuditableEntity;
 import java.time.Instant;

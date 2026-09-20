@@ -1,7 +1,7 @@
 package com.serenity.forum.config;
 
-import com.serenity.forum.forum.Category;
-import com.serenity.forum.forum.CategoryRepository;
+import com.serenity.forum.category.Category;
+import com.serenity.forum.category.CategoryRepository;
 import com.serenity.forum.thread.CreateThreadRequest;
 import com.serenity.forum.thread.ThreadDetailDto;
 import com.serenity.forum.trophy.TrophyService;

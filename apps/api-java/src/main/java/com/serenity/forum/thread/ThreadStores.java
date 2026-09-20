@@ -1,6 +1,6 @@
 package com.serenity.forum.thread;
 
-import com.serenity.forum.forum.CategoryRepository;
+import com.serenity.forum.category.CategoryRepository;
 import com.serenity.forum.tag.ThreadTagRepository;
 import org.springframework.stereotype.Component;
 

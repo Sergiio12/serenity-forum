@@ -1,4 +1,4 @@
-package com.serenity.forum.forum;
+package com.serenity.forum.category;
 
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.FormatUtils;
@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
  * Builds the board tree of the forum index, with counters and latest-message previews.
  */
 @Service
-public class ForumService {
+public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final ForumThreadRepository threadRepository;
@@ -31,7 +31,7 @@ public class ForumService {
     private final ModerationService moderationService;
     private final ForumVisitRepository visitRepository;
 
-    public ForumService(CategoryRepository categoryRepository, ForumThreadRepository threadRepository,
+    public CategoryService(CategoryRepository categoryRepository, ForumThreadRepository threadRepository,
             UserRepository userRepository, ModerationService moderationService,
             ForumVisitRepository visitRepository) {
         this.categoryRepository = categoryRepository;
