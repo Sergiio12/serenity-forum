@@ -80,6 +80,13 @@ independiente del auditor, ver apartado 9.7.
 gobierno de ramas y releases. No es deuda de diseño: es documentación que se quedó atrás
 mientras el código avanzaba cinco versiones. Se detalla en el apartado 9.
 
+**Una salvedad importante, y no es de código.** Toda esa verificación es *local*. La CI de
+GitHub **no se está ejecutando**: un bloqueo de facturación de cuenta impide que se asigne
+runner, y los 14 trabajos fallan en 3 segundos sin ejecutar un solo paso — en todas las
+ramas y desde antes de esta auditoría. La insignia de CI del `README` está en rojo por eso,
+no por el código. Lo que se afirma arriba sigue siendo cierto, pero lo sabemos por
+`make check`, no por la CI. Ver apartado 9.0.
+
 ### Cifras clave
 
 | Métrica | Valor |
@@ -875,7 +882,47 @@ Ninguno contamina el repositorio: el bundle va a `~/.m2/serenity` y `~/tools/`, 
 
 Ordenado por impacto sobre el trabajo futuro. Cada hallazgo lleva su evidencia.
 
-### 9.1 El módulo Rust no tiene cobertura en la CI — **el más relevante**
+### 9.0 La CI no se está ejecutando: bloqueo de facturación en la cuenta — **urgente**
+
+> Añadido tras la publicación inicial de este informe: es el primer hallazgo que se
+> obtuvo observando una ejecución real de la CI, y por eso estaba en el apartado 11 como
+> «no observado». Ya está observado.
+
+Todas las ejecuciones recientes de `ci.yml` fallan en **todas** las ramas, y no por el
+código:
+
+```
+failure: The job was not started because recent account payments have failed or your
+         spending limit needs to be increased. Please check the 'Billing & plans'
+         section in your settings
+```
+
+Evidencia de que el trabajo no llega a empezar:
+
+| Señal | Valor observado |
+| --- | --- |
+| `runner_name` | vacío — no se asignó ningún runner |
+| `steps` ejecutados | **0** en los 14 trabajos |
+| Duración | 3 segundos (13:20:12 → 13:20:15) |
+
+Y de que no lo causa ningún cambio concreto: la misma anotación aparece en la ejecución de
+`desarrollo` de las **11:25**, anterior al push que destapó esto (13:20), y en las siete
+ejecuciones previas de `arena/01a0b961-serenity-forum`.
+
+**Consecuencias:**
+
+- La insignia de CI del `README` está en rojo por una causa ajena al código.
+- Los 13 estados de verificación no están protegiendo nada ahora mismo.
+- Toda la garantía de calidad descansa en que quien desarrolla ejecute `make check` a mano.
+  **En este caso funcionó:** reproduce localmente todas las verificaciones de la CI salvo el
+  E2E, y termina en verde — es la única razón por la que el estado real del código es
+  conocido.
+
+**Prioridad:** la más alta de este informe, y no requiere tocar una línea. Es un ajuste en
+*Billing & plans* de la cuenta de GitHub. Mientras no se resuelva, cualquier
+reestructuración se hará sin red.
+
+### 9.1 El módulo Rust no tiene cobertura en la CI — **el más relevante de los que sí requieren código**
 
 **Evidencia:** `grep -rn "audit-rs\|technical-audit-rs\|bootstrap-rust\|AUDIT_RS" .github/`
 devuelve **cero resultados**.
@@ -1126,6 +1173,9 @@ por qué en lugar de narrar el qué.
 
 **Recomendaciones de secuencia, no de arquitectura:**
 
+0. **Arreglar la facturación de la cuenta de GitHub.** No es código y es lo primero: ahora
+   mismo la CI no se ejecuta en ninguna rama (apartado 9.0) y cualquier reestructuración se
+   haría sin la red de seguridad que el propio proyecto considera obligatoria.
 1. **Cerrar primero el ciclo de release.** Fusionar `desarrollo` → `main` y dejar que
    `release.yml` cree `v2.17.0`–`v2.21.0`. Reestructurar sobre una base sin etiquetar
    complica mucho revertir.
@@ -1172,7 +1222,7 @@ Por honestidad sobre los límites de esta auditoría:
 | Área | Estado | Motivo |
 | --- | --- | --- |
 | **Suite E2E con navegador real** | **No ejecutada** | No hay Chrome en el entorno y la descarga está bloqueada (`Client network socket disconnected before secure TLS connection was established`). Los 11 flujos de `scripts/e2e/suite.js` se leyeron, no se ejecutaron. Los cubre la CI. |
-| **La CI en GitHub Actions** | **No observada** | Se analizó `ci.yml` como texto y se reprodujeron localmente todas sus verificaciones excepto el E2E. No se inspeccionó ninguna ejecución real. |
+| **La CI en GitHub Actions** | **Observada solo al final** | Se analizó `ci.yml` como texto y se reprodujeron localmente todas sus verificaciones excepto el E2E. Al publicar la rama se inspeccionó por primera vez una ejecución real: **no llega a empezar** por un bloqueo de facturación de la cuenta. Ver apartado 9.0. |
 | **Comportamiento en producción** | **No evaluado** | No hay entorno de producción accesible ni pipeline de despliegue que auditar. |
 | **Rendimiento y carga** | **No medido** | Fuera del alcance: no se hizo ninguna prueba de carga ni se midieron latencias. |
 | **Los 8 PRs de Dependabot** | **No probados** | Se identificó su base y su contenido. No se fusionó ninguno ni se comprobó que compilen. |
