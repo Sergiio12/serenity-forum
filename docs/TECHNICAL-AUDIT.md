@@ -1083,7 +1083,7 @@ Veredicto: Todo en orden; las notas informativas son solo contexto.
 ```
 
 `scripts-agent-ai/lib.sh` sí conoce esa ruta (`JDK_DIR="${SERENITY_JDK:-$HOME/tools/jdk21}"`) y los
-`scripts-agent-ai/api-*.sh` la usan. `tools/doctor/checks.py:49` solo ejecuta `["java", "-version"]`.
+`scripts-agent-ai/api-*.sh` la usan. `tools/doctor/src/serenity_doctor/checks.py:49` solo ejecuta `["java", "-version"]`.
 
 Es un falso negativo en la herramienta cuyo trabajo es diagnosticar el entorno, justo en el
 escenario que el propio proyecto define como vía de escape. Arreglo pequeño: consultar
