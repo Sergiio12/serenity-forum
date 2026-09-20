@@ -4,6 +4,68 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.24.1] — 2026-09-20
+
+Arreglado un fallo de compilación y, sobre todo, el hueco que dejó pasar el fallo.
+
+### Corregido — `mvn spring-boot:run` no arrancaba
+
+- **Nueve métodos de `TechSignalEmitterTest` violaban la regla `MethodName`.** Estaban
+  en castellano con guiones bajos y acentos (`una_señal_emitida_llega_al_servicio`) y la
+  regla del proyecto exige `^[a-z][a-zA-Z0-9]*$`. Renombrados a camelCase en inglés, que
+  es la convención de **toda** la suite Java del repo: los nueve eran los únicos métodos
+  de prueba del proyecto que no la seguían. Se ha corregido el código y no la regla,
+  porque relajar `MethodName` para acomodar una excepción habría sido convertir un
+  descuido en convención.
+
+### Corregido — la verificación no comprobaba lo que comprueba el build
+
+Esto es lo que de verdad importaba. El fallo llevaba dos rondas en el repositorio y
+`make check` daba verde, por dos razones que se suman:
+
+- **`make check` no incluía `api-checkstyle`.** El objetivo listaba `api-test`,
+  `web-test`, `web-lint`, `deps-check`, `tools-test`, `tools-lint`, `lint-sh`,
+  `api-surface`, `audit` y los de Rust. Checkstyle no estaba.
+- **La CI tampoco.** El puesto de Java solo ejecuta `scripts/api-test.sh`, y ni ese
+  script ni `api-build.sh` invocan Checkstyle.
+
+El resultado es que **la única cosa que imponía el estilo era Maven**, que lo ata a la
+fase `validate`. Quien verifica con `make check` y quien construye con `mvn` no estaban
+comprobando lo mismo, y esa diferencia es justo donde se cuelan los fallos. Una regla
+que la puerta de verificación no comprueba es una regla que se rompe en cuanto alguien
+deja de pasar por Maven.
+
+- **`api-checkstyle` entra en `make check`**, como primer paso.
+- **La CI gana un paso de Checkstyle** antes de la suite, en su propio paso para que un
+  fallo de estilo no se confunda con un fallo de pruebas.
+
+### Corregido — el propio arreglo traía un error
+
+- El nombre del paso nuevo de la CI era
+  `Checkstyle (mismo alcance que el pom: src/main y src/test)`, y **ese dos puntos
+  rompe el YAML**: el analizador lo lee como un mapa anidado y el fichero deja de
+  parsear, con lo que ningún puesto de la CI habría corrido. Cambiado a un nombre sin
+  dos puntos. Se detectó validando el fichero con un analizador de verdad en vez de
+  dando por buena la indentación a ojo.
+
+### Corregido — las versiones llevaban tres rondas desincronizadas
+
+- **`package-lock.json` y el distintivo de versión del README seguían en 2.21.1** mientras
+  `pom.xml` y `package.json` iban ya por 2.24.0. `make version-check` lo detecta, pero
+  **ese objetivo tampoco estaba en `make check`** —y sí está en la CI—, así que las tres
+  rondas anteriores habrían fallado en el puesto de verificación de versiones.
+- **`version-check` entra en `make check`**, como primer paso. Ahora la versión cuadra en
+  los cinco sitios que la herramienta vigila.
+
+### Verificación
+
+`bash scripts/api-checkstyle.sh` en verde sobre `src/main/java` **y** `src/test/java`
+(con Checkstyle 10.12.4, la misma versión que fija el pom, así que el script reproduce
+lo que ve Maven). `TechSignalEmitterTest` 9 de 9 tras el renombrado. `make check` en
+verde **con `version-check` y `api-checkstyle` ya dentro**, `make version-check`
+confirmando que la versión cuadra en los cinco sitios, y `ci.yml` validado como YAML con
+13 puestos.
+
 ## [2.24.0] — 2026-09-20
 
 Interfaz de la consola de auditoría: el lienzo, las gráficas y el cuadro de mando.

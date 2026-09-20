@@ -64,7 +64,7 @@ class TechSignalEmitterTest {
     }
 
     @Test
-    void una_señal_emitida_llega_al_servicio() throws Exception {
+    void anEmittedSignalReachesTheService() throws Exception {
         RecordingSender sender = new RecordingSender();
         sender.delivered = new CountDownLatch(1);
         TechSignalEmitter emitter = new TechSignalEmitter(sender, 16);
@@ -85,7 +85,7 @@ class TechSignalEmitterTest {
      * not what the audit service needs at that moment.
      */
     @Test
-    void un_burst_se_entrega_en_un_solo_lote() throws Exception {
+    void aBurstIsDeliveredInASingleBatch() throws Exception {
         RecordingSender sender = new RecordingSender();
         sender.delivered = new CountDownLatch(1);
         TechSignalEmitter emitter = new TechSignalEmitter(sender, 256);
@@ -107,7 +107,7 @@ class TechSignalEmitterTest {
      * growing until the application runs out of memory.
      */
     @Test
-    void cuando_la_cola_se_llena_se_descarta_en_vez_de_bloquear() {
+    void aFullQueueDropsInsteadOfBlocking() {
         TechSignalEmitter emitter = new TechSignalEmitter(batch -> false, 4);
 
         // Con un remitente que siempre falla y un trabajador que duerme entre
@@ -128,7 +128,7 @@ class TechSignalEmitterTest {
      * exactly as well without it — that is the whole point of the boundary.
      */
     @Test
-    void sin_servicio_configurado_no_se_emite_nada_y_no_falla() {
+    void noConfiguredServiceEmitsNothingAndDoesNotFail() {
         TechSignalEmitter emitter = new TechSignalEmitter((TechSignalSender) null, 16);
 
         assertThat(emitter.emit(signal("nadie escucha"))).isFalse();
@@ -145,7 +145,7 @@ class TechSignalEmitterTest {
      * observability silently, which is worse than the failure that caused it.
      */
     @Test
-    void un_remitente_que_lanza_no_mata_al_trabajador() throws Exception {
+    void aThrowingSenderDoesNotKillTheWorker() throws Exception {
         AtomicInteger calls = new AtomicInteger();
         CountDownLatch second = new CountDownLatch(1);
         TechSignalSender flaky = batch -> {
@@ -172,7 +172,7 @@ class TechSignalEmitterTest {
 
     /** A null signal is dropped rather than throwing at the caller. */
     @Test
-    void una_senal_nula_no_lanza() {
+    void aNullSignalDoesNotThrow() {
         TechSignalEmitter emitter = new TechSignalEmitter(batch -> true, 16);
         assertThat(emitter.emit(null)).isFalse();
         emitter.shutdown();
@@ -181,7 +181,7 @@ class TechSignalEmitterTest {
     // ---- recorte y normalización -------------------------------------------
 
     @Test
-    void los_campos_demasiado_largos_se_recortan_antes_de_salir() {
+    void oversizedFieldsAreTrimmedBeforeLeaving() {
         TechSignal longOne = new TechSignal("ERROR", "x".repeat(200), "m".repeat(2000),
                 "d".repeat(20000), "a".repeat(500), "/".repeat(2000), "GETGETGETGET", 500, null,
                 null);
@@ -202,7 +202,7 @@ class TechSignalEmitterTest {
      * for empty, and the difference is readable.
      */
     @Test
-    void los_campos_en_blanco_quedan_ausentes() {
+    void blankFieldsStayAbsent() {
         TechSignal trimmed = new TechSignal("INFO", "  ", "mensaje", "   ", "", null, " ", null,
                 "  ", null).trimmed();
         assertThat(trimmed.source()).isEqualTo("api");
@@ -218,7 +218,7 @@ class TechSignalEmitterTest {
      * INFO instead of being refused.
      */
     @Test
-    void un_nivel_desconocido_degrada_a_info_en_vez_de_perderse() {
+    void anUnknownLevelDegradesToInfoInsteadOfBeingLost() {
         assertThat(levelOf("CRITICAL")).isEqualTo("INFO");
         assertThat(levelOf(null)).isEqualTo("INFO");
         assertThat(levelOf("  error  ")).isEqualTo("ERROR");

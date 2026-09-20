@@ -184,6 +184,14 @@ jobs:
       - name: Restaurar el paquete (si no estaba en caché)
         run: bash scripts/bootstrap-deps.sh
 
+      # Checkstyle va antes que la suite y en su propio paso. No es redundante con
+      # el pom, que lo ata a `validate`: sin este paso la única cosa que impone el
+      # estilo es `mvn`, y ni `make check` ni la suite lo ejecutan. Una regla que la
+      # puerta de verificación no comprueba es una regla que se rompe en cuanto
+      # alguien deja de pasar por Maven.
+      - name: Checkstyle sobre src/main y src/test, el alcance del pom
+        run: bash scripts/api-checkstyle.sh
+
       - name: Compilar con javac y ejecutar la suite
         run: bash scripts/api-test.sh
 

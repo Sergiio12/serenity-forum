@@ -51,8 +51,8 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: api-test web-test web-lint deps-check tools-test tools-lint lint-sh api-surface audit \
-       audit-rs-lint audit-rs-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
+check: version-check api-checkstyle api-test web-test web-lint deps-check tools-test tools-lint \
+       lint-sh api-surface audit audit-rs-lint audit-rs-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
 # La misma verificación que la CI, con el navegador incluido (necesita una API y
