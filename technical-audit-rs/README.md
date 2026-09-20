@@ -51,7 +51,7 @@ más `rustfmt --check`: el estilo no se discute en las revisiones.
 ## Puesta en marcha
 
 ```bash
-scripts/bootstrap-rust.sh    # toolchain 1.88.0 fijado (si no tienes rustup)
+scripts-agent-ai/bootstrap-rust.sh    # toolchain 1.88.0 fijado (si no tienes rustup)
 make audit-rs-build          # compila
 make audit-rs-test           # pruebas
 make audit-rs-lint           # clippy -D warnings y rustfmt --check

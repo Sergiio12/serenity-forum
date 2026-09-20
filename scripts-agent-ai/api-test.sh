@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Ejecuta la suite de integración de la API con la consola de JUnit y el bundle offline.
 #
-# Uso: scripts/api-test.sh [-- <argumentos extra para la consola JUnit>]
+# Uso: scripts-agent-ai/api-test.sh [-- <argumentos extra para la consola JUnit>]
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
@@ -13,13 +13,13 @@ info "Compilando y ejecutando la suite de la API…"
 # no choque con el que resuelve Spring Boot.
 CP="$(find "$LIBS_DIR/libs" -name '*.jar' ! -name 'junit-platform-console-standalone-*' | tr '\n' ':')target/classes:target/test-classes"
 CONSOLE_JAR="$(find "$LIBS_DIR/tools" "$LIBS_DIR/libs" -name 'junit-platform-console-standalone-*.jar' 2>/dev/null | head -1)"
-[ -n "$CONSOLE_JAR" ] || fail "No se encontró junit-platform-console-standalone en $LIBS_DIR. Ejecuta scripts/bootstrap-deps.sh"
+[ -n "$CONSOLE_JAR" ] || fail "No se encontró junit-platform-console-standalone en $LIBS_DIR. Ejecuta scripts-agent-ai/bootstrap-deps.sh"
 
 # Recompila las fuentes principales si han cambiado desde el último build.
 if [ ! -f target/classes/com/serenity/forum/ForumApplication.class ] \
    || [ -n "$(find src/main -newer target/classes/com/serenity/forum/ForumApplication.class -print -quit 2>/dev/null)" ]; then
   info "Las fuentes principales han cambiado: recompilando primero."
-  "$REPO_ROOT/scripts/api-build.sh"
+  "$REPO_ROOT/scripts-agent-ai/api-build.sh"
 fi
 
 rm -rf target/test-classes

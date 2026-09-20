@@ -2,7 +2,7 @@
 # Compila la API (Java 21) con `javac` y el bundle offline de dependencias.
 # Funciona sin Maven ni red: es el camino de compilación reproducible del proyecto.
 #
-# Uso: scripts/api-build.sh
+# Uso: scripts-agent-ai/api-build.sh
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 

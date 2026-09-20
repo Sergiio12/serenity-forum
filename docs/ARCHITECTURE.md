@@ -103,7 +103,7 @@ Lo que sí es decisión de arquitectura:
 
 - **Ninguna tiene dependencias de ejecución.** Python y Zig solo con su biblioteca
   estándar; el único ingrediente externo es el compilador de Zig, que
-  `scripts/bootstrap-tools.sh` trae como rueda de PyPI a un entorno aislado. El
+  `scripts-agent-ai/bootstrap-tools.sh` trae como rueda de PyPI a un entorno aislado. El
   porqué de estos lenguajes, en [`adr/0002`](adr/0002-lenguajes-de-las-herramientas.md).
 - **La política vive fuera del código** —`.guard`, `.deps-audit.json`,
   `.a11y-audit.json`—: cambiar una regla es un cambio de datos revisable en el diff.
@@ -244,13 +244,13 @@ de datos solo crece: no hay purga (ADR 0006, decisión 3).
 
 1. **Versiones exactas en todo**: Maven sin rangos, `package-lock.json` + `npm ci`, `engines`
    Node 22. El build de hoy debe ser idéntico al de dentro de dos años.
-2. **Bundle offline**: `scripts/bootstrap-deps.sh` restaura JARs y JDK desde la rama
+2. **Bundle offline**: `scripts-agent-ai/bootstrap-deps.sh` restaura JARs y JDK desde la rama
    `ci/deps-cache`; el proyecto compila incluso sin acceso a Maven Central.
 3. **Solo pilares estables**: Spring Boot LTS-aligned y Angular; nada de librerías de moda.
    Añadir una dependencia exige justificación en el commit.
 4. **Actualizaciones espaciadas y probadas**: subidas deliberadas (seguridad/bug) con la batería
    completa de tests antes de aceptar el cambio.
-5. **Scripts como contrato**: `scripts/api-build.sh`, `test-backend.sh`,
+5. **Scripts como contrato**: `scripts-agent-ai/api-build.sh`, `test-backend.sh`,
    `checkstyle-backend.sh` y `run-backend.sh` funcionan con o sin Maven; la CI usa los mismos.
 
 ## CI/CD

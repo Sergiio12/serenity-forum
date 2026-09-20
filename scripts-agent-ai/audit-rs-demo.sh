@@ -7,7 +7,7 @@
 # panel que se sale de su borde o dos columnas que se solapan se ven aquí de un
 # vistazo, y las pruebas unitarias solo cubren cada pieza por separado.
 #
-# Uso: scripts/audit-rs-demo.sh [--ansi]
+# Uso: scripts-agent-ai/audit-rs-demo.sh [--ansi]
 #   sin argumentos   texto plano, legible en un volcado o en un fichero
 #   --ansi           con color y atributos, para un terminal de verdad
 source "$(dirname "$0")/lib.sh"

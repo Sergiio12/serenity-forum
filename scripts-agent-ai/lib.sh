@@ -36,8 +36,8 @@ have_maven() { command -v mvn >/dev/null 2>&1; }
 
 # Comprueba que el bundle offline está restaurado antes de usarlo.
 require_bundle() {
-  [ -x "$JDK_DIR/bin/java" ] || fail "No hay JDK en $JDK_DIR. Ejecuta: scripts/bootstrap-deps.sh"
-  [ -d "$LIBS_DIR/libs" ]    || fail "No hay dependencias en $LIBS_DIR. Ejecuta: scripts/bootstrap-deps.sh"
+  [ -x "$JDK_DIR/bin/java" ] || fail "No hay JDK en $JDK_DIR. Ejecuta: scripts-agent-ai/bootstrap-deps.sh"
+  [ -d "$LIBS_DIR/libs" ]    || fail "No hay dependencias en $LIBS_DIR. Ejecuta: scripts-agent-ai/bootstrap-deps.sh"
 }
 
 # Classpath del bundle offline (JARs de compilación y ejecución).
@@ -57,7 +57,7 @@ bundle_tools_classpath() {
 #
 # Las versiones están fijadas a propósito, como todo lo demás del proyecto: la
 # misma comprobación de hoy debe dar el mismo resultado dentro de dos años.
-# `scripts/bootstrap-tools.sh` prepara el entorno; aquí solo se usa.
+# `scripts-agent-ai/bootstrap-tools.sh` prepara el entorno; aquí solo se usa.
 # ─────────────────────────────────────────────────────────────────────────────
 readonly TOOLS_VENV="${SERENITY_VENV:-$HOME/.venv-tools}"
 readonly ZIG_VERSION="0.14.1"
@@ -71,7 +71,7 @@ readonly SHELLCHECK_VERSION="0.11.0.1"
 # versionan por separado en su distribución oficial — cargo 1.88.0 se publica
 # como 0.89.0, rustfmt como 1.8.0 y clippy como 0.1.88 — y aquí se respeta tal
 # cual para que la instalación resuelva siempre los mismos binarios.
-# `scripts/bootstrap-rust.sh` prepara el entorno; aquí solo se usa.
+# `scripts-agent-ai/bootstrap-rust.sh` prepara el entorno; aquí solo se usa.
 # ─────────────────────────────────────────────────────────────────────────────
 readonly RUST_VERSION="1.88.0"
 readonly CARGO_PKG_VERSION="0.89.0"
@@ -114,12 +114,12 @@ cargo_cmd() {
     command cargo "$@"
     return
   fi
-  fail "No hay toolchain de Rust $RUST_VERSION: ejecuta scripts/bootstrap-rust.sh"
+  fail "No hay toolchain de Rust $RUST_VERSION: ejecuta scripts-agent-ai/bootstrap-rust.sh"
 }
 
 # Igual que cargo_cmd, pero falla con un mensaje claro si no está instalado.
 require_rust() {
-  rust_ready || fail "No hay toolchain de Rust $RUST_VERSION: ejecuta scripts/bootstrap-rust.sh"
+  rust_ready || fail "No hay toolchain de Rust $RUST_VERSION: ejecuta scripts-agent-ai/bootstrap-rust.sh"
 }
 
 # Los objetivos `audit-rs-*` del módulo externo: si no hay toolchain se saltan con
@@ -127,7 +127,7 @@ require_rust() {
 # se pida estrictez con AUDIT_RS_STRICT, que es lo que hace la CI.
 require_rust_or_skip() {
   if rust_ready; then return 0; fi
-  warn "Sin toolchain de Rust $RUST_VERSION: se salta el módulo de auditoría técnica (instálalo con scripts/bootstrap-rust.sh)"
+  warn "Sin toolchain de Rust $RUST_VERSION: se salta el módulo de auditoría técnica (instálalo con scripts-agent-ai/bootstrap-rust.sh)"
   if [ -n "${AUDIT_RS_STRICT:-}" ]; then
     fail "AUDIT_RS_STRICT está definida: el módulo de auditoría tiene que compilar y pasar sus pruebas"
   fi
@@ -146,7 +146,7 @@ zig() {
   # `type -P` busca solo en el PATH: `command -v` encontraría esta misma función.
   if type -P zig >/dev/null 2>&1; then command zig "$@"; return; fi
   if tools_ready; then "$(tools_python)" -m ziglang "$@"; return; fi
-  fail "No hay compilador de Zig ${ZIG_VERSION}: ejecuta scripts/bootstrap-tools.sh o define ZIG=/ruta/a/zig"
+  fail "No hay compilador de Zig ${ZIG_VERSION}: ejecuta scripts-agent-ai/bootstrap-tools.sh o define ZIG=/ruta/a/zig"
 }
 
 # Ejecuta la suite de pruebas de un paquete de Python de tools/.
@@ -160,15 +160,15 @@ python_unittest() {
 shellcheck_check() {
   local script="$TOOLS_VENV/bin/shellcheck"
   if ! tools_ready || [ ! -x "$script" ]; then
-    warn "ShellCheck no está instalado en $TOOLS_VENV: se salta el lint de shell (scripts/bootstrap-tools.sh lo instala)"
+    warn "ShellCheck no está instalado en $TOOLS_VENV: se salta el lint de shell (scripts-agent-ai/bootstrap-tools.sh lo instala)"
     return 0
   fi
-  info "ShellCheck sobre scripts/ y .github/scripts/…"
+  info "ShellCheck sobre scripts-agent-ai/ y .github/scripts/…"
   # `-x` sigue los `source` de los scripts (lib.sh); `-S warning` deja fuera
   # los avisos de estilo menores, que aquí no se discuten.
   local files=()
   while IFS= read -r file; do files+=("$file"); done < <(
-    find "$REPO_ROOT/scripts" "$REPO_ROOT/.github/scripts" "$TOOLS_DIR" \
+    find "$REPO_ROOT/scripts-agent-ai" "$REPO_ROOT/.github/scripts" "$TOOLS_DIR" \
       -name '*.sh' -type f 2>/dev/null | sort
   )
   [ "${#files[@]}" -gt 0 ] || { warn "No hay scripts de shell que revisar"; return 0; }
@@ -181,6 +181,6 @@ ruff_check() {
     info "Ruff sobre tools/ y .github/scripts/…"
     "$TOOLS_VENV/bin/ruff" check "$TOOLS_DIR" "$REPO_ROOT/.github/scripts"
   else
-    warn "Ruff no está instalado en $TOOLS_VENV: se salta el lint (scripts/bootstrap-tools.sh lo instala)"
+    warn "Ruff no está instalado en $TOOLS_VENV: se salta el lint (scripts-agent-ai/bootstrap-tools.sh lo instala)"
   fi
 }

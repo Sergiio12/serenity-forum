@@ -12,10 +12,10 @@
 #                      de un contenedor; WEB_ALLOWED_HOSTS si el proxy usa otro nombre)
 #
 # Requisitos por objetivo:
-#   api-*    JDK 21 y el bundle offline de dependencias (scripts/bootstrap-deps.sh)
+#   api-*    JDK 21 y el bundle offline de dependencias (scripts-agent-ai/bootstrap-deps.sh)
 #   web-*    Node 22 y `npm ci` dentro de apps/web-angular
-#   tools-*  Python 3.10+; el auditor necesita Zig (scripts/bootstrap-tools.sh)
-#   audit-rs-*  Rust 1.88 y libsqlite3 del sistema (scripts/bootstrap-rust.sh)
+#   tools-*  Python 3.10+; el auditor necesita Zig (scripts-agent-ai/bootstrap-tools.sh)
+#   audit-rs-*  Rust 1.88 y libsqlite3 del sistema (scripts-agent-ai/bootstrap-rust.sh)
 #   e2e      API y SPA arrancadas, y `npm ci` dentro de scripts/e2e
 
 SHELL := /bin/bash
@@ -62,16 +62,16 @@ check-all: check e2e ## Verificación completa, con la suite E2E incluida
 
 # ── API (Java) ───────────────────────────────────────────────────────────────
 api-build: ## Compila la API (apps/api-java/target/classes)
-	bash scripts/api-build.sh
+	bash scripts-agent-ai/api-build.sh
 
 api-test: ## Ejecuta la suite de integración de la API
-	bash scripts/api-test.sh
+	bash scripts-agent-ai/api-test.sh
 
 api-checkstyle: ## Comprueba el estilo del código Java
-	bash scripts/api-checkstyle.sh
+	bash scripts-agent-ai/api-checkstyle.sh
 
 api-run: ## Arranca la API en el puerto PORT (por defecto 8080)
-	bash scripts/api-run.sh $(PORT)
+	bash scripts-agent-ai/api-run.sh $(PORT)
 
 # ── Web (Angular) ────────────────────────────────────────────────────────────
 web-install: ## Instala las dependencias de la SPA desde el lockfile
@@ -95,19 +95,19 @@ web-start: ## Arranca la SPA en el puerto $(WEB_PORT) (proxificando /api a la AP
 # base de datos, otra autenticación, otro lenguaje. Sin toolchain de Rust estos objetivos se saltan con un aviso;
 # con AUDIT_RS_STRICT=1 fallan, que es lo que hace la CI.
 audit-rs-setup: ## Instala el toolchain de Rust fijado por el proyecto
-	bash scripts/bootstrap-rust.sh
+	bash scripts-agent-ai/bootstrap-rust.sh
 
 audit-rs-build: ## Compila el módulo de auditoría técnica (AUDIT_RS_RELEASE=1 para release)
-	bash scripts/audit-rs-build.sh $(if $(AUDIT_RS_RELEASE),--release)
+	bash scripts-agent-ai/audit-rs-build.sh $(if $(AUDIT_RS_RELEASE),--release)
 
 audit-rs-test: ## Ejecuta la suite del módulo de auditoría técnica
-	bash scripts/audit-rs-test.sh
+	bash scripts-agent-ai/audit-rs-test.sh
 
 audit-rs-lint: ## Pasa Clippy (-D warnings) y rustfmt al módulo de auditoría técnica
-	bash scripts/audit-rs-lint.sh
+	bash scripts-agent-ai/audit-rs-lint.sh
 
 audit-rs-demo: ## Dibuja el cuadro de mando de ejemplo (ANSI=1 para verlo con color)
-	bash scripts/audit-rs-demo.sh $(if $(ANSI),--ansi)
+	bash scripts-agent-ai/audit-rs-demo.sh $(if $(ANSI),--ansi)
 
 # ── Dependencias ─────────────────────────────────────────────────────────────
 deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
@@ -117,7 +117,7 @@ deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe
 
 # ── Herramientas propias (tools/) ────────────────────────────────────────────
 tools-setup: ## Prepara el entorno de las herramientas (Zig, Ruff y ShellCheck)
-	bash scripts/bootstrap-tools.sh
+	bash scripts-agent-ai/bootstrap-tools.sh
 
 tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/versioning -t tools/versioning
@@ -134,21 +134,21 @@ api-surface: ## Cruza las llamadas del frontend con las rutas del backend (rotas
 	@echo "Superficie API cruzada: ninguna llamada rota."
 
 tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
-	bash -c 'source scripts/lib.sh && ruff_check'
+	bash -c 'source scripts-agent-ai/lib.sh && ruff_check'
 
 lint-sh: ## Pasa ShellCheck a los scripts de shell (si el entorno está preparado)
-	bash -c 'source scripts/lib.sh && shellcheck_check'
+	bash -c 'source scripts-agent-ai/lib.sh && shellcheck_check'
 
 # ── Auditoría estática ───────────────────────────────────────────────────────
 guard-build: ## Compila el auditor (tools/guard)
-	cd tools/guard && bash -c 'source ../../scripts/lib.sh && zig build'
+	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build'
 
 guard-test: ## Ejecuta las pruebas del auditor (unitarias y de oro)
-	cd tools/guard && bash -c 'source ../../scripts/lib.sh && zig build test'
+	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build test'
 	bash tools/guard/tests/golden.sh
 
 audit: ## Audita el repositorio con la política de .guard
-	cd tools/guard && bash -c 'source ../../scripts/lib.sh && zig build'
+	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build'
 	tools/guard/zig-out/bin/guard --root .
 	@echo "Auditoría sin hallazgos."
 

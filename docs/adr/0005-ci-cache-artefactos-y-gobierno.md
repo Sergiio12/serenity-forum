@@ -30,8 +30,8 @@ seis veces (cinco de ellas con `actions/setup-node` declarado aparte), el jar de
 la API empaquetado dos veces, el navegador de Puppeteer descargado de cero, el
 entorno de herramientas (Zig, Ruff, ShellCheck: unas 60 MB de ruedas) bajado de
 PyPI en cada ejecución, y ninguna medición de cobertura. Además, tres cosas que
-la CI no miraba: la vía offline de la API (`scripts/bootstrap-deps.sh` +
-`scripts/api-test.sh`, la que se usa cuando no hay Maven Central), el suelo de
+la CI no miraba: la vía offline de la API (`scripts-agent-ai/bootstrap-deps.sh` +
+`scripts-agent-ai/api-test.sh`, la que se usa cuando no hay Maven Central), el suelo de
 Python que los tres `pyproject` prometen (`>=3.10`) y el estilo de los scripts de
 shell, que sí se revisaba a mano en local.
 
@@ -46,7 +46,7 @@ GitHub: hay etiquetas hasta `v2.10.0` y **cero releases**.
 
 | Qué | Cómo | Por qué así |
 | --- | ---- | ----------- |
-| Entorno de herramientas | `actions/cache` sobre `~/.venv-tools`, clave = hash de `scripts/bootstrap-tools.sh`, `lib.sh` y los `pyproject` | Son ruedas con versión fijada: cambian cuando cambia el bootstrap, no entre ejecuciones |
+| Entorno de herramientas | `actions/cache` sobre `~/.venv-tools`, clave = hash de `scripts-agent-ai/bootstrap-tools.sh`, `lib.sh` y los `pyproject` | Son ruedas con versión fijada: cambian cuando cambia el bootstrap, no entre ejecuciones |
 | Navegador de Puppeteer | `actions/cache` sobre `/tmp/puppeteer-cache`, clave = hash de `scripts/e2e/package-lock.json` | El navegador solo cambia al subir Puppeteer |
 | Paquete de dependencias de la API | `actions/cache` sobre `~/.m2/serenity` y `~/tools/jdk21`, clave = hash del `pom.xml` | El paquete que publica `ci/deps-cache` solo se regenera cuando cambia el pom |
 | `npm ci` | Action compuesta [`.github/actions/setup-web`](../../.github/actions/setup-web/action.yml) | Cinco trabajos declaraban Node a mano; ahora la versión y la receta viven en un solo sitio, con la caché de npm activada |

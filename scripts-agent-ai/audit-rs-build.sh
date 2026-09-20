@@ -5,7 +5,7 @@
 # de que el módulo sigue sin necesitar crates.io. Si algún día alguien añade una
 # dependencia, este build falla y la decisión se discute.
 #
-# Uso: scripts/audit-rs-build.sh [--release]
+# Uso: scripts-agent-ai/audit-rs-build.sh [--release]
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Arranca la API (Java) contra el bundle offline de dependencias.
 #
-# Uso: scripts/api-run.sh [puerto]        (por defecto 8080)
+# Uso: scripts-agent-ai/api-run.sh [puerto]        (por defecto 8080)
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
@@ -10,7 +10,7 @@ PORT="${1:-8080}"
 
 if [ ! -d target/classes/com/serenity/forum ]; then
   info "No hay clases compiladas: compilando la API."
-  "$REPO_ROOT/scripts/api-build.sh"
+  "$REPO_ROOT/scripts-agent-ai/api-build.sh"
 fi
 
 CP="$(bundle_classpath)target/classes"

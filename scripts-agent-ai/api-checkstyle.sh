@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pasa Checkstyle (Sun checks) sobre las fuentes de la API usando el bundle offline.
 #
-# Uso: scripts/api-checkstyle.sh
+# Uso: scripts-agent-ai/api-checkstyle.sh
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 

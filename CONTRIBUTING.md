@@ -50,7 +50,7 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación | — |
 | `mvn build` | Compila la API (Checkstyle incluido, en la fase `validate`) | `make api-build` |
 | `Tests Java (JUnit + MockMvc)` | Suite de integración de la API sobre H2 | `make api-test` |
-| `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts/api-test.sh` |
+| `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts-agent-ai/api-test.sh` |
 | `Tests Web (Jest)` | Suite de la SPA, con la cobertura en el resumen | `make web-test` |
 | `Build web (Angular)` | Build de producción, sin warnings | `make web-build` |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas | `make web-lint` |
@@ -106,12 +106,12 @@ añade la suite E2E. Lo que se espera de cada capa:
 ## Entorno local en 6 comandos
 
 ```bash
-bash scripts/bootstrap-deps.sh            # bundle offline de la API (solo si no hay Maven Central)
-bash scripts/bootstrap-tools.sh           # Python (versionado/visor), Zig (auditor),
+bash scripts-agent-ai/bootstrap-deps.sh            # bundle offline de la API (solo si no hay Maven Central)
+bash scripts-agent-ai/bootstrap-tools.sh           # Python (versionado/visor), Zig (auditor),
                                           # Ruff y ShellCheck (linters)
 cd apps/web-angular && npm ci             # SPA
-JAVA_HOME=$HOME/tools/jdk21 scripts/api-build.sh
-scripts/api-run.sh 8080                   # terminal 1
+JAVA_HOME=$HOME/tools/jdk21 scripts-agent-ai/api-build.sh
+scripts-agent-ai/api-run.sh 8080                   # terminal 1
 cd apps/web-angular && npm start          # terminal 2 → http://localhost:4200
 ```
 

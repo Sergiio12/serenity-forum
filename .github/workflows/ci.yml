@@ -155,7 +155,7 @@ jobs:
           retention-days: 7
 
   # ── La vía de escape: compilar y probar sin Maven ─────────────────────────
-  # `scripts/api-*.sh` es lo que se usa cuando no hay Maven Central (o no hay
+  # `scripts-agent-ai/api-*.sh` es lo que se usa cuando no hay Maven Central (o no hay
   # Maven): compila con javac contra el paquete de dependencias de la rama
   # `ci/deps-cache` y ejecuta los tests con la consola de JUnit. Es la vía que
   # usa el entorno de desarrollo sin red, y hasta ahora nadie la verificaba.
@@ -182,7 +182,7 @@ jobs:
           key: deps-bundle-${{ runner.os }}-${{ hashFiles('apps/api-java/pom.xml') }}
 
       - name: Restaurar el paquete (si no estaba en caché)
-        run: bash scripts/bootstrap-deps.sh
+        run: bash scripts-agent-ai/bootstrap-deps.sh
 
       # Checkstyle va antes que la suite y en su propio paso. No es redundante con
       # el pom, que lo ata a `validate`: sin este paso la única cosa que impone el
@@ -190,10 +190,10 @@ jobs:
       # puerta de verificación no comprueba es una regla que se rompe en cuanto
       # alguien deja de pasar por Maven.
       - name: Checkstyle sobre src/main y src/test, el alcance del pom
-        run: bash scripts/api-checkstyle.sh
+        run: bash scripts-agent-ai/api-checkstyle.sh
 
       - name: Compilar con javac y ejecutar la suite
-        run: bash scripts/api-test.sh
+        run: bash scripts-agent-ai/api-test.sh
 
   # ── Web: tests (Jest) y cobertura ─────────────────────────────────────────
   js:
@@ -387,7 +387,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.venv-tools
-          key: venv-tools-${{ runner.os }}-${{ hashFiles('scripts/bootstrap-tools.sh', 'scripts/lib.sh', 'tools/*/pyproject.toml') }}
+          key: venv-tools-${{ runner.os }}-${{ hashFiles('scripts-agent-ai/bootstrap-tools.sh', 'scripts-agent-ai/lib.sh', 'tools/*/pyproject.toml') }}
           restore-keys: |
             venv-tools-${{ runner.os }}-
 
@@ -395,7 +395,7 @@ jobs:
       # camino que sigue quien desarrolla en su máquina, no uno distinto solo
       # para la CI.
       - name: Preparar el entorno de herramientas
-        run: bash scripts/bootstrap-tools.sh
+        run: bash scripts-agent-ai/bootstrap-tools.sh
 
       - name: Pruebas de las herramientas de Python
         run: make tools-test

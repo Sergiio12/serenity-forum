@@ -5,7 +5,7 @@
 # utilidades) más las de integración de `tests/` cuando las haya. No tocan la
 # base de datos real del módulo ni necesitan la aplicación arrancada.
 #
-# Uso: scripts/audit-rs-test.sh [-- <argumentos extra para cargo test>]
+# Uso: scripts-agent-ai/audit-rs-test.sh [-- <argumentos extra para cargo test>]
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 

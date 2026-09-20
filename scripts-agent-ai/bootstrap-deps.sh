@@ -6,7 +6,7 @@
 # Maven y red basta `mvn`. Con el bundle restaurado, toda la verificación de la
 # API funciona sin conexión.
 #
-# Uso: scripts/bootstrap-deps.sh
+# Uso: scripts-agent-ai/bootstrap-deps.sh
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 

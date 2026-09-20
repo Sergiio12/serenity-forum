@@ -26,7 +26,7 @@ Esto es lo que de verdad importaba. El fallo llevaba dos rondas en el repositori
 - **`make check` no incluía `api-checkstyle`.** El objetivo listaba `api-test`,
   `web-test`, `web-lint`, `deps-check`, `tools-test`, `tools-lint`, `lint-sh`,
   `api-surface`, `audit` y los de Rust. Checkstyle no estaba.
-- **La CI tampoco.** El puesto de Java solo ejecuta `scripts/api-test.sh`, y ni ese
+- **La CI tampoco.** El puesto de Java solo ejecuta `scripts-agent-ai/api-test.sh`, y ni ese
   script ni `api-build.sh` invocan Checkstyle.
 
 El resultado es que **la única cosa que imponía el estilo era Maven**, que lo ata a la
@@ -59,7 +59,7 @@ deja de pasar por Maven.
 
 ### Verificación
 
-`bash scripts/api-checkstyle.sh` en verde sobre `src/main/java` **y** `src/test/java`
+`bash scripts-agent-ai/api-checkstyle.sh` en verde sobre `src/main/java` **y** `src/test/java`
 (con Checkstyle 10.12.4, la misma versión que fija el pom, así que el script reproduce
 lo que ve Maven). `TechSignalEmitterTest` 9 de 9 tras el renombrado. `make check` en
 verde **con `version-check` y `api-checkstyle` ya dentro**, `make version-check`
@@ -114,7 +114,7 @@ probadas celda a celda: 72 pruebas nuevas.
 
 ### Cambiado
 
-- **`scripts/audit-rs-test.sh` pasa a `cargo test --all-targets`.** No es un
+- **`scripts-agent-ai/audit-rs-test.sh` pasa a `cargo test --all-targets`.** No es un
   adorno: un `cargo test` a secas **compila** los ejemplos pero **no ejecuta** sus
   pruebas, y ahí vive la prueba de humo de la composición. Sin esta bandera esas
   pruebas existirían sin correr nunca. Las de documentación se pasan en una segunda
@@ -699,7 +699,7 @@ La auditoría técnica sale de la aplicación: módulo externo en Rust con base 
   servicio. 19 pruebas, incluida una que mueve la conexión a otro hilo: Debian
   compila libsqlite3 en modo multi-hilo, no serializado, y la bandera de
   apertura es justo lo que lo compensa.
-- **Toolchain reproducible sin red de Rust** (`scripts/bootstrap-rust.sh`):
+- **Toolchain reproducible sin red de Rust** (`scripts-agent-ai/bootstrap-rust.sh`):
   instala 1.88.0 (rustc, cargo, rust-std, rustfmt, clippy) desde el registro de
   npm, ensambla el sysroot y lo comprueba compilando y ejecutando un binario.
   Quien ya tenga `cargo` en el PATH no descarga nada. Objetivos nuevos:
@@ -850,8 +850,8 @@ nombres, claves del muro (`wallActionsTravelWithPublicKeys`), techo de
 paginación y moderador 403 en cuentas relacionadas (API y componente).
 
 Backend ejecutado de verdad con el paquete offline de dependencias:
-`scripts/api-build.sh` compila, `scripts/api-checkstyle.sh` no da avisos y
-`scripts/api-test.sh` deja **191 pruebas en verde**. Además, con la API
+`scripts-agent-ai/api-build.sh` compila, `scripts-agent-ai/api-checkstyle.sh` no da avisos y
+`scripts-agent-ai/api-test.sh` deja **191 pruebas en verde**. Además, con la API
 arrancada contra H2 y peticiones reales: health 200, clave pública
 desconocida 404 (antes 500), ticket de canal quemado 401 (antes 500) y un 403
 de miembro en `/api/system/events` que deja `audit` (`request_forbidden`, con
@@ -1044,11 +1044,11 @@ motivo de cada decisión, lo descartado y las cifras están en
 ### Añadido — se verifica más, no menos
 
 - **`Vía offline (sin Maven)`**: un estado que ejecuta
-  `scripts/bootstrap-deps.sh` y `scripts/api-test.sh` —compilar con `javac`
+  `scripts-agent-ai/bootstrap-deps.sh` y `scripts-agent-ai/api-test.sh` —compilar con `javac`
   contra el paquete de dependencias y pasar la suite con la consola de JUnit—.
   Es la vía que usa el entorno sin red y podía romperse sin que la CI lo supiera.
 - **ShellCheck en la CI** (`make lint-sh`), con `shellcheck-py` añadido a
-  `scripts/bootstrap-tools.sh`: vigila `scripts/` y `.github/scripts/` con
+  `scripts-agent-ai/bootstrap-tools.sh`: vigila `scripts/` y `.github/scripts/` con
   `-x -S warning`. Ruff pasa a revisar también `.github/scripts`.
 - **Matriz de Python (`3.10` y `3.13`)**: los tres `pyproject` declaran
   `requires-python >= 3.10` y no se probaba en ningún sitio. Se prueba el suelo y
@@ -1240,7 +1240,7 @@ con pruebas propias:
 - **`Makefile`** en la raíz: un solo punto de entrada (`make check`, `make audit`,
   `make api-test`, `make version-check`…) para lo que se hace a diario, llamando a las
   mismas herramientas que usa la CI.
-- **`scripts/bootstrap-tools.sh`**: prepara el compilador de Zig y Ruff en un entorno
+- **`scripts-agent-ai/bootstrap-tools.sh`**: prepara el compilador de Zig y Ruff en un entorno
   aislado y con versiones fijadas, sin tocar el sistema.
 
 ### Añadido — licencia y gobierno
@@ -2293,7 +2293,7 @@ repositorio) y las rondas R15–R20.
   toman del bundle de herramientas) y una aserción frágil en `ForumFlowTest` que dependía del
   orden de ejecución de las clases de test (`fix(tests)`). El pipeline además publica el resumen
   de Surefire como anotaciones cuando falla, para diagnosticar sin descargar logs.
-- Añadido `scripts/bootstrap-deps.sh` para reconstruir el entorno de dependencias offline.
+- Añadido `scripts-agent-ai/bootstrap-deps.sh` para reconstruir el entorno de dependencias offline.
 
 ### Cambiado
 

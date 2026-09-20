@@ -505,14 +505,14 @@ de componentes, ni de CSS, ni de estado.
 | Herramienta | Rol | Cómo se consigue aquí |
 | --- | --- | --- |
 | Maven 3.9+ | Build principal de la API | Opcional: la vía offline no lo necesita |
-| `javac` + bundle de JARs | Vía offline de la API | `scripts/bootstrap-deps.sh` ← rama `ci/deps-cache` |
+| `javac` + bundle de JARs | Vía offline de la API | `scripts-agent-ai/bootstrap-deps.sh` ← rama `ci/deps-cache` |
 | Angular CLI 19 + esbuild | Build de la SPA | `npm ci` |
 | Jest 30 + jest-preset-angular | Tests de la SPA | `npm ci` |
 | ESLint 9 + angular-eslint | Lint de TS y plantillas | `npm ci` |
 | Checkstyle 10.12.4 | Estilo Java | En el bundle de herramientas |
 | Puppeteer 25 | E2E en navegador real | `npm ci` en `scripts/e2e` + Chrome |
 | Zig 0.14.1, Ruff, ShellCheck | Auditoría y lints de herramientas | `make tools-setup` (ruedas de PyPI) |
-| Rust 1.88.0 | Módulo externo | `scripts/bootstrap-rust.sh` (registro de npm) |
+| Rust 1.88.0 | Módulo externo | `scripts-agent-ai/bootstrap-rust.sh` (registro de npm) |
 
 ### 4.4 Infraestructura
 
@@ -775,8 +775,8 @@ documentación de configuración bien hecha.
 mvn -f apps/api-java/pom.xml verify -DskipTests     # Checkstyle corre en validate
 
 # Vía offline (sin Maven Central)
-scripts/bootstrap-deps.sh    # restaura JARs + JDK 21 desde ci/deps-cache
-scripts/api-build.sh         # javac contra el bundle → target/classes
+scripts-agent-ai/bootstrap-deps.sh    # restaura JARs + JDK 21 desde ci/deps-cache
+scripts-agent-ai/api-build.sh         # javac contra el bundle → target/classes
 ```
 
 **SPA:**
@@ -793,7 +793,7 @@ Presupuestos en `angular.json`: initial 800 kB warning / 2 MB error; estilos por
 ### 7.4 Ejecución
 
 ```bash
-scripts/api-run.sh 8080                       # API
+scripts-agent-ai/api-run.sh 8080                       # API
 cd apps/web-angular && npm start              # SPA en :4200, proxifica /api
 ```
 
@@ -903,9 +903,9 @@ Esto es inusual y está bien resuelto. El proyecto sobrevive sin Maven Central:
 
 | Vía | Origen | Qué trae |
 | --- | --- | --- |
-| `scripts/bootstrap-deps.sh` | rama `ci/deps-cache` del propio repo | 100 JARs de libs + 38 de herramientas + JDK 21 portátil |
-| `scripts/bootstrap-tools.sh` | PyPI | `ziglang`, `ruff`, `shellcheck-py` en un entorno aislado |
-| `scripts/bootstrap-rust.sh` | registro de npm | rustc, cargo, rust-std, rustfmt, clippy 1.88.0 |
+| `scripts-agent-ai/bootstrap-deps.sh` | rama `ci/deps-cache` del propio repo | 100 JARs de libs + 38 de herramientas + JDK 21 portátil |
+| `scripts-agent-ai/bootstrap-tools.sh` | PyPI | `ziglang`, `ruff`, `shellcheck-py` en un entorno aislado |
+| `scripts-agent-ai/bootstrap-rust.sh` | registro de npm | rustc, cargo, rust-std, rustfmt, clippy 1.88.0 |
 
 Ninguno contamina el repositorio: el bundle va a `~/.m2/serenity` y `~/tools/`, fuera del
 árbol de Git.
@@ -1081,8 +1081,8 @@ Con `PATH="$HOME/tools/jdk21/bin:$PATH"`:
 Veredicto: Todo en orden; las notas informativas son solo contexto.
 ```
 
-`scripts/lib.sh` sí conoce esa ruta (`JDK_DIR="${SERENITY_JDK:-$HOME/tools/jdk21}"`) y los
-`scripts/api-*.sh` la usan. `tools/doctor/checks.py:49` solo ejecuta `["java", "-version"]`.
+`scripts-agent-ai/lib.sh` sí conoce esa ruta (`JDK_DIR="${SERENITY_JDK:-$HOME/tools/jdk21}"`) y los
+`scripts-agent-ai/api-*.sh` la usan. `tools/doctor/checks.py:49` solo ejecuta `["java", "-version"]`.
 
 Es un falso negativo en la herramienta cuyo trabajo es diagnosticar el entorno, justo en el
 escenario que el propio proyecto define como vía de escape. Arreglo pequeño: consultar

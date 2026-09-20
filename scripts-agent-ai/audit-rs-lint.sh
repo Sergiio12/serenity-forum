@@ -6,7 +6,7 @@
 # Clippy corre con el grupo `pedantic` activado y `-D warnings`, así que ningún
 # aviso pasa a la rama principal.
 #
-# Uso: scripts/audit-rs-lint.sh
+# Uso: scripts-agent-ai/audit-rs-lint.sh
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 

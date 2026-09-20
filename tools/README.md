@@ -21,7 +21,7 @@ finales, se muda a `apps/`.
 
 1. **Sin dependencias de ejecución.** Python, solo biblioteca estándar; Zig, solo su
    biblioteca estándar. Lo que no cabe ahí se replantea, no se instala. El único
-   ingrediente externo es el compilador de Zig, que `scripts/bootstrap-tools.sh` trae como
+   ingrediente externo es el compilador de Zig, que `scripts-agent-ai/bootstrap-tools.sh` trae como
    rueda de PyPI a un entorno aislado.
 2. **Pruebas propias, siempre.** Una herramienta sin pruebas no entra en el repositorio.
    Se ejecutan con `make tools-test` y `make guard-test`.

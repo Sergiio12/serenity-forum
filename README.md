@@ -43,7 +43,7 @@ no necesita nada adicional: `npm ci` descarga todo desde el lockfile.
 
 \*\* Rust es opcional: `technical-audit-rs` es un servicio aparte que no forma parte del
 arranque del foro. Sin toolchain, `make check` se salta sus tres objetivos con un aviso
-explícito. Se instala con `scripts/bootstrap-rust.sh`, que lo trae del registro de npm
+explícito. Se instala con `scripts-agent-ai/bootstrap-rust.sh`, que lo trae del registro de npm
 (rustc, cargo, rust-std, rustfmt y clippy, sin red de crates.io).
 
 > **Nota sobre la cobertura de CI.** El comentario del `Makefile` anuncia que «con
@@ -85,12 +85,12 @@ mvn spring-boot:run
 
 ```bash
 # Solo si ya dispones del bundle offline (~/.m2/serenity); lo restaura desde la rama ci/deps-cache
-scripts/bootstrap-deps.sh
+scripts-agent-ai/bootstrap-deps.sh
 
-scripts/api-build.sh        # compila a apps/api-java/target/classes
-scripts/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts/api-test.sh         # 286 tests de integración
-scripts/api-checkstyle.sh   # estilo de código
+scripts-agent-ai/api-build.sh        # compila a apps/api-java/target/classes
+scripts-agent-ai/api-run.sh 8080     # arranca la API en el puerto 8080
+scripts-agent-ai/api-test.sh         # 286 tests de integración
+scripts-agent-ai/api-checkstyle.sh   # estilo de código
 ```
 
 Con Maven: `mvn test`, `mvn checkstyle:check`.
@@ -628,7 +628,7 @@ llegar a `main` (`release.yml`). Estado comprobado sobre el remoto el 2026-09-20
 | `desarrollo` | 212 | 2.21.0 | 2026-09-20 | **Rama de integración activa.** Todas las rondas de trabajo se fusionan aquí. |
 | `main` | 38 | 2.16.0 | 2026-09-13 | Rama por defecto del repositorio y disparador del release. **Va cinco versiones por detrás de `desarrollo`.** |
 | `arena/*` | — | 2.21.0 | 2026-09-20 | Ramas de trabajo de una ronda. Se abren contra `desarrollo`, nunca contra `main`. |
-| `ci/deps-cache` | 1 | — | 2026-09-13 | Artefacto de máquina: el bundle de JARs y el JDK portátil que consume `scripts/bootstrap-deps.sh`. No es código y la CI la ignora (`branches-ignore`). |
+| `ci/deps-cache` | 1 | — | 2026-09-13 | Artefacto de máquina: el bundle de JARs y el JDK portátil que consume `scripts-agent-ai/bootstrap-deps.sh`. No es código y la CI la ignora (`branches-ignore`). |
 | `dependabot/*` (8) | 39 | — | 2026-09-13 | Propuestas de Dependabot. Todas salen del mismo punto de `main`. |
 
 **Sobre las ramas `dependabot/*`.** `dependabot.yml` no declara `target-branch`, así que
@@ -669,7 +669,7 @@ queda ninguna rama huérfana ni abandonada en el remoto.
   de build.
 - **Actualizaciones deliberadas**: se suben versiones cuando hay motivo (seguridad, bug),
   nunca por rutina; cada salto se prueba con la batería completa antes de aceptarse.
-- **Bundle offline**: `scripts/bootstrap-deps.sh` puede reconstruir el entorno de dependencias
+- **Bundle offline**: `scripts-agent-ai/bootstrap-deps.sh` puede reconstruir el entorno de dependencias
   desde la rama `ci/deps-cache`, de modo que el proyecto compila incluso sin Maven Central.
 - **Tecnologías longevas**: Java LTS 21, Angular en su línea LTS de soporte, H2 como base
   embebida sin servidores externos. Nada de frameworks de moda: dos pilares (Spring, Angular).
@@ -685,14 +685,14 @@ queda ninguna rama huérfana ni abandonada en el remoto.
 
 | Problema | Solución |
 | -------- | -------- |
-| `mvn` no disponible o sin red | Usa los scripts (`scripts/api-build.sh` + `scripts/api-run.sh`) tras `scripts/bootstrap-deps.sh`. |
-| `java: command not found` pero el bundle está restaurado | El JDK portátil vive en `~/tools/jdk21`, fuera del PATH: `export PATH="$HOME/tools/jdk21/bin:$PATH"`. Los `scripts/api-*.sh` ya lo buscan ahí solos. |
-| Puerto 8080 ocupado | `scripts/api-run.sh 9090` (y ajusta el proxy en `apps/web-angular/proxy.conf.json`). |
+| `mvn` no disponible o sin red | Usa los scripts (`scripts-agent-ai/api-build.sh` + `scripts-agent-ai/api-run.sh`) tras `scripts-agent-ai/bootstrap-deps.sh`. |
+| `java: command not found` pero el bundle está restaurado | El JDK portátil vive en `~/tools/jdk21`, fuera del PATH: `export PATH="$HOME/tools/jdk21/bin:$PATH"`. Los `scripts-agent-ai/api-*.sh` ya lo buscan ahí solos. |
+| Puerto 8080 ocupado | `scripts-agent-ai/api-run.sh 9090` (y ajusta el proxy en `apps/web-angular/proxy.conf.json`). |
 | El frontend no llega a la API | Arranca la API primero; `npm start` proxifica `/api` a `http://localhost:8080`. |
 | Base de datos en estado raro | Borra `apps/api-java/data/serenity.mv.db` y arranca: se recrea y siembra sola. |
 | `npm ci` falla por Node antiguo | Instala Node 22 (`engines` del proyecto). |
 | `make audit` dice que falta el compilador | `make tools-setup` instala Zig, Ruff y ShellCheck en un entorno aislado. |
-| Los objetivos `audit-rs-*` se saltan con un aviso | Falta el toolchain de Rust: `make audit-rs-setup` (o `scripts/bootstrap-rust.sh`). |
+| Los objetivos `audit-rs-*` se saltan con un aviso | Falta el toolchain de Rust: `make audit-rs-setup` (o `scripts-agent-ai/bootstrap-rust.sh`). |
 | La consola de auditoría no abre ventana | Falta Tkinter (`python3-tk` en Debian/Ubuntu): `stats`, `export` y `pii` no lo necesitan. |
 | No sabes qué falta en el entorno | `PYTHONPATH=tools/doctor/src python3 -m serenity_doctor --repo .` lo diagnostica todo y dice cómo arreglarlo. |
 

@@ -218,7 +218,7 @@ def check_build_artifacts(repo: Path) -> Section:
         section.findings.append(Finding.ok("api", f"JAR construido: {jars[0].name}"))
     else:
         section.findings.append(
-            Finding.info("api", "sin JAR construido aún; scripts/api-build.sh lo genera")
+            Finding.info("api", "sin JAR construido aún; scripts-agent-ai/api-build.sh lo genera")
         )
     data_dir = repo / "apps" / "api-java" / "data"
     dbs = list(data_dir.glob("*.mv.db")) if data_dir.is_dir() else []
@@ -263,7 +263,7 @@ def check_live(base_url: str) -> Section:
     if health is None:
         section.findings.append(
             Finding.fail("api", f"{base}/api/health no responde",
-                         "Arranca la API con scripts/api-run.sh y repite el diagnóstico.")
+                         "Arranca la API con scripts-agent-ai/api-run.sh y repite el diagnóstico.")
         )
         return section
     section.findings.append(Finding.ok("api", f"/api/health responde en {base}"))
