@@ -15,23 +15,53 @@ fijadas al detalle, instalación guiada paso a paso y cero pasos manuales oculto
 | Capa       | Tecnología                                                                     |
 | ---------- | ------------------------------------------------------------------------------ |
 | API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 |
-| Web        | Angular 19 (standalone + signals) · SCSS                                        |
-| Calidad    | JUnit 5 + MockMvc · Checkstyle · Jest · ESLint · Puppeteer · GitHub Actions      |
-| Herramientas | Python 3 (sin dependencias) · Zig (binario único) · sin `node_modules` ni instaladores |
+| Web        | Angular 19 (standalone + signals) · SCSS propio, sin frameworks CSS            |
+| Auditoría técnica | Rust 1.88 sin crates + `libsqlite3` por FFI — proceso, base y credenciales propios |
+| Calidad    | JUnit 5 + MockMvc (286) · Checkstyle · Jest (408) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
+| Herramientas | 9 propias: Python 3 sin dependencias (8) y Zig (1) · sin `node_modules` ni instaladores |
+
+El estado real del repositorio —inventario, dependencias entre módulos, ramas y deuda
+detectada— está auditado en [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md). Las
+decisiones de diseño, en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) y
+[`docs/adr/`](docs/adr/).
 
 ---
 
 ## Requisitos previos
 
-| Herramienta | Versión   | Comprobación           |
-| ----------- | --------- | ---------------------- |
-| Java (JDK)  | 21        | `java -version`        |
-| Node.js     | 22        | `node -v`              |
-| npm         | ≥ 10      | `npm -v`               |
-| Maven       | ≥ 3.9     | `mvn -v` (opcional *)  |
+| Herramienta | Versión   | Comprobación           | Para qué sirve |
+| ----------- | --------- | ---------------------- | -------------- |
+| Java (JDK)  | 21        | `java -version`        | Compilar y ejecutar la API |
+| Node.js     | 22        | `node -v`              | SPA y suite E2E |
+| npm         | ≥ 10      | `npm -v`               | Dependencias del frontend |
+| Python      | ≥ 3.10    | `python3 --version`    | Las nueve herramientas de `tools/` |
+| Maven       | ≥ 3.9     | `mvn -v` (opcional *)  | Vía alternativa de build de la API |
+| Rust        | 1.88.0    | `cargo --version` (opcional **) | Solo el módulo externo `technical-audit-rs` |
 
 \* Maven solo es necesario si no usas el *bundle offline* de dependencias (ver abajo). El frontend
 no necesita nada adicional: `npm ci` descarga todo desde el lockfile.
+
+\*\* Rust es opcional: `technical-audit-rs` es un servicio aparte que no forma parte del
+arranque del foro. Sin toolchain, `make check` se salta sus tres objetivos con un aviso
+explícito. Se instala con `scripts/bootstrap-rust.sh`, que lo trae del registro de npm
+(rustc, cargo, rust-std, rustfmt y clippy, sin red de crates.io).
+
+> **Nota sobre la cobertura de CI.** El comentario del `Makefile` anuncia que «con
+> `AUDIT_RS_STRICT=1` fallan, que es lo que hace la CI», pero **`ci.yml` no invoca ningún
+> objetivo `audit-rs`**: no hay ninguna referencia a `audit-rs`, `technical-audit-rs` ni
+> `bootstrap-rust` en `.github/`. El módulo —1.203 líneas de Rust— solo se verifica cuando
+> alguien ejecuta `make audit-rs-build|test|lint` a mano. Es una brecha abierta; ver
+> [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 9.
+
+Zig 0.14.1, Ruff y ShellCheck —necesarios para `make audit`, `make tools-lint` y
+`make lint-sh`— no se instalan a mano: `make tools-setup` los trae como ruedas de PyPI a un
+entorno aislado.
+
+`tools/doctor` comprueba todo lo anterior de una vez y dice qué falta:
+
+```bash
+PYTHONPATH=tools/doctor/src python3 -m serenity_doctor --repo .
+```
 
 ## Instalación y arranque
 
@@ -39,7 +69,7 @@ no necesita nada adicional: `npm ci` descarga todo desde el lockfile.
 
 ```bash
 git clone https://github.com/Sergiio12/serenity-forum.git
-cd ARENA-AI
+cd serenity-forum
 ```
 
 ### 2. Backend (Spring Boot, puerto 8080)
@@ -59,14 +89,15 @@ scripts/bootstrap-deps.sh
 
 scripts/api-build.sh        # compila a apps/api-java/target/classes
 scripts/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts/api-test.sh         # 122 tests de integración
+scripts/api-test.sh         # 286 tests de integración
 scripts/api-checkstyle.sh   # estilo de código
 ```
 
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 25 migraciones** de esquema automáticamente. Un seeder puebla
+primer arranque y **Flyway aplica las 33 migraciones** de esquema automáticamente (`V1`–`V33`).
+Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía.
 
@@ -82,12 +113,20 @@ Otras órdenes útiles: `npm run build` (build de producción), `npm test` (Jest
 
 ### 4. Cuentas de demostración
 
-| Usuario    | Contraseña      | Rol    | Notas                                   |
-| ---------- | --------------- | ------ | --------------------------------------- |
-| `admin`    | `Serenidad2026` | ADMIN  | Acceso al panel de administración       |
+Las seis las crea `config/DataSeeder.java` con la misma contraseña:
+
+| Usuario           | Contraseña      | Rol    | Notas                                   |
+| ----------------- | --------------- | ------ | --------------------------------------- |
+| `admin`           | `Serenidad2026` | ADMIN  | Acceso al panel de administración       |
 | `EquipoSerenidad` | `Serenidad2026` | STAFF  | Miembro del equipo, cola de moderación  |
 | `nube_tinta`      | `Serenidad2026` | MEMBER | Cumple años **hoy** (para el widget)    |
-| `apuntes_y_cafe`   | `Serenidad2026` | MEMBER | Cumple años dentro de 3 días            |
+| `apuntes_y_cafe`  | `Serenidad2026` | MEMBER | Cumple años dentro de 3 días            |
+| `piano_y_lluvia`  | `Serenidad2026` | MEMBER | Sin cumpleaños sembrado                 |
+| `paso_a_paso`     | `Serenidad2026` | MEMBER | Sin cumpleaños sembrado                 |
+
+> El sembrado está activo por defecto (`serenity.seed-demo-data: true`) y la contraseña es
+> literal en el código. Antes de exponer el foro hay que desactivarlo o cambiar esas
+> credenciales; ver [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 7.
 
 ---
 
@@ -400,49 +439,76 @@ Todo lo siguiente está operativo y verificado por los tests.
 ## Estructura del repositorio
 
 ```
-apps/api-java/
-  src/main/java/com/serenity/forum/
-    auth/          login, registro, JWT, roles
-    forum/         categorías y foros
-    thread/        hilos, prefijos, etiquetas de hilo, vigilados
-    post/          mensajes, citas, historial de ediciones, reacciones
-    poll/          encuestas
-    user/          miembros, perfiles, seguidores, ignorados, cumpleaños
-    conversation/  mensajería privada
-    notification/  notificaciones
-    mention/       menciones
-    trophy/        trofeos y títulos
-    moderation/    denuncias y sanciones
-    bookmark/      marcadores
-    watch/         hilos vigilados
-    presence/      conectados ahora
-    search/        buscador
-    stats/         estadísticas del sitio
-    feed/          RSS 2.0
-    profilepost/   muro del perfil
-    edithistory/   revisiones de mensajes
-    ignore/        miembros ignorados
-    prefix/        prefijos de hilo
-    tag/           etiquetas
-    common/        utilidades compartidas
-    config/        seguridad, semilla de datos, configuración
-  src/main/resources/db/migration/   V1–V25 (Flyway)
-  src/test/java/                     125 tests de integración (MockMvc)
-apps/web-angular/
-  src/app/core/        servicios de dominio (API, auth, estado) + modelos tipados
-  src/app/features/    una carpeta por pantalla (home, thread, profile, settings…)
-  src/app/shared/      componentes reutilizables (avatar, iconos SVG, diálogos…)
-tools/
-  versioning/          versionado SemVer y CHANGELOG (Python, sin dependencias)
-  audit-viewer/        consola del registro de auditoría, con redacción de datos (Python)
+apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
+  checkstyle/checkstyle.xml          reglas de estilo (Sun checks adaptadas, 120 cols)
+  src/main/java/com/serenity/forum/  32 paquetes por dominio, 346 clases
+    access/          control de acceso del staff, invitaciones, registro de auditoría
+    audit/           pista de auditoría por entidad (Envers) y borrado lógico
+    auth/            login, registro, JWT HS256, TOTP, roles
+    automod/         filtros de palabras y sus acciones
+    bookmark/        marcadores
+    common/          excepciones de dominio, RFC 7807, paginación, referencias públicas
+    config/          SecurityConfig, propiedades, semilla de datos
+    conversation/    mensajería privada
+    edithistory/     revisiones de mensajes
+    feed/            RSS 2.0
+    forum/           categorías y subforos
+    health/          GET /api/health
+    ignore/          miembros ignorados
+    mention/         menciones
+    moderation/      denuncias, avisos, bans, apelaciones, aislamientos, permisos (61 clases)
+    mood/            diario de ánimo
+    notification/    avisos y canal SSE
+    observability/   diario de eventos unificado y registro de sistema
+    poll/            encuestas
+    post/            mensajes, citas, reacciones
+    presence/        conectados ahora
+    prefix/          prefijos de hilo
+    profilepost/     muro del perfil
+    search/          buscador
+    security/        filtros de endurecimiento, limitadores, TOTP, IP de confianza
+    siteconfig/      configuración del sitio en tabla clave/valor
+    stats/           estadísticas del sitio
+    tag/             etiquetas
+    thread/          hilos y vigilados
+    trophy/          trofeos y títulos
+    user/            miembros, perfiles, seguidores, cumpleaños, ajustes, bajas
+    watch/           hilos vigilados
+  src/main/resources/application.yml    configuración y valores por defecto
+  src/main/resources/db/migration/      V1–V33 (Flyway, inmutables)
+  src/test/java/                        69 ficheros, 286 tests de integración (MockMvc + H2)
+apps/web-angular/                    SPA — Angular 19 standalone + signals
+  src/app/core/        22 servicios y utilidades + 20 specs; models/api.models.ts
+  src/app/features/    23 pantallas, todas de carga perezosa
+  src/app/shared/      17 componentes reutilizables (avatar, iconos SVG, diálogos…)
+  src/styles/          styles.scss (tokens y base) + _console.scss
+technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rust, sin crates)
+tools/                               9 herramientas propias (8 en Python, 1 en Zig)
+  a11y-audit/          contraste WCAG AA de los tokens del tema
+  api-surface-map/     cruza las llamadas del frontend con las rutas del backend
+  audit-viewer/        consola del registro de auditoría, con redacción de datos
+  deps-audit/          política sobre npm audit
+  doctor/              diagnóstico del entorno (versiones, migraciones, config, puertos)
   guard/               auditor estático del repositorio (Zig, binario único)
-scripts/               build/test/checkstyle/run de la API; e2e/ suite Puppeteer
-docs/                  ARCHITECTURE.md, API.md, BUNDLE-AUDIT.md, ROADMAP.md y adr/
-.github/               CI (api, web, herramientas y E2E), plantillas, CONTRIBUTING y SECURITY
-Makefile               atajos de desarrollo (`make help`)
+  journal-inspector/   inspector del diario unificado
+  schema-map/          mapa del esquema a partir de las migraciones; genera docs/SCHEMA.md
+  versioning/          versión SemVer en los cinco sitios, CHANGELOG y etiqueta
+scripts/               build/test/checkstyle/run de la API + bootstraps + e2e/ (Puppeteer)
+docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROADMAP.md,
+                       TECHNICAL-AUDIT.md y adr/ (7 decisiones)
+.github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
+                       ISSUE_TEMPLATE/, CODEOWNERS, SECURITY.md, dependabot.yml
+Makefile               30 objetivos de desarrollo (`make help`)
+.guard                 política del auditor estático (clave = valor)
+.deps-audit.json       política de dependencias (umbral, excepciones con caducidad)
+.a11y-audit.json       política de contraste
 LICENSE                GNU AGPL-3.0
-CHANGELOG.md           historial de versiones
+CHANGELOG.md           historial de versiones (Keep a Changelog)
+CONTRIBUTING.md        flujo de trabajo y calidad exigida
 ```
+
+El inventario completo, con el recuento verificado de cada capa, está en
+[`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md).
 
 Los nombres de directorio dicen el **rol y el lenguaje** de cada pieza (y por qué, en
 [`docs/adr/0001`](docs/adr/0001-estructura-del-monorepo.md)). Un directorio nuevo entra
@@ -451,26 +517,35 @@ con su README, sus pruebas y su trabajo en la CI en el mismo commit.
 ## Herramientas del proyecto
 
 Software propio que no se despliega: ayuda a mantener el repositorio en orden y se
-ejecuta en la máquina de quien desarrolla y en la CI. Todo es de biblioteca estándar
-(Python) o un binario único (Zig), sin dependencias que arrastren `node_modules` ni
-instaladores. El detalle de cada una está en su README y en
-[`docs/adr/0002`](docs/adr/0002-lenguajes-de-las-herramientas.md).
+ejecuta en la máquina de quien desarrolla y en la CI. Son nueve. Todo es de biblioteca estándar (Python) o un binario único (Zig), sin
+dependencias que arrastren `node_modules` ni instaladores. El detalle de cada una está en su
+propio README; el catálogo con las reglas de la casa, en [`tools/README.md`](tools/README.md),
+y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-las-herramientas.md).
 
-| Herramienta | Qué resuelve | Comando |
-| ----------- | ------------ | ------- |
-| [`tools/versioning`](tools/versioning/README.md) | Que la versión sea la misma en `pom.xml`, `package.json`, el lockfile, el CHANGELOG y la insignia; cálculo de la siguiente y notas de release. | `make version-show` · `make version-check` |
-| [`tools/audit-viewer`](tools/audit-viewer/README.md) | Leer el registro de auditoría (altas, accesos fallidos, invitaciones, configuración), filtrarlo, resumirlo y **exportarlo redactado** para compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
-| [`tools/deps-audit`](tools/deps-audit/README.md) | Convierte `npm audit` en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
-| [`tools/guard`](tools/guard/README.md) | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
+| Herramienta | Lenguaje | Qué resuelve | Comando |
+| ----------- | -------- | ------------ | ------- |
+| [`tools/versioning`](tools/versioning/README.md) | Python | Que la versión sea la misma en `pom.xml`, `package.json`, el lockfile, el CHANGELOG y la insignia; cálculo de la siguiente y notas de release. | `make version-check` |
+| [`tools/guard`](tools/guard/README.md) | Zig | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
+| [`tools/api-surface-map`](tools/api-surface-map/README.md) | Python | Cruza cada llamada del frontend con la ruta del backend que la sirve; una llamada rota hace fallar la comprobación. | `make api-surface` |
+| [`tools/deps-audit`](tools/deps-audit/README.md) | Python | Convierte `npm audit` en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
+| [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid. | `python3 -m serenity_schema_map check` |
+| [`tools/doctor`](tools/doctor/README.md) | Python | Diagnóstico del entorno: versiones, secuencia de migraciones, configuración, artefactos y servicios vivos, con la reparación junto a cada hallazgo. | `python3 -m serenity_doctor --repo .` |
+| [`tools/a11y-audit`](tools/a11y-audit/README.md) | Python | Contraste WCAG AA de los tokens del tema (claro, oscuro y modo calma), con política en `.a11y-audit.json`. | `python3 -m serenity_a11y_audit check` |
+| [`tools/journal-inspector`](tools/journal-inspector/README.md) | Python | Inspector del diario unificado: cola y filtros, resúmenes, cadena por `correlation_id`, exportación y cierre de incidencias. | `python3 -m serenity_journal_inspector selftest` |
+| [`tools/audit-viewer`](tools/audit-viewer/README.md) | Python + Tkinter | Lee el registro de auditoría (API o volcado), lo filtra, lo resume, lo exporta y lo redacta para poder compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
 
 ```bash
-bash scripts/bootstrap-tools.sh   # compilador de Zig y Ruff, en un entorno aislado
-make help                         # catálogo de atajos
+make tools-setup            # Zig, Ruff y ShellCheck, en un entorno aislado
+make help                   # catálogo de los 30 objetivos
+make tools-test             # 283 pruebas de las herramientas de Python
 ```
 
 ## API REST
 
-Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familias:
+Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). La superficie real, contada
+sobre el código, son **30 controladores y 159 endpoints** (72 `GET`, 62 `POST`, 14 `PUT`,
+11 `DELETE`). `make api-surface` comprueba en cada push que cada llamada del frontend tiene
+su ruta en el backend; hoy no hay ninguna rota. Resumen de familias:
 
 | Área            | Endpoints (base `/api`)                                        |
 | --------------- | -------------------------------------------------------------- |
@@ -498,15 +573,23 @@ pone verde cuando pasan todos. El reparto y el porqué están en
 
 | Estado | Qué comprueba |
 | ------ | ------------- |
-| `mvn build` | Compila la API; Checkstyle (Sun checks, sin avisos) va incluido |
-| `Tests Java (JUnit + MockMvc)` | 125 pruebas de integración sobre el contexto real con H2 |
-| `Tests Web (Jest)` | 90 pruebas de la SPA |
+| `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
+| `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
+| `Tests Java (JUnit + MockMvc)` | 286 pruebas de integración sobre el contexto real con H2 |
+| `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
+| `Tests Web (Jest)` | 408 pruebas de la SPA en 71 suites |
 | `Build web (Angular)` | Build de producción sin warnings |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
-| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, auditoría estática (`tools/guard`) y versión coherente en los cinco sitios |
-| `E2E navegable (Puppeteer)` | Flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, tema y cierre de sesión) contra un entorno real |
-| `Resumen de la verificación` | Los ocho anteriores en un solo estado |
+| `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
+| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`) y superficie API cruzada |
+| `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |
+| `E2E navegable (Puppeteer)` | 11 flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, automoderación, tablas de administración, tema y cierre de sesión) contra un entorno real |
+| `Resumen de la verificación` | Los anteriores en un solo estado |
+
+> **El módulo Rust no tiene estado propio.** `technical-audit-rs` no aparece en `ci.yml`;
+> sus objetivos `audit-rs-*` solo corren a mano. Ver
+> [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 9.
 
 En local, `make check` ejecuta lo mismo sin navegador y `make check-all` añade
 la suite E2E (con una API y una SPA arrancadas). Todo lo que la CI publica se
@@ -522,6 +605,35 @@ Detalles: la suite E2E vive en `scripts/e2e` (cada fallo deja un pantallazo en
 `scripts/e2e/artifacts/`; ver su README) y el tamaño del build de producción
 está auditado en `docs/BUNDLE-AUDIT.md`. Las dependencias de Maven se cachean en
 la rama `ci/deps-cache` (`deps-cache.yml`) para poder compilar sin Maven Central.
+
+## Organización de las ramas
+
+El flujo es **rama de trabajo → `desarrollo` → `main`**, y las etiquetas salen solas al
+llegar a `main` (`release.yml`). Estado comprobado sobre el remoto el 2026-09-20:
+
+| Rama | Commits | Versión | Último commit | Papel |
+| ---- | ------- | ------- | ------------- | ----- |
+| `desarrollo` | 212 | 2.21.0 | 2026-09-20 | **Rama de integración activa.** Todas las rondas de trabajo se fusionan aquí. |
+| `main` | 38 | 2.16.0 | 2026-09-13 | Rama por defecto del repositorio y disparador del release. **Va cinco versiones por detrás de `desarrollo`.** |
+| `arena/*` | — | 2.21.0 | 2026-09-20 | Ramas de trabajo de una ronda. Se abren contra `desarrollo`, nunca contra `main`. |
+| `ci/deps-cache` | 1 | — | 2026-09-13 | Artefacto de máquina: el bundle de JARs y el JDK portátil que consume `scripts/bootstrap-deps.sh`. No es código y la CI la ignora (`branches-ignore`). |
+| `dependabot/*` (8) | 39 | — | 2026-09-13 | Propuestas de Dependabot. Todas salen del mismo punto de `main`. |
+
+**Sobre las ramas `dependabot/*`.** `dependabot.yml` no declara `target-branch`, así que
+Dependabot apunta a la rama por defecto (`main`). Las ocho propuestas abiertas —entre ellas
+dos saltos mayores, Spring Boot `3.5.4 → 4.1.1` y Angular `19.2 → 22.1`— están calculadas
+sobre `main` 2.16.0, no sobre `desarrollo` 2.21.0. Antes de fusionarlas hay que
+rebasesarlas o regenerarlas; el análisis está en
+[`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 6.
+
+**Etiquetas.** Hay 24, de `v1.0.0` a `v2.16.0`. Faltan `v2.17.0`–`v2.21.0`: `release.yml`
+solo etiqueta al llegar a `main`, y esas cinco rondas todavía viven en `desarrollo`. El
+propio workflow lo reconoce en su comentario de cabecera («las últimas versiones se
+quedaron sin ella»).
+
+**Ramas que ya no existen.** El historial de `main` conserva fusiones desde una rama
+`integracion` que ya no está en el remoto: era un paso intermedio del flujo antiguo. No
+queda ninguna rama huérfana ni abandonada en el remoto.
 
 ## Políticas del proyecto
 
@@ -562,12 +674,15 @@ la rama `ci/deps-cache` (`deps-cache.yml`) para poder compilar sin Maven Central
 | Problema | Solución |
 | -------- | -------- |
 | `mvn` no disponible o sin red | Usa los scripts (`scripts/api-build.sh` + `scripts/api-run.sh`) tras `scripts/bootstrap-deps.sh`. |
+| `java: command not found` pero el bundle está restaurado | El JDK portátil vive en `~/tools/jdk21`, fuera del PATH: `export PATH="$HOME/tools/jdk21/bin:$PATH"`. Los `scripts/api-*.sh` ya lo buscan ahí solos. |
 | Puerto 8080 ocupado | `scripts/api-run.sh 9090` (y ajusta el proxy en `apps/web-angular/proxy.conf.json`). |
 | El frontend no llega a la API | Arranca la API primero; `npm start` proxifica `/api` a `http://localhost:8080`. |
 | Base de datos en estado raro | Borra `apps/api-java/data/serenity.mv.db` y arranca: se recrea y siembra sola. |
 | `npm ci` falla por Node antiguo | Instala Node 22 (`engines` del proyecto). |
-| `make audit` dice que falta el compilador | `bash scripts/bootstrap-tools.sh` instala Zig (y Ruff) en un entorno aislado. |
+| `make audit` dice que falta el compilador | `make tools-setup` instala Zig, Ruff y ShellCheck en un entorno aislado. |
+| Los objetivos `audit-rs-*` se saltan con un aviso | Falta el toolchain de Rust: `make audit-rs-setup` (o `scripts/bootstrap-rust.sh`). |
 | La consola de auditoría no abre ventana | Falta Tkinter (`python3-tk` en Debian/Ubuntu): `stats`, `export` y `pii` no lo necesitan. |
+| No sabes qué falta en el entorno | `PYTHONPATH=tools/doctor/src python3 -m serenity_doctor --repo .` lo diagnostica todo y dice cómo arreglarlo. |
 
 ## Licencia
 
