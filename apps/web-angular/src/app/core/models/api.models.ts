@@ -143,43 +143,6 @@ export interface MemberContext {
   isolationCount: number;
 }
 
-/** Private staff note about a member. */
-export interface SystemLog {
-  id: number;
-  level: 'INFO' | 'WARN' | 'ERROR';
-  source: string;
-  message: string;
-  detail: string | null;
-  username: string | null;
-  path: string | null;
-  httpMethod: string | null;
-  httpStatus: number | null;
-  resolved: boolean;
-  resolvedBy: string | null;
-  createdAt: string;
-}
-
-/** One row of the unified event journal, as the admin explorer receives it. */
-export interface JournalEvent {
-  id: number;
-  createdAt: string;
-  level: 'INFO' | 'WARN' | 'ERROR';
-  channel: string;
-  actor: string | null;
-  ip: string | null;
-  correlationId: string | null;
-  action: string;
-  detail: string | null;
-}
-
-export interface SystemLogStats {
-  errors24h: number;
-  warnings24h: number;
-  total24h: number;
-  open: number;
-  sources: string[];
-}
-
 export interface MemberNote {
   id: number;
   authorUsername: string;

@@ -77,13 +77,13 @@ public class SecurityConfig {
                                 "/api/auth/username-available", "/api/notifications/stream",
                                 "/api/search/quick")
                         .permitAll()
-                        // The observability console is administrators only, and the
-                        // refusal is signed here rather than in the service so that a
-                        // denied signed-in account lands in both lanes of the journal
-                        // —the incident and the audit row naming the actor— tied to the
-                        // correlation of the very request that was refused.
-                        .requestMatchers("/api/system/**")
-                        .hasRole("ADMIN")
+                        // There is no /api/system/** any more. Technical observability
+                        // moved to the external audit service, which has its own
+                        // operators and does not share credentials with this
+                        // application: an administrator here is not an operator there.
+                        // Those paths now fall through to the 404 every unknown route
+                        // gets, which is what "the endpoint no longer exists" should
+                        // look like from the outside.
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling

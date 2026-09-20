@@ -2,7 +2,7 @@ package com.serenity.forum.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.serenity.forum.common.ProblemResponses;
-import com.serenity.forum.observability.SystemLogService;
+import com.serenity.forum.observability.TechIncidentRecorder;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
@@ -17,7 +17,7 @@ import java.io.IOException;
  * <p>Two lanes, as the journal requires. A request without a session (401) also
  * lands in the administration security trail with the client address, per the
  * anonymity requirement; a signed-in request lacking the authority (403) already
- * carries an actor and stays in the system log.
+ * carries an actor and goes to the audit service as a technical signal.
  */
 @Component
 public class SecurityRejectionHandler {
@@ -28,13 +28,13 @@ public class SecurityRejectionHandler {
     /** Detail of a session that lacks the authority the route demands. */
     public static final String FORBIDDEN = "No tienes permisos.";
 
-    private final SystemLogService systemLogService;
+    private final TechIncidentRecorder incidents;
     private final AuthRejectionAuditor rejectionAuditor;
     private final ObjectMapper objectMapper;
 
-    public SecurityRejectionHandler(SystemLogService systemLogService, AuthRejectionAuditor rejectionAuditor,
+    public SecurityRejectionHandler(TechIncidentRecorder incidents, AuthRejectionAuditor rejectionAuditor,
             ObjectMapper objectMapper) {
-        this.systemLogService = systemLogService;
+        this.incidents = incidents;
         this.rejectionAuditor = rejectionAuditor;
         this.objectMapper = objectMapper;
     }
@@ -49,7 +49,7 @@ public class SecurityRejectionHandler {
      */
     public void reject(HttpServletRequest request, HttpServletResponse response, int status, String detail,
             Exception cause) throws IOException {
-        systemLogService.captureFilterReject(status, request.getRequestURI(), request.getMethod(), cause);
+        incidents.captureFilterReject(status, request.getRequestURI(), request.getMethod(), cause);
         if (status == HttpServletResponse.SC_UNAUTHORIZED) {
             rejectionAuditor.record(request);
         } else {

@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@org.springframework.context.annotation.Import(TestObservabilityConfig.class)
 public abstract class BaseIntegrationTest {
 
     private static final AtomicInteger SEQUENCE = new AtomicInteger();
@@ -37,6 +38,48 @@ public abstract class BaseIntegrationTest {
 
     @Autowired
     protected ObjectMapper objectMapper;
+
+    /**
+     * What the application tried to send to the external audit service.
+     *
+     * <p>The technical incidents are no longer readable over HTTP — that is the
+     * whole point of moving them out — so tests observe the emission instead. It
+     * is also the more honest observation: it tests the decision the application
+     * makes, not the storage that now belongs to somebody else.
+     */
+    @Autowired
+    protected TechSignalRecorder techSignals;
+
+    /**
+     * The event journal, for tests that assert on its functional channels. The
+     * journal stays inside the application; only its technical channel and its
+     * HTTP exposure left.
+     */
+    @Autowired
+    protected com.serenity.forum.observability.EventJournalRepository eventJournal;
+
+    @Autowired
+    protected com.serenity.forum.observability.TechSignalEmitter techSignalEmitter;
+
+    /**
+     * Waits for the emission queue to drain.
+     *
+     * <p>Necessary before asserting that something was <em>not</em> reported.
+     * {@code emit} puts the signal on the queue synchronously, but the worker
+     * delivers it on its own thread: reading the recorder straight after the
+     * request would miss a signal still in flight and the assertion would pass
+     * for the wrong reason.
+     */
+    protected void settleTechSignals() throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5_000;
+        while (techSignalEmitter.pendingCount() > 0) {
+            if (System.currentTimeMillis() > deadline) {
+                throw new AssertionError("la cola de señales técnicas no se vació: quedan "
+                        + techSignalEmitter.pendingCount());
+            }
+            Thread.sleep(10);
+        }
+    }
 
     /**
      * Registers a fresh member with a unique username and returns their bearer token.

@@ -8,40 +8,43 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Retention job for the observability tables. The unified journal keeps 180
- * days —its value is reconstructing incidents long after the fact— and the
- * system incident log keeps 60, past which both purge hourly. The purge
- * itself lands in the very journal it rotates, so the diary remembers its
- * own housekeeping instead of silently losing history.
+ * Retention job for the unified event journal.
+ *
+ * <p>The journal keeps 180 days — its value is reconstructing what happened
+ * long after the fact — and purges hourly. The purge lands in the very journal
+ * it rotates, so the diary remembers its own housekeeping instead of silently
+ * losing history.
+ *
+ * <p>The technical incident log used to be rotated here too. It is not any more:
+ * those incidents are emitted to the external audit service, which applies its
+ * own retention. Two retention policies over the same data would be two places
+ * to get wrong.
  */
 @Component
 public class ObservabilityMaintenance {
 
     private static final Duration JOURNAL_RETENTION = Duration.ofDays(180);
-    private static final Duration SYSTEM_LOG_RETENTION = Duration.ofDays(60);
 
     private final EventJournalRepository journal;
-    private final SystemLogRepository systemLogs;
     private final EventJournalService journalService;
 
-    public ObservabilityMaintenance(EventJournalRepository journal, SystemLogRepository systemLogs,
-            EventJournalService journalService) {
+    public ObservabilityMaintenance(EventJournalRepository journal, EventJournalService journalService) {
         this.journal = journal;
-        this.systemLogs = systemLogs;
         this.journalService = journalService;
     }
 
-    /** Deletes every row beyond its retention window; hourly. */
+    /** Deletes every journal row beyond its retention window; hourly. */
     @Scheduled(fixedDelay = 3_600_000)
     @Transactional
     public void purgeExpired() {
-        Instant now = Instant.now();
-        long purgedJournal = journal.deleteByCreatedAtBefore(now.minus(JOURNAL_RETENTION));
-        long purgedLogs = systemLogs.deleteByCreatedAtBefore(now.minus(SYSTEM_LOG_RETENTION));
-        if (purgedJournal > 0 || purgedLogs > 0) {
-            journalService.record("INFO", "system", null, "observability_purged",
-                    purgedJournal + " eventos del diario y " + purgedLogs
-                            + " incidentes superaban su retención");
+        long purged = journal.deleteByCreatedAtBefore(Instant.now().minus(JOURNAL_RETENTION));
+        if (purged > 0) {
+            // Canal {@code audit} y no {@code system}: el canal técnico se fue con
+            // los incidentes, y esto es en cambio un apunte sobre la gestión de los
+            // propios registros de la plataforma, que es lo que el canal de
+            // auditoría recoge.
+            journalService.record("INFO", "audit", null, "journal_purged",
+                    purged + " eventos del diario superaban su retención");
         }
     }
 }

@@ -9,6 +9,13 @@
 > cuadra y qué hay que tener en la cabeza antes de mover nada.
 >
 > Cuando algo no se pudo determinar, se dice explícitamente en el apartado 11.
+>
+> **Posterior a esta fotografía**: las rondas 2.21.x y 2.22.0 cambiaron parte de lo que
+> aquí se describe. En particular, la observabilidad técnica (`system_logs`, el canal
+> `system` del diario, `/api/system/**` y las pestañas técnicas de la consola) ya no
+> existe en la aplicación: se emite al servicio `technical-audit-rs`. Las menciones a
+> `SystemLogService`, `/api/system/logs` y `/api/system/events` que quedan más abajo
+> describen el estado auditado, no el actual. El detalle está en `CHANGELOG.md`.
 
 ---
 

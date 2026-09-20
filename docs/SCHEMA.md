@@ -4,71 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**33 migraciones (última V33) · 45 tablas de aplicación (+22 sombra `_aud`) · 571 columnas · 60 claves foráneas · 40 índices**
-
-```mermaid
-erDiagram
-    bans ||--o{ appeals : "ban_id"
-    users ||--o{ appeals : "user_id"
-    users ||--o{ appeals : "assigned_to_id"
-    users ||--o{ bans : "user_id"
-    users ||--o{ bans : "issued_by_id"
-    users ||--o{ bans : "lifted_by_id"
-    users ||--o{ bookmarks : "user_id"
-    forum_threads ||--|{ bookmarks : "thread_id"
-    categories ||--o{ categories : "parent_id"
-    conversations ||--o{ conversation_messages : "conversation_id"
-    users ||--o{ conversation_messages : "author_id"
-    conversations ||--o{ conversation_participants : "conversation_id"
-    users ||--o{ conversation_participants : "user_id"
-    users ||--o{ conversations : "created_by_id"
-    categories ||--o{ forum_threads : "category_id"
-    users ||--o{ forum_threads : "author_id"
-    posts ||--o{ forum_threads : "best_answer_post_id"
-    thread_prefixes ||--o{ forum_threads : "prefix_id"
-    users ||--o{ member_notes : "user_id"
-    users ||--o{ member_notes : "author_id"
-    users ||--o{ moderation_log : "moderator_id"
-    users ||--o{ notifications : "recipient_id"
-    users ||--o{ notifications : "actor_id"
-    polls ||--|{ poll_options : "poll_id"
-    users ||--o{ poll_votes : "user_id"
-    poll_options ||--|{ poll_votes : "option_id"
-    polls ||--|{ poll_votes : "poll_id"
-    forum_threads ||--|{ polls : "thread_id"
-    posts ||--|{ post_edit_history : "post_id"
-    users ||--o{ post_edit_history : "editor_id"
-    posts ||--o{ post_reactions : "post_id"
-    users ||--o{ post_reactions : "user_id"
-    forum_threads ||--o{ posts : "thread_id"
-    users ||--o{ posts : "author_id"
-    profile_posts ||--o{ profile_post_likes : "post_id"
-    users ||--o{ profile_post_likes : "user_id"
-    users ||--o{ profile_posts : "owner_id"
-    users ||--o{ profile_posts : "author_id"
-    users ||--o{ reports : "reporter_id"
-    users ||--o{ reports : "handled_by_id"
-    posts ||--|{ reports : "post_id"
-    profile_posts ||--|{ reports : "profile_post_id"
-    forum_threads ||--|{ thread_tags : "thread_id"
-    tags ||--|{ thread_tags : "tag_id"
-    forum_threads ||--|{ thread_watches : "thread_id"
-    users ||--o{ thread_watches : "user_id"
-    users ||--o{ user_follows : "follower_id"
-    users ||--o{ user_follows : "followed_id"
-    users ||--|{ user_ignores : "ignorer_id"
-    users ||--|{ user_ignores : "ignored_id"
-    users ||--o{ user_isolations : "user_id"
-    users ||--o{ user_isolations : "target_id"
-    users ||--o{ user_isolations : "issued_by_id"
-    users ||--o{ user_permissions : "user_id"
-    users ||--o{ user_settings : "user_id"
-    users ||--o{ user_trophies : "user_id"
-    trophy_definitions ||--o{ user_trophies : "definition_id"
-    users ||--o{ user_warnings : "user_id"
-    users ||--o{ user_warnings : "issued_by_id"
-    users ||--o{ word_filters : "created_by"
-```
+**34 migraciones (última V34) · 44 tablas de aplicación (+22 sombra `_aud`) · 553 columnas · 60 claves foráneas · 38 índices**
 
 ## `appeals` — 15 columnas
 
@@ -717,33 +653,6 @@ Relaciones:
 | `deleted` | BOOLEAN | no | por defecto `FALSE` |
 | `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `deleted_by` | BIGINT | sí | — |
-
-## `system_logs` — 18 columnas
-
-| Columna | Tipo | Nulo | Extra |
-| ------- | ---- | ---- | ----- |
-| `id` | BIGINT | no | PK |
-| `level` | VARCHAR(10) | no | — |
-| `source` | VARCHAR(40) | no | — |
-| `message` | VARCHAR(500) | no | — |
-| `detail` | VARCHAR(4000) | sí | — |
-| `username` | VARCHAR(20) | sí | — |
-| `path` | VARCHAR(300) | sí | — |
-| `http_method` | VARCHAR(10) | sí | — |
-| `http_status` | INT | sí | — |
-| `resolved` | BOOLEAN | no | por defecto `FALSE` |
-| `resolved_by` | VARCHAR(20) | sí | — |
-| `created_at` | TIMESTAMP | no | por defecto `CURRENT_TIMESTAMP` |
-| `created_by` | BIGINT | sí | — |
-| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
-| `updated_by` | BIGINT | sí | — |
-| `deleted` | BOOLEAN | no | por defecto `FALSE` |
-| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
-| `deleted_by` | BIGINT | sí | — |
-
-Índices:
-- idx_system_logs_created ON (created_at DESC)
-- idx_system_logs_level ON (level, created_at DESC)
 
 ## `tags` — 11 columnas
 

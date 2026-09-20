@@ -253,19 +253,25 @@ Todo lo siguiente está operativo y verificado por los tests.
   nunca se compila como expresión regular: un patrón no puede cambiar de
   significado ni colgar una petición. El equipo del foro no se filtra y
   cada regla cuenta cuántos mensajes ha detenido.
-- **Registros del sistema**: la administración ve en «Admin → Registros del
-  sistema» los errores y anomalías que la plataforma detecta y persiste
-  sola: errores inesperados de la API, inicios de sesión fallidos,
-  accesos rechazados por seguridad y límites de frecuencia alcanzados.
-  Cada incidente se revisa y se cierra (individual o en lote), con
-  filtros por severidad y origen, tarjetas de las últimas 24 horas y
-  traza técnica desplegable. Se conservan 60 días.
-- **Diario de la administración («Admin → Sistema»)**: una sola bitácora
-  junta auditores de seguridad, acciones del equipo (con renombres de
-  etiquetas y cierres de incidencias incluidos) y los propios recibos
-  operativos de la plataforma, todo filtrable por canal, nivel, actor,
-  IP y «huella» de correlación —para reconstruir cualquier cadena de
-  peticiones completa— y retención pactada de 180 días.
+- **Incidentes técnicos fuera de la aplicación**: los errores inesperados
+  de la API, los inicios de sesión fallidos, los accesos rechazados y los
+  límites de frecuencia alcanzados ya no se guardan ni se consultan en el
+  foro. La aplicación los emite a un servicio de observabilidad propio
+  (`technical-audit-rs`) y se olvida de ellos. No hay pestaña que los
+  muestre porque no hay nada que mostrar: un administrador de la comunidad
+  modera el foro, y la traza interna del backend no es material de
+  moderación. Lo que sí queda en la consola son los registros funcionales —
+  quién moderó qué, a quién se le negó la entrada—, que son otra cosa.
+- **Rastro de seguridad en la consola**: la pestaña «Admin → Acceso y
+  seguridad» muestra las invitaciones emitidas y el registro de auditoría
+  (`/api/admin/audit`): altas y bajas, inicios de sesión fallidos, accesos
+  anónimos rechazados y cambios de configuración, con actor, dirección y
+  momento.
+  El diario de eventos (`event_journal`) sigue recibiendo los canales
+  funcionales `audit`, `security` y `moderation` con retención de 180 días,
+  pero desde 2.22.0 **no tiene interfaz que lo lea**: su única ventana era
+  la pestaña técnica que se retiró. La tabla se escribe y se purga, y nada
+  más. Es una decisión pendiente, no un descuido — ver el CHANGELOG.
 - **Notas del equipo**: el staff deja notas privadas sobre un miembro en
   su perfil (contexto, patrones, acuerdos); el miembro nunca las ve y
   cada alta o borrado queda en el registro de auditoría.

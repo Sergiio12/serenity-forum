@@ -4,6 +4,107 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.22.0] — 2026-09-20
+
+La observabilidad técnica sale de la aplicación y pasa a ser un servicio propio.
+
+Hasta ahora el foro hacía tres cosas a la vez: servir el foro, guardarse sus propios
+incidentes técnicos y exponérselos a quien tuviera el rol de administrador. Las dos
+últimas no le correspondían. Un administrador de la comunidad podía leer la traza
+interna del backend —rutas, estados, mensajes de excepción— desde la consola del foro,
+con la misma sesión con la que modera. Esta versión corta ese camino: la aplicación
+emite los incidentes y se olvida de ellos.
+
+### Añadido — emisión hacia el servicio de auditoría
+
+- **`observability/TechSignal`**: la señal plana que cruza la frontera. Nivel, origen,
+  mensaje, detalle, actor, ruta, método, estado, correlación y anfitrión, con recorte
+  de longitudes y nivel normalizado. Es un `record` sin comportamiento porque su única
+  tarea es viajar.
+- **`observability/TechSignalEmitter`**: cola acotada (1024) y un hilo demonio que
+  entrega en lotes de 32. `emit()` solo hace `offer`: nunca bloquea y nunca lanza.
+  La cola es acotada a propósito —una ilimitada convertiría un servicio de auditoría
+  caído en un desbordamiento de memoria del foro, que es justo lo que no debe pasar.
+  Tras tres fallos seguidos espera cinco segundos, para no quemar CPU ni saturar el
+  registro durante una caída larga.
+- **`observability/HttpTechSignalSender`**: transporte sobre `java.net.http`, sin
+  dependencias nuevas. Un 4xx descarta el lote y lo cuenta como entregado: reintentar
+  una petición mal formada solo repetiría el mismo error. Un 5xx o un fallo de red
+  sí se considera no entregado.
+- **`observability/TechIncidentRecorder`**: sustituye la mitad de escritura de
+  `SystemLogService`. Mismo umbral que antes —500 y superiores como `ERROR`,
+  401/403/429 como `WARN` de origen `security`, el resto ignorado— para que el cambio
+  de destino no cambie qué se considera incidente.
+- **Configuración** `serenity.audit.*`: endpoint y token de ingesta por variable de
+  entorno, **sin valores por defecto**. Si falta cualquiera de los dos, el bean de
+  transporte no se crea y el emisor se desactiva en silencio en lugar de romper el
+  arranque. El token no lleva default a la vista de que el despliegue de demostración
+  tiene `seed-demo-data: true`.
+
+### Eliminado — el almacenamiento y la exposición técnicos
+
+- **`system_logs`** (V24) y las cinco clases que la envolvían: `SystemLog`,
+  `SystemLogService`, `SystemLogController`, `SystemLogRepository`, `SystemLogDtos`.
+- **`EventJournalController`**: era la puerta HTTP del diario. El diario sigue dentro
+  de la aplicación, pero ya no se sirve.
+- **Migración `V34__drop_system_logs.sql`**: borra la tabla **y** las filas del canal
+  `system` en `event_journal`, que eran una segunda copia de los mismos incidentes.
+  Borrar la tabla y dejar la copia habría sido esconder el dato, no eliminarlo.
+  Es una migración nueva en lugar de una edición de V24: una migración que ya se
+  ejecutó en la base de alguien no se puede reescribir sin que Flyway se niegue a
+  arrancar.
+- **`/api/system/**`** desaparece de `SecurityConfig`. Las rutas caen ahora en el 404
+  que recibe cualquier ruta desconocida, que es lo que «esto ya no existe» debe parecer
+  desde fuera.
+- **Consola de administración**: fuera las pestañas «Registros del sistema» y «Diario
+  de eventos», sus cinco llamadas en `ForumApiService`, los modelos `SystemLog`,
+  `SystemLogStats` y `JournalEvent`, y sus estilos y especificaciones.
+  `admin.component.ts` baja de 974 a 782 líneas y su plantilla de 1039 a 742, con lo
+  que el componente sale del borde del límite de tamaño del auditor.
+
+### Cambiado
+
+- **`RestExceptionHandler` y `SecurityRejectionHandler`** escriben ahora en el emisor
+  en lugar de en el servicio de registro.
+- **`ObservabilityMaintenance`** purga solo el diario. El recibo del barrido pasa al
+  canal `audit` con la acción `journal_purged`: antes iba al canal `system`, que ya no
+  existe, y un recibo de limpieza escrito en el canal que se está limpiando no tiene
+  dónde quedar.
+- **Los tests de correlación** (`AccessFlowTest`, `ReportQueueFlowTest`,
+  `ClientErrorContractFlowTest`) leían `/api/system/events` como ventana de
+  observación. Ahora consultan el repositorio del diario y el emisor directamente, que
+  es además la observación más honesta: prueba la decisión que toma la aplicación, no
+  el almacenamiento que ahora es de otro.
+
+### Corregido
+
+- **Un lote de señales no entregado no se contaba como perdido.** `droppedCount()`
+  solo sumaba lo descartado por cola llena, así que la métrica que existe para revelar
+  una caída marcaba cero justo durante la caída. Lo detectó el tercer test del emisor.
+- **`TechSignalEmitter` no arrancaba.** Tenía dos constructores —el de inyección y uno
+  de paquete para los tests— y sin `@Autowired` Spring pedía uno sin argumentos que no
+  existe. Fallaban 180 pruebas de integración con el contexto caído.
+
+### Notas de arquitectura
+
+- **Al quitar `/api/system/**` no quedó ninguna regla de rol en la cadena de filtros.**
+  El denegador de acceso pasa a ser una red de seguridad en lugar de una ruta activa,
+  y con él el rastro `request_forbidden` que escribía. La propiedad sigue siendo
+  valiosa —es el rastro de quién sondea rutas de administración—, así que se prueba
+  contra el manejador directamente en lugar de eliminar la cobertura. Si en el futuro
+  se añade una regla de rol, la red ya está verificada.
+- **Un 403 por permisos del dominio no genera señal técnica**, y es lo correcto: que a
+  alguien le falte un permiso es el foro funcionando, no un incidente. Enviarlo al
+  servicio de auditoría enterraría los fallos reales bajo negativas rutinarias, que es
+  justo el ruido que esta separación viene a evitar.
+
+### Verificación
+
+`make check` en verde: API **294 pruebas** y 385 clases, Checkstyle sin violaciones,
+SPA **395 pruebas** en 69 suites, ESLint limpio, build de producción correcto,
+`api-surface` con **0 rutas rotas**, auditor con 889 ficheros y 0 hallazgos, y el
+servicio de auditoría con **149 pruebas**, Clippy y `rustfmt` limpios.
+
 ## [2.21.1] — 2026-09-20
 
 Limpieza: fuera el peso muerto y los inventarios duplicados.

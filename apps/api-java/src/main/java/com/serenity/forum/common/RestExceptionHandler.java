@@ -25,30 +25,34 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import com.serenity.forum.observability.SystemLogService;
+import com.serenity.forum.observability.TechIncidentRecorder;
 
 import jakarta.validation.ConstraintViolationException;
 
 /**
- * Translates exceptions into RFC 7807 problem responses, and feeds the
- * system log with the incidents worth persisting.
+ * Translates exceptions into RFC 7807 problem responses, and hands the
+ * incidents worth recording to the external audit service.
  *
  * <p>Two lanes, on purpose. A malformed request —a missing parameter, a body
  * that does not parse, an {@code Accept} the route cannot satisfy— is a client
- * mistake: it answers with its own 4xx and never reaches the system log, so the
+ * mistake: it answers with its own 4xx and never becomes a signal, so the
  * technical channel only ever carries server faults and security events. What
- * does get persisted is decided here, in one place, instead of being spread
+ * does get recorded is decided here, in one place, instead of being spread
  * across the controllers.
+ *
+ * <p>Nothing is stored in this application. The signal is queued for the audit
+ * service and forgotten; see {@code TechSignalEmitter} for why that cannot
+ * affect the request being handled.
  */
 @RestControllerAdvice
 public class RestExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(RestExceptionHandler.class);
 
-    private final SystemLogService systemLogService;
+    private final TechIncidentRecorder incidents;
 
-    public RestExceptionHandler(SystemLogService systemLogService) {
-        this.systemLogService = systemLogService;
+    public RestExceptionHandler(TechIncidentRecorder incidents) {
+        this.incidents = incidents;
     }
 
     /**
@@ -59,7 +63,7 @@ public class RestExceptionHandler {
     public ProblemDetail handleApiException(ApiException ex) {
         int status = ex.getStatus().value();
         if (status >= 500 || status == 429) {
-            systemLogService.capture(ex, status, currentPath(), currentMethod());
+            incidents.capture(ex, status, currentPath(), currentMethod());
         }
         return build(ex.getStatus(), ex.getMessage());
     }
@@ -186,7 +190,7 @@ public class RestExceptionHandler {
      */
     @ExceptionHandler(BadCredentialsException.class)
     public ProblemDetail handleBadCredentials(BadCredentialsException ex) {
-        systemLogService.capture(ex, HttpStatus.UNAUTHORIZED.value(), currentPath(), currentMethod());
+        incidents.capture(ex, HttpStatus.UNAUTHORIZED.value(), currentPath(), currentMethod());
         return build(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
@@ -195,7 +199,7 @@ public class RestExceptionHandler {
      */
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
-        systemLogService.capture(ex, HttpStatus.FORBIDDEN.value(), currentPath(), currentMethod());
+        incidents.capture(ex, HttpStatus.FORBIDDEN.value(), currentPath(), currentMethod());
         return build(HttpStatus.FORBIDDEN, "No tienes permisos para realizar esta acción.");
     }
 
@@ -217,7 +221,7 @@ public class RestExceptionHandler {
     public ProblemDetail handleResponseStatus(ResponseStatusException ex) {
         HttpStatus resolved = HttpStatus.resolve(ex.getStatusCode().value());
         HttpStatus status = resolved == null ? HttpStatus.INTERNAL_SERVER_ERROR : resolved;
-        systemLogService.capture(ex, status.value(), currentPath(), currentMethod());
+        incidents.capture(ex, status.value(), currentPath(), currentMethod());
         return build(status, ex.getReason() == null ? status.getReasonPhrase() : ex.getReason());
     }
 
@@ -234,7 +238,7 @@ public class RestExceptionHandler {
             return build(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor.");
         }
         log.error("Error no controlado en la API", ex);
-        systemLogService.capture(ex, HttpStatus.INTERNAL_SERVER_ERROR.value(), currentPath(),
+        incidents.capture(ex, HttpStatus.INTERNAL_SERVER_ERROR.value(), currentPath(),
                 currentMethod());
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor.");
     }

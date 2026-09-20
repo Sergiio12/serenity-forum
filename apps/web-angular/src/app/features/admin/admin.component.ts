@@ -15,10 +15,6 @@ import {
   PermissionInfo,
   PermissionOverride,
   SiteConfig,
-  SystemLog,
-  JournalEvent,
-  Page,
-  SystemLogStats,
   UserPermissions,
   WordFilter,
   WordFilterAction,
@@ -50,8 +46,6 @@ export const ADMIN_TABS = [
   { id: 'automod', label: 'Automoderación', icon: 'warn' },
   { id: 'security', label: 'Acceso y seguridad', icon: 'lock' },
   { id: 'settings', label: 'Configuración', icon: 'gear' },
-  { id: 'logs', label: 'Registros del sistema', icon: 'shield' },
-  { id: 'events', label: 'Diario de eventos', icon: 'list' },
   { id: 'records', label: 'Auditoría de registros', icon: 'search' },
 ] as const;
 
@@ -117,18 +111,6 @@ export class AdminComponent {
   readonly lastMintedCode = signal('');
   readonly auditEntries = signal<AuditEntry[]>([]);
   readonly auditLoading = signal(false);
-
-  readonly systemLogs = signal<SystemLog[]>([]);
-  readonly systemLogStats = signal<SystemLogStats | null>(null);
-  readonly systemLogLoading = signal(false);
-  readonly systemLogTotal = signal(0);
-  readonly systemLogPage = signal(0);
-  readonly systemLogLevel = signal('');
-  readonly systemLogSource = signal('');
-  readonly systemLogOpenOnly = signal(false);
-  readonly systemLogExpanded = signal<number | null>(null);
-  readonly systemLogBusy = signal(false);
-  private readonly systemLogSize = 20;
 
   readonly recordEntities = signal<RecordEntityOption[]>([]);
   readonly recordEntity = signal('');
@@ -339,17 +321,11 @@ export class AdminComponent {
     if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
       void this.loadSecurity();
     }
-    if (tab === 'logs' && this.systemLogStats() === null) {
-      void this.loadSystemLogs();
-    }
     if (tab === 'automod' && !this.wordFilterLoaded()) {
       void this.loadWordFilters();
     }
     if (tab === 'records' && this.recordEntities().length === 0) {
       void this.loadRecordEntities();
-    }
-    if (tab === 'events' && this.journalEvents() === null && !this.eventsLoading()) {
-      void this.loadJournal(0);
     }
   }
 
@@ -434,174 +410,6 @@ export class AdminComponent {
   /** What the rule does, in the words of the console. */
   filterActionLabel(action: WordFilterAction): string {
     return action === 'BLOCK' ? 'Rechazar el mensaje' : 'Retener para el equipo';
-  }
-
-  // ---- Diario de eventos unificado ----
-
-  readonly journalEvents = signal<Page<JournalEvent> | null>(null);
-  readonly eventsLoading = signal(false);
-  readonly eventsFailed = signal(false);
-  readonly evLevel = signal('');
-  readonly evChannel = signal('');
-  readonly evActor = signal('');
-  readonly evIp = signal('');
-  readonly evCorrelation = signal('');
-  readonly evTerm = signal('');
-  readonly evPage = signal(0);
-  readonly evExpanded = signal<number | null>(null);
-
-  /** Loads the journal page with the active filters. */
-  loadJournal(page: number): void {
-    this.eventsLoading.set(true);
-    this.eventsFailed.set(false);
-    this.api.journalEvents(page, 20, {
-      level: this.evLevel(), channel: this.evChannel(), actor: this.evActor(),
-      ip: this.evIp(), correlation: this.evCorrelation(), term: this.evTerm(),
-    }).subscribe({
-      next: (result) => {
-        this.journalEvents.set(result);
-        this.evPage.set(result.page);
-        this.eventsLoading.set(false);
-      },
-      error: () => {
-        this.eventsLoading.set(false);
-        this.eventsFailed.set(true);
-        this.toast.error('No se pudo cargar el diario de eventos.');
-      },
-    });
-  }
-
-  applyJournalFilters(): void {
-    this.evExpanded.set(null);
-    void this.loadJournal(0);
-  }
-
-  clearJournalFilters(): void {
-    this.evLevel.set('');
-    this.evChannel.set('');
-    this.evActor.set('');
-    this.evIp.set('');
-    this.evCorrelation.set('');
-    this.evTerm.set('');
-    this.evExpanded.set(null);
-    void this.loadJournal(0);
-  }
-
-  /** Follows one event's request chain: every lane that fired together. */
-  followChain(event: JournalEvent): void {
-    if (!event.correlationId) {
-      return;
-    }
-    this.evCorrelation.set(event.correlationId);
-    this.evExpanded.set(null);
-    void this.loadJournal(0);
-  }
-
-  toggleEvent(event: JournalEvent): void {
-    this.evExpanded.set(this.evExpanded() === event.id ? null : event.id);
-  }
-
-  /** Head of the correlation identifier for compact display. */
-  shortCorrelation(correlationId: string | null): string {
-    return correlationId ? correlationId.slice(0, 8) + '…' : '—';
-  }
-
-  // ---- System log ----
-
-  /** Loads the incident dashboard and the filtered page of incidents. */
-  loadSystemLogs(page = 0): void {
-    this.systemLogLoading.set(true);
-    this.systemLogPage.set(page);
-    this.api.systemLogStats().subscribe({
-      next: (stats) => this.systemLogStats.set(stats),
-      error: () => this.toast.error('No se pudo cargar el resumen de incidentes.'),
-    });
-    this.api.systemLogs(page, this.systemLogSize, this.systemLogLevel() || undefined,
-      this.systemLogSource() || undefined, this.systemLogOpenOnly()).subscribe({
-      next: (result) => {
-        this.systemLogs.set(result.items);
-        this.systemLogTotal.set(result.totalElements);
-        this.systemLogLoading.set(false);
-      },
-      error: () => {
-        this.toast.error('No se pudo cargar el registro del sistema.');
-        this.systemLogLoading.set(false);
-      },
-    });
-  }
-
-  /** Applies a filter change from page zero. */
-  filterSystemLogs(): void {
-    this.systemLogExpanded.set(null);
-    this.loadSystemLogs(0);
-  }
-
-  /** Flips the open-only checkbox and reloads. */
-  toggleSystemLogOpenOnly(): void {
-    this.systemLogOpenOnly.set(!this.systemLogOpenOnly());
-    this.filterSystemLogs();
-  }
-
-  /** Expands or collapses the technical detail of one incident. */
-  toggleSystemLogDetail(id: number): void {
-    this.systemLogExpanded.set(this.systemLogExpanded() === id ? null : id);
-  }
-
-  /** Older or newer pages. */
-  moveSystemLogPage(delta: number): void {
-    const next = this.systemLogPage() + delta;
-    if (next < 0 || next * this.systemLogSize >= this.systemLogTotal()) {
-      return;
-    }
-    this.systemLogExpanded.set(null);
-    this.loadSystemLogs(next);
-  }
-
-  /** Marks one incident as reviewed. */
-  resolveSystemLog(id: number): void {
-    this.systemLogBusy.set(true);
-    this.api.resolveSystemLog(id).subscribe({
-      next: () => {
-        this.systemLogBusy.set(false);
-        this.loadSystemLogs(this.systemLogPage());
-      },
-      error: () => {
-        this.systemLogBusy.set(false);
-        this.toast.error('No se pudo cerrar el incidente.');
-      },
-    });
-  }
-
-  /** Closes every open incident after explicit confirmation. */
-  async resolveAllSystemLogs(): Promise<void> {
-    const open = this.systemLogStats()?.open ?? 0;
-    if (open === 0) {
-      return;
-    }
-    const confirmed = await this.confirm.confirm({
-      title: 'Cerrar incidentes abiertos',
-      message: 'Se marcarán como revisados los ' + open + ' incidentes abiertos. Esta acción no se puede deshacer.',
-      confirmLabel: 'Cerrar todos',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.systemLogBusy.set(true);
-    this.api.resolveAllSystemLogs().subscribe({
-      next: () => {
-        this.systemLogBusy.set(false);
-        this.loadSystemLogs(0);
-      },
-      error: () => {
-        this.systemLogBusy.set(false);
-        this.toast.error('No se pudieron cerrar los incidentes.');
-      },
-    });
-  }
-
-  /** Total pages for the pager hint. */
-  systemLogPageCount(): number {
-    return Math.max(1, Math.ceil(this.systemLogTotal() / this.systemLogSize));
   }
 
   // ---- Members ----

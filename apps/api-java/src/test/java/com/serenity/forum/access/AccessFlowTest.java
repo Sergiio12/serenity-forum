@@ -1,8 +1,11 @@
 package com.serenity.forum.access;
 
+import com.serenity.forum.security.SecurityRejectionHandler;
 import com.serenity.forum.support.BaseIntegrationTest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -12,6 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * login, the brute-force guard of the login and the security audit trail.
  */
 class AccessFlowTest extends BaseIntegrationTest {
+
+    @Autowired
+    private SecurityRejectionHandler rejections;
 
     private static final String BODY_PUBLIC = "{\"siteName\":\"Serenity\","
             + "\"tagline\":\"Foro comunitario de salud mental\","
@@ -136,53 +142,86 @@ class AccessFlowTest extends BaseIntegrationTest {
         String rid = result.getResponse().getHeader("X-Request-Id");
         assertThat(rid).isNotBlank();
 
-        String admin = login("admin", "Serenidad2026");
-        var events = jsonOf(getAs("/api/system/events?correlation=" + rid + "&size=20", admin));
-        var channels = new java.util.HashSet<String>();
-        int count = 0;
-        for (var entry : events.path("items")) {
-            if (rid.equals(entry.path("correlationId").asText())) {
-                channels.add(entry.path("channel").asText());
-                count++;
-            }
-        }
-        // El intento auditable (canal audit) y el incidente del system log
-        // (canal system) comparten la misma correlación de la petición.
-        assertThat(count).isGreaterThanOrEqualTo(2);
-        assertThat(channels).contains("audit", "system");
+        // Carril funcional: el diario guarda el intento auditable. Se consulta el
+        // repositorio porque el diario ya no se expone por HTTP.
+        var channels = eventJournal.search(null, null, null, null, rid, null,
+                org.springframework.data.domain.PageRequest.of(0, 20)).getContent().stream()
+                .map(com.serenity.forum.observability.JournalEvent::getChannel)
+                .collect(java.util.stream.Collectors.toSet());
+        assertThat(channels).contains("audit");
+
+        // Carril técnico: el incidente sale hacia el servicio de auditoría con la
+        // MISMA correlación. Es lo que permite seguir una petición a través de los
+        // dos sistemas, que viven en procesos distintos y no comparten base.
+        techSignals.awaitCount("WARN", "security", 1);
+        assertThat(techSignals.all())
+                .anyMatch(signal -> rid.equals(signal.correlationId())
+                        && "security".equals(signal.source()));
     }
 
 
+    /**
+     * A member without the moderation permission is refused, and that refusal
+     * is <em>not</em> a technical incident.
+     *
+     * <p>Worth stating because it is easy to get backwards: a missing permission
+     * is the forum working as designed, so it belongs in the audit trail, not in
+     * the incident feed. Sending it there would bury real faults under routine
+     * denials — the exact noise the split into two systems exists to avoid.
+     */
     @Test
-    void deniedAuthenticatedRequestNamesTheActorWithTheSameCorrelation() throws Exception {
-        String memberName = registerNamed("husmeador");
-        String member = login(memberName, "Password123");
-        var result = getAs("/api/system/events?size=1", member)
-                .andExpect(status().isForbidden()).andReturn();
-        String rid = result.getResponse().getHeader("X-Request-Id");
-        assertThat(rid).isNotBlank();
+    void aDomainPermissionRefusalIsNotATechnicalIncident() throws Exception {
+        String member = login(registerNamed("husmeador"), "Password123");
+        getAs("/api/admin/invites", member).andExpect(status().isForbidden());
 
-        String admin = login("admin", "Serenidad2026");
-        var events = jsonOf(getAs("/api/system/events?correlation=" + rid + "&size=20", admin));
-        boolean auditNamesTheMember = false;
-        boolean systemLane = false;
-        for (var entry : events.path("items")) {
-            if (!rid.equals(entry.path("correlationId").asText())) {
-                continue;
-            }
-            if ("audit".equals(entry.path("channel").asText())
-                    && "request_forbidden".equals(entry.path("action").asText())
-                    && memberName.equals(entry.path("actor").asText())
-                    && entry.path("detail").asText().contains("ip=")) {
-                auditNamesTheMember = true;
-            }
-            if (entry.path("channel").asText().startsWith("system")) {
-                systemLane = true;
-            }
+        settleTechSignals();
+        assertThat(techSignals.count("ERROR", "security"))
+                .as("que a alguien le falte un permiso no es un incidente")
+                .isZero();
+    }
+
+    /**
+     * The filter-chain refusal lane still records who tried and reports the
+     * incident with the same correlation.
+     *
+     * <p>This drives the handler directly, and that is deliberate. Since the
+     * technical observability left, no URL rule denies by role any more, so no
+     * request reaches the access-denied handler through the chain. The lane is a
+     * safety net rather than a live route — but a safety net that silently rots
+     * is worse than none, because whoever adds the next role-based rule will
+     * trust it. Testing the net directly keeps that trust earned.
+     */
+    @Test
+    void theFilterChainRefusalLaneStillNamesTheActorAndCorrelates() throws Exception {
+        String memberName = registerNamed("husmeador2");
+        var request = new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/admin/probe");
+        request.setRemoteAddr("203.0.113.9");
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        var previous = org.springframework.security.core.context.SecurityContextHolder.getContext();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        memberName, null, java.util.List.of()));
+        try {
+            rejections.reject(request, response, HttpServletResponse.SC_FORBIDDEN,
+                    com.serenity.forum.security.SecurityRejectionHandler.FORBIDDEN,
+                    new org.springframework.security.access.AccessDeniedException("prueba"));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.setContext(previous);
         }
-        // El 403 deja dos carriles correlados: el intento con actor en audit
-        // y el incidente «Permiso insuficiente» en la fuente security.
-        assertThat(auditNamesTheMember).isTrue();
-        assertThat(systemLane).isTrue();
+
+        assertThat(response.getStatus()).isEqualTo(HttpServletResponse.SC_FORBIDDEN);
+
+        boolean named = eventJournal.search(null, "audit", null, null, null, null,
+                org.springframework.data.domain.PageRequest.of(0, 50)).getContent().stream()
+                .anyMatch(entry -> "request_forbidden".equals(entry.getAction())
+                        && memberName.equals(entry.getActor())
+                        && entry.getDetail() != null && entry.getDetail().contains("203.0.113.9"));
+        assertThat(named).as("la negativa debe nombrar al actor y su dirección").isTrue();
+
+        settleTechSignals();
+        assertThat(techSignals.all()).anyMatch(signal -> "security".equals(signal.source())
+                && "WARN".equals(signal.normalizedLevel())
+                && "/api/admin/probe".equals(signal.path())
+                && signal.httpStatus() == 403);
     }
 }

@@ -125,9 +125,10 @@ class ClientErrorContractFlowTest extends BaseIntegrationTest {
     }
 
     @Test
-    void clientErrorsNeverReachTheSystemLog() throws Exception {
+    void clientErrorsNeverBecomeTechnicalSignals() throws Exception {
         String admin = login("admin", "Serenidad2026");
-        long before = errorIncidents(admin);
+        settleTechSignals();
+        long before = techSignals.count("ERROR", "api");
 
         mockMvc.perform(get("/api/auth/username-available")).andExpect(status().isBadRequest());
         // Ruta de administración sin el parámetro obligatorio: 400 para el
@@ -138,7 +139,10 @@ class ClientErrorContractFlowTest extends BaseIntegrationTest {
         mockMvc.perform(withToken(post("/api/members/me/settings"), login(registerNamed("ruido_cero"), "Password123")))
                 .andExpect(status().isMethodNotAllowed());
 
-        assertThat(errorIncidents(admin))
+        // Se asienta la cola antes de comparar: sin esto, una señal todavía en
+        // camino haría que la aserción pasara por la razón equivocada.
+        settleTechSignals();
+        assertThat(techSignals.count("ERROR", "api"))
                 .as("un error del cliente no es un incidente del servidor")
                 .isEqualTo(before);
     }
@@ -156,17 +160,18 @@ class ClientErrorContractFlowTest extends BaseIntegrationTest {
         assertThat(unauthenticated.path("detail").asText()).isEqualTo("No autenticado.");
         assertThat(unauthenticated.path("instance").asText()).isEqualTo("/api/members/me/settings");
 
+        // Un miembro sin el permiso de moderación. Este 403 lo produce la capa de
+        // permisos del dominio, no la cadena de filtros: desde que la observabilidad
+        // técnica se fue, ya no queda ninguna regla de rol en las URLs, así que el
+        // denegador de la cadena es una red de seguridad y no una ruta activa. Lo
+        // que sí se puede y debe exigir es que el documento sea igual de válido.
         String member = login(registerNamed("sin_mando"), "Password123");
-        JsonNode forbidden = jsonOf(getAs("/api/system/logs", member).andExpect(status().isForbidden()));
+        JsonNode forbidden = jsonOf(getAs("/api/admin/invites", member).andExpect(status().isForbidden()));
+        assertThat(forbidden.path("type").asText()).isEqualTo("about:blank");
         assertThat(forbidden.path("title").asText()).isEqualTo("Forbidden");
-        assertThat(forbidden.path("detail").asText()).isEqualTo("No tienes permisos.");
-        assertThat(forbidden.path("instance").asText()).isEqualTo("/api/system/logs");
-    }
-
-    /** ERROR incidents of the API lane, as the administration console sees them. */
-    private long errorIncidents(String adminToken) throws Exception {
-        return jsonOf(getAs("/api/system/logs?level=ERROR&source=api&size=1", adminToken))
-                .path("totalElements").asLong();
+        assertThat(forbidden.path("status").asInt()).isEqualTo(403);
+        assertThat(forbidden.path("instance").asText()).isEqualTo("/api/admin/invites");
+        assertThat(forbidden.path("detail").asText()).isNotBlank();
     }
 
     private static int countOccurrences(String text, String needle) {

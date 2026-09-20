@@ -221,17 +221,17 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
         String rid = result.getResponse().getHeader("X-Request-Id");
         assertThat(rid).isNotBlank();
 
-        // El cierre deja su marca en el canal de moderación del diario,
-        // correlado con la misma petición que lo ejecutó.
-        JsonNode events = jsonOf(getAs("/api/system/events?correlation=" + rid + "&size=20", staff));
-        boolean moderationLane = false;
-        for (JsonNode entry : events.path("items")) {
-            if (rid.equals(entry.path("correlationId").asText())
-                    && "moderation".equals(entry.path("channel").asText())
-                    && "admin".equals(entry.path("actor").asText())) {
-                moderationLane = true;
-            }
-        }
-        assertThat(moderationLane).as("payload: %s", events).isTrue();
+        // El cierre deja su marca en el canal de moderación del diario, correlado
+        // con la misma petición que lo ejecutó. Se lee del repositorio: el diario
+        // sigue dentro de la aplicación, lo que se fue es su exposición HTTP.
+        boolean moderationLane = eventJournal
+                .search(null, null, null, null, rid, null,
+                        org.springframework.data.domain.PageRequest.of(0, 20))
+                .getContent().stream()
+                .anyMatch(entry -> "moderation".equals(entry.getChannel())
+                        && "admin".equals(entry.getActor()));
+        assertThat(moderationLane)
+                .as("el cierre de la denuncia debería quedar en el canal de moderación")
+                .isTrue();
     }
 }
