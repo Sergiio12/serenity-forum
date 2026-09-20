@@ -9,11 +9,11 @@ import java.util.Optional;
 
 /**
  * The request-scoped facts every observability write wants: the correlation
- * identifier that {@link RequestContextFilter} stamps (and sends back as the
+ * identifier that {@link CorrelationIdFilter} stamps (and sends back as the
  * {@code X-Request-Id} header) and the client address. Everything degrades to
  * empty outside a request thread — seed data, maintenance tasks, tests.
  */
-public final class RequestContext {
+public final class ObservabilityContext {
 
     /** Request attribute carrying the correlation identifier. */
     public static final String REQUEST_ID_ATTRIBUTE = "serenity.requestId";
@@ -21,7 +21,7 @@ public final class RequestContext {
     /** Response header that mirrors the correlation identifier to clients. */
     public static final String REQUEST_ID_HEADER = "X-Request-Id";
 
-    private RequestContext() {
+    private ObservabilityContext() {
         // Utility class: no instances.
     }
 

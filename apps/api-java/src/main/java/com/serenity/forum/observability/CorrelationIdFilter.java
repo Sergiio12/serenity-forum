@@ -18,22 +18,25 @@ import java.util.regex.Pattern;
  * mints one otherwise, exposes it as a request attribute and response header
  * and leaves it in the MDC so every log line of the chain carries it.
  *
- * <p>The bean name is spelled out on purpose: the default one —the class name—
- * is {@code requestContextFilter}, which Spring Boot already registers for its
- * own {@code RequestContextFilter} (the one binding the request to the
- * thread), and the collision stops the context from starting.</p>
+ * <p>No explicit bean name, and that is new. This class used to be called
+ * {@code RequestContextFilter}, so its default bean name was
+ * {@code requestContextFilter} —the same one Spring Boot registers for its own
+ * {@code OrderedRequestContextFilter}, which binds the request to the thread—
+ * and the collision stopped the context from starting. It had to carry a forced
+ * name. Renaming the class removed the collision, so the forced name went with
+ * it: a name that only exists to dodge a clash that no longer happens is noise.</p>
  */
-@Component("requestCorrelationFilter")
-public class RequestContextFilter extends OncePerRequestFilter {
+@Component
+public class CorrelationIdFilter extends OncePerRequestFilter {
 
     private static final Pattern SANE_ID = Pattern.compile("^[A-Za-z0-9-]{8,64}$");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws IOException, ServletException {
-        String correlationId = acceptOrMint(request.getHeader(RequestContext.REQUEST_ID_HEADER));
-        request.setAttribute(RequestContext.REQUEST_ID_ATTRIBUTE, correlationId);
-        response.setHeader(RequestContext.REQUEST_ID_HEADER, correlationId);
+        String correlationId = acceptOrMint(request.getHeader(ObservabilityContext.REQUEST_ID_HEADER));
+        request.setAttribute(ObservabilityContext.REQUEST_ID_ATTRIBUTE, correlationId);
+        response.setHeader(ObservabilityContext.REQUEST_ID_HEADER, correlationId);
         MDC.put("rid", correlationId);
         try {
             chain.doFilter(request, response);

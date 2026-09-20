@@ -52,7 +52,7 @@ public class TechIncidentRecorder {
         String message = ex.getClass().getSimpleName() + ": "
                 + (ex.getMessage() == null ? "sin mensaje" : ex.getMessage());
         emitter.emit(new TechSignal(level, source, message, stackOf(ex), currentActor(), path,
-                httpMethod, status, RequestContext.correlationId().orElse(null), host));
+                httpMethod, status, ObservabilityContext.correlationId().orElse(null), host));
     }
 
     /**
@@ -63,7 +63,7 @@ public class TechIncidentRecorder {
         String reason = status == 401 ? "Acceso anónimo a zona protegida" : "Permiso insuficiente";
         emitter.emit(new TechSignal("WARN", "security", reason + " — " + path,
                 ex == null ? null : ex.toString(), null, path, httpMethod, status,
-                RequestContext.correlationId().orElse(null), host));
+                ObservabilityContext.correlationId().orElse(null), host));
     }
 
     /**
@@ -72,7 +72,7 @@ public class TechIncidentRecorder {
      */
     public void record(String level, String source, String message, String detail) {
         emitter.emit(new TechSignal(level, source, message, detail, null, null, null, null,
-                RequestContext.correlationId().orElse(null), host));
+                ObservabilityContext.correlationId().orElse(null), host));
     }
 
     /**

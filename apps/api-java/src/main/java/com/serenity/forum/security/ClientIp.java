@@ -17,7 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * <p>The policy is applied once at startup from
  * {@code serenity.security.trusted-proxy-hops} and stays write-once: the
  * resolver is also reached from static contexts —
- * {@link com.serenity.forum.observability.RequestContext} — where no bean can be
+ * {@link com.serenity.forum.observability.ObservabilityContext} — where no bean can be
  * injected.</p>
  */
 public final class ClientIp {

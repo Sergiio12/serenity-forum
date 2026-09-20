@@ -1,7 +1,7 @@
 package com.serenity.forum.config;
 
 import com.serenity.forum.auth.JwtAuthenticationFilter;
-import com.serenity.forum.observability.RequestContextFilter;
+import com.serenity.forum.observability.CorrelationIdFilter;
 import com.serenity.forum.security.PrivateModeFilter;
 import com.serenity.forum.security.SecurityRejectionHandler;
 import com.serenity.forum.security.SecurityHeadersFilter;
@@ -36,18 +36,18 @@ public class SecurityConfig {
     private final SecurityHeadersFilter securityHeadersFilter;
     private final PrivateModeFilter privateModeFilter;
     private final AppProperties properties;
-    private final RequestContextFilter requestContextFilter;
+    private final CorrelationIdFilter correlationIdFilter;
     private final SecurityRejectionHandler rejections;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
             SecurityHeadersFilter securityHeadersFilter, PrivateModeFilter privateModeFilter,
-            AppProperties properties, RequestContextFilter requestContextFilter,
+            AppProperties properties, CorrelationIdFilter correlationIdFilter,
             SecurityRejectionHandler rejections) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.securityHeadersFilter = securityHeadersFilter;
         this.privateModeFilter = privateModeFilter;
         this.properties = properties;
-        this.requestContextFilter = requestContextFilter;
+        this.correlationIdFilter = correlationIdFilter;
         this.rejections = rejections;
     }
 
@@ -91,7 +91,7 @@ public class SecurityConfig {
                                 HttpServletResponse.SC_UNAUTHORIZED, SecurityRejectionHandler.UNAUTHENTICATED, ex))
                         .accessDeniedHandler((request, response, ex) -> rejections.reject(request, response,
                                 HttpServletResponse.SC_FORBIDDEN, SecurityRejectionHandler.FORBIDDEN, ex)))
-                .addFilterBefore(requestContextFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(privateModeFilter, JwtAuthenticationFilter.class)
                 .addFilterBefore(securityHeadersFilter, PrivateModeFilter.class);
@@ -128,8 +128,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public FilterRegistrationBean<RequestContextFilter> requestContextRegistration(RequestContextFilter filter) {
-        FilterRegistrationBean<RequestContextFilter> registration = new FilterRegistrationBean<>(filter);
+    public FilterRegistrationBean<CorrelationIdFilter> correlationIdRegistration(CorrelationIdFilter filter) {
+        FilterRegistrationBean<CorrelationIdFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
     }

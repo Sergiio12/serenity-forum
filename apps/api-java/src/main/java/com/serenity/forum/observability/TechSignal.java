@@ -20,7 +20,7 @@ package com.serenity.forum.observability;
  * @param path the request path that failed. May be null.
  * @param httpMethod the HTTP method, when applicable. May be null.
  * @param httpStatus the HTTP status, when applicable. May be null.
- * @param correlationId the request correlation from {@link RequestContext}.
+ * @param correlationId the request correlation from {@link ObservabilityContext}.
  *        This is what lets a single request be followed across several signals.
  * @param host the instance that raised it, for deployments with more than one
  */

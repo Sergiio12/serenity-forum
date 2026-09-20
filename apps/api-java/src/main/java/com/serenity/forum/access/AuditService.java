@@ -1,6 +1,6 @@
 package com.serenity.forum.access;
 
-import com.serenity.forum.observability.RequestContext;
+import com.serenity.forum.observability.ObservabilityContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,7 +56,7 @@ public class AuditService {
      * looking complete while having lost the one part that makes it traceable.
      */
     private static String withCorrelation(String detail) {
-        var correlation = RequestContext.correlationId();
+        var correlation = ObservabilityContext.correlationId();
         if (correlation.isEmpty()) {
             return detail;
         }

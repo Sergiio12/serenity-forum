@@ -1,7 +1,7 @@
 package com.serenity.forum.security;
 
 import com.serenity.forum.access.AuditService;
-import com.serenity.forum.observability.RequestContext;
+import com.serenity.forum.observability.ObservabilityContext;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -119,7 +119,7 @@ public class AuthRejectionAuditor {
         if (!firstInWindow(key)) {
             return;
         }
-        String ip = RequestContext.clientIp().orElse("?");
+        String ip = ObservabilityContext.clientIp().orElse("?");
         audit.record(actor, ACTION_PERMISSION_DENIED,
                 "ip=" + ip + " · permiso denegado: " + permissionKey);
     }

@@ -15,24 +15,24 @@ import static org.assertj.core.api.Assertions.assertThat;
  * not trusted, the request attribute and the response header agree, and the
  * MDC is clean when the chain ends.
  */
-class RequestContextFilterTest {
+class CorrelationIdFilterTest {
 
     private static final Pattern UUID_SHAPE = Pattern
             .compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
 
-    private final RequestContextFilter filter = new RequestContextFilter();
+    private final CorrelationIdFilter filter = new CorrelationIdFilter();
 
     private String run(MockHttpServletRequest request, MockHttpServletResponse response) throws Exception {
         AtomicReference<String> seenInChain = new AtomicReference<>();
         AtomicReference<String> ridInMdc = new AtomicReference<>();
         filter.doFilter(request, response, (req, res) -> {
-            seenInChain.set((String) req.getAttribute(RequestContext.REQUEST_ID_ATTRIBUTE));
+            seenInChain.set((String) req.getAttribute(ObservabilityContext.REQUEST_ID_ATTRIBUTE));
             ridInMdc.set(MDC.get("rid"));
         });
         assertThat(seenInChain.get()).isNotBlank();
         assertThat(ridInMdc.get()).isEqualTo(seenInChain.get());
         assertThat(MDC.get("rid")).isNull();
-        assertThat(response.getHeader(RequestContext.REQUEST_ID_HEADER)).isEqualTo(seenInChain.get());
+        assertThat(response.getHeader(ObservabilityContext.REQUEST_ID_HEADER)).isEqualTo(seenInChain.get());
         return seenInChain.get();
     }
 
@@ -45,7 +45,7 @@ class RequestContextFilterTest {
     @Test
     void honoursAWellFormedInboundIdentifier() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/threads");
-        request.addHeader(RequestContext.REQUEST_ID_HEADER, "viaje-ABC123-def456");
+        request.addHeader(ObservabilityContext.REQUEST_ID_HEADER, "viaje-ABC123-def456");
         String rid = run(request, new MockHttpServletResponse());
         assertThat(rid).isEqualTo("viaje-ABC123-def456");
     }
@@ -53,7 +53,7 @@ class RequestContextFilterTest {
     @Test
     void distrustsMalformedInboundIdentifiers() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/threads");
-        request.addHeader(RequestContext.REQUEST_ID_HEADER, "../../etc/passwd");
+        request.addHeader(ObservabilityContext.REQUEST_ID_HEADER, "../../etc/passwd");
         String rid = run(request, new MockHttpServletResponse());
         assertThat(rid).matches(UUID_SHAPE);
     }
