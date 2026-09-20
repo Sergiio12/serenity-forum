@@ -257,7 +257,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   de la API, los inicios de sesión fallidos, los accesos rechazados y los
   límites de frecuencia alcanzados ya no se guardan ni se consultan en el
   foro. La aplicación los emite a un servicio de observabilidad propio
-  (`technical-audit-rs`) y se olvida de ellos. No hay pestaña que los
+  (`technical-audit-rs`) y se olvida de ellos. Se consultan en la consola de
+  ese módulo (`make audit-rs-demo` dibuja una de ejemplo), no en el foro. No
+  hay pestaña que los
   muestre porque no hay nada que mostrar: un administrador de la comunidad
   modera el foro, y la traza interna del backend no es material de
   moderación. Lo que sí queda en la consola son los registros funcionales —
@@ -491,6 +493,8 @@ apps/web-angular/                    SPA — Angular 19 standalone + signals
   src/app/shared/      17 componentes reutilizables (avatar, iconos SVG, diálogos…)
   src/styles/          styles.scss (tokens y base) + _console.scss
 technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rust, sin crates)
+  src/ui/              consola de terminal a pantalla completa (lienzo, ANSI, gráficas)
+  examples/demo.rs     cuadro de mando de ejemplo: `make audit-rs-demo`
 tools/                               9 herramientas propias (8 en Python, 1 en Zig)
   a11y-audit/          contraste WCAG AA de los tokens del tema
   api-surface-map/     cruza las llamadas del frontend con las rutas del backend

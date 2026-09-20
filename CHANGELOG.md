@@ -4,6 +4,92 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.24.0] — 2026-09-20
+
+Interfaz de la consola de auditoría: el lienzo, las gráficas y el cuadro de mando.
+
+### Añadido — `technical-audit-rs/src/ui/`
+
+Una interfaz de **terminal a pantalla completa**, en Rust y sin dependencias. No es
+una ventana del escritorio y conviene decir por qué: esta caja no descarga nada de
+crates.io —se compila con la red cortada y su superficie de suministro es cero—, y
+eso descarta todos los marcos de interfaz gráfica de Rust, que son externos. Lo que
+queda es dibujar sobre un terminal, que no necesita ninguna biblioteca.
+
+La separación que hace que sea verificable:
+
+```text
+datos ──> estado de la vista ──> lienzo de celdas ──> ANSI ──> terminal
+          (puro)                 (puro)              (puro)   (efecto)
+```
+
+Solo el último paso toca el mundo. El resto son funciones de datos a datos y están
+probadas celda a celda: 72 pruebas nuevas.
+
+- **`screen`** — el lienzo: celdas, estilos, recuadros con título, partición de
+  áreas y recorte. Las dimensiones se acotan a 1×1 porque un terminal puede
+  informar de cero columnas a mitad de un redimensionado, y un lienzo de ancho cero
+  convertiría cada cálculo de posición en una resta desbordada.
+- **`ansi`** — el volcado. Solo emite un cambio de estilo cuando el estilo cambia
+  (pintarlo en cada celda multiplica el repintado por cuatro o cinco, y por SSH eso
+  se ve como parpadeo) y resetea **al final de cada fila** y no del lienzo, para que
+  un `kill -9` a mitad de un repintado no deje el terminal del operador tintado.
+- **`theme`** — el color por significado, en un solo sitio. Cada nivel lleva además
+  su letra, porque el color no puede ser el único canal: el par rojo/verde es justo
+  el que menos se distingue, y una consola donde «se ve por el color» excluye.
+- **`charts`** — chispas, histogramas apilados por nivel y barras con su cifra.
+  Las barras se escalan contra el máximo de lo mostrado, que es una decisión con
+  trampa, y por eso **cada barra lleva su número**: la forma orienta, el número
+  informa.
+- **`format`** — conversión de época a fecha civil hecha a mano (algoritmo de
+  Hinnant) porque sin dependencias no hay `chrono`. Todo en UTC y no en la zona del
+  operador: una consola de diagnóstico compara la hora del incidente con la de los
+  registros del servidor, y esos están en UTC.
+- **`examples/demo.rs`** — cuadro de mando de ejemplo (`make audit-rs-demo`, con
+  `ANSI=1` para color). Los datos son inventados **y se dice en la cabecera**: una
+  consola de diagnóstico que muestra cifras de ejemplo sin marcarlas es peor que
+  ninguna.
+
+### Cambiado
+
+- **`scripts/audit-rs-test.sh` pasa a `cargo test --all-targets`.** No es un
+  adorno: un `cargo test` a secas **compila** los ejemplos pero **no ejecuta** sus
+  pruebas, y ahí vive la prueba de humo de la composición. Sin esta bandera esas
+  pruebas existirían sin correr nunca. Las de documentación se pasan en una segunda
+  invocación, porque `--all-targets` las deja fuera.
+- **Nuevo objetivo `make audit-rs-demo`** y su script, siguiendo el patrón del resto
+  de objetivos de Rust (cargan el toolchain vía `lib.sh` en vez de suponer que
+  `cargo` está en el `PATH`).
+
+### Decidido a conciencia
+
+- **Aritmética entera en las gráficas, no proporciones en coma flotante.** Clippy
+  pedía revisar las conversiones, pero la razón de fondo no es el lint: así el
+  escalón que le toca a un valor no depende de cómo redondee la coma flotante, que
+  es distinto entre plataformas. Dos consolas mirando los mismos datos deben dibujar
+  el mismo pico.
+- **`display_width` no cubre glifos de ancho doble** (chino, japonés, coreano) ni
+  emojis: se contarían como una columna cuando ocupan dos. Se deja así dicho en la
+  documentación del módulo, porque la tabla completa de anchos de Unicode sin
+  dependencias sería más código del que merece un caso que esta consola no produce.
+
+### Corregido
+
+- **`cargo test` no ejecutaba las pruebas de los ejemplos**, como se explica arriba.
+- **`titled_border` no rodeaba el título de espacios** aunque su documentación decía
+  que sí: salía `┌Incidencias─┐`, que parece un fallo de dibujo.
+- **Un desvío de reloj de pocos segundos se señalaba como «reloj adelantado».**
+  Ahora hay una tolerancia de 60 s: avisar por el ruido de sincronización
+  acostumbraría a ignorar el aviso, y entonces el desvío grande —el que sí indica un
+  servidor mal puesto en hora— pasaría desapercibido.
+
+### Verificación
+
+`make check` en verde: API 293 pruebas, SPA 395 pruebas en 69 suites, Checkstyle y
+ESLint limpios, `api-surface` con 0 rutas rotas, auditor con 884 ficheros y 0
+hallazgos, y el módulo de auditoría con **230 pruebas** (223 de biblioteca y 7 de
+composición), Clippy sin avisos y `rustfmt` limpio.
+
 ## [2.23.0] — 2026-09-20
 
 Fuera el espejo que nadie leía; dentro el rastro que faltaba.

@@ -35,6 +35,7 @@ pub mod schema;
 pub mod server;
 pub mod service;
 pub mod store;
+pub mod ui;
 
 /// Error de arranque del módulo.
 #[derive(Debug)]

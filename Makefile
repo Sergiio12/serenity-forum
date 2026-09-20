@@ -106,6 +106,9 @@ audit-rs-test: ## Ejecuta la suite del módulo de auditoría técnica
 audit-rs-lint: ## Pasa Clippy (-D warnings) y rustfmt al módulo de auditoría técnica
 	bash scripts/audit-rs-lint.sh
 
+audit-rs-demo: ## Dibuja el cuadro de mando de ejemplo (ANSI=1 para verlo con color)
+	bash scripts/audit-rs-demo.sh $(if $(ANSI),--ansi)
+
 # ── Dependencias ─────────────────────────────────────────────────────────────
 deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
 	cd $(WEB_DIR) && $(NPM) audit --json > /tmp/serenity-npm-audit.json || true

@@ -169,6 +169,7 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V28     | Historia de revisiones de Envers (ADR 0006): `revinfo` con el autor de cada revisión y 22 tablas `_aud`, una por entidad de contenido y gobierno. El DDL es el que genera Hibernate con Envers activado, congelado en la migración porque `ddl-auto: validate` exige que coincidan. |
 | V29     | Diario de eventos unificado (ADR 0007): `event_journal` con canal, nivel CHECK, actor, IP y `correlation_id`; la primera migración que viaja acompañada de su propia retención. |
 | V34     | Retirada de la observabilidad técnica: fuera `system_logs` y fuera el canal `system` del diario. La aplicación emite los incidentes a `technical-audit-rs` en lugar de almacenarlos. |
+| —       | `src/ui/`: consola de terminal a pantalla completa para el módulo de auditoría. Sin dependencias, con el dibujo separado del volcado para poder probarlo celda a celda. |
 | V35     | Fuera `event_journal`. Era un espejo de `audit_log` y `moderation_log` que nada leía; su correlación se conserva en el detalle de `audit_log` como `rid=…`. |
 | V30     | Claves públicas (ADR 0007): `forum_threads.public_key` y `conversations.public_key` (UUID con backfill `RANDOM_UUID()`, `NOT NULL`, `UNIQUE`). |
 | V31     | Idem: `posts.public_key`. |
