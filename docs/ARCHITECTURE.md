@@ -61,7 +61,6 @@ tools/versioning/     versionado SemVer y CHANGELOG del proyecto (Python, sin de
 tools/audit-viewer/   visor de escritorio del registro de auditoría (Python + Tkinter)
 tools/deps-audit/     política de dependencias sobre `npm audit` (Python)
 tools/guard/          auditor estático del repositorio (Zig, binario único)
-tools/journal-inspector/  inspector del diario unificado: cola, filtros, correlación e informes (Python)
 tools/doctor/          diagnóstico integral del entorno: versiones, migraciones, config, artefactos, puertos y vida (Python)
 tools/schema-map/      mapa vivo del esquema a partir de las migraciones Flyway: resumen, docs y Mermaid (Python)
 tools/a11y-audit/      auditor de contraste WCAG AA de los tokens del tema, con política en .a11y-audit.json (Python)

@@ -517,7 +517,6 @@ tools/                               9 herramientas propias (8 en Python, 1 en Z
   deps-audit/          política sobre npm audit
   doctor/              diagnóstico del entorno (versiones, migraciones, config, puertos)
   guard/               auditor estático del repositorio (Zig, binario único)
-  journal-inspector/   inspector del diario unificado
   schema-map/          mapa del esquema a partir de las migraciones; genera docs/SCHEMA.md
   versioning/          versión SemVer en los cinco sitios, CHANGELOG y etiqueta
 scripts/               PowerShell para Windows 10 (28 .ps1) + e2e/ (Puppeteer, multiplataforma)
@@ -559,7 +558,6 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 | [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid. | `python3 -m serenity_schema_map check` |
 | [`tools/doctor`](tools/doctor/README.md) | Python | Diagnóstico del entorno: versiones, secuencia de migraciones, configuración, artefactos y servicios vivos, con la reparación junto a cada hallazgo. | `python3 -m serenity_doctor --repo .` |
 | [`tools/a11y-audit`](tools/a11y-audit/README.md) | Python | Contraste WCAG AA de los tokens del tema (claro, oscuro y modo calma), con política en `.a11y-audit.json`. | `python3 -m serenity_a11y_audit check` |
-| [`tools/journal-inspector`](tools/journal-inspector/README.md) | Python | Inspector del diario unificado: cola y filtros, resúmenes, cadena por `correlation_id`, exportación y cierre de incidencias. | `python3 -m serenity_journal_inspector selftest` |
 | [`tools/audit-viewer`](tools/audit-viewer/README.md) | Python + Tkinter | Lee el registro de auditoría (API o volcado), lo filtra, lo resume, lo exporta y lo redacta para poder compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
 
 ```bash

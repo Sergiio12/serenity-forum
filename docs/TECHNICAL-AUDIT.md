@@ -259,8 +259,10 @@ V29 unifica la telemetría en una sola tabla `event_journal` con canal
 La ventaja declarada es que la correlación de un incidente cruza límites de servicio.
 Retención: 180 días el diario, 60 el registro de sistema.
 
-Encima viven dos consolas (`/api/system/events`, `/api/system/logs`, ambas `ADMIN`) y una
-herramienta de inspección externa (`tools/journal-inspector`).
+Encima vivían dos consolas (`/api/system/events`, `/api/system/logs`, ambas `ADMIN`) y una
+herramienta de inspección externa (`tools/journal-inspector`). **Las tres dejaron de
+existir en 2.22.0 y 2.23.0**: la observabilidad técnica salió de `apps/`, el diario se
+borró en V35 y la herramienta se eliminó por quedarse sin tabla ni endpoints.
 
 Por separado, `audit/` implementa la **pista de auditoría por entidad** con Hibernate
 Envers: una revisión por cada cambio de cada entidad auditada, con su autor (ADR 0006).
@@ -419,7 +421,6 @@ herramienta:
 | --- | --- | --- | --- | --- |
 | `audit-viewer` | Python + Tkinter | 74 | 6 | Consola del registro de auditoría |
 | `versioning` | Python | 63 | 4 | Versión coherente en cinco sitios, CHANGELOG, etiqueta |
-| `journal-inspector` | Python | 42 | 5 | Inspector del diario unificado |
 | `deps-audit` | Python | 35 | 3 | Política sobre `npm audit` |
 | `doctor` | Python | 23 | 2 | Diagnóstico del entorno |
 | `a11y-audit` | Python | 19 | 3 | Contraste WCAG AA de los tokens |
@@ -1281,30 +1282,36 @@ documenta el resto porque un inventario de lo que **no** se tocó vale tanto com
 que se borró: evita volver a plantearlo y, sobre todo, evita que alguien borre algo vivo
 creyéndolo muerto.
 
-### 12.1 Los nueve `tools/` están vivos y no son unificables
+### 12.1 Los `tools/` no se solapan entre sí
 
 Se buscó solapamiento real, no parecido superficial. El candidato más plausible era
-`journal-inspector` frente a `audit-viewer`, que a primera vista hacen lo mismo. No lo
-hacen:
+`journal-inspector` frente a `audit-viewer`, que a primera vista hacen lo mismo.
 
-| | `journal-inspector` | `audit-viewer` |
-| --- | --- | --- |
-| Tabla que lee | `event_journal` (V29) | `audit_log` (V18) |
-| Contenido | Canales `audit`/`security`/`moderation`/`system`, con `correlation_id` | Acciones sensibles: altas, accesos fallidos, invitaciones, configuración, 2FA |
-| Propósito | Reconstruir la cadena de un incidente cruzando canales | Exportar **redactado**, sin datos personales, para un informe |
-| Endpoint | `GET /api/system/events` | `GET /api/admin/audit` y `/api/admin/audit/export` |
+> **Actualizado tras la auditoría.** Esa comparación caducó. En 2.22.0 la observabilidad
+> técnica salió de `apps/`, en 2.23.0 `event_journal` se borró con V35 y con él la copia
+> de seguridad de los incidentes técnicos. `journal-inspector` leía esa tabla y llamaba a
+> `/api/system/events` y `/api/system/logs`, que dejaron de existir: sus 42 casos seguían
+> en verde porque se ejercitan contra volcados NDJSON fijos, no contra la API, así que la
+> suite no podía notar que la herramienta ya no tenía a qué conectarse. Se eliminó.
+> Su función la cubre ahora `technical-audit-rs`, que es donde viven esos datos.
+>
+> Este apartado es el registro de por qué **no** conviene fusionar lo que queda, y sigue
+> valiendo para las ocho herramientas actuales.
 
-Ambas tablas existen en el esquema y ambas las escribe la aplicación. Fusionarlas sería un
-cambio de arquitectura con dos modelos de datos distintos, no una limpieza.
+`audit-viewer` lee `audit_log` (V18): acciones sensibles —altas, accesos fallidos,
+invitaciones, configuración, 2FA— y su propósito es exportar **redactado**, sin datos
+personales, para un informe. Consume `GET /api/admin/audit` y `/api/admin/audit/export`,
+que por eso aparecen como «sin consumidor» en `make api-surface`: su consumidor es una
+herramienta de escritorio, no el navegador.
 
-Las otras siete tampoco se solapan: `guard` audita el repositorio, `api-surface-map` cruza
+Las otras seis tampoco se solapan: `guard` audita el repositorio, `api-surface-map` cruza
 frontend con backend, `deps-audit` aplica política sobre `npm audit`, `schema-map` reproduce
 las migraciones, `doctor` diagnostica el entorno, `a11y-audit` mide contraste y `versioning`
 cuadra la versión en cinco sitios. Cada una tiene su README, sus pruebas y su código de
 salida.
 
-**Sí hay un hueco, pero es de cableado, no de redundancia:** `schema-map`, `doctor`,
-`a11y-audit`, `journal-inspector` y `audit-viewer` no tienen objetivo propio en el
+**Sí hay un hueco, pero es de cableado, no de redundancia:** `schema-map`, `doctor`
+y `a11y-audit` no tienen objetivo propio en el
 `Makefile` ni estado en la CI; solo se ejercitan sus pruebas unitarias vía `make
 tools-test`. `schema-map check` y `a11y-audit check` serían puertas naturales y no lo son.
 Es trabajo por hacer, no peso que quitar.

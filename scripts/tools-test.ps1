@@ -34,8 +34,8 @@ if (-not (Test-VersionMinima -Version $python.Version -Minima '3.10')) {
 }
 Write-Info "Usando $($python.Ruta) (Python $($python.Version))"
 
-$paquetes = @('versioning', 'audit-viewer', 'deps-audit', 'journal-inspector', 'doctor',
-              'schema-map', 'a11y-audit', 'api-surface-map')
+$paquetes = @('versioning', 'audit-viewer', 'deps-audit', 'doctor', 'schema-map',
+              'a11y-audit', 'api-surface-map')
 if (-not [string]::IsNullOrEmpty($Paquete)) { $paquetes = @($Paquete) }
 
 $fallidos = @()
