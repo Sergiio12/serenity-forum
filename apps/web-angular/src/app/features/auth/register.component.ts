@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
+import { passwordProblem } from '../../core/password-policy';
 import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FeedbackService } from '../../core/feedback.service';
@@ -28,8 +29,6 @@ export class RegisterComponent {
 
   /** Same shape the API validates for new usernames. */
   private static readonly USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
-  /** The same rule the backend enforces: length plus three character classes. */
-  private static readonly PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{10,72}$/;
 
   readonly username = signal('');
   readonly email = signal('');
@@ -46,6 +45,8 @@ export class RegisterComponent {
 
   readonly usernameInvalid = signal(false);
   readonly passwordInvalid = signal(false);
+  /** Why the password was refused, in the same words the API would answer. */
+  readonly passwordMessage = signal('');
   readonly usernameStatus = signal<'idle' | 'checking' | 'free' | 'taken' | 'invalid'>('idle');
   readonly usernameMessage = signal('');
   private availabilityTimer: ReturnType<typeof setTimeout> | null = null;
@@ -96,7 +97,10 @@ export class RegisterComponent {
   submit(): void {
     const candidate = this.username().trim();
     this.usernameInvalid.set(!RegisterComponent.USERNAME_PATTERN.test(candidate));
-    this.passwordInvalid.set(!RegisterComponent.PASSWORD_PATTERN.test(this.password()));
+    const passwordReason = passwordProblem(this.password(),
+      { username: candidate, email: this.email().trim() });
+    this.passwordMessage.set(passwordReason ?? '');
+    this.passwordInvalid.set(passwordReason !== null);
     if (this.usernameInvalid() || this.passwordInvalid() || this.usernameStatus() === 'taken'
         || !this.acceptsRules() || this.sending()) {
       return;

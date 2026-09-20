@@ -19,7 +19,7 @@ class PostingRateGuardTest {
         AppProperties properties = new AppProperties(
                 new AppProperties.Jwt("clave-de-prueba-larga-suficiente-32", 60, 30),
                 new AppProperties.Cors(List.of()), true,
-                new AppProperties.Security(8, 15, 10, 60),
+                new AppProperties.Security(8, 15, 10, 60, 0),
                 new AppProperties.Moderation(3),
                 new AppProperties.Posting(threads, posts, wall, messages, reports));
         return new PostingRateGuard(new RateLimiter(), properties);

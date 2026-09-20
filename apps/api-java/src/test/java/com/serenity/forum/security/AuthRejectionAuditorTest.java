@@ -98,12 +98,28 @@ class AuthRejectionAuditorTest {
     }
 
     @Test
-    void forwardedAddressWinsOverTheTcpPeer() {
+    void withoutDeclaredProxiesTheForwardedHeaderIsIgnored() {
         AuthRejectionAuditor auditor = auditor();
         MockHttpServletRequest attempt = request("PUT", "/api/site", "10.0.0.9");
         attempt.addHeader("X-Forwarded-For", "203.0.113.9, 10.0.0.9");
 
-        auditor.record(attempt);
+        withTrustedProxies(0, () -> auditor.record(attempt));
+
+        // The header is written by the caller: believing its leftmost entry let
+        // anybody choose the address the trail records.
+        assertThat(audit.details).containsExactly("ip=10.0.0.9 · PUT /api/site "
+                + "→ el visitante es reconducido al inicio de sesión");
+    }
+
+    @Test
+    void withTwoDeclaredProxiesTheOuterRecordedAddressWins() {
+        AuthRejectionAuditor auditor = auditor();
+        // Dos proxies de confianza: el exterior vio al cliente (203.0.113.9) y el
+        // interior vio al exterior (10.0.0.9); el par de la aplicación es el segundo.
+        MockHttpServletRequest attempt = request("PUT", "/api/site", "10.0.0.1");
+        attempt.addHeader("X-Forwarded-For", "203.0.113.9, 10.0.0.9");
+
+        withTrustedProxies(2, () -> auditor.record(attempt));
 
         assertThat(audit.details).containsExactly("ip=203.0.113.9 · PUT /api/site "
                 + "→ el visitante es reconducido al inicio de sesión");
@@ -139,6 +155,17 @@ class AuthRejectionAuditorTest {
         auditor.recordForbidden(request("GET", "/api/system/events", "203.0.113.7"));
 
         assertThat(audit.actors).isEmpty();
+    }
+
+    /** Runs the body under a declared proxy chain and leaves the policy as it was. */
+    private static void withTrustedProxies(int hops, Runnable body) {
+        int previous = ClientIp.trustedProxyHops();
+        ClientIp.trustProxyHops(hops);
+        try {
+            body.run();
+        } finally {
+            ClientIp.trustProxyHops(previous);
+        }
     }
 
     /** Runs the body with a named session and always leaves the context clean. */

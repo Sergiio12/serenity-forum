@@ -17,6 +17,9 @@ import java.io.IOException;
 @Component
 public class SecurityHeadersFilter extends OncePerRequestFilter {
 
+    /** A year of HSTS with the subdomains included; preload is a one-way door and stays out. */
+    private static final String STRICT_TRANSPORT_SECURITY = "max-age=31536000; includeSubDomains";
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
@@ -25,9 +28,23 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
         response.setHeader("Referrer-Policy", "no-referrer");
         response.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
         response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+        if (overTls(request)) {
+            response.setHeader("Strict-Transport-Security", STRICT_TRANSPORT_SECURITY);
+        }
         if (request.getRequestURI().startsWith("/api/auth/")) {
             response.setHeader("Cache-Control", "no-store");
         }
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Whether the member's connection was encrypted. The API sits behind a proxy
+     * that terminates TLS, so the request looks plain here even when it was not,
+     * and the proxy's word about the public scheme is what decides. Over plain
+     * HTTP the header stays out: no browser honours it there, and a board with no
+     * proxy in front has no reason to send it.
+     */
+    private static boolean overTls(HttpServletRequest request) {
+        return request.isSecure() || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
     }
 }

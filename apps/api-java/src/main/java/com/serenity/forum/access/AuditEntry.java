@@ -20,7 +20,8 @@ public class AuditEntry extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 20)
+    /** Who acted: an account name, or the identifier somebody typed at the login. */
+    @Column(nullable = false, length = 120)
     private String actor;
 
     @Column(nullable = false, length = 60)

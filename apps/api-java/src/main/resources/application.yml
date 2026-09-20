@@ -43,6 +43,13 @@ serenity:
       - https://*.e2b.app
   seed-demo-data: true
   security:
+    # Proxies inversos de confianza delante de la aplicación. Con 0 —el valor por
+    # defecto, y el correcto cuando el proceso se expone directamente— se ignora
+    # X-Forwarded-For y la dirección de cada petición es su par TCP: la cabecera
+    # la escribe quien llama, y creerla dejaba falsificar la IP de la pista de
+    # seguridad y eludir los límites de intentos rotándola. Detrás de un proxy
+    # inverso: 1. Detrás de un CDN y un proxy: 2.
+    trusted-proxy-hops: 0
     login-attempts: 8
     login-window-minutes: 15
     register-per-hour: 10

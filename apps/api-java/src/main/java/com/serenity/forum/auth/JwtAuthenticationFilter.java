@@ -1,5 +1,6 @@
 package com.serenity.forum.auth;
 
+import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -8,7 +9,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -20,6 +20,12 @@ import java.util.Optional;
 
 /**
  * Authenticates requests carrying a {@code Authorization: Bearer <jwt>} header.
+ *
+ * <p>The signature only proves that the token was issued here; the database
+ * still owns the session, so a single lookup decides everything: whether the
+ * member exists, whether the token predates a password change and whether the
+ * presence stamp is due. Doing it in one query instead of three matters
+ * because this filter runs on every authenticated request.</p>
  */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -41,8 +47,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        extractToken(request).flatMap(jwtService::parseClaims)
-                .ifPresent(claims -> authenticate(claims.username(), claims.tokenVersion()));
+        // An earlier filter may have authenticated the request already; in that
+        // case the token is not even parsed, let alone looked up.
+        if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            extractToken(request).flatMap(jwtService::parseClaims)
+                    .ifPresent(claims -> authenticate(claims, request));
+        }
         filterChain.doFilter(request, response);
     }
 
@@ -54,38 +64,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return Optional.empty();
     }
 
-    private void authenticate(String username, int tokenVersion) {
-        UserDetails userDetails;
-        try {
-            userDetails = userDetailsService.loadUserByUsername(username);
-        } catch (UsernameNotFoundException absent) {
+    private void authenticate(JwtService.SessionClaims claims, HttpServletRequest request) {
+        Optional<ForumUser> member = userRepository.findByUsername(claims.username());
+        if (member.isEmpty()) {
             // Deleted accounts keep their token but hold no authority: the
             // request simply continues as anonymous.
             return;
         }
-        // The database owns the validity of the session: a token issued
-        // before a password change (older token version) no longer counts.
-        Integer liveVersion = userRepository.findByUsername(username)
-                .map(user -> (Integer) user.getTokenVersion()).orElse(null);
-        if (liveVersion == null || liveVersion != tokenVersion) {
+        ForumUser user = member.get();
+        // A token issued before a password change (older token version) no
+        // longer counts: revocation is immediate and needs no blacklist.
+        if (user.getTokenVersion() != claims.tokenVersion()) {
             return;
         }
-        if (SecurityContextHolder.getContext().getAuthentication() != null) {
-            return;
-        }
+        UserDetails userDetails = userDetailsService.toDetails(user);
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails,
                 null, userDetails.getAuthorities());
-        authentication.setDetails(new WebAuthenticationDetailsSource());
+        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
         SecurityContextHolder.getContext().setAuthentication(authentication);
-        touchLastSeen(username);
+        touchLastSeen(user);
     }
 
-    private void touchLastSeen(String username) {
-        userRepository.findByUsername(username).ifPresent(user -> {
-            if (user.getLastSeenAt().isBefore(Instant.now().minus(LAST_SEEN_UPDATE_INTERVAL))) {
-                user.setLastSeenAt(Instant.now());
-                userRepository.save(user);
-            }
-        });
+    /** Refreshes the presence stamp at most once every five minutes. */
+    private void touchLastSeen(ForumUser user) {
+        if (user.getLastSeenAt().isBefore(Instant.now().minus(LAST_SEEN_UPDATE_INTERVAL))) {
+            user.setLastSeenAt(Instant.now());
+            userRepository.save(user);
+        }
     }
 }

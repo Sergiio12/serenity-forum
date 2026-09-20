@@ -45,6 +45,16 @@ public class AuthService {
     /** The same shape the registration endpoint validates. */
     private static final String USERNAME_REGEX = "^[A-Za-z0-9_]{3,20}$";
 
+    /**
+     * Hash compared against when the identifier matches no account, so an
+     * unknown member costs exactly the same work —and the same milliseconds—
+     * as a known one. Without it the response time alone says which emails are
+     * registered: verifying a password is tens of milliseconds, looking one up
+     * and giving up is under ten.
+     */
+    private static final String TIMING_MITIGATION_HASH =
+            "$2a$10$VslYcg0ONj9E63PoslRGYeCLTi8.tKtj1SOYUIttYAOR9ERMFeKEy";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -97,9 +107,10 @@ public class AuthService {
         if (!siteConfig.registrationOpen()) {
             throw new BadRequestException("El registro está cerrado temporalmente. Vuelve a intentarlo más tarde.");
         }
-        if (!PasswordPolicy.valid(request.password())) {
-            throw new BadRequestException(PasswordPolicy.RULE);
-        }
+        PasswordPolicy.problem(request.password(), request.username(), request.email())
+                .ifPresent(reason -> {
+                    throw new BadRequestException(reason);
+                });
         boolean inviteRequired = siteConfig.isPrivate();
         InviteCode invite = inviteRequired ? invites.requireUsable(request.inviteCode()) : null;
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
@@ -125,39 +136,59 @@ public class AuthService {
         }
         audit.record(saved.getUsername(), "register",
                 inviteRequired ? "Cuenta creada con invitación" : "Cuenta creada (registro abierto)");
-        return new AuthResponse(jwtService.generateToken(saved.getUsername(), saved.getRole().name(), 0),
-                userMapper.toSelf(saved));
+        return new AuthResponse(jwtService.generateToken(saved.getUsername(), saved.getRole().name(),
+                saved.getTokenVersion()), userMapper.toSelf(saved));
     }
 
     /**
      * Verifies the credentials and returns a session token.
+     *
+     * <p>Deliberately not transactional: verifying a password costs a full
+     * BCrypt run, and holding a pooled connection through those tens of
+     * milliseconds would let a handful of concurrent logins starve every other
+     * request of the application. The lookups and the bookkeeping writes below
+     * are independent, and each runs in its own transaction.</p>
      */
-    @Transactional
     public AuthResponse login(LoginRequest request, String clientIp) {
         try {
             ForumUser user = userRepository
                     .findByUsernameIgnoreCaseOrEmailIgnoreCase(request.identifier(), request.identifier())
-                    .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas."));
-            if (!passwordEncoder.matches(request.password(), user.getPasswordHash()) || user.isDeleted()) {
+                    .orElse(null);
+            String storedHash = user == null ? TIMING_MITIGATION_HASH : user.getPasswordHash();
+            boolean passwordMatches = passwordEncoder.matches(request.password(), storedHash);
+            // One single rejection for every failure: the answer never says
+            // whether the account exists, was deleted or simply got the
+            // password wrong.
+            if (!passwordMatches || user == null || user.isDeleted()) {
                 throw new BadCredentialsException("Credenciales incorrectas.");
             }
-            user.setLastSeenAt(Instant.now());
-            user.setLastIp(clientIp);
-            recordLoginAddress(user.getUsername(), clientIp);
             if (user.isTotpEnabled()) {
                 if (request.totp() == null || request.totp().isBlank()) {
                     return secondFactorChallenge(user);
                 }
-                if (!totp.verify(user.getTotpSecret(), request.totp())) {
+                if (!totp.verifyOnce(user.getUsername(), user.getTotpSecret(), request.totp())) {
                     throw new BadCredentialsException("Código de segundo factor incorrecto.");
                 }
             }
+            recordSuccessfulAccess(user, clientIp);
             return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name(),
                     user.getTokenVersion(), request.rememberMe()), userMapper.toSelf(user));
         } catch (BadCredentialsException rejected) {
             audit.record(request.identifier(), "login_failed", "Intento de acceso con credenciales rechazadas.");
             throw rejected;
         }
+    }
+
+    /**
+     * Stamps a completed sign-in: presence, address of the access and its
+     * history. Called only once every factor passed, so an interrupted second
+     * factor leaves no trace of an access that never happened.
+     */
+    private void recordSuccessfulAccess(ForumUser user, String clientIp) {
+        user.setLastSeenAt(Instant.now());
+        user.setLastIp(clientIp);
+        userRepository.save(user);
+        recordLoginAddress(user.getUsername(), clientIp);
     }
 
     /**
@@ -221,10 +252,15 @@ public class AuthService {
             throw new BadRequestException("El desafío del segundo factor caducó; vuelve a entrar.");
         }
         ForumUser user = requireUser(challenge.username());
-        if (!user.isTotpEnabled() || !totp.verify(user.getTotpSecret(), request.code())) {
+        if (!user.isTotpEnabled()
+                || !totp.verifyOnce(challenge.username(), user.getTotpSecret(), request.code())) {
+            // A wrong code is a rejected sign-in like any other: the security
+            // trail has to show the attempt even though the password was right.
+            audit.record(challenge.username(), "login_failed",
+                    "Segundo factor rechazado tras una contraseña correcta.");
             throw new BadCredentialsException("Código de segundo factor incorrecto.");
         }
-        recordLoginAddress(user.getUsername(), clientIp);
+        recordSuccessfulAccess(user, clientIp);
         return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name(),
                 user.getTokenVersion(), false), userMapper.toSelf(user));
     }
@@ -297,9 +333,10 @@ public class AuthService {
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new BadRequestException("La contraseña actual no es correcta.");
         }
-        if (!PasswordPolicy.valid(request.newPassword())) {
-            throw new BadRequestException(PasswordPolicy.RULE);
-        }
+        PasswordPolicy.problem(request.newPassword(), user.getUsername(), user.getEmail())
+                .ifPresent(reason -> {
+                    throw new BadRequestException(reason);
+                });
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         // Every previously issued session dies here; the caller receives a
         // fresh token so the current device stays signed in.

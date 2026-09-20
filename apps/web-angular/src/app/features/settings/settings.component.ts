@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { passwordProblem } from '../../core/password-policy';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { ContactPolicy, CoverStyle, UserSettings, TotpSetup } from '../../core/models/api.models';
@@ -244,10 +245,12 @@ export class SettingsComponent implements OnInit {
     const current = this.currentPassword();
     const next = this.newPassword();
     const repeated = this.repeatedPassword();
-    // La misma regla del registro, y la misma que ahora exige también la API:
-    // 10+ caracteres mezclando mayúsculas, minúsculas y números.
-    if (!/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{10,72}$/.test(next)) {
-      this.toast.error('La nueva contraseña debe tener al menos 10 caracteres y mezclar mayúsculas, minúsculas y números.');
+    // La misma regla del registro y de la API, leída del módulo compartido:
+    // forma y nombre propio, con las mismas palabras en las dos mitades.
+    const identity = this.auth.user();
+    const reason = passwordProblem(next, { username: identity?.username, email: identity?.email });
+    if (reason) {
+      this.toast.error(reason);
       return;
     }
     if (next !== repeated) {

@@ -26,8 +26,15 @@ import java.util.Set;
 @Component
 public class PrivateModeFilter extends OncePerRequestFilter {
 
-    /** Bootstrap paths that stay reachable while the board is closed. */
-    private static final Set<String> OPEN_PATHS = Set.of("/api/auth/", "/api/site", "/api/health");
+    /** Bootstrap prefix that stays reachable while the board is closed. */
+    private static final Set<String> OPEN_PREFIXES = Set.of("/api/auth/");
+
+    /**
+     * Bootstrap endpoints, matched whole and not as a prefix: a path that merely
+     * starts like one of them —anything added later next to {@code /api/site}—
+     * must not inherit a door it was never given.
+     */
+    private static final Set<String> OPEN_PATHS = Set.of("/api/site", "/api/health");
 
     private final SiteConfigService siteConfig;
     private final ObjectMapper objectMapper;
@@ -49,7 +56,8 @@ public class PrivateModeFilter extends OncePerRequestFilter {
         }
         String path = request.getRequestURI();
         boolean open = "OPTIONS".equals(request.getMethod())
-                || OPEN_PATHS.stream().anyMatch(prefix -> path.equals(prefix) || path.startsWith(prefix));
+                || OPEN_PATHS.contains(path)
+                || OPEN_PREFIXES.stream().anyMatch(path::startsWith);
         if (!open) {
             // Mismo documento RFC 7807 que el resto de la API, con un título
             // propio porque aquí el motivo no es la sesión sino el modo privado.

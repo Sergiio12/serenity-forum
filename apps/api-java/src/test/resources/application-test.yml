@@ -15,6 +15,7 @@ serenity:
     remember-expiration-days: 30
   seed-demo-data: true
   security:
+    trusted-proxy-hops: 0
     login-attempts: 1000
     login-window-minutes: 15
     register-per-hour: 1000

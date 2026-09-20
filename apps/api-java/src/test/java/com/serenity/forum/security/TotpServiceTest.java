@@ -47,4 +47,39 @@ class TotpServiceTest {
         long step = java.time.Instant.now().getEpochSecond() / 30;
         assertTrue(totp.codeText(key, step).matches("\\d{6}"));
     }
+
+    @Test
+    void eachStepIsConsumedOnceAndTheClockOnlyMovesForward() {
+        assertTrue(totp.consume("nube_tinta", 100_000L), "el primer uso de un paso abre la puerta");
+        assertFalse(totp.consume("nube_tinta", 100_000L), "el mismo paso, presentado otra vez, no");
+        assertFalse(totp.consume("nube_tinta", 99_999L), "un paso por detrás del último aceptado, tampoco");
+        assertTrue(totp.consume("nube_tinta", 100_001L), "el paso siguiente sí");
+    }
+
+    @Test
+    void accountsConsumeTheirOwnStepsApart() {
+        assertTrue(totp.consume("nube_tinta", 200_000L));
+        assertTrue(totp.consume("apuntes_y_cafe", 200_000L), "otra cuenta no hereda el paso consumido");
+        assertFalse(totp.consume("apuntes_y_cafe", 200_000L));
+    }
+
+    @Test
+    void aCodeThatDoesNotMatchConsumesNothing() {
+        assertFalse(totp.verifyOnce("nube_tinta", RFC_SECRET, "000000")
+                && totp.verifyOnce("nube_tinta", RFC_SECRET, "000000"));
+        assertTrue(totp.consume("nube_tinta", 300_000L),
+                "un código errado no gasta el paso que vendrá después");
+    }
+
+    @Test
+    void theSameRealCodeDoesNotOpenTheDoorTwice() {
+        byte[] key = totp.base32DecodeForTests(RFC_SECRET);
+        long step = java.time.Instant.now().getEpochSecond() / 30;
+        String code = totp.codeText(key, step);
+
+        assertTrue(totp.verifyOnce("reintento", RFC_SECRET, code), "el código en vigor entra");
+        assertFalse(totp.verifyOnce("reintento", RFC_SECRET, code), "reenviado, ya no");
+        assertTrue(totp.verifyOnce("reintento", RFC_SECRET, totp.codeText(key, step + 1)),
+                "el código del paso siguiente sí entra");
+    }
 }

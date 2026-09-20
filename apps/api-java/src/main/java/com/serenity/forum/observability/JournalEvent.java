@@ -36,7 +36,7 @@ public class JournalEvent {
     private String channel;
 
     /** Name behind the action; null when the system or a guest wrote it. */
-    @Column(length = 20)
+    @Column(length = 120)
     private String actor;
 
     /** Client address when the event came from a request. */
