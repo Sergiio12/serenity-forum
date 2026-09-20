@@ -115,26 +115,73 @@ impl Server {
             ("POST", "/api/login") => self.login(request),
             ("POST", "/api/logout") => self.logout(request),
 
-            ("GET", "/api/summary") => self.with_session(request, |session| {
-                let _ = session;
-                Response::json(200, "{}")
-            }),
+            // Todo lo que queda exige sesión. Se comprueba una vez aquí y no
+            // dentro de cada manejador: repetir la comprobación en doce sitios
+            // es doce oportunidades de olvidarla en el decimotercero.
+            ("GET", "/api/summary") => {
+                self.with_session(request, |_, db| Self::summary(request, db))
+            }
+            ("GET", "/api/incidents") => {
+                self.with_session(request, |_, db| Self::list_incidents(request, db))
+            }
+            ("GET", "/api/timeline") => {
+                self.with_session(request, |_, db| Self::timeline(request, db))
+            }
+            ("GET", "/api/sources") => {
+                self.with_session(request, |_, db| Self::sources(request, db))
+            }
+            ("GET", "/api/metrics") => {
+                self.with_session(request, |_, db| Self::metrics(request, db))
+            }
+            ("GET", "/api/metrics/names") => {
+                self.with_session(request, |_, db| Self::metric_names(db))
+            }
+            ("POST", "/api/incidents/resolve-all") => {
+                self.with_session(request, |session, db| Self::resolve_all(db, session))
+            }
 
+            _ => self.route_with_id(request),
+        }
+    }
+
+    /// Rutas con un identificador al final, que no se pueden comparar como texto.
+    ///
+    /// Se comprueba el prefijo y se valida que lo que queda sea un número: si no
+    /// lo es, es un `404` y no un `400`, porque `/api/incidents/abc` no es una
+    /// consulta mal formada sino una ruta que no existe.
+    fn route_with_id(&self, request: &Request) -> Response {
+        let Some(id) = incident_id_from_path(&request.path) else {
+            return Self::not_found_or_method(request);
+        };
+        match request.method.as_str() {
+            "GET" => self.with_session(request, |_, db| Self::incident(id, db)),
+            "POST" => self.with_session(request, |session, db| Self::resolve(id, db, session)),
             _ => Self::not_found_or_method(request),
         }
     }
 
     /// `404` si la ruta no existe, `405` si existe con otro método.
     fn not_found_or_method(request: &Request) -> Response {
-        let known_paths = [
+        const KNOWN_PATHS: [&str; 11] = [
             "/health",
             "/ingest/incidents",
             "/ingest/metrics",
             "/api/login",
             "/api/logout",
             "/api/summary",
+            "/api/incidents",
+            "/api/timeline",
+            "/api/sources",
+            "/api/metrics",
+            "/api/metrics/names",
         ];
-        if known_paths.contains(&request.path.as_str()) {
+        // Las rutas con identificador no están en la lista: que exista
+        // `/api/incidents/7` con GET no significa que `/api/incidents/8` exista.
+        // Para esas se mira el prefijo y se contesta 405 si el método no vale.
+        if KNOWN_PATHS.contains(&request.path.as_str())
+            || (incident_id_from_path(&request.path).is_some()
+                && matches!(request.method.as_str(), "PUT" | "DELETE" | "PATCH"))
+        {
             return Response::error(405, "el método no está permitido en esta ruta");
         }
         Response::error(404, "la ruta no existe")
@@ -184,15 +231,24 @@ impl Server {
             .ok_or_else(|| Response::error(401, "sesión no válida o caducada"))
     }
 
-    /// Ejecuta un manejador autenticado.
+    /// Ejecuta un manejador autenticado, dándole la sesión y la base.
+    ///
+    /// El orden importa: se comprueba la sesión **antes** de coger el cerrojo de
+    /// la base. Al revés, una petición sin credenciales válidas bastaría para
+    /// ocupar la base y frenar a quien sí las tiene.
     fn with_session<F>(&self, request: &Request, handler: F) -> Response
     where
-        F: FnOnce(&Session) -> Response,
+        F: FnOnce(&Session, &Db) -> Response,
     {
-        match self.session(request) {
-            Ok(session) => handler(&session),
-            Err(response) => response,
-        }
+        let session = match self.session(request) {
+            Ok(session) => session,
+            Err(response) => return response,
+        };
+        let db = match self.lock() {
+            Ok(db) => db,
+            Err(response) => return response,
+        };
+        handler(&session, &db)
     }
 
     /// Abre una sesión de operador.
@@ -376,6 +432,215 @@ impl Server {
         Response::json(201, &body.to_json())
     }
 
+    // ---- consultas de la consola ------------------------------------------
+
+    /// Ventana de tiempo pedida, o la última hora por defecto.
+    ///
+    /// Sin un límite por defecto, una consola recién abierta pediría toda la
+    /// historia: en una base con meses de incidentes eso es una consulta que no
+    /// termina y una gráfica que no se puede dibujar.
+    fn window(request: &Request) -> (i64, i64) {
+        let to = request
+            .query_param("to")
+            .and_then(|text| text.parse().ok())
+            .unwrap_or_else(Self::now);
+        let from = request
+            .query_param("from")
+            .and_then(|text| text.parse().ok())
+            .unwrap_or_else(|| to - 3600);
+        // Un intervalo invertido no tiene sentido y devolvería cero filas sin
+        // explicar por qué. Se corrige en vez de fallar: quien escribe la URL a
+        // mano suele haber intercambiado los dos valores sin más.
+        if from > to {
+            return (to, from);
+        }
+        (from, to)
+    }
+
+    /// Resumen para la cabecera de la consola.
+    fn summary(request: &Request, db: &Db) -> Response {
+        let (from, to) = Self::window(request);
+        let Ok(summary) = db.summary(from, to) else {
+            return Self::internal_error();
+        };
+        let levels = Value::Array(
+            summary
+                .by_level
+                .iter()
+                .map(|(level, count)| {
+                    Value::object(vec![
+                        ("level", Value::Str(level.clone())),
+                        ("count", num(*count)),
+                    ])
+                })
+                .collect(),
+        );
+        let body = Value::object(vec![
+            ("total", num(summary.total)),
+            ("open", num(summary.open)),
+            ("by_level", levels),
+            ("window_start", num(summary.window_start)),
+            ("window_end", num(summary.window_end)),
+        ]);
+        Response::json(200, &body.to_json())
+    }
+
+    /// Lista de incidentes filtrada y paginada.
+    ///
+    /// Devuelve también el total sin paginar: sin él la consola no puede
+    /// dibujar la paginación, y contar las filas de la página actual diría
+    /// «hay 100 incidentes» cuando hay 40 000.
+    fn list_incidents(request: &Request, db: &Db) -> Response {
+        let filter = filter_from_request(request);
+        let Ok(total) = db.count_incidents(&filter) else {
+            return Self::internal_error();
+        };
+        let Ok(rows) = db.query_incidents(&filter) else {
+            return Self::internal_error();
+        };
+        let body = Value::object(vec![
+            ("total", num(total)),
+            ("limit", num(filter.limit)),
+            ("offset", num(filter.offset)),
+            (
+                "items",
+                Value::Array(rows.iter().map(incident_to_json).collect()),
+            ),
+        ]);
+        Response::json(200, &body.to_json())
+    }
+
+    /// Un incidente por identificador, con su detalle completo.
+    fn incident(id: i64, db: &Db) -> Response {
+        match db.incident_by_id(id) {
+            Ok(Some(incident)) => Response::json(200, &incident_to_json(&incident).to_json()),
+            Ok(None) => Response::error(404, "no hay ningún incidente con ese identificador"),
+            Err(_) => Self::internal_error(),
+        }
+    }
+
+    /// Marca un incidente como resuelto y deja constancia de quién lo hizo.
+    fn resolve(id: i64, db: &Db, session: &Session) -> Response {
+        // `resolve_incident` necesita `&self`, pero la sesión ya está resuelta y
+        // el cerrojo lo tiene quien llama: no se vuelve a pedir.
+        match db.resolve_incident(id, &session.username, Self::now()) {
+            Ok(true) => Response::no_content(),
+            // Ya estaba resuelto o no existe. Se contesta igual en los dos
+            // casos: decir «ya lo resolvió otra persona» filtraría el estado de
+            // un incidente a quien quizá no debería verlo, y además es una
+            // carrera normal cuando dos operadores miran la misma consola.
+            Ok(false) => Response::error(409, "el incidente no estaba abierto"),
+            Err(_) => Self::internal_error(),
+        }
+    }
+
+    /// Resuelve todo lo abierto.
+    fn resolve_all(db: &Db, session: &Session) -> Response {
+        match db.resolve_all(&session.username, Self::now()) {
+            Ok(resolved) => {
+                let body = Value::object(vec![("resolved", count(resolved))]);
+                Response::json(200, &body.to_json())
+            }
+            Err(_) => Self::internal_error(),
+        }
+    }
+
+    /// Serie temporal para la gráfica de tendencias.
+    fn timeline(request: &Request, db: &Db) -> Response {
+        let (from, to) = Self::window(request);
+        // El ancho de ventana se acota por abajo: `bucket=0` haría una división
+        // por cero en el agrupamiento de SQL.
+        let bucket = request
+            .query_param("bucket")
+            .and_then(|text| text.parse().ok())
+            .unwrap_or(300)
+            .max(1);
+        let Ok(buckets) = db.timeline(from, to, bucket) else {
+            return Self::internal_error();
+        };
+        let points = Value::Array(
+            buckets
+                .iter()
+                .map(|item| {
+                    Value::object(vec![
+                        ("start", num(item.start)),
+                        ("level", Value::Str(item.level.clone())),
+                        ("count", num(item.count)),
+                    ])
+                })
+                .collect(),
+        );
+        let body = Value::object(vec![("bucket", num(bucket)), ("points", points)]);
+        Response::json(200, &body.to_json())
+    }
+
+    /// Qué componentes producen más incidentes.
+    fn sources(request: &Request, db: &Db) -> Response {
+        let (from, to) = Self::window(request);
+        let Ok(rows) = db.top_sources(from, to, 20) else {
+            return Self::internal_error();
+        };
+        let items = Value::Array(
+            rows.iter()
+                .map(|(source, count)| {
+                    Value::object(vec![
+                        ("source", Value::Str(source.clone())),
+                        ("count", num(*count)),
+                    ])
+                })
+                .collect(),
+        );
+        Response::json(200, &Value::object(vec![("items", items)]).to_json())
+    }
+
+    /// Serie de una métrica concreta.
+    fn metrics(request: &Request, db: &Db) -> Response {
+        let Some(name) = request.query_param("name") else {
+            return Response::error(400, "falta el parámetro name");
+        };
+        let (from, to) = Self::window(request);
+        let limit = request
+            .query_param("limit")
+            .and_then(|text| text.parse().ok())
+            .unwrap_or(500);
+        let Ok(rows) = db.metric_series(name, from, to, limit) else {
+            return Self::internal_error();
+        };
+        let points = Value::Array(
+            rows.iter()
+                .map(|sample| {
+                    Value::object(vec![
+                        ("at", num(sample.created_at)),
+                        ("value", Value::Number(sample.value)),
+                        ("unit", Value::Str(sample.unit.clone())),
+                    ])
+                })
+                .collect(),
+        );
+        let body = Value::object(vec![
+            ("name", Value::Str(name.to_owned())),
+            ("points", points),
+        ]);
+        Response::json(200, &body.to_json())
+    }
+
+    /// Qué métricas hay, para poblar el selector de la consola.
+    fn metric_names(db: &Db) -> Response {
+        let Ok(names) = db.metric_names() else {
+            return Self::internal_error();
+        };
+        let items = Value::Array(names.into_iter().map(Value::Str).collect());
+        Response::json(200, &Value::object(vec![("items", items)]).to_json())
+    }
+
+    /// Error interno genérico.
+    ///
+    /// Nunca lleva el mensaje original: un error de SQLite puede contener la
+    /// ruta del fichero o un fragmento de la consulta.
+    fn internal_error() -> Response {
+        Response::error(500, "no se pudo completar la consulta")
+    }
+
     /// La base tras el cerrojo.
     ///
     /// Si el cerrojo está envenenado —un hilo entró en pánico con él cogido— se
@@ -452,6 +717,66 @@ fn optional(value: Option<&str>) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// Extrae el identificador de una ruta `/api/incidents/{id}`.
+fn incident_id_from_path(path: &str) -> Option<i64> {
+    let tail = path.strip_prefix("/api/incidents/")?;
+    // Se rechaza lo que lleve más segmentos: `/api/incidents/1/resolve` es otra
+    // ruta y no debe caer aquí por coincidencia de prefijo.
+    if tail.is_empty() || tail.contains('/') {
+        return None;
+    }
+    tail.parse().ok()
+}
+
+/// Convierte un incidente en su representación JSON.
+///
+/// Los campos ausentes se omiten en vez de salir como `null`: la consola
+/// distingue «no aplica» de «vacío» mirando si la clave está, y un JSON con
+/// siete `null` por fila es más pesado y más difícil de leer.
+fn incident_to_json(incident: &crate::store::Incident) -> Value {
+    let mut fields: Vec<(&str, Value)> = vec![
+        ("id", num(incident.id)),
+        ("level", Value::Str(incident.level.clone())),
+        ("source", Value::Str(incident.source.clone())),
+        ("message", Value::Str(incident.message.clone())),
+        ("created_at", num(incident.created_at)),
+        ("resolved", Value::Bool(incident.resolved)),
+    ];
+    if let Some(value) = &incident.detail {
+        fields.push(("detail", Value::Str(value.clone())));
+    }
+    if let Some(value) = &incident.actor {
+        fields.push(("actor", Value::Str(value.clone())));
+    }
+    if let Some(value) = &incident.path {
+        fields.push(("path", Value::Str(value.clone())));
+    }
+    if let Some(value) = &incident.http_method {
+        fields.push(("http_method", Value::Str(value.clone())));
+    }
+    if let Some(value) = incident.http_status {
+        fields.push(("http_status", num(value)));
+    }
+    if let Some(value) = &incident.correlation_id {
+        fields.push(("correlation_id", Value::Str(value.clone())));
+    }
+    if let Some(value) = &incident.host {
+        fields.push(("host", Value::Str(value.clone())));
+    }
+    if let Some(value) = &incident.resolved_by {
+        fields.push(("resolved_by", Value::Str(value.clone())));
+    }
+    if let Some(value) = incident.resolved_at {
+        fields.push(("resolved_at", num(value)));
+    }
+    Value::Object(
+        fields
+            .into_iter()
+            .map(|(key, value)| (key.to_owned(), value))
+            .collect(),
+    )
+}
+
 /// Convierte los parámetros de consulta en un filtro.
 ///
 /// Está aquí y no en el manejador para que los nombres de los parámetros estén
@@ -497,6 +822,7 @@ mod tests {
 
     use super::*;
     use crate::schema;
+    use crate::store::IncidentDraft;
 
     const TOKEN: &str = "token-de-ingesta-de-prueba";
 
@@ -950,6 +1276,326 @@ mod tests {
         assert_eq!(draft.detail, None);
         assert_eq!(draft.actor, None);
         assert_eq!(draft.source, "api");
+    }
+
+    // ---- consultas autenticadas -------------------------------------------
+
+    /// Un servidor con un operador dado de alta y tres incidentes.
+    fn server_con_datos() -> (Server, String) {
+        let server = server();
+        {
+            let mut db = server.lock().unwrap();
+            auth::create_operator(&mut db, "ana", "corrector-de-estilo-42", 1).unwrap();
+            for (level, source, message, at) in [
+                ("ERROR", "api", "Fallo al guardar el voto", 1_700_000_100),
+                ("WARN", "api", "Petición lenta", 1_700_000_200),
+                ("INFO", "worker", "Tarea terminada", 1_700_000_300),
+            ] {
+                db.insert_incident(&IncidentDraft {
+                    level: level.to_owned(),
+                    source: source.to_owned(),
+                    message: message.to_owned(),
+                    created_at: at,
+                    ..Default::default()
+                })
+                .unwrap();
+            }
+        }
+        let body = r#"{"username":"ana","password":"corrector-de-estilo-42"}"#;
+        let token = decode(&server.route(&request("POST", "/api/login", body)))
+            .get_str("token")
+            .unwrap()
+            .to_owned();
+        (server, token)
+    }
+
+    fn autenticada(method: &str, target: &str, token: &str) -> Request {
+        let mut request = request(method, target, "");
+        request
+            .headers
+            .insert(AUTH_HEADER.to_owned(), format!("Bearer {token}"));
+        request
+    }
+
+    /// Sin sesión no se lee nada. Es la frontera entre quien opera la aplicación
+    /// y quien la audita.
+    #[test]
+    fn las_consultas_exigen_sesion() {
+        let (server, _) = server_con_datos();
+        for target in [
+            "/api/summary",
+            "/api/incidents",
+            "/api/incidents/1",
+            "/api/timeline",
+            "/api/sources",
+            "/api/metrics?name=x",
+            "/api/metrics/names",
+        ] {
+            assert_eq!(
+                server.route(&request("GET", target, "")).status,
+                401,
+                "sin sesión {target} debería dar 401"
+            );
+        }
+        assert_eq!(
+            server
+                .route(&request("POST", "/api/incidents/1", ""))
+                .status,
+            401
+        );
+    }
+
+    #[test]
+    fn la_lista_devuelve_las_filas_y_el_total_sin_paginar() {
+        let (server, token) = server_con_datos();
+        let response = server.route(&autenticada("GET", "/api/incidents", &token));
+        assert_eq!(response.status, 200);
+
+        let body = decode(&response);
+        // El total es el de verdad, no el número de filas de esta página: sin
+        // eso la consola diría «hay 2 incidentes» cuando hay miles.
+        assert_eq!(body.get_i64("total"), Some(3));
+        let items = body.get("items").and_then(Value::as_array).unwrap();
+        assert_eq!(items.len(), 3);
+        assert_eq!(items[0].get_str("level"), Some("INFO"));
+        assert_eq!(
+            items[2].get_str("message"),
+            Some("Fallo al guardar el voto")
+        );
+    }
+
+    #[test]
+    fn los_filtros_llegan_hasta_la_consulta() {
+        let (server, token) = server_con_datos();
+        let response = server.route(&autenticada(
+            "GET",
+            "/api/incidents?level=ERROR&limit=10",
+            &token,
+        ));
+        let body = decode(&response);
+        assert_eq!(body.get_i64("total"), Some(1));
+        let items = body.get("items").and_then(Value::as_array).unwrap();
+        assert_eq!(items[0].get_str("source"), Some("api"));
+    }
+
+    #[test]
+    fn un_incidente_se_lee_por_identificador_y_el_que_no_existe_da_404() {
+        let (server, token) = server_con_datos();
+        let response = server.route(&autenticada("GET", "/api/incidents/1", &token));
+        assert_eq!(response.status, 200);
+        assert!(decode(&response).get_str("message").is_some());
+
+        assert_eq!(
+            server
+                .route(&autenticada("GET", "/api/incidents/9999", &token))
+                .status,
+            404
+        );
+    }
+
+    /// `/api/incidents/abc` no es una consulta mal formada, es una ruta que no
+    /// existe. Contestar 400 sugeriría que el endpoint está y que el problema es
+    /// el parámetro.
+    #[test]
+    fn un_identificador_que_no_es_numero_es_un_404_no_un_400() {
+        let (server, token) = server_con_datos();
+        for path in ["/api/incidents/abc", "/api/incidents/", "/api/incidents/-"] {
+            assert_eq!(
+                server.route(&autenticada("GET", path, &token)).status,
+                404,
+                "con {path}"
+            );
+        }
+    }
+
+    /// `/api/incidents/1/resolve` tiene más segmentos y no debe caer en la ruta
+    /// con identificador por coincidencia de prefijo.
+    #[test]
+    fn una_ruta_con_mas_segmentos_no_coincide_con_la_de_identificador() {
+        let (server, token) = server_con_datos();
+        assert_eq!(
+            server
+                .route(&autenticada("GET", "/api/incidents/1/resolve", &token))
+                .status,
+            404
+        );
+    }
+
+    #[test]
+    fn resolver_deja_constancia_de_quien_lo_hizo() {
+        let (server, token) = server_con_datos();
+        let response = server.route(&autenticada("POST", "/api/incidents/1", &token));
+        assert_eq!(response.status, 204);
+
+        let incident = decode(&server.route(&autenticada("GET", "/api/incidents/1", &token)));
+        assert_eq!(
+            incident.get("resolved").and_then(Value::as_bool),
+            Some(true)
+        );
+        assert_eq!(incident.get_str("resolved_by"), Some("ana"));
+        assert!(incident.get_i64("resolved_at").is_some());
+
+        // Resolverlo otra vez no es un 204: ya no había nada que hacer.
+        assert_eq!(
+            server
+                .route(&autenticada("POST", "/api/incidents/1", &token))
+                .status,
+            409
+        );
+    }
+
+    #[test]
+    fn resolver_todo_devuelve_cuantos_se_cerraron() {
+        let (server, token) = server_con_datos();
+        let response = server.route(&autenticada("POST", "/api/incidents/resolve-all", &token));
+        assert_eq!(response.status, 200);
+        assert_eq!(decode(&response).get_i64("resolved"), Some(3));
+
+        let summary = decode(&server.route(&autenticada("GET", "/api/summary", &token)));
+        assert_eq!(summary.get_i64("open"), Some(0));
+    }
+
+    #[test]
+    fn el_resumen_cuenta_por_nivel() {
+        let (server, token) = server_con_datos();
+        let target = "/api/summary?from=1700000000&to=1700001000";
+        let body = decode(&server.route(&autenticada("GET", target, &token)));
+        assert_eq!(body.get_i64("total"), Some(3));
+        assert_eq!(body.get_i64("open"), Some(3));
+
+        let levels = body.get("by_level").and_then(Value::as_array).unwrap();
+        assert_eq!(levels.len(), 4);
+        let error = levels
+            .iter()
+            .find(|item| item.get_str("level") == Some("ERROR"))
+            .unwrap();
+        assert_eq!(error.get_i64("count"), Some(1));
+    }
+
+    /// `bucket=0` haría una división por cero dentro del agrupamiento de SQL.
+    /// Que la consola pueda pedirlo escribiendo la URL a mano es razón bastante
+    /// para acotarlo.
+    #[test]
+    fn un_ancho_de_ventana_cero_no_rompe_la_serie() {
+        let (server, token) = server_con_datos();
+        let target = "/api/timeline?from=1700000000&to=1700001000&bucket=0";
+        let response = server.route(&autenticada("GET", target, &token));
+        assert_eq!(response.status, 200);
+        assert_eq!(decode(&response).get_i64("bucket"), Some(1));
+    }
+
+    #[test]
+    fn la_serie_temporal_devuelve_los_puntos_agrupados() {
+        let (server, token) = server_con_datos();
+        let target = "/api/timeline?from=1700000000&to=1700001000&bucket=200";
+        let body = decode(&server.route(&autenticada("GET", target, &token)));
+        let points = body.get("points").and_then(Value::as_array).unwrap();
+        assert_eq!(points.len(), 3);
+        assert_eq!(points[0].get_i64("start"), Some(1_700_000_000));
+    }
+
+    #[test]
+    fn las_fuentes_vienen_ordenadas_por_volumen() {
+        let (server, token) = server_con_datos();
+        let body = decode(&server.route(&autenticada(
+            "GET",
+            "/api/sources?from=1700000000&to=1700001000",
+            &token,
+        )));
+        let items = body.get("items").and_then(Value::as_array).unwrap();
+        assert_eq!(items[0].get_str("source"), Some("api"));
+        assert_eq!(items[0].get_i64("count"), Some(2));
+    }
+
+    #[test]
+    fn las_metricas_se_leen_por_nombre_y_exigen_el_parametro() {
+        let server = server();
+        {
+            let mut db = server.lock().unwrap();
+            auth::create_operator(&mut db, "ana", "corrector-de-estilo-42", 1).unwrap();
+            db.insert_metric("http.latency.p95", 120.5, "ms", None, 1_700_000_100)
+                .unwrap();
+        }
+        let body = r#"{"username":"ana","password":"corrector-de-estilo-42"}"#;
+        let token = decode(&server.route(&request("POST", "/api/login", body)))
+            .get_str("token")
+            .unwrap()
+            .to_owned();
+
+        assert_eq!(
+            server
+                .route(&autenticada(
+                    "GET",
+                    "/api/metrics?from=1700000000&to=1700001000",
+                    &token
+                ))
+                .status,
+            400,
+            "sin name debería pedirlo"
+        );
+
+        let body = decode(&server.route(&autenticada(
+            "GET",
+            "/api/metrics?name=http.latency.p95&from=1700000000&to=1700001000",
+            &token,
+        )));
+        let points = body.get("points").and_then(Value::as_array).unwrap();
+        assert_eq!(points.len(), 1);
+        assert_eq!(points[0].get("unit").and_then(Value::as_str), Some("ms"));
+
+        let names = decode(&server.route(&autenticada("GET", "/api/metrics/names", &token)));
+        let items = names.get("items").and_then(Value::as_array).unwrap();
+        assert_eq!(items[0].as_str(), Some("http.latency.p95"));
+    }
+
+    /// Una ventana invertida se corrige en vez de fallar. Quien escribe la URL a
+    /// mano suele haber intercambiado los dos valores, y devolver cero filas sin
+    /// explicar por qué es un diagnóstico falso.
+    #[test]
+    fn una_ventana_invertida_se_corrige() {
+        assert_eq!(
+            Server::window(&request("GET", "/x?from=200&to=100", "")),
+            (100, 200)
+        );
+        assert_eq!(
+            Server::window(&request("GET", "/x?from=100&to=200", "")),
+            (100, 200)
+        );
+    }
+
+    /// Sin parámetros la ventana es la última hora, no toda la historia: en una
+    /// base con meses de incidentes eso sería una consulta que no termina.
+    #[test]
+    fn sin_parametros_la_ventana_es_de_una_hora() {
+        let (from, to) = Server::window(&request("GET", "/x", ""));
+        assert_eq!(to - from, 3600);
+    }
+
+    /// Los campos ausentes se omiten en vez de salir como `null`. No es
+    /// cosmético: la consola distingue «no aplica» de «vacío» mirando si la
+    /// clave está.
+    #[test]
+    fn los_campos_ausentes_no_aparecen_como_nulos() {
+        let (server, token) = server_con_datos();
+        let body = server.route(&autenticada("GET", "/api/incidents/3", &token));
+        let text = std::str::from_utf8(&body.body).unwrap();
+        assert!(!text.contains("null"), "no debería haber nulos: {text}");
+        assert!(!text.contains("http_status"), "{text}");
+        assert!(text.contains("\"message\""), "{text}");
+    }
+
+    #[test]
+    fn los_metodos_que_no_existen_en_una_ruta_con_identificador_dan_405() {
+        let (server, token) = server_con_datos();
+        for method in ["PUT", "DELETE", "PATCH"] {
+            assert_eq!(
+                server
+                    .route(&autenticada(method, "/api/incidents/1", &token))
+                    .status,
+                405,
+                "con {method}"
+            );
+        }
     }
 
     #[test]
