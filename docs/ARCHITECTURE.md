@@ -93,65 +93,50 @@ apareciera un tercer desplegable (móvil, BFF, trabajador en segundo plano),
 ## Herramientas propias (`tools/`)
 
 Software del proyecto que no se despliega: se ejecuta en la máquina de quien
-desarrolla y en la CI. Todo es **stdlib-only** (sin dependencias que descargar)
-y con pruebas propias, porque son las que vigilan el resto del repositorio.
+desarrolla y en la CI. Son nueve y el catálogo vive en
+[`tools/README.md`](../tools/README.md); aquí no se duplica. Llegó a haber tres
+copias manuales de este inventario y se desincronizaron —la de esta página listaba
+cuatro de las nueve y las llamaba «los tres»—, así que el inventario se mantiene
+en un solo sitio y desde los demás se enlaza.
 
-| Herramienta | Lenguaje | Qué hace | Pruebas |
-| ----------- | -------- | -------- | ------- |
-| `tools/versioning` | Python | Versión SemVer en los cinco sitios donde vive (pom, package.json, lockfile, CHANGELOG e insignia del README), notas de release y etiquetado. | `python3 -m unittest discover -s tools/versioning` |
-| `tools/audit-viewer` | Python + Tkinter | Lee el registro de auditoría exportado (`/api/admin/audit/export`), lo filtra, lo resume y lo redacta para compartirlo. GUI opcional. | `python3 -m unittest discover -s tools/audit-viewer` |
-| `tools/deps-audit` | Python | Convierte el informe de `npm audit` en un estado de la CI aplicando una política escrita: umbral, excepciones con motivo y fecha de revisión. | `python3 -m unittest discover -s tools/deps-audit` |
-| `tools/guard` | Zig | Auditor estático del repositorio: secretos, credenciales literales, migraciones destructivas, salida de depuración, pruebas enfocadas, deuda y tamaño de fichero. | `zig build test` + `tools/guard/tests/golden.sh` |
+Lo que sí es decisión de arquitectura:
 
-Los tres se ejecutan con `make` (ver `Makefile`) y en la CI; el detalle de
-cada uno está en su propio README.
+- **Ninguna tiene dependencias de ejecución.** Python y Zig solo con su biblioteca
+  estándar; el único ingrediente externo es el compilador de Zig, que
+  `scripts/bootstrap-tools.sh` trae como rueda de PyPI a un entorno aislado. El
+  porqué de estos lenguajes, en [`adr/0002`](adr/0002-lenguajes-de-las-herramientas.md).
+- **La política vive fuera del código** —`.guard`, `.deps-audit.json`,
+  `.a11y-audit.json`—: cambiar una regla es un cambio de datos revisable en el diff.
+- **Códigos de salida encadenables** (`0` correcto, `1` hallazgos, `2` uso
+  incorrecto), para que el `Makefile` y la CI las compongan.
 
 ## Paquetes del backend (`com.serenity.forum`)
 
-| Paquete        | Responsabilidad |
-| -------------- | --------------- |
-| `auth`         | Registro, login, JWT, cambio de contraseña, roles. |
-| `forum`        | Categorías y subforos con contadores. |
-| `thread`       | Hilos, prefijos, etiquetas de hilo, vigilados, novedades, tendencias, encuestas asociadas. |
-| `post`         | Mensajes, reacciones, citas, borrado con motivo. |
-| `edithistory`  | Revisiones de mensajes y restauración. |
-| `poll`         | Encuestas: opciones, votos, cierre. |
-| `user`         | Miembros, perfiles, ajustes, seguidores, **cumpleaños** (`BirthdayService`). |
-| `ignore`       | Miembros ignorados (afecta consultas de visibilidad). |
-| `profilepost`  | Muro del perfil y sus comentarios. |
-| `conversation` | Mensajería privada multi-participante. |
-| `mention`      | Menciones `@usuario`. |
-| `notification` | Notificaciones unificadas. |
-| `trophy`       | Trofeos automáticos, puntos, títulos por tier. |
-| `moderation`   | Denuncias, avisos, sanciones, baneos, aislamientos, permisos, registro. El límite de roles (ADR 0007): confidencial y configuración → ADMIN; consolas de trabajo → staff. |
-| `observability` | Diario unificado (`event_journal`), registro de incidencias (`system_logs`), mantenimiento de retención y lectura solo ADMIN. |
-| `automod`      | Filtros de palabras: reglas que retienen o rechazan mensajes antes de publicarse. |
-| `bookmark`     | Marcadores privados. |
-| `watch`        | Hilos vigilados con aviso de respuesta. |
-| `presence`     | Conectados ahora. |
-| `search`       | Búsqueda global. |
-| `stats`        | Estadísticas del sitio. |
-| `feed`         | RSS 2.0 (`RssFeedService`, `RssFeedController`). |
-| `siteconfig`   | Configuración pública del foro (`GET /api/site`) editable por la administración (`PUT /api/admin/site`). |
-| `prefix`, `tag`| Metadatos de clasificación de hilos. |
-| `audit`        | Pista de auditoría de cada fila (ADR 0006): `AuditableEntity` con quién y cuándo creó, modificó y borró cada registro, `AuditActors`, que lee el autor del contexto de seguridad, y las secciones de solo lectura `/api/admin/records/**` (solo ADMIN), que consultan con SQL nativo las filas que el filtro de visibilidad ya no carga: `RecordEntity` fija qué tablas se pueden inspeccionar y con qué resumen. |
-| `common`       | Utilidades compartidas (paginación, slug, extraacción). |
-| `config`       | Seguridad, semilla de datos de demostración (`DataSeeder`). |
-| `health`       | Sondeo de estado. |
+**32 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
+repositorios y DTOs, así que un cambio de una funcionalidad toca un paquete. El
+inventario está en el `README`; la tabla que había aquí era otra copia y había
+perdido cuatro paquetes (`access`, `mood`, `security`, `tag`).
+
+De esos 32, dos son decisiones documentadas aparte y conviene no leerlos como un
+paquete más: **`moderation`** aplica el límite de roles del ADR 0007 (lo confidencial
+y la configuración, ADMIN; las consolas de trabajo, staff) y atraviesa hilos,
+mensajes, muro, conversaciones y usuarios; **`audit`** implementa el ADR 0006, con
+`/api/admin/records/**` consultando por **SQL nativo** las filas que el filtro de
+visibilidad ya no carga.
 
 ## Frontend (`apps/web-angular/src/app`)
 
-- **`core/`**: `ForumApi` (capa tipada sobre el REST), `AuthStore` (signals), modelos TS
-  espejo de los DTO, y servicios de dominio (tags, citas múltiples, tema, toasts…).
-- **`features/`**: una carpeta por pantalla: `home`, `category`, `thread`, `thread-editor`,
-  `profile`, `members`, `settings`, `conversations`, `notifications`, `search`, `whats-new`,
-  `watched`, `bookmarks`, `leaderboard`, `trophies`, `help`, `admin`, `moderation`, `sanction`,
-  `auth`, `not-found`, `tags`, `online`.
-- **`shared/`**: bloques reutilizables: `avatar`, `breadcrumbs`, `icon` (SVG), `confirm-outlet`
-  (confirmaciones modales), `member-hover` (tarjeta de miembro), `pagination`,
-  `post-editor` (editor con citas), `presence-dot`, `rank-badge`, `relative-time`,
-  `thread-icons`, `toast-outlet`, `tag-chip`, `prefix-badge`, `edit-history-dialog`.
-- Estilos: tokens SCSS/CSS compartidos; tema oscuro sereno; sin frameworks CSS ni de iconos.
+Tres capas y ninguna librería de estado ni de componentes: **`core/`** (`ForumApi`
+como capa tipada por la que pasa todo llamado HTTP, `AuthStore` con signals y sesión
+en `sessionStorage`, modelos espejo de los DTO), **`features/`** (una carpeta por
+pantalla, las 23 de carga perezosa) y **`shared/`** (bloques reutilizables; `icon`
+dibuja SVG propios y `icon-audit.spec.ts` exige que todo nombre referenciado exista
+en el catálogo). Estilos con tokens SCSS/CSS, tema oscuro sereno, sin frameworks CSS
+ni de iconos (V10, V11).
+
+El inventario pieza por pieza está en el `README`. Se quitó de aquí porque enumeraba
+un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
+`focus-on-show` y `reading-nudge`.
 
 ## Seguridad
 

@@ -4,6 +4,60 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.21.1] — 2026-09-20
+
+Limpieza: fuera el peso muerto y los inventarios duplicados.
+
+### Eliminado — código muerto comprobado
+
+- **`poll/PollOptionRepository`**: un repositorio Spring Data que nadie inyectaba y cuyo
+  único método, `findByPollIdOrderByPositionAsc`, no se llamaba en ningún sitio. Las
+  opciones de encuesta ya se cargan por `Poll.options`, que es
+  `@OneToMany(cascade = ALL, orphanRemoval = true, fetch = EAGER)` con
+  `@OrderBy("position asc")`: exactamente lo que prometía el método. Era el único
+  repositorio muerto de los 45 del proyecto.
+- **`describeHttpError`** (`core/api-error.interceptor.ts`): 27 líneas exportadas que
+  traducían un error HTTP a un mensaje legible, sin ninguna llamada —tampoco de su propio
+  spec. El interceptor nunca la usó.
+- **Los iconos `home` y `send`** del catálogo de `IconComponent`: cero referencias en
+  plantillas y componentes. Los otros diez candidatos que dio el recuento eran falsos
+  positivos (reacciones, barra del editor y el `selector` del propio componente).
+
+### Eliminado — inventarios que se mantenían a mano en tres sitios
+
+- **`docs/ARCHITECTURE.md`** llevaba copias manuales del inventario de herramientas, de los
+  paquetes del backend y de los componentes del frontend, y las tres se habían
+  desincronizado: la de herramientas listaba 4 de las 9 y las presentaba como «los tres»;
+  la de paquetes había perdido `access`, `mood`, `security` y `tag`; la del frontend
+  enumeraba un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
+  `focus-on-show` y `reading-nudge`. Salen las tres tablas y quedan los enlaces al
+  inventario canónico más el razonamiento arquitectónico, que es lo que no caduca.
+- Con eso el inventario pasa a tener **un solo sitio por cosa**: `tools/README.md` para las
+  herramientas (al que se le añadió `api-surface-map`, la que faltaba), el `README` para la
+  estructura y `docs/TECHNICAL-AUDIT.md` para el recuento medido.
+
+### Corregido
+
+- **`docs/SCHEMA.md`** declaraba 32 migraciones y última `V32` cuando son 33 y `V33`.
+  Regenerado con `tools/schema-map`; el documento es autogenerado y ahora es idéntico a lo
+  que produce la herramienta. `schema-map check` no lo detectaba porque solo valida
+  anomalías estructurales, no la vigencia del fichero.
+
+### Sin cambios — analizado y no eliminado
+
+- Los nueve `tools/` están vivos y no son unificables: `journal-inspector` y
+  `audit-viewer` parecen lo mismo y no lo son (leen `event_journal` y `audit_log`, tablas
+  distintas, con endpoints y propósitos distintos).
+- Los ocho endpoints del backend sin consumidor en el frontend siguen siendo capacidad por
+  delante de la interfaz, no código muerto; tres están en la hoja de ruta.
+- `ClientAddressPolicy` no se inyecta en ningún sitio pero **no** está muerto: su
+  constructor entrega la topología de proxy al resolutor de direcciones. Borrarlo
+  desactivaría `trusted-proxy-hops` en silencio.
+- Cero SCSS sin importar, cero assets huérfanos, cero scripts sin referenciar, cero
+  objetivos del `Makefile` sin usar, cero DTOs sin referencia, cero artefactos de build en
+  Git y cero claves de configuración muertas. El detalle del método, en
+  `docs/TECHNICAL-AUDIT.md`, apartado 12.
+
 ## [2.21.0] — 2026-09-20
 
 Revisión sistemática por módulos: acceso y seguridad primero, moderación después. Cada
@@ -1946,6 +2000,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

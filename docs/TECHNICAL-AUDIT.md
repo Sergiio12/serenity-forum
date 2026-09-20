@@ -12,6 +12,32 @@
 
 ---
 
+## Addendum — limpieza posterior a la auditoría
+
+Esta auditoría es una **fotografía fechada**. Después de publicarla se hizo una ronda de
+limpieza, así que algunos hallazgos de abajo ya no están vigentes. Se anotan aquí para que
+nadie actúe sobre algo ya resuelto; el cuerpo del informe se deja intacto a propósito,
+porque describe el estado que se midió.
+
+| Hallazgo | Estado tras la limpieza |
+| --- | --- |
+| `docs/SCHEMA.md` declaraba 32/V32 (§9.6) | **Resuelto.** Regenerado con `tools/schema-map`; ahora declara 33/V33 y es idéntico al regenerado. |
+| Cifras rancias en `README.md` (§9.6) | **Resuelto** en la ronda de documentación anterior. |
+| `tools/README.md` listaba 8 de 9 herramientas (§9.6) | **Resuelto.** Añadida `api-surface-map`. |
+| Tablas de inventario duplicadas y rancias en `docs/ARCHITECTURE.md` (§9.6) | **Resuelto.** Eliminadas las tres copias (herramientas, paquetes del backend y frontend); ahora enlazan al inventario canónico y conservan solo el razonamiento arquitectónico. |
+| — | **Nuevo:** eliminado `poll/PollOptionRepository.java`, repositorio Spring Data que nadie inyectaba y cuyo único método (`findByPollIdOrderByPositionAsc`) no se llamaba; las opciones de encuesta ya se cargan por `@OneToMany(cascade = ALL, orphanRemoval = true)` con `@OrderBy("position asc")`. |
+| — | **Nuevo:** eliminada `describeHttpError` de `core/api-error.interceptor.ts` —27 líneas exportadas sin ninguna llamada, ni siquiera de su propio spec. |
+| — | **Nuevo:** eliminados los iconos `home` y `send` del catálogo de `IconComponent`; cero referencias en plantillas y componentes. |
+
+**Sigue abierto:** §9.0 (la CI no se ejecuta por facturación), §9.1 (`audit-rs` sin
+cobertura de CI), §9.2 (Dependabot contra `main`), §9.3 (`main` cinco versiones por
+detrás), §9.4 (valores por defecto de desarrollo), §9.5 (CORS `*.e2b.app`), §9.7
+(`tools/doctor` y el JDK portátil) y §9.8 (ficheros al límite de tamaño).
+
+**Se analizó y NO se eliminó**, con el motivo en cada caso: ver §12.
+
+---
+
 ## Índice
 
 1. [Resumen ejecutivo](#1-resumen-ejecutivo)
@@ -25,6 +51,7 @@
 9. [Problemas y deuda técnica detectada](#9-problemas-y-deuda-técnica-detectada)
 10. [Conclusiones](#10-conclusiones)
 11. [Qué no se pudo verificar](#11-qué-no-se-pudo-verificar)
+12. [Qué se analizó y no se eliminó](#12-qué-se-analizó-y-no-se-eliminó)
 
 ---
 
@@ -1237,3 +1264,95 @@ reproducible con los comandos que se citan en cada apartado.
 
 *Auditoría realizada el 2026-09-20 sobre `desarrollo` @ `0ff816b`. Versión del código
 auditado: 2.21.0.*
+
+---
+
+## 12. Qué se analizó y no se eliminó
+
+La ronda de limpieza buscó candidatos en siete frentes y solo tres dieron fruto. Se
+documenta el resto porque un inventario de lo que **no** se tocó vale tanto como el de lo
+que se borró: evita volver a plantearlo y, sobre todo, evita que alguien borre algo vivo
+creyéndolo muerto.
+
+### 12.1 Los nueve `tools/` están vivos y no son unificables
+
+Se buscó solapamiento real, no parecido superficial. El candidato más plausible era
+`journal-inspector` frente a `audit-viewer`, que a primera vista hacen lo mismo. No lo
+hacen:
+
+| | `journal-inspector` | `audit-viewer` |
+| --- | --- | --- |
+| Tabla que lee | `event_journal` (V29) | `audit_log` (V18) |
+| Contenido | Canales `audit`/`security`/`moderation`/`system`, con `correlation_id` | Acciones sensibles: altas, accesos fallidos, invitaciones, configuración, 2FA |
+| Propósito | Reconstruir la cadena de un incidente cruzando canales | Exportar **redactado**, sin datos personales, para un informe |
+| Endpoint | `GET /api/system/events` | `GET /api/admin/audit` y `/api/admin/audit/export` |
+
+Ambas tablas existen en el esquema y ambas las escribe la aplicación. Fusionarlas sería un
+cambio de arquitectura con dos modelos de datos distintos, no una limpieza.
+
+Las otras siete tampoco se solapan: `guard` audita el repositorio, `api-surface-map` cruza
+frontend con backend, `deps-audit` aplica política sobre `npm audit`, `schema-map` reproduce
+las migraciones, `doctor` diagnostica el entorno, `a11y-audit` mide contraste y `versioning`
+cuadra la versión en cinco sitios. Cada una tiene su README, sus pruebas y su código de
+salida.
+
+**Sí hay un hueco, pero es de cableado, no de redundancia:** `schema-map`, `doctor`,
+`a11y-audit`, `journal-inspector` y `audit-viewer` no tienen objetivo propio en el
+`Makefile` ni estado en la CI; solo se ejercitan sus pruebas unitarias vía `make
+tools-test`. `schema-map check` y `a11y-audit check` serían puertas naturales y no lo son.
+Es trabajo por hacer, no peso que quitar.
+
+### 12.2 Los ocho endpoints sin consumidor no son código muerto
+
+`make api-surface` los lista como informativos. Analizados uno a uno en §9.9: uno es un
+falso positivo (el SSE se abre con `EventSource`, que la herramienta no ve), uno es para
+monitorización externa, y el resto son capacidad del backend por delante de la interfaz —
+tres de ellos reconocidos como pendientes en la hoja de ruta. Borrarlos eliminaría trabajo
+ya hecho y probado.
+
+### 12.3 `ClientAddressPolicy` parece muerto y es esencial
+
+Es un `@Component` que **nadie inyecta**. Un análisis por referencias lo marca como
+candidato perfecto. Pero su constructor tiene un efecto lateral:
+
+```java
+public ClientAddressPolicy(AppProperties properties) {
+    ClientIp.trustProxyHops(properties.security().trustedProxyHops());
+}
+```
+
+Sin él, `serenity.security.trusted-proxy-hops` nunca llegaría al resolutor de direcciones y
+la configuración de proxy inverso dejaría de aplicarse **en silencio**. Es el caso que
+justifica no borrar por recuento de referencias.
+
+### 12.4 Lo demás se comprobó y está limpio
+
+| Frente | Método | Resultado |
+| --- | --- | --- |
+| Clases Java sin referencias | recuento sobre 346 clases | 37 candidatas; 31 son controladores y `@Configuration` que descubre el escaneo de Spring, 5 se descartaron leyéndolas. **1 muerta de verdad** (`PollOptionRepository`). |
+| Repositorios sin inyectar | recuento sobre 45 | **1** de 45. |
+| DTOs sin referencias | recuento cruzado Java + TS | **0**. |
+| Ficheros `.ts` sin importar | recuento sobre 76 | **0** (`main.ts` es el punto de entrada). |
+| Exportaciones TS sin usar | recuento incluyendo usos internos | **1** (`describeHttpError`). |
+| Iconos del catálogo sin usar | recuento sobre 62 | **2** (`home`, `send`). Los otros 10 candidatos eran falsos positivos: reacciones, barra del editor y el `selector` del propio componente. |
+| SCSS sin importar | recuento sobre 31 | **0**. |
+| Assets huérfanos | búsqueda de referencias | **0** (`og-default.png` lo usan `index.html` y `SeoService`). |
+| Scripts sin referenciar | recuento sobre 13 | **0**. |
+| Objetivos del `Makefile` sin usar | recuento sobre 30 | **0**. |
+| Artefactos de build en Git | `git ls-files` | **0** (`dist/`, `target/`, `node_modules/`, `zig-out/`, `__pycache__` y `*.egg-info` están ignorados). |
+| Documentos sin referencias | recuento sobre 6 + 7 ADRs | **0**; todos enlazados y con propósito distinto. |
+| Claves de `application.yml` sin leer | recuento sobre 43 | 8 candidatas, y las 8 son claves de Spring Boot que consume el framework, no el código propio. **0 muertas.** |
+| Acciones de `.github/actions/` | búsqueda en los workflows | `setup-web` se usa 5 veces. **0 huérfanas.** |
+
+La conclusión es la que importa: **el proyecto no tiene apenas peso muerto.** Un
+repositorio con cero marcas de deuda, cero artefactos en Git y una sola clase muerta entre
+346 no se limpia borrando cosas; se limpia quitando lo que se repite. De ahí que el grueso
+de esta ronda haya sido de documentación, no de código.
+
+### 12.5 Lo que queda pendiente de una decisión que no es técnica
+
+Las **8 ramas `dependabot/*`** del remoto son candidatas obvias a eliminación: las ocho
+salen del tip de `main` (2.16.0), cinco proponen saltos mayores y ninguna compila contra el
+árbol real. Pero cada una tiene un pull request abierto, y borrar la rama cierra el PR —
+entre ellos los de Spring Boot 3.5.4→4.1.1 y Angular 19.2→22.1, que son decisiones de
+producto, no basura. Se dejan intactas a propósito. Ver §9.2.
