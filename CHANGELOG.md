@@ -71,6 +71,12 @@ La auditoría técnica sale de la aplicación: módulo externo en Rust con base 
   siete parámetros que permite Checkstyle. Sale a `SecurityRejectionHandler`, con
   los textos de rechazo como constantes nombradas.
 
+## [2.21.0] — 2026-09-20
+
+Revisión sistemática por módulos: acceso y seguridad primero, moderación después. Cada
+módulo se lee entero, se prueba contra la API en marcha con peticiones reales —mutaciones
+incluidas— y se arregla lo que aparece, con su prueba.
+
 ### Corregido — una prueba que caducaba con el calendario
 
 - **El plazo del silencio se escribía con una fecha fija y se comparaba con el
