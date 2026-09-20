@@ -103,6 +103,23 @@ incluidas— y se arregla lo que aparece, con su prueba.
   a sí mismo) y 14 comprobaciones contra la API en marcha, incluida que la miembro silenciada
   no puede abrir hilo y vuelve a poder en cuanto se levanta.
 
+### Arreglado — el auditor propio leía las salidas de build
+
+- **La caché de Angular no está en Git pero sí en el disco** de cualquiera que ejecute la
+  SPA, y el auditor la rastreaba: nueve de sus diez hallazgos eran chunks empaquetados de
+  Vite y ficheros que nadie ha escrito aquí. Un auditor con ruido es un auditor que se deja
+  de leer, así que las salidas de build de cada herramienta —`.angular`, `out-tsc`, `venv`,
+  `build`, `zig-cache`, las cachés de pytest, mypy y ruff— se saltan siempre, igual que ya
+  se saltaban `node_modules` o `target`, con su prueba. La base de datos en tiempo de
+  ejecución (`apps/api-java/data/`) se aparta en `.guard`, que es donde viven las
+  exclusiones con nombre y apellido, y allí queda su motivo escrito.
+- **De 10 hallazgos en 976 ficheros a 1 en 887.** El que queda es verdadero: la plantilla
+  del panel de administración pasa de las mil líneas y va en la hoja de ruta del módulo de
+  administración.
+- **Y la concordancia**: el resumen decía «1 hallazgos» cuando había uno solo. Cada
+  sustantivo lleva ahora su número, en la salida de texto y en la que se publica como
+  anotación de GitHub Actions.
+
 ### Corregido — una prueba que caducaba con el calendario
 
 - **El plazo del silencio se escribía con una fecha fija y se comparaba con el
