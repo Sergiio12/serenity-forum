@@ -199,6 +199,11 @@ test "las rutas generadas se ignoran siempre" {
     defer config.deinit();
     try testing.expect(config.isIgnored("apps/api-java/target/classes/A.class"));
     try testing.expect(config.isIgnored("apps/web-angular/node_modules/x/y.js"));
+    // La caché de build de Angular guarda los paquetes de Vite ya empaquetados:
+    // no son código escrito aquí y no deben contar en ningún presupuesto.
+    const cache = "apps/web-angular/.angular/cache/19.2.27/web/vite/deps/chunk-J6YSA62T.js";
+    try testing.expect(config.isIgnored(cache));
+    try testing.expect(config.isIgnored("tools/deps-audit/.pytest_cache/v/cache/lastfailed"));
     try testing.expect(!config.isIgnored("apps/api-java/src/main/java/A.java"));
 }
 

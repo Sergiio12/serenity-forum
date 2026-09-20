@@ -220,11 +220,18 @@ pub const ALLOW_MARKER = "guard:allow";
 /// Marca que apaga el auditor para todo el fichero.
 pub const ALLOW_FILE_MARKER = "guard:allow-file";
 
-/// Los ficheros que se saltan siempre, aunque no haya configuración.
+/// Los ficheros que se saltan siempre, aunque no haya configuración: las salidas
+/// de build de cada herramienta y el estado en tiempo de ejecución, lo mismo que
+/// `.gitignore` aparta de Git. Auditarlos solo produce ruido —el presupuesto de
+/// marcas de deuda contaba los chunks empaquetados de Vite dentro de la caché de
+/// Angular, y la regla de tamaño señalaba ficheros que nadie ha escrito—, y un
+/// auditor con ruido es un auditor que se deja de leer.
 pub const ALWAYS_IGNORED = [_][]const u8{
-    ".git/**",     "**/.git/**",     "**/node_modules/**", "**/target/**",
-    "**/dist/**",  "**/.venv/**",    "**/zig-out/**",      "**/.zig-cache/**",
-    "**/coverage/**", "**/artifacts/**", "**/__pycache__/**",
+    ".git/**",          "**/.git/**",        "**/node_modules/**", "**/target/**",
+    "**/dist/**",       "**/.venv/**",       "**/venv/**",         "**/build/**",
+    "**/zig-out/**",    "**/.zig-cache/**",  "**/zig-cache/**",    "**/coverage/**",
+    "**/artifacts/**",  "**/__pycache__/**", "**/.pytest_cache/**", "**/.mypy_cache/**",
+    "**/.ruff_cache/**", "**/.angular/**",   "**/out-tsc/**",
 };
 
 // ── Pruebas ─────────────────────────────────────────────────────────────────
