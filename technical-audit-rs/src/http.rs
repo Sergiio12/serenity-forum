@@ -246,7 +246,7 @@ fn split_target(target: &str) -> (String, Vec<(String, String)>) {
 ///
 /// Un par sin `=` vale como clave con valor vacío. Es lo que hace todo el mundo
 /// y rechazarlo rompería `?resolved` sin motivo.
-fn parse_query(raw: &str) -> Vec<(String, String)> {
+pub(crate) fn parse_query(raw: &str) -> Vec<(String, String)> {
     if raw.is_empty() {
         return Vec::new();
     }

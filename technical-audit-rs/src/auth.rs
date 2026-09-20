@@ -238,6 +238,36 @@ pub fn login(
     })
 }
 
+/// Abre una sesión para un operador ya autenticado.
+///
+/// Existe separada de [`login`] por una razón de rendimiento: derivar la clave
+/// con PBKDF2 a 210 000 rondas cuesta decenas de milisegundos, y hacerlo con el
+/// cerrojo de la base cogido bloquearía la ingesta durante ese tiempo. Quien
+/// llama puede así leer las credenciales, soltar el cerrojo, derivar sin
+/// bloquear a nadie, y volver a cogerlo solo para escribir la sesión.
+pub fn open_session(
+    db: &mut Db,
+    operator_id: i64,
+    username: &str,
+    now: i64,
+) -> std::result::Result<Session, AuthError> {
+    let secret = random_bytes(SESSION_ID_LEN)
+        .map_err(|cause| AuthError(format!("no se pudo crear la sesión: {cause}")))?;
+    let token = to_hex(&secret);
+    let stored_id = to_hex(&crypto::sha256(token.as_bytes()));
+    let expires_at = now + SESSION_TTL_SECS;
+
+    db.insert_session(&stored_id, operator_id, now, expires_at)
+        .map_err(|cause| AuthError(cause.message))?;
+
+    Ok(Session {
+        token,
+        operator_id,
+        username: username.to_owned(),
+        expires_at,
+    })
+}
+
 /// Resuelve un token a la sesión que representa, si sigue viva.
 ///
 /// Se busca por el hash del token, así que la consulta no expone el valor real
