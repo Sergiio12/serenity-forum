@@ -4,73 +4,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
-## [2.20.0] — 2026-09-19
-
-La auditoría técnica sale de la aplicación: módulo externo en Rust con base de datos, autenticación y proceso propios.
-
-### Añadido — `technical-audit-rs`, el módulo externo de auditoría técnica
-
-- **Separación de responsabilidades**: la administración funcional (borrar,
-  banear, resolver denuncias) se queda en la aplicación; la técnica (trazas,
-  excepciones, 4xx/5xx, correlación, retención) pasa a un servicio aparte —otro
-  proceso, otro puerto, otra base de datos, otras credenciales—. La aplicación
-  no puede leerla: solo le envía señales.
-- **Rust sin crates**: únicamente la biblioteca estándar y `libsqlite3` del
-  sistema por FFI. El build no descarga nada (`--offline` lo comprueba en cada
-  ejecución), la superficie de suministro es cero y el binario de release pesa
-  330 KB con LTO.
-- **`unsafe` bajo llave**: la crate lo prohíbe (`#![deny(unsafe_code)]`) y solo
-  lo reactiva `src/db`, donde vive el FFI. La frontera la vigila el compilador.
-- **Capa de datos verificada**: conexiones en modo serializado
-  (`SQLITE_OPEN_FULLMUTEX`), transacciones que revierten solas si no se
-  confirman, PRAGMAs con el identificador validado (no se puede enlazar como
-  parámetro) y lectura UTF-8 permisiva para que un volcado raro no tire el
-  servicio. 19 pruebas, incluida una que mueve la conexión a otro hilo: Debian
-  compila libsqlite3 en modo multi-hilo, no serializado, y la bandera de
-  apertura es justo lo que lo compensa.
-- **Toolchain reproducible sin red de Rust** (`scripts/bootstrap-rust.sh`):
-  instala 1.88.0 (rustc, cargo, rust-std, rustfmt, clippy) desde el registro de
-  npm, ensambla el sysroot y lo comprueba compilando y ejecutando un binario.
-  Quien ya tenga `cargo` en el PATH no descarga nada. Objetivos nuevos:
-  `make audit-rs-setup|build|test|lint`, incorporados a `make check` (se saltan
-  con aviso si no hay toolchain; la CI los exige con `AUDIT_RS_STRICT=1`).
-- **Lints al nivel del resto del proyecto**: Clippy con `pedantic` y
-  `-D warnings`, más `rustfmt --check`, igual que Checkstyle en la API y ESLint
-  en la SPA.
-
-### Corregido — los errores del cliente ya no se cuentan como fallos del servidor
-
-- **4xx en vez de 500**: un parámetro obligatorio ausente (`entity`, `username`),
-  un `Accept` que la ruta no puede satisfacer (el RSS y la exportación NDJSON
-  pedidos como JSON) y un verbo no implementado caían en el manejador genérico y
-  salían como *500 Error interno del servidor*. Ahora responden 400, 406, 405 y
-  415, con el parámetro o el motivo en el mensaje. `RestExceptionHandler` cubre
-  las excepciones de proceso de petición que faltaban —`MissingServletRequest-
-  ParameterException`, `HandlerMethodValidationException`,
-  `ConstraintViolationException`, `MethodArgumentTypeMismatchException`,
-  `MissingRequestHeaderException`, `HttpMediaTypeNotAcceptableException`,
-  `HttpMediaTypeNotSupportedException`, `HttpRequestMethodNotSupportedException`—
-  y ninguna se registra como incidente: el canal técnico vuelve a llevar solo
-  fallos del servidor y sucesos de seguridad.
-- **`/api/members/me/**` exigía sesión y no la exigía**: el prefijo de miembros
-  es público para lectura, así que un anónimo llegaba a `me/settings` y
-  `me/ignored`, donde el controlador desreferenciaba un principal inexistente
-  (NPE → 500). La regla va ahora delante del `permitAll` y el rechazo lo firma el
-  punto de entrada: 401 limpio, sin revelar rutas y sin pila en el diario.
-- **Documento RFC 7807 único**: las negativas de seguridad se concatenaban a mano
-  (`{"title":"401",…}`), sin `type` ni `instance` y sin escapar el detalle ni la
-  ruta —una comilla en cualquiera de los dos producía JSON inválido—. Sale todo
-  de `common/ProblemResponses`, con Jackson escapando, y la API responde la misma
-  forma la rechace la capa que la rechace. El 405 incluye además la cabecera
-  `Allow`, que RFC 9110 exige.
-- **Clave `title` duplicada**: `ProblemDetail.forStatusAndDetail` ya la rellena, y
-  volver a escribirla como propiedad serializaba el miembro dos veces, que los
-  clientes JSON estrictos rechazan.
-- **`SecurityConfig` declaraba y además informaba**: el rechazo (diario + pista de
-  seguridad + cuerpo) vivía en la clase de configuración, que ya pasaba de los
-  siete parámetros que permite Checkstyle. Sale a `SecurityRejectionHandler`, con
-  los textos de rechazo como constantes nombradas.
-
 ## [2.21.0] — 2026-09-20
 
 Revisión sistemática por módulos: acceso y seguridad primero, moderación después. Cada
@@ -383,6 +316,73 @@ incluidas— y se arregla lo que aparece, con su prueba.
   único campo del acceso sin `@Size`. Admite hasta 120 caracteres y lo que se
   pase de ahí es un 400 de validación, no una cadena arbitraria viajando hasta
   la base de datos y las claves del limitador de intentos.
+
+## [2.20.0] — 2026-09-19
+
+La auditoría técnica sale de la aplicación: módulo externo en Rust con base de datos, autenticación y proceso propios.
+
+### Añadido — `technical-audit-rs`, el módulo externo de auditoría técnica
+
+- **Separación de responsabilidades**: la administración funcional (borrar,
+  banear, resolver denuncias) se queda en la aplicación; la técnica (trazas,
+  excepciones, 4xx/5xx, correlación, retención) pasa a un servicio aparte —otro
+  proceso, otro puerto, otra base de datos, otras credenciales—. La aplicación
+  no puede leerla: solo le envía señales.
+- **Rust sin crates**: únicamente la biblioteca estándar y `libsqlite3` del
+  sistema por FFI. El build no descarga nada (`--offline` lo comprueba en cada
+  ejecución), la superficie de suministro es cero y el binario de release pesa
+  330 KB con LTO.
+- **`unsafe` bajo llave**: la crate lo prohíbe (`#![deny(unsafe_code)]`) y solo
+  lo reactiva `src/db`, donde vive el FFI. La frontera la vigila el compilador.
+- **Capa de datos verificada**: conexiones en modo serializado
+  (`SQLITE_OPEN_FULLMUTEX`), transacciones que revierten solas si no se
+  confirman, PRAGMAs con el identificador validado (no se puede enlazar como
+  parámetro) y lectura UTF-8 permisiva para que un volcado raro no tire el
+  servicio. 19 pruebas, incluida una que mueve la conexión a otro hilo: Debian
+  compila libsqlite3 en modo multi-hilo, no serializado, y la bandera de
+  apertura es justo lo que lo compensa.
+- **Toolchain reproducible sin red de Rust** (`scripts/bootstrap-rust.sh`):
+  instala 1.88.0 (rustc, cargo, rust-std, rustfmt, clippy) desde el registro de
+  npm, ensambla el sysroot y lo comprueba compilando y ejecutando un binario.
+  Quien ya tenga `cargo` en el PATH no descarga nada. Objetivos nuevos:
+  `make audit-rs-setup|build|test|lint`, incorporados a `make check` (se saltan
+  con aviso si no hay toolchain; la CI los exige con `AUDIT_RS_STRICT=1`).
+- **Lints al nivel del resto del proyecto**: Clippy con `pedantic` y
+  `-D warnings`, más `rustfmt --check`, igual que Checkstyle en la API y ESLint
+  en la SPA.
+
+### Corregido — los errores del cliente ya no se cuentan como fallos del servidor
+
+- **4xx en vez de 500**: un parámetro obligatorio ausente (`entity`, `username`),
+  un `Accept` que la ruta no puede satisfacer (el RSS y la exportación NDJSON
+  pedidos como JSON) y un verbo no implementado caían en el manejador genérico y
+  salían como *500 Error interno del servidor*. Ahora responden 400, 406, 405 y
+  415, con el parámetro o el motivo en el mensaje. `RestExceptionHandler` cubre
+  las excepciones de proceso de petición que faltaban —`MissingServletRequest-
+  ParameterException`, `HandlerMethodValidationException`,
+  `ConstraintViolationException`, `MethodArgumentTypeMismatchException`,
+  `MissingRequestHeaderException`, `HttpMediaTypeNotAcceptableException`,
+  `HttpMediaTypeNotSupportedException`, `HttpRequestMethodNotSupportedException`—
+  y ninguna se registra como incidente: el canal técnico vuelve a llevar solo
+  fallos del servidor y sucesos de seguridad.
+- **`/api/members/me/**` exigía sesión y no la exigía**: el prefijo de miembros
+  es público para lectura, así que un anónimo llegaba a `me/settings` y
+  `me/ignored`, donde el controlador desreferenciaba un principal inexistente
+  (NPE → 500). La regla va ahora delante del `permitAll` y el rechazo lo firma el
+  punto de entrada: 401 limpio, sin revelar rutas y sin pila en el diario.
+- **Documento RFC 7807 único**: las negativas de seguridad se concatenaban a mano
+  (`{"title":"401",…}`), sin `type` ni `instance` y sin escapar el detalle ni la
+  ruta —una comilla en cualquiera de los dos producía JSON inválido—. Sale todo
+  de `common/ProblemResponses`, con Jackson escapando, y la API responde la misma
+  forma la rechace la capa que la rechace. El 405 incluye además la cabecera
+  `Allow`, que RFC 9110 exige.
+- **Clave `title` duplicada**: `ProblemDetail.forStatusAndDetail` ya la rellena, y
+  volver a escribirla como propiedad serializaba el miembro dos veces, que los
+  clientes JSON estrictos rechazan.
+- **`SecurityConfig` declaraba y además informaba**: el rechazo (diario + pista de
+  seguridad + cuerpo) vivía en la clase de configuración, que ya pasaba de los
+  siete parámetros que permite Checkstyle. Sale a `SecurityRejectionHandler`, con
+  los textos de rechazo como constantes nombradas.
 
 ## [2.19.0] — 2026-09-17
 
