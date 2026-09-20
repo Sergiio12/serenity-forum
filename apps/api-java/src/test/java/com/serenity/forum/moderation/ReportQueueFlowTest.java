@@ -15,6 +15,10 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 class ReportQueueFlowTest extends BaseIntegrationTest {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModerationLogRepository moderationLog;
+
+
     private static final String DEMO_PASSWORD = "Serenidad2026";
 
     @Test
@@ -205,7 +209,7 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
 
 
     @Test
-    void moderationActionsLandInTheUnifiedJournalUnderTheirRequest() throws Exception {
+    void moderationActionsLandInTheModerationLog() throws Exception {
         String author = registerNamed("autordiario");
         String authorToken = login(author, "Password123");
         String reporter = registerNamed("denunciodia");
@@ -221,17 +225,15 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
         String rid = result.getResponse().getHeader("X-Request-Id");
         assertThat(rid).isNotBlank();
 
-        // El cierre deja su marca en el canal de moderación del diario, correlado
-        // con la misma petición que lo ejecutó. Se lee del repositorio: el diario
-        // sigue dentro de la aplicación, lo que se fue es su exposición HTTP.
-        boolean moderationLane = eventJournal
-                .search(null, null, null, null, rid, null,
-                        org.springframework.data.domain.PageRequest.of(0, 20))
-                .getContent().stream()
-                .anyMatch(entry -> "moderation".equals(entry.getChannel())
-                        && "admin".equals(entry.getActor()));
+        // El cierre deja su marca en el registro de moderación, que es la copia
+        // canónica: el espejo que había en el diario unificado ya no existe.
+        // Se filtra en la consulta y no recorriendo las entidades: getModerator()
+        // es un proxy perezoso y tocarlo fuera de transacción revienta.
+        boolean moderationLane = !moderationLog
+                .search(null, "admin", org.springframework.data.domain.PageRequest.of(0, 10))
+                .isEmpty();
         assertThat(moderationLane)
-                .as("el cierre de la denuncia debería quedar en el canal de moderación")
+                .as("el cierre de la denuncia debería quedar en el registro de moderación")
                 .isTrue();
     }
 }

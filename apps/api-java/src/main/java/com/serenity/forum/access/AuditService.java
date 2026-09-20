@@ -1,6 +1,6 @@
 package com.serenity.forum.access;
 
-import com.serenity.forum.observability.EventJournalService;
+import com.serenity.forum.observability.RequestContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +27,9 @@ public class AuditService {
     private static final String UNKNOWN_ACTION = "desconocida";
 
     private final AuditEntryRepository entries;
-    private final EventJournalService journal;
 
-    public AuditService(AuditEntryRepository entries, EventJournalService journal) {
+    public AuditService(AuditEntryRepository entries) {
         this.entries = entries;
-        this.journal = journal;
     }
 
     /**
@@ -41,8 +39,34 @@ public class AuditService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(String actor, String action, String detail) {
         entries.save(new AuditEntry(bound(actor, MAX_ACTOR, ""), bound(action, MAX_ACTION, UNKNOWN_ACTION),
-                bound(detail, MAX_DETAIL, null)));
-        journal.record("INFO", "audit", actor, action, detail);
+                bound(withCorrelation(detail), MAX_DETAIL, null)));
+    }
+
+    /**
+     * Appends the correlation identifier of the request being served.
+     *
+     * <p>It used to have a column of its own in the event journal. That table is
+     * gone —it was a mirror of this one and of {@code moderation_log}, and nothing
+     * read it— but the correlation is the one thing it held that these tables do
+     * not: it is what ties every entry of a single request together. Dropping the
+     * table was right; dropping that silently would have cost more than the table.
+     *
+     * <p>Room for the suffix is reserved <em>before</em> truncating, so a long
+     * detail cannot push the correlation out of the column and leave the entry
+     * looking complete while having lost the one part that makes it traceable.
+     */
+    private static String withCorrelation(String detail) {
+        var correlation = RequestContext.correlationId();
+        if (correlation.isEmpty()) {
+            return detail;
+        }
+        String suffix = " · rid=" + correlation.get();
+        String base = detail == null ? "" : detail;
+        int room = MAX_DETAIL - suffix.length();
+        if (base.length() > room) {
+            base = base.substring(0, Math.max(0, room - 1)) + "…";
+        }
+        return base + suffix;
     }
 
     /** Cuts the value to the width of its column, or replaces it when empty. */

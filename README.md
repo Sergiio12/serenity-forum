@@ -265,13 +265,14 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Rastro de seguridad en la consola**: la pestaña «Admin → Acceso y
   seguridad» muestra las invitaciones emitidas y el registro de auditoría
   (`/api/admin/audit`): altas y bajas, inicios de sesión fallidos, accesos
-  anónimos rechazados y cambios de configuración, con actor, dirección y
-  momento.
-  El diario de eventos (`event_journal`) sigue recibiendo los canales
-  funcionales `audit`, `security` y `moderation` con retención de 180 días,
-  pero desde 2.22.0 **no tiene interfaz que lo lea**: su única ventana era
-  la pestaña técnica que se retiró. La tabla se escribe y se purga, y nada
-  más. Es una decisión pendiente, no un descuido — ver el CHANGELOG.
+  anónimos rechazados, **negativas por permiso** y cambios de
+  configuración, con actor, dirección y momento. Cada entrada lleva la
+  huella de correlación de la petición (`rid=…`), que es lo que permite
+  reconstruir una cadena completa. Los actos de moderación tienen su propio
+  registro (`moderation_log`).
+  El diario de eventos unificado (`event_journal`) dejó de existir en 2.23.0:
+  era un espejo de esas dos tablas que nadie leía, y un duplicado que nadie
+  consulta es un duplicado que deja de ser verdad en silencio.
 - **Notas del equipo**: el staff deja notas privadas sobre un miembro en
   su perfil (contexto, patrones, acuerdos); el miembro nunca las ve y
   cada alta o borrado queda en el registro de auditoría.
@@ -465,7 +466,8 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     moderation/      denuncias, avisos, bans, apelaciones, aislamientos, permisos (61 clases)
     mood/            diario de ánimo
     notification/    avisos y canal SSE
-    observability/   diario de eventos unificado y registro de sistema
+    observability/   emisión de incidentes técnicos al servicio de auditoría
+                     y contexto de petición (correlación e IP)
     poll/            encuestas
     post/            mensajes, citas, reacciones
     presence/        conectados ahora

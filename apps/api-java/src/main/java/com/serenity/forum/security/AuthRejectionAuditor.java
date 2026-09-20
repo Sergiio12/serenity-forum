@@ -1,6 +1,7 @@
 package com.serenity.forum.security;
 
 import com.serenity.forum.access.AuditService;
+import com.serenity.forum.observability.RequestContext;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,9 +21,16 @@ import org.springframework.stereotype.Component;
  * in the detail together with the attempted method and path.
  *
  * <p>A scraper would otherwise flood the table with one row per request, so
- * the same address/method/path combination is written at most once per
- * window; the noise beyond that still stays available in the system log,
- * where every rejection of the security chain is captured.</p>
+ * the same combination is written at most once per window. Beyond the window
+ * the noise is deliberately lost: a denial that repeats a thousand times is
+ * one fact, not a thousand, and the incident feed —which now lives in the
+ * external audit service— is where volume belongs.</p>
+ *
+ * <p>It also covers denials raised by the granular permission layer, which
+ * until 2.22.0 left no trace at all: {@code PermissionService} threw a 403
+ * without recording it, and the filter-chain lane that used to catch such a
+ * refusal stopped being reachable once no URL rule denied by role. The result
+ * was that probing the administration routes was invisible.</p>
  */
 @Component
 public class AuthRejectionAuditor {
@@ -35,6 +43,9 @@ public class AuthRejectionAuditor {
 
     /** Audit action for denied authenticated hits, matched in the admin trail. */
     public static final String ACTION_FORBIDDEN = "request_forbidden";
+
+    /** Audit action for a staff action refused for lack of a permission. */
+    public static final String ACTION_PERMISSION_DENIED = "permission_denied";
 
     private static final Duration DEFAULT_WINDOW = Duration.ofSeconds(60);
     private static final int EVICT_ABOVE = 10_000;
@@ -91,6 +102,26 @@ public class AuthRejectionAuditor {
         }
         audit.record(auth.getName(), ACTION_FORBIDDEN,
                 "ip=" + ip + " · " + request.getMethod() + ' ' + request.getRequestURI());
+    }
+
+    /**
+     * Writes one audit row per actor and permission while the granular layer
+     * refuses a staff action.
+     *
+     * <p>This is the trail of who tried to reach the administration and was not
+     * allowed. It did not exist: the denial was thrown and forgotten, so a
+     * member walking the admin routes left nothing behind. The window matters
+     * more here than anywhere else in this class, because a console rendering
+     * several forbidden widgets at once would otherwise write one row each.
+     */
+    public void recordPermissionDenied(String actor, String permissionKey) {
+        String key = actor + '|' + permissionKey;
+        if (!firstInWindow(key)) {
+            return;
+        }
+        String ip = RequestContext.clientIp().orElse("?");
+        audit.record(actor, ACTION_PERMISSION_DENIED,
+                "ip=" + ip + " · permiso denegado: " + permissionKey);
     }
 
     /**

@@ -31,7 +31,7 @@ class AuthRejectionAuditorTest {
         private final List<String> details = new ArrayList<>();
 
         RecordingAudit() {
-            super(null, null);
+            super(null);
         }
 
         @Override

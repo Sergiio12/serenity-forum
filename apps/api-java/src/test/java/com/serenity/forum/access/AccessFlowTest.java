@@ -142,13 +142,11 @@ class AccessFlowTest extends BaseIntegrationTest {
         String rid = result.getResponse().getHeader("X-Request-Id");
         assertThat(rid).isNotBlank();
 
-        // Carril funcional: el diario guarda el intento auditable. Se consulta el
-        // repositorio porque el diario ya no se expone por HTTP.
-        var channels = eventJournal.search(null, null, null, null, rid, null,
-                org.springframework.data.domain.PageRequest.of(0, 20)).getContent().stream()
-                .map(com.serenity.forum.observability.JournalEvent::getChannel)
-                .collect(java.util.stream.Collectors.toSet());
-        assertThat(channels).contains("audit");
+        // Carril funcional: el rastro de seguridad guarda el intento, con la
+        // correlación dentro del detalle.
+        boolean audited = auditTrail.findAll().stream()
+                .anyMatch(entry -> entry.getDetail() != null && entry.getDetail().contains("rid=" + rid));
+        assertThat(audited).as("el intento anónimo debe quedar en el rastro").isTrue();
 
         // Carril técnico: el incidente sale hacia el servicio de auditoría con la
         // MISMA correlación. Es lo que permite seguir una petición a través de los
@@ -178,6 +176,40 @@ class AccessFlowTest extends BaseIntegrationTest {
         assertThat(techSignals.count("ERROR", "security"))
                 .as("que a alguien le falte un permiso no es un incidente")
                 .isZero();
+    }
+
+    /**
+     * A member refused by the granular permission layer leaves a trace.
+     *
+     * <p>It did not used to. Every administration route is guarded by
+     * {@code PermissionService} rather than by a role rule in the filter chain,
+     * which made the thrown 403 the only place the attempt could be witnessed —
+     * and it was thrown and forgotten. Probing the administration was invisible.
+     *
+     * <p>The window is what makes this safe to turn on: a console that renders
+     * several forbidden widgets at once would otherwise write one row per widget.
+     */
+    @Test
+    void aPermissionRefusalLeavesATraceNamingWhoAndWhat() throws Exception {
+        String memberName = registerNamed("sondeador");
+        String member = login(memberName, "Password123");
+        long before = auditTrail.findAll().stream()
+                .filter(entry -> "permission_denied".equals(entry.getAction())).count();
+
+        getAs("/api/admin/invites", member).andExpect(status().isForbidden());
+        getAs("/api/admin/invites", member).andExpect(status().isForbidden());
+
+        var denials = auditTrail.findAll().stream()
+                .filter(entry -> "permission_denied".equals(entry.getAction()))
+                .filter(entry -> memberName.equals(entry.getActor()))
+                .toList();
+        assertThat(denials).as("la negativa debe nombrar al miembro").isNotEmpty();
+        assertThat(denials.getFirst().getDetail()).contains("permiso denegado:");
+        // Dos peticiones, una fila: la ventana anti-ruido funciona.
+        assertThat(auditTrail.findAll().stream()
+                .filter(entry -> "permission_denied".equals(entry.getAction())).count())
+                .as("una negativa repetida es un hecho, no dos")
+                .isEqualTo(before + 1);
     }
 
     /**
@@ -211,8 +243,7 @@ class AccessFlowTest extends BaseIntegrationTest {
 
         assertThat(response.getStatus()).isEqualTo(HttpServletResponse.SC_FORBIDDEN);
 
-        boolean named = eventJournal.search(null, "audit", null, null, null, null,
-                org.springframework.data.domain.PageRequest.of(0, 50)).getContent().stream()
+        boolean named = auditTrail.findAll().stream()
                 .anyMatch(entry -> "request_forbidden".equals(entry.getAction())
                         && memberName.equals(entry.getActor())
                         && entry.getDetail() != null && entry.getDetail().contains("203.0.113.9"));

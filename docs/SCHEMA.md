@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**34 migraciones (última V34) · 44 tablas de aplicación (+22 sombra `_aud`) · 553 columnas · 60 claves foráneas · 38 índices**
+**35 migraciones (última V35) · 43 tablas de aplicación (+22 sombra `_aud`) · 544 columnas · 60 claves foráneas · 34 índices**
 
 ## `appeals` — 15 columnas
 
@@ -193,26 +193,6 @@ Relaciones:
 
 Relaciones:
 - `created_by_id` → `users` (`id`)
-
-## `event_journal` — 9 columnas
-
-| Columna | Tipo | Nulo | Extra |
-| ------- | ---- | ---- | ----- |
-| `id` | BIGINT | no | PK |
-| `created_at` | TIMESTAMP | no | por defecto `CURRENT_TIMESTAMP` |
-| `level` | VARCHAR(10) | no | — |
-| `channel` | VARCHAR(24) | no | — |
-| `actor` | VARCHAR(20) | sí | — |
-| `ip` | VARCHAR(45) | sí | — |
-| `correlation_id` | VARCHAR(36) | sí | — |
-| `action` | VARCHAR(60) | no | — |
-| `detail` | VARCHAR(4000) | sí | — |
-
-Índices:
-- idx_event_journal_created ON (created_at DESC, id DESC)
-- idx_event_journal_channel ON (channel, created_at DESC)
-- idx_event_journal_actor ON (actor, created_at DESC)
-- idx_event_journal_correlation ON (correlation_id)
 
 ## `forum_threads` — 19 columnas
 

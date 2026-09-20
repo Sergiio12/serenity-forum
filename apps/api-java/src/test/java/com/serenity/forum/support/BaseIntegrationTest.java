@@ -51,12 +51,20 @@ public abstract class BaseIntegrationTest {
     protected TechSignalRecorder techSignals;
 
     /**
-     * The event journal, for tests that assert on its functional channels. The
-     * journal stays inside the application; only its technical channel and its
-     * HTTP exposure left.
+     * The security trail, for tests that assert on what was recorded.
+     *
+     * <p>The event journal used to be this window, and it is gone: it was a mirror
+     * of this table and of {@code moderation_log} that nothing read. {@code audit_log}
+     * is the canonical copy, so it is what a test should be looking at —asserting
+     * against a duplicate proves the duplicate was written, not that the fact was
+     * recorded.
+     *
+     * <p>The correlation identifier of a request is not a column here. It travels
+     * in the detail as {@code rid=…}, which is why the assertions below search the
+     * text rather than a field.
      */
     @Autowired
-    protected com.serenity.forum.observability.EventJournalRepository eventJournal;
+    protected com.serenity.forum.access.AuditEntryRepository auditTrail;
 
     @Autowired
     protected com.serenity.forum.observability.TechSignalEmitter techSignalEmitter;

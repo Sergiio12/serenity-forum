@@ -4,6 +4,61 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.23.0] — 2026-09-20
+
+Fuera el espejo que nadie leía; dentro el rastro que faltaba.
+
+Dos consecuencias de la ronda anterior quedaron abiertas y se resuelven aquí.
+
+### Eliminado — `event_journal`
+
+- **Migración `V35__drop_event_journal.sql`** y, con ella, `JournalEvent`,
+  `JournalDtos`, `EventJournalRepository`, `EventJournalService` y
+  `ObservabilityMaintenance`, que no hacía otra cosa que purgarla.
+- La tabla era un espejo y los espejos son lo que se desincroniza. `AuditService.record`
+  escribía cada entrada dos veces: en `audit_log` y en el canal `audit` de aquí.
+  `ModerationService.log` hacía lo mismo con `moderation_log` y el canal `moderation`
+  —su propio comentario lo llamaba «espejo». El canal `security` llegaba a través de
+  `AuditService`, así que también estaba ya en `audit_log`. Y nada la leía: su única
+  ventana era la consola técnica retirada en 2.22.0.
+- **Lo que no se ha perdido con ella**: el identificador de correlación, que era lo único
+  que esta tabla guardaba y las otras no. Es lo que ata todas las entradas de una misma
+  petición, así que `AuditService` lo añade ahora al detalle como `rid=…`, **reservando
+  el sitio antes de truncar** para que un detalle largo no lo empuje fuera de la columna
+  y deje la entrada con aspecto de completa habiendo perdido justo la parte que la hace
+  trazable. Tirar un duplicado es un ahorro; tirar trazabilidad no lo sería.
+
+### Añadido — las negativas por permiso dejan rastro
+
+- **`AuthRejectionAuditor.recordPermissionDenied`**: una fila por actor y permiso, con
+  dirección y clave solicitada, dentro de la misma ventana de 60 segundos que ya usaba
+  el auditor de rechazos.
+- **`PermissionService.require`** la registra antes de lanzar el 403. No era decorativo
+  que faltara: todas las rutas de administración se vigilan con permisos granulares en
+  lugar de con una regla de rol en la cadena de filtros —y ese modelo es el correcto,
+  porque un moderador tiene unos permisos y no otros—, lo que convertía a este punto en
+  el único lugar donde un intento rechazado podía quedar testimoniado. Se lanzaba y se
+  olvidaba. Sondear la administración era invisible.
+- La ventana importa aquí más que en ningún otro sitio de esa clase: una consola que
+  pinta varios widgets prohibidos a la vez escribiría una fila por widget.
+- La escritura de auditoría abre su propia transacción, así que la negativa deja su fila
+  incluso cuando la transacción de quien la provoca se revierte.
+
+### Cambiado
+
+- **`AuditService`** ya no depende del diario, y **`ModerationService`** ya no escribe el
+  espejo.
+- **Los tests** pasan a observar `audit_log` y `moderation_log` en lugar del diario. Es
+  además la observación correcta: afirmar contra un duplicado prueba que el duplicado se
+  escribió, no que el hecho quedó registrado.
+
+### Verificación
+
+`make check` en verde: API **293 pruebas**, Checkstyle sin violaciones, SPA 395 pruebas en
+69 suites, ESLint limpio, build de producción correcto, `api-surface` con 0 rutas rotas,
+auditor con 884 ficheros y 0 hallazgos, y `technical-audit-rs` con 149 pruebas, Clippy y
+`rustfmt` limpios. El esquema queda en **35 migraciones, 43 tablas y 544 columnas**.
+
 ## [2.22.0] — 2026-09-20
 
 La observabilidad técnica sale de la aplicación y pasa a ser un servicio propio.
