@@ -33,36 +33,20 @@ public class UserAdminService {
     private final ModerationService moderationService;
     private final UserMapper userMapper;
     private final NotificationService notificationService;
-    private final BanService banService;
     private final com.serenity.forum.access.AuditService audit;
+    private final PermissionService permissions;
 
     public UserAdminService(UserRepository userRepository, ModerationService moderationService,
             UserMapper userMapper, NotificationService notificationService,
-            ModerationLogRepository moderationLogRepository, BanService banService,
-            com.serenity.forum.access.AuditService audit) {
+            ModerationLogRepository moderationLogRepository,
+            com.serenity.forum.access.AuditService audit, PermissionService permissions) {
         this.userRepository = userRepository;
         this.moderationLogRepository = moderationLogRepository;
         this.moderationService = moderationService;
         this.userMapper = userMapper;
         this.notificationService = notificationService;
-        this.banService = banService;
         this.audit = audit;
-    }
-
-    /**
-     * Suspends an account permanently. Delegates to the ban history service.
-     */
-    @Transactional
-    public void ban(String targetUsername, String moderatorUsername, String reason) {
-        banService.ban(targetUsername, moderatorUsername, reason, null);
-    }
-
-    /**
-     * Lifts the active suspension of a member.
-     */
-    @Transactional
-    public void unban(String targetUsername, String moderatorUsername) {
-        banService.liftActive(targetUsername, moderatorUsername, null);
+        this.permissions = permissions;
     }
 
     /**
@@ -160,7 +144,17 @@ public class UserAdminService {
         return entries.stream().map(moderationService::toLogDto).toList();
     }
 
+    /**
+     * The gate every sanction of this service goes through, and it asks two
+     * separate questions: may this moderator sanction at all, and may they
+     * sanction *this* member. The second one used to be the only one here, on the
+     * assumption that the endpoint had already asked the first —an assumption the
+     * silence and its lift did not honour, so any signed-in member could mute any
+     * other member. The permission is checked before the target is even loaded, so
+     * an unauthorized caller learns nothing about the account they pointed at.
+     */
     private ForumUser requireManageable(String targetUsername, String moderatorUsername) {
+        permissions.require(moderatorUsername, PermissionCatalog.BANS);
         if (targetUsername.equals(moderatorUsername)) {
             throw new BadRequestException("No puedes aplicar acciones de moderación sobre ti mismo.");
         }

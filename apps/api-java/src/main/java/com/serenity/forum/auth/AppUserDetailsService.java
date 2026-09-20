@@ -1,5 +1,6 @@
 package com.serenity.forum.auth;
 
+import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -30,9 +31,18 @@ public class AppUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         return userRepository.findByUsername(username)
-                .map(user -> (UserDetails) new AuthenticatedMember(user.getId(), user.getUsername(),
-                        user.getPasswordHash(),
-                        List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))))
+                .map(this::toDetails)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado: " + username));
+    }
+
+    /**
+     * Builds the principal of a member that is already loaded. The
+     * authentication filter looks the member up once per request and reuses
+     * the same row for the token version and the presence stamp, so the
+     * mapping lives here instead of being repeated by each caller.
+     */
+    public UserDetails toDetails(ForumUser user) {
+        return new AuthenticatedMember(user.getId(), user.getUsername(), user.getPasswordHash(),
+                List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
     }
 }

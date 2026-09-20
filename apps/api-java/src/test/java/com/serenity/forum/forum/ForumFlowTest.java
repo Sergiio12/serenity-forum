@@ -156,9 +156,9 @@ class ForumFlowTest extends BaseIntegrationTest {
                 "Cuerpo del hilo del segundo miembro, nunca debe aparecer.");
 
         postAs("/api/threads/" + ownThreadId + "/posts", sleeper,
-                "{\"content\":\"Yo duermo pensando en kiwano amarillo\"}").andExpect(status().isOk());
+                "{\"content\":\"Yo duermo pensando en kiwano amarillo\"}").andExpect(status().isCreated());
         postAs("/api/threads/" + foreignThreadId + "/posts", other,
-                "{\"content\":\"Durmiendo con kiwano en la mesilla\"}").andExpect(status().isOk());
+                "{\"content\":\"Durmiendo con kiwano en la mesilla\"}").andExpect(status().isCreated());
 
         // palabra clave en el título, acotada al miembro: aparece el suyo, no el ajeno
         var byTitle = jsonOf(getAs("/api/search?q=fresa&author=" + sleeperName, null));

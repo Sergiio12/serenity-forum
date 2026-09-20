@@ -38,16 +38,19 @@ public class BanService {
     private final UserRepository userRepository;
     private final ModerationService moderationService;
     private final NotificationService notificationService;
+    private final PermissionService permissions;
 
     public BanService(BanRepository banRepository, AppealRepository appealRepository,
             UserIsolationRepository isolationRepository, UserRepository userRepository,
-            ModerationService moderationService, NotificationService notificationService) {
+            ModerationService moderationService, NotificationService notificationService,
+            PermissionService permissions) {
         this.banRepository = banRepository;
         this.appealRepository = appealRepository;
         this.isolationRepository = isolationRepository;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
         this.notificationService = notificationService;
+        this.permissions = permissions;
     }
 
     /**
@@ -85,6 +88,9 @@ public class BanService {
      */
     @Transactional
     public BanDto lift(long banId, String moderatorUsername, String note) {
+        // The third door out of a suspension —by identifier, the one an accepted
+        // appeal uses— asks the same question the other two do.
+        permissions.require(moderatorUsername, PermissionCatalog.BANS);
         Ban ban = banRepository.findById(banId)
                 .orElseThrow(() -> new NotFoundException("Sanción", banId));
         if (ban.getLiftedAt() != null) {
@@ -224,7 +230,14 @@ public class BanService {
         }
     }
 
+    /**
+     * May this moderator sanction, and may they sanction this member. The
+     * permission belongs to the gate and not only to the endpoint that happens to
+     * call it: an internal caller —an accepted appeal, a scheduled lift— inherits
+     * the same question instead of having to remember it.
+     */
     private ForumUser requireManageable(String targetUsername, String moderatorUsername) {
+        permissions.require(moderatorUsername, PermissionCatalog.BANS);
         if (targetUsername.equals(moderatorUsername)) {
             throw new BadRequestException("No puedes aplicar acciones de moderación sobre ti mismo.");
         }

@@ -40,13 +40,14 @@ public record MemberProfileDto(MemberCardDto member, String bio, String location
     /**
      * A thread recently created by the member.
      */
-    public record RecentThreadDto(Long id, String publicKey, String title, String categorySlug, String categoryName, long replyCount,
-            Instant createdAt) {
+    public record RecentThreadDto(Long id, String publicKey, String title, String categorySlug,
+            String categoryName, long replyCount, Instant createdAt) {
     }
 
     /**
      * A message recently written by the member.
      */
-    public record RecentPostDto(Long id, Long threadId, String threadKey, String threadTitle, String excerpt, Instant createdAt) {
+    public record RecentPostDto(Long id, Long threadId, String threadKey, String threadTitle, String excerpt,
+            Instant createdAt) {
     }
 }

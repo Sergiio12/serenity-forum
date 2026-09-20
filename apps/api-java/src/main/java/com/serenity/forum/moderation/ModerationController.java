@@ -363,21 +363,24 @@ public class ModerationController {
     }
 
     /**
-     * Silences a member for a bounded period. Staff only, hierarchy rules apply.
+     * Silences a member for a bounded period. Requires the sanctions permission,
+     * like the suspension next to it, and the hierarchy rules apply.
      */
     @PostMapping("/moderation/users/{username}/mute")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void mute(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody MuteRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
         userAdminService.mute(username, principal.getUsername(), request.hours(), request.reason());
     }
 
     /**
-     * Lifts a silence. Staff only, hierarchy rules apply.
+     * Lifts a silence. Requires the sanctions permission and the hierarchy rules.
      */
     @PostMapping("/moderation/users/{username}/unmute")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unmute(@PathVariable String username, @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
         userAdminService.unmute(username, principal.getUsername());
     }
 

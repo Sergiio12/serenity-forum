@@ -34,7 +34,7 @@ public final class RequestContext {
                 .filter(value -> !value.isBlank());
     }
 
-    /** Client address of the current request, trusting forwarded headers. */
+    /** Client address of the current request, as the proxy policy of {@code ClientIp} allows. */
     public static Optional<String> clientIp() {
         return currentRequest().map(ClientIp::of);
     }

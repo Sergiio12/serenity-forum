@@ -2,31 +2,48 @@ package com.serenity.forum.common;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.serenity.forum.observability.SystemLogService;
 
+import jakarta.validation.ConstraintViolationException;
+
 /**
  * Translates exceptions into RFC 7807 problem responses, and feeds the
  * system log with the incidents worth persisting.
+ *
+ * <p>Two lanes, on purpose. A malformed request —a missing parameter, a body
+ * that does not parse, an {@code Accept} the route cannot satisfy— is a client
+ * mistake: it answers with its own 4xx and never reaches the system log, so the
+ * technical channel only ever carries server faults and security events. What
+ * does get persisted is decided here, in one place, instead of being spread
+ * across the controllers.
  */
 @RestControllerAdvice
 public class RestExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(RestExceptionHandler.class);
-
-    private static final String TITLE_PROPERTY = "title";
 
     private final SystemLogService systemLogService;
 
@@ -57,6 +74,103 @@ public class RestExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .toList());
         return problem;
+    }
+
+    /**
+     * Handles validation failures of request parameters and path variables
+     * (Spring 6.1 reports those apart from the body ones).
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ProblemDetail handleParameterValidation(HandlerMethodValidationException ex) {
+        ProblemDetail problem = build(HttpStatus.BAD_REQUEST, "La petición contiene parámetros inválidos.");
+        // getAllErrors(), no getAllValidationResults(): este último está deprecado
+        // y marcado para eliminación en Spring 6.2, y compilar con una API que se
+        // va es dejar una rotura programada.
+        problem.setProperty("errors", ex.getAllErrors().stream()
+                .map(error -> error.getDefaultMessage() == null ? error.toString() : error.getDefaultMessage())
+                .toList());
+        return problem;
+    }
+
+    /**
+     * Handles constraint violations raised outside the MVC binding cycle, so
+     * they answer like the rest of the client errors instead of falling into
+     * the 500 below.
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ProblemDetail handleConstraintViolation(ConstraintViolationException ex) {
+        ProblemDetail problem = build(HttpStatus.BAD_REQUEST, "La petición contiene parámetros inválidos.");
+        problem.setProperty("errors", ex.getConstraintViolations().stream()
+                .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+                .toList());
+        return problem;
+    }
+
+    /**
+     * Handles a missing required query parameter. Naming it is the difference
+     * between a client that can fix its request and one that has to guess.
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ProblemDetail handleMissingParameter(MissingServletRequestParameterException ex) {
+        return build(HttpStatus.BAD_REQUEST,
+                "Falta el parámetro obligatorio '" + ex.getParameterName() + "'.");
+    }
+
+    /**
+     * Handles a missing required header, with the same reasoning as above.
+     */
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ProblemDetail handleMissingHeader(MissingRequestHeaderException ex) {
+        return build(HttpStatus.BAD_REQUEST,
+                "Falta la cabecera obligatoria '" + ex.getHeaderName() + "'.");
+    }
+
+    /**
+     * Handles a parameter that does not parse into the declared type (a text
+     * where an id was expected, a date in the wrong format).
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String expected = ex.getRequiredType() == null ? "esperado" : ex.getRequiredType().getSimpleName();
+        return build(HttpStatus.BAD_REQUEST,
+                "El parámetro '" + ex.getName() + "' no tiene el tipo " + expected + ".");
+    }
+
+    /**
+     * Handles content negotiation failures on the response. An RSS reader or a
+     * browser asking for JSON on a route that only produces XML is a client
+     * mistake (406), not an incident: answering 500 here used to fill the
+     * system log with server errors caused by the caller.
+     */
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    public ProblemDetail handleNotAcceptable(HttpMediaTypeNotAcceptableException ex) {
+        return build(HttpStatus.NOT_ACCEPTABLE,
+                "El recurso no está disponible en ninguno de los formatos que acepta la petición.");
+    }
+
+    /**
+     * Handles a request body whose media type this API does not consume (415).
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ProblemDetail handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex) {
+        return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "El tipo de contenido de la petición no está soportado.");
+    }
+
+    /**
+     * Handles a verb that the route does not implement. RFC 9110 requires the
+     * {@code Allow} header on a 405, hence the response entity: a bare
+     * {@link ProblemDetail} cannot carry headers.
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        ProblemDetail problem = build(HttpStatus.METHOD_NOT_ALLOWED,
+                "El método " + ex.getMethod() + " no está permitido en esta ruta.");
+        HttpHeaders headers = new HttpHeaders();
+        if (ex.getSupportedHttpMethods() != null) {
+            headers.setAllow(ex.getSupportedHttpMethods());
+        }
+        return new ResponseEntity<>(problem, headers, HttpStatus.METHOD_NOT_ALLOWED);
     }
 
     /**
@@ -94,6 +208,20 @@ public class RestExceptionHandler {
     }
 
     /**
+     * Handles the responses raised with an explicit status —the plain 404 of a
+     * reference that matches no public key, the 401 of a burned stream ticket—
+     * so they reach the client with their own status instead of falling into
+     * the 500 below.
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ProblemDetail handleResponseStatus(ResponseStatusException ex) {
+        HttpStatus resolved = HttpStatus.resolve(ex.getStatusCode().value());
+        HttpStatus status = resolved == null ? HttpStatus.INTERNAL_SERVER_ERROR : resolved;
+        systemLogService.capture(ex, status.value(), currentPath(), currentMethod());
+        return build(status, ex.getReason() == null ? status.getReasonPhrase() : ex.getReason());
+    }
+
+    /**
      * Fallback for unexpected errors, logged with its stack trace and
      * persisted as an ERROR incident.
      */
@@ -121,9 +249,13 @@ public class RestExceptionHandler {
                 ? attrs.getRequest().getMethod() : null;
     }
 
+    /**
+     * Builds the RFC 7807 document. {@code forStatusAndDetail} already fills in
+     * {@code type}, {@code title} and {@code status}: writing the title again as
+     * a property used to serialize the key twice, which strict JSON clients
+     * reject (RFC 8259 asks for unique member names).
+     */
     private ProblemDetail build(HttpStatus status, String message) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, message);
-        problem.setProperty(TITLE_PROPERTY, status.getReasonPhrase());
-        return problem;
+        return ProblemDetail.forStatusAndDetail(status, message);
     }
 }

@@ -29,7 +29,9 @@ public class EventJournalService {
     private static final Logger log = LoggerFactory.getLogger(EventJournalService.class);
 
     private static final Set<String> LEVELS = Set.of("INFO", "WARN", "ERROR");
-    private static final int MAX_ACTOR = 20;
+    /** Same width as the column and as a member's email: an attempted login
+     * may be recorded by the address somebody typed, not by an account name. */
+    private static final int MAX_ACTOR = 120;
     private static final int MAX_CHANNEL = 24;
     private static final int MAX_IP = 45;
     private static final int MAX_ACTION = 60;
@@ -73,7 +75,7 @@ public class EventJournalService {
         Page<JournalEvent> result = repository.search(normalize(filter.level()), normalize(filter.channel()),
                 normalize(filter.actor()), normalize(filter.ip()), normalize(filter.correlationId()),
                 normalize(filter.term() == null ? null : filter.term().toLowerCase()),
-                Pagination.limited(page, size)));
+                Pagination.limited(page, size));
         return result.map(EventJournalService::toDto);
     }
 

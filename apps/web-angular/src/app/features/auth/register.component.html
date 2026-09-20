@@ -46,13 +46,12 @@
       </div>
 
       <div class="form-field">
-        <label for="password">Contraseña (mínimo 10 caracteres, con mayúsculas, minúsculas y números)</label>
+        <label for="password">Contraseña (mínimo 10 caracteres, con mayúsculas, minúsculas y números,
+          sin tu nombre ni tu correo)</label>
         <input id="password" type="password" name="password" autocomplete="new-password"
                [ngModel]="password()" (ngModelChange)="password.set($event)" required />
         @if (passwordInvalid()) {
-          <span class="field-error">
-            La contraseña debe tener al menos 10 caracteres, con mayúsculas, minúsculas y números.
-          </span>
+          <span class="field-error">{{ passwordMessage() }}</span>
         }
       </div>
 

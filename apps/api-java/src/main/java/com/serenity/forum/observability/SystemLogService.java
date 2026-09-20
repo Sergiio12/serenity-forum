@@ -110,7 +110,7 @@ public class SystemLogService {
             int page, int size) {
         requireAdmin(viewer);
         Page<SystemLog> result = repository.search(normalize(level), normalize(source), openOnly,
-                Pagination.limited(page, size)));
+                Pagination.limited(page, size));
         return result.map(SystemLogService::toDto);
     }
 
@@ -175,6 +175,13 @@ public class SystemLogService {
     private static String truncate(String value, int max) {
         if (value == null) {
             return null;
+        }
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    private static String truncate(String value, int max, String fallback) {
+        if (value == null || value.isBlank()) {
+            return fallback;
         }
         return value.length() <= max ? value : value.substring(0, max);
     }

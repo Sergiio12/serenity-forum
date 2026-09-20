@@ -305,7 +305,17 @@ public class ForumUser extends AuditableEntity {
      * @return {@code true} while an active silence is in force.
      */
     public boolean isMuted() {
-        return mutedUntil != null && mutedUntil.isAfter(Instant.now());
+        return isMuted(Instant.now());
+    }
+
+    /**
+     * The same question against a given instant. The silence is a comparison
+     * with the clock, and a comparison with the clock cannot be tested on a
+     * fixed date: whoever runs the suite decides whether the deadline has
+     * passed. Callers in production keep using the wall clock.
+     */
+    public boolean isMuted(Instant now) {
+        return mutedUntil != null && mutedUntil.isAfter(now);
     }
 
     public String getTotpSecret() {

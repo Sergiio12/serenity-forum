@@ -1,8 +1,13 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.audit.AuditActors;
+import com.serenity.forum.auth.AuthenticatedMember;
 import com.serenity.forum.common.FormatUtils;
 import com.serenity.forum.trophy.MemberTitle;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
+
+import java.util.Objects;
 
 /**
  * Maps {@link ForumUser} entities to their public DTO representations.
@@ -17,16 +22,53 @@ public class UserMapper {
     }
 
     /**
-     * Builds the compact card used in member lists and author chips,
-     * hiding presence when the member chose to browse privately.
+     * Builds the compact card used in member lists and author chips, hiding
+     * presence when the member chose to browse privately and hiding sanctions
+     * from everybody except the member themselves and the staff.
      */
     public MemberCardDto toCard(ForumUser user) {
         boolean presenceVisible = settingsService.isOnlineVisible(user);
+        boolean sanctionsVisible = sanctionsVisible(user);
         return new MemberCardDto(user.getUsername(), user.getRole().name(),
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getTrophyPoints(),
                 user.getPostCount(), user.getLikesReceived(), user.isStaff(),
                 presenceVisible && FormatUtils.isOnline(user.getLastSeenAt()), user.getCreatedAt(),
-                user.isBanned(), user.getMutedUntil(), presenceVisible ? user.getLastSeenAt() : null);
+                sanctionsVisible && user.isBanned(), sanctionsVisible ? user.getMutedUntil() : null,
+                presenceVisible ? user.getLastSeenAt() : null);
+    }
+
+    /**
+     * Sanctions are staff knowledge, and this card is the most travelled payload
+     * of the API: the public member list, the search —both open without an
+     * account—, the author chip of every message, the participants of a
+     * conversation, the followers of a profile. Filling {@code banned} and
+     * {@code mutedUntil} for every caller published who was suspended or
+     * silenced, and until when, which is moderation data about a member of a
+     * support community: exactly what the private notes and the moderation
+     * journal do not leak.
+     *
+     * <p>The two fields are now filled for the member the card belongs to —who
+     * has every right to know their own state— and for the moderation staff,
+     * following the same pattern as presence two lines above. The staff console
+     * keeps its own view, {@code MemberContextDto}, which is gated by permission
+     * rather than by role, so a delegated moderator loses nothing: the sanction
+     * dossier was never read from a card.</p>
+     */
+    private static boolean sanctionsVisible(ForumUser user) {
+        return AuditActors.currentMember()
+                .map(viewer -> Objects.equals(viewer.getId(), user.getId()) || isStaff(viewer))
+                .orElse(false);
+    }
+
+    /**
+     * The role of the viewer travels in the authorities of the principal, which
+     * the authentication filter rebuilds from the database row on every request,
+     * so a demotion takes effect without waiting for the token to expire.
+     */
+    private static boolean isStaff(AuthenticatedMember viewer) {
+        return viewer.getAuthorities().stream().map(GrantedAuthority::getAuthority)
+                .anyMatch(authority -> authority.equals("ROLE_" + Role.STAFF.name())
+                        || authority.equals("ROLE_" + Role.ADMIN.name()));
     }
 
     /**

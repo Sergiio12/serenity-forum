@@ -1,0 +1,58 @@
+[package]
+name = "audit-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "AGPL-3.0-or-later"
+publish = false
+description = "Módulo externo de auditoría técnica del foro Serenity: recoge, almacena y diagnostica los fallos técnicos (4xx/5xx, excepciones, incidentes) fuera de la aplicación y de su administración funcional."
+
+# Sin dependencias externas a propósito: solo la biblioteca estándar de Rust y
+# libsqlite3 del sistema (por FFI). El módulo no descarga nada de crates.io, así
+# que se compila con la red cortada y su superficie de suministro es cero.
+[lib]
+name = "audit_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "audit-rs"
+path = "src/main.rs"
+
+[dependencies]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Lints. Mismo criterio que Checkstyle en la API: el estilo no se discute en las
+# revisiones, lo fija la herramienta. Se ejecutan con `make audit-rs-lint`
+# (clippy -D warnings) y `make audit-rs-fmt` (rustfmt --check).
+# ─────────────────────────────────────────────────────────────────────────────
+[lints.rust]
+# `unsafe_code` se prohíbe a nivel de crate (main.rs) y se permite solo dentro de
+# `db`, que es donde vive el FFI: el compilador vigila la frontera por nosotros.
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+# Se apagan a conciencia los tres lints de documentación que solo generan ruido:
+# aquí todo error público es `db::Error` y ninguna función devuelve un valor que
+# el compilador no marque ya como usado.
+# La documentación está en prosa castellana: exigir comillas inversas en cada
+# mención de SQLite o libsqlite3 no la hace más clara, solo más ruidosa.
+doc_markdown = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+# Se mantiene el unwinding (en vez de `panic = "abort"`): un fallo en la
+# atención de una petición no debe tirar el servicio entero.
+
+[profile.test]
+# Las pruebas hacen PBKDF2 y muchas inserciones: optimizadas corren en segundos.
+opt-level = 2

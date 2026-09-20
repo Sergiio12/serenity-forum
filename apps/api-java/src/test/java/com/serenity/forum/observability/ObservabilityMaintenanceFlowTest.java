@@ -38,21 +38,20 @@ class ObservabilityMaintenanceFlowTest extends BaseIntegrationTest {
         systemLogService.record(new SystemLogDtos.SystemLogEvent("INFO", "housekeeping",
                 "incidente fresco de prueba", null, null, "/api/fresh", "GET", 500));
 
-        journalService.record("INFO", "system", null, "retention_probe_old", "muy antiguo");
-        journalRepository.findAll().stream()
-                .filter(entry -> "retention_probe_old".equals(entry.getAction()))
-                .forEach(entry -> {
-                    entry.setCreatedAt(Instant.now().minus(Duration.ofDays(200)));
-                    journalRepository.save(entry);
-                });
-        systemLogService.record(new SystemLogDtos.SystemLogEvent("INFO", "housekeeping",
+        // Las filas vencidas se insertan ya con su fecha en el pasado: la fecha
+        // de nacimiento de una fila no se mueve después (en system_logs la
+        // columna ni siquiera es actualizable), así que la retención se prueba
+        // escribiendo atrás, no editando lo ya escrito.
+        JournalEvent agedEvent = new JournalEvent();
+        agedEvent.apply(new JournalDtos.JournalEnvelope(Instant.now().minus(Duration.ofDays(200)),
+                "INFO", "system", null, null, null, "retention_probe_old", "muy antiguo"));
+        journalRepository.save(agedEvent);
+
+        SystemLog agedLog = new SystemLog();
+        agedLog.setCreatedAt(Instant.now().minus(Duration.ofDays(90)));
+        agedLog.apply(new SystemLogDtos.SystemLogEvent("INFO", "housekeeping",
                 "incidente viejísimo de prueba", null, null, "/api/stale", "GET", 500));
-        systemLogRepository.findAll().stream()
-                .filter(entry -> "incidente viejísimo de prueba".equals(entry.getMessage()))
-                .forEach(entry -> {
-                    entry.setCreatedAt(Instant.now().minus(Duration.ofDays(90)));
-                    systemLogRepository.save(entry);
-                });
+        systemLogRepository.save(agedLog);
 
         maintenance.purgeExpired();
 

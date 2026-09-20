@@ -4,6 +4,386 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.20.0] — 2026-09-19
+
+La auditoría técnica sale de la aplicación: módulo externo en Rust con base de datos, autenticación y proceso propios.
+
+### Añadido — `technical-audit-rs`, el módulo externo de auditoría técnica
+
+- **Separación de responsabilidades**: la administración funcional (borrar,
+  banear, resolver denuncias) se queda en la aplicación; la técnica (trazas,
+  excepciones, 4xx/5xx, correlación, retención) pasa a un servicio aparte —otro
+  proceso, otro puerto, otra base de datos, otras credenciales—. La aplicación
+  no puede leerla: solo le envía señales.
+- **Rust sin crates**: únicamente la biblioteca estándar y `libsqlite3` del
+  sistema por FFI. El build no descarga nada (`--offline` lo comprueba en cada
+  ejecución), la superficie de suministro es cero y el binario de release pesa
+  330 KB con LTO.
+- **`unsafe` bajo llave**: la crate lo prohíbe (`#![deny(unsafe_code)]`) y solo
+  lo reactiva `src/db`, donde vive el FFI. La frontera la vigila el compilador.
+- **Capa de datos verificada**: conexiones en modo serializado
+  (`SQLITE_OPEN_FULLMUTEX`), transacciones que revierten solas si no se
+  confirman, PRAGMAs con el identificador validado (no se puede enlazar como
+  parámetro) y lectura UTF-8 permisiva para que un volcado raro no tire el
+  servicio. 19 pruebas, incluida una que mueve la conexión a otro hilo: Debian
+  compila libsqlite3 en modo multi-hilo, no serializado, y la bandera de
+  apertura es justo lo que lo compensa.
+- **Toolchain reproducible sin red de Rust** (`scripts/bootstrap-rust.sh`):
+  instala 1.88.0 (rustc, cargo, rust-std, rustfmt, clippy) desde el registro de
+  npm, ensambla el sysroot y lo comprueba compilando y ejecutando un binario.
+  Quien ya tenga `cargo` en el PATH no descarga nada. Objetivos nuevos:
+  `make audit-rs-setup|build|test|lint`, incorporados a `make check` (se saltan
+  con aviso si no hay toolchain; la CI los exige con `AUDIT_RS_STRICT=1`).
+- **Lints al nivel del resto del proyecto**: Clippy con `pedantic` y
+  `-D warnings`, más `rustfmt --check`, igual que Checkstyle en la API y ESLint
+  en la SPA.
+
+### Corregido — los errores del cliente ya no se cuentan como fallos del servidor
+
+- **4xx en vez de 500**: un parámetro obligatorio ausente (`entity`, `username`),
+  un `Accept` que la ruta no puede satisfacer (el RSS y la exportación NDJSON
+  pedidos como JSON) y un verbo no implementado caían en el manejador genérico y
+  salían como *500 Error interno del servidor*. Ahora responden 400, 406, 405 y
+  415, con el parámetro o el motivo en el mensaje. `RestExceptionHandler` cubre
+  las excepciones de proceso de petición que faltaban —`MissingServletRequest-
+  ParameterException`, `HandlerMethodValidationException`,
+  `ConstraintViolationException`, `MethodArgumentTypeMismatchException`,
+  `MissingRequestHeaderException`, `HttpMediaTypeNotAcceptableException`,
+  `HttpMediaTypeNotSupportedException`, `HttpRequestMethodNotSupportedException`—
+  y ninguna se registra como incidente: el canal técnico vuelve a llevar solo
+  fallos del servidor y sucesos de seguridad.
+- **`/api/members/me/**` exigía sesión y no la exigía**: el prefijo de miembros
+  es público para lectura, así que un anónimo llegaba a `me/settings` y
+  `me/ignored`, donde el controlador desreferenciaba un principal inexistente
+  (NPE → 500). La regla va ahora delante del `permitAll` y el rechazo lo firma el
+  punto de entrada: 401 limpio, sin revelar rutas y sin pila en el diario.
+- **Documento RFC 7807 único**: las negativas de seguridad se concatenaban a mano
+  (`{"title":"401",…}`), sin `type` ni `instance` y sin escapar el detalle ni la
+  ruta —una comilla en cualquiera de los dos producía JSON inválido—. Sale todo
+  de `common/ProblemResponses`, con Jackson escapando, y la API responde la misma
+  forma la rechace la capa que la rechace. El 405 incluye además la cabecera
+  `Allow`, que RFC 9110 exige.
+- **Clave `title` duplicada**: `ProblemDetail.forStatusAndDetail` ya la rellena, y
+  volver a escribirla como propiedad serializaba el miembro dos veces, que los
+  clientes JSON estrictos rechazan.
+- **`SecurityConfig` declaraba y además informaba**: el rechazo (diario + pista de
+  seguridad + cuerpo) vivía en la clase de configuración, que ya pasaba de los
+  siete parámetros que permite Checkstyle. Sale a `SecurityRejectionHandler`, con
+  los textos de rechazo como constantes nombradas.
+
+## [2.21.0] — 2026-09-20
+
+Revisión sistemática por módulos: acceso y seguridad primero, moderación después. Cada
+módulo se lee entero, se prueba contra la API en marcha con peticiones reales —mutaciones
+incluidas— y se arregla lo que aparece, con su prueba.
+
+### Corregido — cualquier miembro podía silenciar a cualquier otro
+
+- **El silencio y su levantamiento no preguntaban quién llamaba**: los dos endpoints
+  (`POST /api/moderation/users/{nombre}/mute` y `…/unmute`) delegaban en el servicio sin
+  exigir permiso alguno, y la puerta del servicio solo comprobaba la jerarquía —si el
+  *objetivo* era del equipo—, de modo que la respuesta para un miembro apuntando a otro
+  miembro era siempre sí. Comprobado en vivo antes del arreglo: una cuenta recién creada
+  silenciaba a otra durante 24 horas (204) y luego le levantaba el silencio, sin más rastro
+  que la línea del registro de moderación. La suspensión estaba protegida; su hermana
+  pequeña, no.
+- **El permiso vive ahora en la puerta, no en quien la llama**: `requireManageable` exige
+  `moderation.bans` antes de cargar siquiera al objetivo, así que un llamador sin permiso no
+  aprende nada de la cuenta a la que apuntó. Lo mismo hace `BanService.lift(identificador, …)`,
+  la tercera salida de una suspensión —la que usa una apelación aceptada—. Los endpoints del
+  silencio exigen el permiso también en el controlador, como sus vecinos de suspensión, para
+  que la superficie se lea completa en un solo archivo.
+- **La delegación sigue en pie**: el catálogo permite que un administrador conceda
+  `moderation.bans` a un miembro que no es del equipo, y la puerta honra esa concesión en vez
+  de mirar solo el rol. Verificado concediendo, silenciando y revocando.
+- **Dos delegaciones muertas, fuera**: `UserAdminService.ban/unban` no las llamaba nadie —el
+  controlador usa `StaffTools.bans()`— y eran lo único que ataba ese servicio a `BanService`.
+- **Pruebas**: `SanctionAuthorityTest` (un miembro no sanciona a otro, el equipo silencia y
+  levanta, solo un administrador silencia al equipo, la delegación funciona, nadie se sanciona
+  a sí mismo) y 14 comprobaciones contra la API en marcha, incluida que la miembro silenciada
+  no puede abrir hilo y vuelve a poder en cuanto se levanta.
+
+### Corregido — las sanciones de cada miembro eran públicas
+
+- **La tarjeta compacta de miembro llevaba `banned` y `mutedUntil` a todo el mundo.** Es
+  el payload que más viaja de la API: la lista pública de miembros y la búsqueda —las dos
+  abiertas sin cuenta—, la ficha de autoría de cada mensaje, los participantes de una
+  conversación, los seguidores de un perfil. Cualquiera podía enumerar quién estaba
+  suspendida o silenciada, y hasta cuándo. Comprobado en vivo antes del arreglo: con una
+  miembro silenciada, una petición anónima a `/api/members` devolvía su `mutedUntil` exacto.
+- **Los datos de moderación vuelven a ser del equipo.** Los dos campos se rellenan solo
+  para la propia miembro —que tiene todo el derecho a conocer su estado— y para quien
+  modera, con el mismo patrón que la presencia usa dos líneas más arriba en el mismo
+  mapeador: ahí ya se ocultaba `lastSeenAt` cuando la miembro elegía navegar en privado.
+  Decide un único punto de paso, `UserMapper.toCard`, por las veinte superficies que lo
+  usan, en vez de veinte sitios donde acordarse.
+- **El equipo no pierde nada.** La consola de moderación lee las sanciones de su propio
+  expediente (`MemberContextDto`), cerrado por permiso y no por rol, así que una moderadora
+  delegada sigue viendo el dossier completo; lo que desaparece es la ficha «Silenciado» o
+  «Suspendido» en el perfil y en la tarjeta flotante cuando quien mira no es del equipo. El
+  menú de moderación del perfil no cambia: ya era solo para el equipo.
+- **Pruebas**: `MemberCardPrivacyTest` —un silencio no se publica ni en el perfil ni en la
+  búsqueda, otra miembro no lo ve, el equipo y la afectada sí, una suspensión tampoco se
+  publica y al levantarla no queda nada— y 14 comprobaciones contra la API en marcha,
+  incluidas las lecturas sin sesión.
+
+### Arreglado — el auditor propio leía las salidas de build
+
+- **La caché de Angular no está en Git pero sí en el disco** de cualquiera que ejecute la
+  SPA, y el auditor la rastreaba: nueve de sus diez hallazgos eran chunks empaquetados de
+  Vite y ficheros que nadie ha escrito aquí. Un auditor con ruido es un auditor que se deja
+  de leer, así que las salidas de build de cada herramienta —`.angular`, `out-tsc`, `venv`,
+  `build`, `zig-cache`, las cachés de pytest, mypy y ruff— se saltan siempre, igual que ya
+  se saltaban `node_modules` o `target`, con su prueba. La base de datos en tiempo de
+  ejecución (`apps/api-java/data/`) se aparta en `.guard`, que es donde viven las
+  exclusiones con nombre y apellido, y allí queda su motivo escrito.
+- **De 10 hallazgos en 976 ficheros a 1 en 887.** El que queda es verdadero: la plantilla
+  del panel de administración pasa de las mil líneas y va en la hoja de ruta del módulo de
+  administración.
+- **Y la concordancia**: el resumen decía «1 hallazgos» cuando había uno solo. Cada
+  sustantivo lleva ahora su número, en la salida de texto y en la que se publica como
+  anotación de GitHub Actions.
+
+### Corregido — una prueba que caducaba con el calendario
+
+- **El plazo del silencio se escribía con una fecha fija y se comparaba con el
+  reloj de pared**: `WriteAccessTest` fijaba la vuelta en las diez de la mañana del
+  20 de septiembre de 2026 y esperaba el rechazo, así que la prueba pasó de verde a
+  roja en cuanto ese instante dejó de ser futuro —duró diez horas—. El texto del
+  plazo no depende del día en que se ejecute la suite; su caducidad, sí.
+- **El instante se entrega en la llamada**: `WriteAccess.requireWritable(miembro,
+  ahora)` y `ForumUser.isMuted(ahora)` reciben el reloj, y los puntos de producción
+  siguen con el de pared a través del método de siempre. Con el instante fijado se
+  prueban además dos cosas que antes no se podían: que el plazo cruza la fecha de
+  UTC hacia la zona de la comunidad —las 23:30 del 14 en UTC son la 1:30 del 15 en
+  Madrid— y que «hasta las diez» incluye las diez en punto.
+
+### Corregido — dos cabos sueltos del perímetro
+
+- **El modo privado abría más puertas de las que declaraba**: las rutas de
+  arranque se comparaban por prefijo, así que `/api/site` dejaba pasar cualquier
+  cosa que empezara igual —un `/api/site-settings` añadido mañana heredaría una
+  puerta que nadie le dio—. Ahora `/api/site` y `/api/health` se comparan enteras
+  y solo `/api/auth/` sigue siendo prefijo, con su barra.
+- **Faltaba HSTS**: la API va detrás de un proxy que termina el TLS, de modo que
+  la petición llega como HTTP plano aunque la conexión del miembro no lo fuera, y
+  la cabecera que escribe Spring Security por defecto solo sale cuando el contenedor
+  ve la petición segura. Se escribe cuando la petición lo es o cuando el proxy dice
+  `X-Forwarded-Proto: https`, con un año y los subdominios; `preload` queda fuera
+  porque es una puerta de una sola dirección. Por HTTP plano no se envía: ningún
+  navegador la honraría.
+- **Pruebas nuevas**: los dos filtros carecían de ellas. `SecurityHeadersFilterTest`
+  fija las cinco cabeceras de endurecimiento, el `no-store` de las rutas de acceso y
+  los tres casos del HSTS; `PrivateModeFilterTest` recorre el tablero abierto, el
+  cerrado con su documento RFC 7807, el arranque, las rutas que solo se parecen al
+  arranque, el preflight de CORS, la ficha anónima que no es sesión y el miembro
+  con sesión abierta.
+
+### Añadido — un código del segundo factor ya no se puede reenviar
+
+- **El RFC 6238 pide no aceptar el segundo intento con el mismo OTP** y el
+  verificador aceptaba todos los que cayeran dentro de su ventana: un código
+  visto por otra persona —por encima del hombro, o retransmitido por un sitio que
+  hace de intermediario en la entrada— seguía valiendo lo que quedara de sus
+  treinta segundos, y con él se abría una segunda sesión.
+- **Cada paso se consume una vez y el reloj de la cuenta solo avanza**:
+  `verifyOnce(cuenta, secreto, código)` registra el paso aceptado y rechaza ese
+  paso y cualquier anterior por muchas veces que se presenten. Un código errado
+  no consume nada, y el registro se lleva por cuentas que ya demostraron su
+  contraseña: crece con los miembros que usan segundo factor, no con quien llame
+  al endpoint.
+- **Dónde se aplica**: en las dos puertas de entrada —el acceso que lleva el
+  código en el primer paso y el canje del desafío en el segundo—. Activar y
+  desactivar el segundo factor siguen comprobando el código sin consumirlo: son
+  acciones de quien ya tiene la sesión abierta y ahí un código gastado no abriría
+  nada.
+- **Pruebas**: cuatro casos nuevos en `TotpServiceTest` —el paso consumido una
+  vez, el paso anterior rechazado, las cuentas consumiendo por separado y que un
+  código errado no gaste el paso siguiente— más el mismo recorrido de extremo a
+  extremo en `LoginHardeningTest`: desafío nuevo, código repetido, 401.
+
+### Añadido — la contraseña ya no puede llevar tu propio nombre
+
+- **Regla nueva, en las dos mitades y con las mismas palabras**: la contraseña no
+  puede contener el nombre de usuario ni el correo de la cuenta —con dominio y sin
+  él, porque la parte anterior a la `@` es la que la gente reutiliza—. Es lo
+  primero que se prueba contra una cuenta cuyo nombre ya se conoce, y la regla de
+  longitud y clases no lo impedía: `NubeTinta2026` era una contraseña perfectamente
+  válida para `nube_tinta`.
+- **Comparada como nombre, no como texto exacto**: `nube_tinta` y `NubeTinta` son
+  el mismo nombre escrito dos veces, y el dígito que cierra `ana_cardenal_1` no
+  convierte `Anacardenal2026` en otra contraseña. Lo que se mira es la secuencia
+  más larga de letras y dígitos que la contraseña y la identidad tienen en común,
+  en los dos sentidos: el nombre entero dentro de la contraseña, y la contraseña
+  hecha con las piezas del nombre —`Cafe2026apuntes` para `apuntesycafe@…`, que es
+  justo lo que probará quien tenga el correo a mano—. Las coincidencias de menos
+  de cinco letras no cuentan: son cruces casuales dentro de palabras corrientes, y
+  una miembro llamada «ana» tiene que poder usar «Banana2026serena» igual que
+  `elena_navarro` puede usar «Navidad2026serena».
+- **Una sola fuente por pila**: la regla vivía duplicada —`PasswordPolicy` en la
+  API y la misma expresión regular copiada literalmente en el registro y en los
+  ajustes—. En la SPA sale a `core/password-policy.ts`, que devuelve el motivo
+  concreto (la forma, o el nombre propio) en lugar de un booleano; el formulario
+  de registro lo muestra en el campo y los ajustes lo dicen por su aviso
+  emergente. En la API, `PasswordPolicy.valid(contraseña)` pasa a
+  `problem(contraseña, nombre, correo)`, de modo que el 400 dice cuál de las dos
+  reglas falló y la consola no tiene que adivinarlo.
+- **Pruebas en las dos mitades**: `PasswordPolicyTest` (once casos, incluido el
+  límite de 72 caracteres de BCrypt, el nombre con dígito al final, la contraseña
+  hecha con las piezas del correo y la coincidencia casual de cuatro letras que sí
+  se acepta) y `password-policy.spec.ts` (los mismos casos contra la
+  implementación de la SPA, para que las dos no deriven). Verificado además contra
+  la API en marcha: el alta con `AnaCardenal…2026` para `ana_cardenal_…` devuelve
+  400 con el motivo, y la que solo se cruza en cuatro letras entra.
+
+### Corregido — el limitador de intentos ya no crece sin límite
+
+- **Cada identificador inventado era una entrada permanente**: las claves de los
+  límites llevan lo que el visitante escribe —`login|<ip>|<identificador>`,
+  `register|<ip>`, `username-ajax|<ip>`— y la limpieza del mapa solo borraba las
+  ventanas *vacías*, que únicamente se vacían si alguien vuelve a llamar con esa
+  misma clave. Un sondeo con identificadores distintos, sin autenticarse nunca,
+  iba llenando el heap del proceso para toda su vida: agotamiento de memoria
+  desde una ruta pública.
+- **Las ventanas envejecen solas y el mapa tiene techo**: la limpieza recorta los
+  instantes caducados de todas las claves, no solo de la que se vuelve a llamar, y
+  borra las que quedan vacías; por encima de 20 000 claves se sueltan las que
+  llevan más tiempo sin un acierto. Un limitador que olvida una clave vuelve a
+  contarla desde cero en su siguiente intento: es el fallo que más le cuesta a un
+  ataque y menos a un miembro.
+- **El contador de operaciones era un `int` compartido sin atomizar**: el
+  `operations++` de varios hilos pierde actualizaciones y puede saltarse el
+  barrido entero. Ahora es un `AtomicInteger`, y la limpieza se hace bajo el
+  mismo cerrojo por clave que las escrituras, de modo que ninguna ventana se
+  barre mientras se está usando.
+- **Reloj inyectable** —constructor paquete-privado, la convención que ya usa
+  `AuthRejectionAuditor—: las seis pruebas nuevas (límite, claves separadas,
+  ventana deslizante, claves que envejecen sin que nadie las vuelva a tocar,
+  techo del mapa y una clave bajo dos límites distintos) no esperan minutos
+  reales.
+
+### Corregido — una cuenta suspendida ya no escribe por las rutas que nadie vigilaba
+
+- **La suspensión se aplicaba donde alguien se había acordado**: `WriteAccess`
+  solo se llamaba en cuatro servicios —hilos, mensajes, conversaciones y muro—.
+  Medido sobre la API arrancada con una cuenta suspendida y su sesión viva:
+  reaccionar a un mensaje (200), seguir a un miembro (201), ignorarlo (204),
+  marcar un favorito (200), **editar la biografía y la firma que lee todo el
+  foro** (200) y registrar el ánimo del día (200). La interfaz enseña al
+  suspendido una puerta a pantalla completa; la API no estaba de acuerdo con
+  ella, y quien hablara directamente con el backend seguía escribiendo.
+- **Denegación por defecto en un único punto**: `SanctionWriteInterceptor`
+  rechaza toda mutación de una cuenta suspendida salvo una lista corta y
+  nombrada —la apelación (`/api/appeals`), la higiene de la cuenta
+  (`/api/auth/**`) y lo que la carcasa de la aplicación sigue haciendo por su
+  cuenta (`/api/notifications/**`, `/api/presence/**`)—. Las lecturas no se
+  tocan: el suspendido puede ver por qué lo está. Un endpoint nuevo nace
+  cubierto, en vez de quedar abierto hasta que alguien se acuerde de él.
+- **El equipo tampoco**: un moderador suspendido perdía la publicación pero no
+  la moderación. La suspensión cierra ahora también las escrituras de staff
+  (`/api/moderation/**`, `/api/admin/**`); solo ADMIN queda exento, porque es
+  justamente quien puede levantarla.
+- **El silencio sigue siendo lo que era**, la vía estrecha: un silenciado no
+  publica —hilos, mensajes, muro, conversaciones— pero conserva reacciones,
+  seguir a otros y su propio perfil. El interceptor solo mira la suspensión, y
+  la prueba fija las dos vías para que nadie las confunda.
+- **La fecha del silencio, en español y en cualquier runtime**: el mensaje usaba
+  un formato localizado sin locale, que cae en el del servidor. Con el JDK que
+  construye este proyecto —cinco locales, y el español no está entre ellos— un
+  miembro leía «Estás en silencio hasta el 2026 Sep 20»; en un servidor en
+  inglés, «September 20, 2026». Los meses se escriben ahora a mano, como hace ya
+  la interfaz con su propia tabla, y la zona sigue siendo la de la comunidad.
+
+### Corregido — la dirección del cliente ya no la escribe quien llama
+
+- **`X-Forwarded-For` se creía a ciegas**: `ClientIp` devolvía la primera entrada
+  de la cabecera, que es justamente la que escribe el cliente. Medido sobre la
+  API arrancada: catorce intentos de acceso desde una misma conexión, cada uno
+  con una cabecera distinta, y ningún 429 —el límite salta en el noveno intento
+  cuando la cabecera no cambia—. El mismo agujero permitía elegir la dirección
+  que guardan la pista de seguridad, el historial de accesos y la herramienta de
+  cuentas relacionadas del equipo, y colar texto en el detalle de auditoría
+  (`ip=<lo que yo escriba> · DELETE /api/admin/…`).
+- **Política explícita de proxies**: `serenity.security.trusted-proxy-hops`
+  declara cuántos proxies inversos de confianza hay delante de la aplicación. Con
+  0 —el valor por defecto, y el correcto cuando el proceso se expone
+  directamente— la cabecera no se lee y la dirección es el par TCP. Con N se toma
+  la entrada contada desde la derecha, la que añadió el proxy de confianza más
+  exterior; si la cabecera trae menos saltos que los declarados no se cree nada,
+  y el valor resuelto se valida como literal IPv4 o IPv6 antes de usarse en una
+  clave de límite o en una fila de auditoría.
+- **`ClientAddressPolicy`** aplica la configuración al arrancar. El resolutor
+  sigue siendo estático porque también se llama desde contextos estáticos
+  (`RequestContext`, y por ahí el diario de eventos) y la política es de
+  escritura única: se fija al arrancar y no vuelve a cambiar.
+- **Pruebas**: `ClientIpTest` cubre ocho casos —sin proxies, uno, dos, menos
+  saltos que los declarados, cabecera ausente, valor que no es una dirección,
+  intento de inyección con salto de línea y un literal IPv6— y
+  `LoginRateLimitBypassTest` comprueba, con el límite bajado a 3, que rotar la
+  cabecera ya no renueva el presupuesto de intentos. `AuthRejectionAuditorTest`
+  fijaba el comportamiento antiguo —la cabecera ganaba al par TCP— y ahora fija
+  los dos regímenes.
+
+### Corregido — el acceso rechazado no delata qué cuentas existen
+
+- **Oracle de tiempo en el acceso**: un identificador que no correspondía a
+  ninguna cuenta se rechazaba sin comparar contraseña, mientras que uno válido
+  pagaba un BCrypt completo. Medido sobre la API arrancada: mediana de 9,3 ms
+  contra 86,4 ms, los ~77 ms que cuesta un hash a fuerza 10. Bastaban los tiempos
+  de respuesta para listar los correos registrados, y el límite de intentos por
+  IP no lo impide cuando el sondeo viene repartido. El identificador desconocido
+  compara ahora contra un hash fijo (`TIMING_MITIGATION_HASH`) y las dos vías
+  cuestan lo mismo.
+- **Un solo rechazo para todo**: cuenta inexistente, cuenta borrada y contraseña
+  equivocada responden exactamente igual —401 «Credenciales incorrectas.»—; la
+  prueba compara los cuerpos de ambas respuestas.
+- **El acceso ya no retiene una conexión mientras cifra**: `login` era
+  `@Transactional`, así que cada intento mantenía una conexión del pool ocupada
+  durante los ~80 ms del BCrypt. Con un pool de diez, ocho accesos simultáneos
+  dejaban sin conexiones a toda la aplicación: un amplificador de caída gratuito.
+  La verificación de contraseña y de TOTP ocurre fuera de transacción y las
+  escrituras de registro —presencia, dirección, historial— van en la suya.
+- **La vía con segundo factor no registraba el acceso**: `verifySecondFactor`
+  escribía el historial de direcciones pero no `last_seen_at` ni `last_ip`, de
+  modo que ningún miembro con TOTP tenía dirección de último acceso, que es
+  justo lo que consulta la herramienta de cuentas relacionadas del equipo. Y el
+  paso del desafío marcaba el acceso antes de que el segundo factor se
+  resolviera: un acceso que quizá nunca ocurrió. Los dos pasos registran ahora
+  una sola vez, al completarse, por el mismo `recordSuccessfulAccess`.
+- **El segundo factor rechazado queda en la pista**: un código TOTP errado
+  devolvía 401 sin dejar rastro, mientras que una contraseña errónea sí dejaba
+  `login_failed`. Los intentos contra el segundo factor —los que revelan una
+  contraseña robada— ya se registran, con su detalle propio.
+- **El registro emitía el token con la versión escrita a mano**:
+  `generateToken(…, 0)` en lugar de la versión de la cuenta recién creada.
+  Correcto hoy, porque toda cuenta nace en 0, y frágil en cuanto la semilla o
+  una política futura cree cuentas con otra versión: la sesión habría nacido
+  muerta.
+
+### Corregido — un correo en el acceso ya no convierte un 401 en un 500
+
+- **La pista de seguridad reventaba con lo que el visitante escribía**: el acceso
+  admite nombre de usuario *o correo*, y en un rechazo la pista guarda el
+  identificador intentado en `audit_log.actor`, columna de 20 caracteres nacida
+  en V18. Un correo corriente —`nombre.apellido@empresa.com`, 29— hacía fallar la
+  inserción (`DataIntegrityViolationException`) y el endpoint respondía *500
+  Error interno del servidor* en lugar de 401. Medido en vivo sobre la API
+  arrancada: `nube_tinta` → 401; `correo.largo.de.prueba@ejemplo.com` → 500.
+- **V33 ensancha las dos pistas**: `audit_log.actor` y `event_journal.actor`
+  pasan a `VARCHAR(120)`, el mismo ancho que `users.email` y que el `@Size` del
+  registro. `SET DATA TYPE` conserva el NOT NULL y es la misma sintaxis en H2 y
+  en PostgreSQL; ninguna fila existente puede superar los 20 caracteres, porque
+  las que lo habrían intentado nunca llegaron a guardarse.
+- **La pista acota todo lo que guarda**: `AuditService` recortaba el detalle pero
+  no el actor ni la acción. Los tres campos se ajustan ahora al ancho de su
+  columna antes de insertar, de modo que ningún llamador —presente o futuro—
+  vuelve a convertir un rechazo en un fallo del servidor. El diario de eventos
+  sube su `MAX_ACTOR` de 20 a 120 para no mutilar los correos.
+- **El identificador tiene tamaño en el borde**: `LoginRequest.identifier` era el
+  único campo del acceso sin `@Size`. Admite hasta 120 caracteres y lo que se
+  pase de ahí es un 400 de validación, no una cadena arbitraria viajando hasta
+  la base de datos y las claves del limitador de intentos.
+
 ## [2.19.0] — 2026-09-17
 
 Ronda de seguridad y estabilidad en ocho fases: observabilidad unificada,
@@ -66,12 +446,59 @@ verificada de punta a punta.
 - El frontend muestra el detalle concreto del servidor en muro y
   conversaciones (incluido el 429 anti-flood) en lugar del genérico.
 
+### Corregido — la ronda, compilada y ejecutada de verdad
+
+Las ocho fases se escribieron sin JDK en el entorno, así que ninguna llegó a
+compilarse y ninguna prueba se ejecutó. Al pasarlas por `javac` y por la suite
+aparecieron fallos que la propia ronda debía haber cazado:
+
+- **La aplicación no arrancaba**: `RequestContextFilter` nacía con el nombre de
+  bean `requestContextFilter`, el mismo que Spring Boot registra para su propio
+  `RequestContextFilter` (el que liga la petición al hilo); el choque
+  (`BeanDefinitionOverrideException`) tumbaba el contexto y con él las 191
+  pruebas de la suite. El componente pasa a llamarse
+  `requestCorrelationFilter`.
+- **Los 404 y 401 con estado explícito salían como 500**: el manejador global no
+  trataba `ResponseStatusException`, de modo que una clave pública desconocida
+  (`PublicRef`) o un ticket de canal quemado caían en el respaldo de «error no
+  controlado», respondían 500 y se registraban como incidentes ERROR. Cada uno
+  responde ya con su propio estado y su motivo.
+- **El 403 de la consola de observabilidad no dejaba rastro correlado**:
+  `/api/system/**` se protegía solo dentro del servicio, así que su 403 lo
+  firmaba el manejador de errores y no pasaba por `reject()`; el diario perdía
+  los dos carriles que promete (el incidente «Permiso insuficiente» y la fila
+  `request_forbidden` con la cuenta y su IP). La regla de administrador sube a
+  la cadena de seguridad.
+- **La compilación no pasaba de la observabilidad**: dos paréntesis de más en la
+  búsqueda paginada del diario y de los registros del sistema, y un
+  `truncate(valor, techo, respaldo)` que se usaba sin existir.
+- **Checkstyle** (corre en `validate`, así que también rompía el build): tres
+  registros con líneas de más de 120 columnas, un import duplicado y dos firmas
+  con más de siete parámetros, con la supresión que ya usan el resto de
+  colaboradores numerosos.
+- **Las pruebas de la ronda**, que nunca se ejecutaron: imports ausentes,
+  `postAs` sin su cuerpo, el foro `general` (que no existe en la semilla), una
+  reacción a un mensaje propio (prohibida), respuestas 201 esperadas como 200,
+  un actor comparado con el prefijo en vez del nombre generado, un `created_at`
+  que no es actualizable y un reloj fijo que no puede envejecer un ticket.
+- El `package-lock.json` de la web se había quedado en 2.18.0 mientras los otros
+  cuatro sitios decían 2.19.0: `make version-check` vuelve a cuadrar.
+
 ### Verificación
 
 Suite del frontend en **373 pruebas** (+1 del límite de rol; +5 del canal
 SSE); flujos Java nuevos/extendidos: stream tickets, retención, sondeo de
 nombres, claves del muro (`wallActionsTravelWithPublicKeys`), techo de
 paginación y moderador 403 en cuentas relacionadas (API y componente).
+
+Backend ejecutado de verdad con el paquete offline de dependencias:
+`scripts/api-build.sh` compila, `scripts/api-checkstyle.sh` no da avisos y
+`scripts/api-test.sh` deja **191 pruebas en verde**. Además, con la API
+arrancada contra H2 y peticiones reales: health 200, clave pública
+desconocida 404 (antes 500), ticket de canal quemado 401 (antes 500) y un 403
+de miembro en `/api/system/events` que deja `audit` (`request_forbidden`, con
+la cuenta y su IP) y `system` («Permiso insuficiente») bajo el mismo
+`X-Request-Id`.
 
 ## [2.18.0] — 2026-09-13
 
@@ -1519,6 +1946,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -2,6 +2,7 @@
 # Salidas de build (por componente)
 # ─────────────────────────────────────────────────────────────────────────────
 apps/api-java/target/
+technical-audit-rs/target/
 apps/web-angular/dist/
 apps/web-angular/.angular/
 apps/web-angular/coverage/

@@ -24,10 +24,13 @@ public record AppProperties(Jwt jwt, Cors cors, boolean seedDemoData, Security s
     }
 
     /**
-     * Brute-force guard thresholds of the authentication endpoints.
+     * Brute-force guard thresholds of the authentication endpoints, plus how
+     * many reverse proxies the deployment trusts in front of the application:
+     * with none, the forwarded headers are ignored and every address is the TCP
+     * peer, so no client can choose the address its limits are counted by.
      */
     public record Security(int loginAttempts, int loginWindowMinutes, int registerPerHour,
-            int usernameChecksPerHour) {
+            int usernameChecksPerHour, int trustedProxyHops) {
     }
 
     /**
