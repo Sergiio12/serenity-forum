@@ -4,6 +4,72 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.28.0] — 2026-09-20
+
+La aplicación ya envía métricas al servicio de auditoría. Hasta ahora no lo hacía.
+
+### Añadido — el productor que faltaba
+
+`technical-audit-rs` tenía `POST /ingest/metrics`, la tabla `metric_sample`, la
+retención, las consultas por serie y los 230 tests que las cubren. En el lado de
+la aplicación, `HttpTechSignalSender` construía su URL así:
+`URI.create(endpoint + "/ingest/incidents")`. Solo incidentes: no había Micrometer,
+ni Actuator, ni nada que midiera. El cuadro de mando podía dibujar tendencias de
+latencia y memoria de un servidor que nunca le había enviado un número.
+
+Cinco clases cierran el circuito, todas en `observability/` y siguiendo el patrón
+que ya había para los incidentes:
+
+- `TechMetric`, el punto de una serie. Sin instant: lo sella el transporte, para
+  que todas las muestras de una instantánea compartan momento en vez de
+  repartirse por lo que tardó medirlas.
+- `TechMetricSender` y `HttpTechMetricSender`, el mismo hueco y el mismo
+  transporte que los incidentes. Comparten endpoint y token porque es el mismo
+  servicio; pedir un segundo par de variables solo crearía una forma de
+  configurarlas mal.
+- `TechMetricCollector`, que agrega y publica.
+- `RequestMetricsFilter`, que mide cada petición desde fuera de la cadena de
+  seguridad, para que el tiempo incluya lo que se gasta en ser rechazada.
+
+Doce series: peticiones, fallos de servidor y de cliente, duración media y máxima,
+heap usado y máximo, hilos vivos, tiempo en marcha, y el estado de la propia cola
+de incidentes —cuántos diagnósticos se están perdiendo, que hasta ahora era
+silencioso.
+
+### Dos decisiones que conviene que se vean
+
+**Sin biblioteca de métricas.** Micrometer sería lo convencional y no es una mala
+respuesta, pero este repositorio pide justificación por dependencia y para doce
+series `java.lang.management` ya da los números. Si más adelante hace falta un
+histograma, cabe aquí sin cambiar el contrato.
+
+**Agregados, no una muestra por petición.** Una petición no produce un punto:
+mueve un contador, y la instantánea los resume. Una muestra por petición haría
+crecer el almacén de auditoría con el tráfico, que es justo lo que un servicio de
+diagnóstico no debe hacerle al servicio que diagnostica. El precio es que la
+distribución se resume en vez de conservarse.
+
+La entrega no ocurre en el hilo del planificador: el de Spring es único y lo
+comparten la caducidad de sanciones y el mantenimiento de IP de acceso, así que un
+servicio de auditoría colgado retrasaría la moderación. La instantánea se entrega
+a un hilo propio.
+
+### Verificado de punta a punta, no solo por unidad
+
+Seis pruebas nuevas sobre el colector —304 en total— y, lo que importa, los dos
+servicios levantados a la vez con tráfico real contra la API: el auditor registró
+las doce series, `http.requests` marcó 8 en la ventana de las ocho peticiones, y la
+duración media pasó de 104 ms en frío a 13,7 ms después. Sin esto, la suite habría
+pasado igual con el circuito roto.
+
+### Lo que sigue sin existir
+
+La interfaz. `technical-audit-rs` dibuja un cuadro de mando completo —resumen,
+histograma apilado por nivel, fuentes, tabla de incidencias— y funciona, pero
+solo lo ejercita `examples/demo.rs` con datos de ejemplo: el binario arranca el
+servicio HTTP y nada más, y no hay pantalla de métricas. Las series se consultan
+por `/api/metrics`. Es el siguiente paso, no uno dado.
+
 ## [2.27.0] — 2026-09-20
 
 Primer bloque de cimientos: una configuración que se puede desplegar y puertas de

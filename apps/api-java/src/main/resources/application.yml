@@ -78,6 +78,11 @@ serenity:
     queue-capacity: 1024
     connect-timeout-ms: 2000
     request-timeout-ms: 5000
+    # Cada cuánto se envía una instantánea de métricas al servicio. Por defecto
+    # un minuto: suficiente para ver una tendencia y bastante espaciado para que
+    # el almacén no crezca con el tráfico. Las peticiones no generan un punto
+    # cada una; mueven contadores que la instantánea resume.
+    metrics-interval-ms: 60000
 
 logging:
   pattern:

@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.27.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.28.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -483,7 +483,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     moderation/      denuncias, avisos, bans, apelaciones, aislamientos, permisos (61 clases)
     mood/            diario de ánimo
     notification/    avisos y canal SSE
-    observability/   emisión de incidentes técnicos al servicio de auditoría
+    observability/   incidentes y métricas técnicas hacia el servicio de auditoría
                      y contexto de petición (correlación e IP)
     poll/            encuestas
     post/            mensajes, citas, reacciones
@@ -603,7 +603,7 @@ pone verde cuando pasan todos. El reparto y el porqué están en
 | ------ | ------------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
-| `Tests Java (JUnit + MockMvc)` | 298 pruebas de integración sobre el contexto real con H2 |
+| `Tests Java (JUnit + MockMvc)` | 304 pruebas de integración sobre el contexto real con H2 |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
 | `Tests Web (Jest)` | 395 pruebas de la SPA en 69 suites |
 | `Build web (Angular)` | Build de producción sin warnings |
@@ -616,9 +616,9 @@ pone verde cuando pasan todos. El reparto y el porqué están en
 | `E2E navegable (Puppeteer)` | 11 flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, automoderación, tablas de administración, tema y cierre de sesión) contra un entorno real |
 | `Resumen de la verificación` | Los anteriores en un solo estado |
 
-> **El módulo Rust no tiene estado propio.** `technical-audit-rs` no aparece en `ci.yml`;
-> sus objetivos `audit-rs-*` solo corren a mano. Ver
-> [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 9.
+> **El módulo Rust ya tiene puerta propia.** El trabajo `Módulo de auditoría técnica (Rust)`
+> pasa Clippy con `-D warnings`, `rustfmt` y las 230 pruebas, con `AUDIT_RS_STRICT=1` para
+> que un toolchain ausente falle en vez de saltarse en silencio.
 
 En local, `make check` ejecuta lo mismo sin navegador y `make check-all` añade
 la suite E2E (con una API y una SPA arrancadas). Todo lo que la CI publica se

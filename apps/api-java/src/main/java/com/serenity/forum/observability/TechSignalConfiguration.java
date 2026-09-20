@@ -53,6 +53,29 @@ public class TechSignalConfiguration {
                 Duration.ofMillis(connectTimeoutMs), Duration.ofMillis(requestTimeoutMs));
     }
 
+    /**
+     * The metric transport, when the service is configured.
+     *
+     * <p>Shares the endpoint and the token with the incident transport: they are
+     * the same service, and asking for a second pair of variables would only
+     * create a way to configure them inconsistently. When the service is absent
+     * both are off, and {@link TechMetricCollector} does no work at all.
+     *
+     * @return the sender, or {@code null} to leave metrics disabled
+     */
+    @Bean
+    public TechMetricSender techMetricSender(
+            @Value("${serenity.audit.endpoint:}") String endpoint,
+            @Value("${serenity.audit.token:}") String token,
+            @Value("${serenity.audit.connect-timeout-ms:2000}") long connectTimeoutMs,
+            @Value("${serenity.audit.request-timeout-ms:5000}") long requestTimeoutMs) {
+        if (isBlank(endpoint) || isBlank(token)) {
+            return null;
+        }
+        return new HttpTechMetricSender(endpoint.trim(), token.trim(),
+                Duration.ofMillis(connectTimeoutMs), Duration.ofMillis(requestTimeoutMs));
+    }
+
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
