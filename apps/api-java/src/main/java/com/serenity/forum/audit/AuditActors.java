@@ -29,13 +29,23 @@ public final class AuditActors {
         // Utility class: no instances.
     }
 
-    /** Identifier of the member behind the current request, if any. */
-    public static Optional<Long> current() {
+    /**
+     * The member behind the current request, whole. For the trails the identifier
+     * is enough, but a payload that changes with who is reading —a public card
+     * that only the staff may see complete— needs the authorities too, and they
+     * are already in the context: the filter loads the member on every request.
+     */
+    public static Optional<AuthenticatedMember> currentMember() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof AuthenticatedMember member) {
-            return Optional.ofNullable(member.getId());
+            return Optional.of(member);
         }
         return Optional.empty();
+    }
+
+    /** Identifier of the member behind the current request, if any. */
+    public static Optional<Long> current() {
+        return currentMember().map(AuthenticatedMember::getId);
     }
 
     /** The same identifier, or {@code null} for system writes. */
@@ -49,10 +59,6 @@ public final class AuditActors {
      * query either.
      */
     public static Optional<String> currentUsername() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof AuthenticatedMember member) {
-            return Optional.ofNullable(member.getUsername());
-        }
-        return Optional.empty();
+        return currentMember().map(AuthenticatedMember::getUsername);
     }
 }

@@ -103,6 +103,30 @@ incluidas— y se arregla lo que aparece, con su prueba.
   a sí mismo) y 14 comprobaciones contra la API en marcha, incluida que la miembro silenciada
   no puede abrir hilo y vuelve a poder en cuanto se levanta.
 
+### Corregido — las sanciones de cada miembro eran públicas
+
+- **La tarjeta compacta de miembro llevaba `banned` y `mutedUntil` a todo el mundo.** Es
+  el payload que más viaja de la API: la lista pública de miembros y la búsqueda —las dos
+  abiertas sin cuenta—, la ficha de autoría de cada mensaje, los participantes de una
+  conversación, los seguidores de un perfil. Cualquiera podía enumerar quién estaba
+  suspendida o silenciada, y hasta cuándo. Comprobado en vivo antes del arreglo: con una
+  miembro silenciada, una petición anónima a `/api/members` devolvía su `mutedUntil` exacto.
+- **Los datos de moderación vuelven a ser del equipo.** Los dos campos se rellenan solo
+  para la propia miembro —que tiene todo el derecho a conocer su estado— y para quien
+  modera, con el mismo patrón que la presencia usa dos líneas más arriba en el mismo
+  mapeador: ahí ya se ocultaba `lastSeenAt` cuando la miembro elegía navegar en privado.
+  Decide un único punto de paso, `UserMapper.toCard`, por las veinte superficies que lo
+  usan, en vez de veinte sitios donde acordarse.
+- **El equipo no pierde nada.** La consola de moderación lee las sanciones de su propio
+  expediente (`MemberContextDto`), cerrado por permiso y no por rol, así que una moderadora
+  delegada sigue viendo el dossier completo; lo que desaparece es la ficha «Silenciado» o
+  «Suspendido» en el perfil y en la tarjeta flotante cuando quien mira no es del equipo. El
+  menú de moderación del perfil no cambia: ya era solo para el equipo.
+- **Pruebas**: `MemberCardPrivacyTest` —un silencio no se publica ni en el perfil ni en la
+  búsqueda, otra miembro no lo ve, el equipo y la afectada sí, una suspensión tampoco se
+  publica y al levantarla no queda nada— y 14 comprobaciones contra la API en marcha,
+  incluidas las lecturas sin sesión.
+
 ### Arreglado — el auditor propio leía las salidas de build
 
 - **La caché de Angular no está en Git pero sí en el disco** de cualquiera que ejecute la
