@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.25.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.26.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -34,7 +34,7 @@ decisiones de diseño, en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) y
 | Java (JDK)  | 21        | `java -version`        | Compilar y ejecutar la API |
 | Node.js     | 22        | `node -v`              | SPA y suite E2E |
 | npm         | ≥ 10      | `npm -v`               | Dependencias del frontend |
-| Python      | ≥ 3.10    | `python3 --version`    | Las nueve herramientas de `tools/` |
+| Python      | ≥ 3.10    | `python3 --version`    | Las ocho herramientas de `tools/` |
 | Maven       | ≥ 3.9     | `mvn -v` (opcional *)  | Vía alternativa de build de la API |
 | Rust        | 1.88.0    | `cargo --version` (opcional **) | Solo el módulo externo `technical-audit-rs` |
 
@@ -476,7 +476,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     conversation/    mensajería privada
     edithistory/     revisiones de mensajes
     feed/            RSS 2.0
-    forum/           categorías y subforos
+    category/        categorías y subforos, visitas y marcados como leídos
     health/          GET /api/health
     ignore/          miembros ignorados
     mention/         menciones
@@ -500,8 +500,8 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     user/            miembros, perfiles, seguidores, cumpleaños, ajustes, bajas
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto
-  src/main/resources/db/migration/      V1–V33 (Flyway, inmutables)
-  src/test/java/                        69 ficheros, 286 tests de integración (MockMvc + H2)
+  src/main/resources/db/migration/      V1–V35 (Flyway, inmutables)
+  src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 19 standalone + signals
   src/app/core/        22 servicios y utilidades + 20 specs; models/api.models.ts
   src/app/features/    23 pantallas, todas de carga perezosa
@@ -563,15 +563,16 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 ```bash
 make tools-setup            # Zig, Ruff y ShellCheck, en un entorno aislado
 make help                   # catálogo de los 30 objetivos
-make tools-test             # 283 pruebas de las herramientas de Python
+make tools-test             # 241 pruebas de las herramientas de Python
 ```
 
 ## API REST
 
 Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). La superficie real, contada
-sobre el código, son **30 controladores y 159 endpoints** (72 `GET`, 62 `POST`, 14 `PUT`,
-11 `DELETE`). `make api-surface` comprueba en cada push que cada llamada del frontend tiene
-su ruta en el backend; hoy no hay ninguna rota. Resumen de familias:
+sobre el código, son **28 controladores y 154 endpoints** (69 `GET`, 60 `POST`, 14 `PUT`,
+11 `DELETE`); son cifras que mueven cada cambio, así que la referencia es la herramienta
+que las mide y no este párrafo. `make api-surface` comprueba en cada push que cada llamada
+del frontend tiene su ruta en el backend; hoy no hay ninguna rota. Resumen de familias:
 
 | Área            | Endpoints (base `/api`)                                        |
 | --------------- | -------------------------------------------------------------- |
@@ -601,9 +602,9 @@ pone verde cuando pasan todos. El reparto y el porqué están en
 | ------ | ------------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
-| `Tests Java (JUnit + MockMvc)` | 286 pruebas de integración sobre el contexto real con H2 |
+| `Tests Java (JUnit + MockMvc)` | 293 pruebas de integración sobre el contexto real con H2 |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
-| `Tests Web (Jest)` | 408 pruebas de la SPA en 71 suites |
+| `Tests Web (Jest)` | 395 pruebas de la SPA en 69 suites |
 | `Build web (Angular)` | Build de producción sin warnings |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |

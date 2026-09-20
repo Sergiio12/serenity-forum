@@ -17,7 +17,8 @@ Notas transversales desde la 2.19.0:
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
   por hora). El `detail` del error indica siempre qué canal se agotó.
 
-Esquema de base: migraciones Flyway `V1`–`V32` (ver `ARCHITECTURE.md`).
+Esquema de base: migraciones Flyway `V1`–`V35` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+que se genera desde las propias migraciones).
 
 ---
 

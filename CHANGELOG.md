@@ -4,6 +4,72 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.26.0] — 2026-09-20
+
+Ronda de orden: fuera lo muerto, nombres que dicen lo que hay y documentación que
+cuadra con el código.
+
+### Eliminado — `tools/journal-inspector`
+
+No era redundante con otra herramienta: estaba muerta. Su cliente en vivo llamaba
+a `/api/system/events` y `/api/system/logs`, que dejaron de existir en 2.22.0, y
+su modelo mapeaba `event_journal` y `system_logs`, borradas en V34 y V35.
+
+Lo que la hacía pasar por viva es lo que conviene recordar: sus 42 casos seguían
+en verde. Se ejercitaban contra volcados NDJSON fijos, no contra la API, así que
+una suite completa no podía notar que ya no había nada al otro lado. **Un test
+que pasa no prueba que la funcionalidad exista.** Su función la cubre
+`technical-audit-rs`, que es donde viven ahora esos datos.
+
+`audit-viewer` no se toca: lee `audit_log` y consume `/api/admin/audit` y
+`/api/admin/audit/export`, que existen. De paso queda explicado por qué esos dos
+endpoints salían como «sin consumidor» en `make api-surface`: su consumidor es
+una herramienta de escritorio, no el navegador.
+
+### Cambiado — nombres que no decían lo que hay
+
+- **`com.serenity.forum.forum` → `com.serenity.forum.category`.** Una tartamudez
+  que además escondía el dominio: las once clases son de categorías. Su
+  controlador, `ForumController`, estaba anotado con
+  `@RequestMapping("/api/categories")` y todas sus rutas son de categorías; ahora
+  se llama `CategoryController`, como el servicio que hay detrás. `ForumVisit` se
+  queda como está: su nombre coincide con la tabla `forum_visits`, y cambiar solo
+  la clase dejaría un desajuste con el esquema.
+- **`RequestContext` → `ObservabilityContext`** y **`RequestContextFilter` →
+  `CorrelationIdFilter`**. Chocaban con `org.springframework.web.servlet.support.
+  RequestContext` y `org.springframework.web.filter.RequestContextFilter`; en
+  `SecurityConfig` el import del proyecto se leía como uno del framework, y el
+  código llevaba un párrafo explicando la colisión en vez de evitarla. Al no
+  chocar ya nada, se pudo quitar también el `@Component("requestCorrelationFilter")`
+  forzado, que solo existía para esquivar un conflicto de nombre de bean que el
+  renombrado hizo desaparecer.
+
+### Corregido — documentación que no cuadraba con el código
+
+Cifras medidas, no supuestas: **293** tests de la API (el README decía 286 en dos
+sitios), **395 en 69 suites** de la SPA (decía 408 en 71), **241** pruebas en los
+siete paquetes Python de `tools/` (decía 283 cuando eran nueve), **28
+controladores y 154 endpoints** (decía 30 y 159), migraciones **V1–V35** (`API.md`
+decía V32 y el árbol del README V33). El ROADMAP anunciaba 373 tests Jest.
+
+Donde un número solo adorna, se ha quitado en vez de mantenerlo: el árbol del
+backend ya no cuenta ficheros de test. Y donde la cifra importa, el párrafo dice
+ahora que la referencia es `make api-surface`, que es lo que las mide de verdad.
+
+El `TECHNICAL-AUDIT.md` no se ha reescrito: es un informe fechado y sus tablas de
+«resultado observado» son el registro de lo que se midió entonces. Solo se ha
+actualizado el inventario de herramientas, que sí afirma algo vigente, y se deja
+dicho por qué la suite no avisó de que `journal-inspector` estaba muerta.
+
+### Verificación
+
+`make check` completo en verde con todas las puertas ejecutadas, ninguna saltada:
+versión 2.26.0 en los cinco sitios · Checkstyle · 293 tests de la API · 395 de la
+SPA en 69 suites · política de dependencias · 241 pruebas de `tools/` · Ruff ·
+ShellCheck · superficie API con 0 llamadas rotas · auditor estático sobre 831
+ficheros sin hallazgos · Clippy sin avisos · rustfmt · 223 + 7 pruebas del módulo
+de auditoría.
+
 ## [2.25.0] — 2026-09-20
 
 El proyecto se puede desarrollar en Windows 10 sin WSL, sin Cygwin y sin Git Bash.
