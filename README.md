@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.26.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.27.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -499,7 +499,8 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     trophy/          trofeos y títulos
     user/            miembros, perfiles, seguidores, cumpleaños, ajustes, bajas
     watch/           hilos vigilados
-  src/main/resources/application.yml    configuración y valores por defecto
+  src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
+  src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
   src/main/resources/db/migration/      V1–V35 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 19 standalone + signals
@@ -525,7 +526,7 @@ docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROAD
                        TECHNICAL-AUDIT.md y adr/ (7 decisiones)
 .github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
                        ISSUE_TEMPLATE/, CODEOWNERS, SECURITY.md, dependabot.yml
-Makefile               30 objetivos de desarrollo (`make help`)
+Makefile               32 objetivos de desarrollo (`make help`)
 .guard                 política del auditor estático (clave = valor)
 .deps-audit.json       política de dependencias (umbral, excepciones con caducidad)
 .a11y-audit.json       política de contraste
@@ -562,7 +563,7 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 
 ```bash
 make tools-setup            # Zig, Ruff y ShellCheck, en un entorno aislado
-make help                   # catálogo de los 30 objetivos
+make help                   # catálogo de los 32 objetivos
 make tools-test             # 241 pruebas de las herramientas de Python
 ```
 
@@ -602,14 +603,15 @@ pone verde cuando pasan todos. El reparto y el porqué están en
 | ------ | ------------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
-| `Tests Java (JUnit + MockMvc)` | 293 pruebas de integración sobre el contexto real con H2 |
+| `Tests Java (JUnit + MockMvc)` | 298 pruebas de integración sobre el contexto real con H2 |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
 | `Tests Web (Jest)` | 395 pruebas de la SPA en 69 suites |
 | `Build web (Angular)` | Build de producción sin warnings |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
-| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`) y superficie API cruzada |
+| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`), superficie API cruzada, esquema reproducido y contraste WCAG AA |
+| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 230 pruebas del módulo, con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
 | `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |
 | `E2E navegable (Puppeteer)` | 11 flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, automoderación, tablas de administración, tema y cierre de sesión) contra un entorno real |
 | `Resumen de la verificación` | Los anteriores en un solo estado |

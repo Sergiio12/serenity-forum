@@ -49,14 +49,14 @@ AUDIT_RS_RELEASE ?=
 # ── Ayuda ────────────────────────────────────────────────────────────────────
 help: ## Muestra este catálogo de objetivos
 	@echo "Objetivos disponibles:"
-	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 	@echo
 	@echo "Variables: PORT=$(PORT) (api-run, web-start) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
 check: version-check api-checkstyle api-test web-test web-lint deps-check tools-test tools-lint \
-       lint-sh api-surface audit audit-rs-lint audit-rs-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
+       lint-sh api-surface schema-check a11y-check audit audit-rs-lint audit-rs-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
 # La misma verificación que la CI, con el navegador incluido (necesita una API y
@@ -135,6 +135,19 @@ tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 api-surface: ## Cruza las llamadas del frontend con las rutas del backend (rotas = fallo)
 	PYTHONPATH=tools/api-surface-map/src $(PYTHON) -m serenity_api_surface_map --root .
 	@echo "Superficie API cruzada: ninguna llamada rota."
+
+# Las dos herramientas siguientes ya existían y ya se documentaban en el README,
+# pero solo se podían invocar a mano: sin objetivo no entraban en `make check` ni
+# en la CI, y una comprobación que depende de que alguien se acuerde no comprueba
+# nada. Reproducen el esquema y el contraste sobre el código real, así que un
+# cambio que los rompa se ve aquí y no en producción.
+schema-check: ## Reproduce las migraciones Flyway y comprueba el esquema resultante
+	PYTHONPATH=tools/schema-map/src $(PYTHON) -m serenity_schema_map check
+	@echo "Esquema sin anomalías estructurales."
+
+a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
+	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check
+	@echo "Contraste del tema dentro de la política WCAG AA."
 
 tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
 	bash -c 'source scripts-agent-ai/lib.sh && ruff_check'

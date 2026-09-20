@@ -4,6 +4,78 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.27.0] — 2026-09-20
+
+Primer bloque de cimientos: una configuración que se puede desplegar y puertas de
+CI para lo que ya se comprobaba a mano.
+
+### Añadido — perfil de producción
+
+Hasta ahora existía un único `application.yml`, y en él convivían los valores de
+desarrollo con los únicos valores que había. Tres de ellos no deben salir de una
+máquina de desarrollo: la clave de firma JWT es un literal del repositorio,
+`seed-demo-data: true` siembra cuentas con contraseñas escritas en el código, y
+`server.error.include-message: always` le describe el fallo a quien lo provoca.
+
+`application-prod.yml` no duplica la configuración: hereda de `application.yml` y
+solo retira los valores por defecto que son peligrosos fuera de desarrollo. La
+clave de firma y la URL pública se exigen por entorno; sin ellas la aplicación no
+arranca. Los oríenes CORS quedan vacíos, que es el fallo seguro: el comodín
+`https://*.e2b.app` solo tiene sentido para la previsualización del entorno.
+
+Cinco pruebas fijan el contrato contra el fichero real, no contra una copia de sus
+valores. Cuatro son obvias; la que importa es la primera, y salió de un fallo:
+comprobar que el contexto arranca no demuestra nada aquí, porque un marcador sin
+resolver llega a `AppProperties` como el texto `"${SERENITY_JWT_SECRET}"` y se
+vincula sin queja a un `String`. Lo que rechaza la clave es la comprobación de
+longitud del constructor de `JwtService`, así que la prueba construye un
+`JwtService`. Verificado además arrancando la aplicación de verdad: sin la
+variable falla con «La clave de firma JWT debe tener al menos 32 bytes», y con
+ella arranca en 14,9 s, responde 200 en `/api/health` y devuelve 401 al admin de
+demostración, que ya no se siembra.
+
+### Añadido — puertas que existían como herramienta y no como puerta
+
+`schema-map check` y `a11y-audit check` estaban escritas, probadas y documentadas
+en el README, pero solo se podían invocar a mano: sin objetivo de Makefile no
+entraban en `make check` ni en la CI, y una comprobación que depende de que
+alguien se acuerde no comprueba nada. Ahora son `make schema-check` y
+`make a11y-check`, y corren en los dos sitios.
+
+El módulo de auditoría técnica no tenía **ninguna** puerta: ni compilar, ni
+Clippy, ni sus 230 pruebas se ejecutaban en ninguna parte. Estaba registrado como
+deuda (§9.1 del informe) y era el único componente del repositorio sin verificar.
+El trabajo nuevo corre las tres cosas con `AUDIT_RS_STRICT=1`, que es lo que
+convierte la puerta en puerta: sin esa variable, un toolchain que no se instale
+produce un aviso y el trabajo pasa en verde sin haber comprobado nada. Comprobado
+en las dos direcciones — sin la variable sale 0, con ella sale 1.
+
+La superficie API cruzada se ejecuta ya en la CI. El README afirmaba que sí; no
+era cierto, y ahora lo es.
+
+### Corregido — `make help` ocultaba los objetivos con dígitos
+
+El patrón que recoge los objetivos documentados era `^[a-zA-Z_-]+:`, sin dígitos.
+`a11y-check` y `e2e` no aparecían en el catálogo: `e2e` llevaba oculto desde que
+se escribió. Con `0-9` en la clase, `make help` lista los 32 objetivos que hay.
+
+### Cambiado
+
+`setup-web` admite `install-dependencies: "false"`. El trabajo de Rust necesita
+`npm` porque el toolchain sale del registro de npm, pero no las 1.198
+dependencias de la SPA; sin el conmutador se instalaban igual. La versión de Node
+sigue declarándose una sola vez, que es para lo que existe la acción compuesta.
+
+### Verificación
+
+`make check` completo en verde: versión 2.27.0 en los cinco sitios · Checkstyle ·
+**298** pruebas de la API · 395 de la SPA en 69 suites · política de dependencias ·
+241 pruebas de `tools/` · Ruff · ShellCheck · superficie API con 0 llamadas rotas ·
+esquema sin anomalías · contraste dentro de WCAG AA · auditor estático sobre 833
+ficheros sin hallazgos · Clippy · rustfmt · 230 pruebas del módulo de auditoría.
+Los flujos YAML se validaron con analizador, y el arranque en `prod` se comprobó
+ejecutando la aplicación, con y sin el secreto.
+
 ## [2.26.0] — 2026-09-20
 
 Ronda de orden: fuera lo muerto, nombres que dicen lo que hay y documentación que

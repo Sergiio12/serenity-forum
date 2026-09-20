@@ -412,6 +412,62 @@ jobs:
       - name: Auditoría del repositorio
         run: make audit
 
+      # Las tres puertas siguientes existían como herramientas y se documentaban
+      # en el README, pero solo se invocaban a mano: sin objetivo de Makefile no
+      # entraban ni en `make check` ni aquí, y una comprobación que depende de que
+      # alguien se acuerde no comprueba nada. Cada una reproduce algo real —las
+      # llamadas del frontend contra las rutas del backend, el esquema que dejan
+      # las migraciones y el contraste de los tokens del tema—, así que lo que
+      # rompan se ve en el push y no en producción.
+      - name: Superficie API cruzada (frontend ↔ backend)
+        run: make api-surface
+
+      - name: Esquema reproducido desde las migraciones
+        run: make schema-check
+
+      - name: Contraste WCAG AA del tema
+        run: make a11y-check
+
+  # ── Módulo de auditoría técnica (Rust) ─────────────────────────────────────
+  # Es el único componente del repositorio que no tenía ninguna puerta: ni
+  # compilar, ni Clippy, ni sus 230 pruebas se ejecutaban en ninguna parte.
+  # `AUDIT_RS_STRICT` es lo que convierte la puerta en puerta: sin él, un
+  # toolchain que no se instale produce un aviso y el trabajo pasa en verde sin
+  # haber comprobado nada, que es peor que no tenerla.
+  tecnica:
+    name: Módulo de auditoría técnica (Rust)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AUDIT_RS_STRICT: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # El toolchain sale del registro de npm (ver el comentario de
+      # bootstrap-rust.sh), así que hace falta Node; la acción compuesta declara
+      # la versión una sola vez para todo el flujo.
+      - name: Preparar Node para el toolchain
+        uses: ./.github/actions/setup-web
+        with:
+          # Aquí solo se necesita el binario de npm, no la SPA instalada.
+          install-dependencies: "false"
+
+      - name: Caché del toolchain de Rust
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/tools/rust
+          key: rust-${{ runner.os }}-${{ hashFiles('scripts-agent-ai/lib.sh', 'scripts-agent-ai/bootstrap-rust.sh') }}
+
+      - name: Preparar el toolchain de Rust
+        run: bash scripts-agent-ai/bootstrap-rust.sh
+
+      - name: Clippy (-D warnings) y rustfmt
+        run: make audit-rs-lint
+
+      - name: Pruebas del módulo (unitarias, de integración y de documentación)
+        run: make audit-rs-test
+
   # ── El suelo de versiones soportado ───────────────────────────────────────
   # `requires-python = ">=3.10"` se promete en tres pyproject y no se probaba en
   # ninguna parte: un día se cuela una sintaxis de 3.12 y las herramientas dejan
@@ -555,6 +611,7 @@ jobs:
       - dependencias
       - version
       - herramientas
+      - tecnica
       - compatibilidad
       - e2e
     steps:
