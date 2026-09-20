@@ -82,6 +82,26 @@ impl Server {
             .unwrap_or(0)
     }
 
+    /// Atiende una conexión TCP de principio a fin.
+    ///
+    /// Vive aquí y no en `http` porque necesita el enrutador: la capa HTTP sabe
+    /// leer y escribir, pero no sabe qué significa cada ruta. Mantener la
+    /// dependencia en esta dirección (servidor → http, nunca al revés) es lo que
+    /// permite probar el análisis del protocolo sin levantar el servicio.
+    ///
+    /// Si leer la petición falla, se contesta con el estado que corresponde al
+    /// error de protocolo: un `413` o un `431` le dicen al cliente que se
+    /// pasó de tamaño, que es información útil y no un fallo del servicio.
+    pub fn handle_connection(&self, stream: std::net::TcpStream) -> std::io::Result<()> {
+        let mut reader = std::io::BufReader::new(stream.try_clone()?);
+        let response = match crate::http::read_request(&mut reader) {
+            Ok(request) => self.route(&request),
+            Err(error) => Response::error(error.status, &error.message),
+        };
+        let mut writer = stream;
+        crate::http::write_response(&mut writer, &response)
+    }
+
     /// Enruta una petición.
     pub fn route(&self, request: &Request) -> Response {
         // La comprobación de método va antes que la de ruta: si la ruta existe
