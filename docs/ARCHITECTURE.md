@@ -65,7 +65,8 @@ tools/journal-inspector/  inspector del diario unificado: cola, filtros, correla
 tools/doctor/          diagnóstico integral del entorno: versiones, migraciones, config, artefactos, puertos y vida (Python)
 tools/schema-map/      mapa vivo del esquema a partir de las migraciones Flyway: resumen, docs y Mermaid (Python)
 tools/a11y-audit/      auditor de contraste WCAG AA de los tokens del tema, con política en .a11y-audit.json (Python)
-scripts/              build/test/lint/run de la API + suite E2E en navegador
+scripts/              PowerShell para Windows 10 (28 .ps1) + suite E2E en navegador
+scripts-agent-ai/     shell para Linux y macOS: build/test/lint/run + bootstraps
 docs/                 decisiones y contratos (ARCHITECTURE, API, BUNDLE-AUDIT, ROADMAP)
 .github/              CI, plantillas, políticas de contribución y seguridad
 ```
@@ -250,12 +251,14 @@ de datos solo crece: no hay purga (ADR 0006, decisión 3).
    Añadir una dependencia exige justificación en el commit.
 4. **Actualizaciones espaciadas y probadas**: subidas deliberadas (seguridad/bug) con la batería
    completa de tests antes de aceptar el cambio.
-5. **Scripts como contrato**: `scripts-agent-ai/api-build.sh`, `test-backend.sh`,
-   `checkstyle-backend.sh` y `run-backend.sh` funcionan con o sin Maven; la CI usa los mismos.
+5. **Scripts como contrato**: `scripts-agent-ai/api-build.sh`, `api-test.sh`,
+   `api-checkstyle.sh` y `api-run.sh` compilan contra el bundle offline sin necesidad de
+   Maven, y la CI ejecuta esos mismos ficheros. En Windows los equivalentes son
+   `scripts/*.ps1` y usan Maven; ver `scripts/README.md`.
 
 ## CI/CD
 
-- `ci.yml`: en cada push — backend (compilación, 122 tests, checkstyle) y frontend
-  (build sin warnings, 90 tests Jest, ESLint), con Node 22 y timeouts explícitos.
+- `ci.yml`: en cada push — backend (Checkstyle y 293 tests) y frontend
+  (395 tests Jest, ESLint), con Node 22 y timeouts explícitos.
 - `deps-cache.yml`: mantiene el bundle de dependencias en la rama `ci/deps-cache`.
 - Cada versión publicada recibe etiqueta Git anotada (`v1.0.0`); ver `CHANGELOG.md`.

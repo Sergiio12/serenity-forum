@@ -119,6 +119,37 @@ Y para trabajar en las herramientas: `make tools-test` (pruebas), `make audit`
 (auditoría del repositorio), `make lint-sh` (ShellCheck de los scripts) y
 `make help` para ver todos los objetivos.
 
+## Entorno local en Windows 10 (PowerShell)
+
+Todo lo anterior es bash. En Windows 10 no hace falta WSL, Cygwin ni Git Bash:
+los equivalentes son PowerShell nativo y están en [`scripts/`](scripts/).
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned  # una sola vez, tu usuario
+
+.\scripts\check-deps.ps1        # qué falta por instalar y con qué comando
+.\scripts\selftest.ps1          # autotest: ¿funciona esta capa en mi Windows?
+.\scripts\web-install.ps1       # SPA
+.\scripts\api-run.ps1           # terminal 1 → http://localhost:8080
+.\scripts\web-start.ps1         # terminal 2 → http://localhost:4200
+.\scripts\check.ps1             # verificación completa, equivalente a `make check`
+```
+
+Dos cosas que conviene saber antes de empezar:
+
+- **`check.ps1` cubre 11 de las 13 puertas** de `make check`. Las dos que faltan
+  (`lint-sh` y `audit`) necesitan ShellCheck y Zig, cuyos instaladores solo
+  reparten binarios de Linux y macOS. El script las lista al final como
+  **«NO COMPROBADO»**, no como correctas; las ejecuta la CI.
+- **En Windows se usa Maven, no el bundle offline.** El paquete de dependencias
+  de `bootstrap-deps.sh` contiene un JDK de Linux y une el classpath con `:`, que
+  en Windows es `;`. Por eso no existe `bootstrap-deps.ps1`: no haría falta.
+
+El detalle completo —cada script, sus dependencias y lo que no se puede migrar—
+está en [`scripts/README.md`](scripts/README.md). Los `.sh` siguen en
+[`scripts-agent-ai/`](scripts-agent-ai/), intactos, para Linux, macOS y la CI.
+
+
 ## Dependencias y avisos de seguridad
 
 `npm audit` informa, pero quien decide si un aviso bloquea es

@@ -1,8 +1,12 @@
 # Atajos de desarrollo del foro Serenity.
 #
 # Un único punto de entrada para lo que se hace a diario. Cada objetivo llama a
-# las mismas herramientas que usa la CI (`scripts/` y `tools/`), así que no hay
-# dos formas distintas de comprobar lo mismo.
+# las mismas herramientas que usa la CI (`scripts-agent-ai/` y `tools/`), así que
+# no hay dos formas distintas de comprobar lo mismo.
+#
+# Este Makefile es para Linux y macOS. En Windows 10 los equivalentes son
+# PowerShell y están en `scripts/*.ps1`: `scripts\check.ps1` es el equivalente de
+# `make check` y `scripts\help.ps1` el de `make help`. Ver `scripts/README.md`.
 #
 #   make help          lista este catálogo
 #   make check         todo lo verificable sin navegador (API, web, dependencias, herramientas y auditoría)

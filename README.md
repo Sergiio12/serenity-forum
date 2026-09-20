@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.24.1-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.25.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -65,6 +65,21 @@ PYTHONPATH=tools/doctor/src python3 -m serenity_doctor --repo .
 
 ## Instalación y arranque
 
+> **¿Desarrollas en Windows?** Los ejemplos de esta sección son bash y solo sirven en Linux y
+> macOS. En Windows 10 los equivalentes son PowerShell y están en [`scripts/`](scripts/):
+> `api-run.ps1`, `web-start.ps1`, `check.ps1` y el resto del catálogo. Empieza por
+> [`scripts/README.md`](scripts/README.md) — la política de ejecución de Windows 10 bloquea los
+> `.ps1` por defecto y hay que permitirla una vez con
+> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+>
+> ```powershell
+> .\scripts\check-deps.ps1     # qué falta por instalar y cómo
+> .\scripts\selftest.ps1       # comprueba que la capa funciona en tu Windows
+> .\scripts\api-run.ps1        # API en http://localhost:8080
+> .\scripts\web-start.ps1      # SPA en http://localhost:4200
+> .\scripts\check.ps1          # verificación completa (equivalente a `make check`)
+> ```
+
 ### 1. Obtener el código
 
 ```bash
@@ -89,14 +104,14 @@ scripts-agent-ai/bootstrap-deps.sh
 
 scripts-agent-ai/api-build.sh        # compila a apps/api-java/target/classes
 scripts-agent-ai/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts-agent-ai/api-test.sh         # 286 tests de integración
+scripts-agent-ai/api-test.sh         # 293 tests de integración
 scripts-agent-ai/api-checkstyle.sh   # estilo de código
 ```
 
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 33 migraciones** de esquema automáticamente (`V1`–`V33`).
+primer arranque y **Flyway aplica las 35 migraciones** de esquema automáticamente (`V1`–`V35`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía.
@@ -505,7 +520,8 @@ tools/                               9 herramientas propias (8 en Python, 1 en Z
   journal-inspector/   inspector del diario unificado
   schema-map/          mapa del esquema a partir de las migraciones; genera docs/SCHEMA.md
   versioning/          versión SemVer en los cinco sitios, CHANGELOG y etiqueta
-scripts/               build/test/checkstyle/run de la API + bootstraps + e2e/ (Puppeteer)
+scripts/               PowerShell para Windows 10 (28 .ps1) + e2e/ (Puppeteer, multiplataforma)
+scripts-agent-ai/      shell para Linux y macOS: build/test/checkstyle/run + bootstraps
 docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROADMAP.md,
                        TECHNICAL-AUDIT.md y adr/ (7 decisiones)
 .github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
@@ -694,7 +710,9 @@ queda ninguna rama huérfana ni abandonada en el remoto.
 | `make audit` dice que falta el compilador | `make tools-setup` instala Zig, Ruff y ShellCheck en un entorno aislado. |
 | Los objetivos `audit-rs-*` se saltan con un aviso | Falta el toolchain de Rust: `make audit-rs-setup` (o `scripts-agent-ai/bootstrap-rust.sh`). |
 | La consola de auditoría no abre ventana | Falta Tkinter (`python3-tk` en Debian/Ubuntu): `stats`, `export` y `pii` no lo necesitan. |
-| No sabes qué falta en el entorno | `PYTHONPATH=tools/doctor/src python3 -m serenity_doctor --repo .` lo diagnostica todo y dice cómo arreglarlo. |
+| No sabes qué falta en el entorno | `PYTHONPATH=tools/doctor/src python3 -m serenity_doctor --repo .` lo diagnostica todo y dice cómo arreglarlo. En Windows: `.\scripts\check-deps.ps1`. |
+| En Windows, los `.ps1` no se ejecutan | La política de ejecución está en `Restricted`. Una vez: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
+| En Windows falta Zig o ShellCheck | No se pueden instalar desde este proyecto: sus bootstraps solo reparten binarios de Linux y macOS. Esas dos puertas se ejecutan en la CI; `check.ps1` las lista como «NO COMPROBADO». |
 
 ## Licencia
 

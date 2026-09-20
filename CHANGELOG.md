@@ -4,6 +4,99 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.25.0] — 2026-09-20
+
+El proyecto se puede desarrollar en Windows 10 sin WSL, sin Cygwin y sin Git Bash.
+
+### Añadido — capa de PowerShell para el desarrollador
+
+28 scripts `.ps1` en `scripts/`, PowerShell nativo compatible con el Windows
+PowerShell 5.1 que trae Windows 10. No son un calco de los `.sh`: cada uno se ha
+escrito decidiendo cómo se hace esa tarea en Windows.
+
+- **Catálogo equivalente al `Makefile`**: `check.ps1` (todas las puertas, con
+  resumen), `api-build|test|checkstyle|run`, `web-install|build|test|lint|start`,
+  `tools-test|lint`, `version-show|check|next`, `api-surface`, `deps-check`,
+  `audit-rs-build|test|lint|demo|serve`, `e2e`, `clean`, `help`.
+- **`check-deps.ps1`**: diagnóstico de dependencias. En Linux los
+  `bootstrap-*.sh` *descargan* lo que falta; eso no es trasladable, así que aquí
+  se *informa*: versión detectada de cada herramienta y el comando de instalación
+  concreto de lo que falta.
+- **`selftest.ps1`**: autotest para ejecutar en la máquina real. Comprueba la
+  lógica de `lib.ps1` caso a caso y, sobre todo, que `Invoke-Programa` propaga el
+  código de salida real del programa (`cmd.exe /c exit 3`), que `Stop-ConError`
+  sale con el código pedido y que las variables de entorno se restauran incluso
+  si el bloque falla. Sale con 0 o 1, así que sirve de puerta.
+- **`lib.ps1`**: rutas resueltas desde `$PSScriptRoot` (ningún script asume el
+  directorio de trabajo), comprobación de dependencias *antes* de ejecutar, y
+  `Invoke-Programa`, que comprueba `$LASTEXITCODE` siempre. Ese es el error más
+  común al pasar de bash a PowerShell: un script que no lo mira termina en verde
+  aunque la herramienta de dentro haya reventado, y una comprobación que miente
+  es peor que no tenerla.
+- **`scripts/README.md`**: función y dependencias de cada script, lo que no se
+  puede migrar y por qué, y las instrucciones de arranque en Windows 10.
+
+### Cambiado — `scripts/*.sh` pasa a `scripts-agent-ai/`
+
+Los 12 scripts de shell se han movido con `git mv` a `scripts-agent-ai/`, que
+queda reservado a la automatización de Linux y macOS y a la CI. No se ha borrado
+ninguno. Se han actualizado **104 referencias** en `Makefile`, `ci.yml`,
+`deps-cache.yml`, `CONTRIBUTING.md`, `pull_request_template.md`,
+`dependabot.yml`, `tools/doctor` y nueve ficheros de documentación.
+
+Dos de esas referencias no eran cosméticas. `tools/guard/tests/golden.sh` lleva
+una directiva `# shellcheck source=../../../scripts/lib.sh` que habría quedado
+apuntando a un fichero inexistente. Y `shellcheck_check` recorría
+`$REPO_ROOT/scripts`, así que tras el movimiento no habría auditado nada y habría
+informado de éxito en vacío.
+
+`scripts/e2e` no se mueve: es un paquete de Node, funciona igual en Windows y es
+del desarrollador, no del agente.
+
+### Decisión — en Windows se usa Maven, no el bundle offline
+
+Los `.sh` compilan con `javac` contra un paquete de dependencias descargado
+aparte. Ese paquete contiene un **JDK de Linux** y une el classpath con `:`, que
+en Windows es `;`; además `rust_target()` deriva la tripleta con `uname` y aborta
+fuera de Linux y macOS. Ninguna de esas rutas es portable, así que los `.ps1`
+pilotan Maven, npm, Python y cargo, que es lo que ya hace la CI. Por eso no
+existe `bootstrap-deps.ps1`: no haría falta.
+
+Como consecuencia `api-build.ps1` pasa `-Dcheckstyle.skip=true`: el `pom.xml`
+liga `check-style` a la fase `validate` y `mvn package` lo dispararía, rompiendo
+la separación del `Makefile` entre compilar y comprobar estilo.
+
+### Limitación conocida — dos puertas no se ejecutan en Windows
+
+`check.ps1` cubre **11 de las 13 puertas** de `make check`. `lint-sh` (ShellCheck
+sobre los `.sh`) y `audit` (el auditor estático en Zig) necesitan binarios que
+los instaladores del proyecto solo reparten para Linux y macOS. El script las
+lista al final como **«NO COMPROBADO»**, nunca como correctas: una comprobación
+que se salta en silencio parece que cubre algo que no cubre. Las ejecuta la CI.
+
+### Verificación de esta capa
+
+Los `.ps1` **no se han ejecutado en Windows**: se escribieron en un entorno Linux
+sin PowerShell instalable. Lo comprobado es estático y real: sintaxis de los 28
+ficheros con la gramática de PowerShell (`tree-sitter-powershell`, que
+autoverifica rechazando cuatro fragmentos rotos antes de validar nada),
+colisiones con variables automáticas, BOM UTF-8 y convenciones
+(`scripts-agent-ai/ps1-verificar.py`). La comprobación en ejecución queda para
+`selftest.ps1` en la máquina de destino.
+
+Ese chequeo estático ya ha cazado un fallo real: un parámetro llamado `$Host`,
+que es una variable automática de solo lectura y habría hecho que `web-start.ps1`
+reventara al cargarse.
+
+### Corregido — documentación que citaba ficheros inexistentes
+
+- `docs/ARCHITECTURE.md` presentaba como «scripts que son contrato»
+  `test-backend.sh`, `checkstyle-backend.sh` y `run-backend.sh`. No existen: la
+  nomenclatura cambió y la documentación no. Ahora cita los nombres reales.
+- El mismo fichero anunciaba «122 tests» de backend y «90 tests Jest»; son 293 y
+  395. El `README.md` decía «286 tests» y «33 migraciones (`V1`–`V33`)»; son 293 y
+  35 (`V1`–`V35`).
+
 ## [2.24.1] — 2026-09-20
 
 Arreglado un fallo de compilación y, sobre todo, el hueco que dejó pasar el fallo.
