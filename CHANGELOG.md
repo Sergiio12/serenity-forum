@@ -77,6 +77,32 @@ Revisión sistemática por módulos: acceso y seguridad primero, moderación des
 módulo se lee entero, se prueba contra la API en marcha con peticiones reales —mutaciones
 incluidas— y se arregla lo que aparece, con su prueba.
 
+### Corregido — cualquier miembro podía silenciar a cualquier otro
+
+- **El silencio y su levantamiento no preguntaban quién llamaba**: los dos endpoints
+  (`POST /api/moderation/users/{nombre}/mute` y `…/unmute`) delegaban en el servicio sin
+  exigir permiso alguno, y la puerta del servicio solo comprobaba la jerarquía —si el
+  *objetivo* era del equipo—, de modo que la respuesta para un miembro apuntando a otro
+  miembro era siempre sí. Comprobado en vivo antes del arreglo: una cuenta recién creada
+  silenciaba a otra durante 24 horas (204) y luego le levantaba el silencio, sin más rastro
+  que la línea del registro de moderación. La suspensión estaba protegida; su hermana
+  pequeña, no.
+- **El permiso vive ahora en la puerta, no en quien la llama**: `requireManageable` exige
+  `moderation.bans` antes de cargar siquiera al objetivo, así que un llamador sin permiso no
+  aprende nada de la cuenta a la que apuntó. Lo mismo hace `BanService.lift(identificador, …)`,
+  la tercera salida de una suspensión —la que usa una apelación aceptada—. Los endpoints del
+  silencio exigen el permiso también en el controlador, como sus vecinos de suspensión, para
+  que la superficie se lea completa en un solo archivo.
+- **La delegación sigue en pie**: el catálogo permite que un administrador conceda
+  `moderation.bans` a un miembro que no es del equipo, y la puerta honra esa concesión en vez
+  de mirar solo el rol. Verificado concediendo, silenciando y revocando.
+- **Dos delegaciones muertas, fuera**: `UserAdminService.ban/unban` no las llamaba nadie —el
+  controlador usa `StaffTools.bans()`— y eran lo único que ataba ese servicio a `BanService`.
+- **Pruebas**: `SanctionAuthorityTest` (un miembro no sanciona a otro, el equipo silencia y
+  levanta, solo un administrador silencia al equipo, la delegación funciona, nadie se sanciona
+  a sí mismo) y 14 comprobaciones contra la API en marcha, incluida que la miembro silenciada
+  no puede abrir hilo y vuelve a poder en cuanto se levanta.
+
 ### Corregido — una prueba que caducaba con el calendario
 
 - **El plazo del silencio se escribía con una fecha fija y se comparaba con el
