@@ -8,7 +8,8 @@
 #   make check         todo lo verificable sin navegador (API, web, dependencias, herramientas y auditoría)
 #   make audit         auditor estático del repositorio (tools/guard)
 #   make api-run       arranca la API en el puerto 8080
-#   make web-start     arranca la SPA en el puerto 4200
+#   make web-start     arranca la SPA en el puerto 4200 (WEB_HOST=0.0.0.0 dentro
+#                      de un contenedor; WEB_ALLOWED_HOSTS si el proxy usa otro nombre)
 #
 # Requisitos por objetivo:
 #   api-*    JDK 21 y el bundle offline de dependencias (scripts/bootstrap-deps.sh)
@@ -23,6 +24,15 @@ NPM ?= npm
 API_DIR := apps/api-java
 WEB_DIR := apps/web-angular
 PORT ?= 8080
+WEB_PORT ?= 4200
+# La SPA escucha en localhost, que es lo que quiere quien desarrolla en su
+# máquina. Dentro de un contenedor —o detrás de un proxy de vistas previas— tiene
+# que escuchar fuera del bucle local: `make web-start WEB_HOST=0.0.0.0`. Si además
+# el nombre público del host no está entre los que el servidor de desarrollo
+# acepta, se añaden aquí separados por espacios (un punto delante permite el
+# dominio y sus subdominios): `WEB_ALLOWED_HOSTS=.ejemplo.app`.
+WEB_HOST ?= localhost
+WEB_ALLOWED_HOSTS ?=
 BUMP ?= patch
 AUDIT_RS_RELEASE ?=
 
@@ -76,8 +86,9 @@ web-test: ## Ejecuta los tests de la SPA (Jest)
 web-lint: ## Pasa ESLint a la SPA
 	cd $(WEB_DIR) && $(NPM) run lint
 
-web-start: ## Arranca la SPA en el puerto 4200 (proxificando /api a la API)
-	cd $(WEB_DIR) && $(NPM) start
+web-start: ## Arranca la SPA en el puerto $(WEB_PORT) (proxificando /api a la API)
+	cd $(WEB_DIR) && $(NPM) start -- --port $(WEB_PORT) --host $(WEB_HOST) \
+		$(if $(WEB_ALLOWED_HOSTS),--allowed-hosts $(WEB_ALLOWED_HOSTS),)
 
 # ── Auditoría técnica (módulo externo, Rust) ─────────────────────────────────
 # No forma parte de la aplicación y por eso no vive en apps/: otro proceso, otra
