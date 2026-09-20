@@ -322,6 +322,24 @@ pub struct Tx<'db> {
 }
 
 impl Tx<'_> {
+    /// Ejecuta SQL dentro de la transacción.
+    ///
+    /// Sin este método solo se podría confirmar o revertir, y cualquier escritura
+    /// transaccional tendría que hacerse con `exec` a secas sobre la conexión: es
+    /// decir, fuera de la garantía de que o entra todo o no entra nada.
+    pub fn exec(&mut self, sql: &str) -> Result<usize> {
+        self.db.exec(sql)
+    }
+
+    /// Prepara una sentencia dentro de la transacción.
+    ///
+    /// El tiempo de vida queda atado al préstamo de la transacción, así que una
+    /// sentencia no puede sobrevivir al `commit`: usarla después hablaría con una
+    /// conexión que ya no está en transacción, y el compilador no lo permite.
+    pub fn prepare(&mut self, sql: &str) -> Result<Stmt<'_>> {
+        self.db.prepare(sql)
+    }
+
     /// Confirma la transacción.
     pub fn commit(mut self) -> Result<()> {
         self.db.exec("COMMIT")?;
@@ -418,6 +436,24 @@ impl Stmt<'_> {
         })
     }
 
+    /// Enlaza un número real (índice de parámetro desde 0).
+    ///
+    /// Los valores no finitos se rechazan. SQLite los guardaría como los textos
+    /// `NaN` e `Inf`, y una columna REAL con eso dentro deja de ser agregable sin
+    /// avisar: el `AVG` de una serie con un `NaN` no es un número, y la gráfica
+    /// que la dibuja se queda en blanco sin explicar por qué.
+    pub fn bind_f64(&mut self, index: usize, value: f64) -> Result<()> {
+        if !value.is_finite() {
+            return Err(Error::new(
+                -1,
+                format!("no se puede enlazar el valor no finito {value}"),
+            ));
+        }
+        let i = Self::parameter_index(index, self.parameter_count())?;
+        // SAFETY: handle válido e índice comprobado; SQLite copia el valor.
+        self.check(unsafe { ffi::sqlite3_bind_double(self.handle.as_ptr(), i, value) })
+    }
+
     /// Enlaza NULL (índice de parámetro desde 0).
     pub fn bind_null(&mut self, index: usize) -> Result<()> {
         let i = Self::parameter_index(index, self.parameter_count())?;
@@ -458,6 +494,17 @@ impl Stmt<'_> {
         let i = self.column_index(index)?;
         // SAFETY: índice comprobado sobre un handle válido.
         Ok(unsafe { ffi::sqlite3_column_int64(self.handle.as_ptr(), i) })
+    }
+
+    /// Lee una columna como número real (índice desde 0).
+    ///
+    /// SQLite convierte a REAL lo que haga falta, así que una columna entera se
+    /// lee sin error. Lo que no se puede es perder precisión al guardar, y por
+    /// eso [`Stmt::bind_f64`] escribe el tipo nativo y no su texto.
+    pub fn column_f64(&self, index: usize) -> Result<f64> {
+        let i = self.column_index(index)?;
+        // SAFETY: índice comprobado sobre un handle válido.
+        Ok(unsafe { ffi::sqlite3_column_double(self.handle.as_ptr(), i) })
     }
 
     /// Lee una columna como texto (índice desde 0); `None` si es NULL.

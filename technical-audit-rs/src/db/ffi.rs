@@ -98,6 +98,9 @@ unsafe extern "C" {
     pub fn sqlite3_bind_parameter_count(stmt: *mut Stmt) -> c_int;
 
     pub fn sqlite3_bind_int64(stmt: *mut Stmt, index: c_int, value: i64) -> c_int;
+    /// Enlaza un REAL. Las métricas son medidas continuas (latencia, memoria
+    /// usada) y guardarlas como texto perdería la posibilidad de agregarlas.
+    pub fn sqlite3_bind_double(stmt: *mut Stmt, index: c_int, value: f64) -> c_int;
     pub fn sqlite3_bind_null(stmt: *mut Stmt, index: c_int) -> c_int;
     pub fn sqlite3_bind_text(
         stmt: *mut Stmt,
@@ -118,6 +121,7 @@ unsafe extern "C" {
     pub fn sqlite3_column_name(stmt: *mut Stmt, index: c_int) -> *const c_char;
     pub fn sqlite3_column_type(stmt: *mut Stmt, index: c_int) -> c_int;
     pub fn sqlite3_column_int64(stmt: *mut Stmt, index: c_int) -> i64;
+    pub fn sqlite3_column_double(stmt: *mut Stmt, index: c_int) -> f64;
     pub fn sqlite3_column_text(stmt: *mut Stmt, index: c_int) -> *const u8;
     pub fn sqlite3_column_blob(stmt: *mut Stmt, index: c_int) -> *const c_void;
     pub fn sqlite3_column_bytes(stmt: *mut Stmt, index: c_int) -> c_int;

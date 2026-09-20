@@ -25,8 +25,13 @@
 //! compila, y esa frontera la vigila el compilador en vez de una revisión humana.
 #![deny(unsafe_code)]
 
+pub mod auth;
 pub mod config;
+pub mod crypto;
 pub mod db;
+pub mod json;
+pub mod schema;
+pub mod store;
 
 /// Error de arranque del módulo.
 #[derive(Debug)]
