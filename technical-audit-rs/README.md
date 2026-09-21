@@ -189,8 +189,8 @@ De las pruebas y del build:
 
 ## Estado
 
-Contado sobre lo que hay en el árbol, no sobre lo que se planeó: **248 pruebas
-de librería** más **4 de integración**, repartidas así.
+Contado sobre lo que hay en el árbol, no sobre lo que se planeó: **261 pruebas
+de librería** más **7 de integración**, repartidas así.
 
 | Pieza | Estado | Pruebas |
 |-------|--------|---------|
@@ -202,7 +202,7 @@ de librería** más **4 de integración**, repartidas así.
 | Consultas de diagnóstico, correlación y retención | hecho | 17 en `store`, 8 en `service` |
 | Cuadro de mando en el propio binario | hecho | 8 en `dashboard`, 74 en `ui` |
 | Configuración, JSON y cliente HTTP propios | hecho | 13 en `config`, 14 en `json`, 6 en `client` |
-| Cliente del protocolo MySQL | hecho | 9 + 4 contra servidor |
+| Cliente del protocolo MySQL | hecho | 22 + 7 contra servidor |
 | Almacén sobre MySQL en vez de SQLite | **pendiente** | — |
 | Retirada de la auditoría técnica de la API y de la SPA | hecho | — |
 
@@ -222,6 +222,23 @@ MySQL 8 pide `caching_sha2_password` por defecto; contra ese servidor la
 conexión falla con un error que lo dice en vez de intentarlo a medias, y
 cambiarlo es un `ALTER USER` que decide quien despliega.
 
+**Parámetros.** El protocolo de texto no liga parámetros: los valores viajan
+dentro de la propia sentencia. `Conn::query_params` y `Conn::execute_params`
+reciben `&[Value]` e interpolan literales, para que el escapado lo haga siempre
+el mismo código probado y no cada llamada por su cuenta. `interpolate` **recorre**
+la sentencia en vez de reemplazar, porque un `?` dentro de una cadena, de un
+identificador entre acentos graves o de un comentario no es un marcador: un
+reemplazo global habría dejado el marcador de verdad sin parámetro, y el fallo no
+sería un error sino un dato mal guardado.
+
+El escapado depende del `sql_mode`, y por eso se pregunta
+(`SELECT @@sql_mode`, una vez por conexión, la primera vez que hace falta) en vez
+de suponerlo: con `NO_BACKSLASH_ESCAPES` la barra invertida es un carácter
+corriente y `'a\'` cierra la cadena, mientras que en el modo habitual la alarga y
+se traga lo que venga después. Duplicar comillas y escapar barras a ciegas sería
+seguro contra inyección en los dos modos, pero corrompería cada barra de los
+datos en un servidor configurado así.
+
 **Qué está verificado y contra qué.** Las piezas que dependen de la
 especificación tienen pruebas de respuesta conocida: el cálculo de la
 autenticación contra un vector obtenido aparte con `hashlib` de Python, los
@@ -230,6 +247,13 @@ sus cuatro formas y el análisis del saludo. Además hay una prueba que levanta 
 servidor de pega en un puerto local y comprueba que la respuesta de
 autenticación continúa la secuencia del saludo — el fallo que corta la conexión
 con `Expected seq(1) got seq(0)` y que ninguna prueba de trozos sueltos detecta.
+
+El escapado tiene sus propias pruebas de respuesta conocida: un intento de
+inyección completo, los caracteres de control, los dos `sql_mode`, comillas
+duplicadas dentro de una cadena, y los tres tipos de comentario. Y contra el
+servidor se comprueba **sobre el texto que cruzó la red**, no sobre lo que el
+cliente cree haber escrito: el servidor de prueba devuelve la sentencia tal como
+la recibió y la prueba compara esa cadena.
 
 El recorrido completo está en `tests/mysql_en_vivo.rs` y **solo se ejecuta si
 hay un servidor**: sin `SERENITY_AUDIT_TEST_MYSQL` las pruebas avisan por la

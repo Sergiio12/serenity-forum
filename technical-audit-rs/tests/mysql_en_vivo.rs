@@ -23,7 +23,7 @@
 // mejor que propagar un error que nadie va a mirar.
 #![allow(clippy::expect_used)]
 
-use audit_rs::mysql::Conn;
+use audit_rs::mysql::{Conn, Value};
 
 /// Punto de conexión del servidor de prueba, si se definió.
 fn endpoint() -> Option<(String, u16, String, String, String)> {
@@ -127,4 +127,85 @@ fn un_servidor_que_no_existe_da_un_error_legible() {
     let fallo =
         Conn::connect("127.0.0.1", 1, "x", "y", None).expect_err("no hay nada en el puerto 1");
     assert!(fallo.to_string().contains("127.0.0.1:1"), "{fallo}");
+}
+
+#[test]
+fn los_parametros_llegan_al_servidor_escapados() {
+    let (host, port, user, password, database) = requiere_servidor!();
+    let database = if database.is_empty() {
+        None
+    } else {
+        Some(database.as_str())
+    };
+
+    let mut conn =
+        Conn::connect(&host, port, &user, &password, database).expect("debe conectar y autenticar");
+    // El servidor de prueba devuelve la sentencia tal como la recibió, así que esto
+    // comprueba el texto que cruzó la red, no lo que este código cree haber
+    // escrito. Una comilla y una barra invertida al final: los dos caracteres que
+    // más formas tienen de salir mal.
+    let result = conn
+        .query_params(
+            "SELECT sentencia FROM echo WHERE nota = ? AND id = ?",
+            &[Value::text("o'brien\\"), Value::Int(7)],
+        )
+        .expect("la consulta debe funcionar");
+
+    assert_eq!(
+        result.first_value("sentencia"),
+        Some("SELECT sentencia FROM echo WHERE nota = 'o''brien\\\\' AND id = 7")
+    );
+    conn.close();
+}
+
+#[test]
+fn una_inyeccion_llega_como_un_texto_inofensivo() {
+    let (host, port, user, password, database) = requiere_servidor!();
+    let database = if database.is_empty() {
+        None
+    } else {
+        Some(database.as_str())
+    };
+
+    let mut conn =
+        Conn::connect(&host, port, &user, &password, database).expect("debe conectar y autenticar");
+    let result = conn
+        .query_params(
+            "SELECT sentencia FROM echo WHERE nota = ?",
+            &[Value::text("'; DROP TABLE incident; --")],
+        )
+        .expect("la consulta debe funcionar");
+
+    // Todo el intento queda dentro de un único literal: la comilla que cerraría la
+    // cadena sale duplicada y lo que la sigue es texto, no una segunda sentencia.
+    assert_eq!(
+        result.first_value("sentencia"),
+        Some("SELECT sentencia FROM echo WHERE nota = '''; DROP TABLE incident; --'")
+    );
+    conn.close();
+}
+
+#[test]
+fn un_null_y_una_cadena_vacia_viajan_distintos() {
+    let (host, port, user, password, database) = requiere_servidor!();
+    let database = if database.is_empty() {
+        None
+    } else {
+        Some(database.as_str())
+    };
+
+    let mut conn =
+        Conn::connect(&host, port, &user, &password, database).expect("debe conectar y autenticar");
+    let result = conn
+        .query_params(
+            "SELECT sentencia FROM echo WHERE a = ? AND b = ?",
+            &[Value::Null, Value::text("")],
+        )
+        .expect("la consulta debe funcionar");
+
+    assert_eq!(
+        result.first_value("sentencia"),
+        Some("SELECT sentencia FROM echo WHERE a = NULL AND b = ''")
+    );
+    conn.close();
 }

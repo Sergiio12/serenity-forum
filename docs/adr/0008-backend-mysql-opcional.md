@@ -1,13 +1,16 @@
 # ADR 0008 — Backend MySQL opcional y cliente de protocolo escrito a mano
 
-- **Estado**: aceptada y ejecutada en parte (versión 2.30.0): el cliente existe y
-  está verificado; el almacén sigue sobre SQLite.
-- **Fecha**: 2026-09-21
-- **Decide**: tres cosas —(1) **MySQL no sustituye a SQLite**, es un backend
+- **Estado**: aceptada y ejecutada en parte (versión 2.32.0): el cliente existe y
+  está verificado, incluida la interpolación de parámetros; el almacén sigue
+  sobre SQLite.
+- **Fecha**: 2026-09-21 (ampliada el mismo día con la decisión 3)
+- **Decide**: cuatro cosas —(1) **MySQL no sustituye a SQLite**, es un backend
   opcional y SQLite sigue siendo el predeterminado; (2) **el cliente del
-  protocolo se escribe en la propia crate**, sin driver externo; (3) **lo que no
-  se pueda verificar no se presenta como hecho**, y por eso el recorrido completo
-  vive en pruebas que se activan solo cuando hay un servidor delante.
+  protocolo se escribe en la propia crate**, sin driver externo; (3) **la
+  interpolación de parámetros la hace un único sitio**, que pregunta el
+  `sql_mode` en vez de suponerlo; (4) **lo que no se pueda verificar no se
+  presenta como hecho**, y por eso el recorrido completo vive en pruebas que se
+  activan solo cuando hay un servidor delante.
 
 ## Contexto
 
@@ -59,7 +62,27 @@ implementación de FIPS 180-4 §6.1.2 con los cuatro vectores oficiales en las
 pruebas. Mismo criterio que SHA-256: un algoritmo escrito a mano se verifica
 contra los vectores de quien lo especificó.
 
-### 3. Las pruebas dicen lo que comprobaron de verdad
+### 3. La interpolación la hace un único sitio, y pregunta el `sql_mode`
+
+El protocolo de texto no liga parámetros, así que un backend MySQL tiene que
+escribir los valores dentro de la sentencia. Eso convierte el escapado en el
+punto de riesgo de todo el backend, y se trata como tal: `Value`, `literal` e
+`interpolate` viven en un solo sitio, con pruebas de respuesta conocida, y las
+llamadas pasan por `query_params`/`execute_params` en vez de componer SQL a mano.
+
+`interpolate` recorre la sentencia en lugar de reemplazar `?`, porque dentro de
+una cadena, de un identificador entre acentos graves o de un comentario un `?` no
+es un marcador. El fallo que evita no es un error visible: es dejar el marcador
+de verdad sin parámetro y guardar un dato mal.
+
+El escapado correcto depende del `sql_mode` del servidor, así que se pregunta
+(`SELECT @@sql_mode`, una vez por conexión y la primera vez que hace falta) en
+vez de suponerlo. Con `NO_BACKSLASH_ESCAPES` la barra invertida no escapa nada y
+`'a\'` cierra la cadena; en el modo habitual la alarga y se traga lo que venga
+detrás, marcador incluido. Hay una prueba para cada lado, porque la diferencia no
+se ve mirando el código.
+
+### 4. Las pruebas dicen lo que comprobaron de verdad
 
 Dos capas:
 
@@ -98,6 +121,10 @@ constante por un `.min(13)` de más. Los tres están corregidos.
 cambio de versión del servidor o de configuración de autenticación puede tocar
 aquí, y no hay comunidad detrás que lo haga por nosotros. Es el precio de la
 regla de las cero dependencias, y se asume a sabiendas.
+
+**Lo que se ganó después.** La capa de parámetros, que era el punto de riesgo del
+backend: el escapado está escrito una vez, probado con vectores y contra un
+servidor, y quien escriba el almacén no tiene que volver a pensarlo.
 
 **Lo que queda abierto.** El almacén. `db::Db` expone veinte métodos del modelo
 SQLite —`prepare`, `step`, `column_*`, PRAGMAs, WAL—, `store.rs` tiene veintidós

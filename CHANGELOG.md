@@ -4,6 +4,79 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.32.0] — 2026-09-21
+
+La interpolación de parámetros de MySQL deja de ser un riesgo abierto: un único sitio la hace, pregunta el sql_mode y se comprueba sobre el texto que cruza la red.
+
+### Por qué esta pieza y no otra
+
+El almacén sigue sobre SQLite, y pasar `store.rs` a MySQL es una operación grande
+que el ADR 0008 no prejuzga. Pero hay una parte de ese trabajo que conviene
+resolver antes que ninguna, porque es donde un backend MySQL se rompe de verdad:
+**el protocolo de texto no liga parámetros**. Los valores viajan dentro de la
+propia sentencia, así que alguien tiene que escribirlos ahí, y si lo hace mal el
+resultado no es un error: es una inyección o un dato mal guardado.
+
+Eso es lo que entra ahora, aislado y probado, para que quien escriba el almacén
+no tenga que volver a pensarlo.
+
+### Añadido — valores, literales e interpolación
+
+- `Value` (`Null`, `Int`, `Float`, `Text`, `Bytes`) con `Value::text` y
+  `Value::optional_text`, que es la que hace falta para un `Option<&str>` de la
+  capa de datos: `None` es NULL, no una cadena vacía.
+- `Conn::query_params` y `Conn::execute_params`. `execute` —y con él el recuento
+  de filas afectadas— es nuevo también: hasta ahora un paquete OK se descartaba
+  sin leer cuántas filas había tocado.
+- `interpolate`, que **recorre** la sentencia en vez de reemplazar `?`. Dentro de
+  una cadena, de un identificador entre acentos graves o de un comentario —`--`,
+  `#` y `/* */`— un `?` no es un marcador. Con un reemplazo global,
+  `WHERE nota = '¿?'` se habría roto y, peor, el marcador de verdad se habría
+  quedado sin parámetro: el fallo no sería un error sino un dato mal guardado.
+  Si marcadores y parámetros no cuadran, falla en vez de adivinar.
+
+### El `sql_mode` se pregunta, no se supone
+
+Escapar bien depende de si el servidor está en `NO_BACKSLASH_ESCAPES`, y la
+diferencia no es cosmética: en el modo habitual `'a\'` **no** cierra la cadena —la
+barra escapa la comilla— y el texto sigue hasta la comilla siguiente, tragándose
+de paso cualquier marcador. Con `NO_BACKSLASH_ESCAPES` la cadena termina ahí
+mismo. Hay una prueba para cada lado.
+
+Duplicar comillas y escapar barras a ciegas habría sido seguro contra inyección
+en los dos modos, pero corrompería cada barra invertida de los datos en un
+servidor configurado así. Por eso `Conn` pregunta `SELECT @@sql_mode` la primera
+vez que interpola algo y lo recuerda; no se pregunta al conectar porque la
+mayoría de las conexiones no interpolan nada.
+
+### Verificado
+
+Trece pruebas de unidad nuevas: un intento de inyección completo
+(`'; DROP TABLE incident; --` queda dentro de un único literal), los caracteres
+de control y su secuencia, los dos `sql_mode`, comillas duplicadas dentro de una
+cadena, `?` dentro de cadena, de identificador y de los tres tipos de comentario,
+marcadores que no cuadran en las dos direcciones, los literales de cada tipo —con
+`1.0` y no `1`, que MySQL leería como entero—, los flotantes no finitos como NULL
+porque MySQL no conoce NaN, y la cadena vacía distinta de NULL.
+
+Y tres pruebas nuevas contra el servidor, que es donde está la diferencia: el
+servidor de prueba **devuelve la sentencia tal como la recibió**, así que la
+comprobación es sobre el texto que cruzó la red y no sobre lo que el cliente cree
+haber escrito. Un test escrito por quien escribe el cliente comparte sus
+malentendidos; este no.
+
+Con todo: **261 pruebas de librería** (eran 248) y **7 de integración** (eran 4).
+`make check` EXIT=0 con todas las puertas ejecutadas, Clippy `-D warnings` y
+rustfmt limpios a la primera.
+
+### Lo que sigue pendiente
+
+El almacén. `db::Db` expone veinte métodos del modelo SQLite —`prepare`, `step`,
+`column_*`, PRAGMAs, WAL—, `store.rs` tiene veintidós sentencias repartidas en
+veintiún `prepare` y seis módulos dependen de ello. La interpolación ya no es el
+obstáculo; el seam sigue sin tomarse y el ADR 0008 sigue sin prejuzgarlo.
+
+
 ## [2.31.0] — 2026-09-21
 
 El servicio de auditoría se arranca con un comando: entra el guión que faltaba en la capa Bash y con él el objetivo make audit-rs-serve.
@@ -2817,6 +2890,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

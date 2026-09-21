@@ -54,6 +54,17 @@ class Sesion(Session):
         texto = sql.strip().upper()
         if texto.startswith("SELECT 1"):
             return ([[1]], ["uno"])
+        if "@@SQL_MODE" in texto:
+            # Modo por defecto: la barra invertida escapa. El cliente lo pregunta
+            # la primera vez que interpola un parámetro, y de la respuesta depende
+            # cómo escape, así que hay que contestarlo.
+            return ([[""]], ["modo"])
+        if "FROM ECHO" in texto:
+            # Devuelve la sentencia TAL COMO LLEGÓ. Es lo que permite comprobar el
+            # escapado sobre el texto que cruzó la red en vez de sobre lo que el
+            # cliente cree haber escrito, que es justo el error que un test escrito
+            # por quien escribe el cliente no detecta.
+            return ([[sql]], ["sentencia"])
         if texto.startswith("SELECT"):
             # La segunda fila importa tanto como la primera: `detalle` es NULL en
             # una y `vacio` es cadena vacía en las dos. Si el cliente los confunde,

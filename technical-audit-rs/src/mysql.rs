@@ -115,6 +115,9 @@ impl ResultSet {
 pub struct Conn {
     stream: TcpStream,
     sequence: u8,
+    /// `NO_BACKSLASH_ESCAPES` del servidor, preguntado la primera vez que hace
+    /// falta. `None` mientras no se haya preguntado.
+    sql_mode: Option<bool>,
 }
 
 impl Conn {
@@ -146,6 +149,7 @@ impl Conn {
         let mut conn = Self {
             stream,
             sequence: 0,
+            sql_mode: None,
         };
         let handshake = conn.read_packet()?;
         let greeting = Handshake::parse(&handshake)?;
@@ -179,6 +183,74 @@ impl Conn {
     /// Si el servidor contesta con un error, si la conexión se corta o si la
     /// respuesta no se puede leer.
     pub fn query(&mut self, sql: &str) -> Result<ResultSet, Error> {
+        Ok(match self.command(sql)? {
+            Reply::Rows(result) => result,
+            // Un `SELECT` siempre trae filas; si el servidor contesta con un
+            // paquete OK, el resultado vacío es la respuesta correcta.
+            Reply::Done(_) => ResultSet::default(),
+        })
+    }
+
+    /// Ejecuta una escritura y devuelve cuántas filas afectó.
+    ///
+    /// # Errores
+    ///
+    /// Los mismos que [`Conn::query`].
+    pub fn execute(&mut self, sql: &str) -> Result<u64, Error> {
+        Ok(match self.command(sql)? {
+            Reply::Done(affected) => affected,
+            Reply::Rows(result) => u64::try_from(result.rows.len()).unwrap_or(u64::MAX),
+        })
+    }
+
+    /// Consulta con parámetros.
+    ///
+    /// El protocolo de texto no liga parámetros: los valores se interpolan en la
+    /// sentencia. Lo hace este método y no quien llama para que el escapado sea
+    /// siempre el mismo; véase [`interpolate`].
+    ///
+    /// # Errores
+    ///
+    /// Si no cuadran marcadores y parámetros, o lo que devuelva el servidor.
+    pub fn query_params(&mut self, sql: &str, params: &[Value]) -> Result<ResultSet, Error> {
+        let escapes = self.no_backslash_escapes()?;
+        let statement = interpolate(sql, params, escapes)?;
+        self.query(&statement)
+    }
+
+    /// Escritura con parámetros: lo mismo que [`Conn::query_params`] devolviendo
+    /// el recuento de filas afectadas.
+    ///
+    /// # Errores
+    ///
+    /// Si no cuadran marcadores y parámetros, o lo que devuelva el servidor.
+    pub fn execute_params(&mut self, sql: &str, params: &[Value]) -> Result<u64, Error> {
+        let escapes = self.no_backslash_escapes()?;
+        let statement = interpolate(sql, params, escapes)?;
+        self.execute(&statement)
+    }
+
+    /// Averigua si el servidor trata la barra invertida como carácter corriente
+    /// (`NO_BACKSLASH_ESCAPES`) y lo recuerda para no volver a preguntar.
+    ///
+    /// Se pregunta aquí y no al conectar porque la mayoría de las conexiones no
+    /// interpolan nada, y añadir un viaje de ida y vuelta a cada apertura para
+    /// ahorrar uno eventual es un mal cambio.
+    fn no_backslash_escapes(&mut self) -> Result<bool, Error> {
+        if let Some(known) = self.sql_mode {
+            return Ok(known);
+        }
+        let result = self.query("SELECT @@sql_mode AS modo")?;
+        let mode = result.first_value("modo").unwrap_or_default();
+        let value = mode
+            .split(',')
+            .any(|part| part.trim().eq_ignore_ascii_case("NO_BACKSLASH_ESCAPES"));
+        self.sql_mode = Some(value);
+        Ok(value)
+    }
+
+    /// Envía una sentencia y lee la respuesta completa.
+    fn command(&mut self, sql: &str) -> Result<Reply, Error> {
         self.sequence = 0;
         let mut payload = Vec::with_capacity(sql.len() + 1);
         payload.push(COM_QUERY);
@@ -191,7 +263,7 @@ impl Conn {
         }
         if first.first() == Some(&0x00) {
             // Una escritura: no hay filas, solo el recuento de afectadas.
-            return Ok(ResultSet::default());
+            return Ok(Reply::Done(affected_rows(&first)));
         }
         // Cualquier otro primer byte es el número de columnas. No se puede pasar
         // por `check_reply`: un `SELECT` de una sola columna empieza por 0x01, que
@@ -220,7 +292,7 @@ impl Conn {
                 _ => rows.push(read_row(&packet, column_count)?),
             }
         }
-        Ok(ResultSet { columns, rows })
+        Ok(Reply::Rows(ResultSet { columns, rows }))
     }
 
     /// Cierra la conexión. Un fallo aquí no importa: el servidor la cierra igual.
@@ -282,6 +354,237 @@ impl Conn {
             "se esperaba un fin de columnas y llegó otra cosa".to_owned(),
         ))
     }
+}
+
+/// Lo que contesta el servidor a una sentencia.
+#[derive(Debug)]
+enum Reply {
+    /// Filas, con sus columnas.
+    Rows(ResultSet),
+    /// Sin filas: el recuento de afectadas.
+    Done(u64),
+}
+
+/// Un valor que se interpola en una sentencia.
+///
+/// El protocolo de texto de MySQL no tiene parámetros ligados: los valores viajan
+/// dentro de la propia sentencia. Este tipo existe para que esa interpolación la
+/// haga siempre el mismo código, probado, y no cada llamada por su cuenta.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Value {
+    /// Sin valor, que no es lo mismo que una cadena vacía.
+    Null,
+    /// Entero con signo.
+    Int(i64),
+    /// Número en coma flotante.
+    Float(f64),
+    /// Texto.
+    Text(String),
+    /// Bytes arbitrarios.
+    Bytes(Vec<u8>),
+}
+
+impl Value {
+    /// Texto a partir de una referencia, por comodidad.
+    #[must_use]
+    pub fn text(value: &str) -> Self {
+        Self::Text(value.to_owned())
+    }
+
+    /// Lo que hace falta para un `Option<&str>` de la capa de datos: `None` es
+    /// NULL, no una cadena vacía.
+    #[must_use]
+    pub fn optional_text(value: Option<&str>) -> Self {
+        value.map_or(Self::Null, |text| Self::Text(text.to_owned()))
+    }
+}
+
+/// Convierte un valor en su literal de MySQL.
+///
+/// # Errores
+///
+/// Ninguno: todo valor tiene representación. Un flotante no finito no la tiene
+/// —MySQL no conoce NaN ni infinito— y se representa como `NULL`.
+fn literal(value: &Value, no_backslash_escapes: bool) -> String {
+    match value {
+        Value::Null => "NULL".to_owned(),
+        Value::Int(number) => number.to_string(),
+        Value::Float(number) if !number.is_finite() => "NULL".to_owned(),
+        // `{:?}` y no `{}`: para `1.0` la segunda forma escribe `1`, que MySQL
+        // leería como entero y guardaría en una columna DOUBLE sin decir nada.
+        Value::Float(number) => format!("{number:?}"),
+        Value::Text(text) => {
+            let mut out = String::with_capacity(text.len() + 2);
+            out.push('\'');
+            escape_into(text, no_backslash_escapes, &mut out);
+            out.push('\'');
+            out
+        }
+        // `x'…'` es el literal hexadecimal de MySQL, y la única forma de meter
+        // bytes arbitrarios sin que el juego de caracteres los reinterprete.
+        Value::Bytes(bytes) => {
+            let mut out = String::with_capacity(bytes.len() * 2 + 3);
+            out.push_str("x'");
+            hex_into(bytes, &mut out);
+            out.push('\'');
+            out
+        }
+    }
+}
+
+/// Escapa un texto para MySQL y lo añade a `out`, sin las comillas que lo rodean.
+///
+/// # Por qué hay dos modos
+///
+/// Con el `sql_mode` habitual la barra invertida introduce una secuencia de
+/// escape, así que hay que escaparla. Con `NO_BACKSLASH_ESCAPES` es un carácter
+/// corriente y escaparla duplicaría cada barra de los datos. Duplicar comillas y
+/// escapar barras a ciegas sería seguro contra inyección en los dos modos, pero
+/// corrompería cualquier texto con una barra en un servidor configurado así. Por
+/// eso se pregunta en vez de suponer.
+fn escape_into(text: &str, no_backslash_escapes: bool, out: &mut String) {
+    for character in text.chars() {
+        match character {
+            // Duplicar la comilla vale en los dos modos: es la forma estándar y
+            // no depende de cómo se trate la barra invertida.
+            '\'' => out.push_str("''"),
+            '\\' if !no_backslash_escapes => out.push_str("\\\\"),
+            '\0' if !no_backslash_escapes => out.push_str("\\0"),
+            '\u{8}' if !no_backslash_escapes => out.push_str("\\b"),
+            '\n' if !no_backslash_escapes => out.push_str("\\n"),
+            '\r' if !no_backslash_escapes => out.push_str("\\r"),
+            '\t' if !no_backslash_escapes => out.push_str("\\t"),
+            // Ctrl-Z: fin de fichero en Windows, y MySQL lo escapa por eso.
+            '\u{1a}' if !no_backslash_escapes => out.push_str("\\Z"),
+            other => out.push(other),
+        }
+    }
+}
+
+/// Añade los bytes en hexadecimal minúsculo.
+fn hex_into(bytes: &[u8], out: &mut String) {
+    const DIGITOS: &[u8; 16] = b"0123456789abcdef";
+    for byte in bytes {
+        out.push(char::from(DIGITOS[usize::from(byte >> 4)]));
+        out.push(char::from(DIGITOS[usize::from(byte & 0x0f)]));
+    }
+}
+
+/// El recuento de filas afectadas de un paquete OK.
+///
+/// Tras el byte `0x00` vienen, en este orden y con longitud codificada, las filas
+/// afectadas y el último `AUTO_INCREMENT`.
+fn affected_rows(payload: &[u8]) -> u64 {
+    read_lenenc_int(payload, &mut 1).unwrap_or(0)
+}
+
+/// Sustituye cada `?` de la sentencia por el literal del parámetro que le toca.
+///
+/// # Por qué recorre la sentencia en vez de reemplazar
+///
+/// Un `?` dentro de una cadena, de un identificador entre comillas o de un
+/// comentario **no es un marcador**. Un reemplazo global convertiría
+/// `WHERE nota = '¿?'` en una sentencia rota y, peor, metería el parámetro
+/// siguiente en el sitio equivocado: el error no sería visible, sería un dato mal
+/// guardado. Por eso se avanza saltando las regiones donde un `?` no cuenta.
+///
+/// # Errores
+///
+/// Si no hay tantos marcadores como parámetros, o viceversa. Los dos casos son un
+/// fallo de quien llama y no deben adivinarse.
+pub fn interpolate(
+    sql: &str,
+    params: &[Value],
+    no_backslash_escapes: bool,
+) -> Result<String, Error> {
+    let bytes = sql.as_bytes();
+    let mut out = String::with_capacity(sql.len() + params.len() * 8);
+    // `copied` marca hasta dónde está volcado el original; `cursor`, por dónde va
+    // el examen. Van separados porque cada marcador sustituye un byte por un
+    // literal de longitud distinta.
+    let mut copied = 0usize;
+    let mut cursor = 0usize;
+    let mut used = 0usize;
+
+    while cursor < bytes.len() {
+        match bytes[cursor] {
+            b'?' => {
+                out.push_str(&sql[copied..cursor]);
+                let value = params.get(used).ok_or_else(|| {
+                    Error::Mysql(format!(
+                        "la sentencia tiene más marcadores que los {used} parámetros dados"
+                    ))
+                })?;
+                out.push_str(&literal(value, no_backslash_escapes));
+                used += 1;
+                cursor += 1;
+                copied = cursor;
+            }
+            opening @ (b'\'' | b'"' | b'`') => {
+                cursor = skip_quoted(bytes, cursor + 1, opening, !no_backslash_escapes);
+            }
+            b'#' => cursor = skip_line(bytes, cursor),
+            b'-' if bytes.get(cursor + 1) == Some(&b'-') => cursor = skip_line(bytes, cursor),
+            b'/' if bytes.get(cursor + 1) == Some(&b'*') => cursor = skip_block(bytes, cursor),
+            _ => cursor += 1,
+        }
+    }
+    out.push_str(&sql[copied..]);
+
+    if used != params.len() {
+        return Err(Error::Mysql(format!(
+            "la sentencia usa {used} marcadores y se dieron {} parámetros",
+            params.len()
+        )));
+    }
+    Ok(out)
+}
+
+/// Avanza hasta justo después del cierre de una cadena o identificador.
+///
+/// Dos comillas seguidas son una comilla escapada, no el final. La barra
+/// invertida también escapa dentro de las cadenas —no dentro de los
+/// identificadores entre acentos graves, donde es un carácter más—, y solo cuando
+/// el servidor no está en `NO_BACKSLASH_ESCAPES`.
+fn skip_quoted(bytes: &[u8], start: usize, closing: u8, backslash_escapes: bool) -> usize {
+    let mut index = start;
+    while index < bytes.len() {
+        if backslash_escapes && closing != b'`' && bytes[index] == b'\\' {
+            index += 2;
+        } else if bytes[index] == closing {
+            if bytes.get(index + 1) == Some(&closing) {
+                index += 2;
+            } else {
+                return index + 1;
+            }
+        } else {
+            index += 1;
+        }
+    }
+    bytes.len()
+}
+
+/// Avanza hasta el final de la línea: un comentario `--` o `#`.
+fn skip_line(bytes: &[u8], start: usize) -> usize {
+    bytes[start..]
+        .iter()
+        .position(|byte| *byte == b'\n')
+        .map_or(bytes.len(), |offset| start + offset + 1)
+}
+
+/// Avanza hasta justo después de un `*/`.
+///
+/// Si el comentario no se cierra se llega al final: la sentencia está mal formada
+/// y lo dirá el servidor, que es quien tiene que decirlo.
+fn skip_block(bytes: &[u8], start: usize) -> usize {
+    let mut index = start + 2;
+    while index + 1 < bytes.len() {
+        if bytes[index] == b'*' && bytes[index + 1] == b'/' {
+            return index + 2;
+        }
+        index += 1;
+    }
+    bytes.len()
 }
 
 /// El saludo del servidor, ya analizado.
@@ -704,5 +1007,145 @@ mod tests {
         };
         assert_eq!(result.first_value("nivel"), Some("ERROR"));
         assert_eq!(result.first_value("no-existe"), None);
+    }
+
+    #[test]
+    fn un_intento_de_inyeccion_queda_dentro_de_un_unico_literal() {
+        // El caso que justifica toda esta capa: la comilla que cerraría el literal
+        // y daría paso a una segunda sentencia sale duplicada.
+        let sql = interpolate(
+            "UPDATE incident SET nota = ? WHERE id = ?",
+            &[Value::text("'; DROP TABLE incident; --"), Value::Int(7)],
+            false,
+        )
+        .expect("los marcadores cuadran");
+        assert_eq!(
+            sql,
+            "UPDATE incident SET nota = '''; DROP TABLE incident; --' WHERE id = 7"
+        );
+    }
+
+    #[test]
+    fn los_caracteres_de_control_tienen_su_secuencia() {
+        let mut out = String::new();
+        escape_into("\0\u{8}\n\r\t\u{1a}\\", false, &mut out);
+        assert_eq!(out, r"\0\b\n\r\t\Z\\");
+    }
+
+    #[test]
+    fn en_modo_no_backslash_escapes_solo_se_duplican_las_comillas() {
+        // Escapar también las barras duplicaría cada una de los datos: en este
+        // modo la barra es un carácter corriente.
+        let mut out = String::new();
+        escape_into("a'\\b", true, &mut out);
+        assert_eq!(out, "a''\\b");
+    }
+
+    #[test]
+    fn una_barra_invertida_alarga_la_cadena_o_no_segun_el_modo() {
+        // En el modo habitual `\'` no cierra la cadena, así que el `?` queda
+        // dentro y no es un marcador. Sustituirlo habría roto la sentencia.
+        let sentencia = r"SELECT 'a\' AS nota, ?";
+        let fallo = interpolate(sentencia, &[Value::Int(1)], false)
+            .expect_err("el marcador está dentro de la cadena");
+        assert!(fallo.to_string().contains("marcadores"), "{fallo}");
+
+        // Con NO_BACKSLASH_ESCAPES la barra no escapa nada: la cadena termina
+        // antes y el marcador sí lo es. Por eso el modo se pregunta y no se supone.
+        let sql = interpolate(sentencia, &[Value::Int(1)], true).expect("aquí sí cuadra");
+        assert_eq!(sql, r"SELECT 'a\' AS nota, 1");
+    }
+
+    #[test]
+    fn un_interrogante_dentro_de_una_cadena_no_es_un_marcador() {
+        // Un reemplazo global habría sustituido el de dentro de la cadena y
+        // dejado el de verdad sin parámetro: un dato mal guardado, no un error.
+        let sql = interpolate(
+            "SELECT * FROM t WHERE nota = '¿?' AND id = ?",
+            &[Value::Int(3)],
+            false,
+        )
+        .expect("un marcador, un parámetro");
+        assert_eq!(sql, "SELECT * FROM t WHERE nota = '¿?' AND id = 3");
+    }
+
+    #[test]
+    fn una_comilla_duplicada_dentro_de_una_cadena_no_la_cierra() {
+        let sql = interpolate(
+            "SELECT * FROM t WHERE a = 'x''?' AND b = ?",
+            &[Value::Int(1)],
+            false,
+        )
+        .expect("un marcador, un parámetro");
+        assert_eq!(sql, "SELECT * FROM t WHERE a = 'x''?' AND b = 1");
+    }
+
+    #[test]
+    fn un_interrogante_dentro_de_un_identificador_no_es_un_marcador() {
+        // Entre acentos graves la barra invertida no escapa: es un identificador,
+        // no una cadena.
+        let sql = interpolate("SELECT `¿?` FROM t WHERE id = ?", &[Value::Int(4)], false)
+            .expect("un marcador, un parámetro");
+        assert_eq!(sql, "SELECT `¿?` FROM t WHERE id = 4");
+    }
+
+    #[test]
+    fn un_interrogante_dentro_de_un_comentario_no_es_un_marcador() {
+        for (sentencia, esperado) in [
+            ("-- ¿?\nSELECT ?", "-- ¿?\nSELECT 1"),
+            ("# ¿?\nSELECT ?", "# ¿?\nSELECT 1"),
+            ("/* ¿? */ SELECT ?", "/* ¿? */ SELECT 1"),
+        ] {
+            let sql = interpolate(sentencia, &[Value::Int(1)], false).expect("cuadra");
+            assert_eq!(sql, esperado, "en {sentencia:?}");
+        }
+    }
+
+    #[test]
+    fn los_marcadores_y_los_parametros_tienen_que_cuadrar() {
+        let pocos =
+            interpolate("SELECT ? , ?", &[Value::Int(1)], false).expect_err("faltan parámetros");
+        assert!(pocos.to_string().contains("más marcadores"), "{pocos}");
+
+        let muchos = interpolate("SELECT ?", &[Value::Int(1), Value::Int(2)], false)
+            .expect_err("sobran parámetros");
+        assert!(muchos.to_string().contains("se dieron 2"), "{muchos}");
+    }
+
+    #[test]
+    fn cada_tipo_tiene_su_literal() {
+        assert_eq!(literal(&Value::Null, false), "NULL");
+        assert_eq!(literal(&Value::Int(-7), false), "-7");
+        // `1.0` y no `1`: sin el decimal MySQL lo leería como entero.
+        assert_eq!(literal(&Value::Float(1.0), false), "1.0");
+        assert_eq!(literal(&Value::Float(66.8), false), "66.8");
+        assert_eq!(
+            literal(&Value::Bytes(vec![0x00, 0xff, 0x41]), false),
+            "x'00ff41'"
+        );
+        assert_eq!(literal(&Value::Bytes(vec![]), false), "x''");
+    }
+
+    #[test]
+    fn un_flotante_no_finito_es_null_porque_mysql_no_lo_conoce() {
+        // Escribir «NaN» daría un error de sintaxis en el servidor, y muy lejos de
+        // aquí: mejor decidirlo en el sitio donde se sabe qué se está guardando.
+        assert_eq!(literal(&Value::Float(f64::NAN), false), "NULL");
+        assert_eq!(literal(&Value::Float(f64::INFINITY), false), "NULL");
+    }
+
+    #[test]
+    fn la_cadena_vacia_no_es_null() {
+        // La misma distinción que comprueba la prueba de integración contra el
+        // servidor, pero en la dirección contraria: la de escribir.
+        assert_eq!(literal(&Value::optional_text(None), false), "NULL");
+        assert_eq!(literal(&Value::optional_text(Some("")), false), "''");
+    }
+
+    #[test]
+    fn el_recuento_de_afectadas_sale_del_paquete_ok() {
+        // 0x00, filas afectadas = 5, último AUTO_INCREMENT = 0, estado, avisos.
+        let paquete = [0x00, 0x05, 0x00, 0x02, 0x00, 0x00, 0x00];
+        assert_eq!(affected_rows(&paquete), 5);
     }
 }
