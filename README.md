@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.39.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.40.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -288,9 +288,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   quién moderó qué, a quién se le negó la entrada—, que son otra cosa.
 - **Rastro de seguridad en la consola**: la pestaña «Admin → Acceso y
   seguridad» muestra las invitaciones emitidas y el registro de auditoría
-  (`/api/admin/audit`): altas y bajas, inicios de sesión fallidos, accesos
-  anónimos rechazados, **negativas por permiso** y cambios de
-  configuración, con actor, dirección y momento. Cada entrada lleva la
+  (`/api/admin/audit`, filtrable por actor y por evento, paginado): altas y bajas,
+  inicios de sesión fallidos, accesos anónimos rechazados, **negativas por permiso**
+  y cambios de configuración, con actor, dirección y momento; los rechazos van en rojo. Cada entrada lleva la
   huella de correlación de la petición (`rid=…`), que es lo que permite
   reconstruir una cadena completa. Los actos de moderación tienen su propio
   registro (`moderation_log`).
@@ -329,7 +329,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   miembros, ni los visitantes sin sesión, ni el RSS. Umbral configurable (`app.moderation.quarantine-first-posts`, 3 por
   defecto; el contenido semilla de demostración nunca se cuarentena).
 - **Sanciones**: avisos con puntos, suspensión temporal (presets de 1 h a 30 días o duración
-  exacta) y permanente, con levantado anotado y registro visible.
+  exacta) y permanente, con levantado anotado y registro visible. La tabla de miembros de
+  «Admin» las aplica todas desde la fila —advertir, silenciar, suspender con duración,
+  levantar, cambiar rol con confirmación, permisos finos, eliminar— y despliega bajo la fila
+  el historial de moderación del miembro.
 - **Edición y borrado** de contenido con motivos; cierre y fijado de hilos.
 - **Barra de acciones uniforme por mensaje, estilo XenForo**: reaccionar, citar, compartir y un
   menú «…» con icono en la misma fila — tanto para miembros como para el staff, cuyas

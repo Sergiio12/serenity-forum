@@ -43,6 +43,28 @@
     border-left-color: #5d9cec;
   }
 
+  /* Un aviso no es una sanción: ámbar, no rojo. */
+  &.warn {
+    border-color: var(--warn-soft);
+    border-left-color: var(--warn);
+  }
+
+  .draft-field { margin-bottom: 0.7rem; }
+
+  .draft-label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .draft-hint {
+    display: block;
+    margin-top: 0.35rem;
+    color: var(--text-faint);
+    font-size: 0.78rem;
+  }
+
   h3 {
     display: flex;
     align-items: center;
@@ -71,6 +93,109 @@
   justify-content: flex-end;
   gap: 0.6rem;
   margin-top: 0.4rem;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.85rem;
+  font: inherit;
+  font-size: 0.83rem;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+
+  &:hover { border-color: var(--line-strong); color: var(--text); }
+
+  &.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+/* ---------- Historial plegable bajo la fila ---------- */
+
+.history-row-wrap > td {
+  padding: 0 0.75rem 0.75rem;
+  background: var(--panel-raised);
+}
+
+.member-history {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.55rem;
+    font-size: 0.88rem;
+    color: var(--text-strong);
+  }
+
+  .history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.6rem;
+      padding: 0.35rem 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 0.85rem;
+
+      &:last-child { border-bottom: none; }
+    }
+  }
+
+  .history-detail { flex: 1; min-width: 12rem; color: var(--text); }
+
+  .history-meta { color: var(--text-faint); font-size: 0.78rem; white-space: nowrap; }
+
+  .history-link {
+    display: inline-block;
+    margin-top: 0.55rem;
+    font-size: 0.82rem;
+    color: var(--accent);
+  }
+}
+
+/* Misma insignia que el registro de moderación. */
+.action-badge {
+  display: inline-block;
+  background: rgb(140 150 165 / 0.14);
+  color: var(--text-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.16rem 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
+  &.tone-warn { background: var(--warn-soft); color: var(--warn); }
+  &.tone-calm { background: var(--brand-soft); color: var(--brand); }
+  &.tone-info { background: var(--accent-soft); color: var(--accent); }
+}
+
+.skeleton-table {
+  display: grid;
+  gap: 0.5rem;
+
+  .skeleton-block { height: 2.6rem; }
 }
 
 /* ---------- Tabla de miembros / foros (base en styles/console) ---------- */
@@ -106,6 +231,44 @@
   border-radius: var(--radius-sm);
   padding: 0.25rem 0.45rem;
   font: inherit;
+  font-size: 0.84rem;
+
+  /* El rol se lee sin abrir el desplegable. */
+  &.role-admin { border-color: var(--danger); color: var(--danger-text); font-weight: 600; }
+  &.role-staff { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+.audit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  input[type='text'] {
+    flex: 1;
+    min-width: 12rem;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 0.3rem 0.6rem;
+    font: inherit;
+    font-size: 0.85rem;
+
+    &:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+  }
+
+  .spacer { flex: 1; }
+  .audit-count { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+}
+
+.audit-detail {
+  max-width: 34rem;
+  overflow-wrap: anywhere;
+  color: var(--text-soft);
   font-size: 0.84rem;
 }
 

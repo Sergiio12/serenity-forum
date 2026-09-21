@@ -11,6 +11,7 @@ import {
   Category,
   CategoryGroup,
   InviteCode,
+  LogEntry,
   MemberCard,
   PermissionInfo,
   PermissionOverride,
@@ -29,12 +30,53 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { actionLabel, actionTone } from '../../shared/moderation-actions';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
   username: string;
-  type: 'ban' | 'mute';
+  type: 'ban' | 'mute' | 'warn';
 }
+
+/** Suspension lengths offered in the draft; `null` is permanent. */
+export const BAN_DURATIONS: ReadonlyArray<{ label: string; seconds: number | null }> = [
+  { label: '1 hora', seconds: 3600 },
+  { label: '24 horas', seconds: 86400 },
+  { label: '7 días', seconds: 7 * 86400 },
+  { label: '30 días', seconds: 30 * 86400 },
+  { label: 'Permanente', seconds: null },
+];
+
+/**
+ * Human labels of the security trail events, one per code the API records
+ * (`audit.record(actor, "code", …)` and `AuthRejectionAuditor`). A code without
+ * a label rendered raw; a spec now checks this table against the Java sources.
+ */
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  register: 'Registro de cuenta',
+  login_failed: 'Acceso rechazado',
+  totp_enabled: 'Segundo factor activado',
+  totp_disabled: 'Segundo factor desactivado',
+  password_changed: 'Contraseña cambiada',
+  sessions_revoked: 'Sesiones cerradas',
+  invite_created: 'Invitación creada',
+  invite_revoked: 'Invitación retirada',
+  invite_used: 'Invitación usada',
+  record_deleted: 'Registro eliminado',
+  record_restored: 'Registro restaurado',
+  related_accounts_checked: 'Consulta de cuentas relacionadas',
+  request_unauthenticated: 'Petición sin sesión',
+  request_forbidden: 'Petición rechazada por rol',
+  permission_denied: 'Permiso denegado',
+  access_mode_changed: 'Modo de acceso cambiado',
+  config_changed: 'Configuración cambiada',
+  tag_renamed: 'Etiqueta renombrada',
+};
+
+/** Security events that deserve a red badge: someone was kept out. */
+const AUDIT_ALERT_ACTIONS = new Set(['login_failed', 'request_unauthenticated', 'request_forbidden',
+  'permission_denied']);
 
 /**
  * Tabs of the console. Declared outside the class so tests can check every
@@ -56,7 +98,7 @@ export const ADMIN_TABS = [
   selector: 'app-admin',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent, RelativeTimePipe, FocusOnShowDirective],
+    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
@@ -82,7 +124,17 @@ export class AdminComponent {
   readonly draft = signal<SanctionDraft | null>(null);
   readonly draftReason = signal('');
   readonly draftHours = signal(24);
+  /** Suspension length in seconds; `null` is permanent. */
+  readonly draftBanSeconds = signal<number | null>(BAN_DURATIONS[1].seconds);
+  readonly draftPoints = signal(1);
+  readonly banDurations = BAN_DURATIONS;
   readonly saving = signal(false);
+  /** Member whose moderation history is unfolded under its row, and the entries. */
+  readonly historyOpen = signal('');
+  readonly historyEntries = signal<LogEntry[]>([]);
+  readonly historyLoading = signal(false);
+  readonly actionLabel = actionLabel;
+  readonly actionTone = actionTone;
 
   readonly groups = signal<CategoryGroup[]>([]);
   readonly editing = signal<Category | null>(null);
@@ -111,6 +163,18 @@ export class AdminComponent {
   readonly lastMintedCode = signal('');
   readonly auditEntries = signal<AuditEntry[]>([]);
   readonly auditLoading = signal(false);
+  readonly auditPage = signal(0);
+  readonly auditTotalPages = signal(0);
+  readonly auditTotal = signal(0);
+  readonly auditActor = signal('');
+  readonly auditAction = signal('');
+  /** Every labelled security event, filterable, sorted in Spanish. */
+  readonly auditActions = [
+    { value: '', label: 'Todos los eventos' },
+    ...Object.entries(AUDIT_ACTION_LABELS)
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'es')),
+  ];
 
   readonly recordEntities = signal<RecordEntityOption[]>([]);
   readonly recordEntity = signal('');
@@ -153,10 +217,19 @@ export class AdminComponent {
         this.toast.error('No se pudieron cargar las invitaciones.');
       },
     });
+    this.loadAudit();
+  }
+
+  /** One page of the security trail with the current filters. */
+  loadAudit(): void {
     this.auditLoading.set(true);
-    this.api.auditLog(0, 25).subscribe({
+    const actor = this.auditActor().trim() || undefined;
+    const action = this.auditAction() || undefined;
+    this.api.auditLog(this.auditPage(), 25, actor, action).subscribe({
       next: (page) => {
         this.auditEntries.set(page.items);
+        this.auditTotalPages.set(page.totalPages);
+        this.auditTotal.set(page.totalElements);
         this.auditLoading.set(false);
       },
       error: () => {
@@ -164,6 +237,27 @@ export class AdminComponent {
         this.toast.error('No se pudo cargar el registro de seguridad.');
       },
     });
+  }
+
+  applyAuditFilters(): void {
+    this.auditPage.set(0);
+    this.loadAudit();
+  }
+
+  clearAuditFilters(): void {
+    this.auditActor.set('');
+    this.auditAction.set('');
+    this.applyAuditFilters();
+  }
+
+  goToAuditPage(page: number): void {
+    this.auditPage.set(page);
+    this.loadAudit();
+  }
+
+  /** Whether the event is a rejection worth a red badge. */
+  isAuditAlert(action: string): boolean {
+    return AUDIT_ALERT_ACTIONS.has(action);
   }
 
   /** Mints a single-use invite code and shows it ready to copy. */
@@ -208,21 +302,7 @@ export class AdminComponent {
   /** The human state of an invite code for the table. */
   /** Human label for the audited events; unknown actions render as-is. */
   auditActionLabel(action: string): string {
-    const labels: Record<string, string> = {
-      register: 'Registro de cuenta',
-      login_failed: 'Acceso rechazado',
-      totp_enabled: 'Segundo factor activado',
-      totp_disabled: 'Segundo factor desactivado',
-      password_changed: 'Contraseña cambiada',
-      sessions_revoked: 'Sesiones cerradas',
-      invite_created: 'Invitación creada',
-      invite_revoked: 'Invitación retirada',
-      invite_used: 'Invitación usada',
-      record_deleted: 'Registro eliminado',
-      related_accounts_checked: 'Consulta de cuentas relacionadas',
-      request_unauthenticated: 'Petición sin sesión',
-    };
-    return labels[action] ?? action;
+    return AUDIT_ACTION_LABELS[action] ?? action;
   }
 
   /** Whether the audited event belongs to a request without a session. */
@@ -434,10 +514,33 @@ export class AdminComponent {
     }
   }
 
-  startSanction(username: string, type: 'ban' | 'mute'): void {
+  startSanction(username: string, type: 'ban' | 'mute' | 'warn'): void {
     this.draft.set({ username, type });
     this.draftReason.set('');
     this.draftHours.set(24);
+    this.draftBanSeconds.set(BAN_DURATIONS[1].seconds);
+    this.draftPoints.set(1);
+  }
+
+  /** Unfolds (or folds) the moderation history of a member under its row. */
+  toggleHistory(username: string): void {
+    if (this.historyOpen() === username) {
+      this.historyOpen.set('');
+      return;
+    }
+    this.historyOpen.set(username);
+    this.historyEntries.set([]);
+    this.historyLoading.set(true);
+    this.api.moderationHistory(username).subscribe({
+      next: (entries) => {
+        this.historyEntries.set(entries);
+        this.historyLoading.set(false);
+      },
+      error: () => {
+        this.historyLoading.set(false);
+        this.toast.error('No se pudo cargar el historial de ' + username + '.');
+      },
+    });
   }
 
   cancelSanction(): void {
@@ -507,14 +610,31 @@ export class AdminComponent {
     if (!pending) {
       return;
     }
-    const confirmed = await this.confirm.confirm({
-      title: pending.type === 'ban' ? 'Suspender miembro' : 'Silenciar miembro',
-      message: pending.type === 'ban'
-        ? 'El acceso de ' + pending.username + ' quedará bloqueado según la duración indicada.'
-        : pending.username + ' no podrá escribir durante ' + this.draftHours() + ' horas.',
-      confirmLabel: pending.type === 'ban' ? 'Suspender' : 'Silenciar',
-      danger: true,
-    });
+    const reason = this.draftReason().trim();
+    if (pending.type === 'warn' && !reason) {
+      this.toast.error('Un aviso necesita un motivo: el miembro lo leerá.');
+      return;
+    }
+    const banLabel = this.banDurations.find((option) => option.seconds === this.draftBanSeconds())?.label
+      ?? 'Permanente';
+    const prompts = {
+      ban: {
+        title: 'Suspender miembro',
+        message: `El acceso de ${pending.username} quedará bloqueado (${banLabel.toLowerCase()}).`,
+        confirmLabel: 'Suspender',
+      },
+      mute: {
+        title: 'Silenciar miembro',
+        message: `${pending.username} no podrá escribir durante ${this.draftHours()} horas.`,
+        confirmLabel: 'Silenciar',
+      },
+      warn: {
+        title: 'Advertir al miembro',
+        message: `${pending.username} recibirá un aviso de ${this.draftPoints()} punto(s) con el motivo indicado.`,
+        confirmLabel: 'Advertir',
+      },
+    };
+    const confirmed = await this.confirm.confirm({ ...prompts[pending.type], danger: pending.type !== 'warn' });
     if (!confirmed) {
       return;
     }
@@ -530,11 +650,19 @@ export class AdminComponent {
       this.toast.error('No se pudo aplicar la sanción.');
     };
     if (pending.type === 'ban') {
-      this.api.banUser(pending.username, this.draftReason().trim() || 'Sin motivo indicado', null)
+      this.api.banUser(pending.username, reason || 'Sin motivo indicado', this.draftBanSeconds())
+        .subscribe({ next: onDone, error: onError });
+    } else if (pending.type === 'mute') {
+      this.api.muteUser(pending.username, this.draftHours(), reason || 'Sin motivo indicado')
         .subscribe({ next: onDone, error: onError });
     } else {
-      this.api.muteUser(pending.username, this.draftHours(), this.draftReason().trim() || 'Sin motivo indicado')
-        .subscribe({ next: onDone, error: onError });
+      this.api.warnUser(pending.username, reason, this.draftPoints()).subscribe({
+        next: () => {
+          onDone();
+          this.toast.info('Aviso registrado y notificado a ' + pending.username + '.');
+        },
+        error: onError,
+      });
     }
   }
 
@@ -557,7 +685,11 @@ export class AdminComponent {
   }
 
   async changeRole(member: MemberCard, event: Event): Promise<void> {
-    const role = (event.target as HTMLSelectElement).value as MemberCard['role'];
+    const select = event.target as HTMLSelectElement;
+    const role = select.value as MemberCard['role'];
+    if (role === member.role) {
+      return;
+    }
     const confirmed = await this.confirm.confirm({
       title: 'Cambiar rol',
       message: `¿Convertir a ${member.username} en ${role.toLowerCase()}? Se aplicará en su próximo inicio de sesión.`,
@@ -565,6 +697,8 @@ export class AdminComponent {
       danger: role === 'MEMBER',
     });
     if (!confirmed) {
+      // The select already shows the new value: put the real role back.
+      select.value = member.role;
       return;
     }
     this.api.changeRole(member.username, role).subscribe({

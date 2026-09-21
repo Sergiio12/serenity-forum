@@ -9,7 +9,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -44,6 +43,8 @@ public class AccessAdminController {
             @Min(value = 0, message = "los días de validez no pueden ser negativos")
             @Max(value = 365, message = "los días de validez no pueden superar un año") int validDays) {
     }
+
+    private static final int MAX_FILTER_LENGTH = 60;
 
     private final InviteService invites;
     private final AuditEntryRepository auditEntries;
@@ -89,18 +90,32 @@ public class AccessAdminController {
     }
 
     /**
-     * The security trail, newest first. Administrators only.
+     * The security trail, newest first. Administrators only. {@code actor} and
+     * {@code action} narrow it (exact match, blank means no filter), so the
+     * console can answer "what did this account do" or "every rejected login"
+     * without paging through everything.
      */
     @GetMapping("/audit")
     public PageResponse<AuditDto> audit(@AuthenticationPrincipal UserDetails principal,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
+            @RequestParam(required = false) String actor,
+            @RequestParam(required = false) String action) {
         permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
         Page<AuditDto> entries = auditEntries
-                .findAll(Pagination.limited(page, size, Sort.by(Sort.Direction.DESC, "createdAt")))
+                .page(blankToNull(actor), blankToNull(action), Pagination.limited(page, size))
                 .map(entry -> new AuditDto(entry.getId(), entry.getActor(), entry.getAction(),
                         entry.getDetail(), entry.getCreatedAt()));
         return new PageResponse<>(entries.getContent(), entries.getNumber(), entries.getSize(),
                 entries.getTotalElements(), entries.getTotalPages());
+    }
+
+    /** Exact-match filters: blank means none; anything longer than a code or a username matches nothing. */
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String clean = value.trim();
+        return clean.length() > MAX_FILTER_LENGTH ? clean.substring(0, MAX_FILTER_LENGTH) : clean;
     }
 
     /**

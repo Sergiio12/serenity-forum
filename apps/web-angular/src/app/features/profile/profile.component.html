@@ -300,7 +300,7 @@
             }
             @for (entry of history(); track entry.id) {
               <div class="history-row">
-                <span class="action">{{ entry.action }}</span>
+                <span class="action" [class]="'action tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) }}</span>
                 <span class="detail">{{ entry.detail || '—' }}</span>
                 <span class="meta">por {{ entry.moderatorUsername }} · {{ entry.createdAt | timeAgo }}</span>
               </div>

@@ -34,14 +34,14 @@ const MEMBER: MemberCard = {
 describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
   let fixture: ComponentFixture<AdminComponent>;
   let memberSearches: number;
-  let banCalls: Array<{ username: string; reason: string; hours: number | null }>;
+  let banCalls: Array<{ username: string; reason: string; seconds: number | null }>;
   let muteCalls: Array<{ username: string; hours: number; reason: string }>;
   let unbanCalls: string[];
   let roleCalls: Array<{ username: string; role: string }>;
   let setPermCalls: Array<{ username: string; grants: PermissionOverride[] }>;
   let apiFail: boolean;
   let confirmAnswer: boolean;
-  let confirmPrompts: Array<{ title: string; danger?: boolean }>;
+  let confirmPrompts: Array<{ title: string; message?: string; danger?: boolean }>;
   let toasts: string[];
 
   const boot = (): AdminComponent => {
@@ -87,8 +87,8 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
               setPermCalls.push({ username, grants });
               return apiFail ? throwError(() => new Error('500')) : of({});
             },
-            banUser: (username: string, reason: string, hours: number | null) => {
-              banCalls.push({ username, reason, hours });
+            banUser: (username: string, reason: string, seconds: number | null) => {
+              banCalls.push({ username, reason, seconds });
               return apiFail ? throwError(() => new Error('500')) : of({});
             },
             muteUser: (username: string, hours: number, reason: string) => {
@@ -170,18 +170,26 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
   });
 
   describe('sanciones', () => {
-    it('suspender confirma con peligro y manda el motivo (o el por defecto) sin horas', async () => {
+    it('suspender confirma con peligro y manda el motivo (o el por defecto) con la duración elegida', async () => {
       const component = boot();
       component.startSanction('nube_tinta', 'ban');
       memberSearches = 0;
 
+      // 24 horas por defecto: la suspensión permanente se elige a propósito, no por omisión
       await component.applySanction();
 
       expect(confirmPrompts[0].title).toBe('Suspender miembro');
       expect(confirmPrompts[0].danger).toBe(true);
-      expect(banCalls).toEqual([{ username: 'nube_tinta', reason: 'Sin motivo indicado', hours: null }]);
+      expect(confirmPrompts[0].message).toContain('24 horas');
+      expect(banCalls).toEqual([{ username: 'nube_tinta', reason: 'Sin motivo indicado', seconds: 86400 }]);
       expect(component.draft()).toBeNull();
       expect(memberSearches).toBe(1); // la lista se repide tras aplicar
+
+      component.startSanction('nube_tinta', 'ban');
+      component.draftBanSeconds.set(null);
+      await component.applySanction();
+      expect(confirmPrompts.at(-1)!.message).toContain('permanente');
+      expect(banCalls.at(-1)).toEqual({ username: 'nube_tinta', reason: 'Sin motivo indicado', seconds: null });
     });
 
     it('silenciar viaja con horas y motivo recortado; cancelar el diálogo limpia el borrador', async () => {
@@ -238,13 +246,18 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
       expect(roleCalls[1]).toEqual({ username: 'nube_tinta', role: 'MEMBER' });
     });
 
-    it('cancelar el cambio de rol no viaja; fallar repide la lista y avisa', async () => {
+    it('cancelar el cambio de rol no viaja, devuelve el desplegable al rol real; el mismo rol ni pregunta', async () => {
       const component = boot();
       confirmAnswer = false;
       memberSearches = 0;
-      await component.changeRole(MEMBER, { target: { value: 'ADMIN' } } as unknown as Event);
+      const select = { value: 'ADMIN' };
+      await component.changeRole(MEMBER, { target: select } as unknown as Event);
       expect(roleCalls).toEqual([]);
       expect(memberSearches).toBe(0);
+      expect(select.value).toBe('MEMBER');
+
+      await component.changeRole(MEMBER, { target: { value: 'MEMBER' } } as unknown as Event);
+      expect(confirmPrompts.length).toBe(1);
 
       confirmAnswer = true;
       apiFail = true;

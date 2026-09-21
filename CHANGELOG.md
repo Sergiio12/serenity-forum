@@ -4,6 +4,58 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.40.0] — 2026-09-21
+
+Octava parada, la consola de administración (`/admin`), segunda pantalla de la prioridad del
+usuario. Como en 2.39.0, cada carencia se midió antes contra la API.
+
+### Añadido — la tabla de miembros ya es un puesto de trabajo completo
+
+- **Advertir…** desde la fila (existía `POST /api/moderation/users/{u}/warn` y se usaba desde
+  el perfil y el hilo, pero no desde la consola). El borrador es ámbar, no rojo: un aviso no es
+  una sanción. Exige motivo (el miembro lo lee), puntos a elegir (1, 2, 3, 5), confirmación sin
+  peligro y aviso de «registrado y notificado».
+- **Historial** plegable bajo la fila (`GET /api/moderation/users/{u}/history`): las últimas
+  actuaciones sobre el miembro con las mismas etiquetas y colores del registro de moderación,
+  sin salir de la tabla; enlace a la ficha completa.
+- **Duración de la suspensión**: el borrador de suspender mandaba siempre `durationSeconds:
+  null`, es decir, **permanente sin decirlo** (medido en `applySanction`). Ahora se elige
+  entre 1 h, 24 h (por defecto), 7 días, 30 días o permanente —esta última con aviso de que
+  solo se levanta a mano—, y la confirmación repite la duración.
+- El desplegable de rol se colorea por rol (admin rojo, staff azul), explica por qué está
+  deshabilitado en la propia cuenta, no pregunta si se reelige el mismo rol y, si se cancela
+  la confirmación, vuelve al rol real (antes se quedaba mostrando el rol no aplicado).
+- Esqueleto de tres filas mientras carga la tabla en lugar de un bloque único.
+
+### Añadido — registro de seguridad filtrable y paginado
+
+- `GET /api/admin/audit` acepta `actor` y `action` (coincidencia exacta; vacío = sin filtro),
+  con una consulta paginada que comparte filtros con la exportación NDJSON. La consola solo
+  podía ver las 25 entradas más recientes, sin paginar ni filtrar.
+- La pestaña «Acceso y seguridad» estrena desplegable de evento, campo de actor, contador de
+  eventos, paginación y esqueleto. Los rechazos (`login_failed`, `request_unauthenticated`,
+  `request_forbidden`, `permission_denied`) llevan insignia roja; los actores con cuenta
+  enlazan a su perfil.
+- Las etiquetas del registro de seguridad cubrían 12 códigos; la API graba 18
+  (`record_restored`, `request_forbidden`, `permission_denied`, `access_mode_changed`,
+  `config_changed`, `tag_renamed` salían en crudo). Un spec de Jest contrasta la tabla con los
+  `audit.record(actor, "codigo", …)` y las constantes de `AuthRejectionAuditor` leídos del
+  árbol Java.
+
+### Mejorado
+
+- `ACTION_LABELS` y los tonos pasan a `shared/moderation-actions.ts`; el «Historial de
+  moderación» del perfil mostraba `WARN`/`BAN` en crudo y ahora usa las mismas palabras e
+  insignias que el registro y la consola.
+
+### Verificación
+
+- Java: `access/AccessFlowTest.theTrailFiltersByActorAndByAction` (por actor, por acción,
+  ambos, y vacío = todo). Jest: `admin/admin-sanctions.spec.ts` (etiquetas = códigos grabados,
+  aviso con motivo obligatorio y puntos, historial plegable con caché por apertura y error,
+  filtros/paginación del registro); `admin-members.spec.ts` actualizado (duración de la
+  suspensión, rol cancelado vuelve al real, mismo rol no pregunta).
+
 ## [2.39.0] — 2026-09-21
 
 Séptima parada del recorrido, y la primera de la prioridad marcada por el usuario: el centro
@@ -3326,6 +3378,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

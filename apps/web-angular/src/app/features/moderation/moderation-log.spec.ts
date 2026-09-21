@@ -9,7 +9,8 @@ import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { LogEntry, MemberCard, ModerationOverview, Page, QuarantinedPost } from '../../core/models/api.models';
-import { ACTION_LABELS, ModerationComponent } from './moderation.component';
+import { ACTION_LABELS } from '../../shared/moderation-actions';
+import { ModerationComponent } from './moderation.component';
 
 /**
  * El registro de moderación y la cola de cuarentena.

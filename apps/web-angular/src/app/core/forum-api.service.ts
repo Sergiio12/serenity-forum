@@ -333,10 +333,15 @@ export class ForumApi {
   }
 
   /** The security audit trail, newest first. Administrators only. */
-  auditLog(page = 0, size = 25): Observable<Page<AuditEntry>> {
-    return this.http.get<Page<AuditEntry>>('/api/admin/audit', {
-      params: { page, size },
-    });
+  auditLog(page = 0, size = 25, actor?: string, action?: string): Observable<Page<AuditEntry>> {
+    let params = pageParams(page, size);
+    if (actor) {
+      params = params.set('actor', actor);
+    }
+    if (action) {
+      params = params.set('action', action);
+    }
+    return this.http.get<Page<AuditEntry>>('/api/admin/audit', { params });
   }
 
   /** What the record audit sections can inspect. Administrators only. */

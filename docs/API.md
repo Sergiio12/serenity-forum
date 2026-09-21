@@ -192,7 +192,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (ADMIN)             |
 | GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (ADMIN)      |
 | DELETE | `/admin/invites/{code}`     | Retira un código sin usar (ADMIN)                               |
-| GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (ADMIN)    |
+| GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (ADMIN); `?actor=` y `?action=` filtran por coincidencia exacta (vacío = sin filtro) |
 
 Modo de acceso: `accessMode: PUBLIC` (lectura abierta) o `PRIVATE` — en privado toda la API
 exige sesión salvo el arranque (login, registro, `/site`, `/health`), el registro exige un

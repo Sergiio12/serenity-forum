@@ -100,6 +100,36 @@ class AccessFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void theTrailFiltersByActorAndByAction() throws Exception {
+        String username = registerNamed("filtrada");
+        postAs("/api/auth/login", null,
+                "{\"identifier\":\"" + username + "\",\"password\":\"WrongPassword123\"}")
+                .andExpect(status().isUnauthorized());
+        String admin = login("admin", "Serenidad2026");
+        // something the admin did, so the actor filter has two actors to tell apart
+        postAs("/api/admin/invites", admin, "{\"note\":\"para el filtro\",\"validDays\":7}")
+                .andExpect(status().isCreated());
+
+        // the registration and the rejected login, nothing of anybody else
+        var byActor = jsonOf(getAs("/api/admin/audit?actor=" + username, admin));
+        assertThat(byActor.path("totalElements").asLong()).isEqualTo(2);
+        assertThat(byActor.path("items")).extracting(entry -> entry.path("action").asText())
+                .containsExactly("login_failed", "register");
+        assertThat(byActor.path("items")).allSatisfy(entry ->
+                assertThat(entry.path("actor").asText()).isEqualTo(username));
+
+        var byAction = jsonOf(getAs("/api/admin/audit?action=invite_created&size=5", admin));
+        assertThat(byAction.path("items")).isNotEmpty()
+                .allSatisfy(entry -> assertThat(entry.path("action").asText()).isEqualTo("invite_created"));
+
+        // both at once, and a blank filter means no filter
+        var both = jsonOf(getAs("/api/admin/audit?actor=" + username + "&action=invite_created", admin));
+        assertThat(both.path("totalElements").asLong()).isZero();
+        var unfiltered = jsonOf(getAs("/api/admin/audit?actor=&action=", admin));
+        assertThat(unfiltered.path("totalElements").asLong()).isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
     void failedLoginsLeaveAnAuditTrail() throws Exception {
         String username = registerNamed("tropezon");
         postAs("/api/auth/login", null,

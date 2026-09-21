@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { ACTION_LABELS, actionLabel, actionTone } from '../../shared/moderation-actions';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -36,67 +37,6 @@ export const MODERATION_TABS = [
   { id: 'log', label: 'Registro', icon: 'list' },
 ] as const;
 
-/**
- * Labels for every audited staff action shown in the log, one per constant of
- * the API's `ModAction`. An action without a label used to show its raw
- * constant (`POST_APPROVED`, `MEMBER_NOTE`…) in the table; a spec now checks
- * the table against the enum so a new action cannot slip through unlabeled.
- */
-export const ACTION_LABELS: Record<string, string> = {
-  BAN: 'Suspensión',
-  UNBAN: 'Levantó suspensión',
-  BAN_EXPIRED: 'Sanción expirada',
-  MUTE: 'Silencio',
-  UNMUTE: 'Levantó silencio',
-  WARN: 'Aviso emitido',
-  CHANGE_ROLE: 'Cambio de rol',
-  PERMISSION_CHANGE: 'Permisos ajustados',
-  DELETE_ACCOUNT: 'Cuenta eliminada',
-  MEMBER_NOTE: 'Nota del equipo',
-  MEMBER_NOTE_REMOVED: 'Nota del equipo retirada',
-  RENAME_THREAD: 'Hilo renombrado',
-  MOVE_THREAD: 'Hilo movido',
-  DELETE_THREAD: 'Hilo eliminado',
-  RESTORE_THREAD: 'Hilo restaurado',
-  STICKY_THREAD: 'Fijar/cerrar hilo',
-  LOCK_THREAD: 'Cerrar hilo',
-  BEST_ANSWER: 'Mejor respuesta',
-  CLOSE_POLL: 'Encuesta cerrada',
-  DELETE_POST: 'Mensaje eliminado',
-  PIN_POST: 'Mensaje fijado',
-  SPAM_FLAG: 'Marcado como spam',
-  POST_APPROVED: 'Cuarentena: aprobado',
-  POST_REJECTED: 'Cuarentena: rechazado',
-  EDIT_PROFILE_POST: 'Muro: mensaje editado',
-  DELETE_PROFILE_POST: 'Muro: mensaje eliminado',
-  RESOLVE_REPORT: 'Denuncia resuelta',
-  DISMISS_REPORT: 'Denuncia descartada',
-  APPEAL_ASSIGN: 'Apelación asignada',
-  APPEAL_RESOLVE: 'Apelación resuelta',
-  ISOLATE: 'Aislamiento creado',
-  UNISOLATE: 'Aislamiento retirado',
-  CREATE_CATEGORY: 'Categoría creada',
-  CREATE_FORUM: 'Foro creado',
-  UPDATE_FORUM: 'Foro actualizado',
-  WORD_FILTER_CREATED: 'Filtro creado',
-  WORD_FILTER_TOGGLED: 'Filtro pausado/reactivado',
-  WORD_FILTER_REMOVED: 'Filtro eliminado',
-};
-
-/**
- * Tone of each action in the log: what the eye should catch first. Red for
- * sanctions and removals, amber for holds and warnings, green for what gives
- * something back, blue for structure; the rest stays neutral.
- */
-const ACTION_TONES: Record<string, 'danger' | 'warn' | 'calm' | 'info'> = {
-  BAN: 'danger', DELETE_ACCOUNT: 'danger', DELETE_THREAD: 'danger', DELETE_POST: 'danger',
-  DELETE_PROFILE_POST: 'danger', POST_REJECTED: 'danger', SPAM_FLAG: 'danger', ISOLATE: 'danger',
-  MUTE: 'warn', WARN: 'warn', MEMBER_NOTE: 'warn', LOCK_THREAD: 'warn', WORD_FILTER_CREATED: 'warn',
-  UNBAN: 'calm', UNMUTE: 'calm', UNISOLATE: 'calm', RESTORE_THREAD: 'calm', POST_APPROVED: 'calm',
-  BAN_EXPIRED: 'calm', APPEAL_RESOLVE: 'calm', RESOLVE_REPORT: 'calm', BEST_ANSWER: 'calm',
-  CREATE_CATEGORY: 'info', CREATE_FORUM: 'info', UPDATE_FORUM: 'info', CHANGE_ROLE: 'info',
-  PERMISSION_CHANGE: 'info', MOVE_THREAD: 'info', RENAME_THREAD: 'info',
-};
 
 /**
  * Moderation command center: dashboard, report queue, ban book with timed
@@ -210,8 +150,8 @@ export class ModerationComponent {
   readonly isolationTarget = signal('');
   readonly isolationReason = signal('');
 
-  readonly actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;
-  readonly actionTone = (action: string): string => ACTION_TONES[action] ?? 'neutral';
+  readonly actionLabel = actionLabel;
+  readonly actionTone = actionTone;
 
   /** Quarantined messages whose sensitive cover the reviewer lifted. */
   readonly revealedQuarantine = signal<ReadonlySet<number>>(new Set());

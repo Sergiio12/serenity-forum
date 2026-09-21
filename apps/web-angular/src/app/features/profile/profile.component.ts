@@ -10,6 +10,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
+import { actionLabel, actionTone } from '../../shared/moderation-actions';
 import { MemberCard, RelatedAccount, ReportCategory, Warning , MemberNote } from '../../core/models/api.models';
 import {
   Isolation, LogEntry, MemberProfile, ProfilePost, ProfilePostComment } from '../../core/models/api.models';
@@ -108,6 +109,9 @@ export class ProfileComponent implements OnInit {
   readonly modMenuOpen = signal(false);
   readonly staffPanelOpen = signal(false);
   readonly history = signal<LogEntry[]>([]);
+  /** Same words and colours as the moderation log. */
+  readonly actionLabel = actionLabel;
+  readonly actionTone = actionTone;
   readonly muteOptions = MUTE_OPTIONS;
   readonly muteHours = signal(24);
   readonly staffReason = signal('');

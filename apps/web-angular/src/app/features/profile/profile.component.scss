@@ -471,8 +471,20 @@
   }
 
   .action {
-    font-weight: 700;
-    color: var(--brand);
+    flex-shrink: 0;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-sm);
+    background: rgb(140 150 165 / 0.14);
+    color: var(--text-soft);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    // Mismos tonos que el registro de moderación (shared/moderation-actions.ts).
+    &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
+    &.tone-warn { background: var(--warn-soft); color: var(--warn); }
+    &.tone-calm { background: var(--brand-soft); color: var(--brand); }
+    &.tone-info { background: var(--accent-soft); color: var(--accent); }
   }
 
   .meta {
