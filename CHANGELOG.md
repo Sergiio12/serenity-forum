@@ -4,6 +4,79 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.33.0] — 2026-09-21
+
+El API comprime sus respuestas, y al mirarlo de cerca salió a la luz una traza que cada pestaña cerrada dejaba en el log.
+
+### Compresión HTTP
+
+Spring Boot trae la compresión desactivada y el foro nunca la había encendido:
+cada listado de hilos y cada cuerpo de mensaje viajaba en claro. Medido sobre el
+API en marcha, no estimado: `/api/categories` pasa de **5 180 a 1 693 bytes**
+(−67 %) y el feed RSS de 4 496 a 1 693 (−62 %). Un error de validación de 375
+bytes también se comprime cuando el cliente lo acepta.
+
+Dos decisiones en el `application.yml`, y las dos tienen prueba:
+
+- **La lista de tipos es explícita** porque la que trae Spring por defecto no
+  incluye `application/problem+json`, que es lo que devuelve
+  `RestExceptionHandler`. Heredarla habría dejado sin comprimir justo los errores
+  de validación, que con su lista de campos son de las respuestas más largas.
+- **`text/event-stream` queda fuera** a propósito. Las notificaciones en directo
+  son un flujo abierto y comprimirlo haría que el contenedor retuviera los bytes
+  hasta llenar un búfer: el ahorro sería ridículo y el coste, que los avisos
+  lleguen tarde. Comprobado en vivo: con el cliente pidiendo gzip, el stream
+  responde `text/event-stream` sin `Content-Encoding` y el evento `refresh`
+  llega en claro en menos de dos segundos.
+
+Umbral de un kilobyte: por debajo, la cabecera y el diccionario inicial se comen
+el ahorro.
+
+### Corregido — una traza por cada pestaña cerrada
+
+Al probar la compresión contra el stream apareció en el log un `WARN` con pila
+completa, `No converter for [class ProblemDetail] with preset Content-Type
+'text/event-stream'`, intermitente: 2 de cada 6 abandonos. No lo causa la
+compresión —se reproduce sin ella— pero la hace más frecuente al cambiar los
+tiempos de escritura.
+
+La raíz estaba en `handleUnexpected`. Cuando el cliente abandona el stream, el
+código ya sabía que no era un incidente (`AsyncRequestNotUsableException`) y lo
+trataba como tal… devolviendo un `ProblemDetail` que MVC intentaba renderizar
+con el `Content-Type` ya comprometido del stream. No hay conversor para eso, el
+advice fallaba, MVC lo anotaba con pila completa y caía al siguiente resolutor,
+que producía el mismo 500. El estado no cambiaba; el ruido sí.
+
+Ahora esa rama devuelve un `ResponseEntity` sin cuerpo: no se puede escribir en
+un socket que ya no existe, así que no se pide renderizar nada. Los 500 normales
+siguen devolviendo su documento de problema y emitiendo su incidente, con prueba
+propia.
+
+### Verificado
+
+- `HttpCompressionTest` (5): lo que resuelve el `application.yml` real, ligado
+  con `ApplicationContextRunner` como hace `ProductionProfileTest`, sin arrancar
+  nada.
+- `HttpCompressionLiveTest` (2): la **primera prueba del proyecto sobre un puerto
+  real**. MockMvc no pasa por Tomcat, que es donde se comprime; un test MockMvc de
+  esta función pasaría con la compresión apagada. Pide con y sin `Accept-Encoding`,
+  descomprime el cuerpo y comprueba que es el mismo JSON. Cliente HTTP del JDK,
+  no `TestRestTemplate`, para que nadie descomprima por debajo.
+- `UnexpectedErrorHandlingTest` (3): el 500 genérico con su documento y su
+  incidente; el stream abandonado sin cuerpo y sin incidente; y un resolutor
+  centinela detrás del advice que registra si MVC tuvo que buscar otro. **Con el
+  handler antiguo falla exactamente esa prueba y solo esa**: 2/3 antes, 3/3
+  después.
+- En vivo, con arreglo y compresión: **12 abandonos, 0 trazas** (antes 2 de 6).
+
+Un detalle del arnés: la prueba de puerto real necesita
+`spring.main.register-shutdown-hook=false`. Bajo la consola JUnit autónoma el
+hook de apagado corría con el cargador de clases ya desmontado y Logback fallaba
+al cargar su propio `ThrowableProxy`, una pila tras cada resumen verde. El
+framework de pruebas cierra el contexto por sí mismo; el hook no tiene nada que
+hacer ahí.
+
+
 ## [2.32.0] — 2026-09-21
 
 La interpolación de parámetros de MySQL deja de ser un riesgo abierto: un único sitio la hace, pregunta el sql_mode y se comprueba sobre el texto que cruza la red.
@@ -2890,6 +2963,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -230,17 +230,24 @@ public class RestExceptionHandler {
      * persisted as an ERROR incident.
      */
     @ExceptionHandler(Exception.class)
-    public ProblemDetail handleUnexpected(Exception ex) {
+    public ResponseEntity<ProblemDetail> handleUnexpected(Exception ex) {
         // A client abandoning the notification stream is everyday browser
         // life, not an incident: respond cleanly and keep the log signal high.
         if (ex instanceof AsyncRequestNotUsableException) {
             log.debug("Conexión SSE abandonada por el cliente: {}", ex.getMessage());
-            return build(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor.");
+            // Nothing can be written: the socket is gone. Returning a problem
+            // body here made Spring try to render it with the stream's own
+            // Content-Type —text/event-stream, already committed— for which no
+            // converter exists, and the "clean" path ended in a WARN with a
+            // full stack trace on every abandoned tab. An empty response asks
+            // for no rendering at all.
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
         log.error("Error no controlado en la API", ex);
         incidents.capture(ex, HttpStatus.INTERNAL_SERVER_ERROR.value(), currentPath(),
                 currentMethod());
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor.");
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(build(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor."));
     }
 
     private static String currentPath() {

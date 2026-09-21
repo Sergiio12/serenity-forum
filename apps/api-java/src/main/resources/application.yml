@@ -22,6 +22,27 @@ spring:
 
 server:
   port: 8080
+  # El API solo sirve JSON, XML y texto: comprimirlo cuesta poco y en un foro se
+  # nota, porque las listas de hilos y los cuerpos de los mensajes son justo el
+  # tipo de contenido repetitivo que mejor comprime. Spring Boot trae la
+  # compresión desactivada, así que sin este bloque cada byte viaja en claro.
+  #
+  # Dos decisiones que no son de adorno:
+  #
+  # 1. La lista de tipos es explícita porque la que viene por defecto NO incluye
+  #    `application/problem+json`, que es lo que devuelven los errores de
+  #    RestExceptionHandler. Heredarla dejaría sin comprimir precisamente las
+  #    respuestas de validación, que con su lista de campos son de las más largas.
+  # 2. `text/event-stream` queda fuera a propósito: las notificaciones en directo
+  #    (NotificationController) son un flujo abierto, y comprimirlo haría que el
+  #    contenedor retuviera los bytes hasta llenar un búfer. El ahorro sería
+  #    ridículo y el coste, que los avisos lleguen tarde.
+  compression:
+    enabled: true
+    # Por debajo de un kilo no merece la pena: la cabecera y el diccionario
+    # inicial se comen el ahorro.
+    min-response-size: 1024
+    mime-types: application/json,application/problem+json,application/rss+xml,application/x-ndjson,text/plain
   error:
     include-message: always
 
