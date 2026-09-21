@@ -596,8 +596,11 @@ export interface MemberProfile {
   /** Server-authoritative: the team cannot be ignored nor reported. */
   viewerCanIgnore: boolean;
   viewerCanReport: boolean;
-  /** Sum of the formal warnings of this member (XF "warning points"). */
-  warningPoints?: number;
+  /**
+   * Sum of the formal warnings of this member (XF "warning points"); null for
+   * everybody except the member themselves and the staff.
+   */
+  warningPoints: number | null;
   /** Self-described gender: MALE, FEMALE, OTHER or null. */
   gender: string | null;
   /** Age in whole years, computed from the public birth date. */
@@ -606,7 +609,7 @@ export interface MemberProfile {
   status: { message: string; createdAt: string } | null;
   /** Whether this member follows the viewer ("te sigue"). */
   followsYou: boolean;
-  /** Section of the forum the member is viewing right now. */
+  /** Section of the forum the member is viewing right now; null when unknown or when presence is hidden. */
   lastSection: string | null;
 }
 

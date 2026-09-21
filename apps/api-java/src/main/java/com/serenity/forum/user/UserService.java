@@ -118,7 +118,8 @@ public class UserService {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         List<UserTrophyDto> trophies = trophyService.listEarnedByUser(user);
-        boolean selfView = viewerUsername == null || viewerUsername.equals(username);
+        boolean ownProfile = viewerUsername != null && viewerUsername.equals(username);
+        boolean selfView = viewerUsername == null || ownProfile;
         ForumUser viewer = selfView ? null : userRepository.findByUsername(viewerUsername).orElse(null);
         boolean viewerFollows = !selfView && followService.isFollowing(viewerUsername, username);
         boolean followsYou = !selfView && followService.isFollowing(username, viewerUsername);
@@ -126,14 +127,20 @@ public class UserService {
         // nor reported, and the staff ignores nobody.
         boolean viewerCanIgnore = viewer != null && !viewer.isStaff() && !user.isStaff();
         boolean viewerCanReport = viewer != null && !user.isStaff();
+        // Warnings are moderation data, like the sanctions of the card: the
+        // member reads their own tally, the staff reads everybody's, and the
+        // rest of the forum —anonymous readers included— reads nothing.
+        boolean dossierVisible = ownProfile || (viewer != null && viewer.isStaff());
+        Long warningPoints = dossierVisible ? warningRepository.sumPointsByUsername(username) : null;
+        // "Viewing …" is presence: whoever browses privately hides it with the rest.
+        String lastSection = settingsService.isOnlineVisible(user) ? user.getLastSection() : null;
         Integer age = ageOf(user);
         MemberProfileDto.StatusDto status = latestStatus(user);
         return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(),
                 user.getBirthDate(), user.getGender(), age, status, trophies, recentThreads(user),
                 recentPosts(user), followService.followerCount(username), followService.followingCount(username),
-                viewerFollows, followsYou, false, false, user.getLastSection(),
-                settingsService.coverStyleOf(user), viewerCanIgnore, viewerCanReport,
-                warningRepository.sumPointsByUsername(username));
+                viewerFollows, followsYou, false, false, lastSection,
+                settingsService.coverStyleOf(user), viewerCanIgnore, viewerCanReport, warningPoints);
     }
 
     /** Age in whole years from the public birth date, or null when undisclosed. */

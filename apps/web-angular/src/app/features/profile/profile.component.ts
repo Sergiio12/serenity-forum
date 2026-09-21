@@ -10,7 +10,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
-import { actionLabel, actionTone } from '../../shared/moderation-actions';
+import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
 import { MemberCard, RelatedAccount, ReportCategory, Warning , MemberNote } from '../../core/models/api.models';
 import {
   Isolation, LogEntry, MemberProfile, ProfilePost, ProfilePostComment } from '../../core/models/api.models';
@@ -115,6 +115,10 @@ export class ProfileComponent implements OnInit {
   readonly muteOptions = MUTE_OPTIONS;
   readonly muteHours = signal(24);
   readonly staffReason = signal('');
+  /** Suspension dialog: same lengths as the admin console; 24 h by default. */
+  readonly banDurations = BAN_DURATIONS;
+  readonly banDialogOpen = signal(false);
+  readonly banSeconds = signal<number | null>(BAN_DURATIONS[1].seconds);
   readonly staffRole = signal<'MEMBER' | 'STAFF' | 'ADMIN'>('MEMBER');
 
   /** Private staff notes about the viewed member (staff only). */
@@ -377,6 +381,9 @@ export class ProfileComponent implements OnInit {
   onEscape(): void {
     if (this.warnDialogOpen()) {
       this.warnDialogOpen.set(false);
+    }
+    if (this.banDialogOpen()) {
+      this.banDialogOpen.set(false);
     }
     if (this.reportingPostId() !== null) {
       this.cancelReport();
@@ -652,6 +659,8 @@ export class ProfileComponent implements OnInit {
   readonly warnDialogOpen = signal(false);
   readonly warnReason = signal('');
   readonly warnPoints = signal(2);
+  /** Same ladder as the admin console: a formal warning is rarely worth more. */
+  readonly warnPointOptions: ReadonlyArray<number> = [1, 2, 3, 5];
 
   toggleWarnings(): void {
     const username = this.profile()?.member.username;
@@ -761,13 +770,39 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  ban(): void {
+  openBanDialog(): void {
+    this.closeMenus();
+    this.banSeconds.set(BAN_DURATIONS[1].seconds);
+    this.banDialogOpen.set(true);
+  }
+
+  /**
+   * Suspends the member for the chosen length after a confirmation that
+   * repeats it. The profile used to suspend permanently, without saying so
+   * and without asking, on a single click of the dropdown.
+   */
+  async ban(): Promise<void> {
     const username = this.profile()?.member.username;
     if (!username) {
       return;
     }
-    this.api.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas', null).subscribe({
-      next: () => this.afterStaffAction(),
+    const seconds = this.banSeconds();
+    const label = banDurationLabel(seconds).toLowerCase();
+    const confirmed = await this.confirm.confirm({
+      title: 'Suspender cuenta',
+      message: `El acceso de ${username} quedará bloqueado (${label}). Podrá apelar desde su cuenta.`,
+      confirmLabel: 'Suspender',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.api.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas', seconds).subscribe({
+      next: () => {
+        this.banDialogOpen.set(false);
+        this.toast.info(`Cuenta de ${username} suspendida (${label}).`);
+        this.afterStaffAction();
+      },
       error: () => this.toast.error('No se pudo suspender la cuenta.'),
     });
   }

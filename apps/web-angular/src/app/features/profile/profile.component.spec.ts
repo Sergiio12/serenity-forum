@@ -3,7 +3,9 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
-import { MemberCard, MemberProfile, ProfilePost } from '../../core/models/api.models';
+import { AuthStore } from '../../core/auth-store';
+import { ConfirmService } from '../../core/confirm.service';
+import { MemberCard, MemberProfile, ProfilePost, SelfUser } from '../../core/models/api.models';
 import { ProfileComponent } from './profile.component';
 
 function card(username: string, extra: Partial<MemberCard> = {}): MemberCard {
@@ -30,7 +32,7 @@ const SELF = card('nube_tinta', {
   createdAt: '2020-06-08T00:00:00Z',
 });
 
-function profile(): MemberProfile {
+function profile(over: Partial<MemberProfile> = {}): MemberProfile {
   return {
     member: SELF,
     bio: 'Escribo para ordenarme.',
@@ -52,6 +54,8 @@ function profile(): MemberProfile {
     status: null,
     followsYou: false,
     lastSection: null,
+    warningPoints: null,
+    ...over,
   };
 }
 
@@ -71,8 +75,10 @@ function wallPost(id: number, body: string): ProfilePost {
 describe('ProfileComponent', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<ProfileComponent>;
+  let confirmPrompts: { title: string; message?: string }[];
 
   beforeEach(async () => {
+    confirmPrompts = [];
     await TestBed.configureTestingModule({
       imports: [ProfileComponent, HttpClientTestingModule],
       providers: [
@@ -81,6 +87,15 @@ describe('ProfileComponent', () => {
           paramMap: of(convertToParamMap({ username: 'nube_tinta' })),
           snapshot: { queryParamMap: convertToParamMap({}) },
         } },
+        {
+          provide: ConfirmService,
+          useValue: {
+            confirm: (request: { title: string; message?: string }) => {
+              confirmPrompts.push(request);
+              return Promise.resolve(true);
+            },
+          },
+        },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -88,10 +103,10 @@ describe('ProfileComponent', () => {
 
   afterEach(() => http.verify());
 
-  const create = (): ProfileComponent => {
+  const create = (payload: MemberProfile = profile()): ProfileComponent => {
     fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();
-    http.expectOne('/api/members/nube_tinta').flush(profile());
+    http.expectOne('/api/members/nube_tinta').flush(payload);
     http.expectOne('/api/members/nube_tinta/followers').flush([card('apuntes_y_cafe'), card('admin', { role: 'ADMIN', staff: true })]);
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10').flush({
       items: [wallPost(1, '¡Qué bonito escribes!')],
@@ -145,6 +160,76 @@ describe('ProfileComponent', () => {
 
     expect(component.wallPosts().map((entry) => entry.id)).toEqual([1, 2]);
     expect(component.wallComplete()).toBe(true);
+  });
+
+  it('la presencia oculta se dice, no se deja un «visto» vacío', () => {
+    create(profile({ member: card('nube_tinta', { online: false, lastSeenAt: null }) }));
+    const text = (fixture.nativeElement as HTMLElement).textContent!;
+
+    expect(text).toContain('Prefiere no mostrar cuándo se conecta');
+    expect(text).not.toMatch(/Fue visto por última vez:\s*$/m);
+    expect(text).toContain('Oculta');
+  });
+
+  it('los puntos de advertencia solo se pintan cuando la API los entrega', () => {
+    create(profile({ warningPoints: null }));
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Puntos de advertencia');
+
+    // Al miembro y al staff la API sí se los entrega, aunque sean cero.
+    fixture.destroy();
+    fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/members/nube_tinta').flush(profile({ warningPoints: 0 }));
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    http.expectOne('/api/members/nube_tinta/wall?page=0&size=10')
+      .flush({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
+    fixture.detectChanges();
+    const row = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.side-stats div'))
+      .find((entry) => entry.textContent!.includes('Puntos de advertencia'));
+    expect(row!.querySelector('dd')!.textContent!.trim()).toBe('0');
+    expect(row!.querySelector('dd')!.classList.contains('warn-points')).toBe(false);
+  });
+
+  it('los trofeos del miembro se ven en la barra lateral', () => {
+    create(profile({ trophies: [
+      { code: 'FIRST_POST', title: 'Primer mensaje', points: 1, awardedAt: '2026-01-02T00:00:00Z' },
+      { code: 'HUNDRED_LIKES', title: 'Cien gracias', points: 20, awardedAt: '2026-05-02T00:00:00Z' },
+    ] }));
+    const block = (fixture.nativeElement as HTMLElement).querySelector('.trophy-block')!;
+
+    expect(block.querySelectorAll('.trophy-list li').length).toBe(2);
+    expect(block.textContent).toContain('Cien gracias');
+    expect(block.querySelector('.show-all')!.textContent!.trim()).toBe('2');
+  });
+
+  it('suspender desde el perfil pide duración y confirma repitiéndola; nunca permanente por defecto', async () => {
+    // El staff mira el perfil de otra persona.
+    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    const component = create();
+    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
+    fixture.detectChanges();
+
+    component.openBanDialog();
+    fixture.detectChanges();
+    expect(component.banDialogOpen()).toBe(true);
+    expect(component.banSeconds()).toBe(86400);
+    const chips = Array.from((fixture.nativeElement as HTMLElement)
+      .querySelectorAll<HTMLButtonElement>('.ban-dialog .choice-chip'));
+    expect(chips.map((chip) => chip.textContent!.trim())).toEqual(['1 hora', '24 horas', '7 días', '30 días', 'Permanente']);
+
+    component.staffReason.set('acoso reiterado');
+    chips[2].click();
+    await component.ban();
+
+    expect(confirmPrompts.at(-1)!.message).toContain('7 días');
+    const request = http.expectOne('/api/moderation/users/nube_tinta/ban');
+    expect(request.request.body).toEqual({ reason: 'acoso reiterado', durationSeconds: 7 * 86400 });
+    request.flush({});
+    http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
+    http.expectOne('/api/members/nube_tinta').flush(profile({ member: card('nube_tinta', { banned: true }) }));
+    http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
+    expect(component.banDialogOpen()).toBe(false);
   });
 
   it('formats the joined date in the forum tone', () => {

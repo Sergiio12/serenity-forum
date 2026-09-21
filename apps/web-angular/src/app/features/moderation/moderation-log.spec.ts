@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { of } from 'rxjs';
@@ -53,11 +53,13 @@ describe('Registro de moderación y cuarentena', () => {
   let logCalls: Array<{ action?: string; moderator?: string }>;
   let overviewCalls: number;
   let approved: number[];
+  let contextCalls: string[];
 
-  const setup = () => {
+  const setup = (queryParams: Record<string, string> = {}) => {
     logCalls = [];
     overviewCalls = 0;
     approved = [];
+    contextCalls = [];
     let queue = [held(15, true), held(16, false)];
     const emptyLog: Page<LogEntry> = { items: [], page: 0, size: 15, totalElements: 0, totalPages: 0 };
     TestBed.configureTestingModule({
@@ -81,8 +83,17 @@ describe('Registro de moderación y cuarentena', () => {
               queue = queue.filter((item) => item.postId !== postId);
               return of(undefined);
             },
+            memberContext: (username: string) => {
+              contextCalls.push(username);
+              return of({
+                username, role: 'MEMBER', staff: false, joinedAt: '2026-01-01T00:00:00Z', warningPoints: 2,
+                warningCount: 1, noteCount: 0, contentReports: 0, openContentReports: 0, reportsFiled: 0,
+                banned: false, bannedUntil: null, muted: false, mutedUntil: null, isolationCount: 0,
+              });
+            },
           },
         },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
         { provide: FeedbackService, useValue: { success: () => undefined, info: () => undefined, error: () => undefined } },
         { provide: ConfirmService, useValue: { confirm: async () => true } },
         { provide: AuthStore, useValue: { isAdmin: () => true } },
@@ -139,6 +150,22 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.quarantine().map((item) => item.postId)).toEqual([16]);
     expect(overviewCalls).toBe(before + 1);
     expect(component.overview()?.quarantined).toBe(1);
+  });
+
+  it('«/moderacion?miembro=…» abre la ficha del miembro sin teclearla', () => {
+    const component = setup({ miembro: ' nube_tinta ' });
+
+    expect(contextCalls).toEqual(['nube_tinta']);
+    expect(component.inspector()).toBe('nube_tinta');
+    expect(component.inspectorQuery()).toBe('nube_tinta');
+    expect(component.contexts()['nube_tinta'].warningPoints).toBe(2);
+  });
+
+  it('sin «miembro» en la URL el inspector arranca vacío', () => {
+    const component = setup();
+
+    expect(contextCalls).toEqual([]);
+    expect(component.inspector()).toBeNull();
   });
 
   it('cubre el texto de un mensaje sensible hasta que quien revisa lo pide', () => {

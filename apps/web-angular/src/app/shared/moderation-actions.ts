@@ -69,6 +69,23 @@ const ACTION_TONES: Record<string, 'danger' | 'warn' | 'calm' | 'info'> = {
 
 export type ActionTone = 'danger' | 'warn' | 'calm' | 'info' | 'neutral';
 
+/**
+ * Suspension lengths offered wherever the staff suspends (console and
+ * profile); `null` is permanent. The second entry is the default.
+ */
+export const BAN_DURATIONS: ReadonlyArray<{ label: string; seconds: number | null }> = [
+  { label: '1 hora', seconds: 3600 },
+  { label: '24 horas', seconds: 86400 },
+  { label: '7 días', seconds: 7 * 86400 },
+  { label: '30 días', seconds: 30 * 86400 },
+  { label: 'Permanente', seconds: null },
+];
+
+/** Human label of a suspension length, for confirmations and records. */
+export function banDurationLabel(seconds: number | null): string {
+  return BAN_DURATIONS.find((option) => option.seconds === seconds)?.label ?? 'Permanente';
+}
+
 /** Spanish label of an action; an unknown code renders as-is rather than vanish. */
 export function actionLabel(action: string): string {
   return ACTION_LABELS[action] ?? action;

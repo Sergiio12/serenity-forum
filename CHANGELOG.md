@@ -4,6 +4,54 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.42.0] — 2026-09-21
+
+Décima parada: el perfil público (`/miembros/:username`). Se midió con `curl` contra la API
+en marcha, con una cuenta que oculta su presencia y con otra recién avisada por el staff.
+
+### Corregido — dos fugas de datos de moderación y presencia
+
+- **`warningPoints` viajaba a cualquiera.** `GET /api/members/{u}` entregaba la suma de
+  puntos de advertencia del miembro a lectores anónimos y a cualquier vecino (medido: 2 puntos
+  visibles sin sesión). Es dato de moderación, como `banned`/`mutedUntil`, que la ficha ya
+  ocultaba desde 2.3x. Ahora es `null` salvo para el propio miembro y el staff; la SPA solo
+  pinta la fila «Puntos de advertencia» cuando la API la entrega.
+- **`lastSection` («viendo …») ignoraba «mostrar cuando estoy en línea».** La ficha ocultaba
+  `online` y `lastSeenAt`, pero el perfil seguía diciendo «viendo Leyendo Desahogo» (medido).
+  Ahora se oculta con el resto de la presencia.
+- El perfil pintaba «Fue visto por última vez: » vacío (portada, barra lateral y pestaña
+  Información) para quien oculta su presencia; ahora dice que prefiere no mostrarlo.
+- **Suspender desde el perfil era permanente sin decirlo y sin confirmar**: un clic en el
+  desplegable «Herramientas de moderador» llamaba a `banUser(…, null)` directamente. Ahora abre
+  un diálogo con motivo y duración (1 h · 24 h por defecto · 7 d · 30 d · permanente, con
+  aviso), y la confirmación repite la duración. Las duraciones salen de `BAN_DURATIONS`,
+  que pasa de `admin.component.ts` a `shared/moderation-actions.ts` para que consola y perfil
+  no puedan divergir.
+- El panel «Rol e historial…» duplicaba el bloque de sanciones del desplegable (otro campo de
+  motivo, otro «Silenciar (24 h)» y otro «Suspender cuenta» permanente). Queda el rol, las
+  restituciones (levantar suspensión/silencio) y un enlace a la ficha en la consola.
+
+### Añadido
+
+- **Trofeos en el perfil.** La API entregaba `trophies[]` y la SPA no los pintaba en ninguna
+  parte (solo la suma de puntos). Bloque lateral con cada trofeo, sus puntos y la fecha al
+  pasar el ratón; el contador enlaza al catálogo `/trofeos`.
+- `/moderacion?miembro=nombre` abre la ficha del miembro en el inspector de la consola sin
+  teclearla; el perfil enlaza ahí desde «Ficha en la consola».
+- Los puntos del aviso se eligen entre 1, 2, 3 y 5 (misma escalera que la consola) en lugar de
+  un campo numérico libre.
+
+### Verificación
+
+- `MemberCardPrivacyTest` +2: los puntos de advertencia los leen el miembro y el staff (3 y 3,
+  cero para quien no tiene) y nadie más (`null` anónimo y vecino); la sección que se está
+  viendo desaparece al desactivar `showOnline`. **Ambos fallan sin el arreglo** (comprobado con
+  `git stash`).
+- `profile.component.spec.ts` de 6 a 10: presencia oculta, fila de advertencias condicional,
+  trofeos en la barra lateral, y el diálogo de suspensión (24 h por defecto, cinco duraciones,
+  confirmación con «7 días», cuerpo `{reason, durationSeconds: 604800}`).
+- `moderation-log.spec.ts` +2: `?miembro=` abre la ficha (recortando espacios); sin él, nada.
+
 ## [2.41.0] — 2026-09-21
 
 Novena parada del recorrido pantalla a pantalla: el directorio de miembros (`/miembros`),

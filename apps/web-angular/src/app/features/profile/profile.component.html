@@ -18,13 +18,16 @@
         <dl class="side-stats">
           <div><dt>Última actividad</dt><dd>
             @if (p.member.online) { <span class="online-label">Ahora mismo</span> }
-            @else { {{ p.member.lastSeenAt | timeAgo }} }
+            @else if (p.member.lastSeenAt) { {{ p.member.lastSeenAt | timeAgo }} }
+            @else { <span class="muted" title="Este miembro prefiere no mostrar cuándo se conecta">Oculta</span> }
           </dd></div>
           <div><dt>Se unió</dt><dd>{{ shortDate(p.member.createdAt) }}</dd></div>
           <div><dt>Mensajes</dt><dd>{{ p.member.postCount }}</dd></div>
           <div><dt>Reacciones</dt><dd>{{ p.member.likesReceived }}</dd></div>
           <div><dt>Puntos de trofeo</dt><dd>{{ p.member.trophyPoints }}</dd></div>
-          <div><dt>Puntos de advertencia</dt><dd [class.warn-points]="(p.warningPoints ?? 0) > 0">{{ p.warningPoints ?? 0 }}</dd></div>
+          @if (p.warningPoints !== null) {
+            <div><dt>Puntos de advertencia</dt><dd [class.warn-points]="p.warningPoints > 0">{{ p.warningPoints }}</dd></div>
+          }
         </dl>
       </div>
 
@@ -60,6 +63,26 @@
           <div><dt>Ubicación</dt><dd>{{ p.location || '—' }}</dd></div>
         </dl>
       </div>
+
+      <div class="side-block trophy-block">
+        <header>
+          <h3 class="side-title">Trofeos</h3>
+          <a class="show-all" routerLink="/trofeos">{{ p.trophies.length }}</a>
+        </header>
+        @if (p.trophies.length > 0) {
+          <ul class="trophy-list">
+            @for (trophy of p.trophies; track trophy.code) {
+              <li [title]="'Conseguido ' + (trophy.awardedAt | timeAgo)">
+                <app-icon name="trophy" [size]="13" aria-hidden="true" />
+                <span class="trophy-title">{{ trophy.title }}</span>
+                <span class="trophy-points">{{ trophy.points }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="side-empty">Ningún trofeo todavía. Llegarán con la participación.</p>
+        }
+      </div>
     </aside>
 
     <div class="member-main">
@@ -89,10 +112,12 @@
               @if (p.member.online) {
                 <span class="online-label"><app-presence-dot [online]="true" /> En línea ahora</span>
                 @if (p.lastSection) { <span class="sep">·</span> viendo {{ p.lastSection }} }
-              } @else {
+              } @else if (p.member.lastSeenAt) {
                 Fue visto por última vez:
                 @if (p.lastSection) { viendo {{ p.lastSection }}, }
                 <strong>{{ p.member.lastSeenAt | timeAgo }}</strong>
+              } @else {
+                Prefiere no mostrar cuándo se conecta.
               }
             </p>
           </div>
@@ -200,8 +225,8 @@
                     <app-icon name="unlock" [size]="13" /> Levantar suspensión
                   </button>
                 } @else {
-                  <button type="button" class="danger" (click)="ban(); closeMenus()">
-                    <app-icon name="lock" [size]="13" /> Suspender cuenta
+                  <button type="button" class="danger" (click)="openBanDialog()">
+                    <app-icon name="lock" [size]="13" /> Suspender cuenta…
                   </button>
                 }
                 <button type="button" (click)="staffPanelOpen.set(!staffPanelOpen()); closeMenus()">
@@ -246,22 +271,22 @@
             </div>
 
             <div class="staff-block">
-              <h3>Motivo de la próxima sanción</h3>
-              <input type="text" maxlength="400" placeholder="Motivo…"
-                     [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
+              <h3>Sanciones</h3>
+              <p class="muted">Silencios, avisos y suspensiones se aplican desde «Herramientas de moderador», con motivo y duración.</p>
               <div class="staff-row">
-                <button class="btn btn-ghost btn-sm" type="button" (click)="mute()">
-                  <app-icon name="clock" [size]="13" /> Silenciar (24 h)
-                </button>
                 @if (p.member.banned) {
                   <button class="btn btn-ghost btn-sm" type="button" (click)="unban()">
                     <app-icon name="unlock" [size]="13" /> Levantar suspensión
                   </button>
-                } @else {
-                  <button class="btn btn-danger btn-sm" type="button" (click)="ban()">
-                    <app-icon name="lock" [size]="13" /> Suspender cuenta
+                }
+                @if (isMutedNow()) {
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="unmute()">
+                    <app-icon name="restore" [size]="13" /> Quitar silencio
                   </button>
                 }
+                <a class="btn btn-ghost btn-sm" routerLink="/moderacion" [queryParams]="{ miembro: p.member.username }">
+                  <app-icon name="shield" [size]="13" /> Ficha en la consola
+                </a>
               </div>
             </div>
           </div>
@@ -563,7 +588,7 @@
                   <div><dt>Ubicación</dt><dd>{{ p.location || '—' }}</dd></div>
                   <div><dt>Miembro desde</dt><dd>{{ shortDate(p.member.createdAt) }}</dd></div>
                   <div><dt>Última conexión</dt>
-                    <dd>@if (p.member.online) { En línea ahora } @else { {{ p.member.lastSeenAt | timeAgo }} }</dd></div>
+                    <dd>@if (p.member.online) { En línea ahora } @else if (p.member.lastSeenAt) { {{ p.member.lastSeenAt | timeAgo }} } @else { Oculta }</dd></div>
                   <div><dt>Siguiendo</dt><dd>{{ p.followingCount }}</dd></div>
                   <div><dt>Seguidores</dt><dd>{{ p.followersCount }}</dd></div>
                   <div><dt>Mensajes</dt><dd>{{ p.member.postCount }}</dd></div>
@@ -697,14 +722,50 @@
       </p>
       <textarea rows="3" maxlength="300" placeholder="Motivo del aviso (mínimo 5 caracteres)"
                 [ngModel]="warnReason()" (ngModelChange)="warnReason.set($event)"></textarea>
-      <div class="warn-points">
-        <span>Puntos (1–10):</span>
-        <input type="number" min="1" max="10" [ngModel]="warnPoints()" (ngModelChange)="warnPoints.set($any($event).valueAsNumber)" />
+      <div class="warn-points" role="radiogroup" aria-label="Puntos del aviso">
+        <span>Puntos:</span>
+        @for (points of warnPointOptions; track points) {
+          <button type="button" class="choice-chip" role="radio" [class.active]="warnPoints() === points"
+                  [attr.aria-checked]="warnPoints() === points" (click)="warnPoints.set(points)">{{ points }}</button>
+        }
       </div>
       <div class="warn-actions">
         <button class="btn btn-ghost" type="button" (click)="warnDialogOpen.set(false)">Cancelar</button>
-        <button class="btn btn-danger" type="button" (click)="sendWarn()">
+        <button class="btn btn-primary" type="button" (click)="sendWarn()">
           <app-icon name="warn" [size]="13" /> Enviar aviso
+        </button>
+      </div>
+    </div>
+    </div>
+  }
+}
+
+@if (profile(); as p) {
+  @if (banDialogOpen()) {
+  <div class="modal-backdrop" role="presentation" (click)="banDialogOpen.set(false)">
+    <div class="modal-card warn-dialog ban-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Suspender cuenta"
+         (click)="$event.stopPropagation()">
+      <h3><app-icon name="lock" [size]="15" /> Suspender a {{ p.member.username }}</h3>
+      <p class="muted">
+        Bloquea el acceso a la cuenta durante el tiempo elegido. El miembro puede apelar; la suspensión queda en el registro.
+      </p>
+      <textarea rows="3" maxlength="400" placeholder="Motivo de la suspensión (el miembro lo leerá)"
+                [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)"></textarea>
+      <div class="warn-points" role="radiogroup" aria-label="Duración de la suspensión">
+        <span>Duración:</span>
+        @for (option of banDurations; track option.label) {
+          <button type="button" class="choice-chip" role="radio" [class.active]="banSeconds() === option.seconds"
+                  [attr.aria-checked]="banSeconds() === option.seconds"
+                  (click)="banSeconds.set(option.seconds)">{{ option.label }}</button>
+        }
+      </div>
+      @if (banSeconds() === null) {
+        <p class="muted ban-hint">Una suspensión permanente solo se levanta a mano.</p>
+      }
+      <div class="warn-actions">
+        <button class="btn btn-ghost" type="button" (click)="banDialogOpen.set(false)">Cancelar</button>
+        <button class="btn btn-danger" type="button" (click)="ban()">
+          <app-icon name="lock" [size]="13" /> Suspender
         </button>
       </div>
     </div>

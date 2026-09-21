@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.41.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.42.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -194,8 +194,11 @@ Todo lo siguiente está operativo y verificado por los tests.
   contador y «Mostrar todos», y bloque de información (género, cumpleaños con edad, ubicación);
   cabecera-banner con degradado propio según el estilo del miembro, nombre grande, galones del
   equipo, **estado** (su última publicación del muro en cursiva), «Fue visto por última vez:
-  viendo …» (latido de presencia por navegación) y botón «Seguir» con la nota «Te sigue / No te
-  sigue»; la barra lateral incluye también los **puntos de advertencia** acumulados.
+  viendo …» (latido de presencia por navegación; quien oculta su presencia no muestra ni la
+  hora ni la sección) y botón «Seguir» con la nota «Te sigue / No te sigue»; la barra lateral
+  lista los **trofeos** conseguidos y, solo para el propio miembro y el staff, los **puntos de
+  advertencia** acumulados. El staff suspende desde el perfil con motivo y duración (nunca
+  permanente sin decirlo) y salta a la ficha del miembro en la consola.
   Pestañas: **Mensajes del perfil** (muro con publicaciones, **comentarios anidados** y cajas de
   «A X le gusta esto.» también en comentarios), **Actividad reciente** (hilos y mensajes
   mezclados por fecha), **Publicaciones** (hilos o mensajes, con enlace a todo su contenido) e

@@ -77,6 +77,56 @@ class MemberCardPrivacyTest extends BaseIntegrationTest {
         assertThat(mutedUntil(anonymousCard(member))).isNull();
     }
 
+    @Test
+    void warningPointsAreReadByTheMemberAndTheStaffOnly() throws Exception {
+        String warned = registerNamed("avisada");
+        String neighbour = registerNamed("curiosa");
+        String staff = demoToken("EquipoSerenidad");
+
+        postAs("/api/moderation/users/" + warned + "/warn", staff,
+                "{\"reason\":\"tono en un hilo\",\"points\":3}")
+                .andExpect(status().isOk());
+
+        // The tally is moderation data: neither the anonymous reader nor a
+        // neighbour learns that this member carries warnings.
+        assertThat(anonymousProfile(warned).path("warningPoints").isNull()).isTrue();
+        assertThat(profileFor(warned, login(neighbour, "Password123")).path("warningPoints").isNull()).isTrue();
+
+        // The member reads their own tally, and so does the staff.
+        assertThat(profileFor(warned, login(warned, "Password123")).path("warningPoints").asLong()).isEqualTo(3);
+        assertThat(profileFor(warned, staff).path("warningPoints").asLong()).isEqualTo(3);
+        // A member without warnings reads a zero, not a hole.
+        assertThat(profileFor(neighbour, staff).path("warningPoints").asLong()).isZero();
+    }
+
+    @Test
+    void theSectionBeingViewedHidesWithThePresence() throws Exception {
+        String reserved = registerNamed("reservada");
+        String token = login(reserved, "Password123");
+
+        postAs("/api/presence/ping", token, "{\"section\":\"Leyendo Desahogo\"}")
+                .andExpect(status().isNoContent());
+        assertThat(anonymousProfile(reserved).path("lastSection").asText()).isEqualTo("Leyendo Desahogo");
+
+        putAs("/api/members/me/settings", token, "{\"showOnline\":false}").andExpect(status().isOk());
+
+        // The card already hid `online` and `lastSeenAt`; "viewing …" leaked the
+        // very thing the member asked to keep private.
+        JsonNode hidden = anonymousProfile(reserved);
+        assertThat(hidden.path("member").path("lastSeenAt").isNull()).isTrue();
+        assertThat(hidden.path("lastSection").isNull()).isTrue();
+    }
+
+    /** The whole profile payload, read without an account. */
+    private JsonNode anonymousProfile(String username) throws Exception {
+        return jsonOf(mockMvc.perform(get("/api/members/" + username)));
+    }
+
+    /** The whole profile payload, read by somebody signed in. */
+    private JsonNode profileFor(String username, String token) throws Exception {
+        return jsonOf(getAs("/api/members/" + username, token));
+    }
+
     /** The card of a public profile, read without an account. */
     private JsonNode anonymousCard(String username) throws Exception {
         return jsonOf(mockMvc.perform(get("/api/members/" + username))).path("member");

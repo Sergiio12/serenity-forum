@@ -31,22 +31,13 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
-import { actionLabel, actionTone } from '../../shared/moderation-actions';
+import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
   username: string;
   type: 'ban' | 'mute' | 'warn';
 }
-
-/** Suspension lengths offered in the draft; `null` is permanent. */
-export const BAN_DURATIONS: ReadonlyArray<{ label: string; seconds: number | null }> = [
-  { label: '1 hora', seconds: 3600 },
-  { label: '24 horas', seconds: 86400 },
-  { label: '7 días', seconds: 7 * 86400 },
-  { label: '30 días', seconds: 30 * 86400 },
-  { label: 'Permanente', seconds: null },
-];
 
 /**
  * Human labels of the security trail events, one per code the API records
@@ -615,8 +606,7 @@ export class AdminComponent {
       this.toast.error('Un aviso necesita un motivo: el miembro lo leerá.');
       return;
     }
-    const banLabel = this.banDurations.find((option) => option.seconds === this.draftBanSeconds())?.label
-      ?? 'Permanente';
+    const banLabel = banDurationLabel(this.draftBanSeconds());
     const prompts = {
       ban: {
         title: 'Suspender miembro',

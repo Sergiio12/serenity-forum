@@ -1,7 +1,7 @@
 import { LowerCasePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { ACTION_LABELS, actionLabel, actionTone } from '../../shared/moderation-actions';
@@ -167,6 +167,13 @@ export class ModerationComponent {
   constructor() {
     this.injectorCleanup();
     this.loadOverview();
+    // `/moderacion?miembro=nombre` opens the dossier straight away: profiles
+    // and the admin console link here instead of asking the staff to retype.
+    const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('miembro')?.trim();
+    if (requested) {
+      this.inspectorQuery.set(requested);
+      this.inspectMember();
+    }
   }
 
   private injectorCleanup(): void {
