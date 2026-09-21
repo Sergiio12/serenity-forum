@@ -1,38 +1,44 @@
 import { AppIconComponent } from '../../shared/icon/icon.component';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { NotificationStore } from '../../core/notification-store';
 import { AppNotification, Page } from '../../core/models/api.models';
+import { notificationKind } from '../../core/notification-kinds';
 import { notificationLink } from '../../core/notification-link';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 
-/** Icon and label per notification type. */
-const TYPE_META: Record<string, { icon: string; label: string }> = {
-  REPLY: { icon: 'reply', label: 'Respuesta' },
-  LIKE: { icon: 'heart', label: 'Me gusta' },
-  MESSAGE: { icon: 'mail', label: 'Mensaje privado' },
-  PROFILE_POST: { icon: 'message', label: 'Tu perfil' },
-  THREAD_MODERATED: { icon: 'shield', label: 'Moderación' },
-  SANCTION: { icon: 'lock', label: 'Sanción' },
-  SANCTION_LIFTED: { icon: 'unlock', label: 'Sanción levantada' },
-  ROLE_CHANGE: { icon: 'medal', label: 'Rol' },
-  REPORT_CLOSED: { icon: 'flag', label: 'Denuncia' },
-  MENTION: { icon: 'at', label: 'Mención' },
-  FOLLOW: { icon: 'users', label: 'Seguidor' },
-  WARNING: { icon: 'warn', label: 'Aviso' },
-  APPEAL_FILED: { icon: 'restore', label: 'Apelación' },
-  APPEAL_RESOLVED: { icon: 'check', label: 'Apelación resuelta' },
-};
+const PAGE_SIZE = 15;
+
+const DAY_MS = 86_400_000;
+
+/** «Hoy», «Ayer», then the weekday inside the week, then the date. */
+function dayLabel(iso: string): string {
+  const date = new Date(iso);
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(new Date()) - startOf(date)) / DAY_MS);
+  if (days <= 0) {
+    return 'Hoy';
+  }
+  if (days === 1) {
+    return 'Ayer';
+  }
+  const options: Intl.DateTimeFormatOptions = days < 7
+    ? { weekday: 'long' }
+    : { day: 'numeric', month: 'long', ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) };
+  const label = new Intl.DateTimeFormat('es-ES', options).format(date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 /**
- * Full notifications page: chronological list with read markers, bulk
- * actions and per-item deletion. Every write is optimistic through the
- * NotificationStore (the badge updates instantly and rolls back on error).
+ * Full notifications page: chronological list grouped by day with read
+ * markers, an unread-only filter, bulk actions and per-item deletion. Every
+ * write is optimistic through the NotificationStore (the badge updates
+ * instantly and rolls back on error).
  */
 @Component({
   selector: 'app-notifications',
@@ -51,6 +57,25 @@ export class NotificationsComponent {
   readonly page = signal<Page<AppNotification> | null>(null);
   readonly currentPage = signal(0);
   readonly loading = signal(true);
+  readonly failed = signal(false);
+  /** «Solo no leídas»: the list narrows to what is left to read. */
+  readonly unreadOnly = signal(false);
+
+  /** Rows of the current page grouped by day, newest day first. */
+  readonly groups = computed<ReadonlyArray<{ label: string; items: AppNotification[] }>>(() => {
+    const items = this.page()?.items ?? [];
+    const groups: { label: string; items: AppNotification[] }[] = [];
+    for (const item of items) {
+      const label = dayLabel(item.createdAt);
+      const last = groups[groups.length - 1];
+      if (last && last.label === label) {
+        last.items.push(item);
+      } else {
+        groups.push({ label, items: [item] });
+      }
+    }
+    return groups;
+  });
 
   /** Contador del store compartido: la acción masiva solo tiene sentido con algo sin leer. */
   get unreadCount(): number {
@@ -65,7 +90,8 @@ export class NotificationsComponent {
 
   load(): void {
     this.loading.set(true);
-    this.api.notifications(this.currentPage(), 15).subscribe({
+    this.failed.set(false);
+    this.api.notifications(this.currentPage(), PAGE_SIZE, this.unreadOnly()).subscribe({
       next: (page) => {
         this.page.set(page);
         this.loading.set(false);
@@ -74,24 +100,23 @@ export class NotificationsComponent {
       error: () => {
         this.toast.error('No se pudieron cargar las notificaciones.');
         this.loading.set(false);
+        this.failed.set(true);
       },
     });
   }
 
-  /** Color family of the disc, shared with the bell dropdown. */
-  tone(type: string): string {
-    if (type === 'LIKE') { return 'tone-like'; }
-    if (type === 'REPLY' || type === 'MENTION' || type === 'PROFILE_POST') { return 'tone-reply'; }
-    if (type === 'MESSAGE') { return 'tone-message'; }
-    if (type === 'THREAD_MODERATED' || type === 'SANCTION' || type === 'WARNING') { return 'tone-mod'; }
-    if (type === 'SANCTION_LIFTED' || type === 'APPEAL_RESOLVED' || type === 'REPORT_CLOSED') { return 'tone-ok'; }
-    if (type === 'ROLE_CHANGE' || type === 'FOLLOW') { return 'tone-social'; }
-    return 'tone-neutral';
+  /** Switches between everything and the unread ones, back on the first page. */
+  setUnreadOnly(unreadOnly: boolean): void {
+    if (unreadOnly === this.unreadOnly()) {
+      return;
+    }
+    this.unreadOnly.set(unreadOnly);
+    this.currentPage.set(0);
+    this.load();
   }
 
-  meta(type: string): { icon: string; label: string } {
-    return TYPE_META[type] ?? { icon: 'bell', label: 'Aviso' };
-  }
+  /** Icon, label and colour family of a type, shared with the bell dropdown. */
+  readonly kind = notificationKind;
 
   open(notification: AppNotification): void {
     if (!notification.read) {
@@ -120,12 +145,13 @@ export class NotificationsComponent {
   markAll(): void {
     this.store.markAllRead();
     const current = this.page();
-    if (current) {
-      this.page.set({
-        ...current,
-        items: current.items.map((item) => ({ ...item, read: true })),
-      });
+    if (!current) {
+      return;
     }
+    // Under «solo no leídas» nothing is left to show; otherwise the rows just lose their mark.
+    this.page.set(this.unreadOnly()
+      ? { ...current, items: [], totalElements: 0, totalPages: 0 }
+      : { ...current, items: current.items.map((item) => ({ ...item, read: true })) });
   }
 
   goToPage(page: number): void {

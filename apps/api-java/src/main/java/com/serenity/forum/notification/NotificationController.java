@@ -60,12 +60,14 @@ public class NotificationController {
     }
 
     /**
-     * Lists the notifications of the logged-in member.
+     * Lists the notifications of the logged-in member; {@code unread=true}
+     * narrows the page to the ones not read yet.
      */
     @GetMapping
     public PageResponse<NotificationDto> list(@AuthenticationPrincipal UserDetails principal,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
-        return notificationService.list(principal.getUsername(), page, size);
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "false") boolean unread) {
+        return notificationService.list(principal.getUsername(), page, size, unread);
     }
 
     /**

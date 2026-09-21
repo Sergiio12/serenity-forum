@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.42.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.43.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -240,7 +240,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   página cada fila se puede borrar por separado (`DELETE /api/notifications/{id}`); nada de esto
   recarga la página. Un aviso que ocurrió en un mensaje concreto (respuesta, reacción, mención,
   solución) lo recuerda (`postId`/`postKey`, V36) y abre el hilo **en la página de ese mensaje**;
-  si el mensaje ya no existe, el aviso sigue ahí y abre el hilo desde el principio.
+  si el mensaje ya no existe, el aviso sigue ahí y abre el hilo desde el principio. La página
+  agrupa por día («Hoy», «Ayer», día de la semana, fecha), filtra **«Sin leer»**
+  (`?unread=true`) y, si falla la carga, ofrece reintentar en lugar de quedarse en blanco.
 - **Avisos del staff**: mensajes oficiales destacados para todo el foro.
 - **Avisos en vivo (SSE)**: la campana se actualiza al instante por un canal de eventos del
   servidor (`/api/notifications/stream`) que se abre con la sesión y se cierra al salir; los

@@ -6,6 +6,7 @@ import { Subscription, filter, interval } from 'rxjs';
 import { AuthStore } from './core/auth-store';
 import { ForumApi } from './core/forum-api.service';
 import { AppNotification, QuickResults, SanctionView, SiteConfig } from './core/models/api.models';
+import { notificationKind } from './core/notification-kinds';
 import { notificationLink } from './core/notification-link';
 import { ThemeService } from './core/theme.service';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
@@ -31,23 +32,6 @@ import { sectionLabel } from './core/presence-sections';
 const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 /** Icon per notification type, shared with the full notifications page. */
-const NOTIFICATION_ICONS: Record<string, string> = {
-  REPLY: 'reply',
-  LIKE: 'heart',
-  MESSAGE: 'mail',
-  PROFILE_POST: 'message',
-  THREAD_MODERATED: 'shield',
-  SANCTION: 'lock',
-  SANCTION_LIFTED: 'unlock',
-  ROLE_CHANGE: 'medal',
-  REPORT_CLOSED: 'flag',
-  MENTION: 'at',
-  FOLLOW: 'users',
-  WARNING: 'warn',
-  APPEAL_FILED: 'restore',
-  APPEAL_RESOLVED: 'check',
-};
-
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -328,20 +312,8 @@ export class AppComponent implements OnDestroy {
     });
   }
 
-  notificationIcon(type: string): string {
-    return NOTIFICATION_ICONS[type] ?? 'bell';
-  }
-
-  /** Color family of the bell disc, per notification type. */
-  notificationTone(type: string): string {
-    if (type === 'LIKE') { return 'tone-like'; }
-    if (type === 'REPLY' || type === 'MENTION' || type === 'PROFILE_POST') { return 'tone-reply'; }
-    if (type === 'MESSAGE') { return 'tone-message'; }
-    if (type === 'THREAD_MODERATED' || type === 'SANCTION' || type === 'WARNING') { return 'tone-mod'; }
-    if (type === 'SANCTION_LIFTED' || type === 'APPEAL_RESOLVED' || type === 'REPORT_CLOSED') { return 'tone-ok'; }
-    if (type === 'ROLE_CHANGE' || type === 'FOLLOW') { return 'tone-social'; }
-    return 'tone-neutral';
-  }
+  /** Icon and colour family of the bell disc, shared with the notifications page. */
+  readonly notificationKind = notificationKind;
 
   /** Marks every notification as read straight from the bell dropdown. */
   markAllFromBell(): void {

@@ -88,8 +88,8 @@
                 @for (notification of notifications.recent(); track notification.id) {
                   <button type="button" class="bell-item" [class.unread]="!notification.read"
                           (click)="openNotification(notification)">
-                    <span class="bell-item-icon" [class]="notificationTone(notification.type)" aria-hidden="true">
-                      <app-icon [name]="notificationIcon(notification.type)" [size]="14" />
+                    <span class="bell-item-icon" [class]="notificationKind(notification.type).tone" aria-hidden="true">
+                      <app-icon [name]="notificationKind(notification.type).icon" [size]="14" />
                     </span>
                     <span class="bell-item-body">
                       <span class="bell-item-message">{{ notification.message }}</span>

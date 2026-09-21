@@ -150,10 +150,19 @@ class NotificationFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isOk());
         assertThat(unreadCount(memberToken)).isEqualTo(1);
 
+        // `unread=true` lists what is left to read; the plain list keeps everything.
+        var pending = jsonOf(getAs("/api/notifications?unread=true", memberToken));
+        assertThat(pending.path("totalElements").asInt()).isEqualTo(1);
+        assertThat(pending.path("items").get(0).path("id").asLong()).isNotEqualTo(firstId);
+        assertThat(pending.path("items").get(0).path("read").asBoolean()).isFalse();
+        assertThat(jsonOf(getAs("/api/notifications", memberToken)).path("totalElements").asInt()).isEqualTo(2);
+
         mockMvc.perform(post("/api/notifications/read-all")
                         .header("Authorization", "Bearer " + memberToken))
                 .andExpect(status().isNoContent());
         assertThat(unreadCount(memberToken)).isZero();
+        assertThat(jsonOf(getAs("/api/notifications?unread=true", memberToken)).path("totalElements").asInt())
+                .isZero();
 
         String outsider = registerNamed("outsider");
         String outsiderToken = login(outsider, "Password123");

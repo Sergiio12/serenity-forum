@@ -1,3 +1,61 @@
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* «Todas | Sin leer»: un conmutador de dos posiciones, no dos botones sueltos. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-faint);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.28rem 0.75rem;
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease-out, ease), color 0.15s var(--ease-out, ease);
+
+    &:hover { color: var(--text); }
+
+    &.active { background: var(--accent-soft); color: var(--accent-bright); }
+  }
+
+  .count {
+    min-width: 1.3em;
+    padding: 0 0.35em;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.68rem;
+    text-align: center;
+    line-height: 1.5;
+  }
+}
+
+.day-label {
+  margin: 1.1rem 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+
+  &:first-of-type { margin-top: 0; }
+}
+
 .notification-list {
   list-style: none;
   margin: 0;

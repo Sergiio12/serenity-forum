@@ -4,6 +4,44 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.43.0] — 2026-09-21
+
+Undécima parada: `/notificaciones`. Medido con la cuenta de demostración (11 avisos de siete
+tipos distintos) y contrastando el enum `NotificationType` de la API con lo que la SPA conocía.
+
+### Corregido
+
+- La API emite **16 tipos** de notificación; la campana y la página conocían 14. `SOLUTION`
+  (tu mensaje marcado como solución) y `PROFILE_REPLY` (comentario en tu publicación del muro)
+  llegaban como campana genérica etiquetada «Aviso» y en tono neutro. La tabla de icono,
+  etiqueta y tono se unifica en `core/notification-kinds.ts` (antes estaba duplicada, y ya
+  divergente, entre `app.component.ts` y la página) y una prueba la contrasta con el enum Java
+  y con el juego de iconos: el próximo tipo no puede llegar sin cara.
+- Un fallo de carga dejaba la página en blanco con un toast. Ahora hay estado de error con
+  «Reintentar».
+
+### Añadido
+
+- `GET /api/notifications?unread=true` lista solo las no leídas (consulta derivada nueva,
+  misma paginación y tope). En la página, conmutador **«Todas | Sin leer»** con el contador
+  pendiente, que vuelve a la primera página al cambiar y no repite la petición si se reelige;
+  «Marcar todas como leídas» bajo el filtro deja el estado «Todo leído».
+- La lista se **agrupa por día**: «Hoy», «Ayer», el día de la semana dentro de la semana y la
+  fecha completa (con año si no es el actual) más allá.
+- Subtítulo con el número pendiente («Tienes 2 sin leer»); icono en la cabecera y tres filas de
+  esqueleto como el resto de páginas.
+
+### Verificación
+
+- `NotificationFlowTest.readMarkersWorkPerNotificationAndGlobally` comprueba ahora que
+  `?unread=true` devuelve 1 de 2 tras leer una y 0 tras «leer todas», y que la lista completa
+  sigue devolviendo 2.
+- Nuevo `notification-kinds.spec.ts` (3 casos): cada constante del enum tiene entrada y ninguna
+  sobra; todos los iconos existen; tipo desconocido ⇒ campana neutra.
+- `notifications.component.spec.ts` de 9 a 10 casos: agrupación por día («Hoy», «Ayer», «2 de
+  marzo de 2025»), subtítulo con pendientes, error + reintento, filtro «Sin leer» (página 0,
+  sin repetir, vaciado al marcar todas).
+
 ## [2.42.0] — 2026-09-21
 
 Décima parada: el perfil público (`/miembros/:username`). Se midió con `curl` contra la API

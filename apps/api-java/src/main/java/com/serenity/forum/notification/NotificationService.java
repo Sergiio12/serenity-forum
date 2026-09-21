@@ -9,6 +9,7 @@ import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.user.UserSettings;
 import com.serenity.forum.user.UserSettingsRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -102,12 +103,15 @@ public class NotificationService {
     }
 
     /**
-     * Lists the notifications of a member, newest first.
+     * Lists the notifications of a member, newest first; only the unread ones
+     * when {@code unreadOnly} is set, so a busy inbox can be triaged.
      */
     @Transactional(readOnly = true)
-    public PageResponse<NotificationDto> list(String username, int page, int size) {
-        Page<NotificationDto> notifications = notificationRepository
-                .findByRecipientUsernameOrderByCreatedAtDesc(username, Pagination.limited(page, size))
+    public PageResponse<NotificationDto> list(String username, int page, int size, boolean unreadOnly) {
+        Pageable pageable = Pagination.limited(page, size);
+        Page<NotificationDto> notifications = (unreadOnly
+                ? notificationRepository.findByRecipientUsernameAndReadAtIsNullOrderByCreatedAtDesc(username, pageable)
+                : notificationRepository.findByRecipientUsernameOrderByCreatedAtDesc(username, pageable))
                 .map(this::toDto);
         return new PageResponse<>(notifications.getContent(), notifications.getNumber(), notifications.getSize(),
                 notifications.getTotalElements(), notifications.getTotalPages());

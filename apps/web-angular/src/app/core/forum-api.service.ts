@@ -685,8 +685,12 @@ export class ForumApi {
 
   // ---- Notifications ----
 
-  notifications(page = 0, size = 10): Observable<Page<AppNotification>> {
-    return this.http.get<Page<AppNotification>>('/api/notifications', { params: pageParams(page, size) });
+  notifications(page = 0, size = 10, unreadOnly = false): Observable<Page<AppNotification>> {
+    let params = pageParams(page, size);
+    if (unreadOnly) {
+      params = params.set('unread', 'true');
+    }
+    return this.http.get<Page<AppNotification>>('/api/notifications', { params });
   }
 
   // ---- Online ----
