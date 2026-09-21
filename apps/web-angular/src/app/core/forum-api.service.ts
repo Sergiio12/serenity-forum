@@ -139,8 +139,9 @@ export class ForumApi {
 
   // ---- Threads ----
 
-  thread(id: number, page = 0, size = 15): Observable<ThreadDetail> {
-    return this.http.get<ThreadDetail>(`/api/threads/${id}`, { params: pageParams(page, size) });
+  /** Reads a thread by its numeric id or its public key: the API resolves both. */
+  thread(ref: number | string, page = 0, size = 15): Observable<ThreadDetail> {
+    return this.http.get<ThreadDetail>(`/api/threads/${ref}`, { params: pageParams(page, size) });
   }
 
   /**
@@ -437,8 +438,9 @@ export class ForumApi {
     return this.http.get<Page<ConversationSummary>>('/api/conversations', { params: pageParams(page, size) });
   }
 
-  conversation(id: number): Observable<ConversationDetail> {
-    return this.http.get<ConversationDetail>(`/api/conversations/${id}`);
+  /** Reads a conversation by its numeric id or its public key: the API resolves both. */
+  conversation(ref: number | string): Observable<ConversationDetail> {
+    return this.http.get<ConversationDetail>(`/api/conversations/${ref}`);
   }
 
   createConversation(payload: NewConversation): Observable<ConversationDetail> {
@@ -466,8 +468,8 @@ export class ForumApi {
   // ---- Reports & moderation ----
 
   /** Threads related to one thread: shared tags first, board fallback after. */
-  similarThreads(threadId: number, limit = 5): Observable<ThreadListItem[]> {
-    return this.http.get<ThreadListItem[]>(`/api/threads/${threadId}/similar`,
+  similarThreads(threadRef: number | string, limit = 5): Observable<ThreadListItem[]> {
+    return this.http.get<ThreadListItem[]>(`/api/threads/${threadRef}/similar`,
         { params: { limit } });
   }
 

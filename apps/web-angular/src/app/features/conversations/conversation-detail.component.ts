@@ -44,17 +44,19 @@ export class ConversationDetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
-      const id = Number(params.get('id'));
-      if (!Number.isFinite(id)) {
+      // The inbox links by public key (`/mensajes/<uuid>`); older links carry
+      // the numeric id. The API resolves both, so the reference is passed as is.
+      const ref = params.get('id');
+      if (!ref) {
         this.notFound.set(true);
         this.loading.set(false);
         return;
       }
-      this.api.conversation(id).subscribe({
+      this.api.conversation(ref).subscribe({
         next: (conversation) => {
           this.conversation.set(conversation);
           this.loading.set(false);
-          this.api.markConversationRead(id).subscribe();
+          this.api.markConversationRead(conversation.id).subscribe();
           this.scrollToLatest(false);
         },
         error: () => {

@@ -68,6 +68,9 @@ describe('SeoService — metadatos por página', () => {
     expect(description()).toContain('Todo lo nuevo desde tu última visita');
     expect(ogTag('url')).toBe('/novedades');
 
+    await TestBed.inject(Router).navigateByUrl('/t/0f7ab577-ddab-4642-850e-4f4c950ec56e');
+    expect(description()).toContain('Conversación de la comunidad');
+
     await TestBed.inject(Router).navigateByUrl('/una-ruta-sin-colección');
     expect(description()).toContain('Foro comunitario de salud mental');
   });

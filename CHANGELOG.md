@@ -4,6 +4,39 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.37.2] — 2026-09-21
+
+Quinta parada del recorrido, ya con la pantalla de Novedades bajo medición: el primer enlace
+del feed que se siguió abrió un hilo en blanco. No era el feed; era la pantalla de hilo, y lo
+mismo pasaba en la mensajería privada.
+
+### Corregido — los enlaces por clave pública abrían la pantalla vacía
+
+- Desde 2.30 todos los listados enlazan por `publicKey` (`/t/0f7ab577-…`), la API lo resuelve
+  (`GET /api/threads/{clave}` ⇒ 200) y la pantalla de hilo sigue haciendo
+  `Number(params.get('id'))`: la clave se convertía en `NaN`, la condición `id > 0` fallaba y no se
+  hacía ninguna petición —esqueleto de carga para siempre, sin error ni aviso—. Solo abrían los
+  enlaces numéricos antiguos y los de la suite E2E (`/t/7`), por eso la suite no lo veía.
+  `ThreadComponent` pasa ahora la referencia tal cual (`openAt`/`load`/`watchNewReplies` y
+  `ForumApi.thread`/`similarThreads` aceptan `number | string`); el borrador de respuesta se
+  sigue guardando por el id numérico que devuelve la API, así que se recupera igual entre por
+  clave y por id.
+- `ConversationDetailComponent` hacía lo mismo con `/mensajes/{clave}` y además caía en
+  «Conversación no encontrada» cuando `Number.isFinite` fallaba: la bandeja enlazaba por clave y
+  ninguna conversación se podía abrir desde ella. Ahora pasa la referencia a
+  `GET /api/conversations/{ref}` y marca leída con el id numérico de la respuesta.
+- `SeoService`: la descripción de la ruta de hilo solo casaba con `/t/\d+`, así que las URL por
+  clave se quedaban con la descripción genérica del sitio. Casa con `/t/` a secas.
+
+### Verificación
+
+- Jest: caso nuevo en `thread.component.spec.ts` (abre `/t/{uuid}`, pide
+  `/api/threads/{uuid}` y `/similar`, recupera el borrador por id), en
+  `conversation-detail.component.spec.ts` (abre `/mensajes/{uuid}`, marca leída con `7`) y en
+  `seo.service.spec.ts` (`/t/{uuid}` ⇒ descripción de conversación). Los dos primeros fallan con el
+  código anterior (2 failed / 19 passed) y pasan con el arreglo.
+- En vivo contra la API: `GET /api/threads/{clave}` y `/similar` ⇒ 200; `Number(clave)` ⇒ `NaN`.
+
 ## [2.37.1] — 2026-09-21
 
 Cuarta parada del recorrido, entrar y registrarse: el `returnUrl` que ya viajaba en la
@@ -3197,6 +3230,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

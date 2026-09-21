@@ -145,12 +145,14 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
-      const id = Number(params.get('id'));
-      if (Number.isFinite(id) && id > 0) {
-        this.openAt(id, this.requestedPage(), this.requestedPostRef());
-        this.api.similarThreads(id, 5)
+      // The URL names the thread by its public key (`/t/<uuid>`, what every
+      // listing links to) or by its numeric id (older links); the API takes both.
+      const ref = params.get('id');
+      if (ref) {
+        this.openAt(ref, this.requestedPage(), this.requestedPostRef());
+        this.api.similarThreads(ref, 5)
             .subscribe((list) => this.similar.set(list), () => this.similar.set([]));
-        this.watchNewReplies(id);
+        this.watchNewReplies(ref);
       }
     });
     if (this.auth.isStaff()) {
@@ -169,16 +171,16 @@ export class ThreadComponent implements OnDestroy, OnInit {
    * only carry the anchor, so the page is asked to the server first —the
    * message may live on page 3 and an anchor is useless on page 0.
    */
-  private openAt(id: number, page: number | null, postRef: string | null): void {
+  private openAt(ref: string, page: number | null, postRef: string | null): void {
     if (page !== null || postRef === null) {
-      this.load(id, page ?? 0);
+      this.load(ref, page ?? 0);
       return;
     }
     this.loading.set(true);
     this.api.postLocation(postRef).subscribe({
-      next: (location) => this.load(id, location.page),
+      next: (location) => this.load(ref, location.page),
       // Not found or not visible: the thread still opens, from the start.
-      error: () => this.load(id, 0),
+      error: () => this.load(ref, 0),
     });
   }
 
@@ -204,14 +206,14 @@ export class ThreadComponent implements OnDestroy, OnInit {
    * Lightweight poll (1 post) that raises the "new answer" banner instead of
    * reloading the page: the member decides when to update.
    */
-  private watchNewReplies(id: number): void {
+  private watchNewReplies(ref: string): void {
     this.replyPoll?.unsubscribe();
     this.replyPoll = interval(20000).subscribe(() => {
       const current = this.thread();
       if (!current || this.loading() || this.newReplies()) {
         return;
       }
-      this.api.thread(id, 0, 1).subscribe({
+      this.api.thread(ref, 0, 1).subscribe({
         next: (fresh) => {
           if (fresh.posts.totalElements > current.posts.totalElements) {
             this.newReplies.set(true);
@@ -924,17 +926,18 @@ export class ThreadComponent implements OnDestroy, OnInit {
     return Math.max(0, current.posts.totalPages - 1);
   }
 
-  private load(id: number, page: number): void {
+  private load(ref: number | string, page: number): void {
     this.loading.set(true);
     this.currentPage.set(page);
-    this.api.thread(id, page).subscribe({
+    this.api.thread(ref, page).subscribe({
       next: (thread) => {
         this.thread.set(thread);
         this.loading.set(false);
         this.title.setTitle(`${thread.title} — Serenity`);
         const firstPost = thread.posts.items[0] as { content?: string } | undefined;
         this.seo.setDescription(firstPost?.content ?? thread.title, 'article');
-        const draft = this.drafts.load('reply.' + id);
+        // Drafts are keyed by the numeric id, whichever way the URL named the thread.
+        const draft = this.drafts.load('reply.' + thread.id);
         if (draft && !this.replyBox().trim()) {
           this.replyBox.set(draft);
           this.toast.info('Hemos recuperado el borrador que dejaste a medio escribir.');

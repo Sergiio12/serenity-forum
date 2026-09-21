@@ -228,6 +228,36 @@ describe('ThreadComponent', () => {
     expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { page: null } }));
   });
 
+  it('opens a thread linked by its public key: the reference goes to the API untouched', () => {
+    const key = '0f7ab577-ddab-4642-850e-4f4c950ec56e';
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [ThreadComponent, HttpClientTestingModule],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: {
+          paramMap: of(convertToParamMap({ id: key })),
+          snapshot: { paramMap: convertToParamMap({ id: key }), queryParamMap: convertToParamMap({}) },
+        } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    localStorage.setItem('serenity.draft.reply.7', 'Borrador guardado por id numérico');
+    fixture = TestBed.createComponent(ThreadComponent);
+    fixture.detectChanges();
+
+    http.expectOne(`/api/threads/${key}?page=0&size=15`).flush(detail());
+    http.expectOne(`/api/threads/${key}/similar?limit=5`).flush([]);
+    http.expectOne('/api/prefixes').flush([]);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.thread()?.id).toBe(7);
+    // The draft is still found: it is keyed by the numeric id the API returned.
+    expect(component.replyBox()).toBe('Borrador guardado por id numérico');
+    localStorage.removeItem('serenity.draft.reply.7');
+  });
+
   it('restores a saved reply draft when loading the thread', () => {
     localStorage.setItem('serenity.draft.reply.7', 'Borrador a medio escribir');
     const component = create();

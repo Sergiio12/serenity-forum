@@ -40,7 +40,7 @@ export class SeoService {
     { match: /^\/ajustes/, description: 'Preferencias de tu cuenta: perfil, firma, notificaciones y privacidad.' },
     { match: /^\/c\/[^/]+\/nuevo/, description: 'Abre un hilo nuevo en la comunidad.' },
     { match: /^\/c\//, description: 'Hilos del foro, con prefijos, etiquetas y últimas respuestas.' },
-    { match: /^\/t\/\d+/, description: 'Conversación de la comunidad Serenity.' },
+    { match: /^\/t\//, description: 'Conversación de la comunidad Serenity.' },
     { match: /^\/register/, description: 'Únete a Serenity: un foro de salud mental sin juicios.' },
     { match: /^\/login/, description: 'Entra en Serenity con tu apodo o tu correo.' },
   ];

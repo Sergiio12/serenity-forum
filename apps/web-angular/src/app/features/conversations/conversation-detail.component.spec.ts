@@ -51,6 +51,8 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
   let confirmTitles: string[];
   let toasts: string[];
   let replyFails: boolean;
+  let routeRef: string;
+  let conversationRefs: Array<number | string>;
 
   const setup = () => {
     TestBed.configureTestingModule({
@@ -59,7 +61,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: of(convertToParamMap({ id: '7' })) },
+          useValue: { paramMap: of(convertToParamMap({ id: routeRef })) },
         },
         {
           provide: AuthStore,
@@ -68,8 +70,9 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
         {
           provide: ForumApi,
           useValue: {
-            conversation: () => {
+            conversation: (ref: number | string) => {
               conversationCalls += 1;
+              conversationRefs.push(ref);
               return conversationResponse === (undefined as never) || (conversationResponse as { error?: boolean }).error
                 ? throwError(() => new Error('404'))
                 : of(conversationResponse);
@@ -120,6 +123,8 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     confirmTitles = [];
     toasts = [];
     replyFails = false;
+    routeRef = '7';
+    conversationRefs = [];
   });
 
   it('pinta título y mensajes y marca la conversación como leída', () => {
@@ -128,6 +133,15 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
 
     expect(el.querySelector('.conversation-head h2')!.textContent).toContain('Plan de ánimo para el mes');
     expect(el.querySelectorAll('.bubble-row').length).toBe(2);
+    expect(readCalls).toEqual([7]);
+  });
+
+  it('abre la conversación enlazada por su clave pública y marca leída por su id numérico', () => {
+    routeRef = '3c2c1b7e-5a1d-4b8f-9d2e-0a1b2c3d4e5f';
+    const component = setup();
+
+    expect(component.notFound()).toBe(false);
+    expect(conversationRefs).toEqual(['3c2c1b7e-5a1d-4b8f-9d2e-0a1b2c3d4e5f']);
     expect(readCalls).toEqual([7]);
   });
 

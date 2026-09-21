@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.37.1-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.37.2-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -426,7 +426,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   120/h y reportes 10/h; una cuenta dañada no puede ahogar el foro y cada 429 explica el canal.
 - **URL con claves públicas**: hilos, posts, conversaciones y muro se nombran por `publicKey`
   en la barra y en los enlaces; no hay PK numérico que enumerar ni adivinar, y los guards del
-  servidor aceptan la clave o el ID interno del staff indistintamente.
+  servidor aceptan la clave o el ID interno del staff indistintamente. Las pantallas de hilo y
+  de conversación pasan la referencia de la URL a la API sin convertirla (desde 2.37.2: antes la
+  forzaban a número y un enlace por clave abría la pantalla vacía).
 - **Canal en vivo sin token en la URL**: la campana abre su SSE comprando primero un ticket
   efímero de un solo uso ligado a la cuenta; el token jamás aparece en un enlace ni en un log.
 - **Listados con techo duro**: todo `?size=` queda acotado a 100 filas en el servidor y la
