@@ -74,7 +74,7 @@
       </button>
     </form>
 
-    <p class="auth-switch muted">¿Ya tienes cuenta? <a routerLink="/login">Entrar</a></p>
+    <p class="auth-switch muted">¿Ya tienes cuenta? <a routerLink="/login" [queryParams]="loginParams()">Entrar</a></p>
   </section>
 
   <p class="auth-crisis">

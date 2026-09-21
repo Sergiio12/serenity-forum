@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { passwordProblem } from '../../core/password-policy';
 import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FeedbackService } from '../../core/feedback.service';
+import { safeReturnUrl } from '../../core/return-url';
 
 /**
  * Registration page. The username is the member's one public identity: it is
@@ -25,7 +26,21 @@ export class RegisterComponent {
   private readonly auth = inject(AuthStore);
   private readonly api = inject(ForumApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(FeedbackService);
+
+  /**
+   * Where the visitor was going when asked to sign in, if anywhere: a new
+   * member who tried to reply comes back to that thread instead of the
+   * introductions board.
+   */
+  readonly returnUrl = signal<string | null>(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
+
+  /** Query parameters that carry the destination back to the login page. */
+  loginParams(): { returnUrl: string } | null {
+    const target = this.returnUrl();
+    return target ? { returnUrl: target } : null;
+  }
 
   /** Same shape the API validates for new usernames. */
   private static readonly USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
@@ -115,7 +130,7 @@ export class RegisterComponent {
       this.inviteCode().trim() || undefined).subscribe({
       next: () => {
         this.sending.set(false);
-        void this.router.navigate(['/c/presentaciones']);
+        void this.router.navigateByUrl(this.returnUrl() ?? '/c/presentaciones');
       },
       error: (err) => {
         this.sending.set(false);

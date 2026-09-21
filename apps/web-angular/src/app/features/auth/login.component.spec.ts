@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { AuthStore } from '../../core/auth-store';
@@ -21,6 +21,8 @@ describe('LoginComponent — puerta de entrada', () => {
   let verifyFails: boolean;
   let board: typeof BOARD_PUBLIC;
   let router: Router;
+  let authenticated: boolean;
+  let queryParams: Record<string, string>;
 
   const boot = (): LoginComponent => {
     fixture = TestBed.createComponent(LoginComponent);
@@ -35,16 +37,23 @@ describe('LoginComponent — puerta de entrada', () => {
     remembered = null;
     verifyFails = false;
     board = BOARD_PUBLIC;
+    authenticated = false;
+    queryParams = {};
     loginResponder = () => of({ token: 'jwt', user: null } as AuthResponse);
 
     TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
         provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: { get: (key: string) => queryParams[key] ?? null } } },
+        },
         { provide: ForumApi, useValue: { site: () => of(board) } },
         {
           provide: AuthStore,
           useValue: {
+            isAuthenticated: () => authenticated,
             rememberedId: () => remembered,
             login: (identifier: string, password: string, remember: boolean, totp?: string) => {
               loginCalls.push({ identifier, password, remember, totp });
@@ -61,6 +70,7 @@ describe('LoginComponent — puerta de entrada', () => {
     }).compileComponents();
     router = TestBed.inject(Router);
     jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -96,8 +106,42 @@ describe('LoginComponent — puerta de entrada', () => {
     component.submit();
 
     expect(loginCalls).toEqual([{ identifier: 'nube_tinta', password: 'secreto', remember: true, totp: undefined }]);
-    expect(router.navigate).toHaveBeenCalledWith(['/']);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
     expect(component.sending()).toBe(false);
+  });
+
+  it('con returnUrl interno, entrar vuelve a donde iba el visitante y el enlace a registro lo conserva', () => {
+    queryParams = { returnUrl: '/t/abc-123?page=2#post-k9' };
+    const component = boot();
+    expect(component.returnUrl()).toBe('/t/abc-123?page=2#post-k9');
+    expect(component.registerParams()).toEqual({ returnUrl: '/t/abc-123?page=2#post-k9' });
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector<HTMLAnchorElement>('.auth-switch a')!.getAttribute('href'))
+      .toBe('/register?returnUrl=%2Ft%2Fabc-123%3Fpage%3D2%23post-k9');
+
+    component.identifier.set('nube_tinta');
+    component.password.set('secreto');
+    component.submit();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/t/abc-123?page=2#post-k9');
+  });
+
+  it('un returnUrl externo o hacia el propio login se ignora: se va a la portada', () => {
+    queryParams = { returnUrl: 'https://evil.example/' };
+    const component = boot();
+    expect(component.returnUrl()).toBeNull();
+    expect(component.registerParams()).toBeNull();
+    component.identifier.set('nube_tinta');
+    component.password.set('secreto');
+    component.submit();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+  });
+
+  it('quien ya tiene sesión no ve el formulario: sigue al destino sin llamar a la API', () => {
+    authenticated = true;
+    queryParams = { returnUrl: '/vigilados' };
+    boot();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/vigilados');
+    expect(loginCalls).toEqual([]);
   });
 
   it('sin identificador/contraseña o con envío en curso no sale la petición', () => {
@@ -120,7 +164,7 @@ describe('LoginComponent — puerta de entrada', () => {
     component.submit();
 
     expect(component.challengeToken()).toBe('ch-99');
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
     expect(component.sending()).toBe(false);
   });
 
@@ -132,7 +176,7 @@ describe('LoginComponent — puerta de entrada', () => {
     component.verifyTotp();
 
     expect(verifyCalls).toEqual([{ challenge: 'ch-99', code: '123456' }]);
-    expect(router.navigate).toHaveBeenCalledWith(['/']);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
 
     // un código de otra longitud jamás sale
     component.challengeToken.set('ch-99');
@@ -151,7 +195,7 @@ describe('LoginComponent — puerta de entrada', () => {
     component.verifyTotp();
 
     expect(toasts).toEqual(['Código incorrecto o caducado. Inténtalo de nuevo.']);
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
     expect(component.sending()).toBe(false);
   });
 

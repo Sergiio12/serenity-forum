@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { AuthStore } from '../../core/auth-store';
@@ -14,6 +14,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
   let registerCalls: Array<{ username: string; email: string; password: string; inviteCode: string | undefined }>;
   let registerFails: boolean;
   let router: Router;
+  let queryParams: Record<string, string>;
 
   const setup = (): RegisterComponent => {
     fixture = TestBed.createComponent(RegisterComponent);
@@ -26,10 +27,15 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     available = true;
     registerCalls = [];
     registerFails = false;
+    queryParams = {};
     TestBed.configureTestingModule({
       imports: [RegisterComponent],
       providers: [
         provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: { get: (key: string) => queryParams[key] ?? null } } },
+        },
         {
           provide: ForumApi,
           useValue: {
@@ -55,7 +61,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
       ],
     });
     router = TestBed.inject(Router);
-    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
   });
 
   it('el usuario disponible se confirma tras la pausa de escritura', fakeAsync(() => {
@@ -111,7 +117,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.submit();
 
     expect(registerCalls).toEqual([]);
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   }));
 
   it('una respuesta tardía OTRA consulta más nueva manda', fakeAsync(() => {
@@ -137,11 +143,35 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
 
     component.submit();
     expect(registerCalls).toEqual([{ username: 'viento_sur', email: 'viento@correo.es', password: 'Password123', inviteCode: undefined }]);
-    expect(router.navigate).toHaveBeenCalledWith(['/c/presentaciones']);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/c/presentaciones');
 
     registerFails = true;
     component.submit();
     expect(component.error()).toBe('Ya existe una cuenta con ese correo.');
     expect(component.sending()).toBe(false);
+  });
+
+  it('con returnUrl, el alta vuelve a donde iba el visitante y «Entrar» lo conserva', () => {
+    queryParams = { returnUrl: '/t/abc-123#post-k9' };
+    const component = setup();
+    expect(component.loginParams()).toEqual({ returnUrl: '/t/abc-123#post-k9' });
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector<HTMLAnchorElement>('.auth-switch a')!.getAttribute('href'))
+      .toBe('/login?returnUrl=%2Ft%2Fabc-123%23post-k9');
+
+    component.username.set('viento_sur');
+    component.usernameStatus.set('free');
+    component.email.set('viento@correo.es');
+    component.password.set('Password123');
+    component.acceptsRules.set(true);
+    component.submit();
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/t/abc-123#post-k9');
+  });
+
+  it('un returnUrl externo no manda: el alta va a presentaciones', () => {
+    queryParams = { returnUrl: '//evil.example/' };
+    const component = setup();
+    expect(component.returnUrl()).toBeNull();
+    expect(component.loginParams()).toBeNull();
   });
 });

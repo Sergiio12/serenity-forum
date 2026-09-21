@@ -17,7 +17,7 @@
     } @else {
       <div class="auth-notice">
         Aquí nadie juzga — entra con tu apodo o correo. Si aún no formas parte
-        de la comunidad, <a routerLink="/register">únete en un minuto</a>.
+        de la comunidad, <a routerLink="/register" [queryParams]="registerParams()">únete en un minuto</a>.
       </div>
     }
 
@@ -64,7 +64,7 @@
     </form>
     }
 
-    <p class="auth-switch muted">¿Nuevo por aquí? <a routerLink="/register">Crear cuenta</a></p>
+    <p class="auth-switch muted">¿Nuevo por aquí? <a routerLink="/register" [queryParams]="registerParams()">Crear cuenta</a></p>
   </section>
 
   <p class="auth-crisis">

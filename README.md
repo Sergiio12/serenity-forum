@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.37.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.37.1-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -394,9 +394,16 @@ Todo lo siguiente está operativo y verificado por los tests.
   y un interceptor HTTP la da de baja en cuanto la API responde 401 — con un aviso que ofrece
   «Iniciar sesión» sin perder el contexto. Cerrar sesión en una pestaña cierra la sesión en las
   demás (evento `storage`).
-- **«Recuérdame» = solo autocompletar**: si marcas la casilla, el siguiente visitado de la
-  pantalla de entrada rellena tu usuario y tu contraseña (guardadas ofuscadas, nunca en texto
-  claro); la sesión caduca igualmente y el navegador no conserva ninguna sesión.
+- **«Recuérdame» = solo autocompletar el usuario**: si marcas la casilla, la siguiente visita a
+  la pantalla de entrada rellena tu usuario o correo; **la contraseña nunca se guarda** (una
+  entrada antigua que la llevara ofuscada se purga al leerla), la sesión caduca igualmente y el
+  navegador no conserva ninguna sesión.
+- **Volver a donde ibas**: cuando una ruta privada, una sesión caducada o una acción de invitado
+  te mandan a entrar, la dirección lleva `returnUrl` y, al entrar (también tras el segundo
+  factor) o al registrarte desde ahí, vuelves a esa página en vez de a la portada. Solo se
+  aceptan rutas internas del foro (`/…`; nunca `//host`, esquemas ni las propias páginas de
+  acceso), así que un enlace manipulado no puede convertir la entrada en una redirección
+  abierta. Quien ya tiene sesión y abre `/login` sigue al destino sin ver el formulario.
 - **Cierre de sesión = limpieza total**: al salir se borran sesión, credenciales recordadas,
   borradores, contadores y cualquier dato privado del navegador, sin dejar rastro en el
   dispositivo.

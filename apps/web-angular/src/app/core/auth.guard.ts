@@ -2,17 +2,20 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
 import { AuthStore } from './auth-store';
+import { safeReturnUrl } from './return-url';
 
 /**
- * Redirects anonymous visitors to the login page.
+ * Redirects anonymous visitors to the login page, remembering where they
+ * were going so that signing in lands them there and not on the home page.
  */
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthStore);
   const router = inject(Router);
   if (auth.isAuthenticated()) {
     return true;
   }
-  return router.createUrlTree(['/login']);
+  const returnUrl = safeReturnUrl(state?.url);
+  return router.createUrlTree(['/login'], returnUrl ? { queryParams: { returnUrl } } : {});
 };
 
 /**

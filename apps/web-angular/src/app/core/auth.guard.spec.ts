@@ -55,6 +55,12 @@ describe('Guardias de acceso', () => {
     expect(urlOf(redirect)).toBe('/login');
   });
 
+  it('authGuard recuerda a dónde iba el visitante para volver tras entrar', () => {
+    authenticated = false;
+    const redirect = run(() => authGuard({} as never, { url: '/vigilados?page=2' } as never));
+    expect(urlOf(redirect)).toBe('/login?returnUrl=%2Fvigilados%3Fpage%3D2');
+  });
+
   it('staffGuard solo abre la puerta al equipo: STAFF o ADMIN', () => {
     staff = true;
     expect(run(() => staffGuard({} as never, {} as never))).toBe(true);

@@ -4,6 +4,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.37.1] — 2026-09-21
+
+Cuarta parada del recorrido, entrar y registrarse: el `returnUrl` que ya viajaba en la
+dirección por fin se usa, y solo si es una ruta interna.
+
+### Corregido — el `returnUrl` se escribía pero nadie lo leía
+
+- `AuthStore.sessionExpired`, `redirectGuestToLogin` y el aviso «Iniciar sesión» mandaban a
+  `/login?returnUrl=…`, pero `LoginComponent` navegaba siempre a `/` (también tras el TOTP) y
+  `authGuard` ni siquiera lo añadía: quien abría `/vigilados` sin sesión acababa en la portada
+  tras entrar. Ahora el guardia conserva `state.url`, la pantalla de entrada vuelve al destino
+  tras la contraseña o el segundo factor, y el registro —enlazado desde ahí con el mismo
+  parámetro— también, en lugar de a presentaciones.
+- Nuevo `core/return-url.ts` (`safeReturnUrl`/`afterLoginUrl`): solo rutas que empiezan por
+  `/` (nunca `//host`, `/\`, esquemas, caracteres de control) y nunca `/login` ni `/register`,
+  que harían bucle. Cualquier otra cosa cae en la portada. Sin esto, honrar el parámetro habría
+  abierto una redirección tras teclear la contraseña.
+- Con sesión ya iniciada, `/login` no muestra el formulario: sigue al destino (o a la portada).
+- README: «Recuérdame» decía guardar usuario **y contraseña ofuscada**; el código guarda solo el
+  identificador y purga el formato antiguo al leerlo (`AuthStore.rememberedId`). Redactado tal
+  como funciona.
+
+### Verificación
+
+- `core/return-url.spec` (4), `auth.guard.spec` +1, `login.component.spec` +3 (vuelta al
+  destino con consulta y fragmento, enlace a registro con el parámetro, externo ignorado, sesión
+  previa sin llamar a la API), `register-behaviors.spec` +2. Jest 419.
+
 ## [2.37.0] — 2026-09-21
 
 Tercera parada del recorrido, la portada y los tablones: la «última respuesta» de cada foro
@@ -3169,6 +3197,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 
