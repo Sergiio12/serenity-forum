@@ -28,6 +28,9 @@ import java.time.Instant;
 @Service
 public class PostModerationService {
 
+    /** Target type of every audited action about a message, shared with the spam flag. */
+    private static final String TARGET_POST = "MENSAJE";
+
     private final PostRepository postRepository;
     private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
@@ -64,7 +67,7 @@ public class PostModerationService {
         post.setPinned(pinned);
         post.setPinnedAt(pinned ? Instant.now() : null);
         postRepository.save(post);
-        moderationService.log(moderatorUsername, ModAction.PIN_POST, "MENSAJE", "Mensaje #" + postId,
+        moderationService.log(moderatorUsername, ModAction.PIN_POST, TARGET_POST, "Mensaje #" + postId,
                 (pinned ? "Fijado" : "Dejado de fijar") + " en «" + post.getThread().getTitle() + "»");
         return new PinResultDto(postId, pinned);
     }
@@ -157,8 +160,9 @@ public class PostModerationService {
         postRepository.save(post);
         // Now that it can be read, the message counts as activity of its thread.
         postService.syncLastPostAt(post.getThread());
-        moderationService.log(moderatorUsername, ModAction.POST_APPROVED, "post",
-                "Mensaje #" + postId + " aprobado desde la cuarentena", null);
+        moderationService.log(moderatorUsername, ModAction.POST_APPROVED, TARGET_POST,
+                "Mensaje #" + postId + " de " + post.getAuthor().getUsername(),
+                "Aprobado desde la cuarentena · en «" + post.getThread().getTitle() + "»");
         notificationService.notify(post.getAuthor(), requireUser(moderatorUsername),
                 NotificationType.THREAD_MODERATED, post.getThread().getId(), post.getId(),
                 post.getThread().getTitle(),
@@ -186,13 +190,14 @@ public class PostModerationService {
                 "Tu mensaje en «" + post.getThread().getTitle()
                         + "» no superó la revisión del equipo y fue retirado.");
         postService.remove(post);
-        moderationService.log(moderatorUsername, ModAction.POST_REJECTED, "post",
-                "Mensaje #" + postId + " rechazado desde la cuarentena", null);
+        moderationService.log(moderatorUsername, ModAction.POST_REJECTED, TARGET_POST,
+                "Mensaje #" + postId + " de " + post.getAuthor().getUsername(),
+                "Rechazado desde la cuarentena · en «" + post.getThread().getTitle() + "»");
     }
 
     private QuarantinedPostDto toQuarantineDto(Post post) {
-        return new QuarantinedPostDto(post.getId(), post.getThread().getId(),
-                post.getThread().getTitle(), userMapper.toCard(post.getAuthor()),
-                post.getContent(), post.getCreatedAt());
+        return new QuarantinedPostDto(post.getId(), post.getPublicKey(), post.getThread().getId(),
+                post.getThread().getPublicKey(), post.getThread().getTitle(), userMapper.toCard(post.getAuthor()),
+                post.getContent(), post.getCreatedAt(), post.isSensitiveContent());
     }
 }

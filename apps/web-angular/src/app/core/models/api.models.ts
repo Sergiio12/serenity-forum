@@ -174,6 +174,10 @@ export interface ModerationOverview {
   openAppeals: number;
   isolations: number;
   warnings: number;
+  /** Messages held in the quarantine, waiting for a verdict. */
+  quarantined: number;
+  /** Everything waiting for a human verdict: open reports + open appeals + quarantined. */
+  pending: number;
 }
 
 export interface Ban {
@@ -435,11 +439,15 @@ export interface TotpSetup {
 /** A message waiting in the anti-spam quarantine (staff queue). */
 export interface QuarantinedPost {
   postId: number;
+  postKey?: string;
   threadId: number;
+  threadKey?: string;
   threadTitle: string;
   author: MemberCard;
   content: string;
   createdAt: string;
+  /** The author marked it as sensitive: the queue covers it until the reviewer asks. */
+  sensitiveContent?: boolean;
 }
 
 /** What a word filter does with the message that trips it. */

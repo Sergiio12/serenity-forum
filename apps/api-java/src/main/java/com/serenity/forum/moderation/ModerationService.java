@@ -34,6 +34,13 @@ import java.time.Instant;
 public class ModerationService {
 
     private static final String TARGET_REPORT = "DENUNCIA";
+    /**
+     * Same target type the sanctions use, so the notes about a member show up
+     * in the member's history ({@code /moderation/users/{username}/history}
+     * looks entries up by type and label). They were logged as "MIEMBRO" and
+     * never appeared there.
+     */
+    private static final String TARGET_USER = "USUARIO";
 
     /** Characters of the reported content shown inline in the queue. */
     private static final int EXCERPT_LENGTH = 320;
@@ -244,7 +251,7 @@ public class ModerationService {
         ForumUser author = requireUser(authorUsername);
         ForumUser target = requireUser(targetUsername);
         MemberNote saved = noteRepository.save(new MemberNote(target, author, truncate(clean, 1000)));
-        log(authorUsername, ModAction.MEMBER_NOTE, "MIEMBRO", target.getUsername(),
+        log(authorUsername, ModAction.MEMBER_NOTE, TARGET_USER, target.getUsername(),
                 "Nota del equipo añadida");
         return toNoteDto(saved);
     }
@@ -261,7 +268,7 @@ public class ModerationService {
             throw new ForbiddenException("Solo el autor de la nota o un administrador pueden borrarla.");
         }
         note.markDeleted(viewer.getId());
-        log(viewerUsername, ModAction.MEMBER_NOTE_REMOVED, "MIEMBRO", note.getUser().getUsername(),
+        log(viewerUsername, ModAction.MEMBER_NOTE_REMOVED, TARGET_USER, note.getUser().getUsername(),
                 "Nota del equipo eliminada");
         audit.record(viewerUsername, "record_deleted", "Nota del equipo " + noteId + " retirada");
     }
@@ -286,7 +293,8 @@ public class ModerationService {
                 counters.activeBans(),
                 counters.openAppeals(),
                 counters.isolations(),
-                counters.warnings());
+                counters.warnings(),
+                postRepository.countByQuarantinedTrue());
     }
 
     /**

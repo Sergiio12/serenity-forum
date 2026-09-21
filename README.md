@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.38.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.39.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -301,8 +301,13 @@ Todo lo siguiente está operativo y verificado por los tests.
   su perfil (contexto, patrones, acuerdos); el miembro nunca las ve y
   cada alta o borrado queda en el registro de auditoría.
 - **Consola de moderación** con lenguaje de centro de control: cabecera con contador en vivo
-  (denuncias, sanciones, apelaciones), pestañas con icono y conteo, tarjetas de resumen
-  navegables, filas de miembros con avatar y estados codificados por color.
+  (denuncias, cuarentena, sanciones, apelaciones), pestañas con icono y conteo, tarjetas de resumen
+  navegables (las de silenciados, hilos eliminados y acciones abren el registro ya filtrado),
+  filas de miembros con avatar y estados codificados por color. El **registro de moderación**
+  etiqueta en español las 38 acciones auditables (un spec lo contrasta con el enumerado de la
+  API), las colorea por naturaleza (sanción, aviso, restitución, estructura), antepone el tipo
+  de objetivo y enlaza al perfil cuando el objetivo es un miembro; se filtra por acción y por
+  moderador.
 - **Denuncias** de hilos, mensajes y muros con motivo; cola de revisión para el staff con
   confirmación en cada acción.
 - **Cola de denuncias legible en el sitio**: cada tarjeta muestra el contenido denunciado
@@ -317,8 +322,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   máximo 50 por lote). Las ya revisadas o inexistentes se omiten sin romper el lote, y cada
   veredicto queda auditado por separado.
 - **Cuarentena anti-spam**: los primeros mensajes de una cuenta nueva quedan retenidos hasta
-  que el staff los revisa (pestaña «Cuarentena»: aprobar publica y avisa al autor con enlace
-  al mensaje, rechazar elimina y avisa; todo auditado). Mientras tanto solo los ven su autor y el staff: ni los demás
+  que el staff los revisa (pestaña «Cuarentena» con contador en el resumen y en la cabecera;
+  cada tarjeta enlaza al mensaje exacto y cubre el texto marcado como sensible hasta que quien
+  revisa lo pide; aprobar publica y avisa al autor con enlace al mensaje, rechazar elimina y
+  avisa; todo auditado). Mientras tanto solo los ven su autor y el staff: ni los demás
   miembros, ni los visitantes sin sesión, ni el RSS. Umbral configurable (`app.moderation.quarantine-first-posts`, 3 por
   defecto; el contenido semilla de demostración nunca se cuarentena).
 - **Sanciones**: avisos con puntos, suspensión temporal (presets de 1 h a 30 días o duración

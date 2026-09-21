@@ -11,6 +11,9 @@
       <span class="stat" [class.attention]="snapshot.openReports > 0">
         <strong>{{ snapshot.openReports }}</strong> denuncias abiertas
       </span>
+      <span class="stat" [class.attention]="snapshot.quarantined > 0">
+        <strong>{{ snapshot.quarantined }}</strong> en cuarentena
+      </span>
       <span class="stat"><strong>{{ snapshot.activeBans }}</strong> sanciones activas</span>
       <span class="stat"><strong>{{ snapshot.openAppeals }}</strong> apelaciones</span>
     </div>
@@ -31,6 +34,9 @@
       @if (tab.id === 'reports' && overview()?.openReports) {
         <span class="tab-badge">{{ overview()!.openReports }}</span>
       }
+      @if (tab.id === 'quarantine' && overview()?.quarantined) {
+        <span class="tab-badge">{{ overview()!.quarantined }}</span>
+      }
       {{ tab.label }}
     </button>
   }
@@ -39,6 +45,10 @@
 @if (activeTab() === 'overview') {
   @if (overview(); as snapshot) {
     <div class="overview-grid">
+      <button type="button" class="stat-card" [class.attention]="snapshot.quarantined > 0" (click)="selectTab('quarantine')">
+        <span class="value">{{ snapshot.quarantined }}</span>
+        <span class="label">En cuarentena</span>
+      </button>
       <button type="button" class="stat-card" [class.attention]="snapshot.openReports > 0" (click)="selectTab('reports')">
         <span class="value">{{ snapshot.openReports }}</span>
         <span class="label">Denuncias abiertas</span>
@@ -63,18 +73,18 @@
         <span class="value">{{ snapshot.warnings }}</span>
         <span class="label">Avisos emitidos</span>
       </button>
-      <div class="stat-card warning">
+      <button type="button" class="stat-card warning" (click)="openLogFor('MUTE')">
         <span class="value">{{ snapshot.mutedUsers }}</span>
         <span class="label">Miembros silenciados</span>
-      </div>
-      <div class="stat-card">
+      </button>
+      <button type="button" class="stat-card" (click)="openLogFor('DELETE_THREAD')">
         <span class="value">{{ snapshot.deletedThreads }}</span>
         <span class="label">Hilos eliminados</span>
-      </div>
-      <div class="stat-card">
+      </button>
+      <button type="button" class="stat-card" (click)="openLogFor('')">
         <span class="value">{{ snapshot.logEntries }}</span>
         <span class="label">Acciones registradas</span>
-      </div>
+      </button>
     </div>
   }
 
@@ -119,8 +129,12 @@
       <article class="report-card quarantine-card">
         <header class="report-head">
           <span class="status-badge pending">EN REVISIÓN</span>
+          @if (item.sensitiveContent) {
+            <span class="status-badge sensitive">CONTENIDO SENSIBLE</span>
+          }
           <span class="meta">{{ item.createdAt | timeAgo }} · en
-            <a routerLink="/t/{{ item.threadId }}">{{ item.threadTitle }}</a></span>
+            <a [routerLink]="['/t', item.threadKey ?? item.threadId]"
+               [fragment]="item.postKey ? 'post-' + item.postKey : undefined">{{ item.threadTitle }}</a></span>
         </header>
         <div class="quarantine-author">
           <app-avatar [username]="item.author.username" [size]="34" [appMemberCard]="item.author" />
@@ -129,7 +143,16 @@
             <span class="meta"> · {{ item.author.postCount }} mensajes · {{ item.author.trophyPoints }} puntos</span>
           </div>
         </div>
-        <p class="quarantine-content">{{ item.content }}</p>
+        @if (isQuarantineCovered(item)) {
+          <div class="quarantine-cover">
+            <p>El autor marcó este mensaje como sensible. Se muestra solo cuando lo pidas.</p>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="revealQuarantine(item)">
+              <app-icon name="eye" [size]="13" /> Mostrar el texto
+            </button>
+          </div>
+        } @else {
+          <p class="quarantine-content">{{ item.content }}</p>
+        }
         <button type="button" class="context-toggle"
                 [attr.aria-expanded]="openContext() === item.author.username"
                 (click)="toggleContext(item.author.username)">
@@ -457,8 +480,8 @@
           </header>
           <p class="reason">«{{ appeal.message }}»</p>
           <p class="target">
-            Sanción de <strong>{{ appeal.banReason }}</strong> · emitida por
-            <strong>{{ appeal.banExpiresAt === null ? 'permanente' : 'temporal' }}</strong>
+            Sanción <strong>{{ appeal.banExpiresAt === null ? 'permanente' : 'temporal' }}</strong>
+            por <strong>{{ appeal.banReason }}</strong>
           </p>
           <p class="target">Asignada a:
             @if (appeal.assignedToUsername) {
@@ -618,8 +641,17 @@
         <tbody>
           @for (entry of page.items; track entry.id) {
             <tr>
-              <td><span class="action-badge">{{ actionLabel(entry.action) }}</span></td>
-              <td>{{ entry.targetLabel }}</td>
+              <td><span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) }}</span></td>
+              <td>
+                @if (entry.targetType) {
+                  <span class="target-type">{{ entry.targetType | lowercase }}</span>
+                }
+                @if (entry.targetType === 'USUARIO') {
+                  <a [routerLink]="['/miembros', entry.targetLabel]" [appMemberCard]="entry.targetLabel">{{ entry.targetLabel }}</a>
+                } @else {
+                  {{ entry.targetLabel }}
+                }
+              </td>
               <td class="detail">{{ entry.detail || '—' }}</td>
               <td><a [routerLink]="['/miembros', entry.moderatorUsername]"
                      [appMemberCard]="entry.moderatorUsername">{{ entry.moderatorUsername }}</a></td>

@@ -177,7 +177,9 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/me/sanction`                                  | Sanción activa del espectador      |
 | POST   | `/appeals`, `GET /moderation/appeals`, `POST …/{id}/assign|resolve` | Recursos de sanción |
 | GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; auditado) |
-| GET    | `/moderation/log`, `/moderation/overview`       | Registro y panel                   |
+| GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN` |
+| GET    | `/moderation/overview`                          | Contadores del panel: denuncias, sanciones, apelaciones, aislamientos, avisos, `quarantined` y `pending` (todo lo que espera veredicto) |
+| GET    | `/moderation/quarantine`, `POST …/{id}/approve|reject` | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) y veredicto |
 | GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (ADMIN)        |
 
 ## Configuración del foro y administración de cuentas

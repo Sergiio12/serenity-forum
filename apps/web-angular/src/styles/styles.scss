@@ -537,6 +537,8 @@ textarea { min-height: 120px; resize: vertical; }
 :root {
   --surface: var(--panel);
   --surface-raised: var(--panel-raised);
+  /* Usado por cinco hojas de componente y nunca definido: el fondo quedaba transparente. */
+  --raised: var(--panel-raised);
   --border: var(--line);
   --text-strong: var(--text);
   --text-muted: var(--text-soft);

@@ -4,6 +4,59 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.39.0] — 2026-09-21
+
+Séptima parada del recorrido, y la primera de la prioridad marcada por el usuario: el centro
+de moderación (`/moderacion`). Cada defecto se midió en vivo contra la API antes de tocarlo.
+
+### Corregido — el resumen no sabía que había mensajes en cuarentena
+
+- `GET /api/moderation/overview` devolvía diez contadores y ninguno era la cuarentena: una
+  respuesta retenida (medido con una cuenta nueva, umbral 3) no movía ni la cabecera, ni la
+  pestaña, ni las tarjetas del resumen; el equipo solo se enteraba entrando en la pestaña.
+  `ModerationOverviewDto` añade `quarantined` y `pending` (denuncias abiertas + apelaciones
+  pendientes + cuarentena: todo lo que espera un veredicto humano). La consola lo pinta en la
+  cabecera («N en cuarentena», en rojo si hay algo), en la pestaña «Cuarentena» y en una tarjeta
+  del resumen que abre la cola; aprobar o rechazar refresca los contadores.
+- Las notas del equipo se auditaban con tipo `MIEMBRO` mientras todo lo demás sobre una persona
+  usa `USUARIO`, y el historial del perfil busca por tipo y nombre: una nota nunca aparecía en
+  «historial de moderación» del miembro (medido: `/history` devolvía solo el aviso, no la nota).
+  Ambas entradas usan ahora `USUARIO`.
+- Los veredictos de la cuarentena se registraban con tipo `post` en minúscula (frente a
+  `MENSAJE`, `HILO`, `USUARIO`…) y con el detalle metido en la etiqueta del objetivo («Mensaje
+  #13 aprobado desde la cuarentena», detalle vacío). Ahora: tipo `MENSAJE`, objetivo
+  «Mensaje #13 de autor», detalle «Aprobado desde la cuarentena · en «título del hilo»».
+- La cola de cuarentena enlazaba `/t/{id}` sin ancla; `QuarantinedPostDto` añade `postKey`,
+  `threadKey` y `sensitiveContent`, y la SPA enlaza `/t/{clave}#post-{clave}` como el resto de
+  pantallas. Un mensaje sensible aparece cubierto («Mostrar el texto») también en la cola.
+- El texto de una apelación decía «emitida por permanente/temporal»; ahora «Sanción permanente
+  por motivo».
+- La variable CSS `--raised` se usaba en cinco hojas (moderación, perfil, ajustes, cabecera) y
+  no existía: esos fondos salían transparentes. Se define como alias de `--panel-raised`.
+
+### Mejorado — el registro de moderación se lee sin diccionario
+
+- `ACTION_LABELS` cubría 25 de las 38 acciones del enumerado `ModAction`; el registro mostraba
+  `WARN`, `POST_APPROVED`, `MEMBER_NOTE`, `WORD_FILTER_CREATED`… en crudo (medido). La tabla
+  cubre ahora las 38 y un spec de Jest la contrasta con `ModAction.java` leído del árbol: una
+  acción nueva sin etiqueta rompe la prueba.
+- El desplegable «Filtrar por acción» se genera de la tabla completa (ordenado en español) en
+  vez de una lista manual de 14 valores.
+- Cada acción lleva un tono: rojo para sanciones y borrados, ámbar para avisos y retenciones,
+  verde para lo que devuelve algo (levantar, restaurar, aprobar), azul para estructura y roles.
+  La columna «Objetivo» antepone el tipo en voz baja (`usuario`, `hilo`, `mensaje`) y, cuando
+  es un miembro, enlaza a su perfil con tarjeta al pasar el ratón.
+- Las tarjetas «Miembros silenciados», «Hilos eliminados» y «Acciones registradas» del resumen
+  abren el registro ya filtrado (`MUTE`, `DELETE_THREAD`, todo).
+
+### Verificación
+
+- Java: `moderation/QuarantineOverviewFlowTest` (retener → contador +1 → cola con claves y
+  `sensitiveContent` → aprobar → contador vuelve → entrada `MENSAJE` con etiqueta y detalle
+  separados; nota + aviso visibles en `/history` con tipo `USUARIO`; el segundo falla sin el
+  arreglo). Jest: `moderation/moderation-log.spec.ts` (etiquetas = enumerado, tonos, filtro
+  generado, `openLogFor`, contador y refresco, cubierta sensible y permalink).
+
 ## [2.38.0] — 2026-09-21
 
 Sexta parada del recorrido, la pantalla de Novedades (`/novedades`, `GET /api/whats-new`), y
@@ -3273,6 +3326,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { LowerCasePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -36,24 +36,39 @@ export const MODERATION_TABS = [
   { id: 'log', label: 'Registro', icon: 'list' },
 ] as const;
 
-/** Labels for every audited staff action shown in the log. */
-const ACTION_LABELS: Record<string, string> = {
+/**
+ * Labels for every audited staff action shown in the log, one per constant of
+ * the API's `ModAction`. An action without a label used to show its raw
+ * constant (`POST_APPROVED`, `MEMBER_NOTE`…) in the table; a spec now checks
+ * the table against the enum so a new action cannot slip through unlabeled.
+ */
+export const ACTION_LABELS: Record<string, string> = {
   BAN: 'Suspensión',
   UNBAN: 'Levantó suspensión',
   BAN_EXPIRED: 'Sanción expirada',
   MUTE: 'Silencio',
   UNMUTE: 'Levantó silencio',
+  WARN: 'Aviso emitido',
   CHANGE_ROLE: 'Cambio de rol',
   PERMISSION_CHANGE: 'Permisos ajustados',
+  DELETE_ACCOUNT: 'Cuenta eliminada',
+  MEMBER_NOTE: 'Nota del equipo',
+  MEMBER_NOTE_REMOVED: 'Nota del equipo retirada',
   RENAME_THREAD: 'Hilo renombrado',
   MOVE_THREAD: 'Hilo movido',
   DELETE_THREAD: 'Hilo eliminado',
   RESTORE_THREAD: 'Hilo restaurado',
   STICKY_THREAD: 'Fijar/cerrar hilo',
   LOCK_THREAD: 'Cerrar hilo',
+  BEST_ANSWER: 'Mejor respuesta',
+  CLOSE_POLL: 'Encuesta cerrada',
   DELETE_POST: 'Mensaje eliminado',
   PIN_POST: 'Mensaje fijado',
   SPAM_FLAG: 'Marcado como spam',
+  POST_APPROVED: 'Cuarentena: aprobado',
+  POST_REJECTED: 'Cuarentena: rechazado',
+  EDIT_PROFILE_POST: 'Muro: mensaje editado',
+  DELETE_PROFILE_POST: 'Muro: mensaje eliminado',
   RESOLVE_REPORT: 'Denuncia resuelta',
   DISMISS_REPORT: 'Denuncia descartada',
   APPEAL_ASSIGN: 'Apelación asignada',
@@ -63,6 +78,24 @@ const ACTION_LABELS: Record<string, string> = {
   CREATE_CATEGORY: 'Categoría creada',
   CREATE_FORUM: 'Foro creado',
   UPDATE_FORUM: 'Foro actualizado',
+  WORD_FILTER_CREATED: 'Filtro creado',
+  WORD_FILTER_TOGGLED: 'Filtro pausado/reactivado',
+  WORD_FILTER_REMOVED: 'Filtro eliminado',
+};
+
+/**
+ * Tone of each action in the log: what the eye should catch first. Red for
+ * sanctions and removals, amber for holds and warnings, green for what gives
+ * something back, blue for structure; the rest stays neutral.
+ */
+const ACTION_TONES: Record<string, 'danger' | 'warn' | 'calm' | 'info'> = {
+  BAN: 'danger', DELETE_ACCOUNT: 'danger', DELETE_THREAD: 'danger', DELETE_POST: 'danger',
+  DELETE_PROFILE_POST: 'danger', POST_REJECTED: 'danger', SPAM_FLAG: 'danger', ISOLATE: 'danger',
+  MUTE: 'warn', WARN: 'warn', MEMBER_NOTE: 'warn', LOCK_THREAD: 'warn', WORD_FILTER_CREATED: 'warn',
+  UNBAN: 'calm', UNMUTE: 'calm', UNISOLATE: 'calm', RESTORE_THREAD: 'calm', POST_APPROVED: 'calm',
+  BAN_EXPIRED: 'calm', APPEAL_RESOLVE: 'calm', RESOLVE_REPORT: 'calm', BEST_ANSWER: 'calm',
+  CREATE_CATEGORY: 'info', CREATE_FORUM: 'info', UPDATE_FORUM: 'info', CHANGE_ROLE: 'info',
+  PERMISSION_CHANGE: 'info', MOVE_THREAD: 'info', RENAME_THREAD: 'info',
 };
 
 /**
@@ -73,8 +106,8 @@ const ACTION_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-moderation',
   standalone: true,
-  imports: [NgTemplateOutlet, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe,
-    AppIconComponent, AvatarComponent, MemberHoverDirective, FocusOnShowDirective ],
+  imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent,
+    RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
@@ -120,22 +153,12 @@ export class ModerationComponent {
   readonly logPage = signal(0);
   readonly logAction = signal('');
   readonly logModerator = signal('');
+  /** Every audited action is filterable: the list is the label table itself. */
   readonly logActions = [
     { value: '', label: 'Todas las acciones' },
-    { value: 'WARN', label: 'Advertencias' },
-    { value: 'RESOLVE_REPORT', label: 'Denuncias resueltas' },
-    { value: 'DISMISS_REPORT', label: 'Denuncias descartadas' },
-    { value: 'POST_APPROVED', label: 'Mensajes aprobados' },
-    { value: 'POST_REJECTED', label: 'Mensajes rechazados' },
-    { value: 'BAN', label: 'Sanciones' },
-    { value: 'UNBAN', label: 'Sanciones levantadas' },
-    { value: 'ISOLATE', label: 'Aislamientos' },
-    { value: 'UNISOLATE', label: 'Aislamientos levantados' },
-    { value: 'STICKY_THREAD', label: 'Hilos fijados' },
-    { value: 'LOCK_THREAD', label: 'Hilos cerrados' },
-    { value: 'DELETE_THREAD', label: 'Hilos eliminados' },
-    { value: 'CHANGE_ROLE', label: 'Cambios de rol' },
-    { value: 'MEMBER_NOTE', label: 'Notas del equipo' },
+    ...Object.entries(ACTION_LABELS)
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'es')),
   ];
   readonly banPage = signal(0);
   readonly appealPage = signal(0);
@@ -188,6 +211,18 @@ export class ModerationComponent {
   readonly isolationReason = signal('');
 
   readonly actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;
+  readonly actionTone = (action: string): string => ACTION_TONES[action] ?? 'neutral';
+
+  /** Quarantined messages whose sensitive cover the reviewer lifted. */
+  readonly revealedQuarantine = signal<ReadonlySet<number>>(new Set());
+
+  isQuarantineCovered(item: QuarantinedPost): boolean {
+    return item.sensitiveContent === true && !this.revealedQuarantine().has(item.postId);
+  }
+
+  revealQuarantine(item: QuarantinedPost): void {
+    this.revealedQuarantine.update((current) => new Set(current).add(item.postId));
+  }
 
   constructor() {
     this.injectorCleanup();
@@ -251,6 +286,7 @@ export class ModerationComponent {
     this.api.approveQuarantined(postId).subscribe({
       next: () => {
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
+        this.loadOverview();
         this.toast.success('Mensaje aprobado y publicado.');
       },
       error: () => this.toast.error('No se pudo aprobar el mensaje.'),
@@ -271,6 +307,7 @@ export class ModerationComponent {
     this.api.rejectQuarantined(postId).subscribe({
       next: () => {
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
+        this.loadOverview();
         this.toast.success('Mensaje rechazado.');
       },
       error: () => this.toast.error('No se pudo rechazar el mensaje.'),
@@ -555,6 +592,14 @@ export class ModerationComponent {
   applyLogFilters(): void {
     this.logPage.set(0);
     this.loadLog();
+  }
+
+  /** From a summary card straight to the audit trail, already filtered. */
+  openLogFor(action: string): void {
+    this.logAction.set(action);
+    this.logModerator.set('');
+    this.logPage.set(0);
+    this.selectTab('log');
   }
 
   /** Clears the audit filters. */

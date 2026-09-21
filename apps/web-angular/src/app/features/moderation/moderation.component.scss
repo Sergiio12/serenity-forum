@@ -409,6 +409,17 @@ button.stat-card {
     background: rgb(140 150 165 / 0.16);
     color: var(--text-muted);
   }
+
+  /* Cuarentena: retenido a la espera de veredicto. */
+  &.pending {
+    background: var(--orange-soft);
+    color: var(--orange);
+  }
+
+  &.sensitive {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
 }
 
 .spam-badge {
@@ -477,13 +488,30 @@ button.stat-card {
 }
 
 .action-badge {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: rgb(140 150 165 / 0.14);
+  color: var(--text-soft);
   border-radius: var(--radius-sm);
   padding: 0.16rem 0.45rem;
   font-size: 0.78rem;
   font-weight: 600;
   white-space: nowrap;
+
+  /* El color dice de un vistazo qué clase de acción fue (ver ACTION_TONES). */
+  &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
+  &.tone-warn { background: var(--warn-soft); color: var(--warn); }
+  &.tone-calm { background: var(--brand-soft); color: var(--brand); }
+  &.tone-info { background: var(--accent-soft); color: var(--accent); }
+}
+
+/* Tipo de objetivo del registro (usuario, hilo, mensaje…), en voz baja. */
+.target-type {
+  display: inline-block;
+  margin-right: 0.35rem;
+  color: var(--text-faint);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .remaining {
@@ -684,6 +712,21 @@ tr.inactive td { opacity: 0.62; }
   gap: 8px;
   margin: 8px 0;
   font-size: 13px;
+}
+
+.quarantine-cover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  background: var(--warn-soft);
+  border-radius: 3px;
+  border-left: 3px solid var(--warn);
+
+  p { margin: 0; color: var(--text-soft); font-size: 0.85rem; }
 }
 
 .quarantine-content {
