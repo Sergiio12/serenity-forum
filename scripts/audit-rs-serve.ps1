@@ -70,6 +70,6 @@ if (-not [string]::IsNullOrEmpty($BaseDatos)) { $variables['SERENITY_AUDIT_DB'] 
 
 Write-Info "Arrancando audit-rs en ${Bind}:$Puerto (Ctrl+C para parar)…"
 Invoke-ConEntorno -Variables $variables -Bloque {
-    Invoke-Programa -Programa $cargo -Argumentos @('run', '--quiet') -Directorio $script:SerenityAuditoria
+    Invoke-Programa -Programa $cargo -Argumentos @('run', '--quiet', '--offline', '--release') -Directorio $script:SerenityAuditoria
 }
 exit 0

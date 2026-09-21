@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.30.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.31.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -273,9 +273,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   límites de frecuencia alcanzados ya no se guardan ni se consultan en el
   foro. La aplicación los emite a un servicio de observabilidad propio
   (`technical-audit-rs`) y se olvida de ellos. Se consultan en la consola de
-  ese módulo, no en el foro: `make audit-rs-dashboard` abre el cuadro de mando
-  en vivo contra un servicio en marcha y `make audit-rs-demo` dibuja una
-  composición de ejemplo. No
+  ese módulo, no en el foro: `make audit-rs-serve TOKEN=…` levanta el servicio,
+  `make audit-rs-dashboard` abre el cuadro de mando en vivo contra él y
+  `make audit-rs-demo` dibuja una composición de ejemplo sin servicio ni puerto.
+  El recorrido completo está en `technical-audit-rs/README.md`. No
   hay pestaña que los
   muestre porque no hay nada que mostrar: un administrador de la comunidad
   modera el foro, y la traza interna del backend no es material de

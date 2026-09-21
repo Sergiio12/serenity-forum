@@ -60,15 +60,103 @@ mientras no se decida lo contrario.
 
 ## Puesta en marcha
 
+### Compilar y verificar
+
 ```bash
 scripts-agent-ai/bootstrap-rust.sh    # toolchain 1.88.0 fijado (si no tienes rustup)
-make audit-rs-build          # compila
-make audit-rs-test           # pruebas
-make audit-rs-lint           # clippy -D warnings y rustfmt --check
+make audit-rs-build                   # compila (AUDIT_RS_RELEASE=1 para release)
+make audit-rs-test                    # pruebas
+make audit-rs-lint                    # clippy -D warnings y rustfmt --check
 ```
 
 Quien ya tenga `cargo` en el PATH no descarga nada: el bootstrap lo detecta y se
 aparta. La versión queda fijada igualmente en `rust-toolchain.toml`.
+
+### Arrancar el servicio
+
+```bash
+make audit-rs-serve TOKEN=$(openssl rand -hex 24)
+```
+
+El token es **obligatorio**: sin él el servicio no arranca, porque aceptaría
+escrituras de cualquiera. También vale `SERENITY_AUDIT_INGEST_TOKEN` del entorno,
+que es lo recomendable —un argumento queda en el historial del intérprete y en la
+lista de procesos—. Opciones: `PORT=` (8790) y, en el guión, `--bind` y `--db`.
+
+Esto es lo que imprime un primer arranque, ya con datos dentro:
+
+```
+audit-rs — módulo externo de auditoría técnica
+  base de datos : data/audit-rs.sqlite3
+  modo journal  : wal
+  claves ajenas : 1
+  sqlite3       : 3.40.1 (hilos: 1)
+  escucha       : 127.0.0.1:8792
+  retención     : 30 días
+  credenciales  : data/audit-rs-credentials.txt
+audit-rs: esquema migrado a la versión 1
+audit-rs: operador admin creado; credenciales en data/audit-rs-credentials.txt (cámbielas al entrar)
+audit-rs: escuchando en 127.0.0.1:8792
+```
+
+El fichero de credenciales y la base viven en `technical-audit-rs/data/`, que
+`.gitignore` excluye: no pueden entrar en el repositorio. Las credenciales se
+generan una vez y se pueden cambiar al entrar.
+
+### Mirar el cuadro de mando
+
+En otra consola, con el servicio en marcha:
+
+```bash
+export SERENITY_AUDIT_URL=http://127.0.0.1:8790
+export SERENITY_AUDIT_USER=admin
+export SERENITY_AUDIT_PASSWORD='…la del fichero de credenciales…'
+make audit-rs-dashboard          # ANSI=1 para verlo con color
+```
+
+Se sale con Ctrl-C. Es solo lectura y sin teclado: leer teclas exigiría modo
+crudo de terminal, y eso sin crates significa FFI `unsafe` contra libc, que en
+esta crate está confinado a `db`. `make audit-rs-demo` dibuja la misma interfaz
+con datos inventados, sin servicio ni puerto.
+
+### Que la aplicación envíe señales
+
+El módulo no lee la base de datos de la aplicación: es ella la que emite. Con
+`SERENITY_AUDIT_ENDPOINT` y `SERENITY_AUDIT_INGEST_TOKEN` definidos —el mismo
+token del servicio— la API activa el emisor; sin ellos se desactiva y lo dice en
+el log. El intervalo se ajusta con `serenity.audit.metrics-interval-ms` (60000
+por defecto).
+
+Las señales entran por dos rutas con la cabecera `x-ingest-token`:
+
+```bash
+curl -X POST http://127.0.0.1:8790/ingest/metrics \
+  -H "x-ingest-token: $TOKEN" -H 'Content-Type: application/json' \
+  -d '[{"name":"http.requests","value":42,"unit":"1","host":"api-1"}]'
+# → {"accepted":1,"received":1}   (201)
+
+curl -X POST http://127.0.0.1:8790/ingest/incidents \
+  -H "x-ingest-token: $TOKEN" -H 'Content-Type: application/json' \
+  -d '[{"level":"ERROR","message":"Acceso anónimo a zona protegida","http_status":403}]'
+```
+
+`GET /health` contesta `{"status":"ok","schema":1}` sin autenticación. El cuadro
+de mando dibuja nueve series fijadas en `dashboard::DEFAULT_SERIES`, que son
+justo las que emite `TechMetricCollector` en la API; una métrica con otro nombre
+se guarda igual, pero no aparece.
+
+### En Windows
+
+Los mismos pasos con la capa de PowerShell, desde la raíz del repositorio:
+
+```powershell
+scripts\audit-rs-build.ps1
+scripts\audit-rs-serve.ps1 -Token 'un-token-largo-y-aleatorio'
+scripts\audit-rs-dashboard.ps1
+```
+
+Windows 10 trae la política de ejecución en `Restricted`; una vez por usuario,
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (ver `scripts/README.md`).
 
 ## Configuración
 

@@ -44,7 +44,8 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
         web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint
+        audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
+        audit-rs-serve audit-rs-demo audit-rs-dashboard
 
 # ── Ayuda ────────────────────────────────────────────────────────────────────
 help: ## Muestra este catálogo de objetivos
@@ -52,7 +53,7 @@ help: ## Muestra este catálogo de objetivos
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 	@echo
-	@echo "Variables: PORT=$(PORT) (api-run, web-start) · BUMP=$(BUMP) (version-next)"
+	@echo "Variables: PORT=$(PORT) (api-run, web-start, audit-rs-serve) · TOKEN= (audit-rs-serve, obligatoria) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
 check: version-check api-checkstyle api-test web-test web-lint deps-check tools-test tools-lint \
@@ -109,6 +110,9 @@ audit-rs-test: ## Ejecuta la suite del módulo de auditoría técnica
 
 audit-rs-lint: ## Pasa Clippy (-D warnings) y rustfmt al módulo de auditoría técnica
 	bash scripts-agent-ai/audit-rs-lint.sh
+
+audit-rs-serve: ## Arranca el servicio de auditoría técnica (TOKEN=… obligatorio; PORT=8790)
+	bash scripts-agent-ai/audit-rs-serve.sh $(if $(PORT),--port $(PORT)) $(if $(TOKEN),--token $(TOKEN))
 
 audit-rs-demo: ## Dibuja el cuadro de mando de ejemplo (ANSI=1 para verlo con color)
 	bash scripts-agent-ai/audit-rs-demo.sh $(if $(ANSI),--ansi)

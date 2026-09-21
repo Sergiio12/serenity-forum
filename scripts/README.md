@@ -103,7 +103,8 @@ a medias por una herramienta que faltaba.
 | `audit-rs-test.ps1` | suite del módulo (`--all-targets` y `--doc`) | Rust | `audit-rs-test.sh` |
 | `audit-rs-lint.ps1` | Clippy `-D warnings` y rustfmt | Rust + clippy + rustfmt | `audit-rs-lint.sh` |
 | `audit-rs-demo.ps1` | cuadro de mando de ejemplo | Rust | `audit-rs-demo.sh` |
-| `audit-rs-serve.ps1` | servicio de auditoría (8790) | Rust | — |
+| `audit-rs-serve.ps1` | servicio de auditoría (8790) | Rust | `audit-rs-serve.sh` |
+| `audit-rs-dashboard.ps1` | cuadro de mando en vivo | Rust + servicio en marcha | `audit-rs-dashboard.sh` |
 | `e2e.ps1` | suite Puppeteer | Node, API y SPA en marcha | `make e2e` |
 | `clean.ps1` | borra artefactos de build | ninguna | `make clean` |
 

@@ -4,6 +4,71 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.31.0] — 2026-09-21
+
+El servicio de auditoría se arranca con un comando: entra el guión que faltaba en la capa Bash y con él el objetivo make audit-rs-serve.
+
+### Corregido — una referencia que no llevaba a ningún sitio
+
+`scripts-agent-ai/audit-rs-dashboard.sh` abría su documentación diciendo que el
+cuadro de mando «necesita el servicio arrancado (`make audit-rs-serve`)». Ese
+objetivo **no existía**. La capa de PowerShell sí tenía `audit-rs-serve.ps1`
+desde la 2.25.0; la de Bash y el `Makefile` nunca recibieron el equivalente. El
+resultado era que en Linux y macOS no había forma documentada de levantar el
+servicio, y la que estaba escrita llevaba a un objetivo inexistente.
+
+Entra `scripts-agent-ai/audit-rs-serve.sh`, que replica el comportamiento del
+`.ps1`: token obligatorio —sin él no arranca, porque aceptaría escrituras de
+cualquiera—, aviso si mide menos de 32 caracteres, comprobación de puerto
+ocupado antes de intentar nada, y `--port`, `--token`, `--bind` y `--db`. La
+comprobación de puerto usa `/dev/tcp` de bash en vez de `ss` o `netstat`, que no
+están en todas partes; si este bash no lo tiene, la comprobación no concluye nada
+y el servicio falla al abrir el zócalo, que es donde se iba a enterar igual.
+
+Una diferencia a conciencia con el resto de objetivos `audit-rs-*`: la ausencia
+de toolchain aquí es un **error**, no un salto. `build`, `test` y `lint` se saltan
+con aviso porque quien trabaja solo en la aplicación no necesita compilar Rust,
+pero un script que dice «arrancado» sin haber arrancado nada es peor que uno que
+se queja.
+
+De paso: el objetivo compila en **release**, no en debug. Es lo que se va a
+ejecutar de verdad, y el perfil de release del módulo ya está afinado. Se ha
+alineado el `.ps1` para que las dos capas hagan lo mismo.
+
+Y `make help` ya lista los tres objetivos que faltaban en `.PHONY` —`serve`,
+`demo` y `dashboard`—, los dos últimos olvidados desde que se crearon.
+
+### Añadido — guía de ejecución
+
+El README del módulo tenía cuatro líneas de «puesta en marcha» que cubrían
+compilar, probar y pasar el linter, y nada sobre ejecutar. Ahora está el
+recorrido entero: arrancar el servicio, leer las credenciales que genera el
+primer arranque, abrir el cuadro de mando, y enganchar la API con
+`SERENITY_AUDIT_ENDPOINT` y el token. Incluye las dos rutas de ingesta con su
+cabecera `x-ingest-token`, el `GET /health`, y el dato que no se adivina: el
+cuadro de mando dibuja nueve series fijadas en `dashboard::DEFAULT_SERIES`, que
+son exactamente las que emite `TechMetricCollector`; una métrica con otro nombre
+se guarda igual, pero no aparece.
+
+También se corrige el mapa `.ps1` ↔ `.sh` de `scripts/README.md`, que marcaba el
+servicio sin equivalente en Bash y directamente no listaba el cuadro de mando.
+
+### Verificado
+
+El recorrido se ha ejecutado entero, no se ha escrito de memoria: servicio
+arrancado con `make audit-rs-serve TOKEN=… PORT=8792`, salida de arranque
+capturada (WAL activado, claves ajenas a 1, esquema migrado a la versión 1,
+operador `admin` creado), tres métricas y dos incidentes enviados por `curl`
+(`201` y `{"accepted":2,"received":2}`), el mismo envío **sin token y con token
+equivocado rechazado con `401`**, `GET /health` contestando
+`{"status":"ok","schema":1}`, y el cuadro de mando mostrando esos datos con sus
+chispas. Comprobado también que `technical-audit-rs/data/` —base y credenciales—
+queda fuera del repositorio por `.gitignore:15`.
+
+`make check` EXIT=0 con todas las puertas ejecutadas, ShellCheck sin hallazgos
+sobre el guión nuevo y el verificador de PowerShell en 29 ficheros · 0 problemas.
+
+
 ## [2.30.0] — 2026-09-21
 
 El módulo de auditoría habla MySQL: cliente del protocolo escrito a mano y verificado contra un servidor que lo habla de verdad.
@@ -2752,6 +2817,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 
