@@ -76,6 +76,26 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     java.util.Optional<Post> findFirstByThreadIdOrderByCreatedAtAsc(Long threadId);
 
     /**
+     * The newest visible message of each of the given threads —not deleted, not
+     * held in the quarantine—, with its author preloaded: the "latest reply"
+     * of the forum index and of the board listings. Two messages of one thread
+     * written within the same instant (the demo seed does that) both come back;
+     * the caller keeps the highest id.
+     */
+    @Query("select p from Post p join fetch p.author where p.thread.id in :threadIds "
+            + "and p.quarantined = false and p.createdAt = (select max(o.createdAt) from Post o "
+            + "where o.thread.id = p.thread.id and o.quarantined = false)")
+    List<Post> findLatestVisibleByThreadIds(@Param("threadIds") java.util.Collection<Long> threadIds);
+
+    /**
+     * Instant of the newest visible message of a thread, to realign its
+     * activity stamp after a message leaves or comes out of the quarantine.
+     * Empty when nothing of the thread is visible.
+     */
+    @Query("select max(p.createdAt) from Post p where p.thread.id = :threadId and p.quarantined = false")
+    Optional<Instant> findLatestVisibleInstant(@Param("threadId") Long threadId);
+
+    /**
      * Every visible message of a thread, for the staff actions that hide or bring
      * back the thread with everything inside it.
      */

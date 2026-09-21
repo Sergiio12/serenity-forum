@@ -90,7 +90,9 @@
                     <app-avatar [username]="latest.authorUsername" [size]="34"
                                [appMemberCard]="latest.authorUsername" />
                     <div class="latest-text">
-                      <a [routerLink]="['/t', latest.threadKey || latest.threadId]" class="latest-title">{{ latest.threadTitle }}</a>
+                      <a [routerLink]="['/t', latest.threadKey || latest.threadId]"
+                         [fragment]="latest.postKey ? 'post-' + latest.postKey : undefined"
+                         class="latest-title" [title]="latest.postKey ? 'Ir al último mensaje' : latest.threadTitle">{{ latest.threadTitle }}</a>
                       <span class="muted"><a class="username-link" [routerLink]="['/miembros', latest.authorUsername]"
                          [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
                     </div>

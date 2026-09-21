@@ -73,10 +73,9 @@ public class SearchService {
         PageResponse<ThreadListItemDto> threadPage;
         PageResponse<SearchResultsDto.PostWithThreadDto> postPage;
         PageResponse<MemberCardDto> memberPage;
-        Page<ThreadListItemDto> threadItems = threadRepository
+        Page<ThreadListItemDto> threadItems = threadService.toListItems(threadRepository
                 .findByAuthorIdAndDeletedFalseOrderByLastPostAtDesc(author.getId(),
-                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt")))
-                .map(threadService::toListItem);
+                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt"))));
         threadPage = new PageResponse<>(threadItems.getContent(), threadItems.getNumber(),
                 threadItems.getSize(), threadItems.getTotalElements(), threadItems.getTotalPages());
         Page<SearchResultsDto.PostWithThreadDto> postItems = postRepository
@@ -104,10 +103,9 @@ public class SearchService {
                 .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new NotFoundException("Miembro", rawUsername.trim()));
         String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
-        Page<ThreadListItemDto> threadItems = threadRepository
+        Page<ThreadListItemDto> threadItems = threadService.toListItems(threadRepository
                 .searchByTitleAndAuthor(pattern, author.getId(),
-                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt")))
-                .map(threadService::toListItem);
+                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt"))));
         PageResponse<ThreadListItemDto> threadPage = new PageResponse<>(threadItems.getContent(),
                 threadItems.getNumber(), threadItems.getSize(), threadItems.getTotalElements(),
                 threadItems.getTotalPages());
@@ -174,9 +172,7 @@ public class SearchService {
                 PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt")));
         java.util.List<ForumThread> merged = mergedThreadMatches(pattern, MAX_RESULTS);
         long total = byTitle.getTotalElements() + (merged.size() - byTitle.getContent().size());
-        java.util.List<ThreadListItemDto> items = merged.stream()
-                .map(threadService::toListItem)
-                .toList();
+        java.util.List<ThreadListItemDto> items = threadService.toListItems(merged);
         int totalPages = (int) Math.max(1, Math.ceil(total / (double) MAX_RESULTS));
         return new PageResponse<>(items, 0, MAX_RESULTS, total, totalPages);
     }

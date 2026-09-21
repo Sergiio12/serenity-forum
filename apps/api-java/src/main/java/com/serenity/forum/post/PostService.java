@@ -270,7 +270,20 @@ public class PostService {
         post.getAuthor().setPostCount(Math.max(0, post.getAuthor().getPostCount() - 1));
         thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
         post.markDeleted(actor);
+        syncLastPostAt(thread);
         trail("Mensaje " + post.getId() + " borrado");
+    }
+
+    /**
+     * Realigns the activity stamp of a thread with its newest visible message,
+     * after a message left it or came out of the quarantine. The stamp orders
+     * the boards, names the latest reply of the index and drives the unread
+     * markers, so it must follow what the community can actually read; with
+     * nothing visible it falls back to the opening instant of the thread.
+     */
+    @Transactional
+    public void syncLastPostAt(ForumThread thread) {
+        thread.setLastPostAt(postRepository.findLatestVisibleInstant(thread.getId()).orElse(thread.getCreatedAt()));
     }
 
     /**

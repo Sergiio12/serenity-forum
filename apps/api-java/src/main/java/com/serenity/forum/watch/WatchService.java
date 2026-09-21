@@ -3,6 +3,8 @@ package com.serenity.forum.watch;
 import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.post.LatestPostFinder;
+import com.serenity.forum.post.Post;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.prefix.PrefixDto;
@@ -30,10 +32,12 @@ public class WatchService {
     private final UserMapper userMapper;
     private final NotificationService notificationService;
     private final TagService tagService;
+    private final LatestPostFinder latestPosts;
 
     public WatchService(ThreadWatchRepository watchRepository, UserRepository userRepository, UserMapper userMapper,
-            NotificationService notificationService, TagService tagService) {
+            NotificationService notificationService, TagService tagService, LatestPostFinder latestPosts) {
         this.watchRepository = watchRepository;
+        this.latestPosts = latestPosts;
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.notificationService = notificationService;
@@ -124,13 +128,16 @@ public class WatchService {
      */
     public WatchedThreadDto toDto(ThreadWatch watch, ForumUser viewer) {
         ForumThread thread = watch.getThread();
+        Post latest = latestPosts.latestVisibleOf(thread).orElse(null);
         ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getPublicKey(),
                 thread.getTitle(), thread.isSticky(),
                 thread.isLocked(), thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(),
                 thread.getLastPostAt(), userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
                 thread.getPrefix() == null ? null : PrefixDto.from(thread.getPrefix()),
-                tagService.tagsOf(thread));
+                tagService.tagsOf(thread),
+                latest == null ? null : latest.getAuthor().getUsername(),
+                latest == null ? null : latest.getPublicKey());
         boolean hasNew = thread.getLastPostAt().isAfter(watch.getLastReadAt());
         return new WatchedThreadDto(item, hasNew, watch.getCreatedAt());
     }

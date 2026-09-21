@@ -10,7 +10,6 @@ import com.serenity.forum.watch.WatchService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 
 /**
  * Publishes a message with all its side effects: counters, trophies, watch
@@ -40,7 +39,12 @@ public class ReplyPublisher {
     public PostDto publishReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
         Post post = posts.createReply(thread, author, content, sensitiveContent, true);
         thread.setReplyCount(thread.getReplyCount() + 1);
-        thread.setLastPostAt(Instant.now());
+        // A held reply is not activity anybody can read yet: the thread keeps
+        // its place and the board does not light up as unread. The stamp moves
+        // when the staff approves the message.
+        if (!post.isQuarantined()) {
+            thread.setLastPostAt(post.getCreatedAt());
+        }
         author.setPostCount(author.getPostCount() + 1);
         trophies.awardNewTrophies(author);
         watches.notifyActivity(thread, author, post.getId());
@@ -62,7 +66,7 @@ public class ReplyPublisher {
     public void publishFirstPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
             boolean quarantine) {
         Post post = posts.createStarterPost(thread, author, content, sensitiveContent, quarantine);
-        thread.setLastPostAt(java.time.Instant.now());
+        thread.setLastPostAt(post.getCreatedAt());
         author.setPostCount(author.getPostCount() + 1);
         trophies.awardNewTrophies(author);
         mentions.notifyMentions(content, author, thread.getId(), post.getId(), thread.getTitle());
@@ -75,7 +79,7 @@ public class ReplyPublisher {
     public PostDto publishSeedReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
         Post post = posts.createReply(thread, author, content, sensitiveContent, false);
         thread.setReplyCount(thread.getReplyCount() + 1);
-        thread.setLastPostAt(java.time.Instant.now());
+        thread.setLastPostAt(post.getCreatedAt());
         author.setPostCount(author.getPostCount() + 1);
         trophies.awardNewTrophies(author);
         watches.notifyActivity(thread, author, post.getId());

@@ -87,7 +87,14 @@
         </div>
 
         <div class="thread-last muted">
-          último mensaje<br>{{ thread.lastPostAt | timeAgo }}
+          @if (thread.lastPostAuthorUsername; as lastAuthor) {
+            <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a><br>
+            <a class="last-when" [routerLink]="['/t', thread.publicKey || thread.id]"
+               [fragment]="thread.lastPostKey ? 'post-' + thread.lastPostKey : undefined"
+               title="Ir al último mensaje">{{ thread.lastPostAt | timeAgo }}</a>
+          } @else {
+            último mensaje<br>{{ thread.lastPostAt | timeAgo }}
+          }
         </div>
       </article>
     }

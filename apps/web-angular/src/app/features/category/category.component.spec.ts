@@ -63,7 +63,10 @@ const buildBoard = (): CategoryGroup => ({
 });
 
 const buildThreads = (): Page<ThreadListItem> => ({
-  items: [buildThread(1, { sticky: true }), buildThread(2)],
+  items: [
+    buildThread(1, { sticky: true, lastPostAuthorUsername: 'piano_y_lluvia', lastPostKey: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }),
+    buildThread(2, { lastPostAuthorUsername: null, lastPostKey: null }),
+  ],
   page: 0,
   size: 15,
   totalElements: 2,
@@ -131,8 +134,26 @@ describe('CategoryComponent — tablón de categoría', () => {
     const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a[href^="/t/"]'));
     expect(links.length).toBeGreaterThan(1);
     for (const link of links) {
-      expect(link.getAttribute('href')).toMatch(/^\/t\/[0-9a-f-]{36}$/);
+      expect(link.getAttribute('href')).toMatch(/^\/t\/[0-9a-f-]{36}(#post-[0-9a-f-]{36})?$/);
     }
+  });
+
+  it('la columna «último mensaje» nombra a quien lo escribió y abre el hilo en ese mensaje', () => {
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+    const columns = Array.from(el.querySelectorAll<HTMLElement>('.thread-last'));
+    expect(columns).toHaveLength(2);
+
+    // first row: the last word came from another member, not from the opener
+    const withAuthor = columns[0];
+    expect(withAuthor.querySelector('.username-link')!.textContent!.trim()).toBe('piano_y_lluvia');
+    expect(withAuthor.querySelector('.username-link')!.getAttribute('href')).toBe('/miembros/piano_y_lluvia');
+    expect(withAuthor.querySelector('.last-when')!.getAttribute('href'))
+      .toBe('/t/11111111-2222-3333-4444-000000000001#post-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+
+    // second row: nothing visible yet (an opening still held), the plain label stays
+    expect(columns[1].querySelector('a')).toBeNull();
+    expect(columns[1].textContent).toContain('último mensaje');
   });
 
   it('marca el tablón como leído solo con sesión iniciada', () => {

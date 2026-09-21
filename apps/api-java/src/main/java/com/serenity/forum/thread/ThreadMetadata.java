@@ -1,5 +1,7 @@
 package com.serenity.forum.thread;
 
+import com.serenity.forum.post.LatestPostFinder;
+import com.serenity.forum.post.Post;
 import com.serenity.forum.prefix.PrefixDto;
 import com.serenity.forum.prefix.ThreadPrefix;
 import com.serenity.forum.prefix.ThreadPrefixService;
@@ -10,20 +12,40 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * Everything a thread can wear: its prefix and its tags. One place so the
- * thread use cases stay focused on conversation concerns.
+ * Everything a thread can wear in a listing: its prefix, its tags and the
+ * latest message the community can read. One place so the thread use cases
+ * stay focused on conversation concerns.
  */
 @Component
 public class ThreadMetadata {
 
     private final TagService tags;
     private final ThreadPrefixService prefixes;
+    private final LatestPostFinder latestPosts;
 
-    public ThreadMetadata(TagService tags, ThreadPrefixService prefixes) {
+    public ThreadMetadata(TagService tags, ThreadPrefixService prefixes, LatestPostFinder latestPosts) {
         this.tags = tags;
         this.prefixes = prefixes;
+        this.latestPosts = latestPosts;
+    }
+
+    /**
+     * The latest visible message of a thread, if any is visible.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Post> latestVisibleOf(ForumThread thread) {
+        return latestPosts.latestVisibleOf(thread);
+    }
+
+    /**
+     * Batched latest visible message of a listing, keyed by thread id.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Post> latestVisibleByThread(List<ForumThread> threads) {
+        return latestPosts.latestVisibleByThread(threads);
     }
 
     /**

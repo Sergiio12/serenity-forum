@@ -38,7 +38,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                          | Descripción                                    |
 | ------ | ----------------------------- | ---------------------------------------------- |
-| GET    | `/categories`                 | Árbol con contadores y último mensaje          |
+| GET    | `/categories`                 | Árbol con contadores y último mensaje visible: `latestPost{threadId, threadKey, threadTitle, postId, postKey, authorUsername, at}` (autor del **mensaje**, no del hilo; `postId`/`postKey` nulos si lo único del hilo sigue en cuarentena) |
 | GET    | `/categories/{slug}`          | Un foro con sus subforos                       |
 | POST   | `/categories/{parentSlug}/forums` | Crear subforo (STAFF) `{name, description}` |
 | PUT    | `/categories/{slug}`          | Editar/reordenar (STAFF)                       |
@@ -50,7 +50,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                                | Descripción                                    |
 | ------ | ----------------------------------- | ---------------------------------------------- |
-| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`     |
+| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername` y `lastPostKey` (último mensaje visible; nulos si no hay ninguno) |
 | POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}` |
 | GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
 | GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos  |

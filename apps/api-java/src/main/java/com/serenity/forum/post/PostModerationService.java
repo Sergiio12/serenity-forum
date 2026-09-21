@@ -155,6 +155,8 @@ public class PostModerationService {
         }
         post.setQuarantined(false);
         postRepository.save(post);
+        // Now that it can be read, the message counts as activity of its thread.
+        postService.syncLastPostAt(post.getThread());
         moderationService.log(moderatorUsername, ModAction.POST_APPROVED, "post",
                 "Mensaje #" + postId + " aprobado desde la cuarentena", null);
         notificationService.notify(post.getAuthor(), requireUser(moderatorUsername),

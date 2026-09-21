@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.36.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.37.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -372,7 +372,12 @@ Todo lo siguiente está operativo y verificado por los tests.
   unirse y a «Qué hay de nuevo») sobre el **árbol de categorías**, donde cada nodo muestra su
   icono, título, descripción, contadores de hilos y mensajes y su **último mensaje** con autor
   y hora; la barra lateral de la portada desaparece porque todas las secciones viven en la
-  **tira de pestañas** bajo la cabecera.
+  **tira de pestañas** bajo la cabecera. La «última respuesta» es el **último mensaje que la
+  comunidad puede leer** —ni borrado ni en cuarentena— y se acredita a quien lo escribió, no a
+  quien abrió el hilo; su enlace abre el hilo **en la página de ese mensaje**
+  (`postId`/`postKey`), y la fila de cada tablón muestra lo mismo (`lastPostAuthorUsername`,
+  `lastPostKey`). El sello de actividad `lastPostAt` sigue esa misma regla: retrocede si se
+  borra la última respuesta y una respuesta retenida no lo mueve hasta que el staff la aprueba.
 - **Marcadores** (bookmarks) privados con página propia.
 - **Tabla de líderes**: top de miembros por puntos de trofeo y mensajes.
 - **RSS**: `GET /api/feed/rss.xml` expone los 20 últimos hilos activos en formato RSS 2.0

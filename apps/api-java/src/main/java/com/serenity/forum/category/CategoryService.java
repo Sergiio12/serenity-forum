@@ -5,6 +5,8 @@ import com.serenity.forum.common.FormatUtils;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
+import com.serenity.forum.post.LatestPostFinder;
+import com.serenity.forum.post.Post;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.thread.ForumThread;
@@ -30,11 +32,13 @@ public class CategoryService {
     private final UserRepository userRepository;
     private final ModerationService moderationService;
     private final ForumVisitRepository visitRepository;
+    private final LatestPostFinder latestPosts;
 
     public CategoryService(CategoryRepository categoryRepository, ForumThreadRepository threadRepository,
             UserRepository userRepository, ModerationService moderationService,
-            ForumVisitRepository visitRepository) {
+            ForumVisitRepository visitRepository, LatestPostFinder latestPosts) {
         this.categoryRepository = categoryRepository;
+        this.latestPosts = latestPosts;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
@@ -292,9 +296,20 @@ public class CategoryService {
                 .orElse(null);
     }
 
+    /**
+     * The preview names the newest message the community can read, not the
+     * opener of the thread: a board whose last word came from a reply used to
+     * credit it to whoever opened the thread. When nothing of the thread is
+     * visible yet (an opening held in quarantine) it names the thread itself.
+     */
     private LatestPostDto toLatestPost(ForumThread thread) {
-        return new LatestPostDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
-                thread.getAuthor().getUsername(), thread.getLastPostAt());
+        Post latest = latestPosts.latestVisibleOf(thread).orElse(null);
+        if (latest == null) {
+            return new LatestPostDto(thread.getId(), thread.getPublicKey(), thread.getTitle(), null, null,
+                    thread.getAuthor().getUsername(), thread.getLastPostAt());
+        }
+        return new LatestPostDto(thread.getId(), thread.getPublicKey(), thread.getTitle(), latest.getId(),
+                latest.getPublicKey(), latest.getAuthor().getUsername(), thread.getLastPostAt());
     }
 
     private Map<Long, CategoryTotals> totalsByCategory() {

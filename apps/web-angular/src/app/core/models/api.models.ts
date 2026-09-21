@@ -273,10 +273,18 @@ export interface BirthdayEntry {
   turningAge: number;
 }
 
+/**
+ * Latest message the community can read in a board. `postId`/`postKey` open
+ * the thread on the page of that message; both are null when the only content
+ * of the thread is still held in the quarantine, and the preview then names
+ * the thread and its author.
+ */
 export interface LatestPost {
   threadId: number;
   threadKey?: string | null;
   threadTitle: string;
+  postId?: number | null;
+  postKey?: string | null;
   authorUsername: string;
   at: string;
 }
@@ -349,6 +357,10 @@ export interface ThreadListItem {
   categoryName: string;
   prefix: ThreadPrefix | null;
   tags: Tag[];
+  /** Author of the newest visible message; null while nothing of the thread is visible. */
+  lastPostAuthorUsername?: string | null;
+  /** Public key of that message, to open the thread on its page. */
+  lastPostKey?: string | null;
 }
 
 export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';

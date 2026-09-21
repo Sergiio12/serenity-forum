@@ -26,7 +26,10 @@ const buildForum = (over: Partial<Category> = {}): Category => ({
   unread: false,
   latestPost: {
     threadId: 44,
+    threadKey: '44444444-4444-4444-4444-444444444444',
     threadTitle: 'No puedo dormir',
+    postId: 910,
+    postKey: '99999999-1111-0000-0000-000000000910',
     authorUsername: 'nube_tinta',
     at: '2026-09-14T20:00:00Z',
   },
@@ -182,6 +185,31 @@ describe('HomeComponent — portada del foro', () => {
     expect(el.querySelector('.latest-title')!.textContent).toContain('No puedo dormir');
     expect(el.querySelector('.stats-latest')!.textContent).toContain('nueva_alma');
     expect(el.querySelectorAll('.trending-list li').length).toBe(1);
+  });
+
+  it('el último mensaje de un foro abre el hilo en ese mensaje, y sin mensaje visible abre el hilo', () => {
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector<HTMLAnchorElement>('.latest-title')!.getAttribute('href'))
+      .toBe('/t/44444444-4444-4444-4444-444444444444#post-99999999-1111-0000-0000-000000000910');
+    expect(el.querySelector('.board-latest .username-link')!.textContent!.trim()).toBe('nube_tinta');
+
+    groupsResponse = buildGroups({
+      latestPost: {
+        threadId: 45,
+        threadKey: '45454545-4545-4545-4545-454545454545',
+        threadTitle: 'Apertura retenida',
+        postId: null,
+        postKey: null,
+        authorUsername: 'nueva_alma',
+        at: '2026-09-14T21:00:00Z',
+      },
+    });
+    TestBed.resetTestingModule();
+    setup();
+    const again: HTMLElement = fixture.nativeElement;
+    expect(again.querySelector<HTMLAnchorElement>('.latest-title')!.getAttribute('href'))
+      .toBe('/t/45454545-4545-4545-4545-454545454545');
   });
 
   it('pliega y despliega una categoría, reflejando aria-expanded', () => {

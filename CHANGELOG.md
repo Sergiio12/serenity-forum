@@ -4,6 +4,45 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.37.0] — 2026-09-21
+
+Tercera parada del recorrido, la portada y los tablones: la «última respuesta» de cada foro
+nombra a quien la escribió y abre el hilo en ese mensaje, y el sello de actividad de un hilo
+sigue al último mensaje que la comunidad puede leer.
+
+### Corregido — la portada acreditaba la última palabra a quien abrió el hilo
+
+- `CategoryService.toLatestPost` construía la vista previa con `thread.getAuthor()`: medido en
+  vivo, el foro `habitos` decía `nube_tinta` cuando el último mensaje del hilo era de
+  `piano_y_lluvia`. Nuevo `post/LatestPostFinder` (una consulta por listado,
+  `PostRepository.findLatestVisibleByThreadIds`, autor precargado) resuelve el **último mensaje
+  visible** —ni borrado ni en cuarentena— y lo comparten la portada, los tablones, tendencias,
+  búsqueda, vigilados, marcadores y similares.
+- `LatestPostDto` gana `postId`/`postKey` (nulos si lo único del hilo sigue retenido: la vista
+  previa nombra entonces el hilo y su autor); `ThreadListItemDto` gana `lastPostAuthorUsername`
+  y `lastPostKey` con la misma regla. Sin migración.
+- **`lastPostAt` sigue al mensaje visible**: se sella con `post.getCreatedAt()` (no con un
+  `Instant.now()` posterior), **retrocede** al borrar la última respuesta
+  (`PostService.syncLastPostAt`, también usado al aprobar) y una **respuesta en cuarentena no
+  lo mueve** hasta que el staff la aprueba —antes encendía el foro como «sin leer» para lectores
+  que no podían ver nada nuevo y lo subía en el orden por actividad.
+- **SPA**: la portada enlaza la última respuesta a `/t/{clave}#post-{clave}` (la pantalla del
+  hilo ya sabe abrir esa página); la fila del tablón muestra **quién** escribió el último
+  mensaje (con tarjeta al pasar) y el «hace X» enlaza al mensaje. Sin mensaje visible, ambas
+  pantallas conservan el comportamiento anterior.
+
+### Verificación
+
+- `LatestReplyFlowTest` (4, foro propio por prueba): autor y clave del último mensaje en portada
+  y tablón; el borrado devuelve la última palabra al mensaje anterior con su instante; una
+  respuesta retenida no cambia autor, instante ni marcador de no leído de un lector que ya
+  visitó el foro, y sí lo hace al aprobarla; una apertura retenida deja `postId`/`postKey`
+  nulos. `home.component` +1 y `category.component` +1 (Jest).
+- En vivo: tras borrar el mensaje 9 del hilo 5, la portada de `habitos` pasa a `apuntes_y_cafe`
+  (mensaje 8) y `/location` de esa clave responde `page 0, position 1`; la respuesta 13 de una
+  cuenta nueva (retenida) no toca el índice y, aprobada por `admin`, pasa a ser la última
+  respuesta con su autor real. `ng build`, `ng lint`, Jest y `make check` en verde.
+
 ## [2.36.0] — 2026-09-21
 
 Segunda parada del recorrido, la campana: un aviso que ocurrió en un mensaje abre ese mensaje,
@@ -3130,6 +3169,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

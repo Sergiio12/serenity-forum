@@ -71,8 +71,7 @@ public class ThreadService {
             threads = stores.threads().findByCategorySlugAndPrefixKey(slug, prefix.getPrefixKey(),
                     Pagination.limited(page, size, sortOf(sort)));
         }
-        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
-        Page<ThreadListItemDto> items = threads.map(thread -> toListItem(thread, tags.get(thread.getId())));
+        Page<ThreadListItemDto> items = toListItems(threads);
         return new PageResponse<>(items.getContent(), items.getNumber(), items.getSize(),
                 items.getTotalElements(), items.getTotalPages());
     }
@@ -97,8 +96,7 @@ public class ThreadService {
     public List<ThreadListItemDto> trending(int limit) {
         List<ForumThread> threads = stores.threads().findTrending(
                 Instant.now().minus(java.time.Duration.ofDays(7)), PageRequest.of(0, limit));
-        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads);
-        return threads.stream().map(thread -> toListItem(thread, tags.get(thread.getId()))).toList();
+        return toListItems(threads);
     }
 
     /**
@@ -235,8 +233,7 @@ public class ThreadService {
     public PageResponse<ThreadListItemDto> listByTag(String slug, int page, int size) {
         Page<ForumThread> threads = stores.threadTags().pageByTagSlug(slug, Pagination.limited(page, size))
                 .map(ThreadTag::getThread);
-        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
-        Page<ThreadListItemDto> items = threads.map(thread -> toListItem(thread, tags.get(thread.getId())));
+        Page<ThreadListItemDto> items = toListItems(threads);
         return new PageResponse<>(items.getContent(), items.getNumber(), items.getSize(),
                 items.getTotalElements(), items.getTotalPages());
     }
@@ -265,24 +262,48 @@ public class ThreadService {
                     .limit(limit)
                     .toList();
         }
-        return related.stream().map(this::toListItem).toList();
+        return toListItems(related);
     }
 
     @Transactional(readOnly = true)
     public ThreadListItemDto toListItem(ForumThread thread) {
-        return toListItem(thread, metadata.tagsOf(thread));
+        return toListItem(thread, metadata.tagsOf(thread), metadata.latestVisibleOf(thread).orElse(null));
     }
 
     /**
-     * Renders the compact representation with a preloaded tag list.
+     * Renders the compact representation with a preloaded tag list and the
+     * latest visible message of the thread (null when nothing is visible).
      */
-    public ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags) {
+    public ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags, Post latestPost) {
         return new ThreadListItemDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.isSticky(), thread.isLocked(),
                 thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(), thread.getLastPostAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
-                metadata.prefixOf(thread), tags == null ? List.of() : tags);
+                metadata.prefixOf(thread), tags == null ? List.of() : tags,
+                latestPost == null ? null : latestPost.getAuthor().getUsername(),
+                latestPost == null ? null : latestPost.getPublicKey());
+    }
+
+    /**
+     * Renders a whole listing with two batched lookups —tags and latest visible
+     * message— instead of two queries per row.
+     */
+    @Transactional(readOnly = true)
+    public List<ThreadListItemDto> toListItems(List<ForumThread> threads) {
+        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads);
+        Map<Long, Post> latest = metadata.latestVisibleByThread(threads);
+        return threads.stream()
+                .map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId())))
+                .toList();
+    }
+
+    /** Same batching for a page. */
+    @Transactional(readOnly = true)
+    public Page<ThreadListItemDto> toListItems(Page<ForumThread> threads) {
+        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
+        Map<Long, Post> latest = metadata.latestVisibleByThread(threads.getContent());
+        return threads.map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId())));
     }
 
     private FeedItemDto toFeedItem(Post post) {
