@@ -77,6 +77,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | DELETE | `/posts/{id}`               | Borrar con motivo                                 |
 | POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |
 | GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}` (autor o STAFF)        |
+| GET    | `/posts/{id}/location?size=15` | Página del mensaje en su hilo para quien pregunta: `{threadId, threadKey, postId, postKey, page, pageSize, position, quarantined}`; 404 si no lo vería (público) |
 | POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión (autor o STAFF) |
 
 ## Miembros — `/members`

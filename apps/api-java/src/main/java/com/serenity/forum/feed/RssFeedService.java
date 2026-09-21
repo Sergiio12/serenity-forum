@@ -73,7 +73,10 @@ public class RssFeedService {
     private String descriptionOf(ForumThread thread) {
         String author = thread.getAuthor().getUsername();
         String board = thread.getCategory().getName();
+        // The feed is read by nobody in particular, so it shows what a guest
+        // would see: a first message still held in the quarantine is not quoted.
         String excerpt = posts.findFirstByThreadIdOrderByCreatedAtAsc(thread.getId())
+                .filter(post -> !post.isQuarantined())
                 .map(Post::getContent)
                 .map(content -> content.length() > EXCERPT_LENGTH
                         ? content.substring(0, EXCERPT_LENGTH) + "…"

@@ -4,6 +4,66 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.35.0] — 2026-09-21
+
+Primera pantalla del recorrido «sección a sección»: el hilo. Un enlace permanente abre ahora la
+página en la que está el mensaje, y al medirlo salió a la luz que la cuarentena anti-spam era
+invisible para todos… menos para los visitantes sin sesión.
+
+### Corregido — el enlace permanente encontraba el mensaje solo en la primera página
+
+- **Defecto medido**: «Copiar enlace» producía `/t/{hilo}#post-{clave}` y la pantalla del hilo
+  abría siempre `page=0`, así que en un hilo de 19 mensajes (tamaño de página 15) el enlace a
+  cualquiera de los cuatro últimos llevaba a una página en la que el ancla no existía; el lector
+  se quedaba arriba del todo sin explicación. Le pasaba igual a los saltos desde la cola de
+  denuncias (`#post-…` sin página).
+- **`GET /api/posts/{ref}/location?size=15`** (público, con ETag como el resto de lecturas):
+  responde `{threadId, threadKey, postId, postKey, page, pageSize, position, quarantined}`. La
+  página se calcula contando los mensajes que preceden al pedido **en el mismo orden que sirve
+  la página del hilo** (`pinned DESC, createdAt ASC`, desempate por `id`) y **para el mismo
+  espectador** (`countPrecedingInThread` / `countVisiblePrecedingInThread`), por lo que el
+  resultado coincide con lo que ese lector verá al abrirla; `size` respeta el techo de 100. Un
+  mensaje que el que pregunta no vería (hilo borrado, cuarentena ajena) es 404, no una pista.
+- **Pantalla del hilo**: «Copiar enlace» incluye la página (`?page=N#post-{clave}`); cambiar de
+  página escribe `?page=N` en la barra con `replaceUrl` (recargar o copiar la dirección vuelve a
+  la misma página, sin entradas de historial ni ancla arrastrada); y al abrir la pantalla, si la
+  URL nombra la página se usa, si solo trae `#post-…` se consulta `/location` y se carga esa
+  página, y si la consulta falla el hilo se abre desde el principio en vez de quedarse en blanco.
+  Los saltos a la última página (nuevas respuestas, respuesta propia) también dejan la página en
+  la barra.
+
+### Corregido — la cuarentena no se aplicaba al visitante sin sesión
+
+- `PostService.pageOfThread` daba al espectador anónimo la misma consulta que al staff
+  (`findPageByThreadId`, cuarentena incluida): un miembro registrado veía 16 mensajes en el hilo
+  de prueba y un visitante sin sesión —o un rastreador— veía los 19, contenido retenido
+  incluido, con la nota «Tu mensaje está en revisión…» debajo. La retención existe justo para
+  esos lectores. Ahora **solo el staff lee con la cuarentena dentro**; el invitado usa la
+  consulta de visibilidad con un id de autor que no casa con nadie. `RssFeedService` deja de
+  citar como extracto una apertura aún retenida. `whats-new`, la búsqueda y `findLatest` ya la
+  excluían y no cambian.
+- La nota de cuarentena de la pantalla del hilo, que ahora solo ven autor y staff, habla en
+  segunda persona al autor y en tercera al equipo («Mensaje en cuarentena: solo lo veis su
+  autor y el equipo hasta que se revise»).
+
+### Verificación
+
+- `PostLocationFlowTest` (5 flujos de integración): barrido de un hilo de 21 mensajes
+  comparando la posición y página de `/location` con las páginas reales del hilo; tamaño pedido
+  y techo; id y clave pública; invitado, otro miembro, autor y staff frente a un mensaje
+  retenido por un filtro de palabras (el invitado ve 3 mensajes y obtiene 404, el autor lo
+  localiza en su sitio, el staff cuenta 4); y el RSS sin la apertura retenida. Con el arreglo de
+  `pageOfThread` desactivado el caso del invitado falla (`expected: 3, but was: 4`), así que la
+  prueba discrimina. `PublicReadEtagFilterTest` +1 (`/location` queda etiquetada).
+- Jest: `thread.component.spec` +5 (página por `?page=`, ancla sin página ⇒ consulta y carga de
+  la página devuelta, 404 ⇒ hilo desde el principio, página+ancla sin consulta, `goToPage`
+  escribe `?page=` sin historial), `thread-moderation.spec` +1 (nota en tercera persona);
+  los stubs de `ActivatedRoute` de los tres specs del hilo modelan `queryParamMap`.
+- En vivo contra H2 (hilo 9: 19 mensajes, 3 retenidos): invitado y miembro ven 16 y las 16
+  localizaciones coinciden con sus páginas; autor y admin ven 19 con 19/19; el mensaje retenido
+  da 404 al invitado y al miembro y 200 al autor y al admin; el RSS ya no contiene el texto
+  retenido. `ng build` y `ng lint` limpios.
+
 ## [2.34.0] — 2026-09-21
 
 Las lecturas públicas llevan ETag y revalidan a 304: cuando nada ha cambiado, no viaja nada.
@@ -3024,6 +3084,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -86,7 +86,7 @@ describe('ThreadComponent — reacciones y respuesta', () => {
           provide: ActivatedRoute,
           useValue: {
             paramMap: of(convertToParamMap({ id: '7' })),
-            snapshot: { paramMap: convertToParamMap({ id: '7' }) },
+            snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({}) },
           },
         },
         {

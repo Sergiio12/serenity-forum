@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.34.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.35.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -303,7 +303,8 @@ Todo lo siguiente está operativo y verificado por los tests.
   confirmación en cada acción.
 - **Cola de denuncias legible en el sitio**: cada tarjeta muestra el contenido denunciado
   (extracto de hasta 320 caracteres con los saltos de línea aplanados), quién lo escribió y
-  cuándo, con aviso de contenido sensible y enlace directo al mensaje (`#post-{id}`). Un botón
+  cuándo, con aviso de contenido sensible y enlace directo al mensaje (`#post-{clave}`; la
+  pantalla del hilo pregunta al servidor en qué página cae y la abre). Un botón
   despliega la **ficha del autor** sin salir de la cola: puntos y avisos acumulados, notas del
   equipo, cuántas veces se ha denunciado su contenido y cuántas denuncias ha presentado, junto a
   sus sanciones y aislamientos activos.
@@ -313,7 +314,8 @@ Todo lo siguiente está operativo y verificado por los tests.
   veredicto queda auditado por separado.
 - **Cuarentena anti-spam**: los primeros mensajes de una cuenta nueva quedan retenidos hasta
   que el staff los revisa (pestaña «Cuarentena»: aprobar publica, rechazar elimina y avisa al
-  autor; todo auditado). Umbral configurable (`app.moderation.quarantine-first-posts`, 3 por
+  autor; todo auditado). Mientras tanto solo los ven su autor y el staff: ni los demás
+  miembros, ni los visitantes sin sesión, ni el RSS. Umbral configurable (`app.moderation.quarantine-first-posts`, 3 por
   defecto; el contenido semilla de demostración nunca se cuarentena).
 - **Sanciones**: avisos con puntos, suspensión temporal (presets de 1 h a 30 días o duración
   exacta) y permanente, con levantado anotado y registro visible.
@@ -323,6 +325,11 @@ Todo lo siguiente está operativo y verificado por los tests.
   herramientas quedan alineadas con las de cualquier usuario (sin botones fuera de la fila).
   El menú «…» integra Editar, Eliminar, Copiar enlace y Anclar/Quitar fijado, cada entrada con
   su icono y las destructivas marcadas en rojo; abrirlo no desplaza el contenido.
+- **Enlaces permanentes que abren la página correcta**: «Copiar enlace» produce
+  `/t/{hilo}?page=N#post-{clave}`; cambiar de página deja `?page=N` en la barra (sin ancla ni
+  entrada de historial), y un enlace antiguo o una notificación que solo lleve el ancla
+  pregunta a `GET /api/posts/{ref}/location` en qué página cae el mensaje para quien mira y
+  abre esa. Si el mensaje no existe o no es visible, el hilo se abre desde el principio.
 - **Cuentas posiblemente relacionadas (staff)**: herramienta de investigación que, a partir del
   historial de IPs con las que cada cuenta inició sesión, avisa al staff de qué cuentas podrían
   ser la misma persona y **cuántas direcciones comparten** (`sharedAccesses`). Nunca muestra

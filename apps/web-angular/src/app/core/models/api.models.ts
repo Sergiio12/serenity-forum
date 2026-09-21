@@ -376,6 +376,20 @@ export interface Post {
   quarantined?: boolean;
 }
 
+/** Answer of `GET /api/posts/{ref}/location`: the page a message sits on. */
+export interface PostLocation {
+  threadId: number;
+  threadKey: string | null;
+  postId: number;
+  postKey: string | null;
+  /** Zero-based page for `pageSize`, counted the way the thread page orders messages. */
+  page: number;
+  pageSize: number;
+  /** Zero-based position within the whole thread, for this viewer. */
+  position: number;
+  quarantined: boolean;
+}
+
 /** Live dropdown results of the header search. */
 export interface QuickResults {
   threads: QuickThread[];

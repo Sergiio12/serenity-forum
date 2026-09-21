@@ -49,7 +49,9 @@ public class PublicReadEtagFilter extends ShallowEtagHeaderFilter {
     /**
      * Path prefixes whose {@code GET} is anonymous in the security rules. The
      * routes about the signed-in member ({@code /api/members/me…}) are excluded
-     * explicitly below, because they share the members prefix.
+     * explicitly below, because they share the members prefix; the permalink
+     * lookup ({@code /api/posts/{id}/location}) is added explicitly, because the
+     * rest of the posts prefix is writes.
      */
     static final List<String> PUBLIC_READ_PREFIXES = List.of(
             "/api/categories", "/api/threads", "/api/members", "/api/search", "/api/whats-new",
@@ -72,6 +74,9 @@ public class PublicReadEtagFilter extends ShallowEtagHeaderFilter {
         }
         if (path.equals("/api/members/me") || path.startsWith("/api/members/me/")) {
             return false;
+        }
+        if (path.startsWith("/api/posts/") && path.endsWith("/location")) {
+            return true;
         }
         for (String prefix : PUBLIC_READ_PREFIXES) {
             if (path.equals(prefix) || path.startsWith(prefix + "/")) {

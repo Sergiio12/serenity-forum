@@ -24,7 +24,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     long countByThreadNotDeleted();
 
     /**
-     * Lists the messages of a thread in chronological order.
+     * Lists every message of a thread in reading order, quarantine included.
+     * For the staff, who review the quarantine in place.
      */
     @Query("SELECT p FROM Post p WHERE p.thread.id = :threadId "
             + "ORDER BY p.pinned DESC, p.createdAt ASC")
@@ -33,12 +34,41 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     /**
      * Same page for a regular viewer: the quarantine of other members stays
      * out; the reader sees the thread without those messages until approval.
+     * A guest is a regular viewer with no messages of their own —pass a viewer
+     * id that matches nobody— and must never get the staff page: the point of
+     * holding a first message is that visitors and crawlers do not see it.
      */
     @Query("SELECT p FROM Post p WHERE p.thread.id = :threadId "
             + "AND (p.quarantined = false OR p.author.id = :viewerId) "
             + "ORDER BY p.pinned DESC, p.createdAt ASC")
     Page<Post> findVisiblePageByThreadId(@Param("threadId") Long threadId, @Param("viewerId") Long viewerId,
             Pageable pageable);
+
+    /**
+     * How many messages of the thread come before this one in the order the
+     * thread page uses —pinned first, then by date—, for a viewer who sees
+     * everything (the staff). The page a message sits on is this count
+     * divided by the page size; the two queries must agree on the order, or a
+     * permalink would land on the wrong page.
+     */
+    @Query("SELECT COUNT(o) FROM Post o WHERE o.thread.id = :threadId "
+            + "AND (o.pinned = true AND :pinned = false "
+            + "OR o.pinned = :pinned AND (o.createdAt < :createdAt "
+            + "OR o.createdAt = :createdAt AND o.id < :postId))")
+    long countPrecedingInThread(@Param("threadId") Long threadId, @Param("pinned") boolean pinned,
+            @Param("createdAt") Instant createdAt, @Param("postId") Long postId);
+
+    /**
+     * Same count for a regular viewer, whose page leaves out the quarantine of
+     * other members; see {@link #findVisiblePageByThreadId}.
+     */
+    @Query("SELECT COUNT(o) FROM Post o WHERE o.thread.id = :threadId "
+            + "AND (o.quarantined = false OR o.author.id = :viewerId) "
+            + "AND (o.pinned = true AND :pinned = false "
+            + "OR o.pinned = :pinned AND (o.createdAt < :createdAt "
+            + "OR o.createdAt = :createdAt AND o.id < :postId))")
+    long countVisiblePrecedingInThread(@Param("threadId") Long threadId, @Param("viewerId") Long viewerId,
+            @Param("pinned") boolean pinned, @Param("createdAt") Instant createdAt, @Param("postId") Long postId);
 
     /**
      * The opening message of a thread, used by the RSS feed excerpt.

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { MemberCard, Page, Post, ThreadDetail } from '../../core/models/api.models';
@@ -73,21 +73,29 @@ describe('ThreadComponent', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<ThreadComponent>;
 
+  /** Route stub: `/t/7` plus whatever query string a case needs. */
+  const route = { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({}) } };
+
   beforeEach(async () => {
+    route.snapshot.queryParamMap = convertToParamMap({});
+    window.location.hash = '';
     await TestBed.configureTestingModule({
       imports: [ThreadComponent, HttpClientTestingModule],
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: {
           paramMap: of(convertToParamMap({ id: '7' })),
-          snapshot: { paramMap: convertToParamMap({ id: '7' }) },
+          snapshot: route.snapshot,
         } },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    window.location.hash = '';
+  });
 
   const create = (): ThreadComponent => {
     fixture = TestBed.createComponent(ThreadComponent);
@@ -108,7 +116,7 @@ describe('ThreadComponent', () => {
     expect(page.textContent).toContain('Respuesta amable.');
   });
 
-  it('sharePost copies a permalink with the #post-N anchor', async () => {
+  it('sharePost copies a permalink that names the page and the #post-N anchor', async () => {
     const component = create();
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(window.navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -117,7 +125,8 @@ describe('ThreadComponent', () => {
     component.sharePost(target);
     await Promise.resolve();
 
-    expect(writeText).toHaveBeenCalledWith(window.location.origin + window.location.pathname + '#post-5');
+    expect(writeText).toHaveBeenCalledWith(
+      window.location.origin + window.location.pathname + '?page=0#post-5');
   });
 
   it('quotePost fills the reply box with the quoted message and the mention', () => {
@@ -146,6 +155,77 @@ describe('ThreadComponent', () => {
 
     http.expectOne('/api/threads/7/watch').flush('fallo', { status: 500, statusText: 'Server Error' });
     expect(component.thread()!.watching).toBe(false);
+  });
+
+  it('opens the page named by ?page= instead of the first one', () => {
+    route.snapshot.queryParamMap = convertToParamMap({ page: '2' });
+    fixture = TestBed.createComponent(ThreadComponent);
+    fixture.detectChanges();
+
+    http.expectOne('/api/threads/7?page=2&size=15').flush(detail());
+    http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    http.expectOne('/api/prefixes').flush([]);
+    expect(fixture.componentInstance.currentPage()).toBe(2);
+  });
+
+  it('an anchor without a page asks the server where the message is and opens that page', () => {
+    window.location.hash = '#post-abc-key';
+    fixture = TestBed.createComponent(ThreadComponent);
+    fixture.detectChanges();
+
+    // the thread is not requested until the page is known
+    http.expectNone('/api/threads/7?page=0&size=15');
+    http.expectOne('/api/posts/abc-key/location?size=15').flush({
+      threadId: 7, threadKey: null, postId: 40, postKey: 'abc-key',
+      page: 3, pageSize: 15, position: 47, quarantined: false,
+    });
+    http.expectOne('/api/threads/7?page=3&size=15').flush(detail());
+    http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    http.expectOne('/api/prefixes').flush([]);
+    expect(fixture.componentInstance.currentPage()).toBe(3);
+  });
+
+  it('a link to a message that cannot be located still opens the thread from the start', () => {
+    window.location.hash = '#post-gone';
+    fixture = TestBed.createComponent(ThreadComponent);
+    fixture.detectChanges();
+
+    http.expectOne('/api/posts/gone/location?size=15')
+      .flush({ title: 'No encontrado' }, { status: 404, statusText: 'Not Found' });
+    http.expectOne('/api/threads/7?page=0&size=15').flush(detail());
+    http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    http.expectOne('/api/prefixes').flush([]);
+    expect(fixture.componentInstance.currentPage()).toBe(0);
+    expect(fixture.componentInstance.thread()?.id).toBe(7);
+  });
+
+  it('a permalink with both page and anchor trusts the page and skips the lookup', () => {
+    route.snapshot.queryParamMap = convertToParamMap({ page: '1' });
+    window.location.hash = '#post-5';
+    fixture = TestBed.createComponent(ThreadComponent);
+    fixture.detectChanges();
+
+    http.expectNone((request) => request.url.includes('/location'));
+    http.expectOne('/api/threads/7?page=1&size=15').flush(detail());
+    http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    http.expectOne('/api/prefixes').flush([]);
+    expect(fixture.componentInstance.currentPage()).toBe(1);
+  });
+
+  it('goToPage writes the page in the address bar without an anchor and without history', () => {
+    const component = create();
+    const router = TestBed.inject(Router);
+    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.goToPage(2);
+    http.expectOne('/api/threads/7?page=2&size=15').flush(detail());
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({
+      queryParams: { page: 2 }, replaceUrl: true,
+    }));
+
+    component.goToPage(0);
+    http.expectOne('/api/threads/7?page=0&size=15').flush(detail());
+    expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { page: null } }));
   });
 
   it('restores a saved reply draft when loading the thread', () => {

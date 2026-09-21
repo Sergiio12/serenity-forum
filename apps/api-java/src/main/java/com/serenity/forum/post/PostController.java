@@ -6,16 +6,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Message endpoints: likes, edition and deletion.
+ * Message endpoints: location, likes, edition and deletion.
  */
 @RestController
 @RequestMapping("/api/posts")
@@ -30,6 +32,19 @@ public class PostController {
         this.postService = postService;
         this.postReactionService = postReactionService;
         this.postRefs = postRefs;
+    }
+
+    /**
+     * Where a message sits in its thread, so a permalink can open the right
+     * page. Public like the thread itself; the answer follows the viewer's
+     * visibility, and a guest asking for a message of a deleted thread gets the
+     * same 404 as the thread.
+     */
+    @GetMapping("/{id}/location")
+    public PostLocationDto locate(@PathVariable("id") String ref, @AuthenticationPrincipal UserDetails principal,
+            @RequestParam(defaultValue = "15") int size) {
+        String viewer = principal == null ? null : principal.getUsername();
+        return postService.locate(postRefs.idOf(ref), viewer, size);
     }
 
     /**

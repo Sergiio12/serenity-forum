@@ -32,6 +32,14 @@ class PublicReadEtagFilterTest {
     }
 
     @Test
+    @DisplayName("the permalink lookup is a public read; the rest of the posts prefix is not")
+    void tagsThePermalinkLookupOnly() {
+        assertThat(PublicReadEtagFilter.isPublicRead("GET", "/api/posts/42/location")).isTrue();
+        assertThat(PublicReadEtagFilter.isPublicRead("GET", "/api/posts/42")).isFalse();
+        assertThat(PublicReadEtagFilter.isPublicRead("POST", "/api/posts/42/location")).isFalse();
+    }
+
+    @Test
     @DisplayName("the routes about the signed-in member share the prefix and stay out")
     void leavesOutTheRoutesAboutMe() {
         // /api/members is public; /api/members/me is not, and it is the one

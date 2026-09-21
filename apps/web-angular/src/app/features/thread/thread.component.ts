@@ -147,7 +147,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
       if (Number.isFinite(id) && id > 0) {
-        this.load(id, 0);
+        this.openAt(id, this.requestedPage(), this.requestedPostRef());
         this.api.similarThreads(id, 5)
             .subscribe((list) => this.similar.set(list), () => this.similar.set([]));
         this.watchNewReplies(id);
@@ -161,6 +161,41 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   ngOnDestroy(): void {
     this.replyPoll?.unsubscribe();
+  }
+
+  /**
+   * Opens the thread on the page the URL asks for. A permalink names its
+   * page (`?page=N#post-key`); an older link, a notification or a report
+   * only carry the anchor, so the page is asked to the server first —the
+   * message may live on page 3 and an anchor is useless on page 0.
+   */
+  private openAt(id: number, page: number | null, postRef: string | null): void {
+    if (page !== null || postRef === null) {
+      this.load(id, page ?? 0);
+      return;
+    }
+    this.loading.set(true);
+    this.api.postLocation(postRef).subscribe({
+      next: (location) => this.load(id, location.page),
+      // Not found or not visible: the thread still opens, from the start.
+      error: () => this.load(id, 0),
+    });
+  }
+
+  /** `?page=N` of the current URL, or null when the URL does not name one. */
+  private requestedPage(): number | null {
+    const raw = this.route.snapshot.queryParamMap.get('page');
+    if (raw === null) {
+      return null;
+    }
+    const page = Number(raw);
+    return Number.isInteger(page) && page >= 0 ? page : null;
+  }
+
+  /** The message key of a `#post-<key>` anchor in the current URL, if any. */
+  private requestedPostRef(): string | null {
+    const hash = window.location.hash;
+    return hash.startsWith('#post-') && hash.length > '#post-'.length ? hash.slice('#post-'.length) : null;
   }
 
   /**
@@ -190,6 +225,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.newReplies.set(false);
     const current = this.thread();
     if (current) {
+      this.rememberPage(this.lastPage());
       this.load(current.id, this.lastPage());
     }
   }
@@ -743,7 +779,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   // ---- Enlace permanente al mensaje ----
   sharePost(post: Post): void {
-    const url = window.location.origin + window.location.pathname + '#post-' + (post.publicKey || post.id);
+    // The page travels in the link: whoever opens it lands on the message
+    // even when the thread has grown past the first page.
+    const url = window.location.origin + window.location.pathname
+        + '?page=' + this.currentPage() + '#post-' + (post.publicKey || post.id);
     void navigator.clipboard?.writeText(url);
     this.toast.info('Enlace del mensaje copiado.');
   }
@@ -816,8 +855,21 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (current) {
       // Cambiar de página devuelve al principio del hilo, como una recarga de foro.
       window.scrollTo({ top: 0, behavior: 'auto' });
+      this.rememberPage(page);
       this.load(current.id, page);
     }
+  }
+
+  /**
+   * Keeps the page in the address bar (`?page=N`, no history entry, no
+   * anchor) so a reload or a copied address comes back to the same page.
+   */
+  private rememberPage(page: number): void {
+    void this.router.navigate([], {
+      queryParams: { page: page > 0 ? page : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /**
@@ -832,6 +884,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     const onLastPage = this.currentPage() >= current.posts.totalPages - 1;
     if (!onLastPage) {
+      this.rememberPage(this.lastPage());
       this.load(current.id, this.lastPage());
       return;
     }

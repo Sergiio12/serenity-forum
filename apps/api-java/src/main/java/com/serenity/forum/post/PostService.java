@@ -27,6 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PostService {
 
+    /** An account id that never exists: identity columns start at 1. */
+    private static final Long NOBODY = -1L;
+
     private final int quarantineThreshold;
 
     private final PostRepository postRepository;
@@ -123,11 +126,48 @@ public class PostService {
     public Page<PostDto> pageOfThread(ForumThread thread, int page, int size, String viewerUsername) {
         Pageable pageable = Pagination.limited(page, size);
         ForumUser viewer = findViewer(viewerUsername);
-        boolean staff = viewer != null && (viewer.isStaff() || viewer.isAdmin());
-        Page<Post> posts = staff || viewer == null
+        // Only the staff sees the quarantine of others. A guest used to take the
+        // staff branch and so saw every held message —content included— while a
+        // signed-in member did not; the anti-spam hold was invisible to exactly
+        // the readers it exists for: visitors and crawlers.
+        Page<Post> posts = seesEverything(viewer)
                 ? postRepository.findPageByThreadId(thread.getId(), pageable)
-                : postRepository.findVisiblePageByThreadId(thread.getId(), viewer.getId(), pageable);
+                : postRepository.findVisiblePageByThreadId(thread.getId(), viewerIdOrNobody(viewer), pageable);
         return assembler.toPage(posts, viewer);
+    }
+
+    /**
+     * Locates a message inside its thread as the viewer would see the thread:
+     * same order and same visibility as {@link #pageOfThread}, so the page it
+     * names is the page that actually contains it.
+     *
+     * <p>A message that the viewer cannot see —somebody else's quarantine— is
+     * not located, it is not found: locating it would confirm it exists, and
+     * the page number would point at a slot that is empty for this reader.
+     */
+    @Transactional(readOnly = true)
+    public PostLocationDto locate(Long postId, String viewerUsername, int size) {
+        Post post = postRepository.findWithRelationsById(postId)
+                .orElseThrow(() -> new NotFoundException("Mensaje", postId));
+        ForumThread thread = post.getThread();
+        ForumUser viewer = findViewer(viewerUsername);
+        boolean staff = seesEverything(viewer);
+        if (thread.isDeleted() && !staff) {
+            throw new NotFoundException("Mensaje", postId);
+        }
+        boolean own = viewer != null && post.getAuthor().getId().equals(viewer.getId());
+        if (post.isQuarantined() && !staff && !own) {
+            throw new NotFoundException("Mensaje", postId);
+        }
+        int pageSize = Pagination.limited(0, size).getPageSize();
+        long preceding = staff
+                ? postRepository.countPrecedingInThread(thread.getId(), post.isPinned(), post.getCreatedAt(),
+                        post.getId())
+                : postRepository.countVisiblePrecedingInThread(thread.getId(), viewerIdOrNobody(viewer),
+                        post.isPinned(), post.getCreatedAt(), post.getId());
+        int page = (int) (preceding / pageSize);
+        return new PostLocationDto(thread.getId(), thread.getPublicKey(), post.getId(), post.getPublicKey(), page,
+                pageSize, preceding, post.isQuarantined());
     }
 
     /**
@@ -265,6 +305,19 @@ public class PostService {
             return null;
         }
         return userRepository.findByUsername(username).orElse(null);
+    }
+
+    /** Whether the viewer reads the thread with the quarantine in it: the staff, nobody else. */
+    private static boolean seesEverything(ForumUser viewer) {
+        return viewer != null && (viewer.isStaff() || viewer.isAdmin());
+    }
+
+    /**
+     * The viewer's id for the visibility queries, or an id no account has for a
+     * guest, so the "own quarantine" clause matches nothing.
+     */
+    private static Long viewerIdOrNobody(ForumUser viewer) {
+        return viewer == null ? NOBODY : viewer.getId();
     }
 
     private ForumUser requireUser(String username) {

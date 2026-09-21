@@ -23,6 +23,7 @@ import {
   NewConversation,
   NewPoll,
   Poll,
+  PostLocation,
   LogEntry,
   Appeal,
   Ban,
@@ -140,6 +141,14 @@ export class ForumApi {
 
   thread(id: number, page = 0, size = 15): Observable<ThreadDetail> {
     return this.http.get<ThreadDetail>(`/api/threads/${id}`, { params: pageParams(page, size) });
+  }
+
+  /**
+   * Where a message sits in its thread: the page that contains it for this
+   * viewer and this page size. It is how a permalink opens the right page.
+   */
+  postLocation(ref: number | string, size = 15): Observable<PostLocation> {
+    return this.http.get<PostLocation>(`/api/posts/${ref}/location`, { params: { size } });
   }
 
   createThread(slug: string, title: string, content: string, sensitiveContent: boolean,

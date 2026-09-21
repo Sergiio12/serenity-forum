@@ -105,7 +105,7 @@ describe('ThreadComponent — herramientas de moderación', () => {
           provide: ActivatedRoute,
           useValue: {
             paramMap: of(convertToParamMap({ id: '7' })),
-            snapshot: { paramMap: convertToParamMap({ id: '7' }) },
+            snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({}) },
           },
         },
         {
@@ -265,5 +265,18 @@ describe('ThreadComponent — herramientas de moderación', () => {
     await component.restoreThread();
 
     http.expectNone('/api/threads/7/restore');
+  });
+
+  it('la nota de cuarentena habla en tercera persona a quien no es el autor', () => {
+    const component = create();
+    const held = { ...post(8, 'Mensaje retenido.'), quarantined: true,
+      author: { ...AUTHOR, username: 'otra_persona' } };
+    const current = component.thread()!;
+    component.thread.set({ ...current, posts: { ...current.posts, items: [...current.posts.items, held] } });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Mensaje en cuarentena: solo lo veis su autor y el equipo');
+    expect(text).not.toContain('Tu mensaje está en revisión');
   });
 });

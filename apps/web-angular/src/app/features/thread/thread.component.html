@@ -204,7 +204,11 @@
             @if (post.quarantined) {
               <div class="cw-quarantine-note">
                 <app-icon name="shield" [size]="13" />
-                Tu mensaje está en revisión del equipo antes de ser visible para el resto del foro.
+                @if (auth.user()?.username === post.author.username) {
+                  Tu mensaje está en revisión del equipo antes de ser visible para el resto del foro.
+                } @else {
+                  Mensaje en cuarentena: solo lo veis su autor y el equipo hasta que se revise.
+                }
               </div>
             }
 
