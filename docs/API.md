@@ -124,7 +124,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                                   | Descripción                       |
 | ------ | -------------------------------------- | --------------------------------- |
-| GET    | `/notifications`, `…/unread-count`     | Campana                           |
+| GET    | `/notifications`, `…/unread-count`     | Campana; cada aviso lleva `threadKey` y, si ocurrió en un mensaje que aún existe, `postId`/`postKey` para abrir su página |
 | POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
 | POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |

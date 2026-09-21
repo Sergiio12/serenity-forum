@@ -207,6 +207,45 @@ class WordFilterFlowTest extends BaseIntegrationTest {
         return 0L;
     }
 
+    @Test
+    void bothQuarantineVerdictsReachTheAuthor() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("veredicto");
+        String memberToken = login(member, "Password123");
+        createFilter(admin, "zarandajaveredicto", "QUARANTINE");
+        long threadId = createThread(memberToken, "desahogo", "Hilo de los dos veredictos",
+                "Mensaje inicial sin la palabra filtrada");
+
+        JsonNode approved = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Primera con zarandajaveredicto dentro\"}"));
+        JsonNode rejected = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Segunda con zarandajaveredicto dentro\"}"));
+        assertThat(unreadOf(memberToken)).isZero();
+
+        postAs("/api/moderation/quarantine/" + approved.path("id").asLong() + "/approve", admin, null)
+                .andExpect(status().isNoContent());
+        // the approval names the message, now visible: the bell opens its page
+        JsonNode ok = jsonOf(getAs("/api/notifications", memberToken)).path("items").get(0);
+        assertThat(ok.path("type").asText()).isEqualTo("THREAD_MODERATED");
+        assertThat(ok.path("actorUsername").asText()).isEqualTo("admin");
+        assertThat(ok.path("message").asText()).contains("ya es visible");
+        assertThat(ok.path("postKey").asText()).isEqualTo(approved.path("publicKey").asText());
+
+        postAs("/api/moderation/quarantine/" + rejected.path("id").asLong() + "/reject", admin, null)
+                .andExpect(status().isNoContent());
+        // the rejection used to be signed by the author and dropped as self-addressed
+        JsonNode ko = jsonOf(getAs("/api/notifications", memberToken)).path("items").get(0);
+        assertThat(ko.path("type").asText()).isEqualTo("THREAD_MODERATED");
+        assertThat(ko.path("message").asText()).contains("fue retirado");
+        assertThat(ko.path("threadId").asLong()).isEqualTo(threadId);
+        assertThat(ko.path("postId").isNull()).isTrue();
+        assertThat(unreadOf(memberToken)).isEqualTo(2);
+    }
+
+    private long unreadOf(String token) throws Exception {
+        return jsonOf(getAs("/api/notifications/unread-count", token)).path("count").asLong();
+    }
+
     private long createFilter(String admin, String pattern, String action) throws Exception {
         JsonNode created = jsonOf(postAs("/api/admin/word-filters", admin,
                 "{\"pattern\":\"" + pattern + "\",\"action\":\"" + action + "\"}"));

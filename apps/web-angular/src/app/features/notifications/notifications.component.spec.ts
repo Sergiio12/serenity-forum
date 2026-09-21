@@ -102,7 +102,14 @@ describe('NotificationsComponent', () => {
     component.open(notification(1));
 
     expect(store.markRead).toHaveBeenCalledWith(1);
-    expect(router.navigate).toHaveBeenCalledWith(['/t', 42]);
+    expect(router.navigate).toHaveBeenCalledWith(['/t', 42], undefined);
+  });
+
+  it('abrir una que ocurrió en un mensaje lleva el ancla del mensaje: el hilo abrirá su página', () => {
+    const component = boot();
+    component.open(notification(1, { threadKey: 'hilo-k', postId: 900, postKey: 'msg-k' }));
+
+    expect(router.navigate).toHaveBeenCalledWith(['/t', 'hilo-k'], { fragment: 'post-msg-k' });
   });
 
   it('abrir un mensaje navega al detalle de mensajes y no remarca lo leído', () => {
@@ -113,7 +120,7 @@ describe('NotificationsComponent', () => {
 
     component.open(notification(2, { type: 'MESSAGE', threadId: 9 }));
     expect(store.markRead).toHaveBeenCalledWith(2);
-    expect(router.navigate).toHaveBeenCalledWith(['/mensajes', 9]);
+    expect(router.navigate).toHaveBeenCalledWith(['/mensajes', 9], undefined);
   });
 
   it('borrar una solo la borra a ella: descuenta el total y evita abrir el hilo', () => {

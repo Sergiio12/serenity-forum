@@ -78,6 +78,9 @@ export interface AppNotification {
   type: NotificationType;
   threadId: number | null;
   threadKey: string | null;
+  /** Message the event happened on (reply, reaction, mention, solution), when it still exists. */
+  postId?: number | null;
+  postKey?: string | null;
   threadTitle: string | null;
   message: string;
   read: boolean;

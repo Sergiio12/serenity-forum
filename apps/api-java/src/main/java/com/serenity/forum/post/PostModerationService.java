@@ -89,7 +89,7 @@ public class PostModerationService {
                 "Solución marcada: mensaje #" + postId);
         if (!post.getAuthor().getId().equals(actor.getId())) {
             notificationService.notify(post.getAuthor(), actor, NotificationType.SOLUTION, thread.getId(),
-                    thread.getTitle(),
+                    post.getId(), thread.getTitle(),
                     "Tu mensaje fue marcado como solución en «" + thread.getTitle() + "».");
         }
         return new com.serenity.forum.thread.BestAnswerDto(thread.getId(), postId);
@@ -143,7 +143,10 @@ public class PostModerationService {
                 .toList();
     }
 
-    /** Approves a quarantined message: it becomes visible to the community. */
+    /**
+     * Approves a quarantined message: it becomes visible to the community and
+     * the author learns it, with a link to the message now everybody can see.
+     */
     @Transactional
     public void approveQuarantined(long postId, String moderatorUsername) {
         Post post = requirePost(postId);
@@ -154,6 +157,10 @@ public class PostModerationService {
         postRepository.save(post);
         moderationService.log(moderatorUsername, ModAction.POST_APPROVED, "post",
                 "Mensaje #" + postId + " aprobado desde la cuarentena", null);
+        notificationService.notify(post.getAuthor(), requireUser(moderatorUsername),
+                NotificationType.THREAD_MODERATED, post.getThread().getId(), post.getId(),
+                post.getThread().getTitle(),
+                "Tu mensaje en «" + post.getThread().getTitle() + "» ya es visible para todo el foro.");
     }
 
     /**
@@ -168,10 +175,14 @@ public class PostModerationService {
         if (!post.isQuarantined()) {
             return;
         }
-        notificationService.notify(post.getAuthor(), post.getAuthor(),
-                com.serenity.forum.notification.NotificationType.THREAD_MODERATED,
-                post.getThread().getId(), post.getThread().getTitle(),
-                "Tu primer mensaje no superó la revisión del equipo y fue retirado.");
+        // The moderator is the actor: with the author in both seats the
+        // notification counted as self-addressed and was silently dropped, so
+        // the notice the quarantine promises never reached anybody. No message
+        // id here —the message is about to go and the thread may go with it.
+        notificationService.notify(post.getAuthor(), requireUser(moderatorUsername),
+                NotificationType.THREAD_MODERATED, post.getThread().getId(), post.getThread().getTitle(),
+                "Tu mensaje en «" + post.getThread().getTitle()
+                        + "» no superó la revisión del equipo y fue retirado.");
         postService.remove(post);
         moderationService.log(moderatorUsername, ModAction.POST_REJECTED, "post",
                 "Mensaje #" + postId + " rechazado desde la cuarentena", null);

@@ -4,6 +4,52 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.36.0] — 2026-09-21
+
+Segunda parada del recorrido, la campana: un aviso que ocurrió en un mensaje abre ese mensaje,
+en su página, y los dos veredictos de la cuarentena llegan por fin a quien escribió.
+
+### Añadido — la campana abre el mensaje, no solo el hilo
+
+- **V36 `notifications.post_id`** (también en la sombra `_aud`; sin clave foránea, como
+  `thread_id`, porque un aviso sobrevive al mensaje que lo causó). `NotificationService.notify`
+  gana la sobrecarga con `postId`; la usan las respuestas (`WatchService.notifyActivity` recibe
+  ya el id de la respuesta), las reacciones, las menciones escritas en un mensaje
+  (`MentionService.notifyMentions` con `postId`; las del muro siguen sin él) y la solución
+  marcada. `NotificationDto` expone `postId` y `postKey`; la clave se resuelve al renderizar y
+  queda a `null` si el mensaje fue borrado (la restricción de borrado lógico de `Post` lo oculta).
+- **SPA**: `core/notification-link.ts` decide el destino de un aviso —bandeja para privados;
+  `/t/{clave}` con `#post-{clave}` cuando hay mensaje; `/t/{clave}` a secas si no— y lo usan la
+  campana (`app.component`) y la página de notificaciones. La pantalla del hilo lee el fragmento
+  del router (`route.snapshot.fragment`) además de la barra, pregunta `/location` y abre esa
+  página.
+
+### Corregido — el veredicto de la cuarentena no llegaba a nadie
+
+- README prometía «rechazar elimina y avisa al autor», pero `rejectQuarantined` firmaba el
+  aviso con el propio autor como actor y `NotificationService.notify` lo descartaba por
+  autodirigido: medido en vivo, `unread-count` del autor seguía en 0 tras el rechazo. Ahora el
+  actor es el moderador; el texto nombra el hilo y el aviso no lleva mensaje (está a punto de
+  desaparecer, quizá con su hilo). La **aprobación**, que antes no avisaba, avisa también
+  («Tu mensaje en «…» ya es visible para todo el foro») con `postKey`, así que la campana abre
+  el mensaje recién publicado.
+
+### Verificación
+
+- `WordFilterFlowTest` +1 (`bothQuarantineVerdictsReachTheAuthor`: aprobación con `postKey` del
+  mensaje y actor `admin`; rechazo con `postId` nulo; dos no leídas al final).
+- `NotificationFlowTest` +2 (mención apunta al mensaje y un seguimiento no lleva ninguno; el
+  aviso sobrevive al borrado de su mensaje con `postKey` nulo) y las respuestas y reacciones
+  comprueban `postId`/`postKey`. `core/notification-link.spec` (5) y `notifications.component`
+  +1.
+- En vivo contra la base H2 de 2.35.0: Flyway aplica V36 en caliente (`Migrating schema to
+  version "36 - notification post id"`) y Envers valida la sombra; una respuesta retenida,
+  aprobada por `admin`, deja al autor un aviso `THREAD_MODERATED` firmado por `admin` con
+  `postKey`, y `/location` de esa clave devuelve `page: 1` para el autor y para un invitado; el
+  autor del hilo recibe el `REPLY` con la misma clave. Antes del arreglo, el rechazo dejaba
+  `unread-count` a 0.
+- `docs/SCHEMA.md` regenerado (36 migraciones, `notifications` 16 columnas).
+
 ## [2.35.0] — 2026-09-21
 
 Primera pantalla del recorrido «sección a sección»: el hilo. Un enlace permanente abre ahora la
@@ -3084,6 +3130,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

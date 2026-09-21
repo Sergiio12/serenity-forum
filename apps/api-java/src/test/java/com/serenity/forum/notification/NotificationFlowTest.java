@@ -37,8 +37,14 @@ class NotificationFlowTest extends BaseIntegrationTest {
         long authorUnread = unreadCount(authorToken);
         assertThat(authorUnread).isGreaterThanOrEqualTo(1);
         var notifications = jsonOf(getAs("/api/notifications", authorToken));
-        assertThat(notifications.path("items").get(0).path("type").asText()).isEqualTo("REPLY");
-        assertThat(notifications.path("items").get(0).path("actorUsername").asText()).isEqualTo(replier);
+        var reply = notifications.path("items").get(0);
+        assertThat(reply.path("type").asText()).isEqualTo("REPLY");
+        assertThat(reply.path("actorUsername").asText()).isEqualTo(replier);
+        // the notification names the reply itself, so the bell can open its page
+        var lastPost = lastPostOf(threadId);
+        assertThat(reply.path("postId").asLong()).isEqualTo(lastPost.path("id").asLong());
+        assertThat(reply.path("postKey").asText()).isEqualTo(lastPost.path("publicKey").asText());
+        assertThat(reply.path("threadKey").asText()).isNotBlank();
 
         long watcherUnread = unreadCount(watcherToken);
         assertThat(watcherUnread).isGreaterThanOrEqualTo(1);
@@ -63,6 +69,52 @@ class NotificationFlowTest extends BaseIntegrationTest {
         var notifications = jsonOf(getAs("/api/notifications", authorToken));
         assertThat(notifications.path("items").get(0).path("type").asText()).isEqualTo("LIKE");
         assertThat(notifications.path("items").get(0).path("threadId").asLong()).isEqualTo(threadId);
+        assertThat(notifications.path("items").get(0).path("postId").asLong()).isEqualTo(postId);
+    }
+
+    @Test
+    void aMentionPointsAtTheMessageAndAMovedOnEventDoesNot() throws Exception {
+        String mentioned = registerNamed("citado");
+        String mentionedToken = login(mentioned, "Password123");
+        String writer = registerNamed("citador");
+        String writerToken = login(writer, "Password123");
+
+        long threadId = createThread(writerToken, "habitos", "Hilo con una mención",
+                "Apertura sin menciones");
+        postAs("/api/threads/" + threadId + "/posts", writerToken,
+                "{\"content\":\"Hola @" + mentioned + ", esto va por ti\"}").andExpect(status().isCreated());
+
+        var mention = jsonOf(getAs("/api/notifications", mentionedToken)).path("items").get(0);
+        assertThat(mention.path("type").asText()).isEqualTo("MENTION");
+        assertThat(mention.path("postId").asLong()).isEqualTo(lastPostOf(threadId).path("id").asLong());
+
+        // a follow happens nowhere in particular: no message, no thread
+        postAs("/api/members/" + writer + "/follow", mentionedToken, null).andExpect(status().isCreated());
+        var follow = jsonOf(getAs("/api/notifications", writerToken)).path("items").get(0);
+        assertThat(follow.path("type").asText()).isEqualTo("FOLLOW");
+        assertThat(follow.path("postId").isNull()).isTrue();
+        assertThat(follow.path("postKey").isNull()).isTrue();
+    }
+
+    @Test
+    void aNotificationOutlivesItsMessageWithoutAKey() throws Exception {
+        String author = registerNamed("borrado");
+        String authorToken = login(author, "Password123");
+        long threadId = createThread(authorToken, "habitos", "Hilo cuya respuesta se borra",
+                "Apertura del hilo cuya respuesta se borra");
+        String replier = registerNamed("borrador");
+        String replierToken = login(replier, "Password123");
+        var reply = jsonOf(postAs("/api/threads/" + threadId + "/posts", replierToken,
+                "{\"content\":\"Respuesta que luego se borra\"}").andExpect(status().isCreated()));
+        long replyId = reply.path("id").asLong();
+
+        deleteAs("/api/posts/" + replyId, replierToken).andExpect(status().isNoContent());
+
+        var notification = jsonOf(getAs("/api/notifications", authorToken)).path("items").get(0);
+        assertThat(notification.path("type").asText()).isEqualTo("REPLY");
+        assertThat(notification.path("postId").asLong()).isEqualTo(replyId);
+        // no key for a message that is gone: the client opens the thread from the start
+        assertThat(notification.path("postKey").isNull()).isTrue();
     }
 
     @Test
@@ -122,6 +174,11 @@ class NotificationFlowTest extends BaseIntegrationTest {
     private long firstPostId(long threadId) throws Exception {
         var detail = jsonOf(getAs("/api/threads/" + threadId, null));
         return detail.path("posts").path("items").get(0).path("id").asLong();
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode lastPostOf(long threadId) throws Exception {
+        var items = jsonOf(getAs("/api/threads/" + threadId, null)).path("posts").path("items");
+        return items.get(items.size() - 1);
     }
 
     private String demoToken(String username) throws Exception {

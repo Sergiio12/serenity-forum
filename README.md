@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.35.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.36.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -111,7 +111,7 @@ scripts-agent-ai/api-checkstyle.sh   # estilo de código
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 35 migraciones** de esquema automáticamente (`V1`–`V35`).
+primer arranque y **Flyway aplica las 36 migraciones** de esquema automáticamente (`V1`–`V36`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía.
@@ -229,7 +229,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   staff), el **tiempo relativo** («ahora mismo», «hace 5 min», «hace 2 h»…) y las **no leídas
   destacadas** en negrita. Desde la campana se puede marcar todo como leído al instante y en la
   página cada fila se puede borrar por separado (`DELETE /api/notifications/{id}`); nada de esto
-  recarga la página.
+  recarga la página. Un aviso que ocurrió en un mensaje concreto (respuesta, reacción, mención,
+  solución) lo recuerda (`postId`/`postKey`, V36) y abre el hilo **en la página de ese mensaje**;
+  si el mensaje ya no existe, el aviso sigue ahí y abre el hilo desde el principio.
 - **Avisos del staff**: mensajes oficiales destacados para todo el foro.
 - **Avisos en vivo (SSE)**: la campana se actualiza al instante por un canal de eventos del
   servidor (`/api/notifications/stream`) que se abre con la sesión y se cierra al salir; los
@@ -313,8 +315,8 @@ Todo lo siguiente está operativo y verificado por los tests.
   máximo 50 por lote). Las ya revisadas o inexistentes se omiten sin romper el lote, y cada
   veredicto queda auditado por separado.
 - **Cuarentena anti-spam**: los primeros mensajes de una cuenta nueva quedan retenidos hasta
-  que el staff los revisa (pestaña «Cuarentena»: aprobar publica, rechazar elimina y avisa al
-  autor; todo auditado). Mientras tanto solo los ven su autor y el staff: ni los demás
+  que el staff los revisa (pestaña «Cuarentena»: aprobar publica y avisa al autor con enlace
+  al mensaje, rechazar elimina y avisa; todo auditado). Mientras tanto solo los ven su autor y el staff: ni los demás
   miembros, ni los visitantes sin sesión, ni el RSS. Umbral configurable (`app.moderation.quarantine-first-posts`, 3 por
   defecto; el contenido semilla de demostración nunca se cuarentena).
 - **Sanciones**: avisos con puntos, suspensión temporal (presets de 1 h a 30 días o duración

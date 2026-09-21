@@ -194,8 +194,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** The message key of a `#post-<key>` anchor in the current URL, if any. */
   private requestedPostRef(): string | null {
-    const hash = window.location.hash;
-    return hash.startsWith('#post-') && hash.length > '#post-'.length ? hash.slice('#post-'.length) : null;
+    // The router knows the fragment it is navigating to; the address bar is
+    // the fallback for a page opened straight from a pasted link.
+    const fragment = this.route.snapshot.fragment ?? window.location.hash.replace(/^#/, '');
+    return fragment.startsWith('post-') && fragment.length > 'post-'.length ? fragment.slice('post-'.length) : null;
   }
 
   /**

@@ -152,8 +152,8 @@ public class PostReactionService {
 
     private void notifyAuthor(Post post, ForumUser reactor, ForumUser author, ReactionType type) {
         ForumThread thread = post.getThread();
-        notificationService.notify(author, reactor, NotificationType.LIKE, thread.getId(), thread.getTitle(),
-                reactor.getUsername() + " reaccionó " + type.getDisplayName() + " a tu mensaje en «"
+        notificationService.notify(author, reactor, NotificationType.LIKE, thread.getId(), post.getId(),
+                thread.getTitle(), reactor.getUsername() + " reaccionó " + type.getDisplayName() + " a tu mensaje en «"
                         + thread.getTitle() + "».");
     }
 }

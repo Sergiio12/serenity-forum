@@ -41,16 +41,19 @@ public class WatchService {
     }
 
     /**
-     * Notifies the thread author and every watcher (except the replier) about a new reply.
+     * Notifies the thread author and every watcher (except the replier) about a
+     * new reply. The notification carries the reply itself, so the bell opens
+     * the thread on its page.
      */
     @Transactional
-    public void notifyActivity(ForumThread thread, ForumUser replier) {
-        notificationService.notify(thread.getAuthor(), replier, NotificationType.REPLY, thread.getId(),
-                thread.getTitle(), replier.getUsername() + " respondió en «" + thread.getTitle() + "».");
+    public void notifyActivity(ForumThread thread, ForumUser replier, Long replyId) {
+        String message = replier.getUsername() + " respondió en «" + thread.getTitle() + "».";
+        notificationService.notify(thread.getAuthor(), replier, NotificationType.REPLY, thread.getId(), replyId,
+                thread.getTitle(), message);
         for (ThreadWatch watch : watchRepository.findByThreadId(thread.getId(),
                 PageRequest.of(0, MAX_WATCHER_NOTIFICATIONS))) {
-            notificationService.notify(watch.getUser(), replier, NotificationType.REPLY, thread.getId(),
-                    thread.getTitle(), replier.getUsername() + " respondió en «" + thread.getTitle() + "».");
+            notificationService.notify(watch.getUser(), replier, NotificationType.REPLY, thread.getId(), replyId,
+                    thread.getTitle(), message);
         }
     }
 

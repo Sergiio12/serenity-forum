@@ -47,6 +47,10 @@ public class Notification extends AuditableEntity {
     @Column
     private Long threadId;
 
+    /** Message the event happened on, when there is one; the bell opens its page. */
+    @Column
+    private Long postId;
+
     @Column(length = 150)
     private String threadTitle;
 
@@ -91,6 +95,14 @@ public class Notification extends AuditableEntity {
 
     public void setThreadId(Long threadId) {
         this.threadId = threadId;
+    }
+
+    public Long getPostId() {
+        return postId;
+    }
+
+    public void setPostId(Long postId) {
+        this.postId = postId;
     }
 
     public String getThreadTitle() {

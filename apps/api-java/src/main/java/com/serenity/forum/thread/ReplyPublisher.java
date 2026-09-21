@@ -43,8 +43,8 @@ public class ReplyPublisher {
         thread.setLastPostAt(Instant.now());
         author.setPostCount(author.getPostCount() + 1);
         trophies.awardNewTrophies(author);
-        watches.notifyActivity(thread, author);
-        mentions.notifyMentions(content, author, thread.getId(), thread.getTitle());
+        watches.notifyActivity(thread, author, post.getId());
+        mentions.notifyMentions(content, author, thread.getId(), post.getId(), thread.getTitle());
         return posts.toDto(post, author);
     }
 
@@ -65,7 +65,7 @@ public class ReplyPublisher {
         thread.setLastPostAt(java.time.Instant.now());
         author.setPostCount(author.getPostCount() + 1);
         trophies.awardNewTrophies(author);
-        mentions.notifyMentions(content, author, thread.getId(), thread.getTitle());
+        mentions.notifyMentions(content, author, thread.getId(), post.getId(), thread.getTitle());
     }
 
     /**
@@ -78,8 +78,8 @@ public class ReplyPublisher {
         thread.setLastPostAt(java.time.Instant.now());
         author.setPostCount(author.getPostCount() + 1);
         trophies.awardNewTrophies(author);
-        watches.notifyActivity(thread, author);
-        mentions.notifyMentions(content, author, thread.getId(), thread.getTitle());
+        watches.notifyActivity(thread, author, post.getId());
+        mentions.notifyMentions(content, author, thread.getId(), post.getId(), thread.getTitle());
         return posts.toDto(post, author);
     }
 }

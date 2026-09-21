@@ -6,6 +6,7 @@ import { Subscription, filter, interval } from 'rxjs';
 import { AuthStore } from './core/auth-store';
 import { ForumApi } from './core/forum-api.service';
 import { AppNotification, QuickResults, SanctionView, SiteConfig } from './core/models/api.models';
+import { notificationLink } from './core/notification-link';
 import { ThemeService } from './core/theme.service';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
 import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outlet.component';
@@ -360,12 +361,9 @@ export class AppComponent implements OnDestroy {
     if (!notification.read) {
       this.notifications.markRead(notification.id);
     }
-    if (notification.threadId !== null) {
-      if (notification.type === 'MESSAGE') {
-        void this.router.navigate(['/mensajes', notification.threadId]);
-      } else {
-        void this.router.navigate(['/t', notification.threadId]);
-      }
+    const link = notificationLink(notification);
+    if (link) {
+      void this.router.navigate(link.commands, link.extras);
     }
   }
 

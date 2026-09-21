@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { NotificationStore } from '../../core/notification-store';
 import { AppNotification, Page } from '../../core/models/api.models';
+import { notificationLink } from '../../core/notification-link';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
@@ -97,12 +98,9 @@ export class NotificationsComponent {
       // Optimistic: the badge drops now; the list refreshes after navigation.
       this.store.markRead(notification.id);
     }
-    if (notification.threadId !== null) {
-      if (notification.type === 'MESSAGE') {
-        void this.router.navigate(['/mensajes', notification.threadKey ?? notification.threadId]);
-      } else {
-        void this.router.navigate(['/t', notification.threadKey ?? notification.threadId]);
-      }
+    const link = notificationLink(notification);
+    if (link) {
+      void this.router.navigate(link.commands, link.extras);
     }
   }
 

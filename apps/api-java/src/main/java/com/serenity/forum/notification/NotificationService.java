@@ -29,17 +29,20 @@ public class NotificationService {
     private final NotificationStreamService stream;
     private final com.serenity.forum.thread.ForumThreadRepository threads;
     private final com.serenity.forum.conversation.ConversationRepository conversations;
+    private final com.serenity.forum.post.PostRepository posts;
 
     public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
             UserSettingsRepository settingsRepository, NotificationStreamService stream,
             com.serenity.forum.thread.ForumThreadRepository threads,
-            com.serenity.forum.conversation.ConversationRepository conversations) {
+            com.serenity.forum.conversation.ConversationRepository conversations,
+            com.serenity.forum.post.PostRepository posts) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.settingsRepository = settingsRepository;
         this.stream = stream;
         this.threads = threads;
         this.conversations = conversations;
+        this.posts = posts;
     }
 
     /**
@@ -47,6 +50,16 @@ public class NotificationService {
      */
     @Transactional(propagation = Propagation.REQUIRED)
     public void notify(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId,
+            String threadTitle, String message) {
+        notify(recipient, actor, type, threadId, null, threadTitle, message);
+    }
+
+    /**
+     * Same, for an event that happened on one message of the thread: the bell
+     * will open the thread on the page of that message.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void notify(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
             String threadTitle, String message) {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
             return;
@@ -59,6 +72,7 @@ public class NotificationService {
         notification.setActor(actor);
         notification.setType(type);
         notification.setThreadId(threadId);
+        notification.setPostId(postId);
         notification.setThreadTitle(truncate(threadTitle, 150));
         notification.setMessage(truncate(message, MAX_MESSAGE_LENGTH));
         notificationRepository.save(notification);
@@ -157,9 +171,15 @@ public class NotificationService {
         if (notification.getThreadId() != null) {
             threadKey = resolveLinkKey(notification.getType(), notification.getThreadId());
         }
+        // A removed message hides itself through the entity's soft-delete
+        // restriction, so the key comes back null and the client opens the thread.
+        String postKey = notification.getPostId() == null ? null
+                : posts.findById(notification.getPostId()).map(com.serenity.forum.post.Post::getPublicKey)
+                        .orElse(null);
         return new NotificationDto(notification.getId(),
                 notification.getActor() == null ? null : notification.getActor().getUsername(),
                 notification.getType().name(), notification.getThreadId(), threadKey,
+                notification.getPostId(), postKey,
                 notification.getThreadTitle(), notification.getMessage(), notification.getReadAt() != null,
                 notification.getCreatedAt());
     }
