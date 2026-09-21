@@ -269,6 +269,85 @@ fn hex_value(byte: u8) -> Option<u8> {
     }
 }
 
+/// Tamaño del resumen SHA-1, en bytes.
+pub const SHA1_LEN: usize = 20;
+
+/// Estado inicial de SHA-1 (FIPS 180-4, §5.3.1).
+const SHA1_H0: [u32; 5] = [
+    0x6745_2301,
+    0xEFCD_AB89,
+    0x98BA_DCFE,
+    0x1032_5476,
+    0xC3D2_E1F0,
+];
+
+/// Resumen SHA-1 de un mensaje.
+///
+/// # Por qué existe SHA-1 en una crate de 2026
+///
+/// No para firmar nada. El plugin de autenticación `mysql_native_password` —el
+/// que usan MariaDB y MySQL hasta 5.7, y el único que aceptan muchos despliegues
+/// por compatibilidad— define su respuesta como
+/// `SHA1(clave) XOR SHA1(sal || SHA1(SHA1(clave)))`. Sin SHA-1 no se puede hablar
+/// con esos servidores, y el backend MySQL quedaría limitado a MySQL 8.
+///
+/// SHA-1 está roto para **firmas**: se pueden fabricar dos documentos con el mismo
+/// resumen. Aquí no se firma nada; se deriva una prueba de conocimiento de una
+/// contraseña dentro de un protocolo que ya está definido así. La elección del
+/// algoritmo no es de este código, es del servidor al que se conecta.
+///
+/// Implementación directa de FIPS 180-4 §6.1.2, con los vectores oficiales en las
+/// pruebas: es el mismo criterio que se aplica a [`sha256`].
+pub fn sha1(message: &[u8]) -> [u8; SHA1_LEN] {
+    let mut state = SHA1_H0;
+
+    for block in padded(message) {
+        let mut words = [0u32; 80];
+        for (index, chunk) in block.chunks_exact(4).enumerate() {
+            words[index] = u32::from_be_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        }
+        // FIPS 180-4 §6.1.2 paso 1: los dieciséis primeros vienen del bloque y el
+        // resto se deriva de los cuatro anteriores.
+        for index in 16..80 {
+            words[index] =
+                (words[index - 3] ^ words[index - 8] ^ words[index - 14] ^ words[index - 16])
+                    .rotate_left(1);
+        }
+
+        let [mut h0, mut h1, mut h2, mut h3, mut h4] = state;
+        for (index, word) in words.iter().enumerate() {
+            // §6.1.2 paso 3: la función y la constante cambian cada veinte rondas.
+            let (selector, round_constant) = match index {
+                0..=19 => ((h1 & h2) | ((!h1) & h3), 0x5A82_7999u32),
+                20..=39 => (h1 ^ h2 ^ h3, 0x6ED9_EBA1),
+                40..=59 => ((h1 & h2) | (h1 & h3) | (h2 & h3), 0x8F1B_BCDC),
+                _ => (h1 ^ h2 ^ h3, 0xCA62_C1D6),
+            };
+            let temp = h0
+                .rotate_left(5)
+                .wrapping_add(selector)
+                .wrapping_add(h4)
+                .wrapping_add(round_constant)
+                .wrapping_add(*word);
+            h4 = h3;
+            h3 = h2;
+            h2 = h1.rotate_left(30);
+            h1 = h0;
+            h0 = temp;
+        }
+
+        for (slot, value) in state.iter_mut().zip([h0, h1, h2, h3, h4]) {
+            *slot = slot.wrapping_add(value);
+        }
+    }
+
+    let mut out = [0u8; SHA1_LEN];
+    for (chunk, word) in out.chunks_exact_mut(4).zip(state) {
+        chunk.copy_from_slice(&word.to_be_bytes());
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
@@ -397,5 +476,48 @@ mod tests {
         assert_eq!(from_hex("zz"), None);
         assert_eq!(from_hex("abc"), None, "longitud impar");
         assert_eq!(from_hex(""), Some(Vec::new()));
+    }
+
+    #[test]
+    fn sha1_coincide_con_los_vectores_de_fips_180_4() {
+        // Los tres ejemplos de la norma, más el caso vacío. Sin esto, una
+        // implementación propia de SHA-1 sería solo código que parece correcto.
+        let casos: [(&str, &str); 4] = [
+            ("", "da39a3ee5e6b4b0d3255bfef95601890afd80709"),
+            ("abc", "a9993e364706816aba3e25717850c26c9cd0d89d"),
+            (
+                "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+                "84983e441c3bd26ebaae4aa1f95129e5e54670f1",
+            ),
+            (
+                "abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu",
+                "a49b2446a02c645bf419f995b67091253a04a259",
+            ),
+        ];
+        for (texto, esperado) in casos {
+            let obtenido = hex(&super::sha1(texto.as_bytes()));
+            assert_eq!(obtenido, esperado, "SHA-1 de {texto:?}");
+        }
+    }
+
+    #[test]
+    fn sha1_de_un_millon_de_a_coincide_con_la_norma() {
+        // El cuarto vector de FIPS 180-4. Es el que detecta un error en el
+        // manejo de los bloques, que los mensajes cortos no ejercitan.
+        let mensaje = vec![b'a'; 1_000_000];
+        assert_eq!(
+            hex(&super::sha1(&mensaje)),
+            "34aa973cd4c4daa4f61eeb2bdbad27316534016f"
+        );
+    }
+
+    fn hex(bytes: &[u8]) -> String {
+        const DIGITOS: &[u8; 16] = b"0123456789abcdef";
+        let mut text = String::with_capacity(bytes.len() * 2);
+        for byte in bytes {
+            text.push(char::from(DIGITOS[usize::from(byte >> 4)]));
+            text.push(char::from(DIGITOS[usize::from(byte & 0x0f)]));
+        }
+        text
     }
 }

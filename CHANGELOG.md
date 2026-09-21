@@ -4,6 +4,101 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.30.0] — 2026-09-21
+
+El módulo de auditoría habla MySQL: cliente del protocolo escrito a mano y verificado contra un servidor que lo habla de verdad.
+
+### Añadido — cliente del protocolo MySQL
+
+El encargo pedía MySQL para la auditoría técnica, y chocaba de frente con una
+regla del proyecto: esta crate no descarga nada. Un driver de MySQL habría sido
+la primera dependencia externa del módulo, y justo la más difícil de justificar
+—es código de red que habla con un servidor, exactamente la superficie que la
+política de dependencias quiere mantener pequeña.
+
+Así que `src/mysql.rs` (708 líneas) implementa el **protocolo de texto** sobre
+`std::net::TcpStream`: tramas de tres bytes de longitud y uno de secuencia,
+saludo v10, autenticación `mysql_native_password`, juego de resultados con sus
+definiciones de columna, enteros y cadenas de longitud codificada en sus cuatro
+formas, y paquetes OK, ERR y EOF. Cubre lo que el almacén necesita —consultas y
+escrituras— y no cubre el protocolo binario de sentencias preparadas, ni TLS, ni
+compresión, ni cambios de plugin a mitad de sesión. Cada uno de esos límites
+está dicho en la documentación del módulo, no dejado a la intuición de quien lo
+use.
+
+Solo `mysql_native_password`, que es lo que usan MariaDB y MySQL hasta 5.7.
+MySQL 8 pide `caching_sha2_password` por defecto: contra ese servidor la
+conexión falla con un error que dice qué plugin se pidió y cuál se sabe
+responder, en vez de intentarlo a medias.
+
+Para eso hacía falta SHA-1, que no estaba. Entra en `crypto.rs` como
+implementación directa de FIPS 180-4 §6.1.2 con los cuatro vectores oficiales en
+las pruebas, incluido el del millón de «a». Es el mismo criterio que ya se
+aplicaba a SHA-256: un algoritmo que se escribe a mano se verifica contra
+vectores de quien lo especificó, no contra sí mismo.
+
+### Lo que se pudo verificar, y cómo
+
+Hasta ahora la posición era que el recorrido completo contra un servidor no se
+podía comprobar en un entorno aislado. Eso ha dejado de ser cierto:
+[`mysql-mimic`](https://pypi.org/project/mysql-mimic/) implementa el protocolo
+en Python puro y se instala desde PyPI. No es MySQL, y la diferencia importa —no
+valida dialecto, ni tipos de columna, ni InnoDB—, pero sí habla el protocolo, y
+eso es justo lo que pone a prueba un cliente.
+
+Con eso hay dos capas nuevas de pruebas:
+
+- Una prueba de unidad levanta un **servidor de pega** en un puerto local,
+  saluda con secuencia 0 y anota con qué secuencia responde el cliente. No
+  necesita nada instalado y cierra el único hueco que las pruebas de trozos
+  sueltos no podían cubrir: el diálogo.
+- `tests/mysql_en_vivo.rs`, cuatro pruebas de integración que **solo corren si
+  hay servidor**. Sin `SERENITY_AUDIT_TEST_MYSQL` avisan por stderr y se saltan;
+  un test que finge comprobar algo es peor que uno que admite que no lo hizo.
+  Comprobadas contra `tests/mysql_fixture.py` —un servidor mínimo de `mysql-mimic`
+  que entra en el repositorio para que cualquiera pueda repetirlo— cubren la
+  autenticación, un `SELECT` con sus nombres de columna, que un NULL no se
+  confunde con una cadena vacía, y que una contraseña equivocada produce un
+  error que dice que fue la autenticación.
+
+**Tres defectos reales que solo aparecieron hablando con un servidor.** Merece
+la pena dejarlos escritos, porque los tres pasaban todas las pruebas de unidad:
+
+1. La respuesta de autenticación se enviaba con secuencia 0 en vez de continuar
+   la del saludo. El servidor cerraba con `Expected seq(1) got seq(0)`, y desde
+   el cliente eso se leía como unas credenciales malas.
+2. El primer paquete de un juego de resultados pasaba por el mismo comprobador
+   que la respuesta de autenticación. Un `SELECT` de una sola columna empieza
+   por `0x01`, que no es ni un paquete OK ni un error: **la consulta más sencilla
+   que existe fallaba**.
+3. `max(13, longitud − 8).min(13)` para la segunda parte de la sal: el `.min(13)`
+   dejaba la expresión en una constante. Con los 21 bytes habituales da igual;
+   con un saludo mayor se habría truncado la sal.
+
+Los tres están corregidos y el primero tiene su prueba. De paso, la comprobación
+de que la longitud de una trama cabe en 24 bits ha dejado de ser un test para
+ser una aserción de compilación junto a la constante, que es donde sirve de algo.
+
+### Lo que **no** está hecho
+
+El almacén sigue sobre SQLite. `db::Db` expone veinte métodos del modelo SQLite
+—`prepare`, `step`, `column_*`, PRAGMAs, WAL—, `store.rs` tiene veintidós
+sentencias y seis módulos dependen de ello: cambiarlo de sitio es una operación
+grande, no un ajuste. Esta entrega deja el cliente listo y verificado; el
+almacén sobre MySQL queda pendiente y marcado como tal en la tabla de estado del
+módulo.
+
+### Corregido — documentación del módulo
+
+El README de `technical-audit-rs` llevaba varias versiones sin tocarse: marcaba
+como pendientes el esquema, la ingesta, los operadores y las consultas (todas
+hechas), daba un peso del binario que ya no era el real y documentaba dos
+variables de entorno de las ocho que existen. La tabla de estado se ha reescrito
+contando las pruebas que hay en el árbol —248 de librería más 4 de integración,
+repartidas módulo a módulo— en vez de lo que se planeó, y la de configuración
+está completa.
+
+
 ## [2.29.0] — 2026-09-21
 
 El cuadro de mando ya está en el binario, y se ve contra datos reales.
@@ -2657,6 +2752,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -32,8 +32,9 @@ De ahí las cuatro reglas que definen este módulo:
 FFI. Consecuencias: el build no descarga nada (funciona con la red cortada,
 `CARGO_NET_OFFLINE=1`), la superficie de suministro es cero y el binario de
 release pesa ~330 KB. El precio es escribir a mano lo que otros resuelven con
-una dependencia (HTTP/1.1, JSON, hashing), que aquí se hace con pruebas sobre
-vectores conocidos.
+una dependencia (HTTP/1.1, JSON, hashing y ahora también el protocolo de MySQL),
+que aquí se hace con pruebas sobre vectores conocidos. El binario de release
+pesa 656 KB.
 
 **`unsafe` confinado.** La crate lo prohíbe (`#![deny(unsafe_code)]`) y solo
 `src/db` lo reactiva, porque ahí está el FFI. Si mañana alguien escribe `unsafe`
@@ -47,6 +48,15 @@ mueve una conexión a otro hilo y la usa allí.
 
 **Lints como en el resto del proyecto.** Clippy con `pedantic` y `-D warnings`,
 más `rustfmt --check`: el estilo no se discute en las revisiones.
+
+**MySQL es opcional y SQLite sigue siendo el predeterminado.** `src/mysql.rs`
+implementa el protocolo de texto de MySQL sobre `std::net::TcpStream`, sin
+crates, igual que el resto. La razón de que no sea el almacén por defecto es
+justamente esa: SQLite llega como biblioteca del sistema probada por otros
+durante veinte años, mientras que un cliente de protocolo escrito aquí lo
+mantiene quien mantiene esto. Está verificado contra un servidor que habla el
+protocolo de verdad —véase más abajo—, pero el almacén sigue sobre SQLite
+mientras no se decida lo contrario.
 
 ## Puesta en marcha
 
@@ -64,24 +74,100 @@ aparta. La versión queda fijada igualmente en `rust-toolchain.toml`.
 
 Todo llega por entorno; nada sensible se escribe en el repositorio.
 
+Del servicio:
+
 | Variable | Por defecto | Significado |
 |----------|-------------|-------------|
 | `SERENITY_AUDIT_DB` | `data/audit-rs.sqlite3` | Fichero de la base de datos del módulo |
-| `AUDIT_RS_STRICT` | *(vacía)* | Si está definida, los `make audit-rs-*` fallan en vez de saltarse cuando no hay toolchain (la CI la usa) |
+| `SERENITY_AUDIT_BIND` | `127.0.0.1:8790` | Dirección y puerto en los que escucha |
+| `SERENITY_AUDIT_INGEST_TOKEN` | *(obligatoria)* | Token con el que la aplicación presenta sus señales |
+| `SERENITY_AUDIT_RETENTION_DAYS` | `30` | Días de historia conservados; `0` desactiva la purga |
+| `SERENITY_AUDIT_CREDENTIALS` | `data/audit-rs-credentials.txt` | Dónde se escriben las credenciales del primer arranque |
+
+Del cuadro de mando (`audit-rs dashboard`):
+
+| Variable | Significado |
+|----------|-------------|
+| `SERENITY_AUDIT_URL` | Servicio al que se conecta; también vale como primer argumento |
+| `SERENITY_AUDIT_USER` / `SERENITY_AUDIT_PASSWORD` | Credenciales técnicas, si no se piden por consola |
+
+De las pruebas y del build:
+
+| Variable | Significado |
+|----------|-------------|
+| `AUDIT_RS_STRICT` | Si está definida, los `make audit-rs-*` fallan en vez de saltarse cuando no hay toolchain (la CI la usa) |
+| `SERENITY_AUDIT_TEST_MYSQL` | `equipo:puerto` de un servidor MySQL para activar `tests/mysql_en_vivo.rs` |
+| `SERENITY_AUDIT_TEST_MYSQL_USER` / `_PASSWORD` / `_DATABASE` | Credenciales de ese servidor |
 
 ## Estado
 
-| Pieza | Estado |
-|-------|--------|
-| Toolchain reproducible y verificado | hecho |
-| Capa de datos (SQLite por FFI, transacciones, PRAGMAs) | hecho, 19 pruebas |
-| Esquema y migraciones del almacén técnico | pendiente |
-| Ingesta HTTP autenticada (la aplicación envía señales) | pendiente |
-| Operadores, hashes y sesiones propias | pendiente |
-| Consultas de diagnóstico, correlación y retención | pendiente |
-| Retirada de la auditoría técnica de la API y de la SPA | pendiente |
+Contado sobre lo que hay en el árbol, no sobre lo que se planeó: **248 pruebas
+de librería** más **4 de integración**, repartidas así.
+
+| Pieza | Estado | Pruebas |
+|-------|--------|---------|
+| Toolchain reproducible y verificado | hecho | — |
+| Capa de datos (SQLite por FFI, transacciones, PRAGMAs) | hecho | 12 en `db` |
+| Esquema y migraciones del almacén técnico | hecho | 6 en `schema` |
+| Ingesta HTTP autenticada (la aplicación envía señales) | hecho | 40 en `server`, 18 en `http` |
+| Operadores, hashes y sesiones propias | hecho | 12 en `auth`, 10 en `crypto` |
+| Consultas de diagnóstico, correlación y retención | hecho | 17 en `store`, 8 en `service` |
+| Cuadro de mando en el propio binario | hecho | 8 en `dashboard`, 74 en `ui` |
+| Configuración, JSON y cliente HTTP propios | hecho | 13 en `config`, 14 en `json`, 6 en `client` |
+| Cliente del protocolo MySQL | hecho | 9 + 4 contra servidor |
+| Almacén sobre MySQL en vez de SQLite | **pendiente** | — |
+| Retirada de la auditoría técnica de la API y de la SPA | hecho | — |
 
 Cada pieza entra con sus pruebas y su commit; esta tabla se actualiza con ellos.
+
+## Backend MySQL
+
+`src/mysql.rs` habla el **protocolo de texto** de MySQL (COM_QUERY) sobre
+`std::net::TcpStream`: tramas de tres bytes de longitud y uno de secuencia,
+saludo v10, autenticación `mysql_native_password`, juego de resultados, enteros
+y cadenas de longitud codificada, y paquetes OK/ERR/EOF. No cubre el protocolo
+binario de sentencias preparadas, ni TLS, ni compresión, ni cambios de plugin a
+mitad de sesión.
+
+Solo `mysql_native_password`, que es lo que usan MariaDB y MySQL hasta 5.7.
+MySQL 8 pide `caching_sha2_password` por defecto; contra ese servidor la
+conexión falla con un error que lo dice en vez de intentarlo a medias, y
+cambiarlo es un `ALTER USER` que decide quien despliega.
+
+**Qué está verificado y contra qué.** Las piezas que dependen de la
+especificación tienen pruebas de respuesta conocida: el cálculo de la
+autenticación contra un vector obtenido aparte con `hashlib` de Python, los
+cuatro vectores de SHA-1 de FIPS 180-4, los enteros de longitud codificada en
+sus cuatro formas y el análisis del saludo. Además hay una prueba que levanta un
+servidor de pega en un puerto local y comprueba que la respuesta de
+autenticación continúa la secuencia del saludo — el fallo que corta la conexión
+con `Expected seq(1) got seq(0)` y que ninguna prueba de trozos sueltos detecta.
+
+El recorrido completo está en `tests/mysql_en_vivo.rs` y **solo se ejecuta si
+hay un servidor**: sin `SERENITY_AUDIT_TEST_MYSQL` las pruebas avisan por la
+salida de error y se saltan, que es lo honesto. Contra un servidor que habla el
+protocolo de verdad se comprueba la autenticación, un `SELECT`, los nombres de
+columna, que un NULL no se confunde con una cadena vacía y que una contraseña
+equivocada produce un error que dice que fue la autenticación.
+
+Para levantarlo sin instalar MySQL sirve [`mysql-mimic`](https://pypi.org/project/mysql-mimic/),
+que implementa el protocolo en Python. `tests/mysql_fixture.py` es un servidor
+mínimo de esos, pensado para estas pruebas:
+
+```bash
+pip install mysql-mimic
+python3 technical-audit-rs/tests/mysql_fixture.py &      # escucha en 127.0.0.1:13306
+
+SERENITY_AUDIT_TEST_MYSQL=127.0.0.1:13306 \
+SERENITY_AUDIT_TEST_MYSQL_USER=auditoria \
+SERENITY_AUDIT_TEST_MYSQL_PASSWORD=clave-de-prueba \
+  cargo test --test mysql_en_vivo
+```
+
+Conviene ser explícito sobre el límite: eso es un servidor que **implementa el
+protocolo**, no MySQL. Valida el cliente; no valida el dialecto SQL, los tipos
+de columna ni el comportamiento real de InnoDB, y nada de eso se ha comprobado
+aquí.
 
 ## Estructura
 
@@ -90,10 +176,26 @@ technical-audit-rs/
 ├── Cargo.toml            # sin dependencias; lints fijados
 ├── rust-toolchain.toml   # Rust 1.88.0
 ├── build.rs              # resuelve y enlaza libsqlite3 en cada plataforma
-└── src/
+├── examples/demo.rs      # cuadro de mando con datos de ejemplo
+├── tests/
+│   ├── mysql_en_vivo.rs  # integración opcional contra un servidor MySQL
+│   └── mysql_fixture.py  # servidor de prueba (mysql-mimic) para esas pruebas
+└── src/                  # 11 665 líneas
     ├── lib.rs            # raíz de la biblioteca: módulos y error de arranque
-    ├── main.rs           # binario delgado
+    ├── main.rs           # binario delgado: servicio y cuadro de mando
     ├── config.rs         # configuración por entorno, validada
+    ├── crypto.rs         # SHA-256, SHA-1, HMAC y PBKDF2 propios
+    ├── json.rs           # análisis y emisión de JSON
+    ├── http.rs           # servidor HTTP/1.1
+    ├── client.rs         # cliente HTTP para el cuadro de mando
+    ├── auth.rs           # operadores, hashes y sesiones
+    ├── schema.rs         # esquema y migraciones del almacén
+    ├── store.rs          # consultas de diagnóstico, correlación y retención
+    ├── service.rs        # casos de uso entre el almacén y el HTTP
+    ├── server.rs         # rutas del servicio
+    ├── mysql.rs          # cliente del protocolo MySQL (opcional)
+    ├── dashboard.rs      # cuadro de mando de solo lectura
+    ├── ui/               # dibujo en terminal: pantallas, gráficos, tema, ANSI
     └── db/
         ├── mod.rs        # envoltura segura (lo único con `unsafe`)
         └── ffi.rs        # declaraciones de la C API de SQLite

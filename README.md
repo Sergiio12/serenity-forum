@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.29.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.30.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -512,6 +512,7 @@ apps/web-angular/                    SPA — Angular 19 standalone + signals
   src/styles/          styles.scss (tokens y base) + _console.scss
 technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rust, sin crates)
   src/ui/              consola de terminal a pantalla completa (lienzo, ANSI, gráficas)
+  src/mysql.rs         cliente del protocolo MySQL, opcional (ADR 0008)
   examples/demo.rs     cuadro de mando de ejemplo: `make audit-rs-demo`
 tools/                               9 herramientas propias (8 en Python, 1 en Zig)
   a11y-audit/          contraste WCAG AA de los tokens del tema
