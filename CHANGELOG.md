@@ -4,6 +4,56 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.41.0] — 2026-09-21
+
+Novena parada del recorrido pantalla a pantalla: el directorio de miembros (`/miembros`),
+la primera página pública que abre quien llega para ver quién hay. Medido primero contra la
+API en marcha; después, lo que faltaba.
+
+### Corregido — la API decía una cosa y hacía otra
+
+- `GET /api/members?sort=basura` respondía **200 ordenado por puntos**, así que una errata en
+  un enlace compartido abría una página verosímil pero equivocada. Ahora es un **400** que
+  enumera los valores aceptados (`points`, `posts`, `likes`, `newest`); ausente o en blanco
+  sigue siendo puntos, para que los enlaces antiguos abran.
+- `docs/API.md` documentaba `GET /members?query…` desde hace versiones; el controlador nunca
+  aceptó ese parámetro (verificado con `git log -S`). La fila ahora describe lo que la API
+  hace de verdad.
+- La SPA pintaba «visto » (vacío) para quien desactiva «mostrar cuando estoy en línea»:
+  `lastSeenAt` llega nulo porque la ficha lo oculta a propósito, no porque nunca haya
+  entrado. Ahora dice «presencia oculta» y, en el orden «Más nuevos», la fecha de alta.
+- La cabecera `.page-head` (icono + título + subtítulo) la usaban cinco páginas pero solo
+  estaba definida en la hoja encapsulada de notificaciones: conectados, etiquetas y ajustes
+  la pintaban sin estilo. Sube a `styles.scss`; se retiran las dos copias parciales.
+
+### Añadido — filtro por nombre y ranking compartible
+
+- `GET /api/members?q=` filtra por nombre de usuario (contiene, sin distinguir mayúsculas,
+  acotado a 40 caracteres: los nombres tienen 20 como máximo) reutilizando la consulta que ya
+  existía en `UserRepository` y que ya excluía cuentas eliminadas. Sin dependencias nuevas.
+- El directorio estrena buscador con retardo de 300 ms, botón para limpiar y un estado
+  vacío propio («Nadie se llama así»). Orden, filtro y página viven en la URL
+  (`?orden=posts&q=nube&pagina=2`), de modo que un ranking se comparte y el botón atrás lo
+  restaura; el componente trata la URL como única fuente de verdad y solo navega.
+- Cada fila muestra su **posición** en el ranking (continúa entre páginas: la 2.ª empieza en
+  41), la cifra que justifica el puesto va la primera y en color, y el podio se distingue por
+  la cifra, no por fuegos artificiales. En «Más nuevos» la cifra principal es la antigüedad.
+- Subtítulo con el total («7 personas forman la comunidad» / «2 miembros coinciden con
+  «nu»»), esqueleto de cinco filas mientras carga y migas de pan como el resto de páginas.
+
+### Verificación
+
+- Nuevo `MemberDirectoryFlowTest` (3 casos): orden desconocido ⇒ 400 con el detalle exacto;
+  ausente/blanco/los cuatro válidos ⇒ 200; el filtro coincide con cualquier parte del nombre
+  sin distinguir mayúsculas, en blanco no filtra, sin coincidencias devuelve página vacía; un
+  filtro de 2 000 caracteres se acota en lugar de rechazarse.
+- `members.component.spec.ts` pasa de 5 a 8 casos: ranking numerado, orden vía URL, la
+  paginación conserva orden y filtro, el filtro espera a que se deje de teclear y vuelve a
+  la primera página, un `?orden=basura&pagina=-3` cae a puntos/0, y la presencia oculta no
+  se confunde con «visto» vacío.
+- Medido en vivo tras el arranque: `?sort=basura` ⇒ 400 con detalle; `?q=NUBE` ⇒ 1;
+  `?q=a&sort=posts&size=2` ⇒ 2 de 7; `?q=zzz` ⇒ 0.
+
 ## [2.40.0] — 2026-09-21
 
 Octava parada, la consola de administración (`/admin`), segunda pantalla de la prioridad del

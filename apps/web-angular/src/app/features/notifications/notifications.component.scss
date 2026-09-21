@@ -1,22 +1,3 @@
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-
-  h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    color: var(--text-strong);
-  }
-
-  .subtitle {
-    margin: 0.3rem 0 0;
-    color: var(--text-muted);
-  }
-}
-
 .notification-list {
   list-style: none;
   margin: 0;

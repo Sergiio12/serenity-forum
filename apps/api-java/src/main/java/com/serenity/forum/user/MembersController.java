@@ -42,12 +42,14 @@ public class MembersController {
     }
 
     /**
-     * Lists the member directory sorted by activity.
+     * Lists the member directory sorted by activity, optionally narrowed to
+     * usernames containing {@code q}.
      */
     @GetMapping
     public PageResponse<MemberCardDto> members(@RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) String sort) {
-        return userService.listMembers(page, size, sort);
+            @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String q) {
+        return userService.listMembers(page, size, sort, q);
     }
 
     /**

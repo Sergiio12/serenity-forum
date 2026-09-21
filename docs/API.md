@@ -84,7 +84,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                              | Descripción                                     |
 | ------ | --------------------------------- | ----------------------------------------------- |
-| GET    | `/members?query&page&sort`        | Directorio (staff primero)                      |
+| GET    | `/members?q&sort&page&size`       | Directorio público. `sort` ∈ `points` (por defecto) · `posts` · `likes` · `newest`; otro valor ⇒ **400** con los aceptados. `q` filtra por nombre de usuario (contiene, sin distinguir mayúsculas; se acota a 40 caracteres). `size` tope 100. Nunca lista cuentas eliminadas |
 | GET    | `/members/online`                 | Conectados ahora (staff destacado)              |
 | GET    | `/members/{username}`             | Perfil completo: birthDate, birthdayToday, **gender**, **age**, **status** (última publicación del propio muro), **followsYou** y **lastSection** («viendo …») |
 | GET    | `/members/birthdays?windowDays=7` | **Widget de cumpleaños** (público): `[{card, birthDate, birthdayToday, daysUntilBirthday, turningAge}]` — hoy primero, orden por días y nombre; 29-F se celebra el 28 en años no bisiestos |

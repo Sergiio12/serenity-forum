@@ -1,7 +1,8 @@
 package com.serenity.forum.user;
 
-import com.serenity.forum.common.Pagination;
+import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.thread.ForumThread;
@@ -29,6 +30,8 @@ public class UserService {
 
     private static final int RECENT_ACTIVITY_SIZE = 5;
     private static final int EXCERPT_LENGTH = 140;
+    /** Longest username filter the directory bothers with (usernames are 20 characters at most). */
+    private static final int MAX_QUERY_LENGTH = 40;
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
@@ -52,13 +55,30 @@ public class UserService {
 
     /**
      * Lists members sorted by the given criterion: posts, likes, points or newest.
+     * A non-blank {@code query} narrows the directory to usernames containing it
+     * (case insensitive), keeping the sort; the search page and the admin
+     * console used to go through the global search for this, which also ran
+     * the thread and message queries and capped the members at ten.
+     *
+     * @throws BadRequestException on a sort the directory does not know, like
+     *                             the moderation log does with an unknown
+     *                             action: a typo must not silently become
+     *                             "by points"
      */
     @Transactional(readOnly = true)
-    public PageResponse<MemberCardDto> listMembers(int page, int size, String sort) {
+    public PageResponse<MemberCardDto> listMembers(int page, int size, String sort, String query) {
         Pageable pageable = Pagination.limited(page, size, Sort.by(Sort.Direction.DESC, sortProperty(sort)));
-        Page<MemberCardDto> cards = userRepository.findAllActive(pageable).map(userMapper::toCard);
+        String term = query == null ? "" : query.trim();
+        Page<ForumUser> users = term.isEmpty()
+                ? userRepository.findAllActive(pageable)
+                : userRepository.findByUsernameContainingIgnoreCase(truncate(term, MAX_QUERY_LENGTH), pageable);
+        Page<MemberCardDto> cards = users.map(userMapper::toCard);
         return new PageResponse<>(cards.getContent(), cards.getNumber(), cards.getSize(), cards.getTotalElements(),
                 cards.getTotalPages());
+    }
+
+    private static String truncate(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max);
     }
 
     /**
@@ -209,11 +229,13 @@ public class UserService {
     }
 
     private String sortProperty(String sort) {
-        return switch (sort == null ? "points" : sort) {
+        return switch (sort == null || sort.isBlank() ? "points" : sort) {
+            case "points" -> "trophyPoints";
             case "posts" -> "postCount";
             case "likes" -> "likesReceived";
             case "newest" -> "createdAt";
-            default -> "trophyPoints";
+            default -> throw new BadRequestException(
+                    "Orden desconocido: " + truncate(sort, MAX_QUERY_LENGTH) + ". Usa points, posts, likes o newest.");
         };
     }
 }

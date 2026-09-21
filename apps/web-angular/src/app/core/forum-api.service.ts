@@ -240,8 +240,11 @@ export class ForumApi {
 
   // ---- Members ----
 
-  members(page = 0, size = 20, sort = 'points'): Observable<Page<MemberCard>> {
-    const params = pageParams(page, size).set('sort', sort);
+  members(page = 0, size = 20, sort = 'points', query?: string): Observable<Page<MemberCard>> {
+    let params = pageParams(page, size).set('sort', sort);
+    if (query) {
+      params = params.set('q', query);
+    }
     return this.http.get<Page<MemberCard>>('/api/members', { params });
   }
 

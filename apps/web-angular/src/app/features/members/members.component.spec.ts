@@ -1,12 +1,12 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { MembersComponent } from './members.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { MemberCard, Page } from '../../core/models/api.models';
 
-type MembersCall = { page: number; size: number; sort: string };
+type MembersCall = { page: number; size: number; sort: string; query: string | undefined };
 
 const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
   username: 'nube_tinta',
@@ -19,6 +19,8 @@ const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
   online: false,
   createdAt: '2024-02-01T10:00:00Z',
   banned: false,
+  mutedUntil: null,
+  lastSeenAt: null,
   ...over,
 });
 
@@ -43,8 +45,8 @@ describe('MembersComponent — directorio de miembros', () => {
         {
           provide: ForumApi,
           useValue: {
-            members: (page: number, size: number, sort: string) => {
-              calls.push({ page, size, sort });
+            members: (page: number, size: number, sort: string, query?: string) => {
+              calls.push({ page, size, sort, query });
               return 'fail' in response ? throwError(() => new Error('500')) : of(response);
             },
           },
@@ -56,41 +58,113 @@ describe('MembersComponent — directorio de miembros', () => {
     return fixture.componentInstance;
   };
 
+  const element = (): HTMLElement => fixture.nativeElement;
+  const url = () => TestBed.inject(Router).url;
+
   beforeEach(() => {
+    // jsdom no implementa el desplazamiento; el componente lo pide al paginar.
+    window.scrollTo = jest.fn();
     calls = [];
     response = buildPage([buildCard(), buildCard({ username: 'Eva', role: 'STAFF', staff: true })]);
   });
 
-  it('arranca ordenado por puntos de trofeo y pinta el listado', () => {
+  it('arranca ordenado por puntos de trofeo y pinta el listado numerado', () => {
     setup();
-    const el: HTMLElement = fixture.nativeElement;
 
-    expect(calls).toEqual([{ page: 0, size: 20, sort: 'points' }]);
-    expect(el.querySelector('.member-row, .result-row, li, .board-row')).toBeTruthy();
-    expect(el.textContent).toContain('nube_tinta');
-    expect(el.textContent).toContain('Eva');
+    expect(calls).toEqual([{ page: 0, size: 20, sort: 'points', query: undefined }]);
+    const rows = element().querySelectorAll('.member-row');
+    expect(rows.length).toBe(2);
+    expect(rows[0].querySelector('.position')!.textContent!.trim()).toBe('1');
+    expect(rows[0].querySelector('.lead')!.textContent).toContain('40');
+    expect(element().textContent).toContain('nube_tinta');
+    expect(element().textContent).toContain('Eva');
+    expect(element().querySelector('.subtitle')!.textContent).toContain('2 personas forman');
   });
 
-  it('cambiar de pestaña reordena y vuelve a la primera página', () => {
+  it('cambiar de pestaña reordena vía URL y vuelve a la primera página', fakeAsync(() => {
     const component = setup();
     component.sortBy('likes');
+    tick();
     component.sortBy('newest');
-
-    expect(calls.at(-1)).toEqual({ page: 0, size: 20, sort: 'newest' });
+    tick();
     fixture.detectChanges();
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll<HTMLButtonElement>('.sort-tabs button'));
+
+    expect(url()).toBe('/?orden=newest');
+    expect(calls.at(-1)).toEqual({ page: 0, size: 20, sort: 'newest', query: undefined });
+    const buttons = Array.from(element().querySelectorAll<HTMLButtonElement>('.sort-tabs button'));
     const active = buttons.find((b) => b.classList.contains('active'));
     expect(active!.textContent!.trim()).toBe('Más nuevos');
     expect(active!.getAttribute('aria-pressed')).toBe('true');
-  });
+    // Con «Más nuevos» la cifra principal es la antigüedad, no una cuenta.
+    expect(element().querySelector('.lead')!.textContent).toContain('se unió');
+  }));
 
-  it('la paginación conserva el orden activo', () => {
+  it('la paginación conserva el orden activo y el filtro', fakeAsync(() => {
     const component = setup();
     component.sortBy('posts');
+    tick();
+    component.onQueryInput('nube');
+    tick(300);
     component.goToPage(2);
+    tick();
 
-    expect(calls.at(-1)).toEqual({ page: 2, size: 20, sort: 'posts' });
+    expect(url()).toBe('/?orden=posts&q=nube&pagina=2');
+    expect(calls.at(-1)).toEqual({ page: 2, size: 20, sort: 'posts', query: 'nube' });
+    expect(component.position(0)).toBe(41);
+  }));
+
+  it('el filtro por nombre espera a que se deje de teclear y vuelve a la primera página', fakeAsync(() => {
+    const component = setup();
+    component.goToPage(1);
+    tick();
+    expect(calls.at(-1)!.page).toBe(1);
+
+    component.onQueryInput('n');
+    component.onQueryInput('nu');
+    component.onQueryInput('nube ');
+    tick(299);
+    expect(calls.length).toBe(2);
+    tick(1);
+
+    expect(calls.at(-1)).toEqual({ page: 0, size: 20, sort: 'points', query: 'nube' });
+    expect(url()).toBe('/?q=nube');
+
+    response = buildPage([]);
+    component.onQueryInput('zzz');
+    tick(300);
+    fixture.detectChanges();
+    expect(element().querySelector('.empty-state')!.textContent).toContain('Nadie se llama así');
+
+    response = buildPage([buildCard()]);
+    element().querySelector<HTMLButtonElement>('.empty-state button')!.click();
+    tick(300);
+    fixture.detectChanges();
+    expect(url()).toBe('/');
+    expect(calls.at(-1)!.query).toBeUndefined();
+    expect(element().textContent).toContain('nube_tinta');
+  }));
+
+  it('un orden desconocido en la URL cae al de puntos', fakeAsync(() => {
+    setup();
+    void TestBed.inject(Router).navigate([], { queryParams: { orden: 'basura', pagina: '-3' } });
+    tick();
+
+    expect(calls.at(-1)).toEqual({ page: 0, size: 20, sort: 'points', query: undefined });
+  }));
+
+  it('la presencia oculta no se confunde con «visto» vacío ni con «nunca conectado»', () => {
+    response = buildPage([
+      buildCard({ username: 'reservada', online: false, lastSeenAt: null }),
+      buildCard({ username: 'reciente', online: false, lastSeenAt: new Date(Date.now() - 3_600_000).toISOString() }),
+      buildCard({ username: 'presente', online: true }),
+    ]);
+    setup();
+    const rows = Array.from(element().querySelectorAll('.member-row')).map((row) => row.textContent!);
+
+    expect(rows[0]).toContain('presencia oculta');
+    expect(rows[0]).not.toMatch(/visto\s*$/m);
+    expect(rows[1]).toMatch(/visto hace/);
+    expect(rows[2]).toContain('en línea ahora');
   });
 
   it('el fallo entra en estado de error y Reintentar repite la consulta', () => {
@@ -99,16 +173,16 @@ describe('MembersComponent — directorio de miembros', () => {
     fixture.detectChanges();
 
     expect(component.failed()).toBe(true);
-    expect(fixture.nativeElement.querySelector('.empty-state')!.textContent)
+    expect(element().querySelector('.empty-state')!.textContent)
       .toContain('No pudimos cargar el directorio de miembros');
 
     response = buildPage([buildCard()]);
-    fixture.nativeElement.querySelector<HTMLButtonElement>('.empty-state button')!.click();
+    element().querySelector<HTMLButtonElement>('.empty-state button')!.click();
     fixture.detectChanges();
 
     expect(calls.length).toBe(2);
     expect(component.failed()).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('nube_tinta');
+    expect(element().textContent).toContain('nube_tinta');
   });
 
   it('el directorio vacío muestra el estado de comunidad nueva', () => {
@@ -116,7 +190,7 @@ describe('MembersComponent — directorio de miembros', () => {
     setup();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.empty-state')!.textContent)
+    expect(element().querySelector('.empty-state')!.textContent)
       .toContain('Aún no hay miembros por estos lares');
   });
 });

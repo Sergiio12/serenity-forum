@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.40.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.41.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -219,7 +219,11 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Tarjeta de miembro** al pasar el cursor: avatar, rango, estadísticas y accesos rápidos.
 - **Rachas de trofeos**: los trofeos se otorgan solos por hitos (mensajes, me gusta recibidos,
   tiempo de registro…), con escalera de títulos por puntos y página pública de trofeos.
-- **Lista de miembros** con búsqueda, ordenación, staff al principio y filtro de conectados.
+- **Directorio de miembros** (`/miembros`): ranking numerado por puntos de trofeo, mensajes,
+  me gusta o antigüedad, con filtro por nombre que espera a que dejes de teclear. Orden, filtro
+  y página viven en la URL (`/miembros?orden=posts&q=nube&pagina=2`), así que un ranking se
+  comparte y el botón atrás lo restaura. Quien oculta su presencia aparece como «presencia
+  oculta», nunca como «nunca conectado».
 - **Conectados ahora**: widget lateral y página con quién está en línea y el staff destacado.
 
 ### Comunicación

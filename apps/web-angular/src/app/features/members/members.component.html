@@ -1,7 +1,26 @@
-<div class="page-title"><h1>Miembros</h1></div>
+<app-breadcrumbs [items]="[{ label: 'Miembros' }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="users" [size]="18" /> Miembros</h1>
+    <p class="subtitle">
+      @if (!loading() && !failed()) {
+        @if (query().trim()) {
+          {{ members().totalElements }} {{ members().totalElements === 1 ? 'miembro coincide' : 'miembros coinciden' }}
+          con «{{ query().trim() }}».
+        } @else {
+          {{ members().totalElements }} {{ members().totalElements === 1 ? 'persona forma' : 'personas forman' }}
+          la comunidad. Ordena el directorio como prefieras o busca a alguien por su nombre.
+        }
+      } @else {
+        Las personas que forman la comunidad.
+      }
+    </p>
+  </div>
+</div>
 
 <section class="card">
-  <div class="card-header">
+  <div class="card-header directory-tools">
     <nav class="sort-tabs" aria-label="Ordenar miembros">
       @for (sort of sorts; track sort.key) {
         <button type="button" [class.active]="activeSort() === sort.key" (click)="sortBy(sort.key)"
@@ -10,10 +29,25 @@
         </button>
       }
     </nav>
+    <label class="member-filter">
+      <app-icon name="search" [size]="14" aria-hidden="true" />
+      <input type="search" placeholder="Buscar por nombre…" maxlength="40" autocomplete="off"
+             aria-label="Filtrar miembros por nombre de usuario"
+             [value]="query()" (input)="onQueryInput($any($event.target).value)" />
+      @if (query()) {
+        <button type="button" class="filter-clear" aria-label="Quitar el filtro" (click)="clearQuery()">
+          <app-icon name="close" [size]="12" />
+        </button>
+      }
+    </label>
   </div>
 
   @if (loading()) {
-    <div class="loading">Cargando miembros…</div>
+    <div class="member-skeleton" aria-busy="true" aria-label="Cargando miembros">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <div class="skeleton-block"></div>
+      }
+    </div>
   } @else if (failed()) {
     <div class="empty-state">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
@@ -22,35 +56,68 @@
       <button class="btn btn-ghost" type="button" (click)="load(currentPage())">Reintentar</button>
     </div>
   } @else if (members().items.length === 0) {
-    <div class="empty-state">
-      <app-icon name="users" [size]="26" aria-hidden="true" />
-      <h3>Aún no hay miembros por estos lares</h3>
-      <p>Cuando alguien se registre en la comunidad aparecerá en este listado.</p>
-    </div>
-  } @else {
-    @for (member of members().items; track member.username) {
-      <article class="member-row" [appMemberCard]="member">
-        <app-avatar [username]="member.username" [size]="42" />
-        <div class="member-id">
-          <a class="username" [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
-          <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
-          @if (member.online) {
-            <span class="online"><app-presence-dot [online]="true" /> en línea ahora</span>
-          } @else {
-            <span class="muted">visto {{ member.lastSeenAt | timeAgo }}</span>
-          }
-        </div>
-        <div class="member-stats">
-          <div class="stat"><strong>{{ member.trophyPoints }}</strong><span>puntos</span></div>
-          <div class="stat"><strong>{{ member.postCount }}</strong><span>mensajes</span></div>
-          <div class="stat"><strong>{{ member.likesReceived }}</strong><span>me gusta</span></div>
-        </div>
-      </article>
+    @if (query().trim()) {
+      <div class="empty-state">
+        <app-icon name="search" [size]="26" aria-hidden="true" />
+        <h3>Nadie se llama así</h3>
+        <p>Ningún nombre de usuario contiene «{{ query().trim() }}». Prueba con menos letras.</p>
+        <button class="btn btn-ghost" type="button" (click)="clearQuery()">Quitar el filtro</button>
+      </div>
+    } @else {
+      <div class="empty-state">
+        <app-icon name="users" [size]="26" aria-hidden="true" />
+        <h3>Aún no hay miembros por estos lares</h3>
+        <p>Cuando alguien se registre en la comunidad aparecerá en este listado.</p>
+      </div>
     }
+  } @else {
+    <ol class="member-list" [attr.start]="position(0)">
+      @for (member of members().items; track member.username; let index = $index) {
+        <li class="member-row" [class.top-three]="!query().trim() && unit() && position(index) <= 3">
+          @if (unit()) {
+            <span class="position" aria-hidden="true">{{ position(index) }}</span>
+          } @else {
+            <span class="position new" aria-hidden="true"><app-icon name="leaf" [size]="13" /></span>
+          }
+          <app-avatar [username]="member.username" [size]="42" />
+          <div class="member-id">
+            <a class="username" [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
+            <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
+            @if (member.online) {
+              <span class="online"><app-presence-dot [online]="true" /> en línea ahora</span>
+            } @else if (member.lastSeenAt) {
+              <span class="muted">visto {{ member.lastSeenAt | timeAgo }}</span>
+            } @else if (activeSort() === 'newest') {
+              <span class="muted">se unió {{ member.createdAt | timeAgo }}</span>
+            } @else {
+              <span class="muted">presencia oculta</span>
+            }
+          </div>
+          <div class="member-stats">
+            @if (unit(); as unit) {
+              <div class="stat lead"><strong>{{ leadFigure(member) }}</strong><span>{{ unit }}</span></div>
+            } @else {
+              <div class="stat lead"><strong>{{ member.createdAt | timeAgo }}</strong><span>se unió</span></div>
+            }
+            @if (activeSort() !== 'points') {
+              <div class="stat"><strong>{{ member.trophyPoints }}</strong><span>puntos</span></div>
+            }
+            @if (activeSort() !== 'posts') {
+              <div class="stat"><strong>{{ member.postCount }}</strong><span>mensajes</span></div>
+            }
+            @if (activeSort() !== 'likes') {
+              <div class="stat"><strong>{{ member.likesReceived }}</strong><span>me gusta</span></div>
+            }
+          </div>
+        </li>
+      }
+    </ol>
 
-    <div class="pagination-bar">
-      <app-pagination [currentPage]="currentPage()" [totalPages]="members().totalPages"
-                      (pageSelected)="goToPage($event)" />
-    </div>
+    @if (members().totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="currentPage()" [totalPages]="members().totalPages"
+                        (pageSelected)="goToPage($event)" />
+      </div>
+    }
   }
 </section>

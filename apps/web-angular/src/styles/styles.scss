@@ -458,6 +458,33 @@ textarea { min-height: 120px; resize: vertical; }
   }
 }
 
+/* Cabecera de página con subtítulo (conectados, etiquetas, ajustes,
+   notificaciones, miembros). Estaba definida solo en notificaciones, con
+   encapsulación, así que el resto la usaba sin estilo. */
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1.5rem;
+    color: var(--text-strong);
+  }
+
+  .subtitle {
+    margin: 0.3rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+}
+
 .crisis-banner {
   background: var(--brand-soft);
   border: 1px solid rgba(46, 125, 50, 0.35);

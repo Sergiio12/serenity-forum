@@ -2,12 +2,6 @@
   display: block;
 }
 
-.page-head h1 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .settings-layout {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
