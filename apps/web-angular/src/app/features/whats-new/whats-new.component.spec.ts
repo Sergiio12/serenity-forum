@@ -20,7 +20,7 @@ const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
   ...over,
 });
 
-const buildItem = (id: number, title: string): FeedItem => ({
+const buildItem = (id: number, title: string, post: Partial<Post> = {}, over: Partial<FeedItem> = {}): FeedItem => ({
   post: {
     id,
     content: '…un extracto del mensaje ' + id,
@@ -34,11 +34,13 @@ const buildItem = (id: number, title: string): FeedItem => ({
     editCount: 0,
     editReason: null,
     ignoredByViewer: false,
+    ...post,
   } as Post,
   threadId: 30 + id,
   threadTitle: title,
   categorySlug: 'desahogo',
   categoryName: 'Desahogo',
+  ...over,
 });
 
 const buildFeed = (items: FeedItem[], page = 0, totalPages = 1): Page<FeedItem> => ({
@@ -117,6 +119,64 @@ describe('WhatsNewComponent — qué hay de nuevo', () => {
 
     expect(calls.at(-1)).toBe(1); // Reintentar no devuelve a la página 0
     expect(component.failed()).toBe(false);
+  });
+
+  it('distingue quien abrió el hilo de quien respondió y enlaza al mensaje concreto', () => {
+    response = buildFeed([
+      buildItem(1, 'Hilo recién abierto', { publicKey: 'k-1' }, { threadKey: 't-1', openingPost: true }),
+      buildItem(2, 'Hilo con respuesta', { publicKey: 'k-2' }, { threadKey: 't-2', openingPost: false }),
+    ]);
+    setup();
+    const rows = Array.from(fixture.nativeElement.querySelectorAll<HTMLElement>('.feed-row'));
+
+    expect(rows[0].textContent).toContain('abrió el hilo');
+    expect(rows[0].textContent).not.toContain('respondió en');
+    expect(rows[1].textContent).toContain('respondió en');
+    const links = rows.map((row) => row.querySelectorAll('a')[1].getAttribute('href'));
+    expect(links).toEqual(['/t/t-1#post-k-1', '/t/t-2#post-k-2']);
+  });
+
+  it('el extracto se muestra en texto plano, sin los marcadores del formato', () => {
+    response = buildFeed([buildItem(1, 'Con formato', { content: 'algo **fuerte** y `código`\n> cita ajena' })]);
+    setup();
+
+    const excerpt = fixture.nativeElement.querySelector('.excerpt')!.textContent!.trim();
+    expect(excerpt).toBe('algo fuerte y código');
+  });
+
+  it('un mensaje sensible queda cubierto hasta que el lector pide verlo', () => {
+    response = buildFeed([buildItem(1, 'Difícil', { content: 'detalle que no debe asomar', sensitiveContent: true })]);
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.textContent).not.toContain('detalle que no debe asomar');
+    const cover = el.querySelector('.excerpt.cover.sensitive')!;
+    expect(cover.textContent).toContain('pueden encontrar difícil');
+
+    cover.querySelector<HTMLButtonElement>('button')!.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.excerpt.cover')).toBeNull();
+    expect(el.textContent).toContain('detalle que no debe asomar');
+  });
+
+  it('un mensaje de un miembro ignorado queda plegado, también si además es sensible', () => {
+    response = buildFeed([buildItem(1, 'Ruido', {
+      content: 'texto del ignorado', ignoredByViewer: true, sensitiveContent: true,
+    })]);
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.feed-row.collapsed')).not.toBeNull();
+    expect(el.querySelector('.excerpt.cover.ignored')!.textContent).toContain('Estás ignorando a autor1');
+    expect(el.textContent).not.toContain('texto del ignorado');
+
+    component.reveal(component.feed().items[0]);
+    fixture.detectChanges();
+
+    // One reveal lifts both covers: the reader already chose to look.
+    expect(el.querySelector('.excerpt.cover')).toBeNull();
+    expect(el.textContent).toContain('texto del ignorado');
   });
 
   it('un feed vacío muestra el estado de foro tranquilo', () => {

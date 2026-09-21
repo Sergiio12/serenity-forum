@@ -129,10 +129,10 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
 | POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |
 | GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica |
-| GET    | `/search?q=&type=`                     | Hilos, mensajes, miembros         |
+| GET    | `/search?q=&type=`                     | Hilos, mensajes, miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`) |
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
 | GET    | `/search?q=&author=`                   | La clave solo en el contenido de ese miembro |
-| GET    | `/whats-new`                           | Novedades desde la última visita  |
+| GET    | `/whats-new`                           | Últimos mensajes de todo el foro; cada ítem lleva `openingPost` (abrió el hilo / respondió) y el mensaje tal como lo ve quien pregunta |
 | GET    | `/watched`                             | Hilos vigilados                   |
 | GET    | `/bookmarks`                           | Marcadores                        |
 

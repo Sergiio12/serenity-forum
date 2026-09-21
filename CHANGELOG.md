@@ -4,6 +4,49 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.38.0] — 2026-09-21
+
+Sexta parada del recorrido, la pantalla de Novedades (`/novedades`, `GET /api/whats-new`), y
+con ella el listado de mensajes de la búsqueda, que compartía todos los defectos.
+
+### Corregido — el feed era el único sitio donde el aviso de contenido sensible no aplicaba
+
+- Un mensaje marcado como «Contenido sensible» queda cubierto en el hilo hasta que el lector
+  pulsa «Mostrar», pero Novedades y la búsqueda imprimían `post.content` tal cual: publicado un
+  mensaje sensible en un hilo, un invitado lo leía entero en `/novedades` sin aviso (medido).
+  Ahora las dos pantallas aplican la misma cubierta (`.excerpt.cover.sensitive`, botón
+  «Mostrar»), con el mismo estado por visita que el hilo.
+- `GET /api/whats-new` y `GET /api/search` se renderizaban «para nadie»
+  (`postService.toDto(post, null)` fila a fila): `ignoredByViewer` salía siempre `false`, así que
+  un miembro veía en el feed y en la búsqueda, sin plegar, a las personas que ignora (medido con
+  `nube_tinta` ignorando a `paso_a_paso`: en el hilo `true`, en el feed `false`). Los dos
+  endpoints reciben ahora el principal y mapean la página con `PostDtoAssembler.toPage`
+  (reacciones e ignorados en una consulta por página en lugar de un par por fila); la SPA
+  pliega la fila («Estás ignorando a … · Mostrar igualmente») como en el hilo. Un mensaje
+  ignorado **y** sensible se pliega como ignorado y un solo «Mostrar» levanta ambas cubiertas.
+- El feed decía «respondió en» también para el mensaje que abre un hilo (medido con un hilo
+  nuevo). `FeedItemDto` añade `openingPost` (id mínimo por `createdAt` en
+  `PostRepository.findOpeningPostIds`, una consulta por página) y la fila dice «abrió el hilo».
+- El enlace de cada fila abría el hilo por el principio; ahora lleva `#post-{clave}` y aterriza
+  en el mensaje, en la página que toque (el hilo ya resolvía el ancla vía `/location` desde 2.35).
+  La búsqueda igual.
+- El extracto mostraba el marcado en crudo (`**`, `` ` ``, `>`). Nuevo `plainExcerpt()` en
+  `shared/rich-text.ts`: quita los marcadores, salta las líneas citadas (una cita ajena no
+  resume la respuesta; si el mensaje es solo cita, se muestra la cita), aplana y corta por
+  palabra con elipsis. Se usa en Novedades y en la búsqueda; el hilo sigue con `renderRichText`.
+
+### Verificación
+
+- Java: `thread/WhatsNewFeedFlowTest` (apertura vs. respuesta, `ignoredByViewer` solo para
+  quien ignora en feed, `search?q=` y `search?author=`); falla sin el cambio en `openingPost` y
+  pasa con él.
+- Jest: 4 casos nuevos en `whats-new.component.spec.ts` (verbo y enlace `#post-`, extracto
+  plano, cubierta sensible con «Mostrar», ignorado + sensible), 1 en `search.component.spec.ts`
+  (cubiertas y enlace al mensaje) y 5 en `rich-text.spec.ts` (`plainExcerpt`).
+- En vivo: `GET /api/whats-new` ⇒ `openingPost` `true` en las aperturas del semillero y `false`
+  en la respuesta 13; con sesión de `nube_tinta` ⇒ `ignoredByViewer=true` en el mensaje 12 del
+  feed, en `search?q=pomodoros` y en `search?author=paso_a_paso`; invitado y autor ⇒ `false`.
+
 ## [2.37.2] — 2026-09-21
 
 Quinta parada del recorrido, ya con la pantalla de Novedades bajo medición: el primer enlace
@@ -3230,6 +3273,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

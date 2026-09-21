@@ -136,6 +136,33 @@ describe('SearchComponent — búsqueda global', () => {
     cloudCalls = 0;
   });
 
+  it('el mensaje sensible o de un ignorado se cubre en los resultados y el enlace abre el mensaje', () => {
+    const base = buildResults();
+    const sensitive = { ...base.posts.items[0], post: { ...base.posts.items[0].post, sensitiveContent: true, publicKey: 'k-301' } };
+    const ignored = {
+      ...base.posts.items[0],
+      threadId: 56,
+      post: { ...base.posts.items[0].post, id: 302, ignoredByViewer: true, content: 'ruido ignorado' },
+    };
+    searchResponse = { ...base, posts: { ...base.posts, items: [sensitive, ignored], totalElements: 2 } };
+    setup();
+    params$.next(convertToParamMap({ q: 'sueño' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.textContent).not.toContain('tele encendida');
+    expect(el.textContent).not.toContain('ruido ignorado');
+    expect(el.querySelector('.excerpt.cover.sensitive')).not.toBeNull();
+    expect(el.querySelector('.result-row.collapsed .excerpt.cover')!.textContent).toContain('Estás ignorando a');
+    const rows = Array.from(el.querySelectorAll<HTMLElement>('.result-row'));
+    const link = rows.find((row) => row.querySelector('.excerpt.cover.sensitive'))!.querySelector('a')!;
+    expect(link.getAttribute('href')).toBe('/t/55#post-k-301');
+
+    el.querySelector<HTMLButtonElement>('.excerpt.cover.sensitive button')!.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('tele encendida');
+  });
+
   it('busca con ?q= y pinta las tres columnas del informe xenforo', () => {
     setup();
     params$.next(convertToParamMap({ q: 'sueño' }));

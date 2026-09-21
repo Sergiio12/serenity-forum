@@ -33,7 +33,29 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+
+  /* Cover of a sensitive or ignored message: the preview waits for the reader. */
+  .excerpt.cover {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.35rem 0.6rem;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+
+    &.sensitive {
+      border-color: var(--warn);
+      background: color-mix(in srgb, var(--warn) 8%, var(--panel));
+      > app-icon { color: var(--warn); }
+    }
+
+    .btn { margin-inline-start: auto; }
+  }
 }
+
+.feed-row.collapsed { opacity: 0.75; }
 
 .feed-like { align-self: center; }
 

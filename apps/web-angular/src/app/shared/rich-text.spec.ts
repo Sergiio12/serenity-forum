@@ -1,4 +1,4 @@
-import { escapeHtml, renderRichText } from './rich-text';
+import { escapeHtml, plainExcerpt, renderRichText } from './rich-text';
 
 describe('renderRichText', () => {
   it('escapes html so user content can never inject markup', () => {
@@ -33,5 +33,32 @@ describe('renderRichText', () => {
 
   it('escapes before styling so markers inside code stay literal', () => {
     expect(escapeHtml('a & b')).toBe('a &amp; b');
+  });
+});
+
+describe('plainExcerpt', () => {
+  it('drops the inline markers instead of showing them raw', () => {
+    expect(plainExcerpt('esto es **importante** y *sutil* con `codigo`'))
+      .toBe('esto es importante y sutil con codigo');
+  });
+
+  it('skips quoted lines and flattens the rest into one line', () => {
+    expect(plainExcerpt('> lo que dijo otra persona\n> en dos líneas\nmi respuesta\n\nen dos párrafos'))
+      .toBe('mi respuesta en dos párrafos');
+  });
+
+  it('a message that is only a quote previews the quote itself', () => {
+    expect(plainExcerpt('> solo cito\n> a otra persona')).toBe('solo cito a otra persona');
+  });
+
+  it('cuts at a word boundary with an ellipsis', () => {
+    const excerpt = plainExcerpt('palabra '.repeat(60), 50);
+    expect(excerpt.length).toBeLessThanOrEqual(51);
+    expect(excerpt.endsWith('palabra…')).toBe(true);
+  });
+
+  it('returns an empty string for empty content', () => {
+    expect(plainExcerpt(null)).toBe('');
+    expect(plainExcerpt('   ')).toBe('');
   });
 });

@@ -64,7 +64,7 @@ public class SearchService {
      * messages, newest first, plus the member card itself.
      */
     @Transactional(readOnly = true)
-    public SearchResultsDto byAuthor(String rawUsername) {
+    public SearchResultsDto byAuthor(String rawUsername, String viewerUsername) {
         ForumUser author = userRepository.findByUsernameIgnoreCase(rawUsername.trim())
                 // A deleted account is a tombstone: neither its card nor its
                 // messages are searchable, as in every other public listing.
@@ -78,10 +78,9 @@ public class SearchService {
                         PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt"))));
         threadPage = new PageResponse<>(threadItems.getContent(), threadItems.getNumber(),
                 threadItems.getSize(), threadItems.getTotalElements(), threadItems.getTotalPages());
-        Page<SearchResultsDto.PostWithThreadDto> postItems = postRepository
+        Page<SearchResultsDto.PostWithThreadDto> postItems = toPostResults(postRepository
                 .findByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(author.getId(),
-                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt")))
-                .map(this::toPostResult);
+                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt"))), viewerUsername);
         postPage = new PageResponse<>(postItems.getContent(), postItems.getNumber(), postItems.getSize(),
                 postItems.getTotalElements(), postItems.getTotalPages());
         memberPage = new PageResponse<>(java.util.List.of(userMapper.toCard(author)), 0, 1, 1, 0);
@@ -94,7 +93,7 @@ public class SearchService {
      * messages, newest first, plus the member card for context.
      */
     @Transactional(readOnly = true)
-    public SearchResultsDto searchByAuthor(String rawQuery, String rawUsername) {
+    public SearchResultsDto searchByAuthor(String rawQuery, String rawUsername, String viewerUsername) {
         String query = normalizeQuery(rawQuery);
         if (query.length() < MIN_QUERY_LENGTH) {
             throw new BadRequestException("La búsqueda necesita al menos " + MIN_QUERY_LENGTH + " caracteres.");
@@ -109,10 +108,9 @@ public class SearchService {
         PageResponse<ThreadListItemDto> threadPage = new PageResponse<>(threadItems.getContent(),
                 threadItems.getNumber(), threadItems.getSize(), threadItems.getTotalElements(),
                 threadItems.getTotalPages());
-        Page<SearchResultsDto.PostWithThreadDto> postItems = postRepository
+        Page<SearchResultsDto.PostWithThreadDto> postItems = toPostResults(postRepository
                 .searchByContentAndAuthor(pattern, author.getId(),
-                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt")))
-                .map(this::toPostResult);
+                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt"))), viewerUsername);
         PageResponse<SearchResultsDto.PostWithThreadDto> postPage = new PageResponse<>(postItems.getContent(),
                 postItems.getNumber(), postItems.getSize(), postItems.getTotalElements(),
                 postItems.getTotalPages());
@@ -148,16 +146,19 @@ public class SearchService {
     }
 
     /**
-     * Runs a search over every content type. Returns up to ten results per section.
+     * Runs a search over every content type. Returns up to ten results per
+     * section; the messages come mapped for the viewer (own reaction, ignored
+     * authors flagged).
      */
     @Transactional(readOnly = true)
-    public SearchResultsDto search(String rawQuery) {
+    public SearchResultsDto search(String rawQuery, String viewerUsername) {
         String query = normalizeQuery(rawQuery);
         if (query.length() < MIN_QUERY_LENGTH) {
             throw new BadRequestException("La búsqueda necesita al menos " + MIN_QUERY_LENGTH + " caracteres.");
         }
         String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
-        return new SearchResultsDto(query, searchThreads(pattern), searchPosts(pattern), searchMembers(query));
+        return new SearchResultsDto(query, searchThreads(pattern), searchPosts(pattern, viewerUsername),
+                searchMembers(query));
     }
 
     private String normalizeQuery(String rawQuery) {
@@ -215,10 +216,10 @@ public class SearchService {
         return merged;
     }
 
-    private PageResponse<SearchResultsDto.PostWithThreadDto> searchPosts(String pattern) {
-        Page<SearchResultsDto.PostWithThreadDto> posts = postRepository
-                .searchByContent(pattern, PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt")))
-                .map(this::toPostResult);
+    private PageResponse<SearchResultsDto.PostWithThreadDto> searchPosts(String pattern, String viewerUsername) {
+        Page<SearchResultsDto.PostWithThreadDto> posts = toPostResults(postRepository
+                .searchByContent(pattern, PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt"))),
+                viewerUsername);
         return new PageResponse<>(posts.getContent(), posts.getNumber(), posts.getSize(), posts.getTotalElements(),
                 posts.getTotalPages());
     }
@@ -232,10 +233,18 @@ public class SearchService {
                 members.getTotalElements(), members.getTotalPages());
     }
 
-    private SearchResultsDto.PostWithThreadDto toPostResult(Post post) {
-        PostDto postDto = postService.toDto(post, null);
-        return new SearchResultsDto.PostWithThreadDto(postDto, post.getThread().getId(),
-                post.getThread().getPublicKey(),
-                post.getThread().getTitle());
+    /**
+     * Maps the matching messages as the viewer sees them, reactions and ignores
+     * in one round trip each instead of one pair per row.
+     */
+    private Page<SearchResultsDto.PostWithThreadDto> toPostResults(Page<Post> posts, String viewerUsername) {
+        Page<PostDto> dtos = postService.toPage(posts, viewerUsername);
+        java.util.Iterator<PostDto> mapped = dtos.getContent().iterator();
+        return posts.map(post -> {
+            PostDto postDto = mapped.next();
+            return new SearchResultsDto.PostWithThreadDto(postDto, post.getThread().getId(),
+                    post.getThread().getPublicKey(),
+                    post.getThread().getTitle());
+        });
     }
 }

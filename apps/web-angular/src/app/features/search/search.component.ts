@@ -3,11 +3,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
-import { SearchResults as SearchResultsModel, Tag } from '../../core/models/api.models';
+import { Post, SearchResults as SearchResultsModel, Tag } from '../../core/models/api.models';
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { plainExcerpt } from '../../shared/rich-text';
 
 /**
  * Search results across threads, messages and members.
@@ -35,6 +36,10 @@ export class SearchComponent implements OnInit {
   readonly scopedQuery = signal('');
   /** Most used tags, suggested when a search finds nothing. */
   readonly popularTags = signal<Tag[]>([]);
+  /** Message previews whose cover (sensitive or ignored author) the reader lifted. */
+  readonly revealed = signal<ReadonlySet<number>>(new Set());
+
+  protected readonly plainExcerpt = plainExcerpt;
 
   ngOnInit(): void {
     this.api.tagCloud(8).subscribe({
@@ -74,6 +79,30 @@ export class SearchComponent implements OnInit {
   }
 
   /** Repite la última búsqueda: acotada, por autor o por palabras clave. */
+  /**
+   * Why the preview of a message is hidden, or null when it shows: the same
+   * covers as the thread page, so a search cannot leak what the thread hides.
+   */
+  coverOf(post: Post): 'ignored' | 'sensitive' | null {
+    if (this.revealed().has(post.id)) {
+      return null;
+    }
+    if (post.ignoredByViewer) {
+      return 'ignored';
+    }
+    return post.sensitiveContent === true ? 'sensitive' : null;
+  }
+
+  /** Lifts the cover of one message preview for this visit. */
+  reveal(post: Post): void {
+    this.revealed.update((current) => new Set(current).add(post.id));
+  }
+
+  /** `#post-<key>` anchor that opens the thread on this very message. */
+  postFragment(post: Post): string {
+    return 'post-' + (post.publicKey || post.id);
+  }
+
   retry(): void {
     const author = this.author();
     const term = this.scopedQuery();

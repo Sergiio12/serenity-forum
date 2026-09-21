@@ -1,6 +1,8 @@
 package com.serenity.forum.search;
 
 import com.serenity.forum.common.BadRequestException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,16 +36,18 @@ public class SearchController {
      */
     @GetMapping
     public SearchResultsDto search(@RequestParam(value = "q", required = false) String query,
-            @RequestParam(value = "author", required = false) String author) {
+            @RequestParam(value = "author", required = false) String author,
+            @AuthenticationPrincipal UserDetails principal) {
+        String viewer = principal == null ? null : principal.getUsername();
         if (query == null || query.isBlank()) {
             if (author == null || author.isBlank()) {
                 throw new BadRequestException("Indica un texto de búsqueda o un miembro.");
             }
-            return searchService.byAuthor(author);
+            return searchService.byAuthor(author, viewer);
         }
         if (author != null && !author.isBlank()) {
-            return searchService.searchByAuthor(query, author);
+            return searchService.searchByAuthor(query, author, viewer);
         }
-        return searchService.search(query);
+        return searchService.search(query, viewer);
     }
 }

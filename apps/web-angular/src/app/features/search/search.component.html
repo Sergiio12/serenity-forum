@@ -65,9 +65,27 @@
       <div class="empty-state slim"><app-icon name="message" [size]="20" aria-hidden="true" /><p>Sin mensajes que coincidan.</p></div>
     }
     @for (item of r.posts.items; track item.post.id) {
-      <div class="result-row">
-        <a [routerLink]="['/t', item.threadKey || item.threadId]">{{ item.threadTitle }}</a>
-        <span class="excerpt muted">{{ item.post.content }}</span>
+      <div class="result-row" [class.collapsed]="coverOf(item.post) === 'ignored'">
+        <a [routerLink]="['/t', item.threadKey || item.threadId]" [fragment]="postFragment(item.post)">{{ item.threadTitle }}</a>
+        @switch (coverOf(item.post)) {
+          @case ('ignored') {
+            <span class="excerpt cover muted" role="note">
+              <app-icon name="eye-off" [size]="13" aria-hidden="true" />
+              Estás ignorando a {{ item.post.author.username }}.
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)">Mostrar igualmente</button>
+            </span>
+          }
+          @case ('sensitive') {
+            <span class="excerpt cover sensitive muted" role="note">
+              <app-icon name="warn" [size]="13" aria-hidden="true" />
+              Contenido que algunas personas pueden encontrar difícil.
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)">Mostrar</button>
+            </span>
+          }
+          @default {
+            <span class="excerpt muted">{{ plainExcerpt(item.post.content) }}</span>
+          }
+        }
       </div>
     }
   </section>

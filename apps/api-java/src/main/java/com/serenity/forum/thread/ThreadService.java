@@ -25,8 +25,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Thread use cases: board listings, thread creation and rendering, replies and moderation.
@@ -207,14 +210,24 @@ public class ThreadService {
     }
 
     /**
-     * Global feed of the latest messages across every board.
+     * Global feed of the latest messages across every board, as the viewer sees
+     * them: their own reaction, the authors they ignore flagged, and each entry
+     * saying whether the message opened its thread or answered in it.
      */
     @Transactional(readOnly = true)
-    public PageResponse<FeedItemDto> whatsNew(int page, int size) {
-        Page<FeedItemDto> feed = postService.findLatest(Pagination.limited(page, size))
-                .map(this::toFeedItem);
-        return new PageResponse<>(feed.getContent(), feed.getNumber(), feed.getSize(), feed.getTotalElements(),
-                feed.getTotalPages());
+    public PageResponse<FeedItemDto> whatsNew(int page, int size, String viewerUsername) {
+        Page<Post> latest = postService.findLatest(Pagination.limited(page, size));
+        Page<PostDto> dtos = postService.toPage(latest, viewerUsername);
+        Set<Long> openers = postService.openingPostIds(
+                latest.getContent().stream().map(post -> post.getThread().getId()).collect(Collectors.toSet()));
+        List<FeedItemDto> items = new ArrayList<>();
+        List<Post> posts = latest.getContent();
+        List<PostDto> mapped = dtos.getContent();
+        for (int i = 0; i < posts.size(); i++) {
+            items.add(toFeedItem(posts.get(i), mapped.get(i), openers.contains(posts.get(i).getId())));
+        }
+        return new PageResponse<>(items, latest.getNumber(), latest.getSize(), latest.getTotalElements(),
+                latest.getTotalPages());
     }
 
     /**
@@ -306,12 +319,11 @@ public class ThreadService {
         return threads.map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId())));
     }
 
-    private FeedItemDto toFeedItem(Post post) {
-        PostDto postDto = postService.toDto(post, null);
+    private FeedItemDto toFeedItem(Post post, PostDto postDto, boolean openingPost) {
         ForumThread thread = post.getThread();
         return new FeedItemDto(postDto, thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.getCategory().getSlug(),
-                thread.getCategory().getName());
+                thread.getCategory().getName(), openingPost);
     }
 
     /**

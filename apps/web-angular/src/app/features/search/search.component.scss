@@ -15,6 +15,26 @@
     &:hover { color: var(--accent); } }
   .excerpt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+  /* Cover of a sensitive or ignored message: the preview waits for the reader. */
+  .excerpt.cover {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: normal;
+    padding: 0.25rem 0.5rem;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-sm);
+
+    &.sensitive {
+      border-color: var(--warn);
+      > app-icon { color: var(--warn); }
+    }
+
+    .btn { margin-inline-start: auto; }
+  }
+
+  &.collapsed { opacity: 0.75; }
+
   &.member { display: flex; gap: 0.5rem; align-items: center; }
 }
 

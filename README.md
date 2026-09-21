@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.37.2-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.38.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -167,7 +167,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   nuevo que tu última visita (invitado: nunca encendido); entrar en el foro lo marca como
   leído (`POST /api/categories/{slug}/visit`), igual que el clásico «mark read» de XenForo.
 - **Contenido sensible (CW)**: al publicar un hilo o responder puedes marcar «Contenido
-  sensible»; el mensaje queda cubierto por un aviso hasta que el lector pulsa «Mostrar».
+  sensible»; el mensaje queda cubierto por un aviso hasta que el lector pulsa «Mostrar», también
+  en su extracto de Novedades y de la búsqueda (desde 2.38.0; antes esas dos pantallas lo
+  imprimían sin cubrir).
 - **Búsqueda rápida**: al escribir en el buscador de la cabecera cae un desplegable con hasta
   4 hilos y 4 miembros coincidentes, navegable con el teclado, más el salto a la búsqueda
   completa («Buscar «…» en todo el foro»).
@@ -355,7 +357,11 @@ Todo lo siguiente está operativo y verificado por los tests.
   **búsqueda de todo el contenido de un miembro** (`/busqueda?author=usuario`,
   estilo «Find all content» de XenForo): lista sus discusiones y mensajes más
   recientes, con acceso desde el menú «Contenido» de cualquier perfil.
-- **Novedades**: todo lo nuevo desde tu última visita; **hilos vigilados** con aviso de respuesta.
+- **Novedades**: los últimos mensajes de todo el foro, cada fila con quién «abrió el hilo» o
+  «respondió en», extracto en texto plano (sin marcadores de formato ni citas ajenas), enlace
+  que aterriza en el mensaje concreto y las mismas cubiertas que el hilo (contenido sensible y
+  miembros ignorados). La lista de mensajes de la búsqueda funciona igual. **Hilos vigilados**
+  con aviso de respuesta.
 - **Marcadores de lectura**: los foros sin leer llevan punto naranja y
   contador «N nuevos»; la portada ofrece «Marcar leído» para limpiarlos de
   una vez (clásico «Mark Forums Read» de XenForo).

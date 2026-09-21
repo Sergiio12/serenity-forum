@@ -76,6 +76,16 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     java.util.Optional<Post> findFirstByThreadIdOrderByCreatedAtAsc(Long threadId);
 
     /**
+     * Ids of the opening message of each of the given threads —the earliest
+     * one written—, so a feed can tell "opened a thread" from "replied in".
+     * The same instant twice in one thread (the demo seed does that) returns
+     * both ids; the caller treats either as the opener.
+     */
+    @Query("select p.id from Post p where p.thread.id in :threadIds "
+            + "and p.createdAt = (select min(o.createdAt) from Post o where o.thread.id = p.thread.id)")
+    List<Long> findOpeningPostIds(@Param("threadIds") java.util.Collection<Long> threadIds);
+
+    /**
      * The newest visible message of each of the given threads —not deleted, not
      * held in the quarantine—, with its author preloaded: the "latest reply"
      * of the forum index and of the board listings. Two messages of one thread

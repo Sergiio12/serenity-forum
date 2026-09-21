@@ -1,6 +1,8 @@
 package com.serenity.forum.thread;
 
 import com.serenity.forum.common.PageResponse;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,11 +22,13 @@ public class WhatsNewController {
     }
 
     /**
-     * Lists the latest messages across every board.
+     * Lists the latest messages across every board, as the viewer sees them.
      */
     @GetMapping
-    public PageResponse<FeedItemDto> feed(@RequestParam(defaultValue = "0") int page,
+    public PageResponse<FeedItemDto> feed(@AuthenticationPrincipal UserDetails principal,
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "15") int size) {
-        return threadService.whatsNew(page, size);
+        String viewer = principal == null ? null : principal.getUsername();
+        return threadService.whatsNew(page, size, viewer);
     }
 }

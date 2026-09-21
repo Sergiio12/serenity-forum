@@ -15,7 +15,10 @@ import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -184,6 +187,29 @@ public class PostService {
     @Transactional(readOnly = true)
     public PostDto toDto(Post post, ForumUser viewer) {
         return assembler.toDto(post, viewer);
+    }
+
+    /**
+     * Maps a page of messages as the viewer sees them —their own reaction and
+     * the members they ignore—, with reactions and ignores loaded in one round
+     * trip each. The global feed and the search used to map every message
+     * for nobody, so a signed-in member found the messages of the people they
+     * ignore uncollapsed there.
+     */
+    @Transactional(readOnly = true)
+    public Page<PostDto> toPage(Page<Post> posts, String viewerUsername) {
+        return assembler.toPage(posts, findViewer(viewerUsername));
+    }
+
+    /**
+     * Ids of the message that opened each of the given threads.
+     */
+    @Transactional(readOnly = true)
+    public Set<Long> openingPostIds(Collection<Long> threadIds) {
+        if (threadIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(postRepository.findOpeningPostIds(threadIds));
     }
 
     /**

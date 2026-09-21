@@ -526,6 +526,8 @@ export interface FeedItem {
   threadTitle: string;
   categorySlug: string;
   categoryName: string;
+  /** True when the message is the one that opened the thread (not a reply). */
+  openingPost?: boolean;
 }
 
 export interface WatchedThread {
