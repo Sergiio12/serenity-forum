@@ -113,6 +113,9 @@ audit-rs-lint: ## Pasa Clippy (-D warnings) y rustfmt al módulo de auditoría t
 audit-rs-demo: ## Dibuja el cuadro de mando de ejemplo (ANSI=1 para verlo con color)
 	bash scripts-agent-ai/audit-rs-demo.sh $(if $(ANSI),--ansi)
 
+audit-rs-dashboard: ## Abre el cuadro de mando en vivo contra un servicio en marcha
+	bash scripts-agent-ai/audit-rs-dashboard.sh $(if $(ANSI),--ansi)
+
 # ── Dependencias ─────────────────────────────────────────────────────────────
 deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
 	cd $(WEB_DIR) && $(NPM) audit --json > /tmp/serenity-npm-audit.json || true

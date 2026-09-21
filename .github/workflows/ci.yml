@@ -430,7 +430,7 @@ jobs:
 
   # ── Módulo de auditoría técnica (Rust) ─────────────────────────────────────
   # Es el único componente del repositorio que no tenía ninguna puerta: ni
-  # compilar, ni Clippy, ni sus 230 pruebas se ejecutaban en ninguna parte.
+  # compilar, ni Clippy, ni sus pruebas se ejecutaban en ninguna parte.
   # `AUDIT_RS_STRICT` es lo que convierte la puerta en puerta: sin él, un
   # toolchain que no se instale produce un aviso y el trabajo pasa en verde sin
   # haber comprobado nada, que es peor que no tenerla.

@@ -14,15 +14,62 @@
 
 use std::process::ExitCode;
 
-use audit_rs::{config, db, service};
+use audit_rs::{config, dashboard, db, service};
 
 fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|argument| argument == "dashboard") {
+        return match dashboard::run_live(&options(&args)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("audit-rs: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("audit-rs: {error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Interpreta los argumentos del cuadro de mando.
+///
+/// A mano y sin biblioteca: el módulo no descarga crates, y son cuatro opciones.
+/// Las credenciales se pueden pasar por argumento o por entorno; por entorno es
+/// lo recomendable, porque un argumento queda en el historial del intérprete y en
+/// la lista de procesos.
+fn options(args: &[String]) -> dashboard::Options {
+    let value = |flag: &str| -> Option<String> {
+        args.iter()
+            .position(|argument| argument == flag)
+            .and_then(|index| args.get(index + 1))
+            .cloned()
+    };
+    let from_env = |name: &str| std::env::var(name).ok().filter(|text| !text.is_empty());
+    let interval = value("--interval")
+        .and_then(|text| text.parse::<u64>().ok())
+        .unwrap_or(5);
+    let series = dashboard::DEFAULT_SERIES
+        .iter()
+        .map(|name| (*name).to_owned())
+        .collect();
+    dashboard::Options {
+        url: value("--url")
+            .or_else(|| from_env("SERENITY_AUDIT_URL"))
+            .unwrap_or_else(|| "http://127.0.0.1:8790".to_owned()),
+        username: value("--user")
+            .or_else(|| from_env("SERENITY_AUDIT_USER"))
+            .unwrap_or_else(|| "admin".to_owned()),
+        password: value("--password")
+            .or_else(|| from_env("SERENITY_AUDIT_PASSWORD"))
+            .unwrap_or_default(),
+        interval_secs: interval,
+        series,
+        ansi: args.iter().any(|argument| argument == "--ansi"),
     }
 }
 

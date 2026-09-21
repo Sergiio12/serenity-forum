@@ -26,8 +26,10 @@
 #![deny(unsafe_code)]
 
 pub mod auth;
+pub mod client;
 pub mod config;
 pub mod crypto;
+pub mod dashboard;
 pub mod db;
 pub mod http;
 pub mod json;
@@ -46,6 +48,10 @@ pub enum Error {
     Io(String),
     /// Fallo en la base de datos.
     Db(db::Error),
+    /// Fallo hablando con el servicio: no está, rechazó la sesión o contestó algo
+    /// que no se pudo leer. Lo usa el cuadro de mando, que es un cliente del
+    /// propio servicio.
+    Network(String),
 }
 
 impl From<db::Error> for Error {
@@ -66,6 +72,7 @@ impl std::fmt::Display for Error {
             Self::Config(text) => write!(f, "configuración: {text}"),
             Self::Io(text) => write!(f, "sistema de ficheros: {text}"),
             Self::Db(error) => write!(f, "{error}"),
+            Self::Network(text) => write!(f, "servicio: {text}"),
         }
     }
 }
@@ -74,7 +81,7 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Db(error) => Some(error),
-            Self::Config(_) | Self::Io(_) => None,
+            Self::Config(_) | Self::Io(_) | Self::Network(_) => None,
         }
     }
 }

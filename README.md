@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.28.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.29.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -273,7 +273,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   límites de frecuencia alcanzados ya no se guardan ni se consultan en el
   foro. La aplicación los emite a un servicio de observabilidad propio
   (`technical-audit-rs`) y se olvida de ellos. Se consultan en la consola de
-  ese módulo (`make audit-rs-demo` dibuja una de ejemplo), no en el foro. No
+  ese módulo, no en el foro: `make audit-rs-dashboard` abre el cuadro de mando
+  en vivo contra un servicio en marcha y `make audit-rs-demo` dibuja una
+  composición de ejemplo. No
   hay pestaña que los
   muestre porque no hay nada que mostrar: un administrador de la comunidad
   modera el foro, y la traza interna del backend no es material de
@@ -526,7 +528,7 @@ docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROAD
                        TECHNICAL-AUDIT.md y adr/ (7 decisiones)
 .github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
                        ISSUE_TEMPLATE/, CODEOWNERS, SECURITY.md, dependabot.yml
-Makefile               32 objetivos de desarrollo (`make help`)
+Makefile               33 objetivos de desarrollo (`make help`)
 .guard                 política del auditor estático (clave = valor)
 .deps-audit.json       política de dependencias (umbral, excepciones con caducidad)
 .a11y-audit.json       política de contraste
@@ -563,7 +565,7 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 
 ```bash
 make tools-setup            # Zig, Ruff y ShellCheck, en un entorno aislado
-make help                   # catálogo de los 32 objetivos
+make help                   # catálogo de los 33 objetivos
 make tools-test             # 241 pruebas de las herramientas de Python
 ```
 
@@ -611,13 +613,13 @@ pone verde cuando pasan todos. El reparto y el porqué están en
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
 | `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`), superficie API cruzada, esquema reproducido y contraste WCAG AA |
-| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 230 pruebas del módulo, con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
+| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 244 pruebas del módulo, con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
 | `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |
 | `E2E navegable (Puppeteer)` | 11 flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, automoderación, tablas de administración, tema y cierre de sesión) contra un entorno real |
 | `Resumen de la verificación` | Los anteriores en un solo estado |
 
 > **El módulo Rust ya tiene puerta propia.** El trabajo `Módulo de auditoría técnica (Rust)`
-> pasa Clippy con `-D warnings`, `rustfmt` y las 230 pruebas, con `AUDIT_RS_STRICT=1` para
+> pasa Clippy con `-D warnings`, `rustfmt` y las 244 pruebas, con `AUDIT_RS_STRICT=1` para
 > que un toolchain ausente falle en vez de saltarse en silencio.
 
 En local, `make check` ejecuta lo mismo sin navegador y `make check-all` añade

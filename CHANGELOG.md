@@ -4,6 +4,62 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.29.0] — 2026-09-21
+
+El cuadro de mando ya está en el binario, y se ve contra datos reales.
+
+### Añadido — `audit-rs dashboard`
+
+Hasta ahora la interfaz no estaba donde parecía. El cuadro de mando existía y
+estaba completo —resumen, histograma apilado, ranking de fuentes, tabla de
+incidencias— pero solo lo ejercitaba `examples/demo.rs` con datos inventados:
+`main.rs` arrancaba el servicio HTTP y nada más. No había forma de abrir el
+binario y mirar nada, y las métricas que la aplicación empezó a enviar en 2.28.0
+solo se podían consultar a mano por `/api/metrics`.
+
+Dos módulos nuevos lo cambian:
+
+- `client`, un cliente HTTP de unas cien líneas sobre `std::net::TcpStream`. El
+  otro lado de `http`, que era solo servidor y no tenía nada que reutilizar.
+  Pide `Connection: close` y lee hasta el fin del flujo: con unas pocas
+  peticiones cada pocos segundos, la sencillez que se puede auditar vale más que
+  ahorrarse un saludo TCP.
+- `dashboard`, el cuadro de mando. Se conecta, inicia sesión y consulta las
+  mismas rutas que cualquier otro cliente, así que puede mirar un servicio que
+  está en otra máquina.
+
+Nueve series por defecto, cada una con su chispa y su último valor, junto al
+resumen y a las incidencias recientes. El dibujo está separado de la lectura:
+`fetch` habla con la red y `render` no, así que todo lo que se puede romper al
+componer la pantalla se prueba sin servicio, sin puerto y sin esperas.
+
+### Dos decisiones
+
+**Sin teclado, a propósito.** Leer teclas exige poner la terminal en modo crudo,
+y eso sin crates significa FFI `unsafe` contra libc. En esta crate el `unsafe`
+está confinado a `db` y el compilador vigila esa frontera; ampliarla para poder
+pulsar `q` no vale lo que cuesta. El cuadro de mando se redibuja cada pocos
+segundos y se sale con Ctrl-C, que la terminal ya gestiona sola.
+
+**Un fallo de lectura se dibuja, no se oculta.** Si el servicio se cae mientras
+alguien mira, el panel dice por qué no puede leer en vez de quedarse en blanco o
+terminar el proceso. Justo cuando más falta hace mirar es cuando menos útil es
+una consola muda.
+
+### Sin TLS, y se dice
+
+Solo `http`. El servicio escucha en `127.0.0.1` por defecto; ponerlo detrás de un
+proxy con TLS es una decisión de despliegue. Implementar TLS sin crates no es
+razonable y fingir que sí sería peor.
+
+### Verificado contra el circuito completo
+
+Los dos servicios levantados a la vez, tráfico real contra la API y el cuadro de
+mando abierto encima: nueve series, 39 puntos, 66,8 ms de duración media, 180 MB
+de heap, 32 hilos y dos incidencias verdaderas de acceso anónimo a zona
+protegida. `cargo clippy --all-targets -- -D warnings` sin avisos, `rustfmt`
+conforme y **244** pruebas (237 de biblioteca y 7 de documentación).
+
 ## [2.28.0] — 2026-09-20
 
 La aplicación ya envía métricas al servicio de auditoría. Hasta ahora no lo hacía.
