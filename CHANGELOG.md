@@ -4,6 +4,67 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.34.0] — 2026-09-21
+
+Las lecturas públicas llevan ETag y revalidan a 304: cuando nada ha cambiado, no viaja nada.
+
+### Qué entra
+
+`PublicReadEtagFilter`, un `ShallowEtagHeaderFilter` de Spring acotado a las
+lecturas anónimas —las mismas trece rutas `GET` que `SecurityConfig` permite sin
+sesión— y registrado en la cadena de seguridad detrás del modo privado, para que
+un foro que responde 403 a los invitados no les entregue antes una etiqueta.
+Etiquetas **débiles** (`W/"…"`): la representación comprimida y la plana son la
+misma entidad, y Tomcat se niega a comprimir una respuesta con etiqueta fuerte.
+
+Medido en vivo sobre las once rutas públicas: todas responden `304` con **0
+bytes** a la segunda petición. Lo que se ahorra por revalidación es lo que
+2.33.0 dejó tras comprimir: 3 025 B en `/api/whats-new`, 1 689 B en
+`/api/categories`, 1 695 B en el feed. El ETag es idéntico con y sin gzip
+(`W/"0373237e…"` en ambos casos), que es lo que hace posible el 304 en cualquiera
+de las dos.
+
+### Lo que la etiqueta NO hace, dicho claro
+
+- **No ahorra trabajo al servidor.** La etiqueta se calcula sobre el cuerpo ya
+  renderizado; la base de datos se consulta igual. El ahorro es de red y de
+  cliente. Medido: 200 ≈ 18–26 ms, 304 ≈ 14–23 ms. Si algún día hace falta
+  ahorrar CPU, la herramienta es otra (`Last-Modified` desde la fecha del último
+  mensaje) y este cambio no la prejuzga.
+- **No es un riesgo entre cuentas, y conviene explicar por qué la sospecha es
+  razonable y errónea.** `/api/threads/{id}` es pública pero su cuerpo depende
+  de quién mira (`bookmarked`). Una etiqueta superficial se calcula *después* de
+  renderizar el cuerpo para *esta* petición, así que la etiqueta de otra cuenta
+  solo coincide si los dos cuerpos son idénticos byte a byte —y entonces el 304
+  es correcto. Hay una prueba que lo demuestra haciendo que los cuerpos difieran.
+- **No etiqueta las lecturas privadas.** No por seguridad —ver el punto
+  anterior— sino por proporción: las privadas se sondean con cuerpos pequeños
+  donde el ahorro serían unos cientos de bytes, y una superficie pequeña es más
+  fácil de ampliar con evidencia que de encoger después.
+
+### Verificado
+
+- `PublicReadEtagFilterTest` (7): la lista permitida, los límites por segmento
+  (`/api/site` no arrastra `/api/sitemap`), `/api/members/me*` fuera aunque
+  comparta prefijo, `HEAD` como lectura, y una prueba que **fija la lista** para
+  que cambiar una ruta de manos obligue a tocar este fichero y decir por qué.
+- `ConditionalReadsTest` (6), por la cadena de seguridad real: etiqueta y `304`
+  vacío; un hilo nuevo invalida la etiqueta del listado; la etiqueta de otra
+  cuenta no se acepta cuando los cuerpos difieren; sin etiqueta en privadas, en
+  errores y en `/api/auth/*` (que conserva su `no-store`).
+- **Discrimina**: con el filtro fuera de la cadena, 3 de las 6 fallan.
+- `SecurityHeadersFilterTest` sigue en verde: el `no-store` no se toca.
+- `make check` EXIT=0.
+
+### Un detalle que salió al medir
+
+`/api/threads/{id}` incrementa `viewCount` en cada lectura, así que **nunca
+revalida**: cada respuesta es distinta de la anterior. No es un fallo de la
+etiqueta —está haciendo exactamente lo que debe— pero deja esa ruta sin el
+beneficio. Contar la visita en otro sitio (o no contarla en revalidaciones) es
+una decisión de producto que no se toma aquí.
+
+
 ## [2.33.0] — 2026-09-21
 
 El API comprime sus respuestas, y al mirarlo de cerca salió a la luz una traza que cada pestaña cerrada dejaba en el log.
@@ -2963,6 +3024,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

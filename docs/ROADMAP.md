@@ -70,7 +70,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Presupuestos de bundle holgados y sin warnings | ✅ |
 | Auditoría de bundle documentada (`docs/BUNDLE-AUDIT.md`) | ✅ |
 | Perfil Postgres opcional (H2 por defecto, cero infraestructura) | ⏳ |
-| Cache HTTP con ETag en listados públicos | ⏳ |
+| Cache HTTP con ETag en listados públicos | ✅ 2.34.0: `ETag` débil + `304` en las lecturas anónimas (`PublicReadEtagFilter`), sobre la compresión de 2.33.0 |
 | Subida de imágenes (almacen local con límites, luego S3 compatible) | ⏳ |
 | Especificación OpenAPI generada del controlador REST | 💡 |
 | Endpoint de salud/versión para monitorización externa | ✅ parcial: `GET /api/health` (`{"status":"UP"}`) existe de raíz (verificado por `make api-surface`); la versión llegará cuando la CI vuelva a validar backend |

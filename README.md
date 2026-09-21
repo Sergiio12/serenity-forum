@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.33.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.34.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -427,6 +427,10 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Cabeceras de endurecimiento** en cada respuesta de la API: `X-Content-Type-Options`,
   `X-Frame-Options: DENY`, `Content-Security-Policy`, `Referrer-Policy`, `Permissions-Policy` y
   `Cache-Control: no-store` en los extremos de sesión.
+- **Transferencia medida, no supuesta**: las respuestas viajan comprimidas (un listado de
+  categorías pasa de 5,2 KB a 1,7 KB) y las lecturas públicas llevan `ETag`: cuando nada ha
+  cambiado, el navegador recibe un `304` sin cuerpo. Solo las rutas anónimas; las privadas
+  (notificaciones, conversaciones, ajustes) no se etiquetan a propósito.
 - **Menú de cuenta estilo XenForo**: al pulsar tu nombre (arriba a la derecha) se despliega una
   ficha con tu identidad — avatar, título y «Miembro desde: …» — tus contadores en columnas
   (mensajes, puntos, me gusta) y accesos directos con icono: tu página de perfil, tu contenido,
