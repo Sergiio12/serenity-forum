@@ -25,10 +25,13 @@
 use std::sync::{Arc, Mutex};
 
 use crate::auth::{self, Session};
+use crate::console;
 use crate::db::Db;
 use crate::http::{Request, Response};
 use crate::json::Value;
 use crate::store::{IncidentDraft, IncidentFilter};
+
+pub use crate::console::incident_to_json;
 
 /// Estado compartido por todos los hilos del servicio.
 pub struct Server {
@@ -109,6 +112,12 @@ impl Server {
         match (request.method.as_str(), request.path.as_str()) {
             ("GET", "/health") => Self::health(),
 
+            // La consola web: un documento y dos recursos, sin sesión. No
+            // enseñan nada; todo lo que la página pinta lo pide a `/api/*`.
+            ("GET", "/" | "/console" | "/console/") => console::page(),
+            ("GET", "/console.css") => console::styles(),
+            ("GET", "/console.js") => console::script(),
+
             ("POST", "/ingest/incidents") => self.ingest_incidents(request),
             ("POST", "/ingest/metrics") => self.ingest_metrics(request),
 
@@ -140,6 +149,27 @@ impl Server {
                 self.with_session(request, |session, db| Self::resolve_all(db, session))
             }
 
+            // El explorador de la consola web.
+            ("GET", "/api/whoami") => {
+                self.with_session(request, |session, _| console::whoami(session))
+            }
+            ("GET", "/api/search") => {
+                self.with_session(request, |_, db| console::search(request, db, Self::now()))
+            }
+            ("GET", "/api/search/export") => {
+                self.with_session(request, |_, db| console::export(request, db, Self::now()))
+            }
+            ("POST", "/api/search/resolve") => self.with_session(request, |session, db| {
+                console::resolve_matching(request, db, session, Self::now())
+            }),
+            ("GET", "/api/views") => self.with_session(request, |_, db| console::list_views(db)),
+            ("POST", "/api/views") => self.with_session(request, |session, db| {
+                console::save_view(request, db, session, Self::now())
+            }),
+            ("GET", "/api/metrics/latest") => {
+                self.with_session(request, |_, db| console::metrics_latest(db))
+            }
+
             _ => self.route_with_id(request),
         }
     }
@@ -150,6 +180,18 @@ impl Server {
     /// lo es, es un `404` y no un `400`, porque `/api/incidents/abc` no es una
     /// consulta mal formada sino una ruta que no existe.
     fn route_with_id(&self, request: &Request) -> Response {
+        if let Some(id) = console::related_id_from_path(&request.path) {
+            return match request.method.as_str() {
+                "GET" => self.with_session(request, |_, db| console::related(id, request, db)),
+                _ => Self::not_found_or_method(request),
+            };
+        }
+        if let Some(id) = console::view_id_from_path(&request.path) {
+            return match request.method.as_str() {
+                "DELETE" => self.with_session(request, |_, db| console::delete_view(id, db)),
+                _ => Self::not_found_or_method(request),
+            };
+        }
         let Some(id) = incident_id_from_path(&request.path) else {
             return Self::not_found_or_method(request);
         };
@@ -162,8 +204,13 @@ impl Server {
 
     /// `404` si la ruta no existe, `405` si existe con otro método.
     fn not_found_or_method(request: &Request) -> Response {
-        const KNOWN_PATHS: [&str; 11] = [
+        const KNOWN_PATHS: [&str; 22] = [
             "/health",
+            "/",
+            "/console",
+            "/console/",
+            "/console.css",
+            "/console.js",
             "/ingest/incidents",
             "/ingest/metrics",
             "/api/login",
@@ -174,13 +221,21 @@ impl Server {
             "/api/sources",
             "/api/metrics",
             "/api/metrics/names",
+            "/api/metrics/latest",
+            "/api/whoami",
+            "/api/search",
+            "/api/search/export",
+            "/api/search/resolve",
+            "/api/views",
         ];
         // Las rutas con identificador no están en la lista: que exista
         // `/api/incidents/7` con GET no significa que `/api/incidents/8` exista.
         // Para esas se mira el prefijo y se contesta 405 si el método no vale.
+        let with_id = incident_id_from_path(&request.path).is_some()
+            || console::related_id_from_path(&request.path).is_some()
+            || console::view_id_from_path(&request.path).is_some();
         if KNOWN_PATHS.contains(&request.path.as_str())
-            || (incident_id_from_path(&request.path).is_some()
-                && matches!(request.method.as_str(), "PUT" | "DELETE" | "PATCH"))
+            || (with_id && matches!(request.method.as_str(), "PUT" | "DELETE" | "PATCH"))
         {
             return Response::error(405, "el método no está permitido en esta ruta");
         }
@@ -728,55 +783,6 @@ fn incident_id_from_path(path: &str) -> Option<i64> {
     tail.parse().ok()
 }
 
-/// Convierte un incidente en su representación JSON.
-///
-/// Los campos ausentes se omiten en vez de salir como `null`: la consola
-/// distingue «no aplica» de «vacío» mirando si la clave está, y un JSON con
-/// siete `null` por fila es más pesado y más difícil de leer.
-fn incident_to_json(incident: &crate::store::Incident) -> Value {
-    let mut fields: Vec<(&str, Value)> = vec![
-        ("id", num(incident.id)),
-        ("level", Value::Str(incident.level.clone())),
-        ("source", Value::Str(incident.source.clone())),
-        ("message", Value::Str(incident.message.clone())),
-        ("created_at", num(incident.created_at)),
-        ("resolved", Value::Bool(incident.resolved)),
-    ];
-    if let Some(value) = &incident.detail {
-        fields.push(("detail", Value::Str(value.clone())));
-    }
-    if let Some(value) = &incident.actor {
-        fields.push(("actor", Value::Str(value.clone())));
-    }
-    if let Some(value) = &incident.path {
-        fields.push(("path", Value::Str(value.clone())));
-    }
-    if let Some(value) = &incident.http_method {
-        fields.push(("http_method", Value::Str(value.clone())));
-    }
-    if let Some(value) = incident.http_status {
-        fields.push(("http_status", num(value)));
-    }
-    if let Some(value) = &incident.correlation_id {
-        fields.push(("correlation_id", Value::Str(value.clone())));
-    }
-    if let Some(value) = &incident.host {
-        fields.push(("host", Value::Str(value.clone())));
-    }
-    if let Some(value) = &incident.resolved_by {
-        fields.push(("resolved_by", Value::Str(value.clone())));
-    }
-    if let Some(value) = incident.resolved_at {
-        fields.push(("resolved_at", num(value)));
-    }
-    Value::Object(
-        fields
-            .into_iter()
-            .map(|(key, value)| (key.to_owned(), value))
-            .collect(),
-    )
-}
-
 /// Convierte los parámetros de consulta en un filtro.
 ///
 /// Está aquí y no en el manejador para que los nombres de los parámetros estén
@@ -805,6 +811,7 @@ pub fn filter_from_request(request: &Request) -> IncidentFilter {
             .and_then(|text| text.parse().ok()),
         to: request.query_param("to").and_then(|text| text.parse().ok()),
         search: request.query_param("search").map(str::to_owned),
+        clauses: Vec::new(),
         limit: request
             .query_param("limit")
             .and_then(|text| text.parse().ok())
@@ -1330,6 +1337,12 @@ mod tests {
             "/api/sources",
             "/api/metrics?name=x",
             "/api/metrics/names",
+            "/api/metrics/latest",
+            "/api/whoami",
+            "/api/search",
+            "/api/search/export",
+            "/api/views",
+            "/api/incidents/1/related",
         ] {
             assert_eq!(
                 server.route(&request("GET", target, "")).status,
@@ -1337,12 +1350,18 @@ mod tests {
                 "sin sesión {target} debería dar 401"
             );
         }
-        assert_eq!(
-            server
-                .route(&request("POST", "/api/incidents/1", ""))
-                .status,
-            401
-        );
+        for (method, target) in [
+            ("POST", "/api/incidents/1"),
+            ("POST", "/api/search/resolve"),
+            ("POST", "/api/views"),
+            ("DELETE", "/api/views/1"),
+        ] {
+            assert_eq!(
+                server.route(&request(method, target, "")).status,
+                401,
+                "sin sesión {method} {target} debería dar 401"
+            );
+        }
     }
 
     #[test]
@@ -1604,5 +1623,315 @@ mod tests {
             crate::json::parse(r#"{"level":"INFO","source":"a","message":"x","http_status":null}"#)
                 .unwrap();
         assert_eq!(incident_from_json(&item).unwrap().http_status, None);
+    }
+
+    // ---- consola web y explorador -------------------------------------------
+
+    #[test]
+    fn la_consola_se_sirve_sin_sesion_y_no_ensena_datos() {
+        let (server, _) = server_con_datos();
+        for target in ["/", "/console", "/console/"] {
+            let response = server.route(&request("GET", target, ""));
+            assert_eq!(response.status, 200, "{target}");
+            let html = std::str::from_utf8(&response.body).unwrap();
+            assert!(html.contains("<!doctype html>"), "{target}");
+            assert!(
+                !html.contains("Fallo al guardar el voto"),
+                "la página no lleva incidentes: los pide con sesión"
+            );
+        }
+        assert_eq!(
+            server.route(&request("GET", "/console.css", "")).status,
+            200
+        );
+        assert_eq!(server.route(&request("GET", "/console.js", "")).status, 200);
+        assert_eq!(server.route(&request("POST", "/", "")).status, 405);
+        assert_eq!(
+            server.route(&request("GET", "/console.map", "")).status,
+            404
+        );
+    }
+
+    #[test]
+    fn whoami_devuelve_el_operador_de_la_sesion() {
+        let (server, token) = server_con_datos();
+        let response = server.route(&autenticada("GET", "/api/whoami", &token));
+        assert_eq!(response.status, 200);
+        let body = decode(&response);
+        assert_eq!(body.get_str("username"), Some("ana"));
+        assert_eq!(body.get_i64("schema"), Some(schema::SCHEMA_VERSION));
+    }
+
+    /// La búsqueda devuelve las cuatro piezas coherentes: la lista, el
+    /// histograma, las facetas y las cláusulas interpretadas.
+    #[test]
+    fn la_busqueda_devuelve_lista_histograma_facetas_y_clausulas() {
+        let (server, token) = server_con_datos();
+        let response = server.route(&autenticada(
+            "GET",
+            "/api/search?q=level:ERROR,WARN%20source:api&from=1700000000&to=1700000400&bucket=100",
+            &token,
+        ));
+        assert_eq!(response.status, 200, "{:?}", decode(&response));
+        let body = decode(&response);
+        assert_eq!(body.get_i64("total"), Some(2));
+        assert_eq!(body.get_i64("bucket"), Some(100));
+        assert_eq!(body.get_str("query"), Some("level:ERROR,WARN source:api"));
+        let clauses = body.get("clauses").and_then(Value::as_array).unwrap();
+        assert_eq!(clauses.len(), 2);
+        assert_eq!(clauses[0].get_str("label"), Some("level: ERROR | WARN"));
+        assert_eq!(clauses[0].get_str("text"), Some("level:ERROR,WARN"));
+        let items = body.get("items").and_then(Value::as_array).unwrap();
+        assert_eq!(items.len(), 2);
+        assert_eq!(
+            items[0].get_str("level"),
+            Some("WARN"),
+            "la más reciente primero"
+        );
+        let histogram = body.get("histogram").and_then(Value::as_array).unwrap();
+        assert_eq!(
+            histogram.len(),
+            2,
+            "dos ventanas de 100 s con un incidente cada una"
+        );
+        let by_level = body.get("by_level").and_then(Value::as_array).unwrap();
+        let errors = by_level
+            .iter()
+            .find(|entry| entry.get_str("level") == Some("ERROR"))
+            .unwrap();
+        assert_eq!(errors.get_i64("count"), Some(1));
+        let facets = body.get("facets").and_then(Value::as_array).unwrap();
+        let names: Vec<&str> = facets.iter().filter_map(|f| f.get_str("field")).collect();
+        assert_eq!(names, vec!["level", "source", "status", "host"]);
+        let sources = facets[1].get("values").and_then(Value::as_array).unwrap();
+        assert_eq!(sources.len(), 1, "bajo el filtro solo queda la fuente api");
+        assert_eq!(sources[0].get_i64("count"), Some(2));
+    }
+
+    #[test]
+    fn la_busqueda_elige_el_intervalo_sola_y_acepta_facetas_a_medida() {
+        let (server, token) = server_con_datos();
+        let body = decode(&server.route(&autenticada(
+            "GET",
+            "/api/search?from=1700000000&to=1700086400&facets=host,status",
+            &token,
+        )));
+        assert_eq!(body.get_i64("bucket"), Some(1_800), "24 h → media hora");
+        let facets = body.get("facets").and_then(Value::as_array).unwrap();
+        let names: Vec<&str> = facets.iter().filter_map(|f| f.get_str("field")).collect();
+        assert_eq!(names, vec!["host", "status"]);
+        // `facets=` vacío no calcula ninguna.
+        let body = decode(&server.route(&autenticada(
+            "GET",
+            "/api/search?from=1700000000&to=1700000400&facets=",
+            &token,
+        )));
+        assert!(
+            body.get("facets")
+                .and_then(Value::as_array)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn una_consulta_mal_escrita_es_un_400_que_explica() {
+        let (server, token) = server_con_datos();
+        for (target, fragment) in [
+            ("/api/search?q=color:rojo", "«color» no existe"),
+            ("/api/search?q=status:muchos", "no es un estado HTTP"),
+            ("/api/search?q=%22sin%20cerrar", "comillas de cierre"),
+            ("/api/search?facets=nada", "la faceta «nada» no existe"),
+            ("/api/search?bucket=0", "bucket debe ser"),
+            ("/api/search?bucket=abc", "bucket debe ser"),
+        ] {
+            let response = server.route(&autenticada("GET", target, &token));
+            assert_eq!(response.status, 400, "{target}");
+            let message = decode(&response).get_str("error").unwrap().to_owned();
+            assert!(message.contains(fragment), "{target}: {message}");
+        }
+    }
+
+    #[test]
+    fn la_exportacion_es_csv_con_cabecera_y_sin_formulas() {
+        let (server, token) = server_con_datos();
+        {
+            let db = server.lock().unwrap();
+            db.insert_incident(&IncidentDraft {
+                level: "WARN".to_owned(),
+                source: "security".to_owned(),
+                message: "Credenciales rechazadas, otra vez".to_owned(),
+                actor: Some("=HYPERLINK(\"http://x\")".to_owned()),
+                http_status: Some(401),
+                created_at: 1_700_000_250,
+                ..Default::default()
+            })
+            .unwrap();
+        }
+        let response = server.route(&autenticada(
+            "GET",
+            "/api/search/export?q=source:security&from=1700000000&to=1700000400",
+            &token,
+        ));
+        assert_eq!(response.status, 200);
+        assert!(
+            response
+                .headers
+                .iter()
+                .any(|(name, value)| { name == "content-type" && value.starts_with("text/csv") })
+        );
+        assert!(response.headers.iter().any(|(name, value)| {
+            name == "content-disposition" && value.contains("attachment")
+        }));
+        let csv = std::str::from_utf8(&response.body).unwrap();
+        let mut lines = csv.lines();
+        assert!(
+            lines
+                .next()
+                .unwrap()
+                .starts_with("id,created_at,level,source,host,message")
+        );
+        let row = lines.next().unwrap();
+        assert!(
+            row.contains("\"Credenciales rechazadas, otra vez\""),
+            "{row}"
+        );
+        assert!(row.contains("\"'=HYPERLINK(\"\"http://x\"\")\""), "{row}");
+        assert!(lines.next().is_none());
+    }
+
+    #[test]
+    fn resolver_lo_filtrado_firma_con_el_operador_de_la_sesion() {
+        let (server, token) = server_con_datos();
+        let response = server.route(&autenticada(
+            "POST",
+            "/api/search/resolve?q=source:api&from=1700000000&to=1700000400",
+            &token,
+        ));
+        assert_eq!(response.status, 200);
+        assert_eq!(decode(&response).get_i64("resolved"), Some(2));
+        let db = server.lock().unwrap();
+        let first = db.incident_by_id(1).unwrap().unwrap();
+        assert!(first.resolved);
+        assert_eq!(first.resolved_by.as_deref(), Some("ana"));
+        assert!(!db.incident_by_id(3).unwrap().unwrap().resolved);
+    }
+
+    #[test]
+    fn los_relacionados_llegan_con_el_incidente_y_sin_repetirlo() {
+        let (server, token) = server_con_datos();
+        {
+            let db = server.lock().unwrap();
+            db.exec("UPDATE incident SET correlation_id = 'corr-x' WHERE id IN (1, 2)")
+                .unwrap();
+        }
+        let response = server.route(&autenticada(
+            "GET",
+            "/api/incidents/1/related?radius=150",
+            &token,
+        ));
+        assert_eq!(response.status, 200);
+        let body = decode(&response);
+        assert_eq!(body.get("incident").unwrap().get_i64("id"), Some(1));
+        assert_eq!(body.get_i64("radius"), Some(150));
+        let by_corr = body
+            .get("by_correlation")
+            .and_then(Value::as_array)
+            .unwrap();
+        assert_eq!(by_corr.len(), 1);
+        assert_eq!(by_corr[0].get_i64("id"), Some(2));
+        let around = body.get("around").and_then(Value::as_array).unwrap();
+        assert_eq!(around.len(), 1, "misma fuente api a 100 s");
+        assert_eq!(
+            server
+                .route(&autenticada("GET", "/api/incidents/99/related", &token))
+                .status,
+            404
+        );
+        assert_eq!(
+            server
+                .route(&autenticada("PUT", "/api/incidents/1/related", &token))
+                .status,
+            405
+        );
+    }
+
+    #[test]
+    fn las_vistas_se_guardan_con_la_consulta_normalizada_y_se_borran() {
+        let (server, token) = server_con_datos();
+        let mut create = autenticada("POST", "/api/views", &token);
+        create.body =
+            br#"{"name":" Errores ","query":"level:error,warn   status:5xx","range":"24h"}"#
+                .to_vec();
+        let response = server.route(&create);
+        assert_eq!(response.status, 201, "{:?}", decode(&response));
+        let created = decode(&response);
+        assert_eq!(created.get_str("name"), Some("Errores"));
+        assert_eq!(
+            created.get_str("query"),
+            Some("level:ERROR,WARN status:5xx")
+        );
+
+        // Repetir el nombre es un conflicto, no un 500.
+        let mut again = autenticada("POST", "/api/views", &token);
+        again.body = br#"{"name":"errores","query":"","range":"1h"}"#.to_vec();
+        assert_eq!(server.route(&again).status, 409);
+
+        // Una consulta que no se puede leer no se guarda.
+        let mut broken = autenticada("POST", "/api/views", &token);
+        broken.body = br#"{"name":"Rota","query":"color:rojo","range":"1h"}"#.to_vec();
+        assert_eq!(server.route(&broken).status, 400);
+        let mut unnamed = autenticada("POST", "/api/views", &token);
+        unnamed.body = br#"{"query":"","range":"1h"}"#.to_vec();
+        assert_eq!(server.route(&unnamed).status, 400);
+        let mut long = autenticada("POST", "/api/views", &token);
+        long.body =
+            format!(r#"{{"name":"{}","query":"","range":"1h"}}"#, "n".repeat(81)).into_bytes();
+        assert_eq!(server.route(&long).status, 400);
+
+        let list = decode(&server.route(&autenticada("GET", "/api/views", &token)));
+        let items = list.get("items").and_then(Value::as_array).unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].get_str("created_by"), Some("ana"));
+        let id = items[0].get_i64("id").unwrap();
+
+        assert_eq!(
+            server
+                .route(&autenticada("DELETE", &format!("/api/views/{id}"), &token))
+                .status,
+            204
+        );
+        assert_eq!(
+            server
+                .route(&autenticada("DELETE", &format!("/api/views/{id}"), &token))
+                .status,
+            404
+        );
+        assert_eq!(
+            server
+                .route(&autenticada("GET", &format!("/api/views/{id}"), &token))
+                .status,
+            404,
+            "no hay GET de una vista suelta: la lista es la única lectura"
+        );
+    }
+
+    #[test]
+    fn la_ultima_muestra_de_cada_metrica_se_lista_de_una_vez() {
+        let (server, token) = server_con_datos();
+        {
+            let db = server.lock().unwrap();
+            db.insert_metric("cpu", 10.0, "1", Some("h1"), 100).unwrap();
+            db.insert_metric("cpu", 30.0, "1", Some("h1"), 300).unwrap();
+            db.insert_metric("mem", 512.0, "bytes", None, 150).unwrap();
+        }
+        let body = decode(&server.route(&autenticada("GET", "/api/metrics/latest", &token)));
+        let items = body.get("items").and_then(Value::as_array).unwrap();
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].get_str("name"), Some("cpu"));
+        assert_eq!(items[0].get_i64("at"), Some(300));
+        assert_eq!(items[0].get_str("host"), Some("h1"));
+        assert_eq!(items[1].get_str("unit"), Some("bytes"));
+        assert!(items[1].get("host").is_none(), "sin host no hay clave host");
     }
 }

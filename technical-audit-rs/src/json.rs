@@ -56,6 +56,21 @@ pub enum Value {
 }
 
 impl Value {
+    /// Un entero como valor JSON.
+    ///
+    /// `Value::Number` es un `f64`: las marcas de tiempo y los recuentos del
+    /// módulo son del orden de 1,7e9 y caben en los 53 bits de mantisa de sobra.
+    pub fn int(value: i64) -> Value {
+        #[allow(clippy::cast_precision_loss)]
+        let converted = value as f64;
+        Value::Number(converted)
+    }
+
+    /// Un recuento como valor JSON.
+    pub fn count(value: usize) -> Value {
+        Value::int(i64::try_from(value).unwrap_or(0))
+    }
+
     /// El valor como texto, si lo es.
     pub fn as_str(&self) -> Option<&str> {
         match self {

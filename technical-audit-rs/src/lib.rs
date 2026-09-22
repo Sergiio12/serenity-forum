@@ -28,12 +28,14 @@
 pub mod auth;
 pub mod client;
 pub mod config;
+pub mod console;
 pub mod crypto;
 pub mod dashboard;
 pub mod db;
 pub mod http;
 pub mod json;
 pub mod mysql;
+pub mod query;
 pub mod schema;
 pub mod server;
 pub mod service;

@@ -26,7 +26,7 @@ use crate::db::{Db, Result};
 /// Subirla exige añadir el paso correspondiente en [`migrations`]. No se puede
 /// bajar: [`apply`] rechaza una base más nueva que el binario, porque arrancar
 /// así escribiría contra un esquema que el código no conoce.
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 /// DDL de la versión 1.
 ///
@@ -105,9 +105,30 @@ CREATE INDEX idx_metric_name_time   ON metric_sample (name, created_at DESC);
 CREATE INDEX idx_session_expiry     ON session (expires_at);
 ";
 
+/// DDL de la versión 2: las vistas guardadas de la consola web.
+///
+/// Una vista es una consulta con nombre —el texto del lenguaje de búsqueda y el
+/// intervalo— que un operador quiere volver a abrir mañana. Va en la base del
+/// módulo y no en el navegador porque la consola la comparten varios operadores
+/// y varios navegadores; un `localStorage` sería una vista por persona y por
+/// máquina, que es justo lo que no se quiere de un «errores 5xx de hoy».
+///
+/// El nombre es único sin distinguir mayúsculas: dos vistas «Errores» y
+/// «errores» serían la misma para quien las lee en el menú.
+const V2: &str = r"
+CREATE TABLE saved_view (
+  id         INTEGER PRIMARY KEY,
+  name       TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  query      TEXT NOT NULL,
+  range      TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+";
+
 /// Los pasos de migración, en orden. El índice es la versión destino menos uno.
 fn migrations() -> &'static [&'static str] {
-    &[V1]
+    &[V1, V2]
 }
 
 /// Versión de esquema aplicada en la base, o `0` si todavía no tiene.
@@ -181,8 +202,49 @@ mod tests {
         assert_eq!(current_version(&db).unwrap(), 0);
 
         let applied = apply(&mut db).unwrap();
-        assert_eq!(applied, vec![SCHEMA_VERSION]);
+        assert_eq!(applied, vec![1, 2]);
         assert_eq!(current_version(&db).unwrap(), SCHEMA_VERSION);
+    }
+
+    /// Una base que ya estaba en la versión 1 —todas las instaladas antes de la
+    /// consola web— tiene que recibir solo el paso 2, sin perder nada.
+    #[test]
+    fn una_base_en_version_uno_recibe_solo_el_paso_dos() {
+        let mut db = Db::in_memory().unwrap();
+        db.exec(V1).unwrap();
+        db.exec("INSERT INTO schema_version (version) VALUES (1)")
+            .unwrap();
+        db.exec(
+            "INSERT INTO incident (level, source, message, created_at) \
+             VALUES ('ERROR', 'api', 'previo a la migración', 1)",
+        )
+        .unwrap();
+
+        assert_eq!(apply(&mut db).unwrap(), vec![2]);
+        assert_eq!(current_version(&db).unwrap(), 2);
+
+        let mut stmt = db.prepare("SELECT count(*) FROM incident").unwrap();
+        assert!(stmt.step().unwrap());
+        assert_eq!(
+            stmt.column_i64(0).unwrap(),
+            1,
+            "la migración no toca los datos"
+        );
+
+        // La tabla nueva existe y su nombre único no distingue mayúsculas.
+        db.exec(
+            "INSERT INTO saved_view (name, query, range, created_by, created_at) \
+             VALUES ('Errores', 'level:ERROR', '24h', 'ana', 1)",
+        )
+        .unwrap();
+        assert!(
+            db.exec(
+                "INSERT INTO saved_view (name, query, range, created_by, created_at) \
+                 VALUES ('errores', 'x', '1h', 'ana', 1)",
+            )
+            .is_err(),
+            "«errores» y «Errores» son la misma vista"
+        );
     }
 
     #[test]
@@ -206,6 +268,7 @@ mod tests {
             "metric_sample",
             "operator",
             "session",
+            "saved_view",
         ] {
             let mut stmt = db
                 .prepare("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?")

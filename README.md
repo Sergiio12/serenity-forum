@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.52.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.53.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -300,8 +300,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   límites de frecuencia alcanzados ya no se guardan ni se consultan en el
   foro. La aplicación los emite a un servicio de observabilidad propio
   (`technical-audit-rs`) y se olvida de ellos. Se consultan en la consola de
-  ese módulo, no en el foro: `make audit-rs-serve TOKEN=…` levanta el servicio,
-  `make audit-rs-dashboard` abre el cuadro de mando en vivo contra él y
+  ese módulo, no en el foro: `make audit-rs-serve TOKEN=…` levanta el servicio
+  y sirve en `http://127.0.0.1:8790/` una consola web de exploración al estilo
+  de Kibana (consulta, histograma, facetas, correlación, vistas guardadas);
+  `make audit-rs-dashboard` abre el cuadro de mando de terminal en vivo y
   `make audit-rs-demo` dibuja una composición de ejemplo sin servicio ni puerto.
   El recorrido completo está en `technical-audit-rs/README.md`. No
   hay pestaña que los
@@ -587,6 +589,8 @@ apps/web-angular/                    SPA — Angular 19 standalone + signals
   src/app/shared/      17 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación)
   src/styles/          styles.scss (tokens y base) + _console.scss
 technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rust, sin crates)
+  src/console/         consola web de exploración embebida en el binario (HTML, CSS, JS)
+  src/query.rs         lenguaje de consulta de la consola, analizado en el servidor
   src/ui/              consola de terminal a pantalla completa (lienzo, ANSI, gráficas)
   src/mysql.rs         cliente del protocolo MySQL, opcional (ADR 0008)
   examples/demo.rs     cuadro de mando de ejemplo: `make audit-rs-demo`
@@ -690,7 +694,7 @@ pone verde cuando pasan todos. El reparto y el porqué están en
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
 | `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`), superficie API cruzada, esquema reproducido y contraste WCAG AA |
-| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 244 pruebas del módulo, con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
+| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 310 pruebas del módulo (303 de librería y 7 de integración), con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
 | `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |
 | `E2E navegable (Puppeteer)` | 11 flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, automoderación, tablas de administración, tema y cierre de sesión) contra un entorno real |
 | `Resumen de la verificación` | Los anteriores en un solo estado |

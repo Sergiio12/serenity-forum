@@ -2,7 +2,9 @@
 
 Servicio **independiente** que recoge, guarda y diagnostica las señales técnicas
 del foro Serenity: respuestas 4xx/5xx, excepciones, incidentes abiertos,
-correlaciones entre peticiones y su retención.
+correlaciones entre peticiones y su retención. Trae su propia **consola web de
+exploración** —al estilo de Kibana: barra de consulta, histograma, facetas,
+detalle con correlación, vistas guardadas— servida por el mismo binario.
 
 No forma parte de la aplicación. Es otro proceso, en otro puerto, con otra base
 de datos y otra autenticación.
@@ -34,7 +36,17 @@ FFI. Consecuencias: el build no descarga nada (funciona con la red cortada,
 release pesa ~330 KB. El precio es escribir a mano lo que otros resuelven con
 una dependencia (HTTP/1.1, JSON, hashing y ahora también el protocolo de MySQL),
 que aquí se hace con pruebas sobre vectores conocidos. El binario de release
-pesa 656 KB.
+pesa 841 KB con la consola web embebida.
+
+**La consola web va dentro del binario y sin build de front.** Un documento
+HTML, una hoja de estilos y un fichero JavaScript en `src/console/`, embebidos
+con `include_str!`. Nada de `node_modules`, empaquetadores ni CDN: la misma
+regla de dependencias que el resto, aplicada al navegador. La página se sirve
+con una `Content-Security-Policy` estricta (`default-src 'none'`, sin script en
+línea) y no contiene datos: todo lo que pinta lo pide a `/api/*` con la sesión
+de operador. El lenguaje de consulta se analiza **en el servidor** y es el
+servidor quien devuelve las cláusulas interpretadas; así las píldoras de filtro
+reflejan lo que de verdad se aplicó, y la misma sintaxis sirve desde `curl`.
 
 **`unsafe` confinado.** La crate lo prohíbe (`#![deny(unsafe_code)]`) y solo
 `src/db` lo reactiva, porque ahí está el FFI. Si mañana alguien escribe `unsafe`
@@ -95,6 +107,7 @@ audit-rs — módulo externo de auditoría técnica
   retención     : 30 días
   credenciales  : data/audit-rs-credentials.txt
 audit-rs: esquema migrado a la versión 1
+audit-rs: esquema migrado a la versión 2
 audit-rs: operador admin creado; credenciales en data/audit-rs-credentials.txt (cámbielas al entrar)
 audit-rs: escuchando en 127.0.0.1:8792
 ```
@@ -103,7 +116,52 @@ El fichero de credenciales y la base viven en `technical-audit-rs/data/`, que
 `.gitignore` excluye: no pueden entrar en el repositorio. Las credenciales se
 generan una vez y se pueden cambiar al entrar.
 
-### Mirar el cuadro de mando
+### Abrir la consola web
+
+Con el servicio en marcha, abre `http://127.0.0.1:8790/` en el navegador y entra
+con las credenciales de `data/audit-rs-credentials.txt`. Lo que hay:
+
+- **Barra de consulta** con un lenguaje propio, el mismo que acepta
+  `GET /api/search?q=`. Los términos se combinan con AND:
+
+  | Término | Qué filtra |
+  |---------|-----------|
+  | `level:ERROR,WARN` | nivel; la coma es «o» |
+  | `source:api` · `host:api-2` · `actor:ana` · `method:POST` | igualdad por campo |
+  | `path:/api/threads*` · `message:Fallo*` | comodín `*` en cualquier campo de texto |
+  | `status:5xx` · `status:>=400` · `status:500..504` · `status:401,403` | estado HTTP |
+  | `-source:security` · `-"tiempo agotado"` | negación; conserva las filas sin valor |
+  | `is:open` · `is:resolved` · `id:42` · `corr:req-0047` | estado, identificador, correlación |
+  | `"tiempo agotado"` | texto libre en mensaje, detalle, ruta y actor |
+
+  Un término mal escrito no devuelve cero filas en silencio: devuelve `400` con
+  la posición y los valores válidos, y la consola lo enseña.
+- **Intervalo**: seis rápidos (15 min … 30 días) o absoluto; el histograma elige
+  el ancho de barra solo (`bucket=auto`, unas 60 barras) y un clic en una barra
+  hace zoom a ella.
+- **Histograma** apilado por nivel, **facetas** (nivel, fuente, estado HTTP,
+  host) con recuentos bajo el filtro actual —clic añade el término, Alt+clic lo
+  niega— y **píldoras** por cada cláusula, que se quitan una a una.
+- **Detalle** en panel lateral: campos con «+ filtrar», detalle completo, JSON,
+  y la pestaña **Relacionados** con la misma petición (`correlation_id`) y la
+  misma fuente a ±120 s. «Seguir la petición» abre la correlación entera.
+- **Acciones**: resolver un incidente, **resolver lo filtrado**, exportar el
+  filtro a **CSV** (fórmulas neutralizadas) y **vistas guardadas** compartidas
+  entre operadores (tabla `saved_view`, migración 2).
+- **Métricas**: una tarjeta por métrica con su último valor y la serie de la
+  seleccionada en el intervalo.
+- Estado en la URL (`#q=…&range=…&id=…`): recargar o compartir el enlace
+  reproduce la vista. Refresco automático configurable; `/` enfoca la barra,
+  `Esc` cierra, `j`/`k` recorren el detalle.
+
+Las rutas nuevas que usa, todas con sesión de operador: `GET /api/whoami`,
+`GET /api/search`, `GET /api/search/export`, `POST /api/search/resolve`,
+`GET /api/incidents/{id}/related`, `GET|POST /api/views`,
+`DELETE /api/views/{id}` y `GET /api/metrics/latest`. Los parámetros de
+`/api/search`: `q`, `from`, `to` (segundos de época; última hora por defecto),
+`bucket` (`auto` o segundos), `facets` (lista o vacío), `limit`, `offset`.
+
+### Mirar el cuadro de mando en terminal
 
 En otra consola, con el servicio en marcha:
 
@@ -140,7 +198,7 @@ curl -X POST http://127.0.0.1:8790/ingest/incidents \
   -d '[{"level":"ERROR","message":"Acceso anónimo a zona protegida","http_status":403}]'
 ```
 
-`GET /health` contesta `{"status":"ok","schema":1}` sin autenticación. El cuadro
+`GET /health` contesta `{"status":"ok","schema":2}` sin autenticación. El cuadro
 de mando dibuja nueve series fijadas en `dashboard::DEFAULT_SERIES`, que son
 justo las que emite `TechMetricCollector` en la API; una métrica con otro nombre
 se guarda igual, pero no aparece.
@@ -189,17 +247,19 @@ De las pruebas y del build:
 
 ## Estado
 
-Contado sobre lo que hay en el árbol, no sobre lo que se planeó: **261 pruebas
+Contado sobre lo que hay en el árbol, no sobre lo que se planeó: **303 pruebas
 de librería** más **7 de integración**, repartidas así.
 
 | Pieza | Estado | Pruebas |
 |-------|--------|---------|
 | Toolchain reproducible y verificado | hecho | — |
 | Capa de datos (SQLite por FFI, transacciones, PRAGMAs) | hecho | 12 en `db` |
-| Esquema y migraciones del almacén técnico | hecho | 6 en `schema` |
-| Ingesta HTTP autenticada (la aplicación envía señales) | hecho | 40 en `server`, 18 en `http` |
+| Esquema y migraciones del almacén técnico | hecho | 7 en `schema` |
+| Ingesta HTTP autenticada (la aplicación envía señales) | hecho | 50 en `server`, 18 en `http` |
 | Operadores, hashes y sesiones propias | hecho | 12 en `auth`, 10 en `crypto` |
-| Consultas de diagnóstico, correlación y retención | hecho | 17 en `store`, 8 en `service` |
+| Consultas de diagnóstico, correlación y retención | hecho | 28 en `store`, 8 en `service` |
+| Lenguaje de consulta de la consola (`query`) | hecho | 15 en `query` |
+| Consola web de exploración servida por el binario | hecho | 5 en `console` (+ rutas en `server`) |
 | Cuadro de mando en el propio binario | hecho | 8 en `dashboard`, 74 en `ui` |
 | Configuración, JSON y cliente HTTP propios | hecho | 13 en `config`, 14 en `json`, 6 en `client` |
 | Cliente del protocolo MySQL | hecho | 22 + 7 contra servidor |
@@ -292,7 +352,7 @@ technical-audit-rs/
 ├── tests/
 │   ├── mysql_en_vivo.rs  # integración opcional contra un servidor MySQL
 │   └── mysql_fixture.py  # servidor de prueba (mysql-mimic) para esas pruebas
-└── src/                  # 11 665 líneas
+└── src/                  # 14 800 líneas
     ├── lib.rs            # raíz de la biblioteca: módulos y error de arranque
     ├── main.rs           # binario delgado: servicio y cuadro de mando
     ├── config.rs         # configuración por entorno, validada
@@ -305,6 +365,9 @@ technical-audit-rs/
     ├── store.rs          # consultas de diagnóstico, correlación y retención
     ├── service.rs        # casos de uso entre el almacén y el HTTP
     ├── server.rs         # rutas del servicio
+    ├── query.rs          # lenguaje de consulta de la consola (análisis y texto canónico)
+    ├── console.rs        # manejadores del explorador: búsqueda, facetas, CSV, vistas
+    ├── console/          # la consola web embebida: index.html, console.css, console.js
     ├── mysql.rs          # cliente del protocolo MySQL (opcional)
     ├── dashboard.rs      # cuadro de mando de solo lectura
     ├── ui/               # dibujo en terminal: pantallas, gráficos, tema, ANSI

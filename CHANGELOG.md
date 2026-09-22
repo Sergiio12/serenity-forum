@@ -4,6 +4,55 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.53.0] — 2026-09-22
+
+El módulo externo de auditoría técnica (`technical-audit-rs`) gana una **consola web de
+exploración** al estilo de Kibana, servida por el mismo binario y sin una sola dependencia nueva:
+barra de consulta con lenguaje propio, histograma por intervalo, facetas, detalle con correlación,
+exportación y vistas guardadas. La versión del módulo pasa a la 0.2.0 y su esquema a la 2.
+
+### Añadido
+
+- **Consola web en `/`** (`src/console/`: un HTML, un CSS y un JS embebidos con `include_str!`).
+  Se sirve sin sesión y no contiene datos; todo lo que pinta lo pide a `/api/*` con la sesión de
+  operador. `Content-Security-Policy` estricta (`default-src 'none'`, sin script en línea,
+  `frame-ancestors 'none'`). Estado en la URL (`#q=…&range=…&id=…`), refresco automático, atajos
+  (`/`, `Esc`, `j`/`k`), diálogos propios y tema oscuro coherente con la TUI.
+- **Lenguaje de consulta** (`src/query.rs`), analizado en el servidor: `level:ERROR,WARN`,
+  `source:api`, `host:`, `actor:`, `method:`, `path:/api/threads*` (comodín `*`),
+  `status:5xx|>=400|500..504`, `corr:`, `id:`, `is:open|resolved`, `-término` (negación) y texto
+  libre con comillas. Los errores devuelven `400` con la posición y los valores válidos. Cada
+  cláusula tiene un texto canónico que se vuelve a leer igual: es lo que permite quitar una píldora
+  y reconstruir la barra sin duplicar el analizador en JavaScript.
+- **`GET /api/search`**: lista paginada, histograma por nivel (`bucket=auto` elige unas 60
+  barras), facetas (`facets=level,source,status,host` por defecto) y cláusulas interpretadas,
+  calculados **bajo el mismo cerrojo** para que la gráfica sume lo que la lista enseña.
+- **`GET /api/search/export`**: el filtro en CSV (hasta 1 000 filas) con las celdas que empiezan
+  por `=`, `+`, `-`, `@` neutralizadas contra inyección de fórmulas.
+- **`POST /api/search/resolve`**: resuelve lo abierto que cumple el filtro, firmado por la sesión.
+- **`GET /api/incidents/{id}/related`**: la misma petición (`correlation_id`) y la misma fuente a
+  ±`radius` segundos, sin repetir el propio incidente.
+- **Vistas guardadas** (`GET|POST /api/views`, `DELETE /api/views/{id}`): consulta + intervalo con
+  nombre único sin distinguir mayúsculas, compartidas entre operadores. La consulta se valida al
+  guardar; el nombre repetido es `409`. **Migración 2** del esquema del módulo (tabla
+  `saved_view`); una base en la versión 1 recibe solo ese paso, con prueba que lo demuestra.
+- **`GET /api/metrics/latest`** (última muestra de cada métrica) y **`GET /api/whoami`**.
+- En el almacén: `histogram`, `facet`, `resolve_matching`, `related`, `metric_latest` y las vistas.
+  La negación de un campo que admite `NULL` conserva las filas sin valor (`host IS NULL OR NOT …`):
+  «todo menos el host a» incluye lo que no tiene host, cosa que el `NOT` de SQL a secas pierde.
+
+### Verificación
+
+- 42 pruebas nuevas en el módulo (303 de librería + 7 de integración): analizador, SQL de cláusulas
+  y negaciones, facetas, histograma bajo filtro, relacionados, vistas, CSV, rutas y códigos de
+  estado (`400`/`401`/`404`/`405`/`409`), y que la página no lleve script en línea ni datos.
+- Comprobado en ejecución contra el binario con 481 incidentes y 360 métricas sembrados: los totales
+  de las facetas cuadran con los de la búsqueda filtrada (`-host:api-2` = total − faceta), la
+  migración 1→2 se aplica al arrancar, y un recorrido de la interfaz con jsdom (acceso, búsqueda,
+  facetas, negación con Alt+clic, píldoras, error de sintaxis, detalle, resolver, vista guardada,
+  exportar, métricas, salir) pasa entero. Sin navegador real en el entorno de trabajo, no hay
+  captura de pantalla.
+
 ## [2.52.0] — 2026-09-22
 
 Revisión de rendimiento medida con el registro SQL de Hibernate sobre la semilla: las páginas más
@@ -3913,6 +3962,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -107,6 +107,16 @@ impl Response {
         Self::json(status, &body.to_json())
     }
 
+    /// Respuesta con un cuerpo de otro tipo: la consola web y sus recursos, o
+    /// una exportación CSV.
+    pub fn with_body(status: u16, content_type: &str, body: &[u8]) -> Self {
+        Self {
+            status,
+            headers: vec![("content-type".to_owned(), content_type.to_owned())],
+            body: body.to_vec(),
+        }
+    }
+
     /// `204` sin cuerpo.
     pub fn no_content() -> Self {
         Self {
@@ -134,6 +144,7 @@ impl Response {
             403 => "Forbidden",
             404 => "Not Found",
             405 => "Method Not Allowed",
+            409 => "Conflict",
             411 => "Length Required",
             413 => "Payload Too Large",
             429 => "Too Many Requests",
