@@ -1,6 +1,6 @@
 # ADR 0005 — Abaratar y ampliar la verificación: cachés, artefactos y gobierno
 
-- **Estado**: aceptada
+- **Estado**: aceptada (disparo automático en pausa desde 2026-09-22, ver [ADR 0009](0009-actions-desactivado-verificacion-local.md))
 - **Fecha**: 2026-09-12
 - **Decide**: cómo se hace la CI más rápida y más barata sin verificar menos, qué
   se añade de gobierno (versión obligatoria, release automático, dependencias) y

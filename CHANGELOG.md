@@ -4,6 +4,42 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.55.1] — 2026-09-22
+
+**GitHub Actions queda en pausa** a petición del propietario. La cuenta tiene la facturación de
+Actions bloqueada y cada push dejaba una ejecución roja al nacer que no decía nada del código.
+Los tres flujos conservan todos sus trabajos, pero ya solo se lanzan a mano.
+
+### Cambiado
+
+- `ci.yml`, `deps-cache.yml` y `release.yml`: el bloque `on:` se reduce a `workflow_dispatch`.
+  Los disparadores originales (`push` a cualquier rama y `pull_request`; `paths` del pom;
+  `push` a `main`) quedan comentados en la cabecera de cada fichero con la fecha y el motivo,
+  de modo que reactivar la CI es restaurar cinco líneas. Ningún trabajo se borra ni se
+  degrada; lanzado a mano, `ci.yml` verifica todo (sin `before` ni PR, `cambios.sh` cae en
+  «ante la duda, todo») y `release.yml` etiqueta, publica y construye el instalador `.exe`.
+- README: la insignia de la CI (que decía «failing» por una causa ajena al código) se
+  sustituye por una que apunta a «Calidad y CI», donde se explica la pausa y que **la puerta de
+  calidad es `make check`** (o `scripts\check.ps1`) antes de cada push, con el resultado anotado
+  en el CHANGELOG. `CONTRIBUTING.md` deja de recomendar exigir estados mientras dure la pausa.
+
+### Documentación
+
+- **ADR 0009** «GitHub Actions en pausa: la puerta de calidad es local»: contexto (la
+  anotación de facturación observada en todas las ramas y commits), la decisión de dejar
+  `workflow_dispatch` en vez de borrar los flujos o apagarlos desde la interfaz (sin rastro y
+  sin permiso de administración), lo que sustituye a cada estado y cómo se vuelve. Los ADR 0004
+  y 0005 lo referencian; `docs/ARCHITECTURE.md` §CI/CD y `docs/TECHNICAL-AUDIT.md` §9.0
+  actualizados.
+
+### Verificación
+
+- Los tres YAML se analizan y su único disparador es `workflow_dispatch`. No es posible
+  observar desde aquí que la interfaz de GitHub deje de crear ejecuciones en el próximo push
+  (es consecuencia directa del `on:`), ni desactivar los flujos por API: el token de este
+  agente no tiene permiso de administración (`HTTP 403`), y por eso la pausa vive en el
+  repositorio. `make check` en verde antes de empujar.
+
 ## [2.55.0] — 2026-09-22
 
 La aplicación de escritorio de la auditoría técnica se **instala en Windows con un `.exe`**
@@ -4072,6 +4108,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

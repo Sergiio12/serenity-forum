@@ -199,6 +199,10 @@ Si una versión antigua se quedó sin etiqueta, se relanza ese flujo a mano
 
 ## Exigir los estados (protección de ramas)
 
+> **Mientras GitHub Actions esté en pausa** ([ADR 0009](docs/adr/0009-actions-desactivado-verificacion-local.md))
+> no se exigen estados: bloquearían toda fusión. La puerta es `make check` en local
+> antes de cada push, con el resultado anotado en el CHANGELOG.
+
 Los estados se configuran en GitHub, no en el repositorio (aunque el nombre de
 cada uno está en `.github/workflows/ci.yml`). Quien administre el proyecto puede
 hacerlo desde **Settings → Rules → Rulesets** (o **Branches**) marcando como

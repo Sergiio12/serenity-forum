@@ -5,13 +5,18 @@ name: Dependency cache
 # (Checkstyle, consola de JUnit) y un JDK portátil hecho con `jlink`. Todo se
 # publica en la rama `ci/deps-cache`, y `scripts-agent-ai/bootstrap-deps.sh` lo restaura.
 #
-# Se lanza cuando cambia el `pom.xml` (en cualquier rama: el paquete es del
-# proyecto, no de una rama) y a mano cuando haga falta refrescarlo.
+# Se lanzaba cuando cambiaba el `pom.xml` (en cualquier rama: el paquete es del
+# proyecto, no de una rama) y a mano cuando hiciera falta refrescarlo.
+#
+# DESACTIVADO (2026-09-22): las ejecuciones automáticas están apagadas por
+# decisión del propietario (facturación de Actions bloqueada; ver ci.yml). Solo
+# queda el lanzamiento manual. Para reactivarlo, restaurar:
+#
+#   on:
+#     push:
+#       paths: ["apps/api-java/pom.xml", ".github/workflows/deps-cache.yml"]
+#     workflow_dispatch:
 on:
-  push:
-    paths:
-      - "apps/api-java/pom.xml"
-      - ".github/workflows/deps-cache.yml"
   workflow_dispatch:
 
 # Si dos cambios del pom llegan a la vez, el segundo espera: los dos escriben la

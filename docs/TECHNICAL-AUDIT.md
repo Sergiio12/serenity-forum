@@ -976,6 +976,12 @@ ejecuciones previas de `arena/01a0b961-serenity-forum`.
 *Billing & plans* de la cuenta de GitHub. Mientras no se resuelva, cualquier
 reestructuración se hará sin red.
 
+> **Actualización 2026-09-22.** A petición del propietario, los tres flujos se han dejado
+> solo con `workflow_dispatch` ([ADR 0009](adr/0009-actions-desactivado-verificacion-local.md)):
+> los pushes ya no generan ejecuciones rojas al nacer, los trabajos siguen definidos y la
+> puerta de calidad es `make check` en local, con el resultado anotado en cada entrada del
+> CHANGELOG. Reactivar la CI es restaurar los disparadores comentados en cada cabecera.
+
 ### 9.1 El módulo Rust no tiene cobertura en la CI — **el más relevante de los que sí requieren código**
 
 **Evidencia:** `grep -rn "audit-rs\|technical-audit-rs\|bootstrap-rust\|AUDIT_RS" .github/`

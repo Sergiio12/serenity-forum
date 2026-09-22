@@ -257,7 +257,13 @@ de datos solo crece: no hay purga (ADR 0006, decisión 3).
 
 ## CI/CD
 
-- `ci.yml`: en cada push — backend (Checkstyle y 293 tests) y frontend
-  (395 tests Jest, ESLint), con Node 22 y timeouts explícitos.
+> Desde 2026-09-22 los tres flujos solo se lanzan a mano (`workflow_dispatch`);
+> la puerta de calidad es `make check` en local. Motivo y condiciones de vuelta:
+> [ADR 0009](adr/0009-actions-desactivado-verificacion-local.md).
+
+- `ci.yml`: trece estados — backend (Checkstyle y 359 tests), frontend (503
+  tests Jest, build, ESLint), dependencias, versión, herramientas, módulo Rust,
+  aplicación de escritorio, matriz de Python y E2E; ver `README.md` §«Calidad y CI».
 - `deps-cache.yml`: mantiene el bundle de dependencias en la rama `ci/deps-cache`.
-- Cada versión publicada recibe etiqueta Git anotada (`v1.0.0`); ver `CHANGELOG.md`.
+- `release.yml`: etiqueta anotada, release con las notas del CHANGELOG y, en un
+  runner Windows, el instalador `.exe` de la aplicación de escritorio.

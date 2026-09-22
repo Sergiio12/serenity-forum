@@ -10,9 +10,18 @@ name: Versión y release
 #
 # Se puede lanzar a mano con `workflow_dispatch` para republicar una versión que
 # se quedara sin etiqueta: si la etiqueta ya existe, no hace nada.
+#
+# DESACTIVADO (2026-09-22): el disparo automático al llegar a `main` está
+# apagado por decisión del propietario (facturación de Actions bloqueada; ver
+# ci.yml). Solo queda el lanzamiento manual, que hace exactamente lo mismo:
+# etiqueta, release y, en un runner Windows, el instalador .exe. Para
+# reactivarlo, restaurar:
+#
+#   on:
+#     push:
+#       branches: [main]
+#     workflow_dispatch:
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

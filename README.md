@@ -1,7 +1,7 @@
 # Serenity Forum
 
-[![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.55.0-blue)](CHANGELOG.md)
+[![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
+[![Versión](https://img.shields.io/badge/version-2.55.1-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -684,9 +684,18 @@ del frontend tiene su ruta en el backend; hoy no hay ninguna rota. Resumen de fa
 
 ## Calidad y CI
 
-**Cada push, en cualquier rama**, publica un estado por verificación: la rama se
-pone verde cuando pasan todos. El reparto y el porqué están en
-[`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
+> **GitHub Actions está desactivado (2026-09-22).** Los tres flujos de
+> `.github/workflows/` conservan sus trabajos intactos pero solo se lanzan a mano
+> (`workflow_dispatch`): la cuenta tiene la facturación de Actions bloqueada y cada
+> push dejaba una ejecución roja al nacer que no decía nada del código. **La puerta
+> de calidad es `make check`** (Linux/macOS) o `scripts\check.ps1` (Windows), que
+> ejecutan los mismos pasos en la máquina de quien desarrolla; el resultado se anota
+> en el CHANGELOG de cada versión. Para reactivar la CI basta con restaurar los
+> disparadores comentados en la cabecera de cada workflow.
+
+Cuando está activa, **cada push, en cualquier rama**, publica un estado por
+verificación: la rama se pone verde cuando pasan todos. El reparto y el porqué
+están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 
 | Estado | Qué comprueba |
 | ------ | ------------- |

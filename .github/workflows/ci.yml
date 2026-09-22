@@ -23,14 +23,21 @@ name: CI
 #
 # El porqué del reparto, el coste de cada decisión y las alternativas
 # descartadas están en docs/adr/0004 y docs/adr/0005.
+# ── DESACTIVADO (2026-09-22) ──────────────────────────────────────────────────
+# Las ejecuciones automáticas están apagadas por decisión del propietario: la
+# cuenta de GitHub tiene la facturación de Actions bloqueada y cada push dejaba
+# una ejecución roja al nacer sin decir nada del código. Solo queda el
+# lanzamiento manual. Para volver a activarlo, restaurar estos disparadores:
+#
+#   on:
+#     push:
+#       branches-ignore: [ci/deps-cache]   # artefacto de máquina, no código
+#     pull_request:
+#     workflow_dispatch:
+#
+# Mientras tanto, la verificación equivalente es local: `make check` (Linux y
+# macOS) o `scripts\check.ps1` (Windows) ejecutan los mismos pasos.
 on:
-  push:
-    # Todas las ramas. La única excepción es `ci/deps-cache`, que la escribe el
-    # flujo del paquete de dependencias: es un artefacto de máquina, no código,
-    # y verificar ahí no dice nada de nadie.
-    branches-ignore:
-      - ci/deps-cache
-  pull_request:
   workflow_dispatch:
 
 # Un push nuevo sobre la misma rama cancela la ejecución anterior: en una rama
