@@ -1,7 +1,7 @@
 import { LowerCasePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { ACTION_LABELS, actionLabel, actionTone } from '../../shared/moderation-actions';
@@ -20,6 +20,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { problemMessage } from '../../core/problem-detail';
+import { NotificationStore } from '../../core/notification-store';
 
 type QueueFilter = ReportStatus | 'ALL';
 type BanTab = 'overview' | 'reports' | 'quarantine' | 'bans' | 'appeals' | 'isolations' | 'log';
@@ -28,14 +29,15 @@ type BanTab = 'overview' | 'reports' | 'quarantine' | 'bans' | 'appeals' | 'isol
  * Tabs of the console. Declared outside the class so tests can check every
  * icon against the icon set without instantiating the component.
  */
+/** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
 export const MODERATION_TABS = [
-  { id: 'overview', label: 'Resumen', icon: 'chart' },
-  { id: 'reports', label: 'Denuncias', icon: 'flag' },
-  { id: 'quarantine', label: 'Cuarentena', icon: 'shield' },
-  { id: 'bans', label: 'Sanciones', icon: 'lock' },
-  { id: 'appeals', label: 'Apelaciones', icon: 'reply' },
-  { id: 'isolations', label: 'Aislamientos', icon: 'users' },
-  { id: 'log', label: 'Registro', icon: 'list' },
+  { id: 'overview', slug: 'resumen', label: 'Resumen', icon: 'chart' },
+  { id: 'reports', slug: 'denuncias', label: 'Denuncias', icon: 'flag' },
+  { id: 'quarantine', slug: 'cuarentena', label: 'Cuarentena', icon: 'shield' },
+  { id: 'bans', slug: 'sanciones', label: 'Sanciones', icon: 'lock' },
+  { id: 'appeals', slug: 'apelaciones', label: 'Apelaciones', icon: 'reply' },
+  { id: 'isolations', slug: 'aislamientos', label: 'Aislamientos', icon: 'users' },
+  { id: 'log', slug: 'registro', label: 'Registro', icon: 'list' },
 ] as const;
 
 
@@ -56,6 +58,8 @@ export const MODERATION_TABS = [
 export class ModerationComponent {
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
+  private readonly notifications = inject(NotificationStore);
+  private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
   private readonly auth = inject(AuthStore);
 
@@ -168,9 +172,17 @@ export class ModerationComponent {
   constructor() {
     this.injectorCleanup();
     this.loadOverview();
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    // `/moderacion?pestana=denuncias` opens that tab: the navigation badge,
+    // a refresh and a link pasted to a colleague land on the queue, not on
+    // the dashboard.
+    const tab = MODERATION_TABS.find((entry) => entry.slug === query.get('pestana'));
+    if (tab && tab.id !== 'overview') {
+      this.selectTab(tab.id);
+    }
     // `/moderacion?miembro=nombre` opens the dossier straight away: profiles
     // and the admin console link here instead of asking the staff to retype.
-    const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('miembro')?.trim();
+    const requested = query.get('miembro')?.trim();
     if (requested) {
       this.inspectorQuery.set(requested);
       this.inspectMember();
@@ -183,6 +195,12 @@ export class ModerationComponent {
 
   selectTab(tab: BanTab): void {
     this.activeTab.set(tab);
+    const slug = MODERATION_TABS.find((entry) => entry.id === tab)?.slug ?? null;
+    void this.router.navigate([], {
+      queryParams: { pestana: tab === 'overview' ? null : slug },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     if (tab === 'log') {
       this.loadLog();
     }
@@ -464,7 +482,14 @@ export class ModerationComponent {
 
   loadOverview(): void {
     this.api.moderationOverview().subscribe({
-      next: (snapshot) => this.overview.set(snapshot),
+      next: (snapshot) => {
+        this.overview.set(snapshot);
+        // The badge of the navigation link reads the same figure: after a
+        // verdict here it must drop at once, not at the next poll.
+        if (snapshot) {
+          this.notifications.moderationPending.set(snapshot.pending);
+        }
+      },
       error: () => this.toast.info('No se pudo cargar el resumen de moderación.'),
     });
   }

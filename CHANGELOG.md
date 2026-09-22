@@ -4,6 +4,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.51.0] — 2026-09-22
+
+Las dos consolas del equipo pierden una aspereza cada una y el distintivo nuevo cierra su
+círculo.
+
+### Cambiado
+
+- **La pestaña activa de `/moderacion` y `/admin` vive en la dirección** (`?pestana=denuncias`,
+  `?pestana=seguridad`…, con slugs en castellano como el resto de rutas). Un refresco, el botón
+  atrás o un enlace pegado a un compañero abren la pestaña exacta en vez del resumen; la
+  pestaña por defecto no ensucia la URL (`replaceUrl`, `merge` para no perder `?miembro=`). Una
+  pestaña desconocida cae en la de siempre.
+- **El distintivo «Moderación» lleva a la cola**: cuando hay trabajo pendiente el enlace apunta a
+  `?pestana=denuncias`; sin nada pendiente, al resumen.
+- **El veredicto actualiza el distintivo al instante.** La consola ya recargaba su resumen tras
+  cada denuncia cerrada, aprobación de cuarentena o apelación; ahora ese resumen escribe también
+  el contador del enlace de navegación, sin esperar al siguiente sondeo de 30 s.
+
+### Pruebas
+
+- Jest: registro de moderación +2 (pestaña desde la URL y reescritura; pestaña desconocida),
+  consola de moderación +1 (el resumen escribe el distintivo), admin +2 (pestaña desde la URL
+  con su carga perezosa; desconocida). Los specs de moderación proveen `NotificationStore`.
+
 ## [2.50.0] — 2026-09-22
 
 Terminado el recorrido por las rutas, vuelta a lo que el usuario pidió priorizar: que la
@@ -3839,6 +3863,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

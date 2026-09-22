@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
@@ -73,13 +73,14 @@ const AUDIT_ALERT_ACTIONS = new Set(['login_failed', 'request_unauthenticated', 
  * Tabs of the console. Declared outside the class so tests can check every
  * icon against the icon set without instantiating the component.
  */
+/** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
 export const ADMIN_TABS = [
-  { id: 'users', label: 'Miembros', icon: 'users' },
-  { id: 'forums', label: 'Estructura del foro', icon: 'list' },
-  { id: 'automod', label: 'Automoderación', icon: 'warn' },
-  { id: 'security', label: 'Acceso y seguridad', icon: 'lock' },
-  { id: 'settings', label: 'Configuración', icon: 'gear' },
-  { id: 'records', label: 'Auditoría de registros', icon: 'search' },
+  { id: 'users', slug: 'miembros', label: 'Miembros', icon: 'users' },
+  { id: 'forums', slug: 'estructura', label: 'Estructura del foro', icon: 'list' },
+  { id: 'automod', slug: 'automoderacion', label: 'Automoderación', icon: 'warn' },
+  { id: 'security', slug: 'seguridad', label: 'Acceso y seguridad', icon: 'lock' },
+  { id: 'settings', slug: 'configuracion', label: 'Configuración', icon: 'gear' },
+  { id: 'records', slug: 'registros', label: 'Auditoría de registros', icon: 'search' },
 ] as const;
 
 /**
@@ -97,6 +98,7 @@ export const ADMIN_TABS = [
 export class AdminComponent {
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
+  private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
 
@@ -193,6 +195,13 @@ export class AdminComponent {
     void this.searchMembers();
     void this.loadGroups();
     void this.loadSiteConfig();
+    // `/admin?pestana=seguridad` opens that tab: a refresh or a pasted link
+    // lands where the administrator was, not on the member list.
+    const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('pestana');
+    const tab = ADMIN_TABS.find((entry) => entry.slug === requested);
+    if (tab && tab.id !== 'users') {
+      this.selectTab(tab.id);
+    }
   }
 
   /** Loads the invite codes and the security trail of the board. */
@@ -389,6 +398,12 @@ export class AdminComponent {
 
   selectTab(tab: (typeof this.tabs)[number]['id']): void {
     this.activeTab.set(tab);
+    const slug = ADMIN_TABS.find((entry) => entry.id === tab)?.slug ?? null;
+    void this.router.navigate([], {
+      queryParams: { pestana: tab === 'users' ? null : slug },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
       void this.loadSecurity();
     }

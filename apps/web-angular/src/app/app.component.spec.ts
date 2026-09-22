@@ -128,7 +128,8 @@ describe('AppComponent — cascarón del foro', () => {
 
     // The staff link carries the queue badge; no other link does.
     const el: HTMLElement = fixture.nativeElement;
-    const moderation = el.querySelector<HTMLAnchorElement>('.main-nav a[href="/moderacion"]')!;
+    // With work waiting, the link lands on the report queue rather than the dashboard.
+    const moderation = el.querySelector<HTMLAnchorElement>('.main-nav a[href="/moderacion?pestana=denuncias"]')!;
     expect(moderation.querySelector('.mail-badge')!.textContent).toBe('4');
     expect(moderation.querySelector('.mail-badge')!.getAttribute('aria-label')).toBe('4 pendientes de revisar');
     expect(el.querySelector('.main-nav a[href="/admin"] .mail-badge')).toBeNull();

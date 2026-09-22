@@ -195,6 +195,7 @@
   <nav class="main-nav" [class.open]="menuOpen()" aria-label="Navegación principal">
     @for (link of visibleLinks(); track link.path) {
       <a [routerLink]="link.path" routerLinkActive="active" #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: link.exact }"
+         [queryParams]="link.path === '/moderacion' && notifications.moderationPending() > 0 ? { pestana: 'denuncias' } : null"
          [attr.aria-current]="rla.isActive ? 'page' : null"
          [class.nav-optional]="link.optional" [class.mail-link]="link.path === '/moderacion'"
          (click)="menuOpen.set(false)">

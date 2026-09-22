@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { AdminComponent } from './admin.component';
@@ -50,11 +50,12 @@ describe('AdminComponent — seguridad', () => {
   let confirmOptions: Array<{ title: string; danger?: boolean }>;
   let toasts: string[];
 
-  const setup = () => {
+  const setup = (queryParams: Record<string, string> = {}) => {
     TestBed.configureTestingModule({
       imports: [AdminComponent],
       providers: [
         provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
         { provide: AuthStore, useValue: { isAdmin: () => true } },
         {
           provide: ForumApi,
@@ -117,6 +118,28 @@ describe('AdminComponent — seguridad', () => {
     confirmAnswer = true;
     confirmOptions = [];
     toasts = [];
+  });
+
+  it('«/admin?pestana=seguridad» abre esa pestaña con su carga y cambiar de pestaña reescribe la dirección', () => {
+    const component = setup({ pestana: 'seguridad' });
+    const router = TestBed.inject(Router);
+    const navigations: unknown[] = [];
+    jest.spyOn(router, 'navigate').mockImplementation((_commands, extras) => {
+      navigations.push(extras?.queryParams);
+      return Promise.resolve(true);
+    });
+
+    expect(component.activeTab()).toBe('security');
+    expect(securityLoads).toBe(1);
+
+    component.selectTab('forums');
+    component.selectTab('users');
+    expect(navigations).toEqual([{ pestana: 'estructura' }, { pestana: null }]);
+  });
+
+  it('una pestaña desconocida en la URL deja la lista de miembros', () => {
+    expect(setup({ pestana: 'inventada' }).activeTab()).toBe('users');
+    expect(securityLoads).toBe(0);
   });
 
   it('acuña una invitación con su nota, la enseña y refresca la tabla', async () => {

@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
+import { NotificationStore } from '../../core/notification-store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { of } from 'rxjs';
@@ -97,6 +99,7 @@ describe('Registro de moderación y cuarentena', () => {
         { provide: FeedbackService, useValue: { success: () => undefined, info: () => undefined, error: () => undefined } },
         { provide: ConfirmService, useValue: { confirm: async () => true } },
         { provide: AuthStore, useValue: { isAdmin: () => true } },
+        { provide: NotificationStore, useValue: { moderationPending: signal(0) } },
       ],
     });
     fixture = TestBed.createComponent(ModerationComponent);
@@ -159,6 +162,26 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.inspector()).toBe('nube_tinta');
     expect(component.inspectorQuery()).toBe('nube_tinta');
     expect(component.contexts()['nube_tinta'].warningPoints).toBe(2);
+  });
+
+  it('«/moderacion?pestana=cuarentena» abre esa pestaña y cambiar de pestaña reescribe la dirección', () => {
+    const component = setup({ pestana: 'cuarentena' });
+    const router = TestBed.inject(Router);
+    const navigations: unknown[] = [];
+    jest.spyOn(router, 'navigate').mockImplementation((_commands, extras) => {
+      navigations.push(extras?.queryParams);
+      return Promise.resolve(true);
+    });
+
+    expect(component.activeTab()).toBe('quarantine');
+
+    component.selectTab('log');
+    component.selectTab('overview');
+    expect(navigations).toEqual([{ pestana: 'registro' }, { pestana: null }]);
+  });
+
+  it('una pestaña desconocida en la URL deja el resumen', () => {
+    expect(setup({ pestana: 'inventada' }).activeTab()).toBe('overview');
   });
 
   it('sin «miembro» en la URL el inspector arranca vacío', () => {

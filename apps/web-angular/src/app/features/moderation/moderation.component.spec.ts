@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -7,7 +8,8 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
-import { MemberContext, Page, RelatedAccount, Report } from '../../core/models/api.models';
+import { NotificationStore } from '../../core/notification-store';
+import { MemberContext, ModerationOverview, Page, RelatedAccount, Report } from '../../core/models/api.models';
 
 const buildReport = (id: number, status: Report['status']): Report => ({
   id,
@@ -63,9 +65,12 @@ describe('ModerationComponent — cola de denuncias', () => {
   let deletedPosts: number[];
   let toasts: string[];
   let confirmed: boolean;
+  let overviewSnapshot: ModerationOverview | null;
   let fixture: ComponentFixture<ModerationComponent>;
 
-
+  beforeEach(() => {
+    overviewSnapshot = null;
+  });
 
   const setup = (confirmAnswer = true, page: Page<Report> = queue(), role: 'ADMIN' | 'STAFF' = 'ADMIN') => {
     bulkCalls = [];
@@ -81,7 +86,7 @@ describe('ModerationComponent — cola de denuncias', () => {
         {
           provide: ForumApi,
           useValue: {
-            moderationOverview: () => of(null),
+            moderationOverview: () => of(overviewSnapshot),
             reports: () => of(page),
             bulkReports: (ids: number[], action: string, note?: string) => {
               bulkCalls.push({ ids, action, note });
@@ -129,6 +134,7 @@ describe('ModerationComponent — cola de denuncias', () => {
         },
         { provide: ConfirmService, useValue: { confirm: async () => confirmed } },
         { provide: AuthStore, useValue: { isAdmin: () => role === 'ADMIN' } },
+        { provide: NotificationStore, useValue: { moderationPending: signal(0) } },
       ],
     });
     fixture = TestBed.createComponent(ModerationComponent);
@@ -136,6 +142,12 @@ describe('ModerationComponent — cola de denuncias', () => {
     component.loadReports();
     return component;
   };
+
+  it('el resumen de la consola actualiza el distintivo de la navegación', () => {
+    overviewSnapshot = { pending: 5 } as never;
+    setup();
+    expect(TestBed.inject(NotificationStore).moderationPending()).toBe(5);
+  });
 
   it('solo permite seleccionar las denuncias abiertas de la página', () => {
     const component = setup();
