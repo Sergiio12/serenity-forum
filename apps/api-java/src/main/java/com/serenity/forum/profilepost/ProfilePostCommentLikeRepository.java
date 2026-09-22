@@ -1,7 +1,10 @@
 package com.serenity.forum.profilepost;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,11 +24,10 @@ public interface ProfilePostCommentLikeRepository extends JpaRepository<ProfileP
     void deleteByCommentId(Long commentId);
 
     /**
-     * The usernames that liked a comment, oldest like first; the wall shows
-     * the first ones in its "… likes this" summary.
+     * The likes of many comments with their members, oldest like first: one
+     * read gives every comment its "… likes this" summary and its viewer flag.
      */
-    @org.springframework.data.jpa.repository.Query(
-            "select u.username from ProfilePostCommentLike l join l.user u where l.comment.id = ?1"
-                    + " order by l.createdAt asc")
-    List<String> findLikerUsernames(Long commentId);
+    @Query("select l from ProfilePostCommentLike l join fetch l.user where l.comment.id in :commentIds"
+            + " order by l.createdAt asc, l.id asc")
+    List<ProfilePostCommentLike> findByCommentIds(@Param("commentIds") Collection<Long> commentIds);
 }

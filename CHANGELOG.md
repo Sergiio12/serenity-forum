@@ -4,6 +4,46 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.55.3] — 2026-09-22
+
+El muro del perfil (`GET /api/members/{username}/wall`) era la última página del recorrido con
+coste por fila: cada mensaje costaba sus comentarios, sus «me gusta», el del visitante, su autor y
+los ajustes de la ficha, y cada comentario lo mismo otra vez. Con seis mensajes y doce
+comentarios, **49 consultas** a un anónimo. Ahora cuesta **7** (8 con sesión), sea cual sea la
+conversación, y el presupuesto queda fijado en una prueba.
+
+### Cambiado
+
+- **El muro se renderiza por página.** `ProfilePostService.render` lee en una consulta cada cosa:
+  la página con sus autores (`ProfilePostRepository.findWallOf`, `join fetch` y `countQuery`
+  propio), los comentarios de todos los mensajes con los suyos
+  (`ProfilePostCommentRepository.findByPostIds`), los «me gusta» de los mensajes
+  (`ProfilePostLikeRepository.findByPostIds`) y los de los comentarios
+  (`ProfilePostCommentLikeRepository.findByCommentIds`), y las fichas de todos los autores con
+  `UserService.toCards` (una lectura de ajustes). De cada lista de «me gusta», en orden de
+  antigüedad, salen a la vez la tira «… le gusta esto» (cinco nombres) y si el visitante está
+  entre ellos, en vez de una consulta de nombres y otra de «¿me gusta?» por mensaje y por
+  comentario. Las respuestas de escribir, comentar, editar y marcar «me gusta» pasan por el mismo
+  renderizador con una lista de un elemento, así que el contrato JSON no cambia.
+- **El visitante se resuelve una vez** por página, no en cada mensaje (`viewer(viewerUsername)`
+  se evaluaba dentro del `map`).
+- Se retiran las consultas por mensaje que ya nadie usa (`findLikerUsernames` en los dos
+  repositorios de «me gusta», `findByOwnerUsernameOrderByCreatedAtDescIdDesc`).
+
+### Pruebas
+
+- `QueryBudgetTest.aProfileWallCostsTheSameWhateverItsConversation`: un muro con seis mensajes de
+  cuatro autores, dos comentarios por mensaje y «me gusta» en todos, leído por un anónimo (≤ 9) y
+  por un miembro (≤ 10). Con el `ProfilePostService` anterior el anónimo mide 49 y la prueba
+  falla; con el nuevo pasa. Las pruebas de flujo del muro (`ProfilePostFlowTest`,
+  `WallCommentFlowTest`) siguen comprobando `likedByMe`, `likesUsernames` y los comentarios.
+  361 pruebas Java, Checkstyle en verde.
+
+### Verificación
+
+`scripts-agent-ai/api-build.sh`, `api-test.sh` (361/361) y `api-checkstyle.sh` en verde. El lote
+no toca la SPA, el módulo Rust ni los `.ps1`.
+
 ## [2.55.2] — 2026-09-22
 
 El perfil de miembro (`GET /api/members/{username}`) era la página del recorrido que quedaba sin
@@ -4141,6 +4181,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

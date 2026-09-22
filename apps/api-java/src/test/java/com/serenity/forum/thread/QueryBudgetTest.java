@@ -137,6 +137,50 @@ class QueryBudgetTest extends BaseIntegrationTest {
     }
 
     @Test
+    void aProfileWallCostsTheSameWhateverItsConversation() throws Exception {
+        String owner = registerNamed("wallowner");
+        String ownerToken = login(owner, "Password123");
+        String[] visitors = new String[4];
+        for (int i = 0; i < visitors.length; i++) {
+            visitors[i] = register("wallguest" + i);
+        }
+        // Six posts by different members, each commented and liked by others.
+        for (int i = 0; i < 6; i++) {
+            String author = visitors[i % visitors.length];
+            long postId = jsonOf(postAs("/api/members/" + owner + "/wall", author,
+                    "{\"body\":\"Mensaje numero " + i + " en el muro del presupuesto.\"}")
+                    .andExpect(status().isCreated())).path("id").asLong();
+            for (int j = 0; j < 2; j++) {
+                String commenter = visitors[(i + j + 1) % visitors.length];
+                long commentId = jsonOf(postAs("/api/profile-posts/" + postId + "/comments", commenter,
+                        "{\"body\":\"Comentario " + j + " del mensaje " + i + ".\"}")
+                        .andExpect(status().isCreated())).path("comments").get(j).path("id").asLong();
+                postAs("/api/profile-posts/comments/" + commentId + "/like", ownerToken, "{}")
+                        .andExpect(status().isOk());
+            }
+            postAs("/api/profile-posts/" + postId + "/like", ownerToken, "{}").andExpect(status().isOk());
+            postAs("/api/profile-posts/" + postId + "/like", visitors[(i + 2) % visitors.length], "{}")
+                    .andExpect(status().isOk());
+        }
+
+        long guest = statementsOf(() -> getAs("/api/members/" + owner + "/wall?size=10", null)
+                .andExpect(status().isOk()));
+        long visitor = statementsOf(() -> getAs("/api/members/" + owner + "/wall?size=10", visitors[0])
+                .andExpect(status().isOk()));
+
+        // The owner's row, the page with its authors, the comments of the page
+        // with theirs, the likes of its posts, the likes of its comments and
+        // the settings of every card (measured: 7, plus the count of the page
+        // once a wall outgrows it); a visitor adds their own row (measured: 8).
+        // Before the wall was rendered per page, six posts with twelve
+        // comments cost one statement per post for its comments, its likers,
+        // its author and their settings, and the same again per comment: 49
+        // for this very page, and growing with every message.
+        assertThat(guest).as("guest reading a wall of 6 posts and 12 comments").isLessThanOrEqualTo(9);
+        assertThat(visitor).as("member reading a wall of 6 posts and 12 comments").isLessThanOrEqualTo(10);
+    }
+
+    @Test
     void readingAThreadDoesNotRewriteItsRow() throws Exception {
         String author = register("budgetreader");
         long threadId = createThread(author, "desahogo", "Leer no es editar",

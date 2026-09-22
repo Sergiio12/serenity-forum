@@ -18,9 +18,14 @@ public interface ProfilePostRepository extends JpaRepository<ProfilePost, Long> 
     Optional<ProfilePost> findByPublicKey(String publicKey);
 
     /**
-     * Lists the wall of a member, newest first.
+     * Lists the wall of a member, newest first, with the authors fetched in the
+     * same statement: the eager author of each row would otherwise be read one
+     * by one for every distinct member on the page.
      */
-    Page<ProfilePost> findByOwnerUsernameOrderByCreatedAtDescIdDesc(String ownerUsername, Pageable pageable);
+    @Query(value = "select p from ProfilePost p join fetch p.author where p.owner.username = :owner"
+            + " order by p.createdAt desc, p.id desc",
+            countQuery = "select count(p.id) from ProfilePost p where p.owner.username = :owner")
+    Page<ProfilePost> findWallOf(@Param("owner") String ownerUsername, Pageable pageable);
 
     /**
      * The newest messages of a wall by owner id, without the page count: the
