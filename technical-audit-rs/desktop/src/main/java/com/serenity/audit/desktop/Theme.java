@@ -172,6 +172,23 @@ public final class Theme {
     }
 
     /**
+     * El icono de la aplicación (256 px), o {@code null} si el recurso no está en el classpath.
+     *
+     * @return la imagen
+     */
+    public static java.awt.Image appIcon() {
+        java.net.URL resource = Theme.class.getResource("icon.png");
+        if (resource == null) {
+            return null;
+        }
+        try {
+            return javax.imageio.ImageIO.read(resource);
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    /**
      * Borde de tarjeta: línea fina y margen interior.
      *
      * @return el borde

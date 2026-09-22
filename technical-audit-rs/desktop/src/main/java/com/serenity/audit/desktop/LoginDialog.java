@@ -41,6 +41,7 @@ public final class LoginDialog extends JDialog {
      */
     public LoginDialog(Frame owner, String defaultUrl, String defaultUser) {
         super(owner, "Auditoría técnica · entrar", true);
+        setIconImage(Theme.appIcon());
         url = new JTextField(defaultUrl, 28);
         user = new JTextField(defaultUser, 28);
         password = new JPasswordField(28);

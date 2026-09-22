@@ -24,6 +24,7 @@ public final class MainWindow extends JFrame {
         super("Serenity · Auditoría técnica — " + client.base());
         panel = new MainPanel(client, this::dispose);
         setContentPane(panel);
+        setIconImage(Theme.appIcon());
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override

@@ -16,5 +16,6 @@ find src/main/java -name '*.java' > target/sources.txt
 # Sin -cp: la aplicación solo usa java.base, java.desktop y java.net.http.
 "$JDK_DIR/bin/javac" -encoding UTF-8 --release 21 -Xlint:all -Werror \
   -d target/classes @target/sources.txt
+cp -r src/main/resources/. target/classes/
 
 ok "BUILD OK → technical-audit-rs/desktop/target/classes"

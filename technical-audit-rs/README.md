@@ -209,7 +209,7 @@ bash scripts-agent-ai/audit-desktop-run.sh --url http://127.0.0.1:8790 --user ad
 
 Deja `01-explorador.png`, `02-consulta.png`, `03-relacionados.png` y
 `04-metricas.png` a 1400×900, pintados con el mismo código que la ventana. Es
-lo que hacen `make audit-desktop-test` (25 pruebas JUnit contra un servidor
+lo que hacen `make audit-desktop-test` (28 pruebas JUnit contra un servidor
 falso; capturas en `desktop/target/screenshots`) y el trabajo `escritorio` de la
 CI, que las publica como artefacto. `make audit-desktop-lint` pasa Checkstyle
 con las mismas reglas que la API.
@@ -256,6 +256,57 @@ de mando dibuja nueve series fijadas en `dashboard::DEFAULT_SERIES`, que son
 justo las que emite `TechMetricCollector` en la API; una métrica con otro nombre
 se guarda igual, pero no aparece.
 
+### Instalar la aplicación de escritorio (Windows, `.exe`)
+
+Para el operador que no quiere JDK ni Maven: un instalador con todo dentro.
+Cada release lleva adjunto `Serenity Auditoria-<versión>.exe` (y su `.sha256`),
+generado por el trabajo `instalador-windows` de `.github/workflows/release.yml`
+en un runner Windows. Instala en `Archivos de programa\Serenity Auditoria`
+(carpeta elegible), crea la entrada del menú Inicio y la de «Aplicaciones
+instaladas» con su desinstalador, y una versión nueva **sustituye** a la
+anterior en vez de duplicarla (UUID de actualización fijo,
+`7e2f3a1c-5b8d-4c6e-9f0a-2d4b6c8e0a13`; no cambiarlo nunca).
+
+Cómo está hecho, sin herramientas ajenas al JDK:
+
+| Paso | Herramienta | Qué produce |
+|------|-------------|-------------|
+| 1 | `mvn package` (`desktop/pom.xml`) | `audit-desktop-0.1.0.jar` |
+| 2 | `jlink` | runtime Java de ~60 MB con solo `java.base`, `java.desktop`, `java.net.http`, `jdk.crypto.ec` (TLS 1.3) y `jdk.localedata` (locales `es`, `en`) |
+| 3 | `jpackage --type exe` | el instalador: lanzador nativo + JAR + runtime, envueltos en un MSI de WiX 3 |
+
+Generarlo a mano en Windows, con JDK 21 completo (Temurin o Microsoft; un JRE
+no trae `jlink` ni `jpackage`), Maven y [WiX 3](https://github.com/wixtoolset/wix3/releases)
+en el PATH:
+
+```powershell
+scripts\audit-desktop-installer.ps1                         # → desktop\target\installer\*.exe
+scripts\audit-desktop-installer.ps1 -Tipo app-image         # solo la carpeta, sin WiX, para probar
+```
+
+El `.exe` **no se puede construir en Linux ni macOS**: `jpackage` solo empaqueta
+para el sistema donde corre. La parte portátil de la cadena sí se ejecuta en
+cualquier sitio —y en el trabajo `escritorio` de la CI en cada push— con
+`make audit-desktop-package`, que deja en `desktop/target/package/` el JAR, el
+runtime de `jlink` y dos lanzadores (`serenity-auditoria` y `.cmd`), y además
+construye una imagen `jpackage --type app-image` con las mismas opciones base
+que el instalador; así una opción inválida se detecta antes de llegar al runner
+Windows. Necesita un JDK 21 con `jmods` (`JAVA_HOME`), que el portátil del
+bundle no incluye.
+
+El instalador **no va firmado**: sin certificado Authenticode, SmartScreen avisa
+de «editor desconocido» la primera vez (Más información → Ejecutar de todas
+formas). Cuando haya certificado, se firma el fichero resultante —no hay que
+tocar el script—:
+
+```powershell
+signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f certificado.pfx /p '…' "Serenity Auditoria-2.55.0.exe"
+```
+
+El icono (`desktop/packaging/icon.ico`, 16–256 px, y `icon.png`) lo dibuja
+`desktop/packaging/IconMaker.java` con Java2D; se regenera con
+`java packaging/IconMaker.java packaging` desde `desktop/`.
+
 ### En Windows
 
 Los mismos pasos con la capa de PowerShell, desde la raíz del repositorio:
@@ -266,6 +317,7 @@ scripts\audit-rs-serve.ps1 -Token 'un-token-largo-y-aleatorio'
 scripts\audit-rs-dashboard.ps1
 scripts\audit-desktop-build.ps1                          # Maven; deja un JAR ejecutable
 scripts\audit-desktop-run.ps1 -Url http://127.0.0.1:8790 -Usuario admin
+scripts\audit-desktop-installer.ps1                      # instalador .exe (JDK 21 completo + WiX 3)
 ```
 
 Los scripts de escritorio en Windows compilan con Maven y el `desktop/pom.xml`
@@ -319,7 +371,7 @@ de librería** más **7 de integración**, repartidas así.
 | Consultas de diagnóstico, correlación y retención | hecho | 28 en `store`, 8 en `service` |
 | Lenguaje de consulta de la consola (`query`) | hecho | 15 en `query` |
 | Consola web de exploración servida por el binario | hecho | 5 en `console` (+ rutas en `server`) |
-| Aplicación gráfica de escritorio (`desktop/`, Java 21 + Swing) | hecho | 25 JUnit (cliente, JSON, formato, render headless) |
+| Aplicación gráfica de escritorio (`desktop/`, Java 21 + Swing) | hecho | 28 JUnit (cliente, JSON, formato, render headless, icono) |
 | Cuadro de mando en el propio binario | hecho | 8 en `dashboard`, 74 en `ui` |
 | Configuración, JSON y cliente HTTP propios | hecho | 13 en `config`, 14 en `json`, 6 en `client` |
 | Cliente del protocolo MySQL | hecho | 22 + 7 contra servidor |
@@ -413,6 +465,7 @@ technical-audit-rs/
 │   ├── mysql_en_vivo.rs  # integración opcional contra un servidor MySQL
 │   └── mysql_fixture.py  # servidor de prueba (mysql-mimic) para esas pruebas
 ├── desktop/              # aplicación gráfica de escritorio (Java 21 + Swing, sin dependencias)
+│   ├── packaging/        # icono del instalador (IconMaker.java → icon.png, icon.ico)
 │   ├── pom.xml           # solo para Windows y Maven; en Linux compila javac del bundle
 │   └── src/main/java/com/serenity/audit/desktop/
 │       ├── Main.java · MainWindow · MainPanel · LoginDialog     # arranque y ventana

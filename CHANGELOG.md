@@ -4,6 +4,62 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.55.0] — 2026-09-22
+
+La aplicación de escritorio de la auditoría técnica se **instala en Windows con un `.exe`**
+profesional que lleva el runtime Java dentro: quien la usa no necesita JDK, Maven ni saber qué es
+un JAR. Está hecho solo con herramientas del propio JDK (`jlink` + `jpackage`) y WiX 3, sin añadir
+ninguna dependencia al proyecto, y lo genera la propia release en un runner Windows.
+
+### Añadido
+
+- **`scripts/audit-desktop-installer.ps1`**: compila con Maven, recorta un runtime con `jlink`
+  (solo `java.base`, `java.desktop`, `java.net.http`, `jdk.crypto.ec` para TLS 1.3 y
+  `jdk.localedata` con `es`/`en`; ~60 MB en vez de ~300) y llama a `jpackage --type exe` con
+  nombre «Serenity Auditoria», la versión del proyecto, icono, licencia AGPL, entrada del menú
+  Inicio (grupo «Serenity»), pregunta de acceso directo, elección de carpeta, enlace de ayuda y
+  **UUID de actualización fijo** (`7e2f3a1c-5b8d-4c6e-9f0a-2d4b6c8e0a13`) para que instalar una
+  versión nueva sustituya a la anterior. `-Tipo app-image` produce solo la carpeta (sin WiX) y
+  `-Tipo msi` el MSI desnudo. Escribe el SHA-256 al lado del fichero. Comprueba `java`, `jlink`,
+  `jpackage` (JDK ≥ 21) y `candle.exe` antes de empezar y explica qué falta.
+- **Trabajo `instalador-windows` en `release.yml`** (`windows-latest`, Temurin 21, WiX 3 del
+  runner): ejecuta ese mismo script tras publicar la release y sube `Serenity Auditoria-<v>.exe`
+  y su `.sha256` como activos de la release y como artefacto del flujo.
+- **`scripts-agent-ai/audit-desktop-package.sh`** (`make audit-desktop-package`): la mitad
+  portátil de la cadena para Linux/macOS y la CI —JAR (por Maven si lo hay; si no, con
+  `java.util.jar` sobre las clases compiladas), el mismo runtime de `jlink`, lanzadores
+  `serenity-auditoria` y `.cmd`, y una imagen `jpackage --type app-image` con las opciones base
+  del instalador, arrancada con `--help` como prueba—. El trabajo `escritorio` de la CI la
+  ejecuta en cada push con un JDK completo de `setup-java`; una opción de `jpackage` inválida
+  (por ejemplo `--license-file` con `app-image`, que se detectó así) rompe ahí y no en el runner
+  Windows.
+- **Icono de la aplicación** (`desktop/packaging/icon.ico` con 7 tamaños 16–256 px en PNG, e
+  `icon.png`), dibujado con Java2D por `desktop/packaging/IconMaker.java` —un histograma apilado
+  con los colores de nivel del tema—. La ventana y el diálogo de entrada lo usan como icono de
+  ventana (`Theme.appIcon()`, recurso en el classpath).
+
+### Documentación
+
+- `technical-audit-rs/README.md`: sección «Instalar la aplicación de escritorio (Windows,
+  `.exe`)» con la tabla de la cadena, requisitos (JDK 21 completo, Maven, WiX 3), el porqué de
+  que el `.exe` no salga de Linux, el punto de firma con `signtool` y cómo regenerar el icono.
+  README raíz y `docs/TECHNICAL-AUDIT.md` §2.8 enlazan.
+
+### Verificación
+
+- En este entorno Linux se ha ejecutado la cadena entera salvo el paso final de WiX, que solo
+  existe en Windows: `jlink` con un JDK Temurin 21.0.3 completo (runtime de 59 MB con los 8
+  módulos esperados), `jpackage --type app-image` con las mismas opciones que el `.exe`, y la
+  imagen resultante arrancada en modo `--screenshot` **contra el servicio audit-rs real** (320
+  incidentes y 480 métricas ingeridos), con las cuatro capturas correctas. `jpackage --type exe`,
+  el MSI de WiX y el trabajo `instalador-windows` **no se han podido ejecutar** aquí: el primero
+  requiere Windows y la CI de GitHub del repositorio está detenida por facturación de la cuenta
+  (todos los trabajos, también los anteriores, mueren al arrancar). **28 pruebas JUnit** (3
+  nuevas en `AppIconTest`: recurso en el classpath a 256 px con alfa, idéntico al de `packaging/`,
+  y el `.ico` con sus 7 entradas PNG bien delimitadas), Checkstyle y `make check` en verde.
+- El instalador **no va firmado** (decisión: sin certificado Authenticode por ahora); SmartScreen
+  avisará de editor desconocido la primera vez.
+
 ## [2.54.0] — 2026-09-22
 
 El módulo externo de auditoría técnica gana una **aplicación gráfica de escritorio**
@@ -4016,6 +4072,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

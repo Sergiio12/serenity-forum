@@ -43,6 +43,7 @@ $catalogo = [ordered]@{
     'audit-desktop-test.ps1'  = 'Pruebas de la aplicación de escritorio (sin pantalla)'
     'audit-desktop-lint.ps1'  = 'Checkstyle sobre la aplicación de escritorio'
     'audit-desktop-run.ps1'   = 'Abre la aplicación de escritorio contra un servicio en marcha'
+    'audit-desktop-installer.ps1' = 'Instalador .exe de la aplicación de escritorio (jpackage + WiX; runtime incluido)'
     'e2e.ps1'               = 'Suite E2E con Puppeteer (necesita API y SPA arrancadas)'
     'clean.ps1'             = 'Borra los artefactos de build'
     'check-deps.ps1'        = 'Diagnóstico: qué herramientas faltan y cómo instalarlas'

@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.54.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.55.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -304,7 +304,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   y sirve en `http://127.0.0.1:8790/` una consola web de exploración al estilo
   de Kibana (consulta, histograma, facetas, correlación, vistas guardadas);
   `make audit-desktop-run` abre la **aplicación gráfica de escritorio** (Java 21
-  + Swing, sin dependencias) contra el mismo servicio;
+  + Swing, sin dependencias) contra el mismo servicio —y para Windows hay un
+  **instalador `.exe` con el runtime Java dentro**, adjunto a cada release y
+  generado con `jpackage` por `scripts\audit-desktop-installer.ps1`—;
   `make audit-rs-dashboard` abre el cuadro de mando de terminal en vivo y
   `make audit-rs-demo` dibuja una composición de ejemplo sin servicio ni puerto.
   El recorrido completo está en `technical-audit-rs/README.md`. No
@@ -597,6 +599,7 @@ technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rus
   src/mysql.rs         cliente del protocolo MySQL, opcional (ADR 0008)
   examples/demo.rs     cuadro de mando de ejemplo: `make audit-rs-demo`
   desktop/             aplicación gráfica de escritorio (Java 21 + Swing, solo JDK): `make audit-desktop-run`
+  desktop/packaging/   icono del instalador de Windows (.exe por jpackage: `scripts\audit-desktop-installer.ps1`)
 tools/                               9 herramientas propias (8 en Python, 1 en Zig)
   a11y-audit/          contraste WCAG AA de los tokens del tema
   api-surface-map/     cruza las llamadas del frontend con las rutas del backend
@@ -698,7 +701,7 @@ pone verde cuando pasan todos. El reparto y el porqué están en
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
 | `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`), superficie API cruzada, esquema reproducido y contraste WCAG AA |
 | `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 310 pruebas del módulo (303 de librería y 7 de integración), con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
-| `Aplicación de escritorio de la auditoría (Java 21 + Swing)` | Checkstyle con las reglas de la API y 25 pruebas JUnit en modo headless; las capturas PNG que pintan se publican como artefacto |
+| `Aplicación de escritorio de la auditoría (Java 21 + Swing)` | Checkstyle con las reglas de la API y 28 pruebas JUnit en modo headless; las capturas PNG que pintan se publican como artefacto. Después, la parte portátil del instalador: JAR + runtime `jlink` + imagen `jpackage` (`make audit-desktop-package`) |
 | `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |
 | `E2E navegable (Puppeteer)` | 11 flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, automoderación, tablas de administración, tema y cierre de sesión) contra un entorno real |
 | `Resumen de la verificación` | Los anteriores en un solo estado |
@@ -725,7 +728,9 @@ la rama `ci/deps-cache` (`deps-cache.yml`) para poder compilar sin Maven Central
 ## Organización de las ramas
 
 El flujo es **rama de trabajo → `desarrollo` → `main`**, y las etiquetas salen solas al
-llegar a `main` (`release.yml`). Estado comprobado sobre el remoto el 2026-09-20:
+llegar a `main` (`release.yml`; su segundo trabajo, `instalador-windows`, construye en un
+runner Windows el `.exe` de la aplicación de escritorio y lo adjunta a la release). Estado
+comprobado sobre el remoto el 2026-09-20:
 
 | Rama | Commits | Versión | Último commit | Papel |
 | ---- | ------- | ------- | ------------- | ----- |

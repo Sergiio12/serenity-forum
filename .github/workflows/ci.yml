@@ -499,6 +499,20 @@ jobs:
       - name: Pruebas (headless, con capturas)
         run: make audit-desktop-test
 
+      # La mitad portátil de la cadena del instalador: el JAR por Maven con el
+      # pom del módulo y el runtime recortado con jlink. El .exe en sí solo se
+      # puede construir en Windows y lo hace release.yml; si esto rompe aquí,
+      # rompe allí también, y aquí se ve en cada push.
+      - name: Set up JDK 21 completo (jlink)
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: JAR ejecutable y runtime recortado (la parte portátil del instalador)
+        run: bash scripts-agent-ai/audit-desktop-package.sh
+
       - name: Publicar las capturas
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

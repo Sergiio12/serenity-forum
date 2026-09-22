@@ -299,6 +299,17 @@ solo `java.desktop` y `java.net.http`). Las tres comparten el lenguaje de consul
 verifica sin pantalla: Swing pinta en modo headless sobre una imagen, y sus pruebas y la CI
 dejan capturas PNG de las cuatro pantallas.
 
+Para el operador de Windows la aplicación de escritorio se distribuye como **instalador
+`.exe` con el runtime Java dentro**, hecho solo con herramientas del JDK: `jlink` recorta
+un runtime a los módulos que usa (`java.base`, `java.desktop`, `java.net.http`,
+`jdk.crypto.ec`, `jdk.localedata`) y `jpackage --type exe` lo envuelve con el JAR en un
+MSI de WiX 3 (menú Inicio, desinstalador, actualización en sitio por UUID fijo). Como
+`jpackage` solo empaqueta para el sistema donde corre, el `.exe` lo produce el trabajo
+`instalador-windows` de `release.yml` en un runner Windows y lo adjunta a la release; la
+mitad portátil de la cadena (JAR, runtime, imagen `app-image`) se ejecuta en la CI Linux
+en cada push (`make audit-desktop-package`). El instalador no va firmado: el punto de firma
+es `signtool` sobre el fichero resultante cuando exista certificado.
+
 ---
 
 ## 3. Estructura del repositorio

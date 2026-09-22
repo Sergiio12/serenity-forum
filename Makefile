@@ -47,7 +47,7 @@ AUDIT_RS_RELEASE ?=
         guard-build guard-test audit version-show version-check version-next e2e clean \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
-        audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run
+        audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
 
 # ── Ayuda ────────────────────────────────────────────────────────────────────
 help: ## Muestra este catálogo de objetivos
@@ -135,6 +135,9 @@ audit-desktop-lint: ## Checkstyle sobre la aplicación de escritorio (mismas reg
 
 audit-desktop-run: ## Abre la aplicación de escritorio (URL=http://…:8790 OPERATOR=operador)
 	bash scripts-agent-ai/audit-desktop-run.sh $(if $(URL),--url $(URL)) $(if $(OPERATOR),--user $(OPERATOR))
+
+audit-desktop-package: ## Paquete portátil: JAR + runtime jlink + lanzadores (necesita un JDK 21 completo); el .exe lo hace scripts/audit-desktop-installer.ps1 en Windows
+	bash scripts-agent-ai/audit-desktop-package.sh
 
 # ── Dependencias ─────────────────────────────────────────────────────────────
 deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
