@@ -4,6 +4,49 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.49.0] — 2026-09-22
+
+Última parada del recorrido por las 26 rutas: **ajustes** (`/ajustes`), **inicio**, **404** y la
+cabecera de **búsqueda**. Y un defecto del hilo que quedó anotado en la primera pasada: el
+contador de vistas.
+
+### Corregido
+
+- **Las vistas de un hilo contaban peticiones, no lectores.** Cada página de la misma lectura,
+  cada refresco y cada sondeo del aviso «hay respuestas nuevas» (uno por minuto y pestaña
+  abierta) sumaban una vista, así que la cifra bajo el título y el orden «más vistos» medían
+  tráfico. Ahora `GET /api/threads/{id}` cuenta **una vista por lector y media hora** (la cuenta
+  con sesión; la dirección del cliente sin ella, con el mismo `ClientIp` que ya respeta los
+  proxies declarados), con su propia ventana deslizante en memoria (`ThreadViewCounter`, aparte
+  del limitador de autenticación para que una ráfaga de lecturas no desaloje ventanas de login).
+  Las lecturas internas tras una acción de moderación (renombrar, mover) ya no cuentan
+  (`ThreadService.open` frente a `get`). Medido en vivo: 7→8 en la primera petición y plano
+  en las siguientes.
+- **Ajustes se tragaba el motivo del servidor.** El API responde con detalle («La contraseña
+  actual no es correcta», «La fecha de nacimiento no puede estar en el futuro», «bio: no puede
+  superar los 500 caracteres», «El código no coincide; comprueba la hora…») y la página lo
+  sustituía por textos genéricos. Ahora todos los avisos de error de ajustes —y el de guardar
+  perfil desde la ficha— pasan por `problemMessage`. Guardar el perfil refresca la cuenta en el
+  almacén (`AuthStore.updateUser`) —el popup y la firma bajo los mensajes ya no se quedaban con
+  el valor viejo hasta el siguiente foco—, bloquea el botón mientras envía, muestra el contador
+  «n / 500» de la biografía y el selector de fecha no ofrece días futuros (`max`). La lista de
+  ignorados tolera un fallo sin romper la pestaña.
+
+### Cambiado
+
+- **404** con buscador (envía a `/busqueda?q=`) y atajos a Novedades, Miembros y Ayuda, además
+  de la vuelta al foro. Suite nueva (3 pruebas).
+- **Inicio**: esqueletos en lugar de «Cargando el foro…»; los widgets de la barra lateral
+  (estadísticas, conectados, tendencias, etiquetas, cumpleaños, ánimo) toleran un fallo sin
+  error de consola: se quedan vacíos.
+- **Búsqueda**: cabecera `.page-head` con subtítulo (la clase `page-sub` no tenía estilo).
+  Con esto solo el hilo conserva `.page-title`, que allí es la cabecera del propio hilo.
+
+### Pruebas
+
+- Java: `ThreadViewCountFlowTest` (mismo lector varias páginas y refrescos = 1; invitado +1;
+  otro miembro +1; renombrar por staff no suma). Jest: ajustes 10→12, 404 +3.
+
 ## [2.48.0] — 2026-09-22
 
 Decimosexta parada: **trofeos** (`/trofeos`), **clasificación** (`/clasificacion`), **ayuda**
@@ -3762,6 +3805,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

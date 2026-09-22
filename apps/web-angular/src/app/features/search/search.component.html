@@ -1,15 +1,19 @@
-<div class="page-title">
-  <h1>@if (author()) {Contenido de {{ author() }}} @else {Búsqueda}</h1>
-  @if (author()) {
-    @if (scopedQuery()) {
-      <p class="page-sub">
-        Hilos y mensajes de este miembro que mencionan «{{ scopedQuery() }}».
-        <a [routerLink]="['/busqueda']" [queryParams]="{ author: author() }">Ver todo su contenido</a>
-      </p>
+<div class="page-head">
+  <div>
+    <h1>@if (author()) {Contenido de {{ author() }}} @else {Búsqueda}</h1>
+    @if (author()) {
+      @if (scopedQuery()) {
+        <p class="subtitle">
+          Hilos y mensajes de este miembro que mencionan «{{ scopedQuery() }}».
+          <a [routerLink]="['/busqueda']" [queryParams]="{ author: author() }">Ver todo su contenido</a>
+        </p>
+      } @else {
+        <p class="subtitle">Hilos y mensajes publicados por este miembro.</p>
+      }
     } @else {
-      <p class="page-sub">Hilos y mensajes publicados por este miembro.</p>
+      <p class="subtitle">Busca en los títulos de los hilos y en el texto de los mensajes de todo el foro.</p>
     }
-  }
+  </div>
 </div>
 
 <section class="card search-box">

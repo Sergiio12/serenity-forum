@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
+import { FeedbackService } from '../../core/feedback.service';
 import { UserSettings } from '../../core/models/api.models';
 import { SettingsComponent } from './settings.component';
 
@@ -25,12 +26,14 @@ describe('SettingsComponent', () => {
   let deepLink: string | null;
   let logoutCalls: number;
   let applyCalls: string[];
+  let updatedUsers: unknown[];
   let confirmAnswer: boolean;
 
   beforeEach(async () => {
     deepLink = null;
     logoutCalls = 0;
     applyCalls = [];
+    updatedUsers = [];
     confirmAnswer = true;
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule],
@@ -53,6 +56,7 @@ describe('SettingsComponent', () => {
             user: () => null,
             logout: () => { logoutCalls += 1; },
             applyResponse: (response: { token?: string | null }) => { if (response.token) { applyCalls.push(response.token); } },
+            updateUser: (user: unknown) => { updatedUsers.push(user); },
           },
         },
         {
@@ -173,6 +177,22 @@ describe('SettingsComponent', () => {
       expect(component.savingPassword()).toBe(false);
     });
 
+    it('el aviso repite el motivo que da el servidor', () => {
+      const feedback = TestBed.inject(FeedbackService);
+      const errors: string[] = [];
+      jest.spyOn(feedback, 'error').mockImplementation((message: string) => { errors.push(message); });
+      const component = bootPassword();
+      component.currentPassword.set('Mal1');
+      component.newPassword.set('NuevaContra123');
+      component.repeatedPassword.set('NuevaContra123');
+
+      component.savePassword();
+      http.expectOne('/api/auth/change-password').flush(
+        { detail: 'La contraseña actual no es correcta.' }, { status: 400, statusText: 'Bad Request' });
+
+      expect(errors).toEqual(['La contraseña actual no es correcta.']);
+    });
+
     it('si el servidor lo rechaza, la sesión sigue viva y el aviso lo dice', () => {
       const component = bootPassword();
       component.currentPassword.set('Mal1');
@@ -184,6 +204,35 @@ describe('SettingsComponent', () => {
 
       expect(logoutCalls).toBe(0);
       expect(component.savingPassword()).toBe(false);
+    });
+  });
+
+  describe('perfil público', () => {
+    it('guardar refresca la cuenta en el almacén y muestra el motivo si el API lo rechaza', () => {
+      const feedback = TestBed.inject(FeedbackService);
+      const errors: string[] = [];
+      jest.spyOn(feedback, 'error').mockImplementation((message: string) => { errors.push(message); });
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      const component = fixture.componentInstance;
+
+      component.birthDate.set('2999-01-01');
+      component.saveProfile();
+      expect(component.savingProfile()).toBe(true);
+      http.expectOne('/api/members/me').flush(
+        { detail: 'La fecha de nacimiento no puede estar en el futuro.' }, { status: 400, statusText: 'Bad Request' });
+      expect(component.savingProfile()).toBe(false);
+      expect(errors).toEqual(['La fecha de nacimiento no puede estar en el futuro.']);
+
+      component.birthDate.set('');
+      component.bio.set('Hola');
+      component.saveProfile();
+      const request = http.expectOne('/api/members/me');
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toEqual({ bio: 'Hola', location: '', signature: '', birthDate: null, gender: null });
+      request.flush({ username: 'yo', bio: 'Hola' });
+      expect(updatedUsers).toEqual([{ username: 'yo', bio: 'Hola' }]);
     });
   });
 

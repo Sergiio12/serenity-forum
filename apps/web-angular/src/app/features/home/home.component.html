@@ -30,7 +30,12 @@
     </section>
 
     @if (loading()) {
-      <div class="loading">Cargando el foro…</div>
+      <div class="loading" role="status" aria-label="Cargando el foro">
+        <div class="skeleton-block" aria-hidden="true"></div>
+        <div class="skeleton-block" aria-hidden="true"></div>
+        <div class="skeleton-block" aria-hidden="true"></div>
+        <div class="skeleton-block" aria-hidden="true"></div>
+      </div>
     } @else if (failed()) {
       <div class="empty-state">
         <app-icon name="warn" [size]="26" aria-hidden="true" />

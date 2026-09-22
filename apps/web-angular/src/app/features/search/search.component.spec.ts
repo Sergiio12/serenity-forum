@@ -199,10 +199,10 @@ describe('SearchComponent — búsqueda global', () => {
     expect(searchCalls).toEqual([]);
     expect(authorCalls).toEqual([]);
     expect(el.querySelector('h1')!.textContent).toContain('Contenido de nube_tinta');
-    expect(el.querySelector('.page-sub')!.textContent).toContain('que mencionan «sueño»');
+    expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('que mencionan «sueño»');
 
     // la vía de escape: volver al contenido completo del miembro
-    const taste = Array.from(el.querySelectorAll<HTMLAnchorElement>('.page-sub a'))
+    const taste = Array.from(el.querySelectorAll<HTMLAnchorElement>('.page-head .subtitle a'))
       .find((a) => a.textContent!.includes('Ver todo su contenido'));
     expect(taste).toBeTruthy();
     expect(taste!.getAttribute('href')).toContain('author=nube_tinta');
@@ -222,7 +222,7 @@ describe('SearchComponent — búsqueda global', () => {
     fixture.detectChanges();
 
     expect(scopedCalls).toEqual([['fresa', 'nube_tinta']]);
-    expect(el.querySelector('.page-sub')!.textContent).toContain('que mencionan «fresa»');
+    expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('que mencionan «fresa»');
   });
 
   it('términos de una letra no disparan ninguna llamada', () => {

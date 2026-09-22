@@ -10,6 +10,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { IgnoreService } from '../../core/ignore.service';
 import { ThemeService } from '../../core/theme.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { problemMessage } from '../../core/problem-detail';
 import { MemberCard } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -110,6 +111,9 @@ export class SettingsComponent implements OnInit {
   readonly newPassword = signal('');
   readonly repeatedPassword = signal('');
   readonly savingPassword = signal(false);
+  readonly savingProfile = signal(false);
+  /** Upper bound of the birth-date picker: the API refuses future dates. */
+  readonly today = new Date().toISOString().slice(0, 10);
 
   readonly ignoredMembers = signal<MemberCard[]>([]);
   private readonly ignore = inject(IgnoreService);
@@ -175,10 +179,25 @@ export class SettingsComponent implements OnInit {
   }
 
   saveProfile(): void {
+    if (this.savingProfile()) {
+      return;
+    }
+    this.savingProfile.set(true);
     this.api.updateProfile(this.bio().trim(), this.location().trim(), this.signature(),
       this.birthDate() || null, this.gender() || null).subscribe({
-      next: () => this.toast.info('Perfil público actualizado.'),
-      error: () => this.toast.error('No se pudo guardar el perfil.'),
+      next: (self) => {
+        this.savingProfile.set(false);
+        // The badge, the popup and the signature under new posts read the
+        // store: keep it in step with what was just saved.
+        this.auth.updateUser(self);
+        this.toast.info('Perfil público actualizado.');
+      },
+      error: (error) => {
+        this.savingProfile.set(false);
+        // The API names the field («la biografía no puede superar los 500
+        // caracteres», «la fecha de nacimiento no puede estar en el futuro»).
+        this.toast.error(problemMessage(error, 'No se pudo guardar el perfil.'));
+      },
     });
   }
 
@@ -186,7 +205,7 @@ export class SettingsComponent implements OnInit {
   startTotpSetup(): void {
     this.api.setupTotp().subscribe({
       next: (setup) => this.totpSetup.set(setup),
-      error: () => this.toast.error('No se pudo generar la clave de verificación.'),
+      error: (error) => this.toast.error(problemMessage(error, 'No se pudo generar la clave de verificación.')),
     });
   }
 
@@ -205,9 +224,9 @@ export class SettingsComponent implements OnInit {
         this.refreshSelf();
         this.toast.success('Verificación en dos pasos activada.');
       },
-      error: () => {
+      error: (error) => {
         this.savingTotp.set(false);
-        this.toast.error('Código incorrecto. Inténtalo con el código actual de tu app.');
+        this.toast.error(problemMessage(error, 'Código incorrecto. Inténtalo con el código actual de tu app.'));
       },
     });
   }
@@ -226,9 +245,9 @@ export class SettingsComponent implements OnInit {
         this.refreshSelf();
         this.toast.success('Verificación en dos pasos desactivada.');
       },
-      error: () => {
+      error: (error) => {
         this.savingTotp.set(false);
-        this.toast.error('No se pudo desactivar: código incorrecto.');
+        this.toast.error(problemMessage(error, 'No se pudo desactivar: código incorrecto.'));
       },
     });
   }
@@ -270,9 +289,9 @@ export class SettingsComponent implements OnInit {
         this.auth.applyResponse(response);
         this.toast.info('Contraseña actualizada. El resto de tus sesiones se han cerrado.');
       },
-      error: () => {
+      error: (error) => {
         this.savingPassword.set(false);
-        this.toast.error('No se pudo cambiar la contraseña: revisa la actual.');
+        this.toast.error(problemMessage(error, 'No se pudo cambiar la contraseña: revisa la actual.'));
       },
     });
   }
@@ -304,9 +323,9 @@ export class SettingsComponent implements OnInit {
         void this.router.navigate(['/login']);
         this.toast.info('Sesión cerrada en todos los dispositivos. Entra de nuevo cuando quieras.');
       },
-      error: () => {
+      error: (error) => {
         this.closingSessions.set(false);
-        this.toast.error('No se pudieron cerrar las sesiones. Inténtalo otra vez.');
+        this.toast.error(problemMessage(error, 'No se pudieron cerrar las sesiones. Inténtalo otra vez.'));
       },
     });
   }
@@ -318,16 +337,21 @@ export class SettingsComponent implements OnInit {
   private save(current: UserSettings, changes: Partial<UserSettings>): void {
     this.api.updateSettings(changes).subscribe({
       next: () => this.toast.info('Ajustes guardados.'),
-      error: () => {
+      error: (error) => {
         this.settings.set(current);
-        this.toast.error('No se pudieron guardar los ajustes.');
+        this.toast.error(problemMessage(error, 'No se pudieron guardar los ajustes.'));
       },
     });
   }
 
   /** Reloads the ignored-members list of the privacy tab. */
   reloadIgnored(): void {
-    this.ignore.list().subscribe((members) => this.ignoredMembers.set(members));
+    this.ignore.list().subscribe({
+      next: (members) => this.ignoredMembers.set(members),
+      // The list is one block of the privacy tab: a failure leaves it empty
+      // rather than breaking the page.
+      error: () => undefined,
+    });
   }
 
   /** Stops ignoring a member from the settings list. */
@@ -336,7 +360,7 @@ export class SettingsComponent implements OnInit {
       next: () => {
         this.ignoredMembers.update((members) => members.filter((member) => member.username !== username));
       },
-      error: () => this.toast.error('No se pudo dejar de ignorar a ' + username + '.'),
+      error: (error) => this.toast.error(problemMessage(error, 'No se pudo dejar de ignorar a ' + username + '.')),
     });
   }
 }

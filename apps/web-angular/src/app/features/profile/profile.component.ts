@@ -426,7 +426,7 @@ export class ProfileComponent implements OnInit {
         this.editing.set(false);
         this.reload(username);
       },
-      error: () => this.toast.error('No se pudo guardar el perfil.'),
+      error: (error) => this.toast.error(problemMessage(error, 'No se pudo guardar el perfil.')),
     });
   }
 

@@ -89,13 +89,16 @@ export class HomeComponent {
 
   constructor() {
     this.loadCategories();
-    this.api.stats().subscribe((stats) => this.stats.set(stats));
-    this.api.membersOnline().subscribe((members) => this.online.set(members));
-    this.api.trending().subscribe((threads) => this.trending.set(threads));
-    this.tagService.cloud(14).subscribe((tags) => this.tagCloud.set(tags));
-    this.api.birthdays(7).subscribe((entries) => this.birthdays.set(entries));
+    // The rail widgets are decoration around the index: when one of them
+    // fails it simply stays empty, without a console error or a toast.
+    const quiet = { error: () => undefined };
+    this.api.stats().subscribe({ next: (stats) => this.stats.set(stats), ...quiet });
+    this.api.membersOnline().subscribe({ next: (members) => this.online.set(members), ...quiet });
+    this.api.trending().subscribe({ next: (threads) => this.trending.set(threads), ...quiet });
+    this.tagService.cloud(14).subscribe({ next: (tags) => this.tagCloud.set(tags), ...quiet });
+    this.api.birthdays(7).subscribe({ next: (entries) => this.birthdays.set(entries), ...quiet });
     if (this.auth.isAuthenticated()) {
-      this.api.moodSummary().subscribe((summary) => this.applyMood(summary));
+      this.api.moodSummary().subscribe({ next: (summary) => this.applyMood(summary), ...quiet });
     }
   }
 

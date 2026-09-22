@@ -99,6 +99,7 @@
                 <span>Biografía (hasta 500 caracteres)</span>
                 <textarea rows="3" maxlength="500" [(ngModel)]="bio"
                           placeholder="Cuéntale a la comunidad quién eres…"></textarea>
+                <span class="char-count" aria-hidden="true">{{ bio().length }} / 500</span>
               </label>
               <label class="field">
                 <span>Ubicación</span>
@@ -106,7 +107,7 @@
               </label>
               <label class="field">
                 <span>Fecha de nacimiento (pública; la comunidad felicitará el día)</span>
-                <input type="date" [(ngModel)]="birthDate" />
+                <input type="date" [(ngModel)]="birthDate" [max]="today" />
               </label>
               <label class="field">
                 <span>Género (opcional)</span>
@@ -144,7 +145,8 @@
                 </button>
               </div>
             </div>
-            <button class="btn btn-primary" type="button" (click)="saveProfile()">Guardar perfil</button>
+            <button class="btn btn-primary" type="button" (click)="saveProfile()"
+                    [disabled]="savingProfile()" [class.busy]="savingProfile()">Guardar perfil</button>
           }
 
           @case ('notificaciones') {

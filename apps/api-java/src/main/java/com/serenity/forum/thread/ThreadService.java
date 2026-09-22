@@ -142,10 +142,29 @@ public class ThreadService {
     }
 
     /**
-     * Renders a thread: metadata, unread state and one page of messages.
+     * Renders a thread for a reader arriving at it and counts the view when
+     * the caller says so (the controller asks {@link ThreadViewCounter}).
+     */
+    @Transactional
+    public ThreadDetailDto open(Long threadId, String viewerUsername, int page, int size, boolean countView) {
+        ForumThread thread = visibleThread(threadId, viewerUsername);
+        if (countView) {
+            thread.setViewCount(thread.getViewCount() + 1);
+        }
+        return render(thread, viewerUsername, page, size);
+    }
+
+    /**
+     * Renders a thread: metadata, unread state and one page of messages. Does
+     * not count a view: this is the read after a moderation action or from an
+     * internal caller, not a reader arriving.
      */
     @Transactional
     public ThreadDetailDto get(Long threadId, String viewerUsername, int page, int size) {
+        return render(visibleThread(threadId, viewerUsername), viewerUsername, page, size);
+    }
+
+    private ForumThread visibleThread(Long threadId, String viewerUsername) {
         ForumThread thread = requireThread(threadId);
         if (thread.isDeleted() && !isStaff(viewerUsername)) {
             throw new NotFoundException("Hilo", threadId);
@@ -156,7 +175,11 @@ public class ThreadService {
         if (thread.isAwaitingReview() && !isAuthorOrStaff(thread, viewerUsername)) {
             throw new NotFoundException("Hilo", threadId);
         }
-        thread.setViewCount(thread.getViewCount() + 1);
+        return thread;
+    }
+
+    private ThreadDetailDto render(ForumThread thread, String viewerUsername, int page, int size) {
+        Long threadId = thread.getId();
         Page<PostDto> posts = postService.pageOfThread(thread, page, size, viewerUsername);
         boolean watching = isWatching(thread, viewerUsername);
         markWatchedAsRead(thread, viewerUsername);

@@ -1,5 +1,6 @@
 package com.serenity.forum.thread;
 
+import com.serenity.forum.security.ClientIp;
 import com.serenity.forum.security.PostingRateGuard;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.poll.PollDto;
@@ -11,6 +12,7 @@ import com.serenity.forum.tag.TagDto;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.bookmark.BookmarkService;
 import com.serenity.forum.watch.WatchService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -48,15 +50,17 @@ public class ThreadController {
     private final com.serenity.forum.post.PostModerationService postModerationService;
     private final ThreadSurfaceRefs surfaceRefs;
     private final PostingRateGuard flood;
+    private final ThreadViewCounter viewCounter;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ThreadController(ThreadService threadService, ThreadAdminService threadAdminService,
             WatchService watchService, PollService pollService, BookmarkService bookmarkService,
             com.serenity.forum.post.PostModerationService postModerationService,
-            ThreadSurfaceRefs surfaceRefs, PostingRateGuard flood) {
+            ThreadSurfaceRefs surfaceRefs, PostingRateGuard flood, ThreadViewCounter viewCounter) {
         this.threadService = threadService;
         this.surfaceRefs = surfaceRefs;
         this.flood = flood;
+        this.viewCounter = viewCounter;
         this.threadAdminService = threadAdminService;
         this.watchService = watchService;
         this.pollService = pollService;
@@ -133,10 +137,15 @@ public class ThreadController {
     @GetMapping("/threads/{id}")
     public ThreadDetailDto get(@PathVariable("id") String ref,
             @AuthenticationPrincipal UserDetails principal,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_SIZE) int size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_SIZE) int size,
+            HttpServletRequest http) {
         Long id = surfaceRefs.threadIdOf(ref);
         String viewer = principal == null ? null : principal.getUsername();
-        ThreadDetailDto detail = threadService.get(id, viewer, page, size);
+        // One view per reader and half hour, whatever the number of pages,
+        // refreshes or background polls of the same reading.
+        String visitor = viewer != null ? "u:" + viewer : "ip:" + ClientIp.of(http);
+        boolean countView = viewCounter.firstVisit(id, visitor);
+        ThreadDetailDto detail = threadService.open(id, viewer, page, size, countView);
         return detail.withBookmarked(bookmarkService.isBookmarked(id, viewer));
     }
 

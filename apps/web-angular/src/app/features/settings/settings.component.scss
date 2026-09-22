@@ -94,6 +94,12 @@
   textarea {
     width: 100%;
   }
+
+  .char-count {
+    align-self: flex-end;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .setting-row {
