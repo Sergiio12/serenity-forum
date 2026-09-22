@@ -566,6 +566,12 @@ export interface UserTrophy {
   awardedAt: string;
 }
 
+/** One step of the member-title ladder, as the server resolves it. */
+export interface MemberTitleStep {
+  title: string;
+  requiredPoints: number;
+}
+
 export interface RecentThread {
   id: number;
   publicKey?: string;

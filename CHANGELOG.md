@@ -4,6 +4,45 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.48.0] — 2026-09-22
+
+Decimosexta parada: **trofeos** (`/trofeos`), **clasificación** (`/clasificacion`), **ayuda**
+(`/ayuda`) y la cabecera de **novedades**. Páginas de lectura, sin defectos de datos, pero con
+copias a mano del servidor y sin nada que le hablara al lector de sí mismo.
+
+### Añadido
+
+- **`GET /api/trophies/titles`**: la escalera de títulos (`{title, requiredPoints}`) en orden
+  ascendente, leída del mismo `MemberTitle` que resuelve el título de cada cuenta. La página de
+  trofeos tenía los seis peldaños escritos a mano en la plantilla; ahora los pinta desde el API
+  (si la petición falla, la tira no aparece, el catálogo sí). Lectura anónima, con ETag como el
+  resto de `/api/trophies`.
+- **La página de trofeos habla del lector.** Con sesión: tarjeta con el título actual, los
+  puntos, «n de 10 trofeos» y el puesto; los trofeos ya conseguidos se marcan con su fecha
+  («Conseguido hace 2 días»); en la escalera, los peldaños alcanzados se distinguen y el actual
+  lleva `aria-current`. El catálogo se agrupa en «Por participar» y «Por ayudar» en vez de una
+  lista plana de diez filas. Un visitante no genera ninguna petición extra.
+- **Clasificación**: la fila propia queda resaltada (`aria-current`), enlace a «Cómo se ganan los
+  puntos», estado vacío cuando aún no hay puntos, y el pie corrige una explicación inexacta
+  («cada mensaje suma puntos»: los puntos los dan los trofeos, que se desbloquean por hitos).
+  El mismo texto se corrige en la tarjeta «Sobre los trofeos» de la ayuda.
+
+### Cambiado
+
+- Cabeceras `.page-head` con subtítulo en trofeos, clasificación, ayuda y novedades (quedan
+  `.page-title` solo el hilo y la búsqueda, que tienen cabecera propia); esqueletos de carga en
+  trofeos y clasificación en lugar de «Cargando…». Los enlaces externos de la ayuda (líneas y
+  directorio internacional) abren en pestaña nueva con `rel="noopener"`, para no sacar de la
+  página a quien está en crisis.
+- README: 29 controladores y 156 endpoints (71 `GET`); `docs/API.md` documenta la nueva ruta y
+  describe `/trophies` como es (no había «tiers» ni «progresos» en la respuesta).
+
+### Pruebas
+
+- Java: `CategoryFlowTest` cubre la escalera. Jest: la suite de trofeos se rehace (5 pruebas:
+  agrupación y escalera del servidor, visitante sin peticiones, progreso propio con fechas y
+  peldaño actual, métricas, fallo con y sin escalera) y la clasificación gana la fila propia.
+
 ## [2.47.0] — 2026-09-22
 
 Decimoquinta parada: las tres listas pequeñas de hilos, **etiquetas** (`/etiquetas`,
@@ -3723,6 +3762,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

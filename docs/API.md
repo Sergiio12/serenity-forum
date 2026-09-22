@@ -140,7 +140,8 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                  | Descripción                                        |
 | ------ | --------------------- | -------------------------------------------------- |
-| GET    | `/trophies`           | Catálogo con tiers (bronce/plata/oro/diamante) y progresos |
+| GET    | `/trophies`           | Catálogo de trofeos (código, título, puntos, métrica y umbral) |
+| GET    | `/trophies/titles`    | Escalera de títulos de miembro en orden ascendente `{title, requiredPoints}` |
 | GET    | `/leaderboard`        | Top por puntos de trofeo y mensajes                |
 | GET    | `/stats`              | Estadísticas del sitio (miembros, hilos, mensajes, conectados) |
 

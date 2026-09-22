@@ -346,6 +346,14 @@ class CategoryFlowTest extends BaseIntegrationTest {
 
         var trophies = jsonOf(getAs("/api/trophies", null));
         assertThat(trophies).hasSize(10);
+
+        // The title ladder is the server's enum, in ascending order, anonymous.
+        var titles = jsonOf(getAs("/api/trophies/titles", null));
+        assertThat(titles).hasSize(6);
+        assertThat(titles.get(0).path("title").asText()).isEqualTo("Nuevo miembro");
+        assertThat(titles.get(0).path("requiredPoints").asInt()).isZero();
+        assertThat(titles.get(5).path("title").asText()).isEqualTo("Leyenda del foro");
+        assertThat(titles.get(5).path("requiredPoints").asInt()).isEqualTo(250);
     }
 
     private String loginAs(String username) throws Exception {

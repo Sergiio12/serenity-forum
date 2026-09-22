@@ -20,6 +20,7 @@ import {
   Bookmark,
   FeedItem,
   MemberRank,
+  MemberTitleStep,
   NewConversation,
   NewPoll,
   Poll,
@@ -703,6 +704,11 @@ export class ForumApi {
 
   trophies(): Observable<Trophy[]> {
     return this.http.get<Trophy[]>('/api/trophies');
+  }
+
+  /** The member-title ladder, ascending by required points. */
+  memberTitles(): Observable<MemberTitleStep[]> {
+    return this.http.get<MemberTitleStep[]>('/api/trophies/titles');
   }
 
   stats(): Observable<SiteStats> {

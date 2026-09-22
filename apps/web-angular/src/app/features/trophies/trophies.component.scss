@@ -1,6 +1,30 @@
-.intro { margin-bottom: 1rem; }
+.my-standing {
+  margin-bottom: 1rem;
+  border-left: 3px solid var(--brand);
+}
 
-.ladder-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.my-standing-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+}
+
+.legend-chip {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.ladder { margin-bottom: 1rem; }
+
+.ladder-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+}
 
 .rank-chip {
   background: var(--panel-raised);
@@ -9,6 +33,12 @@
   padding: 0.25rem 0.75rem;
   font-size: 0.8rem;
   color: var(--text-soft);
+
+  .chip-points { color: var(--text-faint); }
+
+  /* Steps already passed read as done; the current one is the highlighted stop. */
+  &.reached { border-color: rgba(46, 125, 50, 0.4); color: var(--text); }
+  &.current { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 600; }
 }
 
 .trophy-row {
@@ -19,9 +49,17 @@
   border-top: 1px solid var(--line);
   align-items: center;
 
-  .medal { font-size: 1.2rem; }
+  .medal { display: inline-flex; color: var(--text-faint); }
   .trophy-main { display: grid;
     strong { color: var(--text); } }
-
+  .earned-when { font-size: 0.78rem; color: var(--brand); }
   .pts { color: var(--warn); }
+
+  &.earned .medal { color: var(--brand); }
+}
+
+/* Móviles: el requisito baja a su propia línea en vez de comprimir el título. */
+@media (max-width: 560px) {
+  .trophy-row { grid-template-columns: 30px minmax(0, 1fr); }
+  .trophy-req { grid-column: 2; }
 }

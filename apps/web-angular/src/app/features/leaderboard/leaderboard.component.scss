@@ -156,3 +156,7 @@
   text-align: center;
   border-top: 1px solid var(--line);
 }
+
+/* The reader's own row and podium card: the same brand accent as «mi puesto». */
+.rank-row.mine { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+.podium-card.mine { border-color: var(--brand); }

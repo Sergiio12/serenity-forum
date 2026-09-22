@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.47.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.48.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -649,7 +649,7 @@ make tools-test             # 241 pruebas de las herramientas de Python
 ## API REST
 
 Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). La superficie real, contada
-sobre el código, son **28 controladores y 154 endpoints** (69 `GET`, 60 `POST`, 14 `PUT`,
+sobre el código, son **29 controladores y 156 endpoints** (71 `GET`, 60 `POST`, 14 `PUT`,
 11 `DELETE`); son cifras que mueven cada cambio, así que la referencia es la herramienta
 que las mide y no este párrafo. `make api-surface` comprueba en cada push que cada llamada
 del frontend tiene su ruta en el backend; hoy no hay ninguna rota. Resumen de familias:

@@ -40,7 +40,10 @@ export class LeaderboardComponent implements OnInit {
     return rank === null ? '' : `#${rank.position}`;
   });
 
-  /** Medal of a podium position, with a fallback for small boards. */
+  /** Whether a row is the reader's own, to highlight it in the table. */
+  isMe(member: MemberCard): boolean {
+    return this.auth.user()?.username === member.username;
+  }
 
   ngOnInit(): void {
     this.load();

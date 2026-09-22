@@ -91,6 +91,19 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
     expect(rankCalls).toEqual([]); // visitante: nunca pide la posición propia
   });
 
+  it('resalta la fila propia del lector en la tabla', () => {
+    me = buildCard(0, { username: 'miembro4' });
+    setup();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    const mine = el.querySelectorAll('.rank-row.mine');
+    expect(mine).toHaveLength(1);
+    expect(mine[0].textContent).toContain('miembro4');
+    expect(mine[0].getAttribute('aria-current')).toBe('true');
+    expect(el.querySelectorAll('.podium-card.mine')).toHaveLength(0);
+  });
+
   it('el fallo de la lista entra en su estado y Reintentar recarga', () => {
     listFails = true;
     const component = setup();

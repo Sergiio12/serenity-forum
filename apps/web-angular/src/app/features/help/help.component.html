@@ -1,4 +1,9 @@
-<div class="page-title"><h1>Ayuda y recursos</h1></div>
+<div class="page-head">
+  <div>
+    <h1>Ayuda y recursos</h1>
+    <p class="subtitle">Las normas de la casa y las líneas de ayuda de tu país, siempre a mano.</p>
+  </div>
+</div>
 
 <div class="crisis-banner">
   <span>
@@ -11,7 +16,7 @@
       }.
     } @else {
       tu país tiene su propia línea de crisis:
-      <strong><a href="https://findahelpline.com" rel="noopener">búscala en Find a Helpline</a></strong>.
+      <strong><a href="https://findahelpline.com" target="_blank" rel="noopener">búscala en Find a Helpline</a></strong>.
     }
     Pedir ayuda es un acto de valentía.
   </span>
@@ -56,7 +61,7 @@
         <strong>{{ resource.name }}</strong>
         <span class="muted">
           @if (resource.tel) { <a [href]="telHref(resource.tel)">{{ resource.tel }}</a> · }
-          @if (resource.url) { <a [href]="resource.url" rel="noopener">{{ resource.url.replace('https://', '') }}</a> · }
+          @if (resource.url) { <a [href]="resource.url" target="_blank" rel="noopener">{{ resource.url.replace('https://', '') }}</a> · }
           {{ resource.detail }}
         </span>
       </div>
@@ -69,8 +74,8 @@
   <section class="card">
     <div class="card-header"><h2>Sobre los trofeos</h2></div>
     <div class="card-body">
-      <p class="muted">Cada mensaje y cada «me gusta» recibido te acerca a un nuevo título. Consulta el catálogo completo
-        en la página de <a routerLink="/trofeos">trofeos</a>.</p>
+      <p class="muted">Publicar y recibir «me gusta» desbloquea trofeos; sus puntos te acercan a un nuevo título junto a
+        tu nombre. Consulta el catálogo y tu progreso en la página de <a routerLink="/trofeos">trofeos</a>.</p>
     </div>
   </section>
 </div>

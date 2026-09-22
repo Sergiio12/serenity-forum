@@ -1,5 +1,9 @@
-<div class="page-title">
-  <h1>Clasificación de trofeos</h1>
+<div class="page-head">
+  <div>
+    <h1><app-icon name="medal" [size]="18" /> Clasificación de trofeos</h1>
+    <p class="subtitle">Los 25 miembros con más puntos de trofeo; empates por orden de llegada.</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" routerLink="/trofeos">Cómo se ganan los puntos</a>
 </div>
 
 @if (auth.isAuthenticated() && myRank(); as rank) {
@@ -26,7 +30,9 @@
 }
 
 @if (loading()) {
-  <div class="loading">Cargando clasificación…</div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
 } @else if (failed()) {
   <div class="empty-state">
     <app-icon name="warn" [size]="26" aria-hidden="true" />
@@ -38,7 +44,7 @@
   <div class="podium">
     @for (member of podium(); track member.username) {
       <article class="podium-card" [class.gold]="$index === 0" [class.silver]="$index === 1"
-               [class.bronze]="$index === 2">
+               [class.bronze]="$index === 2" [class.mine]="isMe(member)">
         <span class="medal"><app-icon name="medal" [size]="24" /></span>
         <app-avatar [username]="member.username" [size]="64" [appMemberCard]="member" />
         <a class="podium-name" [class.admin]="member.role === 'ADMIN'"
@@ -52,7 +58,7 @@
   <section class="card">
     <div class="card-header"><h2>Ranking completo</h2></div>
     @for (member of rest(); track member.username) {
-      <div class="rank-row">
+      <div class="rank-row" [class.mine]="isMe(member)" [attr.aria-current]="isMe(member) ? 'true' : null">
         <span class="position">{{ $index + 4 }}</span>
         <app-avatar [username]="member.username" [size]="38" [appMemberCard]="member" />
         <div class="who">
@@ -67,8 +73,15 @@
         </div>
       </div>
     }
+    @if (rest().length === 0 && podium().length === 0) {
+      <div class="empty-state">
+        <h3>Todavía no hay clasificación</h3>
+        <p>Los puntos llegan con los primeros trofeos: publica y ayuda, y aquí aparecerán los nombres.</p>
+      </div>
+    }
     <div class="card-body muted rank-foot">
-      ¿Quieres subir puestos? Cada mensaje y cada «me gusta» recibido suman puntos de trofeo.
+      ¿Quieres subir puestos? Los puntos los dan los <a routerLink="/trofeos">trofeos</a>, que se
+      desbloquean al publicar mensajes y al recibir «me gusta».
     </div>
   </section>
 }
