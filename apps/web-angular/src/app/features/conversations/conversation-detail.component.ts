@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
@@ -7,6 +8,8 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConversationDetail } from '../../core/models/api.models';
+import { NotificationStreamService } from '../../core/notification-stream.service';
+import { renderRichText } from '../../shared/rich-text';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
@@ -15,9 +18,14 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
+/** Same ceiling as `ConversationMessageRequest` on the API. */
+export const MESSAGE_MAX_LENGTH = 5000;
+
 /**
- * Private conversation view: the full exchange between the participants with a
- * reply composer, in the style of the XenForo conversation page.
+ * Private conversation view: the exchange between the participants with a
+ * reply composer, in the style of the XenForo conversation page. While it is
+ * open, a live push of a new message refetches the conversation quietly, so
+ * the other side's reply appears without a reload.
  */
 @Component({
   selector: 'app-conversation-detail',
@@ -33,8 +41,12 @@ export class ConversationDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(FeedbackService);
+  private readonly stream = inject(NotificationStreamService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly auth = inject(AuthStore);
+  readonly render = renderRichText;
+  readonly maxLength = MESSAGE_MAX_LENGTH;
 
   readonly conversation = signal<ConversationDetail | null>(null);
   readonly notFound = signal(false);
@@ -65,6 +77,46 @@ export class ConversationDetailComponent implements OnInit {
         },
       });
     });
+    // A push while reading: the other side may have written here.
+    this.stream.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event === 'notification') {
+        this.refreshQuiet();
+      }
+    });
+  }
+
+  /** Older messages exist beyond the window the API sends. */
+  get hiddenOlder(): number {
+    const conversation = this.conversation();
+    return conversation ? Math.max(0, conversation.messageCount - conversation.messages.length) : 0;
+  }
+
+  /** The reply is longer than the API accepts; the button stays disabled. */
+  get overLimit(): boolean {
+    return this.replyBody().length > MESSAGE_MAX_LENGTH;
+  }
+
+  /**
+   * Refetches the open conversation without touching the skeleton; new
+   * messages are appended, and a page that already has them stays still.
+   */
+  private refreshQuiet(): void {
+    const current = this.conversation();
+    if (!current || this.hasLeft) {
+      return;
+    }
+    this.api.conversation(current.id).subscribe({
+      next: (fresh) => {
+        const before = this.conversation();
+        if (!before || before.id !== fresh.id || fresh.messages.length === before.messages.length) {
+          return;
+        }
+        this.conversation.set(fresh);
+        this.api.markConversationRead(fresh.id).subscribe();
+        this.scrollToLatest(true);
+      },
+      error: () => undefined,
+    });
   }
 
   /** True when the reader already left the conversation, so the composer hides. */
@@ -80,7 +132,7 @@ export class ConversationDetailComponent implements OnInit {
   send(): void {
     const body = this.replyBody().trim();
     const conversation = this.conversation();
-    if (!conversation || body.length === 0) {
+    if (!conversation || body.length === 0 || this.overLimit) {
       return;
     }
     this.sending.set(true);
@@ -89,7 +141,9 @@ export class ConversationDetailComponent implements OnInit {
       next: (message) => {
         // Instant: append the confirmed message; no refetch, no reload.
         if (before) {
-          this.conversation.set({ ...before, messages: [...before.messages, message] });
+          this.conversation.set({
+            ...before, messages: [...before.messages, message], messageCount: before.messageCount + 1,
+          });
         }
         this.replyBody.set('');
         this.sending.set(false);

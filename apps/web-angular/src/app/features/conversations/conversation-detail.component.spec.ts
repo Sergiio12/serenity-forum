@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { ConversationDetailComponent } from './conversation-detail.component';
 import { ForumApi } from '../../core/forum-api.service';
@@ -8,6 +8,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConversationDetail, ConversationMessage, MemberCard } from '../../core/models/api.models';
+import { NotificationStreamService } from '../../core/notification-stream.service';
 
 const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
   username: 'sergio',
@@ -36,6 +37,7 @@ const buildConversation = (over: Partial<ConversationDetail> = {}): Conversation
   createdBy: buildCard({ username: 'Eva' }),
   participants: [buildCard({ username: 'Eva' }), buildCard({ username: 'sergio' })],
   messages: [buildMessage(1, 'Eva', 'Hola, ¿qué tal?'), buildMessage(2, 'sergio', 'Mejor, gracias.')],
+  messageCount: 2,
   createdAt: '2026-09-14T09:00:00Z',
   ...over,
 });
@@ -53,6 +55,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
   let replyFails: boolean;
   let routeRef: string;
   let conversationRefs: Array<number | string>;
+  let liveEvents: Subject<'notification' | 'refresh'>;
 
   const setup = () => {
     TestBed.configureTestingModule({
@@ -106,6 +109,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
           provide: FeedbackService,
           useValue: { error: (message: string) => toasts.push('error: ' + message) },
         },
+        { provide: NotificationStreamService, useValue: { events: liveEvents } },
       ],
     });
     fixture = TestBed.createComponent(ConversationDetailComponent);
@@ -125,6 +129,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     replyFails = false;
     routeRef = '7';
     conversationRefs = [];
+    liveEvents = new Subject();
   });
 
   it('pinta título y mensajes y marca la conversación como leída', () => {
@@ -134,6 +139,65 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     expect(el.querySelector('.conversation-head h2')!.textContent).toContain('Plan de ánimo para el mes');
     expect(el.querySelectorAll('.bubble-row').length).toBe(2);
     expect(readCalls).toEqual([7]);
+    expect(el.querySelector('.older-note')).toBeNull(); // la historia entera está en pantalla
+  });
+
+  it('pinta los mensajes con el formato del editor, escapando el HTML ajeno', () => {
+    conversationResponse = buildConversation({
+      messages: [buildMessage(1, 'Eva', 'Un **abrazo** y <b>nada</b> de HTML crudo')],
+      messageCount: 1,
+    });
+    setup();
+    const body = (fixture.nativeElement as HTMLElement).querySelector('.bubble .body')!;
+
+    expect(body.querySelector('strong')!.textContent).toBe('abrazo');
+    expect(body.querySelector('b')).toBeNull();
+    expect(body.textContent).toContain('<b>nada</b>');
+  });
+
+  it('una historia recortada dice cuántos mensajes más antiguos no se muestran', () => {
+    conversationResponse = buildConversation({ messageCount: 240 });
+    const component = setup();
+
+    expect(component.hiddenOlder).toBe(238);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.older-note')!.textContent)
+      .toContain('Se muestran los 2 mensajes más recientes de 240');
+  });
+
+  it('un aviso en vivo trae los mensajes nuevos sin recargar; sin novedades no toca nada', () => {
+    const component = setup();
+    const shown = component.conversation();
+
+    liveEvents.next('refresh'); // no es un aviso: se ignora
+    expect(conversationCalls).toBe(1);
+
+    liveEvents.next('notification'); // misma longitud: la vista no cambia de objeto
+    expect(conversationCalls).toBe(2);
+    expect(component.conversation()).toBe(shown);
+    expect(readCalls).toEqual([7]);
+
+    conversationResponse = buildConversation({
+      messages: [...buildConversation().messages, buildMessage(3, 'Eva', '¿Sigues ahí?')],
+      messageCount: 3,
+    });
+    liveEvents.next('notification');
+    fixture.detectChanges();
+    expect(component.conversation()!.messages).toHaveLength(3);
+    expect(readCalls).toEqual([7, 7]); // lo nuevo queda leído al verse
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.bubble-row')).toHaveLength(3);
+  });
+
+  it('un mensaje por encima del límite no se envía y el contador lo dice', () => {
+    const component = setup();
+    component.replyBody.set('a'.repeat(5001));
+    fixture.detectChanges();
+
+    expect(component.overLimit).toBe(true);
+    component.send();
+    expect(replyCalls).toEqual([]);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.composer-foot .hint')!.textContent).toContain('demasiado largo');
+    expect(el.querySelector<HTMLButtonElement>('.composer-foot .btn-primary')!.disabled).toBe(true);
   });
 
   it('abre la conversación enlazada por su clave pública y marca leída por su id numérico', () => {
@@ -172,6 +236,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
 
     expect(replyCalls).toEqual([{ id: 7, body: 'Me apunto al plan.' }]);
     expect(component.conversation()!.messages.length).toBe(3);
+    expect(component.conversation()!.messageCount).toBe(3);
     expect(component.conversation()!.messages[2].author.username).toBe('sergio');
     expect(component.replyBody()).toBe('');
     expect(component.sending()).toBe(false);

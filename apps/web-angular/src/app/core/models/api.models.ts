@@ -738,7 +738,10 @@ export interface ConversationDetail {
   title: string;
   createdBy: MemberCard;
   participants: MemberCard[];
+  /** Newest window of the history (200 at most), oldest first. */
   messages: ConversationMessage[];
+  /** Whole size of the history; greater than `messages.length` when older ones are not sent. */
+  messageCount: number;
   createdAt: string;
 }
 

@@ -112,9 +112,9 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                       | Descripción                                 |
 | ------ | -------------------------- | ------------------------------------------- |
-| GET    | `/conversations`           | Bandeja con no leídos                       |
+| GET    | `/conversations?page&size` | Bandeja paginada (20 por defecto) con no leídos |
 | GET    | `/conversations/unread-count` | Contador para la campana                 |
-| GET    | `/conversations/{id}`      | Mensajes de la conversación                 |
+| GET    | `/conversations/{id}`      | Conversación con sus 200 mensajes más recientes (`messages`, de más antiguo a más nuevo) y el tamaño total (`messageCount`) |
 | POST   | `/conversations`           | Iniciar `{participants[], title, message}`  |
 | POST   | `/conversations/{id}/messages` | Responder                               |
 | POST   | `/conversations/{id}/read` | Marcar leída                                |

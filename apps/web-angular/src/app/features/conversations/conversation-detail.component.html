@@ -32,6 +32,11 @@
       </div>
 
       <div class="thread">
+        @if (hiddenOlder > 0) {
+          <p class="older-note">
+            Se muestran los {{ c.messages.length }} mensajes más recientes de {{ c.messageCount }}.
+          </p>
+        }
         @for (message of c.messages; track message.id) {
           <article class="bubble-row" [class.mine]="message.author.username === auth.user()?.username">
             <app-avatar [username]="message.author.username" [size]="38" [appMemberCard]="message.author" />
@@ -41,7 +46,7 @@
                 <app-rank-badge [title]="message.author.title" [isStaff]="message.author.staff" [role]="message.author.role" />
                 <span class="when">{{ message.createdAt | timeAgo }}</span>
               </header>
-              <p class="body">{{ message.body }}</p>
+              <div class="body rich-text" [innerHTML]="render(message.body)"></div>
             </div>
           </article>
         }
@@ -56,9 +61,13 @@
           <app-post-editor [(value)]="replyBody" [rows]="3" (saveShortcut)="send()"
                            placeholder="Escribe un mensaje amable…" />
           <div class="composer-foot">
-            <span class="hint">Ctrl+Enter para enviar · {{ replyBody().length }}/5000</span>
-            <button class="btn btn-primary" type="button" [disabled]="sending() || replyBody().trim().length === 0"
-                    (click)="send()">Enviar</button>
+            <span class="hint" [class.over]="overLimit" aria-live="polite">
+              Ctrl+Enter para enviar · {{ replyBody().length }}/{{ maxLength }}
+              @if (overLimit) { · demasiado largo }
+            </span>
+            <button class="btn btn-primary" type="button"
+                    [disabled]="sending() || overLimit || replyBody().trim().length === 0"
+                    (click)="send()">{{ sending() ? 'Enviando…' : 'Enviar' }}</button>
           </div>
         </div>
       }

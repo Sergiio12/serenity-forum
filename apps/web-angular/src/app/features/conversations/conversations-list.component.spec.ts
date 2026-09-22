@@ -36,6 +36,8 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
   let fixture: ComponentFixture<ConversationsListComponent>;
   let response: ConversationSummary[] | { fail: true };
   let loads: number;
+  let pageCalls: Array<{ page: number; size: number }>;
+  let totalPages: number;
 
   const setup = () => {
     TestBed.configureTestingModule({
@@ -46,11 +48,12 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
         {
           provide: ForumApi,
           useValue: {
-            conversations: () => {
+            conversations: (page = 0, size = 20) => {
               loads += 1;
+              pageCalls.push({ page, size });
               return 'fail' in response
                 ? throwError(() => new Error('500'))
-                : of({ items: response, page: 0, size: 20, totalElements: response.length, totalPages: 1 } as Page<ConversationSummary>);
+                : of({ items: response, page, size, totalElements: response.length, totalPages } as Page<ConversationSummary>);
             },
           },
         },
@@ -64,6 +67,9 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
   beforeEach(() => {
     response = [buildConversation(1), buildConversation(2, { unread: 0, lastMessage: null })];
     loads = 0;
+    pageCalls = [];
+    totalPages = 1;
+    window.scrollTo = jest.fn();
   });
 
   it('pinta las filas con no leídos resaltados y previsualización', () => {
@@ -75,6 +81,20 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
     expect(rows[0].classList.contains('unread')).toBe(true);
     expect(rows[1].classList.contains('unread')).toBe(false);
     expect(rows[0].textContent).toContain('Eva: mañana revisamos el plan');
+    expect(rows[0].querySelector('.with')!.textContent!.trim()).toBe('Eva'); // con quién, sin la persona que lee
+    expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('Una conversación con mensajes nuevos');
+    expect(el.querySelector('app-pagination')).toBeNull(); // una sola página: sin paginador
+  });
+
+  it('una bandeja larga pagina de 20 en 20 y volver a pedir sube al principio', () => {
+    totalPages = 3;
+    const component = setup();
+    expect(pageCalls).toEqual([{ page: 0, size: 20 }]);
+    expect(fixture.nativeElement.querySelector('app-pagination')).not.toBeNull();
+
+    component.goToPage(2);
+    expect(pageCalls.at(-1)).toEqual({ page: 2, size: 20 });
+    expect(window.scrollTo).toHaveBeenCalled();
   });
 
   it('los participantes de la fila excluyen a la persona que lee', () => {

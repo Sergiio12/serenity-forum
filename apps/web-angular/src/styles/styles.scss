@@ -381,6 +381,8 @@ button.card,
   text-align: right;
   color: var(--text-faint);
   font-size: 0.72rem;
+
+  &.over { color: var(--danger-text); font-weight: 600; }
 }
 
 input[type="text"], input[type="search"], input[type="email"], input[type="password"], textarea, select {

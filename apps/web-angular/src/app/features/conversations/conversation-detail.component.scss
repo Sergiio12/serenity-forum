@@ -81,9 +81,15 @@
 
   .body {
     margin: 6px 0 0;
-    white-space: pre-wrap;
     word-break: break-word;
   }
+}
+
+.older-note {
+  margin: 0 0 4px;
+  text-align: center;
+  color: var(--text-faint);
+  font-size: 0.78rem;
 }
 
 .left-note {
@@ -111,5 +117,7 @@
   .hint {
     color: var(--text-faint);
     font-size: 0.8rem;
+
+    &.over { color: var(--danger-text); font-weight: 600; }
   }
 }

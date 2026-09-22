@@ -4,6 +4,53 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.44.0] — 2026-09-21
+
+Duodécima parada: `/mensajes` (bandeja, conversación y nueva conversación). Medido con la
+conversación de demostración y contrastando los límites de `CreateConversationRequest` y
+`ConversationMessageRequest` con lo que el formulario comprobaba.
+
+### Corregido
+
+- **Historia recortada por el extremo equivocado.** `GET /api/conversations/{id}` devolvía los
+  200 mensajes **más antiguos**; en una conversación larga, lo último escrito —lo que el lector
+  venía a leer— no llegaba nunca. Ahora devuelve la ventana más reciente (en orden
+  cronológico) y el tamaño total (`messageCount`); la SPA lo dice cuando hay mensajes
+  anteriores fuera de pantalla. Cubierto en `ConversationFlowTest` con 201 mensajes.
+- **Formato perdido en privado.** Los mensajes se pintaban en texto plano: negrita, cursiva,
+  código y citas que el propio editor ofrece salían con sus marcadores crudos. Ahora usan el
+  mismo renderizador (escapado) que los hilos.
+- La bandeja pedía la primera página de 20 y no ofrecía más: a partir de la conversación 21 no
+  había forma de llegar. Ahora pagina con el mismo componente que el resto de listados.
+- El formulario de nueva conversación ocultaba la causa real de un rechazo tras «Revisa los
+  nombres de usuario» (también cuando el motivo era un buzón cerrado, un aislamiento o un asunto
+  corto). Ahora muestra el `detail`/`errors[0]` del `problem+json` en el propio formulario y
+  valida antes de enviar lo que la API va a rechazar: más de 5 destinatarios, repetidos (sin
+  distinguir mayúsculas, como la API) y mensaje > 5000 caracteres. Se elimina la dependencia de
+  `FeedbackService` que solo servía para ese toast.
+- El contador «/5000» del redactor de respuesta era decorativo: se podía pulsar «Enviar» con un
+  texto más largo y recibir un 400 genérico. Ahora el botón se desactiva y el contador lo dice.
+
+### Añadido
+
+- **Conversación en vivo:** mientras una conversación está abierta, un aviso del canal SSE la
+  refresca en silencio; si hay mensajes nuevos se añaden, se marcan leídos y la vista baja hasta
+  ellos; si no los hay, la vista no cambia de objeto. Se reutiliza `NotificationStreamService`;
+  sin nuevas conexiones ni sondeos.
+- Bandeja con cabecera `page-head` (icono, subtítulo con cuántas conversaciones tienen mensajes
+  nuevos), migas, esqueletos de carga en lugar de «Cargando…», y en cada fila **con quién** es la
+  conversación (sin la persona que lee) bajo el título. `aria-label` en fila y contador.
+- Contador de caracteres del mensaje inicial en «Nueva conversación», en rojo si se pasa.
+
+### Verificación
+
+- `ConversationFlowTest` de 3 a 4 casos (`aLongHistoryOpensOnItsNewestMessagesAndReportsItsFullSize`).
+- Jest de la carpeta `conversations` de 18 a 25 casos: formato escapado, nota de recorte,
+  refresco en vivo (ignora `refresh`, no reasigna sin novedades, añade y marca leído con ellas),
+  límite del redactor, paginación de la bandeja, validaciones previas y detalle de la API en el
+  formulario. La prueba de repetidos cazó un `Set.add` usado como booleano antes de llegar a
+  producción.
+
 ## [2.43.0] — 2026-09-21
 
 Undécima parada: `/notificaciones`. Medido con la cuenta de demostración (11 avisos de siete

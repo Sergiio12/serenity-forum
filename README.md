@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.43.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.44.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -231,7 +231,14 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Comunicación
 
-- **Mensajería privada** (conversaciones entre varios participantes, con inicio/respuesta).
+- **Mensajería privada** (`/mensajes`): conversaciones de hasta seis participantes, con
+  bandeja paginada, quién participa en cada fila y contador de no leídos. La conversación
+  pinta los mensajes con el mismo formato que el editor (negrita, cursiva, código, citas), se
+  refresca sola cuando llega un aviso en vivo mientras la lees y, si la historia supera los 200
+  mensajes, muestra los más recientes y dice cuántos anteriores quedan fuera (`messageCount`).
+  El formulario de nueva conversación explica antes de enviar (tope de destinatarios, repetidos,
+  longitud) y, si la API rechaza, muestra su motivo exacto (buzón cerrado, aislamiento, nombre
+  desconocido) en lugar de una suposición.
 - **Menciones** `@usuario` con aviso y enlace al perfil.
 - **Notificaciones** en la campana y en su página (`/notificaciones`): cada aviso muestra un
   icono propio de su tipo (respuesta, me gusta, mención, seguidor, mensaje privado, aviso del

@@ -55,6 +55,48 @@ describe('NewConversationComponent', () => {
     expect(component.hasRecipient('otra_persona')).toBe(false);
   });
 
+  it('explica antes de enviar: más de cinco destinatarios, repetidos o un mensaje demasiado largo', () => {
+    const component = create();
+    component.title.set('Asunto válido');
+    component.message.set('Hola a todos.');
+
+    component.recipients.set('a1, a2, a3, a4, a5, a6');
+    component.send();
+    expect(component.error()).toBe('Una conversación admite como mucho 5 destinatarios.');
+
+    component.recipients.set('nube_tinta, Nube_Tinta');
+    component.send();
+    expect(component.error()).toBe('«Nube_Tinta» aparece repetido entre los destinatarios.');
+
+    component.recipients.set('nube_tinta');
+    component.message.set('x'.repeat(5001));
+    component.send();
+    expect(component.error()).toBe('El mensaje supera los 5000 caracteres.');
+    http.expectNone('/api/conversations');
+  });
+
+  it('un rechazo de la API se muestra con su detalle en el formulario, no con una suposición', () => {
+    const component = create();
+    component.recipients.set('nube_tinta');
+    component.title.set('Asunto válido');
+    component.message.set('Hola.');
+    component.send();
+
+    http.expectOne('/api/conversations').flush(
+      { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'nube_tinta no acepta conversaciones privadas.' },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    expect(component.sending()).toBe(false);
+    expect(component.error()).toBe('nube_tinta no acepta conversaciones privadas.');
+
+    component.send();
+    http.expectOne('/api/conversations').flush(
+      { detail: 'La petición contiene campos inválidos.', errors: ['title: el asunto debe tener entre 3 y 150 caracteres'] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    expect(component.error()).toBe('title: el asunto debe tener entre 3 y 150 caracteres');
+  });
+
   it('keeps recipients already present and appends the new one at the end', () => {
     const component = create();
     component.recipients.set('nube_tinta');

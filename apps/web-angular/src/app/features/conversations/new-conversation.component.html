@@ -5,11 +5,11 @@
   <div class="card-body form">
     <p class="intro">
       Las conversaciones son privadas entre los participantes: el equipo de moderación no lee su contenido.
-      Separa varios destinatarios con comas (hasta 5).
+      Separa varios destinatarios con comas (hasta {{ maxRecipients }}).
     </p>
 
     @if (error(); as message) {
-      <div class="alert alert-danger">{{ message }}</div>
+      <div class="alert alert-danger" role="alert">{{ message }}</div>
     }
 
     <label for="recipients">Para (nombre de usuario)</label>
@@ -38,6 +38,9 @@
     <label for="body">Mensaje</label>
     <app-post-editor id="body" [(value)]="message" [rows]="6"
                      placeholder="Escribe con cariño; al otro lado hay una persona…" />
+    <div class="char-count" [class.over]="message().length > maxLength" aria-hidden="true">
+      {{ message().length }} / {{ maxLength }}
+    </div>
 
     <div class="actions">
       <button class="btn btn-primary" type="button" [disabled]="sending()" (click)="send()">

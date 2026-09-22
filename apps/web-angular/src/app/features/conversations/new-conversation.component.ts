@@ -3,11 +3,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
-import { FeedbackService } from '../../core/feedback.service';
 import { MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { MESSAGE_MAX_LENGTH } from './conversation-detail.component';
+
+/** Same ceiling as `CreateConversationRequest` on the API. */
+export const MAX_RECIPIENTS = 5;
 
 /**
  * "Start a conversation" form: recipients, subject and opening message.
@@ -24,9 +27,10 @@ export class NewConversationComponent implements OnInit {
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly toast = inject(FeedbackService);
 
   readonly directory = signal<MemberCard[]>([]);
+  readonly maxRecipients = MAX_RECIPIENTS;
+  readonly maxLength = MESSAGE_MAX_LENGTH;
   readonly recipients = signal('');
   readonly title = signal('');
   readonly message = signal('');
@@ -66,16 +70,9 @@ export class NewConversationComponent implements OnInit {
     const subject = this.title().trim();
     const body = this.message().trim();
 
-    if (recipients.length === 0) {
-      this.error.set('Escribe al menos un destinatario.');
-      return;
-    }
-    if (subject.length < 3) {
-      this.error.set('El asunto necesita al menos 3 caracteres.');
-      return;
-    }
-    if (body.length === 0) {
-      this.error.set('Escribe el primer mensaje de la conversación.');
+    const problem = this.validate(recipients, subject, body);
+    if (problem) {
+      this.error.set(problem);
       return;
     }
 
@@ -85,10 +82,42 @@ export class NewConversationComponent implements OnInit {
       next: (conversation) => {
         void this.router.navigate(['/mensajes', conversation.publicKey || conversation.id]);
       },
-      error: () => {
+      error: (error: unknown) => {
         this.sending.set(false);
-        this.toast.error('No se pudo iniciar la conversación. Revisa los nombres de usuario.');
+        // The API says exactly what is wrong (unknown member, closed inbox,
+        // isolation…); that beats a generic guess about the usernames.
+        const problemDetail = (error as { error?: { detail?: string; errors?: string[] } })?.error;
+        this.error.set(problemDetail?.errors?.[0]
+          ?? problemDetail?.detail
+          ?? 'No se pudo iniciar la conversación. Revisa los nombres de usuario.');
       },
     });
+  }
+
+  /** Client-side mirror of the API rules, so the form explains before asking. */
+  private validate(recipients: string[], subject: string, body: string): string | null {
+    if (recipients.length === 0) {
+      return 'Escribe al menos un destinatario.';
+    }
+    if (recipients.length > MAX_RECIPIENTS) {
+      return `Una conversación admite como mucho ${MAX_RECIPIENTS} destinatarios.`;
+    }
+    const seen = new Set<string>();
+    for (const recipient of recipients) {
+      if (seen.has(recipient.toLowerCase())) {
+        return `«${recipient}» aparece repetido entre los destinatarios.`;
+      }
+      seen.add(recipient.toLowerCase());
+    }
+    if (subject.length < 3) {
+      return 'El asunto necesita al menos 3 caracteres.';
+    }
+    if (body.length === 0) {
+      return 'Escribe el primer mensaje de la conversación.';
+    }
+    if (body.length > MESSAGE_MAX_LENGTH) {
+      return `El mensaje supera los ${MESSAGE_MAX_LENGTH} caracteres.`;
+    }
+    return null;
   }
 }

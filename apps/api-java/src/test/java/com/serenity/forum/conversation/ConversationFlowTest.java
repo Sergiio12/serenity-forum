@@ -53,6 +53,33 @@ class ConversationFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void aLongHistoryOpensOnItsNewestMessagesAndReportsItsFullSize() throws Exception {
+        String host = registerNamed("dmlonghost");
+        String hostToken = login(host, "Password123");
+        String guest = registerNamed("dmlongguest");
+
+        long conversationId = jsonOf(postAs("/api/conversations", hostToken, """
+                {"title":"Diario compartido","recipients":["%s"],"message":"Mensaje 0"}""".formatted(guest)))
+                .path("id").asLong();
+        // 200 replies on top of the opening one: 201 messages, one past the window.
+        for (int i = 1; i <= 200; i++) {
+            postAs("/api/conversations/" + conversationId + "/messages", hostToken,
+                    "{\"body\":\"Mensaje " + i + "\"}").andExpect(status().isOk());
+        }
+
+        var detail = jsonOf(getAs("/api/conversations/" + conversationId, hostToken));
+        assertThat(detail.path("messageCount").asLong()).isEqualTo(201);
+        assertThat(detail.path("messages")).hasSize(200);
+        // Oldest first inside the window, and the window ends on the newest message.
+        assertThat(detail.path("messages").get(0).path("body").asText()).isEqualTo("Mensaje 1");
+        assertThat(detail.path("messages").get(199).path("body").asText()).isEqualTo("Mensaje 200");
+
+        var fresh = jsonOf(postAs("/api/conversations", hostToken, """
+                {"title":"Nota corta","recipients":["%s"],"message":"Solo una"}""".formatted(guest)));
+        assertThat(fresh.path("messageCount").asLong()).isEqualTo(1);
+    }
+
+    @Test
     void keepsConversationsPrivateToTheirParticipants() throws Exception {
         String host = registerNamed("dmhost");
         String hostToken = login(host, "Password123");

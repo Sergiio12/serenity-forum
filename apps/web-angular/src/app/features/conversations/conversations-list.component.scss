@@ -1,10 +1,3 @@
-.inbox-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .conversation-row {
   display: flex;
   align-items: center;
@@ -46,6 +39,14 @@
   .conversation-title {
     color: var(--accent);
     font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .with {
+    color: var(--text-faint);
+    font-size: 0.78rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

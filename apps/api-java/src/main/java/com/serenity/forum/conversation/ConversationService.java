@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -109,20 +110,27 @@ public class ConversationService {
                     conversation.getTitle(), viewer.getUsername() + " te ha escrito: "
                             + excerpt(request.message().trim()));
         }
-        return toDetail(conversation, List.of(opening));
+        return toDetail(conversation, List.of(opening), 1);
     }
 
     /**
-     * Loads a conversation with its full message history. Only participants may read it.
+     * Loads a conversation with its message history. Only participants may
+     * read it. A history longer than the window shows its newest messages —
+     * the ones the reader came for — and reports the full size.
      */
     @Transactional(readOnly = true)
     public ConversationDetailDto detail(String viewerUsername, long conversationId) {
         requireMembership(viewerUsername, conversationId);
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new NotFoundException("Conversación", conversationId));
-        List<ConversationMessage> messages = messageRepository.findByConversationIdOrderByIdAsc(conversationId,
+        List<ConversationMessage> newestFirst = messageRepository.findByConversationIdOrderByIdDesc(conversationId,
                 PageRequest.of(0, MAX_MESSAGES_SHOWN));
-        return toDetail(conversation, messages);
+        List<ConversationMessage> messages = new ArrayList<>(newestFirst);
+        Collections.reverse(messages);
+        long total = messages.size() < MAX_MESSAGES_SHOWN
+                ? messages.size()
+                : messageRepository.countByConversationId(conversationId);
+        return toDetail(conversation, messages, total);
     }
 
     /**
@@ -222,12 +230,13 @@ public class ConversationService {
                 conversation.getCreatedAt());
     }
 
-    private ConversationDetailDto toDetail(Conversation conversation, List<ConversationMessage> messages) {
+    private ConversationDetailDto toDetail(Conversation conversation, List<ConversationMessage> messages,
+            long messageCount) {
         List<ConversationParticipant> recipients = participantRepository
                 .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId());
         List<ConversationMessageDto> rendered = messages.stream().map(this::toMessageDto).toList();
         return new ConversationDetailDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
-                userService.toCard(conversation.getCreator()), toCards(recipients), rendered,
+                userService.toCard(conversation.getCreator()), toCards(recipients), rendered, messageCount,
                 conversation.getCreatedAt());
     }
 
