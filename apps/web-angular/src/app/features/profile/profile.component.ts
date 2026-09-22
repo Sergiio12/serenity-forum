@@ -23,6 +23,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { problemMessage } from '../../core/problem-detail';
 
 const MUTE_OPTIONS = [
   { hours: 1, label: 'Silenciar 1 hora', short: '1 h' },
@@ -259,8 +260,7 @@ export class ProfileComponent implements OnInit {
 
   /** Server problem detail when it exists, the friendly fallback otherwise. */
   private detailOf(error: unknown, fallback: string): string {
-    const detail = (error as { error?: { detail?: string } })?.error?.detail;
-    return detail ?? fallback;
+    return problemMessage(error, fallback);
   }
 
   /** Same rule as deletion: the author or the staff. */

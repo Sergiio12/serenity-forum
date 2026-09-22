@@ -4,6 +4,61 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.46.0] — 2026-09-22
+
+Decimocuarta parada del recorrido: el **tablón de un foro** (`/c/:slug`) y el **editor de hilo
+nuevo** (`/c/:slug/nuevo`), medidos contra el API en vivo antes de tocar nada.
+
+### Corregido
+
+- **Un foro inexistente se veía como un foro vacío.** `GET /api/categories/{slug}` respondía
+  404 pero `GET /api/categories/{slug}/threads` devolvía una página vacía con 200, y la SPA solo
+  escuchaba la segunda: `/c/lo-que-sea` pintaba un tablón sin título con «Aún no hay hilos aquí»
+  y el botón «+ Nuevo hilo» apuntando a `/c/undefined/nuevo`. El listado de hilos responde ahora
+  404 como su ficha (`Foro no encontrado: slug`, con prueba de integración), y tanto el tablón
+  como el editor distinguen ese 404 de un fallo de red: estado «Este foro no existe» con vuelta
+  a la portada, sin formulario ni filtros, y título de pestaña coherente.
+- **Página fuera de rango.** `?page=99` traía `items []` con eco de la página y el tablón lo
+  anunciaba como foro vacío. Ahora, si la página pedida está más allá de la última y hay hilos,
+  se vuelve a la última real.
+- **Errores de validación ilegibles al publicar.** El API devuelve los 400 de validación como
+  `errors[]` por campo con un `detail` genérico («La petición contiene campos inválidos.»); el
+  editor mostraba solo ese `detail`. Nuevo lector común `core/problem-detail.ts`
+  (`problemMessage`, `problemOf`, `problemStatus`) que prefiere la primera entrada de `errors[]`
+  y la presenta como frase («El título debe tener entre 5 y 150 caracteres.»), conserva el
+  campo cuando el mensaje por defecto de Bean Validation no lo nombra («No debe estar vacío
+  (poll.options[1]).») y cae al `detail` o al texto de reserva. Sustituye nueve copias del
+  mismo `(err as {error?:{detail?}}).error?.detail` repartidas por login, registro,
+  conversaciones, moderación, perfil, encuesta, hilo y editor; el mensaje de «nueva
+  conversación» gana la misma frase legible.
+- **La etiqueta «Mensaje» del editor no apuntaba a nada.** `<label for="content">` señalaba al
+  componente `<app-post-editor>`, que no es enfocable; en «nueva conversación» pasaba lo mismo
+  con `id="body"` puesto en el host. `PostEditorComponent` acepta ahora `inputId` y lo aplica al
+  `textarea` real, así que pulsar la etiqueta enfoca el editor y los lectores de pantalla lo
+  anuncian con su nombre (prueba: `label.control` es el `TEXTAREA`).
+- El texto de la encuesta prometía «permitir cambiar el voto», una opción que no existe: el
+  comportamiento real (un voto por miembro, cambiable hasta el cierre) queda escrito tal cual,
+  junto con los límites de 120 caracteres y sin repetidos que el servidor aplica.
+
+### Añadido
+
+- El editor avisa cuando se escriben más de cinco etiquetas («solo se guardarán las cinco
+  primeras», que es lo que hace el recorte del cliente y lo que el API exige) y muestra el
+  recuento `n / 5` mientras se escribe; contador de caracteres del mensaje (`n / 20000`, en
+  rojo si se pasa) y Ctrl+Intro publica como en el resto de compositores.
+- Cabeceras del tablón y del editor con `.page-head` (título + subtítulo), la misma pieza que
+  usan miembros, notificaciones y ajustes; la descripción del foro pasa a ser el subtítulo. La
+  ficha del foro se pide una sola vez por tablón: paginar, ordenar o filtrar solo repiten la
+  consulta de hilos. Nueva utilidad global `.field-hint` (nota bajo un campo, con variante
+  `warn`).
+
+### Pruebas
+
+- Java: `CategoryFlowTest` cubre el 404 del listado de un foro inexistente. Jest: 5 pruebas
+  del lector RFC 7807, 3 nuevas del tablón (foro inexistente, página fuera de rango, ficha
+  pedida una vez) y 3 del editor (400 de validación legible, foro inexistente sin formulario,
+  `label`→`textarea` y aviso de etiquetas).
+
 ## [2.45.0] — 2026-09-22
 
 Decimotercera parada, y la más importante: el **hilo** (`/t/:id`), medido en vivo con una
@@ -3629,6 +3684,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

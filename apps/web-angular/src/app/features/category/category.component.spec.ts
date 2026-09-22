@@ -81,6 +81,9 @@ describe('CategoryComponent — tablón de categoría', () => {
   let threadsOfCalls: ThreadsOfCall[];
   let visitCalls: string[];
   let threadsFail: boolean;
+  let boardMissing: boolean;
+  let categoryCalls: number;
+  let threadsResponse: (page: number) => Page<ThreadListItem>;
 
   const setup = () => {
     TestBed.configureTestingModule({
@@ -96,10 +99,21 @@ describe('CategoryComponent — tablón de categoría', () => {
           provide: ForumApi,
           useValue: {
             prefixes: () => of([{ key: 'diario', title: 'Diario', cssClass: 'prefix-diario' } as ThreadPrefix]),
-            category: () => of(buildBoard()),
+            category: () => {
+              categoryCalls += 1;
+              return boardMissing
+                ? throwError(() => ({ status: 404, error: { detail: 'Foro no encontrado: desahogo' } }))
+                : of(buildBoard());
+            },
             threadsOf: (slug: string, page: number, size: number, sort: string, prefix?: string) => {
               threadsOfCalls.push({ slug, page, size, sort, prefix });
-              return threadsFail ? throwError(() => new Error('500')) : of(buildThreads());
+              if (threadsFail) {
+                return throwError(() => new Error('500'));
+              }
+              if (boardMissing) {
+                return throwError(() => ({ status: 404, error: { detail: 'Foro no encontrado: desahogo' } }));
+              }
+              return of(threadsResponse(page));
             },
             visitForum: (slug: string) => visitCalls.push(slug),
           },
@@ -116,6 +130,10 @@ describe('CategoryComponent — tablón de categoría', () => {
     threadsOfCalls = [];
     visitCalls = [];
     threadsFail = false;
+    boardMissing = false;
+    categoryCalls = 0;
+    threadsResponse = () => buildThreads();
+    window.scrollTo = jest.fn();
   });
 
   it('carga el tablón con orden por actividad y prepara el título de la pestaña', () => {
@@ -189,5 +207,43 @@ describe('CategoryComponent — tablón de categoría', () => {
     expect(threadsOfCalls.at(-1)!.slug).toBe('desahogo');
     expect(fixture.componentInstance.failed()).toBe(false);
     expect(fixture.componentInstance.threads().items.length).toBe(2);
+  });
+
+  it('un slug que no existe muestra «foro no existe» con vuelta a la portada, no un tablón vacío', () => {
+    boardMissing = true;
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(component.notFound()).toBe(true);
+    expect(component.failed()).toBe(false);
+    expect(el.textContent).toContain('Este foro no existe');
+    expect(el.querySelector('a[href="/"]')).not.toBeNull();
+    expect(el.querySelector('.thread-row')).toBeNull();
+    expect(el.textContent).not.toContain('Aún no hay hilos aquí');
+    expect(TestBed.inject(Title).getTitle()).toBe('Foro no encontrado — Serenity');
+  });
+
+  it('una página más allá de la última vuelve a la última real en vez de anunciar un foro vacío', () => {
+    threadsResponse = (page) => (page >= 3
+      ? { items: [], page, size: 15, totalElements: 31, totalPages: 3 }
+      : { ...buildThreads(), page, totalElements: 31, totalPages: 3 });
+    const component = setup();
+    component.goToPage(7);
+
+    expect(threadsOfCalls.map((call) => call.page)).toEqual([0, 7, 2]);
+    expect(component.currentPage()).toBe(2);
+    expect(component.threads().items).toHaveLength(2);
+    expect(component.loading()).toBe(false);
+  });
+
+  it('la ficha del foro se pide una vez: paginar y ordenar solo vuelven a pedir los hilos', () => {
+    const component = setup();
+    component.goToPage(1);
+    component.setSort('views');
+    component.setPrefixFilter('diario');
+
+    expect(categoryCalls).toBe(1);
+    expect(threadsOfCalls).toHaveLength(4);
+    expect(component.board()!.name).toBe('Desahogo');
   });
 });

@@ -17,6 +17,7 @@ import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { problemMessage } from '../../core/problem-detail';
 
 /** Same ceiling as `ConversationMessageRequest` on the API. */
 export const MESSAGE_MAX_LENGTH = 5000;
@@ -151,8 +152,7 @@ export class ConversationDetailComponent implements OnInit {
       },
       error: (error) => {
         this.sending.set(false);
-        const detail = (error as { error?: { detail?: string } })?.error?.detail;
-        this.toast.error(detail ?? 'No se pudo enviar el mensaje. Comprueba tu sesión y vuelve a intentarlo.');
+        this.toast.error(problemMessage(error, 'No se pudo enviar el mensaje. Comprueba tu sesión y vuelve a intentarlo.'));
       },
     });
   }

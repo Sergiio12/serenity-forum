@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { problemMessage, problemStatus } from '../../core/problem-detail';
 import { FeedbackService } from '../../core/feedback.service';
 import { TagService } from '../../core/tag.service';
 import { Category, NewPoll, Tag, ThreadListItem, ThreadPrefix } from '../../core/models/api.models';
@@ -30,6 +31,8 @@ export class NewThreadComponent implements OnInit {
   private readonly tagService = inject(TagService);
 
   readonly board = signal<Category | null>(null);
+  /** The slug names no board: the editor has nowhere to publish. */
+  readonly notFound = signal(false);
 
   /** Breadcrumb trail: home » board » Nuevo hilo (board fills in when loaded). */
   crumbs(): Crumb[] {
@@ -121,9 +124,14 @@ export class NewThreadComponent implements OnInit {
     this.onTagInput(parts.join(', ') + ', ');
   }
 
-  /** True when the typed tags exceed the per-thread limit. */
+  /** Distinct tags typed so far (the parser already trims, dedupes and caps). */
+  get tagCount(): number {
+    return this.tagService.parse(this.tagBox()).length;
+  }
+
+  /** True when the input names more tags than a thread admits: the extra ones are dropped. */
   get tooManyTags(): boolean {
-    return this.tagService.parse(this.tagBox()).length >= this.tagService.maxTagsPerThread;
+    return this.tagBox().split(',').filter((piece) => piece.trim().length > 0).length > this.tagService.maxTagsPerThread;
   }
 
   writePollOption(index: number, value: string): void {
@@ -151,6 +159,13 @@ export class NewThreadComponent implements OnInit {
           this.title.set(draftTitle);
           this.content.set(draftBody);
           this.toast.info('Hemos recuperado el borrador de tu hilo.');
+        }
+      },
+      error: (error) => {
+        if (problemStatus(error) === 404) {
+          this.notFound.set(true);
+        } else {
+          this.error.set('No pudimos cargar el foro. Comprueba tu conexión y recarga la página.');
         }
       },
     });
@@ -218,8 +233,9 @@ export class NewThreadComponent implements OnInit {
       },
       error: (err) => {
         this.sending.set(false);
-        const detail = (err as { error?: { detail?: string } }).error?.detail;
-        this.error.set(detail ?? 'No se pudo publicar el hilo.');
+        // Validation answers list what is wrong per field; the helper surfaces
+        // that line instead of the generic «campos inválidos».
+        this.error.set(problemMessage(err, 'No se pudo publicar el hilo.'));
       },
     });
   }

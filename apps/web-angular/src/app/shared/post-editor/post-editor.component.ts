@@ -50,7 +50,7 @@ let nextEditorId = 0;
       @if (preview()) {
         <div class="editor-preview" [innerHTML]="renderedValue()"></div>
       } @else {
-        <textarea #box [rows]="rows()" [placeholder]="placeholder()" [(ngModel)]="value"
+        <textarea #box [id]="inputId() || uid + '-box'" [rows]="rows()" [placeholder]="placeholder()" [(ngModel)]="value"
                   aria-haspopup="listbox"
                   [attr.aria-expanded]="suggestions().length > 0"
                   [attr.aria-controls]="suggestions().length > 0 ? uid + '-mentions' : null"
@@ -76,6 +76,12 @@ export class PostEditorComponent {
   readonly value = model('');
   readonly rows = input(5);
   readonly placeholder = input('');
+  /**
+   * `id` of the inner textarea, so a `<label for>` outside the component can
+   * point at it. The host element itself is not labelable: an `id` there
+   * gives the label nothing to focus.
+   */
+  readonly inputId = input('');
   readonly saveShortcut = output<void>();
 
   protected readonly uid = 'post-editor-' + nextEditorId++;

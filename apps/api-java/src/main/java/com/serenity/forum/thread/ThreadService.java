@@ -66,6 +66,12 @@ public class ThreadService {
     @Transactional(readOnly = true)
     public PageResponse<ThreadListItemDto> listByCategory(String slug, int page, int size, String sort,
             String prefixKey) {
+        // Un foro que no existe es un 404, igual que su ficha: sin esta
+        // comprobación la consulta devolvía una página vacía y el cliente no
+        // podía distinguir «foro sin hilos» de «foro inexistente».
+        if (!stores.categories().existsBySlug(slug)) {
+            throw new NotFoundException("Foro", slug);
+        }
         Page<ForumThread> threads;
         if (prefixKey == null || prefixKey.isBlank()) {
             threads = stores.threads().findByCategorySlug(slug, Pagination.limited(page, size, sortOf(sort)));

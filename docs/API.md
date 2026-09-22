@@ -50,7 +50,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                                | Descripción                                    |
 | ------ | ----------------------------------- | ---------------------------------------------- |
-| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername` y `lastPostKey` (último mensaje visible; nulos si no hay ninguno) |
+| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername` y `lastPostKey` (último mensaje visible; nulos si no hay ninguno). 404 si el foro no existe (igual que su ficha) |
 | POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}` |
 | GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
 | GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos; `awaitingReview` cuando su apertura sigue en cuarentena (404 para quien no sea su autor ni staff; ningún listado lo nombra) |

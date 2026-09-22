@@ -8,6 +8,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { MESSAGE_MAX_LENGTH } from './conversation-detail.component';
+import { problemMessage } from '../../core/problem-detail';
 
 /** Same ceiling as `CreateConversationRequest` on the API. */
 export const MAX_RECIPIENTS = 5;
@@ -86,10 +87,7 @@ export class NewConversationComponent implements OnInit {
         this.sending.set(false);
         // The API says exactly what is wrong (unknown member, closed inbox,
         // isolation…); that beats a generic guess about the usernames.
-        const problemDetail = (error as { error?: { detail?: string; errors?: string[] } })?.error;
-        this.error.set(problemDetail?.errors?.[0]
-          ?? problemDetail?.detail
-          ?? 'No se pudo iniciar la conversación. Revisa los nombres de usuario.');
+        this.error.set(problemMessage(error, 'No se pudo iniciar la conversación. Revisa los nombres de usuario.'));
       },
     });
   }

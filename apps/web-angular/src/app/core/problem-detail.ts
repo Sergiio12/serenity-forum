@@ -1,0 +1,71 @@
+/**
+ * Reads the human message out of an API error.
+ *
+ * The API answers client errors as RFC 7807 documents (`application/problem+json`):
+ * `detail` carries the sentence and, when a request body fails bean
+ * validation, `errors[]` lists what is wrong field by field. In that case
+ * `detail` is the generic «La petición contiene campos inválidos.», so the
+ * first entry of `errors[]` is the useful line and takes precedence.
+ *
+ * Every screen used to read `error.detail` with its own inline cast; this is
+ * the one place that knows the shape of the document.
+ */
+export interface ProblemDocument {
+  status?: number;
+  detail?: string;
+  errors?: string[];
+}
+
+type ProblemCarrier = { status?: number; error?: ProblemDocument | string | null };
+
+/** The problem document of an HTTP error, or null when the body is not one. */
+export function problemOf(error: unknown): ProblemDocument | null {
+  const body = (error as ProblemCarrier | null | undefined)?.error;
+  return body && typeof body === 'object' ? body : null;
+}
+
+/** The HTTP status of an error response (0 when the request never reached the API). */
+export function problemStatus(error: unknown): number {
+  const status = (error as ProblemCarrier | null | undefined)?.status;
+  return typeof status === 'number' ? status : 0;
+}
+
+/**
+ * The most specific message the API gave, or `fallback` when there is none.
+ * Field errors come as `campo: mensaje`; the field prefix is dropped when the
+ * message already names what it is about (all the custom messages do).
+ */
+export function problemMessage(error: unknown, fallback: string): string {
+  const problem = problemOf(error);
+  const first = problem?.errors?.find((entry) => typeof entry === 'string' && entry.trim().length > 0);
+  if (first) {
+    return humanizeFieldError(first);
+  }
+  const detail = problem?.detail?.trim();
+  return detail ? detail : fallback;
+}
+
+/**
+ * `title: el título debe tener entre 5 y 150 caracteres` → `El título debe
+ * tener entre 5 y 150 caracteres.` The custom messages of the API name what
+ * they are about, so the field path adds nothing; the default Bean Validation
+ * ones («no debe estar vacío») do not, and for those the path stays as context.
+ */
+const SELF_DESCRIBING = /^(el|la|los|las|cada|indica)\b/i;
+
+function humanizeFieldError(entry: string): string {
+  const match = /^([\w.[\]]+): (.+)$/.exec(entry.trim());
+  if (!match) {
+    return withFullStop(capitalize(entry.trim()));
+  }
+  const [, path, message] = match;
+  return withFullStop(SELF_DESCRIBING.test(message) ? capitalize(message) : `${capitalize(message)} (${path})`);
+}
+
+function capitalize(text: string): string {
+  return text.length === 0 ? text : text.charAt(0).toLocaleUpperCase('es') + text.slice(1);
+}
+
+function withFullStop(text: string): string {
+  return /[.!?…]$/.test(text) ? text : `${text}.`;
+}

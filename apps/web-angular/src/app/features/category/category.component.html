@@ -1,15 +1,25 @@
+@if (notFound()) {
+  <app-breadcrumbs [items]="[{ label: 'Foro no encontrado' }]" />
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>Este foro no existe</h3>
+    <p>Puede que el enlace esté mal escrito o que el equipo lo haya reorganizado.</p>
+    <a class="btn btn-ghost" routerLink="/">Volver a la portada</a>
+  </div>
+} @else {
 <app-breadcrumbs [items]="[{ label: board()?.name ?? '…' }]" />
 
-<div class="page-title">
-  <h1>{{ board()?.name }}</h1>
-  @if (auth.isAuthenticated()) {
-    <a class="btn btn-brand btn-sm" [routerLink]="['/c', board()?.slug, 'nuevo']">+ Nuevo hilo</a>
+<div class="page-head">
+  <div>
+    <h1>{{ board()?.name ?? '…' }}</h1>
+    @if (board()?.description; as description) {
+      <p class="subtitle">{{ description }}</p>
+    }
+  </div>
+  @if (auth.isAuthenticated() && board(); as current) {
+    <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">+ Nuevo hilo</a>
   }
 </div>
-
-@if (board()?.description) {
-  <p class="muted">{{ board()!.description }}</p>
-}
 
 <section class="card">
   <div class="card-header">
@@ -105,3 +115,4 @@
     </div>
   }
 </section>
+}

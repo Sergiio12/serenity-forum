@@ -6,6 +6,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { afterLoginUrl, safeReturnUrl } from '../../core/return-url';
+import { problemMessage } from '../../core/problem-detail';
 
 /**
  * Login page in the style of a dedicated sign-in portal: brand hero,
@@ -78,8 +79,7 @@ export class LoginComponent {
         },
         error: (error) => {
           this.sending.set(false);
-          const detail = (error as { error?: { detail?: string } }).error?.detail;
-          this.toast.error(detail ?? 'No se pudo iniciar sesión.');
+          this.toast.error(problemMessage(error, 'No se pudo iniciar sesión.'));
         },
       });
   }

@@ -36,7 +36,7 @@
     <div class="char-count" aria-hidden="true">{{ title().length }} / 150</div>
 
     <label for="body">Mensaje</label>
-    <app-post-editor id="body" [(value)]="message" [rows]="6"
+    <app-post-editor inputId="body" [(value)]="message" [rows]="6"
                      placeholder="Escribe con cariño; al otro lado hay una persona…" />
     <div class="char-count" [class.over]="message().length > maxLength" aria-hidden="true">
       {{ message().length }} / {{ maxLength }}

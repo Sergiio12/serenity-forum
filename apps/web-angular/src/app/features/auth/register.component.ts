@@ -8,6 +8,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FeedbackService } from '../../core/feedback.service';
 import { safeReturnUrl } from '../../core/return-url';
+import { problemMessage } from '../../core/problem-detail';
 
 /**
  * Registration page. The username is the member's one public identity: it is
@@ -134,8 +135,7 @@ export class RegisterComponent {
       },
       error: (err) => {
         this.sending.set(false);
-        const detail = (err as { error?: { detail?: string } }).error?.detail;
-        this.error.set(detail ?? 'No se pudo crear la cuenta.');
+        this.error.set(problemMessage(err, 'No se pudo crear la cuenta.'));
       },
     });
   }

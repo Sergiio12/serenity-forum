@@ -43,6 +43,7 @@ import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edit-history-dialog.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { problemMessage } from '../../core/problem-detail';
 
 /**
  * Thread page: chronological messages with author cards, likes, replies,
@@ -1075,7 +1076,6 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   private messageOf(error: unknown, fallback: string): string {
-    const detail = (error as { error?: { detail?: string } }).error?.detail;
-    return detail ?? fallback;
+    return problemMessage(error, fallback);
   }
 }

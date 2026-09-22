@@ -94,7 +94,7 @@ describe('NewConversationComponent', () => {
       { detail: 'La petición contiene campos inválidos.', errors: ['title: el asunto debe tener entre 3 y 150 caracteres'] },
       { status: 400, statusText: 'Bad Request' },
     );
-    expect(component.error()).toBe('title: el asunto debe tener entre 3 y 150 caracteres');
+    expect(component.error()).toBe('El asunto debe tener entre 3 y 150 caracteres.');
   });
 
   it('keeps recipients already present and appends the new one at the end', () => {

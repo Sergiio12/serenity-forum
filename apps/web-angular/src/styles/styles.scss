@@ -411,6 +411,16 @@ textarea { min-height: 120px; resize: vertical; }
 
 .field-error { color: var(--danger-text); font-size: 0.8rem; }
 
+/* Nota bajo un campo (recuento, aviso suave). `warn` avisa sin bloquear:
+   el dato se acepta, recortado o corregido, y se dice cómo. */
+.field-hint {
+  margin: 0.3rem 0 0;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+
+  &.warn { color: var(--warn); }
+}
+
 /* ---------- Alerts (inline messages) ---------- */
 
 .alert {

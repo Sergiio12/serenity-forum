@@ -29,6 +29,18 @@ class CategoryFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void anUnknownBoardIs404ForItsCardAndForItsThreads() throws Exception {
+        // Ambas rutas deben coincidir: la SPA decide «foro no encontrado» con
+        // cualquiera de las dos y una página vacía no es una respuesta.
+        getAs("/api/categories/foro-inexistente", null).andExpect(status().isNotFound());
+        getAs("/api/categories/foro-inexistente/threads", null)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Foro no encontrado: foro-inexistente"));
+        // Un foro real sin filtro sigue respondiendo con normalidad.
+        getAs("/api/categories/desahogo/threads", null).andExpect(status().isOk());
+    }
+
+    @Test
     void runsTheFullThreadLifecycle() throws Exception {
         String author = register("author");
         String replier = register("replier");

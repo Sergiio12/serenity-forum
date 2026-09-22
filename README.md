@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.45.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.46.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -579,12 +579,12 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
-  src/main/resources/db/migration/      V1–V35 (Flyway, inmutables)
+  src/main/resources/db/migration/      V1–V37 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 19 standalone + signals
-  src/app/core/        22 servicios y utilidades + 20 specs; models/api.models.ts
+  src/app/core/        26 servicios y utilidades + 24 specs; models/api.models.ts
   src/app/features/    23 pantallas, todas de carga perezosa
-  src/app/shared/      17 componentes reutilizables (avatar, iconos SVG, diálogos…)
+  src/app/shared/      17 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación)
   src/styles/          styles.scss (tokens y base) + _console.scss
 technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rust, sin crates)
   src/ui/              consola de terminal a pantalla completa (lienzo, ANSI, gráficas)

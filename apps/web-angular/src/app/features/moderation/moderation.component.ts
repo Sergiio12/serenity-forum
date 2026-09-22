@@ -19,6 +19,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { problemMessage } from '../../core/problem-detail';
 
 type QueueFilter = ReportStatus | 'ALL';
 type BanTab = 'overview' | 'reports' | 'quarantine' | 'bans' | 'appeals' | 'isolations' | 'log';
@@ -358,7 +359,7 @@ export class ModerationComponent {
       },
       error: (error) => {
         this.bulkBusy.set(false);
-        this.toast.error(error?.error?.detail ?? 'No se pudo cerrar el lote de denuncias.');
+        this.toast.error(problemMessage(error, 'No se pudo cerrar el lote de denuncias.'));
       },
     });
   }

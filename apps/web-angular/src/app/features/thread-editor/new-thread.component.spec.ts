@@ -62,6 +62,8 @@ describe('NewThreadComponent — editor de hilo nuevo', () => {
   let fixture: ComponentFixture<NewThreadComponent>;
   let createCalls: CreateCall[];
   let createFails: boolean;
+  let createProblem: unknown;
+  let boardMissing: boolean;
   let searchCalls: string[];
   let toasts: Array<{ kind: string; message: string }>;
 
@@ -78,7 +80,9 @@ describe('NewThreadComponent — editor de hilo nuevo', () => {
           provide: ForumApi,
           useValue: {
             prefixes: () => of([{ key: 'diario', title: 'Diario', cssClass: 'prefix-diario' } as ThreadPrefix]),
-            category: () => of(buildBoard()),
+            category: () => (boardMissing
+              ? throwError(() => ({ status: 404, error: { detail: 'Foro no encontrado: desahogo' } }))
+              : of(buildBoard())),
             search: (query: string) => {
               searchCalls.push(query);
               return of(buildSearch(6));
@@ -86,7 +90,7 @@ describe('NewThreadComponent — editor de hilo nuevo', () => {
             createThread: (slug: string, title: string, content: string, sensitive: boolean, poll: unknown, prefix: string | null, tags: string[]) => {
               createCalls.push({ slug, title, content, sensitive, poll, prefix, tags });
               return createFails
-                ? throwError(() => Object.assign(new Error('400'), { error: { detail: 'Palabra vetada en el título.' } }))
+                ? throwError(() => Object.assign(new Error('400'), { status: 400, error: createProblem }))
                 : of({ id: 42 } as { id: number });
             },
           },
@@ -109,6 +113,8 @@ describe('NewThreadComponent — editor de hilo nuevo', () => {
     localStorage.clear();
     createCalls = [];
     createFails = false;
+    createProblem = { detail: 'Palabra vetada en el título.' };
+    boardMissing = false;
     searchCalls = [];
     toasts = [];
   });
@@ -205,6 +211,55 @@ describe('NewThreadComponent — editor de hilo nuevo', () => {
 
     expect(component.error()).toBe('Palabra vetada en el título.');
     expect(component.sending()).toBe(false);
+  });
+
+  it('un 400 de validación muestra el error de campo, no el «campos inválidos» genérico', () => {
+    createFails = true;
+    createProblem = {
+      detail: 'La petición contiene campos inválidos.',
+      errors: ['poll.options: la encuesta necesita entre 2 y 10 opciones'],
+    };
+    const component = setup();
+    component.title.set('Título suficientemente largo');
+    component.content.set('Un mensaje con más de diez caracteres.');
+    component.submit();
+
+    expect(component.error()).toBe('La encuesta necesita entre 2 y 10 opciones.');
+    fixture.detectChanges();
+    const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    expect(alert!.textContent).toContain('La encuesta necesita entre 2 y 10 opciones.');
+    expect(component.sending()).toBe(false);
+  });
+
+  it('un foro inexistente no muestra el formulario: avisa y ofrece volver a la portada', () => {
+    boardMissing = true;
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(component.notFound()).toBe(true);
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.textContent).toContain('Este foro no existe');
+    expect(el.querySelector('a[href="/"]')).not.toBeNull();
+    component.submit();
+    expect(createCalls).toEqual([]);
+  });
+
+  it('la etiqueta «Mensaje» apunta al textarea del editor y el exceso de etiquetas se avisa', () => {
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+    const label = el.querySelector<HTMLLabelElement>('label[for="content"]')!;
+    expect(label.control).not.toBeNull();
+    expect(label.control!.tagName).toBe('TEXTAREA');
+
+    component.tagBox.set('a, b, c');
+    fixture.detectChanges();
+    expect(component.tooManyTags).toBe(false);
+    expect(el.querySelector('.field-hint')!.textContent).toContain('3 / 5 etiquetas');
+
+    component.tagBox.set('a, b, c, d, e, f');
+    fixture.detectChanges();
+    expect(component.tooManyTags).toBe(true);
+    expect(el.querySelector('.field-hint.warn')!.textContent).toContain('solo se guardarán las cinco primeras');
   });
 
   it('busca hilos similares con debounce y recorta a cuatro', () => {
