@@ -124,7 +124,7 @@ class LatestReplyFlowTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("an opening still in quarantine leaves the preview without a message to open")
+    @DisplayName("an opening still in quarantine keeps the thread out of the board until approved")
     void aHeldOpeningYieldsNoMessageLink() throws Exception {
         String admin = login("admin", ADMIN_PASSWORD);
         String board = openBoard(admin, "Apertura retenida");
@@ -135,14 +135,24 @@ class LatestReplyFlowTest extends BaseIntegrationTest {
         long threadId = createThread(opener, board, "Hilo retenido de entrada",
                 "Apertura con zarandajaapertura dentro.");
 
+        // the board has nothing to preview and nothing to list: the thread is not public yet
+        assertThat(boardOf(board).path("latestPost").isNull()).isTrue();
+        assertThat(jsonOf(getAs("/api/categories/" + board + "/threads", null)).path("totalElements").asLong())
+                .isZero();
+        assertThat(boardOf(board).path("threadsCount").asLong()).isZero();
+
+        JsonNode opening = jsonOf(getAs("/api/threads/" + threadId, opener)).path("posts").path("items").get(0);
+        postAs("/api/moderation/quarantine/" + opening.path("id").asLong() + "/approve", admin, null)
+                .andExpect(status().isNoContent());
+
+        // approved: the preview names the opening and the board lists the thread
         JsonNode latest = boardOf(board).path("latestPost");
         assertThat(latest.path("threadId").asLong()).isEqualTo(threadId);
-        assertThat(latest.path("postId").isNull()).isTrue();
-        assertThat(latest.path("postKey").isNull()).isTrue();
+        assertThat(latest.path("postKey").asText()).isEqualTo(opening.path("publicKey").asText());
         assertThat(latest.path("authorUsername").asText()).isEqualTo(usernameOf(opener));
         JsonNode row = jsonOf(getAs("/api/categories/" + board + "/threads", null)).path("items").get(0);
-        assertThat(row.path("lastPostAuthorUsername").isNull()).isTrue();
-        assertThat(row.path("lastPostKey").isNull()).isTrue();
+        assertThat(row.path("id").asLong()).isEqualTo(threadId);
+        assertThat(row.path("lastPostKey").asText()).isEqualTo(opening.path("publicKey").asText());
     }
 
     private String openBoard(String admin, String name) throws Exception {

@@ -505,6 +505,12 @@ export interface ThreadDetail {
   categoryName: string;
   watching: boolean;
   deleted: boolean;
+  /**
+   * The opening message still waits in the quarantine: only the author and
+   * the staff can open the thread, nobody can reply yet (absent in older
+   * payloads, read as false).
+   */
+  awaitingReview?: boolean;
   poll: Poll | null;
   bookmarked: boolean;
   bestAnswerPostId: number | null;

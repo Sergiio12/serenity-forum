@@ -39,12 +39,14 @@ public class PostModerationService {
     private final NotificationService notificationService;
     private final com.serenity.forum.user.UserMapper userMapper;
     private final PostService postService;
+    private final com.serenity.forum.thread.ReplyPublisher publisher;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public PostModerationService(PostRepository postRepository, ForumThreadRepository threadRepository,
             UserRepository userRepository, PermissionService permissionService, ModerationService moderationService,
             NotificationService notificationService, com.serenity.forum.user.UserMapper userMapper,
-            PostService postService) {
+            PostService postService, com.serenity.forum.thread.ReplyPublisher publisher) {
+        this.publisher = publisher;
         this.postRepository = postRepository;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
@@ -158,8 +160,9 @@ public class PostModerationService {
         }
         post.setQuarantined(false);
         postRepository.save(post);
-        // Now that it can be read, the message counts as activity of its thread.
-        postService.syncLastPostAt(post.getThread());
+        // Now that it can be read, the message counts: thread and author
+        // counters, activity stamp, watchers and mentions, all deferred until now.
+        publisher.release(post);
         moderationService.log(moderatorUsername, ModAction.POST_APPROVED, TARGET_POST,
                 "Mensaje #" + postId + " de " + post.getAuthor().getUsername(),
                 "Aprobado desde la cuarentena · en «" + post.getThread().getTitle() + "»");

@@ -169,9 +169,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     long countByThreadId(Long threadId);
 
     /**
-     * Counts the messages written by a member.
+     * Counts the messages of a member the community can read: the profile
+     * counter, which the quarantine does not feed until the staff approves.
      */
-    long countByAuthorId(Long authorId);
+    long countByAuthorIdAndQuarantinedFalse(Long authorId);
 
     /**
      * Searches messages by content, case insensitive.

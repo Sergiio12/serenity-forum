@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.44.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.45.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -266,9 +266,16 @@ Todo lo siguiente está operativo y verificado por los tests.
   Las acciones triviales exitosas (como dar un me gusta) no generan aviso: el propio estado del
   botón ya es la confirmación.
 - **Todo instantáneo, cero recargas**: votar encuestas, fijar o dejar de fijar un hilo, vigilar o
-  dejar de vigilar, marcar notificaciones como leídas, borrar una notificación o enviar un
-  mensaje privado actualizan la pantalla al momento con una actualización optimista que el
-  backend confirma (y revierte si rechaza). Ninguna interacción ordinaria recarga la página.
+  dejar de vigilar, marcar notificaciones como leídas, borrar una notificación, enviar un
+  mensaje privado o **borrar un mensaje de un hilo** (desaparece en sitio, con los contadores
+  que dependían de él; solo si era el último mensaje se va el hilo y se vuelve al foro)
+  actualizan la pantalla al momento con una actualización optimista que el backend confirma
+  (y revierte si rechaza). Ninguna interacción ordinaria recarga la página.
+- **Nuevas respuestas mientras lees**: el hilo abierto escucha el canal SSE de la sesión —una
+  notificación suele ser una respuesta ahí mismo— y comprueba al instante si hay mensajes que
+  la vista no muestra; un sondeo lento (cada minuto, nunca con la pestaña oculta) cubre a los
+  visitantes sin sesión y a las conexiones caídas. En ambos casos aparece el aviso «Nueva
+  respuesta disponible» y es el lector quien decide cuándo actualizar.
 - **Validaciones antes de la red**: los formularios (login, registro, nuevo hilo, encuestas…)
   comprueban en el cliente los mínimos de título, contenido y contraseña, así no se llama al
   backend en balde.
@@ -342,8 +349,17 @@ Todo lo siguiente está operativo y verificado por los tests.
   cada tarjeta enlaza al mensaje exacto y cubre el texto marcado como sensible hasta que quien
   revisa lo pide; aprobar publica y avisa al autor con enlace al mensaje, rechazar elimina y
   avisa; todo auditado). Mientras tanto solo los ven su autor y el staff: ni los demás
-  miembros, ni los visitantes sin sesión, ni el RSS. Umbral configurable (`app.moderation.quarantine-first-posts`, 3 por
-  defecto; el contenido semilla de demostración nunca se cuarentena).
+  miembros, ni los visitantes sin sesión, ni el RSS. El umbral se mide sobre **mensajes
+  aprobados**, no sobre intentos: una cuenta sigue en revisión hasta que el equipo le ha dejado
+  pasar ese número de mensajes, y un mensaje retenido **no cuenta** en ningún contador que la
+  comunidad vea (`replyCount` del hilo, `postCount` del perfil, trofeos) ni avisa a los
+  vigilantes ni a los mencionados: todo eso ocurre al aprobarlo. Un hilo cuyo **mensaje de
+  apertura** está retenido no existe aún para la comunidad (`awaitingReview`): no sale en su
+  foro, en «tendencias», en la portada, en la búsqueda, en el perfil ni en el RSS; solo su
+  autor y el equipo pueden abrirlo, nadie puede responder en él hasta que se apruebe, y
+  rechazar la apertura elimina el hilo. Umbral configurable
+  (`serenity.moderation.quarantine-first-posts`, 3 por defecto; el contenido semilla de
+  demostración nunca se cuarentena).
 - **Sanciones**: avisos con puntos, suspensión temporal (presets de 1 h a 30 días o duración
   exacta) y permanente, con levantado anotado y registro visible. La tabla de miembros de
   «Admin» las aplica todas desde la fila —advertir, silenciar, suspender con duración,

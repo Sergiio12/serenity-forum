@@ -145,18 +145,27 @@ class PostLocationFlowTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("the feed does not quote a first message that is still held")
+    @DisplayName("the feed does not name a thread whose first message is still held")
     void feedDoesNotQuoteAHeldOpening() throws Exception {
         String admin = login("admin", ADMIN_PASSWORD);
         postAs("/api/admin/word-filters", admin, "{\"pattern\":\"zarandajafeed\",\"action\":\"QUARANTINE\"}")
                 .andExpect(status().isCreated());
         String author = register("permafeed");
-        createThread(author, "desahogo", "Hilo con apertura retenida", "Apertura con zarandajafeed dentro.");
+        long threadId = createThread(author, "desahogo", "Hilo con apertura retenida",
+                "Apertura con zarandajafeed dentro.");
 
+        // While its opening waits, the thread does not exist for the public: not
+        // its title, not its text. Once approved, the feed names it.
         String feed = mockMvc.perform(get("/api/feed/rss.xml")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(feed).contains("Hilo con apertura retenida");
+        assertThat(feed).doesNotContain("Hilo con apertura retenida");
         assertThat(feed).doesNotContain("zarandajafeed");
+
+        long postId = jsonOf(getAs("/api/threads/" + threadId, author)).path("posts").path("items").get(0)
+                .path("id").asLong();
+        postAs("/api/moderation/quarantine/" + postId + "/approve", admin, null).andExpect(status().isNoContent());
+        assertThat(mockMvc.perform(get("/api/feed/rss.xml")).andReturn().getResponse().getContentAsString())
+                .contains("Hilo con apertura retenida");
     }
 
     /** Public keys of the thread's messages in the order the pages serve them, for this viewer. */

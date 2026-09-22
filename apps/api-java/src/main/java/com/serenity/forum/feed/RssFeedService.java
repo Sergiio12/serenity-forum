@@ -44,7 +44,7 @@ public class RssFeedService {
      */
     @Transactional(readOnly = true)
     public String render() {
-        List<ForumThread> latest = threads.findTop20ByDeletedFalseOrderByLastPostAtDesc();
+        List<ForumThread> latest = threads.findTop20ByDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc();
         StringBuilder xml = new StringBuilder(4096);
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
                 .append("<rss version=\"2.0\">\n<channel>\n")

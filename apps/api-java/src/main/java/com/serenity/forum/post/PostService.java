@@ -116,7 +116,10 @@ public class PostService {
         post.setContent(content);
         post.setSensitiveContent(sensitiveContent);
         // The word filters hold a message explicitly, and the anti-spam rule
-        // holds the first messages of a fresh account. Either is enough.
+        // holds the first messages of a fresh account. Either is enough. The
+        // counter only grows with approved messages, so a newcomer stays under
+        // review until the staff has let that many through, not after that many
+        // attempts.
         boolean antiSpam = moderate && quarantineThreshold > 0 && author.getPostCount() < quarantineThreshold;
         post.setQuarantined(antiSpam || verdict.isPresent());
         return postRepository.save(post);
@@ -260,7 +263,8 @@ public class PostService {
         Long actor = AuditActors.currentOrNull();
         // The filter counts visible messages only, so a thread whose other
         // messages were already deleted goes with the last one left: no empty
-        // thread survives in the index.
+        // thread survives in the index. A thread still waiting for its opening
+        // admits no reply, so a rejected opening is always that last message.
         if (postRepository.countByThreadId(thread.getId()) <= 1) {
             deleteWholeThread(thread, post, actor);
         } else {
@@ -282,8 +286,7 @@ public class PostService {
         Instant moment = Instant.now();
         removeLikeCounters(onlyPost);
         clearBestAnswer(thread, onlyPost);
-        ForumUser author = onlyPost.getAuthor();
-        author.setPostCount(Math.max(0, author.getPostCount() - 1));
+        uncount(onlyPost);
         onlyPost.markDeleted(actor, moment);
         thread.markDeleted(actor, moment);
         trail("Mensaje " + onlyPost.getId() + " borrado");
@@ -293,8 +296,10 @@ public class PostService {
     private void deleteSinglePost(ForumThread thread, Post post, Long actor) {
         removeLikeCounters(post);
         clearBestAnswer(thread, post);
-        post.getAuthor().setPostCount(Math.max(0, post.getAuthor().getPostCount() - 1));
-        thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
+        uncount(post);
+        if (!post.isQuarantined()) {
+            thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
+        }
         post.markDeleted(actor);
         syncLastPostAt(thread);
         trail("Mensaje " + post.getId() + " borrado");
@@ -318,6 +323,19 @@ public class PostService {
      */
     private void trail(String detail) {
         audit.record(AuditActors.currentUsername().orElse(AuditActors.SYSTEM), "record_deleted", detail);
+    }
+
+    /**
+     * Takes the message out of the counter of its author. A message still in
+     * the quarantine was never counted —neither for the profile nor for the
+     * thread—, so rejecting it leaves the counters exactly where they were.
+     */
+    private static void uncount(Post post) {
+        if (post.isQuarantined()) {
+            return;
+        }
+        ForumUser author = post.getAuthor();
+        author.setPostCount(Math.max(0, author.getPostCount() - 1));
     }
 
     /** The solved mark of a thread cannot outlive the message it points at. */

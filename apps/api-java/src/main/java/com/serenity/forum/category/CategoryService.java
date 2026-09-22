@@ -265,7 +265,8 @@ public class CategoryService {
         if (lastVisit == null) {
             return total;
         }
-        return threadRepository.countByCategoryIdAndDeletedFalseAndLastPostAtAfter(board.getId(), lastVisit);
+        return threadRepository.countByCategoryIdAndDeletedFalseAndAwaitingReviewFalseAndLastPostAtAfter(
+                board.getId(), lastVisit);
     }
 
     /**
@@ -291,7 +292,8 @@ public class CategoryService {
     }
 
     private LatestPostDto latestPostOf(Category board) {
-        return threadRepository.findFirstByCategoryIdAndDeletedFalseOrderByLastPostAtDesc(board.getId())
+        return threadRepository
+                .findFirstByCategoryIdAndDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc(board.getId())
                 .map(this::toLatestPost)
                 .orElse(null);
     }

@@ -65,6 +65,13 @@ public class ForumThread extends AuditableEntity {
     @Column(nullable = false)
     private long replyCount = 0;
 
+    /**
+     * True while the opening message waits in the quarantine: the thread is
+     * not listed anywhere and only its author and the staff can open it.
+     */
+    @Column(name = "awaiting_review", nullable = false)
+    private boolean awaitingReview = false;
+
     @Column(nullable = false)
     private Instant lastPostAt = Instant.now();
 
@@ -164,6 +171,14 @@ public class ForumThread extends AuditableEntity {
 
     public void setReplyCount(long replyCount) {
         this.replyCount = replyCount;
+    }
+
+    public boolean isAwaitingReview() {
+        return awaitingReview;
+    }
+
+    public void setAwaitingReview(boolean awaitingReview) {
+        this.awaitingReview = awaitingReview;
     }
 
     public Instant getLastPostAt() {

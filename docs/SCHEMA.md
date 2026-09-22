@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**36 migraciones (última V36) · 43 tablas de aplicación (+22 sombra `_aud`) · 545 columnas · 60 claves foráneas · 34 índices**
+**37 migraciones (última V37) · 43 tablas de aplicación (+22 sombra `_aud`) · 546 columnas · 60 claves foráneas · 34 índices**
 
 ## `appeals` — 15 columnas
 
@@ -194,7 +194,7 @@ Relaciones:
 Relaciones:
 - `created_by_id` → `users` (`id`)
 
-## `forum_threads` — 19 columnas
+## `forum_threads` — 20 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
@@ -217,6 +217,7 @@ Relaciones:
 | `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `deleted_by` | BIGINT | sí | — |
 | `public_key` | VARCHAR(36) | no | UNICA |
+| `awaiting_review` | BOOLEAN | no | por defecto `FALSE` |
 
 Relaciones:
 - `category_id` → `categories` (`id`)

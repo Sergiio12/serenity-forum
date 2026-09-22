@@ -144,6 +144,12 @@ public class ThreadService {
         if (thread.isDeleted() && !isStaff(viewerUsername)) {
             throw new NotFoundException("Hilo", threadId);
         }
+        // A thread whose opening still waits in the quarantine is not public yet:
+        // its author follows the review from the thread itself, the staff reviews
+        // it in place, and for everybody else it does not exist.
+        if (thread.isAwaitingReview() && !isAuthorOrStaff(thread, viewerUsername)) {
+            throw new NotFoundException("Hilo", threadId);
+        }
         thread.setViewCount(thread.getViewCount() + 1);
         Page<PostDto> posts = postService.pageOfThread(thread, page, size, viewerUsername);
         boolean watching = isWatching(thread, viewerUsername);
@@ -153,8 +159,8 @@ public class ThreadService {
                 thread.isSticky(), thread.isLocked(),
                 thread.getViewCount(), thread.getReplyCount(), thread.getCreatedAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName(), watching, thread.isDeleted(), poll, false,
-                thread.getBestAnswerPostId(), metadata.prefixOf(thread), metadata.tagsOf(thread),
+                thread.getCategory().getName(), watching, thread.isDeleted(), thread.isAwaitingReview(), poll,
+                false, thread.getBestAnswerPostId(), metadata.prefixOf(thread), metadata.tagsOf(thread),
                 PageResponse.from(posts));
     }
 
@@ -188,6 +194,11 @@ public class ThreadService {
         ForumThread thread = requireThread(threadId);
         if (thread.isLocked()) {
             throw new BadRequestException("El hilo está cerrado y no admite respuestas.");
+        }
+        // Nobody replies to a thread the community cannot read yet, its author
+        // included: a rejected opening must always be the last message left.
+        if (thread.isAwaitingReview()) {
+            throw new BadRequestException("El hilo está pendiente de revisión y todavía no admite respuestas.");
         }
         ForumUser author = userService.requireUser(username);
         WriteAccess.requireWritable(author);
@@ -356,5 +367,13 @@ public class ThreadService {
             return false;
         }
         return userService.requireUser(username).isStaff();
+    }
+
+    private boolean isAuthorOrStaff(ForumThread thread, String username) {
+        if (username == null) {
+            return false;
+        }
+        ForumUser user = userService.requireUser(username);
+        return user.isStaff() || thread.getAuthor().getId().equals(user.getId());
     }
 }

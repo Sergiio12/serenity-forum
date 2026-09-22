@@ -53,9 +53,9 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername` y `lastPostKey` (último mensaje visible; nulos si no hay ninguno) |
 | POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}` |
 | GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
-| GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos  |
+| GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos; `awaitingReview` cuando su apertura sigue en cuarentena (404 para quien no sea su autor ni staff; ningún listado lo nombra) |
 | GET    | `/threads/trending`                 | Tendencias por actividad reciente               |
-| POST   | `/threads/{id}/posts`               | Responder (con `quotes[]` opcional)             |
+| POST   | `/threads/{id}/posts`               | Responder `{content 2..20000, sensitiveContent}`; 400 si el hilo está cerrado o pendiente de revisión. Una respuesta retenida (`quarantined`) no mueve `replyCount`, `postCount`, `lastPostAt` ni avisa a nadie hasta que el staff la aprueba |
 | PUT    | `/threads/{id}/tags`                | Etiquetas `{tags: []}` (autor/STAFF, máx. 5)    |
 | PUT    | `/threads/{id}/prefix`              | Prefijo `{prefix}`                              |
 | POST   | `/threads/{id}/best-answer/{postId}` | Marcar mejor respuesta (autor)                 |

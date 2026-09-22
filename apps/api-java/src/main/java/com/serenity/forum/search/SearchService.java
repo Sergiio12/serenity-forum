@@ -74,7 +74,7 @@ public class SearchService {
         PageResponse<SearchResultsDto.PostWithThreadDto> postPage;
         PageResponse<MemberCardDto> memberPage;
         Page<ThreadListItemDto> threadItems = threadService.toListItems(threadRepository
-                .findByAuthorIdAndDeletedFalseOrderByLastPostAtDesc(author.getId(),
+                .findByAuthorIdAndDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc(author.getId(),
                         PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt"))));
         threadPage = new PageResponse<>(threadItems.getContent(), threadItems.getNumber(),
                 threadItems.getSize(), threadItems.getTotalElements(), threadItems.getTotalPages());

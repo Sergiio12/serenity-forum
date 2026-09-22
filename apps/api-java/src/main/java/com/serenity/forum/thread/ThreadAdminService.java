@@ -167,7 +167,7 @@ public class ThreadAdminService {
     private void recount(List<Long> authorIds) {
         for (Long authorId : authorIds) {
             userRepository.findById(authorId).ifPresent(author -> {
-                author.setPostCount(postRepository.countByAuthorId(authorId));
+                author.setPostCount(postRepository.countByAuthorIdAndQuarantinedFalse(authorId));
                 author.setLikesReceived(postRepository.sumLikeCountByAuthorId(authorId));
             });
         }

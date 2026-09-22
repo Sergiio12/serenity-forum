@@ -143,8 +143,10 @@
               <app-presence-dot [online]="post.author.online" />
               @if (post.author.online) {
                 en línea ahora
-              } @else {
+              } @else if (post.author.lastSeenAt) {
                 visto {{ post.author.lastSeenAt | timeAgo }}
+              } @else {
+                presencia oculta
               }
             </span>
           </aside>
@@ -283,7 +285,8 @@
                     <app-icon name="ellipsis" [size]="15" />
                   </button>
                   @if (menuFor() === post.id) {
-                    <span class="post-menu" role="menu">
+                    <span class="post-menu" role="menu" appFocusOnShow aria-label="Acciones del mensaje"
+                          (keydown)="onMenuKeydown($event)">
                       @if (canManage(post) && editingPostId() !== post.id) {
                         <button role="menuitem" type="button" (click)="startEdit(post); closePostMenu()">
                           <app-icon name="edit" [size]="14" /> Editar
@@ -351,7 +354,19 @@
                       (pageSelected)="goToPage($event)" />
     </div>
 
-    @if (t.locked) {
+    @if (t.awaitingReview) {
+      <div class="card locked-note" role="status">
+        <div class="card-body locked-line"><app-icon name="shield" [size]="14" />
+          @if (auth.user()?.username === t.author.username) {
+            Tu hilo está en revisión del equipo: solo tú y el equipo podéis verlo y todavía no admite respuestas.
+            Te avisaremos cuando se publique.
+          } @else {
+            Hilo pendiente de revisión: solo lo veis su autor y el equipo hasta que se apruebe su primer mensaje,
+            y hasta entonces no admite respuestas.
+          }
+        </div>
+      </div>
+    } @else if (t.locked) {
       <div class="card locked-note">
         <div class="card-body locked-line"><app-icon name="lock" [size]="14" />
           Este hilo está cerrado y no admite nuevas respuestas.</div>
@@ -384,9 +399,12 @@
           </div>
           <div class="reply-actions">
             <span class="muted">Sé amable. Si alguien está en crisis, recomienda el 024.
-              Ctrl+Enter para publicar · {{ replyBox().length }}/20000</span>
+              Ctrl+Enter para publicar</span>
             <span class="spacer"></span>
-            <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim()"
+            <span class="char-count" [class.over]="replyTooLong()" aria-live="polite">
+              {{ replyBox().length }}/{{ replyMaxLength }}
+            </span>
+            <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim() || replyTooLong()"
                     [class.busy]="sending()" (click)="sendReply()">
               Publicar respuesta
             </button>

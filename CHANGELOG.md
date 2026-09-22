@@ -4,6 +4,74 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.45.0] — 2026-09-22
+
+Decimotercera parada, y la más importante: el **hilo** (`/t/:id`), medido en vivo con una
+cuenta recién registrada bajo la cuarentena real (`quarantine-first-posts: 3`), que el perfil
+de test tenía desactivada y por eso ninguna prueba veía.
+
+### Corregido
+
+- **Contadores que contaban lo que nadie podía leer.** Una respuesta retenida en cuarentena
+  sumaba al `replyCount` del hilo y al `postCount` del perfil en el mismo instante en que se
+  escribía (hilo con «17 respuestas» y 14 mensajes visibles; perfil con 6 mensajes y 3
+  publicados). Ahora un mensaje retenido no mueve ningún contador, no concede trofeos y no
+  avisa a vigilantes ni mencionados: todo eso ocurre al aprobarlo (`ReplyPublisher.release`),
+  y rechazarlo deja los contadores exactamente donde estaban. La migración V37 realinea los
+  contadores existentes con lo visible.
+- **Umbral anti-spam medido sobre intentos.** Como `postCount` crecía con los retenidos, con
+  umbral 3 una cuenta nueva publicaba sin revisión a partir del cuarto mensaje aunque el equipo
+  no hubiera aprobado ninguno (medido: 4.º y 5.º públicos con 1.º–3.º en cola). Ahora el umbral
+  cuenta mensajes aprobados: la cuenta sigue en revisión hasta que el staff le ha dejado pasar
+  ese número, que es lo que el README prometía.
+- **Hilos vacíos para la comunidad.** Un hilo cuyo mensaje de apertura quedaba retenido nacía
+  visible: salía en su foro, en «tendencias» y en la portada, y quien lo abría encontraba un
+  hilo sin ningún mensaje (medido con anónimo: `posts 0 / totalElements 0`). Nueva marca
+  `awaiting_review` (V37, con su columna sombra Envers): mientras la apertura espera, el hilo
+  no aparece en ningún listado público (foro, tendencias, portada, búsqueda por título/foro/
+  etiqueta, similares, perfil, RSS, contadores de la portada y de «nuevos»), el detalle da 404
+  a quien no sea su autor ni staff, nadie puede responder en él (400 explícito) y rechazar la
+  apertura elimina el hilo como hasta ahora. Al aprobar, el hilo se publica de golpe con sus
+  contadores. El detalle expone `awaitingReview` y la pantalla lo explica en primera persona
+  al autor y en tercera al equipo, sin compositor.
+- **Borrar un mensaje navegaba siempre al foro**, aunque el hilo tuviera otros treinta mensajes,
+  y la confirmación amenazaba con «eliminar el hilo completo» en todos los casos. Ahora el
+  mensaje desaparece en sitio (contador de respuestas, total, paginación y marca de solución
+  incluidos), la confirmación dice lo que va a pasar según sea o no el último, y solo entonces
+  se vuelve al foro.
+- **«Marcar como solución» tomaba por apertura al primer mensaje de la página**: en la página 2
+  el primer mensaje no podía ser solución y, con una respuesta fijada delante, la apertura sí
+  podía serlo. Ahora distingue apertura (primer mensaje no fijado de la primera página, del
+  autor del hilo) y excluye los retenidos.
+- Las acciones de staff del hilo (fijar/cerrar, renombrar, mover, eliminar), la edición y la
+  denuncia mostraban un texto genérico ante cualquier error; ahora repiten el `detail` del
+  `problem+json` (p. ej. el motivo real de un 400).
+
+### Añadido
+
+- **Nuevas respuestas en vivo.** El hilo abierto escucha el canal SSE de la sesión y comprueba
+  al instante si llegaron respuestas que la vista no muestra; el sondeo pasa de 20 s a un
+  respaldo de 60 s que no se ejecuta con la pestaña oculta (para invitados y conexiones caídas).
+  Con el aviso encendido no se vuelve a consultar.
+- **Menú «…» de cada mensaje accesible por teclado**: abre con el foco en la primera acción,
+  flechas/Inicio/Fin recorren las acciones (con vuelta), Escape cierra y devuelve el foco al
+  botón que lo abrió (`role="menu"` con etiqueta).
+- Contador de caracteres de la respuesta con el mismo estilo que el resto de formularios
+  (`.char-count`), que se enciende y bloquea el envío al superar los 20 000 de la API; y el
+  postbit ya no muestra «visto» vacío cuando el miembro oculta su presencia («presencia
+  oculta», como en el directorio).
+
+### Pruebas
+
+- Java: `NewcomerQuarantineFlowTest` activa el umbral (`@TestPropertySource`, 2) y demuestra las
+  tres reglas de arriba de punta a punta: cuatro intentos retenidos sin mover contadores, dos
+  aprobaciones y un rechazo, quinta respuesta ya pública; hilo con apertura retenida invisible
+  para anónimo y otro miembro (404), ausente de foro y tendencias, sin respuestas posibles,
+  publicado al aprobar. `LatestReplyFlowTest` y `PostLocationFlowTest` pasan a exigir el nuevo
+  contrato (tablón y RSS sin el hilo hasta la aprobación). 352 pruebas de integración.
+- Jest: `thread-live.spec.ts` (SSE → aviso; borrado en sitio, último mensaje, cancelación y
+  error; solución con fijados y retenidos; nota de revisión; menú con teclado). 470 pruebas.
+
 ## [2.44.0] — 2026-09-21
 
 Duodécima parada: `/mensajes` (bandeja, conversación y nueva conversación). Medido con la
@@ -3561,6 +3629,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

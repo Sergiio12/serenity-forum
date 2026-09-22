@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, interval } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -21,6 +24,7 @@ import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { TagService } from '../../core/tag.service';
 import { MultiQuoteService } from '../../core/multi-quote.service';
+import { NotificationStreamService } from '../../core/notification-stream.service';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
@@ -54,6 +58,11 @@ const REACTION_META: Record<ReactionKind, { icon: string; label: string }> = {
 };
 
 const REACTION_KINDS: ReactionKind[] = ['LIKE', 'LOVE', 'HAHA', 'WOW', 'SAD', 'ANGRY'];
+
+/** Backup poll for new replies; the live channel is the fast path. */
+const POLL_EVERY_MS = 60000;
+/** `ReplyRequest` on the API: between 2 and 20000 characters. */
+const REPLY_MAX_LENGTH = 20000;
 
 /** Reason chips of the report dialog, mirroring XenForo's report reasons. */
 const REPORT_CATEGORIES: ReadonlyArray<{
@@ -90,6 +99,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   private readonly drafts = inject(DraftStore);
   private readonly tagService = inject(TagService);
   readonly multiQuote = inject(MultiQuoteService);
+  private readonly stream = inject(NotificationStreamService);
 
   readonly reactionKinds = REACTION_KINDS;
   readonly similar = signal<ThreadListItem[]>([]);
@@ -123,6 +133,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** New reply marked as sensitive (collapsed behind a warning). */
   readonly replySensitive = signal(false);
+  /** Same ceiling the API enforces on a reply. */
+  readonly replyMaxLength = REPLY_MAX_LENGTH;
+  readonly replyTooLong = computed(() => this.replyBox().length > REPLY_MAX_LENGTH);
 
   /** Posts already revealed by the reader in this visit. */
   readonly revealed = signal<Set<number>>(new Set());
@@ -142,6 +155,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** Poll that watches for answers published by other members. */
   private replyPoll: Subscription | null = null;
+  /** Live push channel: a notification may be a reply to this very thread. */
+  private streamSubscription: Subscription | null = null;
+  /** Thread reference the poll and the push channel are watching. */
+  private watchedRef: string | null = null;
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -163,6 +180,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   ngOnDestroy(): void {
     this.replyPoll?.unsubscribe();
+    this.streamSubscription?.unsubscribe();
   }
 
   /**
@@ -203,24 +221,39 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   /**
-   * Lightweight poll (1 post) that raises the "new answer" banner instead of
-   * reloading the page: the member decides when to update.
+   * Raises the "new answer" banner instead of reloading the page: the member
+   * decides when to update. Two sources feed it: the live push channel (a
+   * notification while reading is very often a reply here, so the check runs
+   * at once) and a slow poll for the readers the channel does not reach
+   * (guests, a tab whose connection dropped). A hidden tab does not poll.
    */
   private watchNewReplies(ref: string): void {
+    this.watchedRef = ref;
     this.replyPoll?.unsubscribe();
-    this.replyPoll = interval(20000).subscribe(() => {
-      const current = this.thread();
-      if (!current || this.loading() || this.newReplies()) {
-        return;
-      }
-      this.api.thread(ref, 0, 1).subscribe({
-        next: (fresh) => {
-          if (fresh.posts.totalElements > current.posts.totalElements) {
-            this.newReplies.set(true);
-          }
-        },
-        error: () => undefined,
-      });
+    this.replyPoll = interval(POLL_EVERY_MS)
+        .pipe(filter(() => typeof document === 'undefined' || document.visibilityState !== 'hidden'))
+        .subscribe(() => this.checkForNewReplies());
+    if (this.streamSubscription === null) {
+      this.streamSubscription = this.stream.events
+          .pipe(filter((event) => event === 'notification'))
+          .subscribe(() => this.checkForNewReplies());
+    }
+  }
+
+  /** One lightweight request (1 post) comparing totals with the loaded view. */
+  private checkForNewReplies(): void {
+    const ref = this.watchedRef;
+    const current = this.thread();
+    if (ref === null || !current || this.loading() || this.newReplies()) {
+      return;
+    }
+    this.api.thread(ref, 0, 1).subscribe({
+      next: (fresh) => {
+        if (fresh.posts.totalElements > current.posts.totalElements) {
+          this.newReplies.set(true);
+        }
+      },
+      error: () => undefined,
     });
   }
 
@@ -241,7 +274,34 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   closePostMenu(): void {
+    if (this.menuFor() === null) {
+      return;
+    }
     this.menuFor.set(null);
+    // Focus goes back to the «…» button that opened the menu, so a keyboard
+    // user does not land at the top of the page after choosing an action.
+    const trigger = document.activeElement?.closest('.menu-anchor')?.querySelector<HTMLElement>('button');
+    trigger?.focus();
+  }
+
+  /** Arrow keys walk the actions of the open menu; Home/End jump to the ends. */
+  onMenuKeydown(event: KeyboardEvent): void {
+    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) {
+      return;
+    }
+    const menu = event.currentTarget as HTMLElement;
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
+    if (items.length === 0) {
+      return;
+    }
+    event.preventDefault();
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    const next = event.key === 'Home' ? 0
+        : event.key === 'End' ? items.length - 1
+        : event.key === 'ArrowDown' ? (current + 1) % items.length
+        : (current - 1 + items.length) % items.length;
+    items[next].focus();
   }
 
   @HostListener('document:click')
@@ -550,7 +610,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   sendReply(): void {
     const content = this.replyBox().trim();
     const current = this.thread();
-    if (!content || !current) {
+    if (!content || !current || this.replyTooLong()) {
       return;
     }
     this.sending.set(true);
@@ -624,9 +684,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
     const previous = { sticky: current.sticky, locked: current.locked };
     this.thread.set({ ...current, sticky, locked });
     this.api.moderate(current.id, sticky, locked).subscribe({
-      error: () => {
+      error: (error) => {
         this.thread.set({ ...current, ...previous });
-        this.toast.error('Acción de moderación rechazada.');
+        this.toast.error(this.messageOf(error, 'Acción de moderación rechazada.'));
       },
     });
   }
@@ -650,7 +710,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.staffPanelOpen.set(false);
         this.thread.set(updated);
       },
-      error: () => this.toast.error('No se pudo renombrar el hilo.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo renombrar el hilo.')),
     });
   }
 
@@ -665,7 +725,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.staffPanelOpen.set(false);
         this.load(current.id, this.currentPage());
       },
-      error: () => this.toast.error('No se pudo mover el hilo.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo mover el hilo.')),
     });
   }
 
@@ -687,7 +747,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
       next: () => {
         this.load(current.id, this.currentPage());
       },
-      error: () => this.toast.error('No se pudo eliminar el hilo.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo eliminar el hilo.')),
     });
   }
 
@@ -738,17 +798,31 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.reportingPostId.set(null);
         this.toast.info('Denuncia enviada. El equipo la revisará pronto.');
       },
-      error: () => this.toast.error('No se pudo enviar la denuncia.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo enviar la denuncia.')),
     });
   }
 
   // ---- Mejor respuesta (hilo resuelto) ----
+  /**
+   * A reply can be the solution; the opening message cannot answer itself.
+   * On the first page the opener is the first message the thread shows, except
+   * when a pinned reply leads the page; a held or pinned message is never it.
+   */
   canSolve(post: Post): boolean {
     const current = this.thread();
-    if (!current || current.bestAnswerPostId === post.id || current.posts.items[0]?.id === post.id) {
+    if (!current || current.bestAnswerPostId === post.id || post.quarantined || this.isOpening(post)) {
       return false;
     }
     return this.auth.isStaff() || this.auth.user()?.username === current.author.username;
+  }
+
+  private isOpening(post: Post): boolean {
+    const current = this.thread();
+    if (!current || this.currentPage() !== 0 || post.pinned) {
+      return false;
+    }
+    const opener = current.posts.items.find((item) => !item.pinned);
+    return opener?.id === post.id && post.author.username === current.author.username;
   }
 
   markSolution(post: Post): void {
@@ -819,7 +893,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.editingPostId.set(null);
         this.replacePost(updated);
       },
-      error: () => this.toast.error('No se pudo editar el mensaje.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo editar el mensaje.')),
     });
   }
 
@@ -827,14 +901,22 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.editingPostId.set(null);
   }
 
+  /**
+   * Deletes one message. The thread only goes with it when it was the last
+   * message left, and then the reader is taken back to the board; otherwise
+   * the message leaves the page in place, with the counters that depend on it.
+   */
   async removePost(post: Post): Promise<void> {
     const current = this.thread();
     if (!current) {
       return;
     }
+    const lastOne = current.posts.totalElements <= 1;
     const confirmed = await this.confirm.confirm({
       title: 'Eliminar mensaje',
-      message: 'Si es el único mensaje del hilo, se eliminará el hilo completo.',
+      message: lastOne
+          ? 'Es el único mensaje del hilo: el hilo completo se eliminará con él.'
+          : 'El mensaje dejará de verse en el hilo. Esta acción se registra.',
       confirmLabel: 'Eliminar',
       danger: true,
     });
@@ -843,9 +925,15 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     this.api.deletePost(post.publicKey || post.id).subscribe({
       next: () => {
-        void this.router.navigate(['/c', current.categorySlug]);
+        if (lastOne) {
+          this.toast.info('El hilo se ha eliminado con su último mensaje.');
+          void this.router.navigate(['/c', current.categorySlug]);
+          return;
+        }
+        this.dropPost(post);
+        this.toast.info('Mensaje eliminado.');
       },
-      error: () => this.toast.error('No se pudo eliminar el mensaje.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo eliminar el mensaje.')),
     });
   }
 
@@ -906,6 +994,26 @@ export class ThreadComponent implements OnDestroy, OnInit {
       document.getElementById('post-' + (created.publicKey || created.id))
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 60);
+  }
+
+  /** Takes a deleted message out of the loaded page and of the counters that showed it. */
+  private dropPost(removed: Post): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    const items = current.posts.items.filter((post) => post.id !== removed.id);
+    const totalElements = Math.max(0, current.posts.totalElements - 1);
+    const totalPages = Math.max(1, Math.ceil(totalElements / Math.max(1, current.posts.size)));
+    this.thread.set({
+      ...current,
+      replyCount: removed.quarantined ? current.replyCount : Math.max(0, current.replyCount - 1),
+      bestAnswerPostId: current.bestAnswerPostId === removed.id ? null : current.bestAnswerPostId,
+      posts: { ...current.posts, items, totalElements, totalPages },
+    });
+    if (items.length === 0 && this.currentPage() > 0) {
+      this.goToPage(this.currentPage() - 1);
+    }
   }
 
   private replacePost(updated: Post): void {
