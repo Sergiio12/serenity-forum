@@ -4,6 +4,39 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.55.2] — 2026-09-22
+
+El perfil de miembro (`GET /api/members/{username}`) era la página del recorrido que quedaba sin
+revisar: **19 consultas** para un visitante anónimo y **30** para un miembro con sesión, con la
+semilla. Medido con las estadísticas de Hibernate, la mitad eran evitables. Ahora cuesta **10 y
+16**, y el presupuesto queda fijado en una prueba.
+
+### Cambiado
+
+- **Asociaciones con la fila.** Los cinco últimos hilos del perfil traen su tablero
+  (`findRecentByAuthorWithCategory`), los cinco últimos mensajes su hilo
+  (`findRecentByAuthorWithThread`) y los trofeos su definición (`findByUserWithDefinition`), con
+  `join fetch` en la misma consulta. Antes cada tablero, hilo y definición distintos costaban una
+  lectura perezosa aparte; el recuento de puntos del ranking usa la misma consulta de trofeos.
+- **El visitante se resuelve una vez.** Las cuatro preguntas sociales del perfil (¿le sigo?, ¿me
+  sigue?, ¿lo ignoro?, recuentos de seguidores y seguidos) buscaban de nuevo por nombre a los dos
+  miembros en cada una: once `findByUsername` por petición. `FollowService` gana variantes por
+  entidad, `IgnoreService.isIgnoring(viewerId, username)` usa el id que el principal ya trae
+  (`AuditActors.currentOrNull()`) y `UserService.getProfile` reutiliza la fila del visitante que ya
+  había leído.
+- **Los ajustes del miembro se leen una vez** para la ficha, la presencia («viendo …») y la
+  portada (`SettingsService.coverStyleOf(UserSettings)` estático, como `isOnlineVisible`), en vez
+  de tres veces.
+- **El estado del muro sin recuento.** El último mensaje del muro salía de una `Page` que añadía
+  un `count(*)` de todo el muro que nada muestra; `findLatestByOwnerId` devuelve una lista.
+
+### Pruebas
+
+- `QueryBudgetTest.aMemberProfileCostsTheSameWhateverItsActivity`: un miembro con cinco hilos en
+  dos tableros, cinco respuestas y un mensaje en el muro, leído por un anónimo (≤ 11), por otro
+  miembro (≤ 17) y por sí mismo (≤ 13). Con el `UserService` anterior el anónimo mide 19 y la
+  prueba falla; con el nuevo pasa. 360 pruebas Java, Checkstyle en verde.
+
 ## [2.55.1] — 2026-09-22
 
 **GitHub Actions queda en pausa** a petición del propietario. La cuenta tiene la facturación de
@@ -4108,6 +4141,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

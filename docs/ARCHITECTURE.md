@@ -261,7 +261,7 @@ de datos solo crece: no hay purga (ADR 0006, decisión 3).
 > la puerta de calidad es `make check` en local. Motivo y condiciones de vuelta:
 > [ADR 0009](adr/0009-actions-desactivado-verificacion-local.md).
 
-- `ci.yml`: trece estados — backend (Checkstyle y 359 tests), frontend (503
+- `ci.yml`: trece estados — backend (Checkstyle y 360 tests), frontend (503
   tests Jest, build, ESLint), dependencias, versión, herramientas, módulo Rust,
   aplicación de escritorio, matriz de Python y E2E; ver `README.md` §«Calidad y CI».
 - `deps-cache.yml`: mantiene el bundle de dependencias en la rama `ci/deps-cache`.

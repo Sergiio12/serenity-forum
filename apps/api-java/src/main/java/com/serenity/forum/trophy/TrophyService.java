@@ -93,7 +93,7 @@ public class TrophyService {
      */
     @Transactional(readOnly = true)
     public List<UserTrophyDto> listEarnedByUser(ForumUser user) {
-        return userTrophyRepository.findByUserIdOrderByAwardedAtDesc(user.getId()).stream()
+        return userTrophyRepository.findByUserWithDefinition(user.getId()).stream()
                 .map(earned -> new UserTrophyDto(earned.getDefinition().getCode(), earned.getDefinition().getTitle(),
                         earned.getDefinition().getPoints(), earned.getAwardedAt()))
                 .toList();
@@ -105,7 +105,7 @@ public class TrophyService {
     }
 
     private int computePoints(ForumUser user) {
-        return userTrophyRepository.findByUserIdOrderByAwardedAtDesc(user.getId()).stream()
+        return userTrophyRepository.findByUserWithDefinition(user.getId()).stream()
                 .mapToInt(earned -> earned.getDefinition().getPoints())
                 .sum();
     }

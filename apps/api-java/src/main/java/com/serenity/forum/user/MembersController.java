@@ -1,5 +1,6 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.ignore.IgnoreService;
 import jakarta.validation.Valid;
@@ -69,8 +70,10 @@ public class MembersController {
             @AuthenticationPrincipal UserDetails viewer) {
         String viewerName = viewer == null ? null : viewer.getUsername();
         MemberProfileDto profile = userService.getProfile(username, viewerName);
+        // The principal already carries the viewer's id (the authentication
+        // filter rebuilt it from the row): no need to look the viewer up again.
         boolean ignoring = viewerName != null && !viewerName.equals(username)
-                && ignoreService.isIgnoring(viewerName, username);
+                && ignoreService.isIgnoring(AuditActors.currentOrNull(), username);
         boolean birthdayToday = birthdays.isBirthday(profile.birthDate());
         return profile.withViewerContext(ignoring, birthdayToday);
     }

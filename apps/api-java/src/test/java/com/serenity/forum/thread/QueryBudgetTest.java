@@ -103,6 +103,40 @@ class QueryBudgetTest extends BaseIntegrationTest {
     }
 
     @Test
+    void aMemberProfileCostsTheSameWhateverItsActivity() throws Exception {
+        String username = registerNamed("budgetprofile");
+        String member = login(username, "Password123");
+        String viewer = register("budgetvisitor");
+        for (int i = 0; i < 5; i++) {
+            long threadId = createThread(member, i % 2 == 0 ? "desahogo" : "ansiedad", "Hilo del perfil " + i,
+                    "Un hilo mas de un perfil con actividad repartida entre dos foros.");
+            postAs("/api/threads/" + threadId + "/posts", member,
+                    "{\"content\":\"Y una respuesta en el mismo hilo, para la lista de mensajes.\"}")
+                    .andExpect(status().isCreated());
+        }
+        postAs("/api/members/" + username + "/wall", viewer,
+                "{\"body\":\"Un mensaje en el muro, que el perfil muestra como estado.\"}")
+                .andExpect(status().isCreated());
+
+        long guest = statementsOf(() -> getAs("/api/members/" + username, null).andExpect(status().isOk()));
+        long visitor = statementsOf(() -> getAs("/api/members/" + username, viewer).andExpect(status().isOk()));
+        long own = statementsOf(() -> getAs("/api/members/" + username, member).andExpect(status().isOk()));
+
+        // The member's row, trophies with their definitions, the five latest
+        // threads with their boards and the five latest messages with their
+        // threads (one statement each, fetched with the rows), the status, the
+        // two follow counts and the settings (measured: 9-10). A visitor adds
+        // their own row, the ignore check and the two follow directions
+        // (measured: 16); the member reading themselves adds the warning tally
+        // instead. Before the associations were fetched with the rows the same
+        // page cost one statement per distinct board, thread and trophy
+        // definition, plus a username lookup per social question (19 and 30).
+        assertThat(guest).as("guest reading a profile with 5 threads and 5 posts").isLessThanOrEqualTo(11);
+        assertThat(visitor).as("member reading another member's profile").isLessThanOrEqualTo(17);
+        assertThat(own).as("member reading their own profile").isLessThanOrEqualTo(13);
+    }
+
+    @Test
     void readingAThreadDoesNotRewriteItsRow() throws Exception {
         String author = register("budgetreader");
         long threadId = createThread(author, "desahogo", "Leer no es editar",

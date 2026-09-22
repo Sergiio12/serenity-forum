@@ -32,6 +32,8 @@ public class UserService {
 
     private static final int RECENT_ACTIVITY_SIZE = 5;
     private static final int EXCERPT_LENGTH = 140;
+    /** Discussions and messages listed under «actividad reciente» of a profile. */
+    private static final int RECENT_ITEMS = 5;
     /** Longest username filter the directory bothers with (usernames are 20 characters at most). */
     private static final int MAX_QUERY_LENGTH = 40;
 
@@ -130,8 +132,10 @@ public class UserService {
         boolean ownProfile = viewerUsername != null && viewerUsername.equals(username);
         boolean selfView = viewerUsername == null || ownProfile;
         ForumUser viewer = selfView ? null : userRepository.findByUsername(viewerUsername).orElse(null);
-        boolean viewerFollows = !selfView && followService.isFollowing(viewerUsername, username);
-        boolean followsYou = !selfView && followService.isFollowing(username, viewerUsername);
+        // The viewer's row is read once; every social check below reuses it
+        // instead of looking both usernames up again per question.
+        boolean viewerFollows = viewer != null && followService.isFollowing(viewer, user);
+        boolean followsYou = viewer != null && followService.isFollowing(user, viewer);
         // Authority rules of the community: the team can neither be ignored
         // nor reported, and the staff ignores nobody.
         boolean viewerCanIgnore = viewer != null && !viewer.isStaff() && !user.isStaff();
@@ -141,15 +145,18 @@ public class UserService {
         // rest of the forum —anonymous readers included— reads nothing.
         boolean dossierVisible = ownProfile || (viewer != null && viewer.isStaff());
         Long warningPoints = dossierVisible ? warningRepository.sumPointsByUsername(username) : null;
+        // The member's settings answer three questions of this page (presence,
+        // card, cover): one read, shared by the three.
+        UserSettings settings = settingsService.read(user);
         // "Viewing …" is presence: whoever browses privately hides it with the rest.
-        String lastSection = settingsService.isOnlineVisible(user) ? user.getLastSection() : null;
+        String lastSection = SettingsService.isOnlineVisible(settings) ? user.getLastSection() : null;
         Integer age = ageOf(user);
         MemberProfileDto.StatusDto status = latestStatus(user);
-        return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(),
+        return new MemberProfileDto(userMapper.toCard(user, settings), user.getBio(), user.getLocation(),
                 user.getBirthDate(), user.getGender(), age, status, trophies, recentThreads(user),
-                recentPosts(user), followService.followerCount(username), followService.followingCount(username),
+                recentPosts(user), followService.followerCount(user), followService.followingCount(user),
                 viewerFollows, followsYou, false, false, lastSection,
-                settingsService.coverStyleOf(user), viewerCanIgnore, viewerCanReport, warningPoints);
+                SettingsService.coverStyleOf(settings), viewerCanIgnore, viewerCanReport, warningPoints);
     }
 
     /** Age in whole years from the public birth date, or null when undisclosed. */
@@ -160,8 +167,9 @@ public class UserService {
 
     /** The latest post on the member's own wall, shown as their status. */
     private MemberProfileDto.StatusDto latestStatus(ForumUser user) {
-        return stores.wall().findByOwnerUsernameOrderByCreatedAtDescIdDesc(user.getUsername(),
-                PageRequest.of(0, 1)).getContent().stream()
+        // A List, not a Page: the page would add a count of the whole wall
+        // that nothing on the profile shows.
+        return stores.wall().findLatestByOwnerId(user.getId(), PageRequest.of(0, 1)).stream()
                 .findFirst()
                 .map(post -> new MemberProfileDto.StatusDto(post.getBody(), post.getCreatedAt()))
                 .orElse(null);
@@ -214,8 +222,7 @@ public class UserService {
     }
 
     private List<MemberProfileDto.RecentThreadDto> recentThreads(ForumUser user) {
-        return stores.threads()
-                .findTop5ByAuthorIdAndDeletedFalseAndAwaitingReviewFalseOrderByCreatedAtDesc(user.getId()).stream()
+        return stores.threads().findRecentByAuthorWithCategory(user.getId(), PageRequest.of(0, RECENT_ITEMS)).stream()
                 .map(this::toRecentThread)
                 .toList();
     }
@@ -227,8 +234,7 @@ public class UserService {
     }
 
     private List<MemberProfileDto.RecentPostDto> recentPosts(ForumUser user) {
-        return stores.posts()
-                .findTop5ByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(user.getId()).stream()
+        return stores.posts().findRecentByAuthorWithThread(user.getId(), PageRequest.of(0, RECENT_ITEMS)).stream()
                 .map(this::toRecentPost)
                 .toList();
     }

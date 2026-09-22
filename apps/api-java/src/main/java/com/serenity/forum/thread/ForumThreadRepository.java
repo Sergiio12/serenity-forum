@@ -108,6 +108,15 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
      */
     List<ForumThread> findTop5ByAuthorIdAndDeletedFalseAndAwaitingReviewFalseOrderByCreatedAtDesc(Long authorId);
 
+    /**
+     * The latest discussions of a member with their board already loaded: the
+     * profile prints the board of each one, and reading it lazily costs one
+     * statement per distinct board.
+     */
+    @Query("select t from ForumThread t join fetch t.category where t.author.id = :authorId "
+            + "and t.deleted = false and t.awaitingReview = false order by t.createdAt desc")
+    List<ForumThread> findRecentByAuthorWithCategory(@Param("authorId") Long authorId, Pageable pageable);
+
     /** Paged history of one author's discussions, for the member content search. */
     Page<ForumThread> findByAuthorIdAndDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc(Long authorId,
             Pageable pageable);

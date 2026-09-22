@@ -154,7 +154,11 @@ public class SettingsService {
      */
     @Transactional(readOnly = true)
     public String coverStyleOf(ForumUser user) {
-        UserSettings settings = read(user);
+        return coverStyleOf(read(user));
+    }
+
+    /** Same rule with settings already loaded ({@code null} when the member has none). */
+    public static String coverStyleOf(UserSettings settings) {
         return settings == null ? DEFAULT_COVER : settings.getCoverStyle();
     }
 

@@ -167,6 +167,15 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findTop5ByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(Long authorId);
 
     /**
+     * The latest visible messages of a member with their thread already
+     * loaded: the profile links each one to its discussion, and reading the
+     * thread lazily costs one statement per distinct thread.
+     */
+    @Query("select p from Post p join fetch p.thread t where p.author.id = :authorId "
+            + "and t.deleted = false and p.quarantined = false order by p.createdAt desc")
+    List<Post> findRecentByAuthorWithThread(@Param("authorId") Long authorId, Pageable pageable);
+
+    /**
      * Counts the messages of a thread.
      */
     long countByThreadId(Long threadId);
