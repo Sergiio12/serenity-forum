@@ -574,9 +574,19 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   /** Fills the composer quoting the given message. */
+  /**
+   * Quotes a message in the composer. Like the classic forums, a quote of a
+   * quote is dropped: the lines the other member was already quoting (and
+   * their «escribió:» header) do not travel again, so a long exchange does
+   * not nest into a staircase.
+   */
   quotePost(post: Post): void {
-    const quoted = post.content.split('\n').map((line) => '> ' + line).join('\n');
-    this.replyBox.set('> @' + post.author.username + ' escribió:\n' + quoted + '\n\n');
+    const own = post.content.split('\n').filter((line) => !/^>/.test(line));
+    const trimmed = own.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    const quoted = (trimmed || '…').split('\n').map((line) => '> ' + line).join('\n');
+    const existing = this.replyBox().trimEnd();
+    const block = '> @' + post.author.username + ' escribió:\n' + quoted + '\n\n';
+    this.replyBox.set(existing ? existing + '\n\n' + block : block);
     this.focusComposer();
   }
 
@@ -672,13 +682,23 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!current) {
       return;
     }
-    const confirmed = await this.confirm.confirm({
-      title: sticky ? 'Fijar hilo' : 'Dejar de fijar',
-      message: locked
-        ? 'Además, el hilo quedará cerrado y no admitirá más respuestas.'
-        : 'El hilo se mostrará al principio de su foro.',
-      confirmLabel: 'Aplicar',
-    });
+    // Describe the one flag that changes, not the pair: the two strip buttons
+    // flip one each, and the dialog used to talk about sticking even when the
+    // member was closing the thread.
+    const change = sticky !== current.sticky
+      ? {
+        title: sticky ? 'Fijar hilo' : 'Dejar de fijar el hilo',
+        message: sticky
+          ? 'El hilo se mostrará al principio de su foro.'
+          : 'El hilo volverá a ordenarse por su última respuesta.',
+      }
+      : {
+        title: locked ? 'Cerrar hilo' : 'Reabrir hilo',
+        message: locked
+          ? 'El hilo no admitirá más respuestas hasta que se reabra.'
+          : 'El hilo volverá a admitir respuestas.',
+      };
+    const confirmed = await this.confirm.confirm({ ...change, confirmLabel: 'Aplicar' });
     if (!confirmed) {
       return;
     }

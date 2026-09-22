@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Moderation command center: report queue, timed bans, appeals, profile
@@ -221,6 +222,16 @@ public class ModerationController {
     public void removeMemberNote(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
         permissionService.require(principal.getUsername(), PermissionCatalog.WARNINGS);
         moderationService.removeMemberNote(principal.getUsername(), id);
+    }
+
+    /**
+     * Number of items awaiting a verdict, for the badge of the staff
+     * navigation. Same permission as the dashboard.
+     */
+    @GetMapping("/moderation/pending-count")
+    public Map<String, Long> pendingCount(@AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.AUDIT);
+        return Map.of("count", moderationService.pendingCount());
     }
 
     /**

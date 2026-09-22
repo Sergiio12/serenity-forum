@@ -4,6 +4,40 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.50.0] — 2026-09-22
+
+Terminado el recorrido por las rutas, vuelta a lo que el usuario pidió priorizar: que la
+moderación funcione sin esfuerzo y que el hilo —el corazón del foro— no tenga aristas.
+
+### Añadido
+
+- **Distintivo de la cola de moderación en la navegación.** El equipo no tenía forma de saber
+  que había denuncias, apelaciones o mensajes retenidos sin entrar en la consola. Nuevo
+  `GET /api/moderation/pending-count` (`{count}`, mismo permiso `moderation.audit` que el
+  panel; 403 para miembros) que `NotificationStore` sondea junto a los contadores de la
+  campana **solo si la sesión es de staff**: el enlace «Moderación» lleva el número (con
+  `aria-label` «n pendientes de revisar», «99+» pasado el centenar), y un fallo conserva el
+  último valor en lugar de parpadear.
+
+### Corregido
+
+- **El diálogo de fijar/cerrar hilo describía la pareja de banderas, no el cambio.** Al
+  cerrar un hilo la confirmación decía «Fijar hilo» o «Dejar de fijar»; ahora describe la
+  bandera que cambia («Cerrar hilo — no admitirá más respuestas hasta que se reabra»,
+  «Reabrir hilo», «Fijar hilo», «Dejar de fijar el hilo — volverá a ordenarse por su última
+  respuesta»).
+- **Citar un mensaje que ya citaba producía una escalera.** `quotePost` descarta las líneas
+  `>` del mensaje citado (y su cabecera «escribió:») como hacen los foros clásicos, colapsa
+  los saltos triples, y si el lector ya tenía un borrador la cita se añade después en vez de
+  pisarlo.
+
+### Pruebas
+
+- Java: `QuarantineOverviewFlowTest` comprueba que `pending-count` cuadra con el panel y es
+  403 para un miembro. Jest: `NotificationStore` +1 (el staff sondea la cola; el miembro no; el
+  fallo conserva el valor), cascarón +badge, hilo +2 (diálogo por bandera; cita sin escalera y
+  tras borrador). Los stubs del cascarón ganan `mySanction` y los distintivos del store.
+
 ## [2.49.0] — 2026-09-22
 
 Última parada del recorrido por las 26 rutas: **ajustes** (`/ajustes`), **inicio**, **404** y la
@@ -3805,6 +3839,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

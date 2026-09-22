@@ -298,6 +298,18 @@ public class ModerationService {
     }
 
     /**
+     * Everything waiting for a human verdict (reports, appeals and held
+     * messages), as three counts instead of the whole dashboard: the staff
+     * navigation polls it alongside the notification badges.
+     */
+    @Transactional(readOnly = true)
+    public long pendingCount() {
+        return reportRepository.countByStatus(ReportStatus.OPEN)
+                + counters.openAppeals()
+                + postRepository.countByQuarantinedTrue();
+    }
+
+    /**
      * Records an audited staff action. Called by every moderation use case.
      */
     @Transactional

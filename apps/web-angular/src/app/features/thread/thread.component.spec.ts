@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of } from 'rxjs';
 
 import { MemberCard, Page, Post, ThreadDetail } from '../../core/models/api.models';
+import { ConfirmService } from '../../core/confirm.service';
 import { ThreadComponent } from './thread.component';
 
 const AUTHOR: MemberCard = {
@@ -137,6 +138,42 @@ describe('ThreadComponent', () => {
 
     expect(component.replyBox())
       .toBe('> @nube_tinta escribió:\n> Primera línea.\n\n');
+  });
+
+  it('quotePost drops the quotes inside the quoted message and appends after a draft', () => {
+    const component = create();
+    const target = {
+      ...component.thread()!.posts.items[0],
+      content: '> @otra escribió:\n> algo antiguo\n\nMi respuesta real.\n\n\nSegunda idea.',
+    };
+    component.replyBox.set('Ya iba escribiendo esto.  ');
+
+    component.quotePost(target);
+
+    expect(component.replyBox()).toBe(
+      'Ya iba escribiendo esto.\n\n> @nube_tinta escribió:\n> Mi respuesta real.\n> \n> Segunda idea.\n\n');
+  });
+
+  it('the moderation dialog describes the one flag that changes', async () => {
+    const component = create();
+    const confirm = TestBed.inject(ConfirmService);
+    const asked: { title: string; message: string }[] = [];
+    jest.spyOn(confirm, 'confirm').mockImplementation((options) => {
+      asked.push({ title: options.title, message: options.message });
+      return Promise.resolve(true);
+    });
+
+    await component.moderate(true, false);
+    http.expectOne('/api/threads/7/moderate').flush({});
+    await component.moderate(true, true);
+    http.expectOne('/api/threads/7/moderate').flush({});
+    await component.moderate(false, true);
+    http.expectOne('/api/threads/7/moderate').flush({});
+
+    expect(asked.map((entry) => entry.title)).toEqual(['Fijar hilo', 'Cerrar hilo', 'Dejar de fijar el hilo']);
+    expect(asked[1].message).toContain('no admitirá más respuestas');
+    expect(component.thread()!.sticky).toBe(false);
+    expect(component.thread()!.locked).toBe(true);
   });
 
   it('toggleWatch updates the state optimistically and confirms the response', () => {

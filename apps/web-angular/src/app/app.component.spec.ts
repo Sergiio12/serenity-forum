@@ -25,6 +25,7 @@ describe('AppComponent — cascarón del foro', () => {
   let authed: boolean;
   let staff: boolean;
   let admin: boolean;
+  let moderationBadge: string;
   let siteConfig: typeof PUBLIC_CONFIG;
   let storeRefresh: jest.Mock;
   let storeRefreshQuiet: jest.Mock;
@@ -41,6 +42,7 @@ describe('AppComponent — cascarón del foro', () => {
     authed = false;
     staff = false;
     admin = false;
+    moderationBadge = '';
     siteConfig = PUBLIC_CONFIG;
     storeRefresh = jest.fn();
     storeRefreshQuiet = jest.fn();
@@ -66,6 +68,7 @@ describe('AppComponent — cascarón del foro', () => {
           provide: ForumApi,
           useValue: {
             site: () => of(siteConfig),
+            mySanction: () => of({ banned: false }),
             ping: (section: string) => {
               pingSections.push(section);
               return of({});
@@ -76,7 +79,12 @@ describe('AppComponent — cascarón del foro', () => {
         { provide: SeoService, useValue: { start: () => undefined } },
         {
           provide: NotificationStore,
-          useValue: { refresh: storeRefresh, refreshQuiet: storeRefreshQuiet, unread: () => 0, badge: () => 0, loading: () => false, failed: () => false, recent: () => [] },
+          useValue: {
+            refresh: storeRefresh, refreshQuiet: storeRefreshQuiet, unread: () => 0, badge: () => 0,
+            loading: () => false, failed: () => false, recent: () => [],
+            conversationBadge: () => '', moderationBadge: () => moderationBadge,
+            moderationPending: () => Number(moderationBadge) || 0,
+          },
         },
         { provide: NotificationStreamService, useValue: { events: sseEvents } },
         { provide: FeedbackService, useValue: { error: () => undefined, info: () => undefined, messages: () => [] as never[], dismiss: () => undefined } },
@@ -112,9 +120,18 @@ describe('AppComponent — cascarón del foro', () => {
 
     staff = true;
     admin = true;
+    authed = true;
+    moderationBadge = '4';
     const staffPaths = boot().visibleLinks().map((link) => link.path);
     expect(staffPaths).toContain('/moderacion');
     expect(staffPaths).toContain('/admin');
+
+    // The staff link carries the queue badge; no other link does.
+    const el: HTMLElement = fixture.nativeElement;
+    const moderation = el.querySelector<HTMLAnchorElement>('.main-nav a[href="/moderacion"]')!;
+    expect(moderation.querySelector('.mail-badge')!.textContent).toBe('4');
+    expect(moderation.querySelector('.mail-badge')!.getAttribute('aria-label')).toBe('4 pendientes de revisar');
+    expect(el.querySelector('.main-nav a[href="/admin"] .mail-badge')).toBeNull();
   });
 
   it('Escape cierra todos los desplegables abiertos de la cabecera', () => {
