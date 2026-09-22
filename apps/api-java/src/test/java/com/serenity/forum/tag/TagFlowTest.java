@@ -82,6 +82,14 @@ class TagFlowTest extends BaseIntegrationTest {
 
 
     @Test
+    void anUnknownTagIs404ForItsCardAndForItsThreads() throws Exception {
+        getAs("/api/tags/etiqueta-inexistente", null).andExpect(status().isNotFound());
+        getAs("/api/tags/etiqueta-inexistente/threads", null)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Etiqueta no encontrada: etiqueta-inexistente"));
+    }
+
+    @Test
     void staffTagRenameLandsInTheAuditTrail() throws Exception {
         String author = registerNamed("tagaudit");
         String token = login(author, "Password123");

@@ -8,6 +8,9 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+
+const PAGE_SIZE = 15;
 
 /**
  * Watched threads list with unread indicators.
@@ -15,7 +18,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-watched',
   standalone: true,
-  imports: [RouterLink, RelativeTimePipe, ThreadIconsComponent, MemberHoverDirective, AppIconComponent],
+  imports: [RouterLink, RelativeTimePipe, ThreadIconsComponent, MemberHoverDirective, AppIconComponent, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './watched.component.html',
   styleUrl: './watched.component.scss',
@@ -25,8 +28,9 @@ export class WatchedComponent implements OnInit {
   private readonly toast = inject(FeedbackService);
 
   readonly watched = signal<Page<WatchedThreadModel>>({
-    items: [], page: 0, size: 15, totalElements: 0, totalPages: 0,
+    items: [], page: 0, size: PAGE_SIZE, totalElements: 0, totalPages: 0,
   });
+  readonly currentPage = signal(0);
   readonly loading = signal(true);
   readonly failed = signal(false);
 
@@ -34,11 +38,16 @@ export class WatchedComponent implements OnInit {
     this.load();
   }
 
-  load(): void {
+  load(page = this.currentPage()): void {
     this.failed.set(false);
     this.loading.set(true);
-    this.api.watched().subscribe({
+    this.currentPage.set(page);
+    this.api.watched(page, PAGE_SIZE).subscribe({
       next: (watched) => {
+        if (watched.items.length === 0 && page > 0 && watched.totalPages > 0) {
+          this.load(watched.totalPages - 1);
+          return;
+        }
         this.watched.set(watched);
         this.loading.set(false);
       },
@@ -47,6 +56,12 @@ export class WatchedComponent implements OnInit {
         this.failed.set(true);
       },
     });
+  }
+
+  goToPage(page: number): void {
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    this.load(page);
   }
 
   /**

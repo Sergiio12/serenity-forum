@@ -46,6 +46,9 @@ const buildBookmark = (id: number, title: string): Bookmark => ({
 describe('BookmarksComponent — marcadores guardados', () => {
   let fixture: ComponentFixture<BookmarksComponent>;
   let listResponse: Bookmark[] | { fail: true };
+  let listCalls: number[];
+  let pages: Record<number, Bookmark[]> | null;
+  let totalElements: number;
   let toggleCalls: number[];
   let toggleFails: boolean;
   let toasts: string[];
@@ -58,9 +61,17 @@ describe('BookmarksComponent — marcadores guardados', () => {
         {
           provide: ForumApi,
           useValue: {
-            bookmarks: () => 'fail' in listResponse
-              ? throwError(() => new Error('500'))
-              : of({ items: listResponse, page: 0, size: 20, totalElements: listResponse.length, totalPages: 1 }),
+            bookmarks: (page: number, size: number) => {
+              listCalls.push(page);
+              if ('fail' in listResponse) {
+                return throwError(() => new Error('500'));
+              }
+              if (pages) {
+                const items = pages[page] ?? [];
+                return of({ items, page, size, totalElements, totalPages: Math.ceil(totalElements / size) });
+              }
+              return of({ items: listResponse, page: 0, size, totalElements: listResponse.length, totalPages: 1 });
+            },
             toggleBookmark: (threadId: number) => {
               toggleCalls.push(threadId);
               return toggleFails ? throwError(() => new Error('500')) : of({ bookmarked: false });
@@ -80,6 +91,10 @@ describe('BookmarksComponent — marcadores guardados', () => {
     toggleCalls = [];
     toggleFails = false;
     toasts = [];
+    listCalls = [];
+    pages = null;
+    totalElements = 0;
+    window.scrollTo = jest.fn();
   });
 
   it('pinta la lista de hilos guardados', () => {
@@ -121,5 +136,36 @@ describe('BookmarksComponent — marcadores guardados', () => {
 
     expect(component.failed()).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('Hilo recuperado');
+  });
+
+  it('pagina de 15 en 15 y una página más allá de la última vuelve a la última real', () => {
+    totalElements = 16;
+    pages = { 0: Array.from({ length: 15 }, (_, i) => buildBookmark(100 + i, `Hilo ${i}`)), 1: [buildBookmark(200, 'El decimosexto')] };
+    const component = setup();
+    fixture.detectChanges();
+
+    expect(listCalls).toEqual([0]);
+    expect(fixture.nativeElement.querySelector('.pagination-bar')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('16 hilos guardados');
+
+    component.goToPage(5);
+    expect(listCalls).toEqual([0, 5, 1]);
+    expect(component.currentPage()).toBe(1);
+    expect(component.bookmarks().map((entry) => entry.thread.title)).toEqual(['El decimosexto']);
+  });
+
+  it('quitar el último marcador de una página posterior vuelve a la anterior', () => {
+    totalElements = 16;
+    pages = { 0: Array.from({ length: 15 }, (_, i) => buildBookmark(100 + i, `Hilo ${i}`)), 1: [buildBookmark(200, 'El decimosexto')] };
+    const component = setup();
+    component.goToPage(1);
+    expect(component.currentPage()).toBe(1);
+
+    totalElements = 15;
+    component.remove(buildBookmark(200, 'El decimosexto'));
+
+    expect(toggleCalls).toEqual([200]);
+    expect(component.currentPage()).toBe(0);
+    expect(component.bookmarks()).toHaveLength(15);
   });
 });

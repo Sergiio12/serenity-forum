@@ -1,13 +1,16 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
-import { Bookmark } from '../../core/models/api.models';
+import { Bookmark, Page } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+
+const PAGE_SIZE = 15;
 
 /**
  * Saved threads of the logged-in member: the private bookmark list.
@@ -15,7 +18,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 @Component({
   selector: 'app-bookmarks',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, AppIconComponent],
+  imports: [RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, AppIconComponent, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bookmarks.component.html',
   styleUrl: './bookmarks.component.scss',
@@ -24,7 +27,9 @@ export class BookmarksComponent implements OnInit {
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
 
-  readonly bookmarks = signal<Bookmark[]>([]);
+  readonly page = signal<Page<Bookmark>>({ items: [], page: 0, size: PAGE_SIZE, totalElements: 0, totalPages: 0 });
+  readonly bookmarks = computed(() => this.page().items);
+  readonly currentPage = signal(0);
   readonly loading = signal(true);
   readonly failed = signal(false);
 
@@ -35,18 +40,37 @@ export class BookmarksComponent implements OnInit {
   remove(bookmark: Bookmark): void {
     this.api.toggleBookmark(bookmark.thread.id).subscribe({
       next: () => {
-        this.bookmarks.update((list) => list.filter((entry) => entry.thread.id !== bookmark.thread.id));
+        const current = this.page();
+        const items = current.items.filter((entry) => entry.thread.id !== bookmark.thread.id);
+        // Emptying a page that is not the first leaves the member looking at
+        // nothing: step back to the previous page instead.
+        if (items.length === 0 && current.page > 0) {
+          this.reload(current.page - 1);
+          return;
+        }
+        this.page.set({ ...current, items, totalElements: Math.max(0, current.totalElements - 1) });
       },
       error: () => this.toast.error('No se pudo quitar el marcador.'),
     });
   }
 
-  reload(): void {
+  goToPage(page: number): void {
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    this.reload(page);
+  }
+
+  reload(page = this.currentPage()): void {
     this.failed.set(false);
     this.loading.set(true);
-    this.api.bookmarks().subscribe({
-      next: (page) => {
-        this.bookmarks.set(page.items);
+    this.currentPage.set(page);
+    this.api.bookmarks(page, PAGE_SIZE).subscribe({
+      next: (result) => {
+        if (result.items.length === 0 && page > 0 && result.totalPages > 0) {
+          this.reload(result.totalPages - 1);
+          return;
+        }
+        this.page.set(result);
         this.loading.set(false);
       },
       error: () => {

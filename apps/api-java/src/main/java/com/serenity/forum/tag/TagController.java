@@ -65,12 +65,15 @@ public class TagController {
     }
 
     /**
-     * One page of threads wearing a tag.
+     * One page of threads wearing a tag. An unknown tag is a 404, like its
+     * card: an empty page would not let the client tell "unused tag" from
+     * "no such tag".
      */
     @GetMapping("/tags/{slug}/threads")
     public PageResponse<ThreadListItemDto> threadsByTag(@PathVariable String slug,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
+        tagService.bySlug(slug);
         return threadService.listByTag(slug, page, size);
     }
 

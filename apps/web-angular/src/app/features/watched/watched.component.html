@@ -1,8 +1,21 @@
-<div class="page-title"><h1>Hilos vigilados</h1></div>
+<div class="page-head">
+  <div>
+    <h1><app-icon name="eye" [size]="18" /> Hilos vigilados</h1>
+    <p class="subtitle">
+      @if (!loading() && !failed()) {
+        {{ watched().totalElements }} {{ watched().totalElements === 1 ? 'hilo vigilado' : 'hilos vigilados' }}; los que tienen actividad nueva van marcados.
+      } @else {
+        Los hilos que sigues; los que tienen actividad nueva van marcados.
+      }
+    </p>
+  </div>
+</div>
 
 <section class="card">
   @if (loading()) {
-    <div class="loading">Cargando…</div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
   } @else if (failed()) {
     <div class="empty-state">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
@@ -34,6 +47,12 @@
           Dejar de vigilar
         </button>
       </article>
+    }
+    @if (watched().totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="currentPage()" [totalPages]="watched().totalPages"
+                        (pageSelected)="goToPage($event)" />
+      </div>
     }
   }
 </section>

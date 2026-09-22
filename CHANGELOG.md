@@ -4,6 +4,45 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.47.0] — 2026-09-22
+
+Decimoquinta parada: las tres listas pequeñas de hilos, **etiquetas** (`/etiquetas`,
+`/etiquetas/:slug`), **marcadores** (`/marcadores`) e **hilos vigilados** (`/vigilados`).
+
+### Corregido
+
+- **Etiqueta inexistente.** `GET /api/tags/{slug}/threads` devolvía 200 con página vacía para un
+  slug desconocido (la ficha ya daba 404) y la pantalla anunciaba «Nadie ha usado esta etiqueta
+  todavía» bajo un título `#slug`. El listado responde ahora 404 como la ficha (prueba en
+  `TagFlowTest`) y la pantalla distingue ese 404 de un fallo de red: «Esta etiqueta no existe»
+  con vuelta a la nube. Un fallo de la ficha que no sea 404 sigue sin ocultar los hilos.
+- **Marcadores y vigilados recortaban en 15 sin decirlo.** Ambas pantallas pedían la primera
+  página y no ofrecían paginador: el decimosexto hilo guardado o vigilado no existía para su
+  dueño. Ahora paginan de 15 en 15 con el paginador común; quitar el último marcador de una
+  página posterior vuelve a la anterior, y pedir una página más allá de la última (también en
+  la etiqueta) vuelve a la última real.
+- **La nube de etiquetas confundía un fallo de red con un foro sin etiquetas**: «Todavía no hay
+  etiquetas» aparecía cuando la petición fallaba (y una prueba lo exigía). Ahora hay estado de
+  error con «Reintentar», y el vacío se reserva a la respuesta vacía de verdad.
+- **Concordancia del `detail` de 404.** `NotFoundException(resource, id)` componía «Etiqueta no
+  encontrado», «Conversación no encontrado», «Denuncia no encontrado»…, y ese texto llega tal
+  cual a la pantalla desde 2.46.0. El participio concuerda ahora con el sustantivo por su
+  terminación (-a, -ción, -sión, -dad ⇒ «no encontrada»); los mensajes con sustantivo
+  masculino no cambian.
+
+### Cambiado
+
+- Cabeceras de marcadores y vigilados con `.page-head` (icono, título y subtítulo con el
+  recuento real: «16 hilos guardados, solo visibles para ti»), esqueletos de carga en lugar del
+  texto «Cargando…», y el botón «Quitar» de cada marcador con nombre accesible que dice qué
+  hilo quita. La ficha de la etiqueta se pide una vez; paginar solo repite la consulta de hilos.
+
+### Pruebas
+
+- Java: `TagFlowTest` cubre el 404 del listado. Jest: +2 etiqueta (404, página fuera de rango),
+  +1 nube (fallo ≠ vacío, más el vacío real), +2 marcadores (paginación, vuelta a la página
+  anterior al vaciar), +1 vigilados (paginación y recorte al último real).
+
 ## [2.46.0] — 2026-09-22
 
 Decimocuarta parada del recorrido: el **tablón de un foro** (`/c/:slug`) y el **editor de hilo
@@ -3684,6 +3723,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

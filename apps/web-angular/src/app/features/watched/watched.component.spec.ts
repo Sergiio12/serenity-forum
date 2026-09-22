@@ -105,6 +105,27 @@ describe('WatchedComponent unwatch', () => {
     expect(component.watched().totalElements).toBe(1);
   });
 
+  it('pages the list and steps back to the real last page when asked past it', () => {
+    const fixture = TestBed.createComponent(WatchedComponent);
+    fixture.detectChanges();
+    window.scrollTo = jest.fn();
+    http.expectOne('/api/watched?page=0&size=15').flush({
+      items: [entry(1, 'Primer hilo')], page: 0, size: 15, totalElements: 16, totalPages: 2,
+    });
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.pagination-bar')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('16 hilos vigilados');
+
+    component.goToPage(4);
+    http.expectOne('/api/watched?page=4&size=15').flush({ items: [], page: 4, size: 15, totalElements: 16, totalPages: 2 });
+    http.expectOne('/api/watched?page=1&size=15').flush({
+      items: [entry(16, 'El decimosexto')], page: 1, size: 15, totalElements: 16, totalPages: 2,
+    });
+    expect(component.currentPage()).toBe(1);
+    expect(component.watched().items.map((item) => item.thread.id)).toEqual([16]);
+  });
+
   it('flags a failed load and recovers when retrying', () => {
     const fixture = TestBed.createComponent(WatchedComponent);
     fixture.detectChanges();

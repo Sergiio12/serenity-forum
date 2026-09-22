@@ -1,12 +1,23 @@
-<div class="page-title">
-  <h1>Marcadores</h1>
+<div class="page-head">
+  <div>
+    <h1><app-icon name="bookmark" [size]="18" /> Marcadores</h1>
+    <p class="subtitle">
+      @if (!loading() && !failed()) {
+        {{ page().totalElements }} {{ page().totalElements === 1 ? 'hilo guardado' : 'hilos guardados' }}, solo visibles para ti.
+      } @else {
+        Los hilos que guardas para volver a ellos, solo visibles para ti.
+      }
+    </p>
+  </div>
 </div>
 
 <section class="card">
   <div class="card-header"><h2>Hilos guardados</h2></div>
 
   @if (loading()) {
-    <div class="loading">Cargando marcadores…</div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
   } @else if (failed()) {
     <div class="empty-state">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
@@ -36,8 +47,15 @@
         </div>
         <div class="bookmark-side">
           <span class="muted">guardado {{ bookmark.savedAt | timeAgo }}</span>
-          <button class="btn btn-ghost btn-sm" type="button" (click)="remove(bookmark)">Quitar</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="remove(bookmark)"
+                  [attr.aria-label]="'Quitar «' + bookmark.thread.title + '» de los marcadores'">Quitar</button>
         </div>
+      </div>
+    }
+    @if (page().totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="currentPage()" [totalPages]="page().totalPages"
+                        (pageSelected)="goToPage($event)" />
       </div>
     }
   }

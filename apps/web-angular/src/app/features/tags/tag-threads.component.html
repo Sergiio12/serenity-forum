@@ -1,3 +1,12 @@
+@if (notFound()) {
+  <app-breadcrumbs [items]="[{ label: 'Etiquetas', link: '/etiquetas' }, { label: 'Etiqueta no encontrada' }]" />
+  <div class="empty-state">
+    <app-icon name="tag" [size]="26" aria-hidden="true" />
+    <h3>Esta etiqueta no existe</h3>
+    <p>Ningún hilo lleva «{{ slug() }}»; puede que el enlace esté mal escrito.</p>
+    <a class="btn btn-ghost" routerLink="/etiquetas">Ver todas las etiquetas</a>
+  </div>
+} @else {
 <app-breadcrumbs [items]="[{ label: 'Etiquetas', link: '/etiquetas' }, { label: tag()?.title ?? slug() }]" />
 
 <div class="page-head">
@@ -62,4 +71,5 @@
                       (pageSelected)="goToPage($event)" />
     </div>
   }
+}
 }

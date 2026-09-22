@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { problemStatus } from '../../core/problem-detail';
 import { Page, Tag, ThreadListItem } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -33,6 +34,8 @@ export class TagThreadsComponent implements OnInit {
   readonly page = signal<Page<ThreadListItem> | null>(null);
   readonly loading = signal(true);
   readonly failed = signal(false);
+  /** The slug names no tag: a 404 from the API, not a network hiccup. */
+  readonly notFound = signal(false);
   readonly currentPage = signal(0);
 
   ngOnInit(): void {
@@ -51,21 +54,44 @@ export class TagThreadsComponent implements OnInit {
 
   load(page: number): void {
     this.failed.set(false);
+    this.notFound.set(false);
     this.currentPage.set(page);
     this.loading.set(true);
-    this.api.tagBySlug(this.slug()).subscribe({
-      next: (tag) => this.tag.set(tag),
-      error: () => this.tag.set(null),
-    });
+    // The card only needs fetching once per tag; paging reuses it.
+    if (this.tag()?.slug !== this.slug()) {
+      this.tag.set(null);
+      this.api.tagBySlug(this.slug()).subscribe({
+        next: (tag) => this.tag.set(tag),
+        // The card is only the title: without it the page still works with
+        // «#slug»; a 404, though, means there is nothing to list.
+        error: (error) => {
+          if (problemStatus(error) === 404) {
+            this.fail(error);
+          }
+        },
+      });
+    }
     this.api.threadsByTag(this.slug(), page).subscribe({
       next: (result) => {
+        // Past the last page the API answers an empty page: step back to the
+        // real last one instead of claiming the tag is unused.
+        if (result.items.length === 0 && page > 0 && result.totalPages > 0) {
+          this.load(result.totalPages - 1);
+          return;
+        }
         this.page.set(result);
         this.loading.set(false);
       },
-      error: () => {
-        this.loading.set(false);
-        this.failed.set(true);
-      },
+      error: (error) => this.fail(error),
     });
+  }
+
+  private fail(error: unknown): void {
+    this.loading.set(false);
+    if (problemStatus(error) === 404) {
+      this.notFound.set(true);
+    } else {
+      this.failed.set(true);
+    }
   }
 }

@@ -41,7 +41,10 @@ const buildThread = (id: number): ThreadListItem => ({
 describe('TagThreadsComponent — hilos de una etiqueta', () => {
   let fixture: ComponentFixture<TagThreadsComponent>;
   let tagFails: boolean;
+  let tagError: unknown;
   let threadsFails: boolean;
+  let threadsError: unknown;
+  let threadsPage: (page: number) => Page<ThreadListItem>;
   let tagCalls: string[];
   let threadCalls: Array<{ slug: string; page: number }>;
 
@@ -56,13 +59,11 @@ describe('TagThreadsComponent — hilos de una etiqueta', () => {
           useValue: {
             tagBySlug: (slug: string) => {
               tagCalls.push(slug);
-              return tagFails ? throwError(() => new Error('404')) : of({ slug, title: 'ansiedad', useCount: 33 } as Tag);
+              return tagFails ? throwError(() => tagError) : of({ slug, title: 'ansiedad', useCount: 33 } as Tag);
             },
             threadsByTag: (slug: string, page: number) => {
               threadCalls.push({ slug, page });
-              return threadsFails
-                ? throwError(() => new Error('500'))
-                : of({ items: [buildThread(1)], page, size: 15, totalElements: 1, totalPages: 1 } as Page<ThreadListItem>);
+              return threadsFails ? throwError(() => threadsError) : of(threadsPage(page));
             },
           },
         },
@@ -75,9 +76,13 @@ describe('TagThreadsComponent — hilos de una etiqueta', () => {
 
   beforeEach(() => {
     tagFails = false;
+    tagError = new Error('500');
     threadsFails = false;
+    threadsError = new Error('500');
+    threadsPage = (page) => ({ items: [buildThread(1)], page, size: 15, totalElements: 1, totalPages: 1 } as Page<ThreadListItem>);
     tagCalls = [];
     threadCalls = [];
+    window.scrollTo = jest.fn();
   });
 
   it('resuelve la etiqueta y sus hilos desde el slug de la ruta', () => {
@@ -101,6 +106,34 @@ describe('TagThreadsComponent — hilos de una etiqueta', () => {
     expect(component.failed()).toBe(false);
     // sin título de etiqueta, la cabecera cae elegantemente al "#slug"
     expect(el.querySelector('h1')!.textContent).toContain('#ansiedad');
+  });
+
+  it('una etiqueta inexistente (404) muestra su estado con vuelta a la nube, no «nadie la ha usado»', () => {
+    tagFails = true;
+    tagError = { status: 404, error: { detail: 'Etiqueta no encontrada: ansiedad' } };
+    threadsFails = true;
+    threadsError = tagError;
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(component.notFound()).toBe(true);
+    expect(component.failed()).toBe(false);
+    expect(el.textContent).toContain('Esta etiqueta no existe');
+    expect(el.textContent).not.toContain('Nadie ha usado esta etiqueta');
+    expect(el.querySelector('a[href="/etiquetas"]')).not.toBeNull();
+  });
+
+  it('una página más allá de la última vuelve a la última real', () => {
+    threadsPage = (page) => (page >= 2
+      ? { items: [], page, size: 15, totalElements: 20, totalPages: 2 }
+      : { items: [buildThread(1)], page, size: 15, totalElements: 20, totalPages: 2 });
+    const component = setup();
+    component.goToPage(9);
+
+    expect(threadCalls.map((call) => call.page)).toEqual([0, 9, 1]);
+    expect(component.currentPage()).toBe(1);
+    expect(component.page()!.items).toHaveLength(1);
+    expect(tagCalls).toEqual(['ansiedad']); // la ficha no se vuelve a pedir al paginar
   });
 
   it('cambiar de slug en la ruta recarga etiqueta e hilos desde la página 0', () => {
@@ -212,13 +245,22 @@ describe('TagsCloudComponent — nube de etiquetas', () => {
     expect(component.loading()).toBe(false);
   });
 
-  it('si la nube no carga, suelta el spinner y muestra su estado vacío', () => {
+  it('si la nube no carga, entra en estado de error con Reintentar, no en «todavía no hay etiquetas»', () => {
     const fixture2 = setup([], true);
 
     expect(component.loading()).toBe(false);
+    expect(component.failed()).toBe(true);
     const el: HTMLElement = fixture2.nativeElement;
     expect(el.querySelector('.skeleton-block')).toBeNull();
-    expect(el.textContent).toContain('Todavía no hay etiquetas');
+    expect(el.textContent).toContain('No pudimos cargar las etiquetas');
+    expect(el.textContent).not.toContain('Todavía no hay etiquetas');
+    expect(el.querySelector('button')!.textContent).toContain('Reintentar');
+  });
+
+  it('sin etiquetas de verdad (respuesta vacía) sí muestra el estado vacío', () => {
+    const fixture2 = setup([]);
+    expect(component.failed()).toBe(false);
+    expect((fixture2.nativeElement as HTMLElement).textContent).toContain('Todavía no hay etiquetas');
   });
 
   it('maxUse no baja de uno para que nunca divida por cero', () => {

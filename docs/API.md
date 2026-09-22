@@ -133,8 +133,8 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
 | GET    | `/search?q=&author=`                   | La clave solo en el contenido de ese miembro |
 | GET    | `/whats-new`                           | Últimos mensajes de todo el foro; cada ítem lleva `openingPost` (abrió el hilo / respondió) y el mensaje tal como lo ve quien pregunta |
-| GET    | `/watched`                             | Hilos vigilados                   |
-| GET    | `/bookmarks`                           | Marcadores                        |
+| GET    | `/watched`                             | Hilos vigilados; `?page&size` (15 por defecto) |
+| GET    | `/bookmarks`                           | Marcadores; `?page&size` (15 por defecto) |
 
 ## Trofeos y estadísticas
 
@@ -149,7 +149,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | Método | Ruta                                    | Descripción                         |
 | ------ | --------------------------------------- | ----------------------------------- |
 | GET    | `/prefixes`                             | Prefijos por foro (para filtros)    |
-| GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas |
+| GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas; ficha y listado responden 404 a un slug desconocido |
 | PUT    | `/tags/{slug}`                          | Renombrar/describir (STAFF)         |
 | GET    | `/presence/online?limit=`               | Sesiones activas                    |
 | POST   | `/presence/ping` `{section}`            | Latido autenticado: marca la sección que está viendo el miembro (aparece en su perfil como «viendo …») |
