@@ -105,6 +105,10 @@ a medias por una herramienta que faltaba.
 | `audit-rs-demo.ps1` | cuadro de mando de ejemplo | Rust | `audit-rs-demo.sh` |
 | `audit-rs-serve.ps1` | servicio de auditoría (8790) | Rust | `audit-rs-serve.sh` |
 | `audit-rs-dashboard.ps1` | cuadro de mando en vivo | Rust + servicio en marcha | `audit-rs-dashboard.sh` |
+| `audit-desktop-build.ps1` | compila la aplicación de escritorio de la auditoría | JDK 21, Maven | `audit-desktop-build.sh` |
+| `audit-desktop-test.ps1` | pruebas de la aplicación de escritorio (headless) | JDK 21, Maven | `audit-desktop-test.sh` |
+| `audit-desktop-lint.ps1` | Checkstyle sobre la aplicación de escritorio | JDK 21, Maven | `audit-desktop-lint.sh` |
+| `audit-desktop-run.ps1` | abre la aplicación de escritorio | JDK 21 + servicio en marcha | `audit-desktop-run.sh` |
 | `e2e.ps1` | suite Puppeteer | Node, API y SPA en marcha | `make e2e` |
 | `clean.ps1` | borra artefactos de build | ninguna | `make clean` |
 

@@ -20,6 +20,7 @@
 #   web-*    Node 22 y `npm ci` dentro de apps/web-angular
 #   tools-*  Python 3.10+; el auditor necesita Zig (scripts-agent-ai/bootstrap-tools.sh)
 #   audit-rs-*  Rust 1.88 y libsqlite3 del sistema (scripts-agent-ai/bootstrap-rust.sh)
+#   audit-desktop-*  JDK 21 y el bundle offline (scripts-agent-ai/bootstrap-deps.sh); sin dependencias propias
 #   e2e      API y SPA arrancadas, y `npm ci` dentro de scripts/e2e
 
 SHELL := /bin/bash
@@ -45,7 +46,8 @@ AUDIT_RS_RELEASE ?=
         web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
-        audit-rs-serve audit-rs-demo audit-rs-dashboard
+        audit-rs-serve audit-rs-demo audit-rs-dashboard \
+        audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run
 
 # ── Ayuda ────────────────────────────────────────────────────────────────────
 help: ## Muestra este catálogo de objetivos
@@ -57,7 +59,8 @@ help: ## Muestra este catálogo de objetivos
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
 check: version-check api-checkstyle api-test web-test web-lint deps-check tools-test tools-lint \
-       lint-sh api-surface schema-check a11y-check audit audit-rs-lint audit-rs-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
+       lint-sh api-surface schema-check a11y-check audit audit-rs-lint audit-rs-test \
+       audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
 # La misma verificación que la CI, con el navegador incluido (necesita una API y
@@ -119,6 +122,19 @@ audit-rs-demo: ## Dibuja el cuadro de mando de ejemplo (ANSI=1 para verlo con co
 
 audit-rs-dashboard: ## Abre el cuadro de mando en vivo contra un servicio en marcha
 	bash scripts-agent-ai/audit-rs-dashboard.sh $(if $(ANSI),--ansi)
+
+# ── Aplicación de escritorio de la auditoría (Java 21 + Swing) ──────────────
+audit-desktop-build: ## Compila la aplicación de escritorio de la auditoría técnica
+	bash scripts-agent-ai/audit-desktop-build.sh
+
+audit-desktop-test: ## Pruebas de la aplicación de escritorio (headless; capturas en desktop/target/screenshots)
+	bash scripts-agent-ai/audit-desktop-test.sh
+
+audit-desktop-lint: ## Checkstyle sobre la aplicación de escritorio (mismas reglas que la API)
+	bash scripts-agent-ai/audit-desktop-lint.sh
+
+audit-desktop-run: ## Abre la aplicación de escritorio (URL=http://…:8790 OPERATOR=operador)
+	bash scripts-agent-ai/audit-desktop-run.sh $(if $(URL),--url $(URL)) $(if $(OPERATOR),--user $(OPERATOR))
 
 # ── Dependencias ─────────────────────────────────────────────────────────────
 deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
@@ -191,7 +207,7 @@ e2e: ## Ejecuta la suite E2E contra una API y una SPA ya arrancadas
 
 # ── Limpieza ─────────────────────────────────────────────────────────────────
 clean: ## Borra artefactos de build (no toca node_modules ni el bundle de dependencias)
-	rm -rf $(API_DIR)/target $(WEB_DIR)/dist $(WEB_DIR)/coverage technical-audit-rs/target
+	rm -rf $(API_DIR)/target $(WEB_DIR)/dist $(WEB_DIR)/coverage technical-audit-rs/target technical-audit-rs/desktop/target
 	rm -rf tools/guard/zig-out tools/guard/.zig-cache
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
 	@echo "Árbol limpio."

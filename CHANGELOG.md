@@ -4,6 +4,60 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.54.0] — 2026-09-22
+
+El módulo externo de auditoría técnica gana una **aplicación gráfica de escritorio**
+(`technical-audit-rs/desktop/`): una ventana nativa que hace lo que la consola web, contra el mismo
+servicio y las mismas rutas. La consola web se conserva. Es Java 21 + Swing **sin ninguna
+dependencia**: solo `java.desktop`, `java.net.http` y un JSON propio; Java porque el equipo ya lo
+tiene y el JDK trae el kit de ventanas, y no Rust porque un kit de ventanas en Rust exige crates,
+que este módulo no admite.
+
+### Añadido
+
+- **Ventana de escritorio** (`com.serenity.audit.desktop`, 19 clases, Nimbus con la paleta de la
+  consola web y la TUI). Diálogo de entrada que comprueba `/health` antes de `/api/login`, para
+  distinguir «no hay servicio» de «contraseña incorrecta».
+- **Explorador**: barra de consulta con la sintaxis del servidor (ayuda en «sintaxis», `Enter`
+  busca, error `400` mostrado en su sitio), seis intervalos rápidos y absoluto (clic en una barra
+  del histograma), histograma apilado por nivel pintado con Java2D, píldoras de cláusula que se
+  quitan una a una, facetas con barra de proporción (clic filtra, Alt+clic excluye), tabla con color
+  por nivel y familia de estado HTTP y resueltos atenuados, paginación de 100, detalle con pestañas
+  **Campos** (cada campo con «filtrar»), **JSON** (copiable) y **Relacionados** (misma petición y
+  misma fuente a ±5 min, con salto a cada uno), «Resolver», «Resolver coincidentes» con confirmación,
+  «Exportar CSV» a fichero, «Guardar vista» y las vistas guardadas en el lateral —la codificación
+  del intervalo es la de la consola web, así que una vista guardada desde el navegador se abre igual
+  aquí—, y conmutador «En vivo» (cada 10 s, conserva la selección).
+- **Métricas**: tarjeta por métrica con el último valor escalado (`MiB`, `s`, `h`) y su antigüedad,
+  y la serie de la elegida con área, mínimo/máximo del eje «redondos» y etiqueta del último valor.
+- **Modo sin pantalla** (`--screenshot dir` con `SERENITY_AUDIT_PASSWORD`): entra al servicio, hace
+  las consultas y vuelca cuatro PNG de 1400×900 pintados con el mismo código que la ventana. Es la
+  forma de verificar la interfaz en un servidor por SSH o en la CI.
+- La red va en un hilo propio (`Async`) y vuelve al hilo de Swing; la ventana no se congela. Un
+  `401` a mitad de sesión se distingue (`SessionExpired`) del resto de errores.
+- Scripts `scripts-agent-ai/audit-desktop-{build,test,lint,run}.sh` (javac y consola JUnit del
+  bundle offline, sin Maven), objetivos `make audit-desktop-*` (lint y test entran en `make check`),
+  `scripts/audit-desktop-*.ps1` con un `desktop/pom.xml` para Maven en Windows (mismas opciones de
+  compilación, mismo Checkstyle), y el trabajo `escritorio` en la CI, que publica las capturas como
+  artefacto.
+
+### Verificación
+
+- **25 pruebas JUnit 5** en headless: JSON (formas del servicio, escapes, errores con mensaje,
+  ida y vuelta), intervalos y formato, el cliente contra un servidor HTTP falso escrito sobre
+  `ServerSocket` (login y `Bearer`, `401` de credenciales frente a sesión caducada, codificación
+  de la consulta, `400` con explicación, `409` al resolver dos veces, vistas con nombre repetido y
+  borrado, CSV, métricas, servicio inalcanzable) y el **renderizado real** de las cuatro pantallas
+  (tamaño, más de 60 colores distintos, presencia del rojo de ERROR, el ámbar de WARN y el acento,
+  y que la captura consultó al servicio). Checkstyle con las reglas de la API, sin avisos;
+  `javac -Xlint:all -Werror`.
+- Comprobado en ejecución contra el binario `audit-rs` real con 481 incidentes y 360 métricas:
+  entrada, búsqueda de 24 h, consulta `level:error,warn status:>=400` (193 resultados, píldoras,
+  facetas y histograma coherentes con la consola web), relacionados por correlación y métricas
+  con serie; las capturas resultantes se revisaron una a una. No hay escritorio en el entorno de
+  trabajo: la verificación visual es de las imágenes que pinta la propia aplicación en headless,
+  no de una ventana abierta.
+
 ## [2.53.0] — 2026-09-22
 
 El módulo externo de auditoría técnica (`technical-audit-rs`) gana una **consola web de
@@ -3962,6 +4016,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

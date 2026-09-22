@@ -291,6 +291,14 @@ excepción de `src/db` donde vive el FFI, Clippy `pedantic` con `-D warnings`, L
 `codegen-units=1` + `strip` en release, y `unwinding` conservado a propósito para que un
 fallo en una petición no tire el servicio.
 
+Tres interfaces leen del mismo servicio y ninguna toca la base directamente: la **consola
+web** embebida en el binario (`src/console/`), el **cuadro de mando de terminal** (`src/ui/`)
+y la **aplicación gráfica de escritorio** (`desktop/`, Java 21 + Swing, sin dependencias:
+solo `java.desktop` y `java.net.http`). Las tres comparten el lenguaje de consulta de
+`src/query.rs` —que se analiza en el servidor— y la paleta de niveles. La de escritorio se
+verifica sin pantalla: Swing pinta en modo headless sobre una imagen, y sus pruebas y la CI
+dejan capturas PNG de las cuatro pantallas.
+
 ---
 
 ## 3. Estructura del repositorio

@@ -3,6 +3,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 apps/api-java/target/
 technical-audit-rs/target/
+technical-audit-rs/desktop/target/
 apps/web-angular/dist/
 apps/web-angular/.angular/
 apps/web-angular/coverage/

@@ -4,7 +4,9 @@ Servicio **independiente** que recoge, guarda y diagnostica las señales técnic
 del foro Serenity: respuestas 4xx/5xx, excepciones, incidentes abiertos,
 correlaciones entre peticiones y su retención. Trae su propia **consola web de
 exploración** —al estilo de Kibana: barra de consulta, histograma, facetas,
-detalle con correlación, vistas guardadas— servida por el mismo binario.
+detalle con correlación, vistas guardadas— servida por el mismo binario, y una
+**aplicación gráfica de escritorio** (`desktop/`, Java 21 + Swing, sin
+dependencias) que habla con las mismas rutas.
 
 No forma parte de la aplicación. Es otro proceso, en otro puerto, con otra base
 de datos y otra autenticación.
@@ -47,6 +49,19 @@ línea) y no contiene datos: todo lo que pinta lo pide a `/api/*` con la sesión
 de operador. El lenguaje de consulta se analiza **en el servidor** y es el
 servidor quien devuelve las cláusulas interpretadas; así las píldoras de filtro
 reflejan lo que de verdad se aplicó, y la misma sintaxis sirve desde `curl`.
+
+**La aplicación de escritorio es Java del JDK y nada más.** `desktop/` es un
+cliente HTTP del mismo servicio, con ventana nativa: Swing (`java.desktop`),
+`java.net.http` y un JSON propio de 200 líneas. Java porque el equipo ya lo
+tiene —la API es Spring Boot— y porque el JDK 21 trae el kit de ventanas, el
+cliente HTTP y el pintado 2D sin descargar nada; el mismo principio de
+dependencias que la crate, aplicado al escritorio. No es Rust porque un kit de
+ventanas en Rust exige crates (y su árbol de transitivas), y este módulo no las
+tiene. Comparte con la consola web el lenguaje de consulta, la codificación del
+intervalo de las vistas guardadas y la paleta: una vista guardada desde el
+navegador se abre igual desde la ventana. Y se prueba **sin pantalla**: Swing
+pinta igual en `headless`, así que las pruebas y la CI dibujan la interfaz
+sobre una imagen y dejan capturas PNG que se pueden mirar.
 
 **`unsafe` confinado.** La crate lo prohíbe (`#![deny(unsafe_code)]`) y solo
 `src/db` lo reactiva, porque ahí está el FFI. Si mañana alguien escribe `unsafe`
@@ -161,6 +176,44 @@ Las rutas nuevas que usa, todas con sesión de operador: `GET /api/whoami`,
 `/api/search`: `q`, `from`, `to` (segundos de época; última hora por defecto),
 `bucket` (`auto` o segundos), `facets` (lista o vacío), `limit`, `offset`.
 
+### Abrir la aplicación de escritorio
+
+Con el servicio en marcha y un JDK 21 (el de `scripts-agent-ai/bootstrap-deps.sh`
+vale; no hace falta Maven en Linux):
+
+```bash
+make audit-desktop-build                       # javac → desktop/target/classes
+make audit-desktop-run URL=http://127.0.0.1:8790 OPERATOR=admin
+```
+
+Se abre el diálogo de entrada (dirección, operador, contraseña) y después la
+ventana: pestaña **Explorador** con la barra de consulta —misma sintaxis que la
+tabla de arriba, `Enter` busca—, intervalo rápido o absoluto, histograma
+apilado por nivel (clic en una barra hace zoom), facetas (clic filtra, Alt+clic
+excluye), píldoras de cláusula, tabla con color por nivel y estado HTTP,
+paginación de 100 en 100, detalle con **Campos** (cada uno con «filtrar»),
+**JSON** (copiable) y **Relacionados** (misma petición y misma fuente a ±5 min),
+botón «Resolver», «Resolver coincidentes» con confirmación, «Exportar CSV» a
+fichero, «Guardar vista» y la lista de vistas en el lateral; el conmutador «En
+vivo» repite la consulta cada 10 s. Pestaña **Métricas** con una tarjeta por
+métrica y la serie de la elegida. La red va en un hilo aparte; la ventana no se
+congela mientras el servicio contesta.
+
+Sin pantalla —un servidor por SSH, la CI— la misma aplicación **vuelca capturas**
+en vez de abrir ventana, entrando de verdad al servicio:
+
+```bash
+export SERENITY_AUDIT_PASSWORD='…'
+bash scripts-agent-ai/audit-desktop-run.sh --url http://127.0.0.1:8790 --user admin --screenshot capturas/
+```
+
+Deja `01-explorador.png`, `02-consulta.png`, `03-relacionados.png` y
+`04-metricas.png` a 1400×900, pintados con el mismo código que la ventana. Es
+lo que hacen `make audit-desktop-test` (25 pruebas JUnit contra un servidor
+falso; capturas en `desktop/target/screenshots`) y el trabajo `escritorio` de la
+CI, que las publica como artefacto. `make audit-desktop-lint` pasa Checkstyle
+con las mismas reglas que la API.
+
 ### Mirar el cuadro de mando en terminal
 
 En otra consola, con el servicio en marcha:
@@ -211,7 +264,13 @@ Los mismos pasos con la capa de PowerShell, desde la raíz del repositorio:
 scripts\audit-rs-build.ps1
 scripts\audit-rs-serve.ps1 -Token 'un-token-largo-y-aleatorio'
 scripts\audit-rs-dashboard.ps1
+scripts\audit-desktop-build.ps1                          # Maven; deja un JAR ejecutable
+scripts\audit-desktop-run.ps1 -Url http://127.0.0.1:8790 -Usuario admin
 ```
+
+Los scripts de escritorio en Windows compilan con Maven y el `desktop/pom.xml`
+(mismas opciones de `javac`, mismo Checkstyle); en Linux se usa el JDK del
+bundle directamente y el pom no interviene.
 
 Windows 10 trae la política de ejecución en `Restricted`; una vez por usuario,
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (ver `scripts/README.md`).
@@ -260,6 +319,7 @@ de librería** más **7 de integración**, repartidas así.
 | Consultas de diagnóstico, correlación y retención | hecho | 28 en `store`, 8 en `service` |
 | Lenguaje de consulta de la consola (`query`) | hecho | 15 en `query` |
 | Consola web de exploración servida por el binario | hecho | 5 en `console` (+ rutas en `server`) |
+| Aplicación gráfica de escritorio (`desktop/`, Java 21 + Swing) | hecho | 25 JUnit (cliente, JSON, formato, render headless) |
 | Cuadro de mando en el propio binario | hecho | 8 en `dashboard`, 74 en `ui` |
 | Configuración, JSON y cliente HTTP propios | hecho | 13 en `config`, 14 en `json`, 6 en `client` |
 | Cliente del protocolo MySQL | hecho | 22 + 7 contra servidor |
@@ -352,6 +412,14 @@ technical-audit-rs/
 ├── tests/
 │   ├── mysql_en_vivo.rs  # integración opcional contra un servidor MySQL
 │   └── mysql_fixture.py  # servidor de prueba (mysql-mimic) para esas pruebas
+├── desktop/              # aplicación gráfica de escritorio (Java 21 + Swing, sin dependencias)
+│   ├── pom.xml           # solo para Windows y Maven; en Linux compila javac del bundle
+│   └── src/main/java/com/serenity/audit/desktop/
+│       ├── Main.java · MainWindow · MainPanel · LoginDialog     # arranque y ventana
+│       ├── ExplorerPanel · IncidentTable · DetailPanel          # explorador
+│       ├── HistogramPanel · SeriesPanel · MetricsPanel          # gráficas pintadas con Java2D
+│       ├── AuditClient · Json · Model · TimeRange · Format      # cliente y dominio
+│       └── Theme · Widgets · Async · Screenshot                 # tema, fábricas, hilo de red, PNG
 └── src/                  # 14 800 líneas
     ├── lib.rs            # raíz de la biblioteca: módulos y error de arranque
     ├── main.rs           # binario delgado: servicio y cuadro de mando

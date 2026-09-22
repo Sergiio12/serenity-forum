@@ -60,6 +60,8 @@ $puertas = @(
     [pscustomobject]@{ Nombre = 'api-surface';     Script = 'api-surface.ps1' }
     [pscustomobject]@{ Nombre = 'audit-rs-lint';   Script = 'audit-rs-lint.ps1' }
     [pscustomobject]@{ Nombre = 'audit-rs-test';   Script = 'audit-rs-test.ps1' }
+    [pscustomobject]@{ Nombre = 'audit-desktop-lint'; Script = 'audit-desktop-lint.ps1' }
+    [pscustomobject]@{ Nombre = 'audit-desktop-test'; Script = 'audit-desktop-test.ps1' }
 )
 
 # Lo que `make check` ejecuta y aquí no se puede, con el motivo. Se muestra

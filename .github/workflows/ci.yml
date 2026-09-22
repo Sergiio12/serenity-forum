@@ -468,6 +468,45 @@ jobs:
       - name: Pruebas del módulo (unitarias, de integración y de documentación)
         run: make audit-rs-test
 
+  # ── Aplicación de escritorio de la auditoría (Java 21 + Swing) ─────────────
+  # Cliente gráfico del servicio anterior. Sin dependencias de ejecución: se
+  # compila con javac y se prueba con la consola de JUnit del bundle offline, en
+  # modo headless (las pruebas pintan la interfaz sobre una imagen). Las capturas
+  # se publican como artefacto para revisarlas a ojo.
+  escritorio:
+    name: Aplicación de escritorio de la auditoría (Java 21 + Swing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # La misma caché que la vía offline: el JDK y JUnit salen del mismo paquete.
+      - name: Caché del paquete de dependencias
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.m2/serenity
+            ~/tools/jdk21
+          key: deps-bundle-${{ runner.os }}-${{ hashFiles('apps/api-java/pom.xml') }}
+
+      - name: Restaurar el JDK y el bundle offline
+        run: bash scripts-agent-ai/bootstrap-deps.sh
+
+      - name: Checkstyle (mismas reglas que la API)
+        run: make audit-desktop-lint
+
+      - name: Pruebas (headless, con capturas)
+        run: make audit-desktop-test
+
+      - name: Publicar las capturas
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: audit-desktop-capturas
+          path: technical-audit-rs/desktop/target/screenshots/
+          retention-days: 7
+
   # ── El suelo de versiones soportado ───────────────────────────────────────
   # `requires-python = ">=3.10"` se promete en tres pyproject y no se probaba en
   # ninguna parte: un día se cuela una sintaxis de 3.12 y las herramientas dejan
