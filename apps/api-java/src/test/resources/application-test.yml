@@ -7,6 +7,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        # QueryBudgetTest counts the statements of one request through the
+        # session factory statistics: cheap, and only in the test profile.
+        generate_statistics: true
 
 serenity:
   jwt:

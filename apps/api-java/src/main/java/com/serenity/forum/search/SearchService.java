@@ -226,11 +226,10 @@ public class SearchService {
 
     private PageResponse<MemberCardDto> searchMembers(String rawQuery) {
         Pageable pageable = PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "postCount"));
-        Page<MemberCardDto> members = userRepository
-                .findByUsernameContainingIgnoreCase(rawQuery, pageable)
-                .map(userMapper::toCard);
-        return new PageResponse<>(members.getContent(), members.getNumber(), members.getSize(),
-                members.getTotalElements(), members.getTotalPages());
+        Page<ForumUser> members = userRepository.findByUsernameContainingIgnoreCase(rawQuery, pageable);
+        java.util.Map<Long, MemberCardDto> cards = userMapper.toCards(members.getContent());
+        return new PageResponse<>(members.map(member -> cards.get(member.getId())).getContent(),
+                members.getNumber(), members.getSize(), members.getTotalElements(), members.getTotalPages());
     }
 
     /**

@@ -7,6 +7,9 @@ import com.serenity.forum.trophy.MemberTitle;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -27,7 +30,12 @@ public class UserMapper {
      * from everybody except the member themselves and the staff.
      */
     public MemberCardDto toCard(ForumUser user) {
-        boolean presenceVisible = settingsService.isOnlineVisible(user);
+        return toCard(user, settingsService.read(user));
+    }
+
+    /** One card with the settings of the member already loaded ({@code null} when they have none). */
+    public MemberCardDto toCard(ForumUser user, UserSettings settings) {
+        boolean presenceVisible = SettingsService.isOnlineVisible(settings);
         boolean sanctionsVisible = sanctionsVisible(user);
         return new MemberCardDto(user.getUsername(), user.getRole().name(),
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getTrophyPoints(),
@@ -35,6 +43,21 @@ public class UserMapper {
                 presenceVisible && FormatUtils.isOnline(user.getLastSeenAt()), user.getCreatedAt(),
                 sanctionsVisible && user.isBanned(), sanctionsVisible ? user.getMutedUntil() : null,
                 presenceVisible ? user.getLastSeenAt() : null);
+    }
+
+    /**
+     * The cards of a whole listing with the settings of every member loaded in
+     * one query, keyed by member id. Each card used to read the settings of
+     * its member on its own: a page of fifteen messages was fifteen queries,
+     * the member directory as many as members on the page.
+     */
+    public Map<Long, MemberCardDto> toCards(Collection<ForumUser> users) {
+        Map<Long, UserSettings> settings = settingsService.readAll(users);
+        Map<Long, MemberCardDto> cards = new HashMap<>();
+        for (ForumUser user : users) {
+            cards.computeIfAbsent(user.getId(), id -> toCard(user, settings.get(id)));
+        }
+        return cards;
     }
 
     /**

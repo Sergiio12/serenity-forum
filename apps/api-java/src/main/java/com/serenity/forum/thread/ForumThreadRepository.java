@@ -40,15 +40,19 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     /**
      * Lists the threads of a board, fixed threads first, then by latest activity.
      */
-    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false "
-            + "and t.awaitingReview = false")
+    @Query(value = "select t from ForumThread t join fetch t.author where t.category.slug = :slug "
+            + "and t.deleted = false and t.awaitingReview = false",
+            countQuery = "select count(t.id) from ForumThread t where t.category.slug = :slug "
+                    + "and t.deleted = false and t.awaitingReview = false")
     Page<ForumThread> findByCategorySlug(String slug, Pageable pageable);
 
     /**
      * Lists the threads of a board wearing a prefix, same ordering contract.
      */
-    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false "
-            + "and t.awaitingReview = false and t.prefix.prefixKey = :prefixKey")
+    @Query(value = "select t from ForumThread t join fetch t.author where t.category.slug = :slug "
+            + "and t.deleted = false and t.awaitingReview = false and t.prefix.prefixKey = :prefixKey",
+            countQuery = "select count(t.id) from ForumThread t where t.category.slug = :slug "
+                    + "and t.deleted = false and t.awaitingReview = false and t.prefix.prefixKey = :prefixKey")
     Page<ForumThread> findByCategorySlugAndPrefixKey(String slug, String prefixKey, Pageable pageable);
 
     /**
@@ -60,10 +64,24 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
             java.time.Instant since, Pageable limit);
 
     /**
-     * Finds the latest active thread of a board, used for the "latest post" preview.
+     * Counts one more view without loading and re-saving the row: a reader is
+     * not an edit, so it must not stamp {@code updated_by}, must not open an
+     * audit revision of the thread and must not lose increments between two
+     * concurrent readers.
      */
-    Optional<ForumThread> findFirstByCategoryIdAndDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc(
-            Long categoryId);
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update ForumThread t set t.viewCount = t.viewCount + 1 where t.id = :id")
+    void countView(@Param("id") Long id);
+
+    /**
+     * The newest active thread of every board, in one query: the forum index
+     * used to ask one per board. Ties on {@code lastPostAt} return both rows;
+     * the caller keeps one.
+     */
+    @Query("select t from ForumThread t join fetch t.author where t.deleted = false and t.awaitingReview = false "
+            + "and t.lastPostAt = (select max(o.lastPostAt) from ForumThread o where o.category = t.category "
+            + "and o.deleted = false and o.awaitingReview = false)")
+    List<ForumThread> findLatestPerCategory();
 
     /**
      * Aggregated thread and message totals per board for the forum index.
@@ -97,8 +115,10 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     /**
      * Searches threads by title, case insensitive.
      */
-    @Query("select t from ForumThread t where t.deleted = false and t.awaitingReview = false "
-            + "and lower(t.title) like lower(:pattern)")
+    @Query(value = "select t from ForumThread t join fetch t.author where t.deleted = false "
+            + "and t.awaitingReview = false and lower(t.title) like lower(:pattern)",
+            countQuery = "select count(t.id) from ForumThread t where t.deleted = false "
+                    + "and t.awaitingReview = false and lower(t.title) like lower(:pattern)")
     Page<ForumThread> searchByTitle(String pattern, Pageable pageable);
 
     /**

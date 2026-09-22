@@ -27,8 +27,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      * Lists every message of a thread in reading order, quarantine included.
      * For the staff, who review the quarantine in place.
      */
-    @Query("SELECT p FROM Post p WHERE p.thread.id = :threadId "
-            + "ORDER BY p.pinned DESC, p.createdAt ASC")
+    @Query(value = "SELECT p FROM Post p JOIN FETCH p.author WHERE p.thread.id = :threadId "
+            + "ORDER BY p.pinned DESC, p.createdAt ASC",
+            countQuery = "SELECT COUNT(p.id) FROM Post p WHERE p.thread.id = :threadId")
     Page<Post> findPageByThreadId(@Param("threadId") Long threadId, Pageable pageable);
 
     /**
@@ -38,9 +39,11 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      * id that matches nobody— and must never get the staff page: the point of
      * holding a first message is that visitors and crawlers do not see it.
      */
-    @Query("SELECT p FROM Post p WHERE p.thread.id = :threadId "
+    @Query(value = "SELECT p FROM Post p JOIN FETCH p.author WHERE p.thread.id = :threadId "
             + "AND (p.quarantined = false OR p.author.id = :viewerId) "
-            + "ORDER BY p.pinned DESC, p.createdAt ASC")
+            + "ORDER BY p.pinned DESC, p.createdAt ASC",
+            countQuery = "SELECT COUNT(p.id) FROM Post p WHERE p.thread.id = :threadId "
+                    + "AND (p.quarantined = false OR p.author.id = :viewerId)")
     Page<Post> findVisiblePageByThreadId(@Param("threadId") Long threadId, @Param("viewerId") Long viewerId,
             Pageable pageable);
 
@@ -145,8 +148,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     /**
      * Global feed of the latest messages, used by the "what's new" page.
      */
-    @Query(value = "select p from Post p join fetch p.thread join fetch p.author "
-            + "where p.thread.deleted = false and p.quarantined = false order by p.createdAt desc",
+    @Query(value = "select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
+            + "where t.deleted = false and p.quarantined = false order by p.createdAt desc",
             countQuery = "select count(p.id) from Post p where p.thread.deleted = false and p.quarantined = false")
     Page<Post> findLatest(Pageable pageable);
 

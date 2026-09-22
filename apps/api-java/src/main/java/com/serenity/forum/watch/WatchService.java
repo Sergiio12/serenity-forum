@@ -92,23 +92,19 @@ public class WatchService {
     }
 
     /**
-     * Returns {@code true} when the member watches the thread.
-     */
-    @Transactional(readOnly = true)
-    public boolean isWatching(ForumThread thread, ForumUser user) {
-        return watchRepository.existsByThreadIdAndUserId(thread.getId(), user.getId());
-    }
-
-    /**
      * Marks the watched thread as read up to the thread's latest activity.
+     *
+     * @return whether the member watches the thread at all
      */
     @Transactional
-    public void markRead(ForumThread thread, ForumUser user) {
-        watchRepository.findByThreadIdAndUserId(thread.getId(), user.getId())
-                .ifPresent(watch -> {
+    public boolean markRead(ForumThread thread, ForumUser user) {
+        return watchRepository.findByThreadIdAndUserId(thread.getId(), user.getId())
+                .map(watch -> {
                     watch.setLastReadAt(thread.getLastPostAt());
                     watchRepository.save(watch);
-                });
+                    return true;
+                })
+                .orElse(false);
     }
 
     /**

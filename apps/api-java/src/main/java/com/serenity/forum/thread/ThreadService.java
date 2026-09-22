@@ -15,6 +15,7 @@ import com.serenity.forum.prefix.PrefixDto;
 import com.serenity.forum.tag.TagDto;
 import com.serenity.forum.tag.ThreadTag;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserService;
 import com.serenity.forum.watch.WatchService;
 import com.serenity.forum.common.WriteAccess;
@@ -148,10 +149,17 @@ public class ThreadService {
     @Transactional
     public ThreadDetailDto open(Long threadId, String viewerUsername, int page, int size, boolean countView) {
         ForumThread thread = visibleThread(threadId, viewerUsername);
+        long views = thread.getViewCount();
         if (countView) {
-            thread.setViewCount(thread.getViewCount() + 1);
+            // One atomic increment in the database. Bumping the entity and
+            // letting the flush write it re-saved the whole row: it stamped
+            // the reader as the last editor and opened an audit revision of
+            // the thread on every first visit. The loaded entity is left as
+            // it is; the response carries the figure the reader produced.
+            stores.threads().countView(thread.getId());
+            views++;
         }
-        return render(thread, viewerUsername, page, size);
+        return render(thread, viewerUsername, page, size, views);
     }
 
     /**
@@ -179,14 +187,20 @@ public class ThreadService {
     }
 
     private ThreadDetailDto render(ForumThread thread, String viewerUsername, int page, int size) {
+        return render(thread, viewerUsername, page, size, thread.getViewCount());
+    }
+
+    private ThreadDetailDto render(ForumThread thread, String viewerUsername, int page, int size, long views) {
         Long threadId = thread.getId();
         Page<PostDto> posts = postService.pageOfThread(thread, page, size, viewerUsername);
-        boolean watching = isWatching(thread, viewerUsername);
-        markWatchedAsRead(thread, viewerUsername);
+        // The watch row is read once: it says whether the reader follows the
+        // thread and, if so, it is what the read marks up to date.
+        boolean watching = viewerUsername != null
+                && watchService.markRead(thread, userService.requireUser(viewerUsername));
         PollDto poll = pollService.getForThread(threadId, viewerUsername).orElse(null);
         return new ThreadDetailDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.isSticky(), thread.isLocked(),
-                thread.getViewCount(), thread.getReplyCount(), thread.getCreatedAt(),
+                views, thread.getReplyCount(), thread.getCreatedAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), watching, thread.isDeleted(), thread.isAwaitingReview(), poll,
                 false, thread.getBestAnswerPostId(), metadata.prefixOf(thread), metadata.tagsOf(thread),
@@ -320,18 +334,21 @@ public class ThreadService {
 
     @Transactional(readOnly = true)
     public ThreadListItemDto toListItem(ForumThread thread) {
-        return toListItem(thread, metadata.tagsOf(thread), metadata.latestVisibleOf(thread).orElse(null));
+        return toListItem(thread, metadata.tagsOf(thread), metadata.latestVisibleOf(thread).orElse(null),
+                userService.toCard(thread.getAuthor()));
     }
 
     /**
-     * Renders the compact representation with a preloaded tag list and the
-     * latest visible message of the thread (null when nothing is visible).
+     * Renders the compact representation with a preloaded tag list, the
+     * latest visible message of the thread (null when nothing is visible) and
+     * the card of its author.
      */
-    public ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags, Post latestPost) {
+    private ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags, Post latestPost,
+            MemberCardDto author) {
         return new ThreadListItemDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.isSticky(), thread.isLocked(),
                 thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(), thread.getLastPostAt(),
-                userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
+                author, thread.getCategory().getSlug(),
                 thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
                 metadata.prefixOf(thread), tags == null ? List.of() : tags,
                 latestPost == null ? null : latestPost.getAuthor().getUsername(),
@@ -339,15 +356,17 @@ public class ThreadService {
     }
 
     /**
-     * Renders a whole listing with two batched lookups —tags and latest visible
-     * message— instead of two queries per row.
+     * Renders a whole listing with three batched lookups —tags, latest visible
+     * message and author cards— instead of three queries per row.
      */
     @Transactional(readOnly = true)
     public List<ThreadListItemDto> toListItems(List<ForumThread> threads) {
         Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads);
         Map<Long, Post> latest = metadata.latestVisibleByThread(threads);
+        Map<Long, MemberCardDto> authors = userService.toCards(threads.stream().map(ForumThread::getAuthor).toList());
         return threads.stream()
-                .map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId())))
+                .map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId()),
+                        authors.get(thread.getAuthor().getId())))
                 .toList();
     }
 
@@ -356,7 +375,9 @@ public class ThreadService {
     public Page<ThreadListItemDto> toListItems(Page<ForumThread> threads) {
         Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
         Map<Long, Post> latest = metadata.latestVisibleByThread(threads.getContent());
-        return threads.map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId())));
+        Map<Long, MemberCardDto> authors = userService.toCards(threads.map(ForumThread::getAuthor).getContent());
+        return threads.map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId()),
+                authors.get(thread.getAuthor().getId())));
     }
 
     private FeedItemDto toFeedItem(Post post, PostDto postDto, boolean openingPost) {
@@ -375,20 +396,6 @@ public class ThreadService {
         if (!author && !user.isStaff()) {
             throw new ForbiddenException("Solo el autor del hilo o el equipo pueden hacerlo.");
         }
-    }
-
-    private boolean isWatching(ForumThread thread, String viewerUsername) {
-        if (viewerUsername == null) {
-            return false;
-        }
-        return watchService.isWatching(thread, userService.requireUser(viewerUsername));
-    }
-
-    private void markWatchedAsRead(ForumThread thread, String viewerUsername) {
-        if (viewerUsername == null) {
-            return;
-        }
-        watchService.markRead(thread, userService.requireUser(viewerUsername));
     }
 
     private boolean isStaff(String username) {

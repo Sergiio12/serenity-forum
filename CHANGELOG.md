@@ -4,6 +4,56 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.52.0] — 2026-09-22
+
+Revisión de rendimiento medida con el registro SQL de Hibernate sobre la semilla: las páginas más
+visitadas cuestan ahora un número de consultas que no crece con las filas que muestran, y leer un
+hilo deja de reescribir su fila.
+
+### Corregido
+
+- **Leer un hilo ya no lo edita.** La primera visita sumaba la vista sobre la entidad y dejaba que
+  el volcado la guardara entera: cada lectura nueva estampaba al lector como último editor del hilo
+  (`updated_by`) y abría una revisión de auditoría (`forum_threads_aud`) sin cambio real. Ahora el
+  contador se incrementa con una única actualización atómica (`update … set view_count =
+  view_count + 1`), que además no pierde incrementos entre dos lectores simultáneos. La respuesta
+  sigue devolviendo la cifra que el lector acaba de producir.
+
+### Cambiado
+
+- **Índice del foro en seis consultas** (antes cuatro por tablero: 32 con la semilla). El hilo más
+  reciente de cada tablero se resuelve en una consulta agrupada (`findLatestPerCategory`), sus
+  últimos mensajes visibles en otra (`LatestPostFinder.latestVisibleByThread`, que ya existía para
+  los listados), y los tableros de todos los grupos se cargan de una vez. El contador «hilos nuevos»
+  de un miembro solo consulta cuando el tablero tiene actividad posterior a su visita; un tablero
+  leído después de su último mensaje ya no cuesta nada.
+- **Fichas de miembro por lotes.** `MemberCardDto` leía los ajustes de privacidad de cada miembro
+  con una consulta propia: una página de quince mensajes eran quince consultas, el directorio tantas
+  como miembros. `SettingsService.readAll` y `UserMapper.toCards` cargan los ajustes de todo un
+  listado en una consulta; la página del hilo, los listados de hilos, «Novedades», el directorio,
+  la búsqueda y «Conectados» pasan por ahí. La regla de visibilidad (`isOnlineVisible`,
+  `signatureOf`) se comparte en su forma estática, sin duplicarla.
+- **Autores con la página.** Los listados de hilos por tablero, la búsqueda por título y la página
+  de mensajes de un hilo traen al autor en la misma consulta (`join fetch`) con `countQuery`
+  explícito; las etiquetas de un hilo y de un listado traen la etiqueta en el mismo `join`; el
+  feed de «Novedades» trae también la categoría del hilo.
+- **Una lectura menos por hilo.** El estado «vigilado» y la marca de lectura del hilo salían de dos
+  consultas sobre la misma fila (`existsBy…` + `findBy…`); `WatchService.markRead` devuelve ahora
+  si el miembro vigila el hilo y la segunda consulta desaparece con el método `isWatching`.
+
+Medido con la semilla (anónimo → miembro): `/api/threads/5` 18→12 (29→20), `/api/categories`
+32→6 (→9), `/api/whats-new` 24→5 (→8), `/api/categories/desahogo/threads` 10→8,
+`/api/members?sort=points` 8→3, `/api/search?q=cafe` 19→16.
+
+### Pruebas
+
+- `QueryBudgetTest` (4 pruebas nuevas) fija el presupuesto de consultas de cada página con las
+  estadísticas de Hibernate (`generate_statistics` solo en el perfil `test`): un hilo con trece
+  autores, el índice con cuatro tableros añadidos, los listados con seis autores y la lectura de
+  un hilo sin actualización de entidad ni fila de auditoría. Las cuatro fallan con el código
+  anterior (24, 36, 15 consultas y una revisión) y pasan con el nuevo.
+- README: cifras de las suites actualizadas (359 pruebas Java, 503 Jest en 77 suites).
+
 ## [2.51.0] — 2026-09-22
 
 Las dos consolas del equipo pierden una aspereza cada una y el distintivo nuevo cierra su
@@ -3863,6 +3913,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

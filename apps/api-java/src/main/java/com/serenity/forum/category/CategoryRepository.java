@@ -20,6 +20,9 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
      */
     List<Category> findAllByParentOrderByPositionAsc(Category parent);
 
+    /** Every child board of every group, ordered; the index groups them itself. */
+    List<Category> findAllByParentIsNotNullOrderByPositionAsc();
+
     /**
      * Finds a board by its slug.
      */

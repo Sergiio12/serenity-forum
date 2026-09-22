@@ -15,9 +15,12 @@ import java.util.List;
  */
 public interface ThreadTagRepository extends JpaRepository<ThreadTag, Long> {
 
-    List<ThreadTag> findByThreadIdOrderByTagTitleAsc(Long threadId);
+    /** The tag links of one thread with their tags loaded, in title order. */
+    @Query("select tt from ThreadTag tt join fetch tt.tag g where tt.thread.id = :threadId order by g.title asc")
+    List<ThreadTag> findByThreadIdOrderByTagTitleAsc(@Param("threadId") Long threadId);
 
-    @Query("select tt from ThreadTag tt where tt.thread in :threads")
+    /** The tag links of a listing with their tags loaded: one query, not one per tag. */
+    @Query("select tt from ThreadTag tt join fetch tt.tag where tt.thread in :threads")
     List<ThreadTag> findByThreadIn(@Param("threads") Collection<ForumThread> threads);
 
     @Query("select tt from ThreadTag tt where tt.tag.slug = :slug and tt.thread.deleted = false "

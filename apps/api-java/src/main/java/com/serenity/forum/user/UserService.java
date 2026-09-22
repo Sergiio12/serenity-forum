@@ -20,7 +20,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Member directory: listings, public profiles and profile edition.
@@ -72,9 +74,9 @@ public class UserService {
         Page<ForumUser> users = term.isEmpty()
                 ? userRepository.findAllActive(pageable)
                 : userRepository.findByUsernameContainingIgnoreCase(truncate(term, MAX_QUERY_LENGTH), pageable);
-        Page<MemberCardDto> cards = users.map(userMapper::toCard);
-        return new PageResponse<>(cards.getContent(), cards.getNumber(), cards.getSize(), cards.getTotalElements(),
-                cards.getTotalPages());
+        Map<Long, MemberCardDto> cards = userMapper.toCards(users.getContent());
+        return new PageResponse<>(users.map(user -> cards.get(user.getId())).getContent(), users.getNumber(),
+                users.getSize(), users.getTotalElements(), users.getTotalPages());
     }
 
     private static String truncate(String value, int max) {
@@ -97,16 +99,23 @@ public class UserService {
         return userMapper.toCard(user);
     }
 
+    /** The cards of a listing, keyed by member id, with one settings query for all. */
+    public Map<Long, MemberCardDto> toCards(Collection<ForumUser> users) {
+        return userMapper.toCards(users);
+    }
+
     /**
      * Lists the members seen inside the online window, capped for the home widget.
      */
     @Transactional(readOnly = true)
     public List<MemberCardDto> listOnline() {
         Instant threshold = Instant.now().minus(Duration.ofMinutes(15));
-        return userRepository.findByLastSeenAtAfterOrderByLastSeenAtDesc(threshold, PageRequest.of(0, 50))
-                .stream()
-                .filter(settingsService::isOnlineVisible)
-                .map(userMapper::toCard)
+        List<ForumUser> seen = userRepository.findByLastSeenAtAfterOrderByLastSeenAtDesc(threshold,
+                PageRequest.of(0, 50));
+        Map<Long, UserSettings> settings = settingsService.readAll(seen);
+        return seen.stream()
+                .filter(user -> SettingsService.isOnlineVisible(settings.get(user.getId())))
+                .map(user -> userMapper.toCard(user, settings.get(user.getId())))
                 .toList();
     }
 

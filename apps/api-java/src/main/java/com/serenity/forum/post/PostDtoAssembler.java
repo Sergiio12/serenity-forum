@@ -2,7 +2,9 @@ package com.serenity.forum.post;
 
 import com.serenity.forum.ignore.IgnoreService;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.SettingsService;
 import com.serenity.forum.user.UserMapper;
+import com.serenity.forum.user.UserSettings;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,13 +24,15 @@ public class PostDtoAssembler {
     private final PostReactionRepository reactions;
     private final PostReactionService reactionService;
     private final UserMapper userMapper;
+    private final SettingsService settingsService;
     private final IgnoreService ignoreService;
 
     public PostDtoAssembler(PostReactionRepository reactions, PostReactionService reactionService,
-            UserMapper userMapper, IgnoreService ignoreService) {
+            UserMapper userMapper, SettingsService settingsService, IgnoreService ignoreService) {
         this.reactions = reactions;
         this.reactionService = reactionService;
         this.userMapper = userMapper;
+        this.settingsService = settingsService;
         this.ignoreService = ignoreService;
     }
 
@@ -38,14 +42,23 @@ public class PostDtoAssembler {
     @Transactional(readOnly = true)
     public PostDto toDto(Post post, ForumUser viewer) {
         List<PostReaction> grouped = reactions.findByPostIdIn(List.of(post.getId()));
-        return toDto(post, viewer, grouped, ignoredIdsOf(viewer));
+        return toDto(post, viewer, grouped, ignoredIdsOf(viewer), settingsService.readAll(List.of(post.getAuthor())));
     }
 
-    private PostDto toDto(Post post, ForumUser viewer, List<PostReaction> reactionsOnPost, Set<Long> ignored) {
+    /**
+     * @param authorSettings the settings of the authors of the page, keyed by
+     *                       member id (absent when the member has none): the
+     *                       card and the signature of every message read them,
+     *                       and a page of messages loads them once
+     */
+    private PostDto toDto(Post post, ForumUser viewer, List<PostReaction> reactionsOnPost, Set<Long> ignored,
+            Map<Long, UserSettings> authorSettings) {
         ReactionResultDto summary = reactionService.summarize(post, reactionsOnPost, viewer);
-        boolean ignoredByViewer = viewer != null && ignored.contains(post.getAuthor().getId());
+        ForumUser author = post.getAuthor();
+        UserSettings settings = authorSettings.get(author.getId());
+        boolean ignoredByViewer = viewer != null && ignored.contains(author.getId());
         return new PostDto(post.getId(), post.getPublicKey(), post.getContent(), post.getCreatedAt(),
-                userMapper.toCard(post.getAuthor()), userMapper.signatureOf(post.getAuthor()),
+                userMapper.toCard(author, settings), SettingsService.signatureOf(author, settings),
                 summary.reactionScore(), summary.myReaction(), summary.reactions(), post.isPinned(),
                 post.getEditCount(), post.getEditReason(), ignoredByViewer,
                 post.isSensitiveContent(), post.isQuarantined());
@@ -59,7 +72,9 @@ public class PostDtoAssembler {
         List<Long> ids = posts.map(Post::getId).getContent();
         Map<Long, List<PostReaction>> grouped = reactionService.groupByPost(ids);
         Set<Long> ignored = ignoredIdsOf(viewer);
-        return posts.map(post -> toDto(post, viewer, grouped.getOrDefault(post.getId(), List.of()), ignored));
+        Map<Long, UserSettings> authorSettings = settingsService.readAll(posts.map(Post::getAuthor).getContent());
+        return posts.map(post -> toDto(post, viewer, grouped.getOrDefault(post.getId(), List.of()), ignored,
+                authorSettings));
     }
 
     private Set<Long> ignoredIdsOf(ForumUser viewer) {

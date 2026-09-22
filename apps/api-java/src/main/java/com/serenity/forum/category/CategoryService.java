@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -59,11 +61,19 @@ public class CategoryService {
      */
     @Transactional(readOnly = true)
     public List<CategoryGroupDto> getCategoryTree(String viewerUsername) {
+        // Six queries for the whole index whatever the number of boards:
+        // groups, boards, totals, latest thread per board, their latest
+        // visible posts and (members only) the visit marks.
         Map<Long, CategoryTotals> totals = totalsByCategory();
         Map<String, Instant> visits = visitsOf(viewerUsername);
+        Map<Long, LatestPostDto> latest = latestPostPerBoard();
         boolean guest = viewerUsername == null;
+        Map<Long, List<Category>> boardsByGroup = categoryRepository.findAllByParentIsNotNullOrderByPositionAsc()
+                .stream().collect(Collectors.groupingBy(board -> board.getParent().getId(), LinkedHashMap::new,
+                        Collectors.toList()));
         return categoryRepository.findAllByParentIsNullOrderByPositionAsc().stream()
-                .map(group -> toGroup(group, totals, visits, guest))
+                .map(group -> toGroup(group, boardsByGroup.getOrDefault(group.getId(), List.of()), totals, latest,
+                        visits, guest))
                 .toList();
     }
 
@@ -234,20 +244,31 @@ public class CategoryService {
         return candidate;
     }
 
+    /** One group with its boards, for the single-node readers and the admin writes. */
     private CategoryGroupDto toGroup(Category group, Map<Long, CategoryTotals> totals, Map<String, Instant> visits,
             boolean guest) {
-        List<CategoryDto> boards = categoryRepository.findAllByParentOrderByPositionAsc(group).stream()
-                .map(board -> toBoard(board, totals, visits, guest))
-                .toList();
-        return new CategoryGroupDto(group.getSlug(), group.getName(), group.getDescription(), boards);
+        return toGroup(group, categoryRepository.findAllByParentOrderByPositionAsc(group), totals,
+                latestPostPerBoard(), visits, guest);
     }
 
+    private CategoryGroupDto toGroup(Category group, List<Category> boards, Map<Long, CategoryTotals> totals,
+            Map<Long, LatestPostDto> latest, Map<String, Instant> visits, boolean guest) {
+        return new CategoryGroupDto(group.getSlug(), group.getName(), group.getDescription(), boards.stream()
+                .map(board -> toBoard(board, totals, latest.get(board.getId()), visits, guest))
+                .toList());
+    }
+
+    /** One board on its own, for the single-node readers and the admin writes. */
     private CategoryDto toBoard(Category board, Map<Long, CategoryTotals> totals, Map<String, Instant> visits,
             boolean guest) {
+        return toBoard(board, totals, latestPostPerBoard().get(board.getId()), visits, guest);
+    }
+
+    private CategoryDto toBoard(Category board, Map<Long, CategoryTotals> totals, LatestPostDto latest,
+            Map<String, Instant> visits, boolean guest) {
         CategoryTotals boardTotals = totals.get(board.getId());
         long threads = boardTotals == null ? 0 : boardTotals.getThreadCount();
         long messages = boardTotals == null ? 0 : boardTotals.getMessageCount();
-        LatestPostDto latest = latestPostOf(board);
         Instant lastVisit = visits.get(board.getSlug());
         return new CategoryDto(board.getSlug(), board.getName(), board.getDescription(), threads, messages,
                 latest, isUnread(latest, lastVisit, guest), newThreadsOf(board, threads, latest, lastVisit, guest));
@@ -264,6 +285,10 @@ public class CategoryService {
         }
         if (lastVisit == null) {
             return total;
+        }
+        // A board read after its newest activity has nothing new: no query.
+        if (!latest.at().isAfter(lastVisit)) {
+            return 0;
         }
         return threadRepository.countByCategoryIdAndDeletedFalseAndAwaitingReviewFalseAndLastPostAtAfter(
                 board.getId(), lastVisit);
@@ -291,11 +316,17 @@ public class CategoryService {
                 .orElse(Map.of());
     }
 
-    private LatestPostDto latestPostOf(Category board) {
-        return threadRepository
-                .findFirstByCategoryIdAndDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc(board.getId())
-                .map(this::toLatestPost)
-                .orElse(null);
+    /** The preview of every board, keyed by board id, in two queries. */
+    private Map<Long, LatestPostDto> latestPostPerBoard() {
+        Map<Long, ForumThread> newest = new HashMap<>();
+        for (ForumThread thread : threadRepository.findLatestPerCategory()) {
+            newest.merge(thread.getCategory().getId(), thread,
+                    (kept, other) -> kept.getId() > other.getId() ? kept : other);
+        }
+        Map<Long, Post> posts = latestPosts.latestVisibleByThread(newest.values());
+        Map<Long, LatestPostDto> result = new HashMap<>();
+        newest.forEach((boardId, thread) -> result.put(boardId, toLatestPost(thread, posts.get(thread.getId()))));
+        return result;
     }
 
     /**
@@ -304,8 +335,7 @@ public class CategoryService {
      * credit it to whoever opened the thread. When nothing of the thread is
      * visible yet (an opening held in quarantine) it names the thread itself.
      */
-    private LatestPostDto toLatestPost(ForumThread thread) {
-        Post latest = latestPosts.latestVisibleOf(thread).orElse(null);
+    private LatestPostDto toLatestPost(ForumThread thread, Post latest) {
         if (latest == null) {
             return new LatestPostDto(thread.getId(), thread.getPublicKey(), thread.getTitle(), null, null,
                     thread.getAuthor().getUsername(), thread.getLastPostAt());
