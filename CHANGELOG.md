@@ -4,6 +4,48 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.56.1] — 2026-09-23
+
+La página del hilo resolvía a su lector **cinco veces** por petición —la página de mensajes,
+la marca de lectura, la encuesta, el marcador y las comprobaciones de visibilidad hacían cada
+una su `SELECT` del mismo usuario— y una encuesta costaba **una consulta por opción** más otra
+para el total. La búsqueda ejecutaba dos veces la consulta de títulos. Con ocho opciones, un
+hilo medía **20 consultas** a un anónimo y **29** a un miembro; ahora **12** y **18**, sea cual
+sea el número de opciones. La búsqueda baja de 7/10 a 6/9. Los presupuestos quedan en pruebas.
+
+### Cambiado
+
+- **El lector se resuelve una vez** en `ThreadService.open`/`get` (`viewerOf`) y la entidad
+  baja a cada sección: `PostService.pageOfThread(…, ForumUser)`, `WatchService.markRead`,
+  `PollService.getForThread(…, ForumUser)` y el marcador, que ahora renderiza el propio
+  servicio (`ThreadStores.bookmarks()`); `isStaff`/`isAuthorOrStaff` comparan sobre la
+  entidad ya cargada. `ThreadController.get` deja de enriquecer el DTO a posteriori:
+  `ThreadDetailDto.withBookmarked` y `BookmarkService.isBookmarked` se retiran (sin más usos).
+- **El recuento de la encuesta es una consulta agrupada** (`PollVoteRepository.tallyByPollId`,
+  `group by v.option.id`); el total es la suma. `PollService.toDto(Poll, ForumUser)` sustituye
+  al recuento por opción; `countByPollId` y `countByOptionId` se retiran (sin más usos). La
+  variante por nombre de usuario se conserva para los votos y cierres.
+- **`SearchService.search` reutiliza la página de títulos** que ya lee para el total en la
+  fusión con etiquetas y foros (`mergedThreadMatches(Page, …)`), en vez de repetir la consulta.
+
+### Pruebas
+
+- `QueryBudgetTest.aThreadWithAPollCostsTheSameWhateverItsOptions`: hilo con encuesta de ocho
+  opciones y un voto, leído por un anónimo (≤ 14) y por el votante (≤ 20). Con el código
+  anterior mide 20 y 29 y falla; con el nuevo, 12 y 18.
+- `QueryBudgetTest.aSearchCostsTheSameWhateverItsMatches`: seis hilos y seis respuestas que
+  coinciden con la palabra buscada, anónimo (≤ 8) y miembro (≤ 11); medido 6 y 9 (antes 7 y
+  10).
+- El presupuesto del hilo de trece autores baja para el miembro y el equipo de 20 a **17**
+  (medido 15; antes 17). `PollFlowTest` sigue comprobando los votos por opción, el total y el
+  voto propio con el recuento nuevo. 364 pruebas Java.
+
+### Verificación
+
+`scripts-agent-ai/api-build.sh`, `api-test.sh` (364/364), `api-checkstyle.sh` y `make check`
+completo en verde. Las cifras «antes» se midieron con las mismas pruebas nuevas sobre el
+código de 2.56.0 antes de tocarlo.
+
 ## [2.56.0] — 2026-09-23
 
 Tercer cimiento de la Fase 7: **el foro se puede desplegar**. Hasta ahora el repositorio
@@ -4242,6 +4284,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -169,13 +169,16 @@ public class SearchService {
     }
 
     private PageResponse<ThreadListItemDto> searchThreads(String pattern) {
-        Page<ForumThread> byTitle = threadRepository.searchByTitle(pattern,
-                PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt")));
-        java.util.List<ForumThread> merged = mergedThreadMatches(pattern, MAX_RESULTS);
+        Page<ForumThread> byTitle = threadRepository.searchByTitle(pattern, newestFirst(MAX_RESULTS));
+        java.util.List<ForumThread> merged = mergedThreadMatches(byTitle, pattern, MAX_RESULTS);
         long total = byTitle.getTotalElements() + (merged.size() - byTitle.getContent().size());
         java.util.List<ThreadListItemDto> items = threadService.toListItems(merged);
         int totalPages = (int) Math.max(1, Math.ceil(total / (double) MAX_RESULTS));
         return new PageResponse<>(items, 0, MAX_RESULTS, total, totalPages);
+    }
+
+    private static Pageable newestFirst(int limit) {
+        return PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "lastPostAt"));
     }
 
     /**
@@ -183,12 +186,21 @@ public class SearchService {
      * or by living in a forum with that name, newest first, capped to limit.
      */
     private java.util.List<ForumThread> mergedThreadMatches(String pattern, int limit) {
-        Pageable page = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "lastPostAt"));
+        return mergedThreadMatches(threadRepository.searchByTitle(pattern, newestFirst(limit)), pattern, limit);
+    }
+
+    /**
+     * Same merge over a page of title matches the caller already holds: the
+     * full search needs that page for its total and used to run the title
+     * query twice, once for the count and once more inside the merge.
+     */
+    private java.util.List<ForumThread> mergedThreadMatches(Page<ForumThread> byTitle, String pattern,
+            int limit) {
+        Pageable page = newestFirst(limit);
         // la consulta de etiquetas ya ordena en el propio JPQL: un Sort aquí se
         // resolvería contra la entidad raíz (ThreadTag) y fallaría
         Pageable unsorted = PageRequest.of(0, limit);
-        java.util.List<com.serenity.forum.thread.ForumThread> merged =
-                new ArrayList<>(threadRepository.searchByTitle(pattern, page).getContent());
+        java.util.List<ForumThread> merged = new ArrayList<>(byTitle.getContent());
         if (merged.size() < limit) {
             Set<Long> seen = new HashSet<>();
             merged.forEach(thread -> seen.add(thread.getId()));

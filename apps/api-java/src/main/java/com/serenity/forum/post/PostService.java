@@ -126,12 +126,14 @@ public class PostService {
     }
 
     /**
-     * Renders one page of messages of a thread with its reaction summary.
+     * Renders one page of messages of a thread with its reaction summary, as
+     * the given viewer sees it ({@code null} for a visitor). The caller has
+     * already resolved the reader; looking the row up again here cost the
+     * thread page one statement more per read.
      */
     @Transactional(readOnly = true)
-    public Page<PostDto> pageOfThread(ForumThread thread, int page, int size, String viewerUsername) {
+    public Page<PostDto> pageOfThread(ForumThread thread, int page, int size, ForumUser viewer) {
         Pageable pageable = Pagination.limited(page, size);
-        ForumUser viewer = findViewer(viewerUsername);
         // Only the staff sees the quarantine of others. A guest used to take the
         // staff branch and so saw every held message —content included— while a
         // signed-in member did not; the anti-spam hold was invisible to exactly

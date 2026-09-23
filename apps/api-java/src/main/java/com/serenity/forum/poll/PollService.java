@@ -13,9 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -75,15 +77,18 @@ public class PollService {
         poll.setQuestion(question);
         poll.replaceOptions(labels);
         pollRepository.save(poll);
-        return toDto(poll, null);
+        return toDto(poll, (ForumUser) null);
     }
 
     /**
-     * Loads the poll of a thread, if it has one.
+     * Loads the poll of a thread, if it has one, as the given viewer sees it
+     * ({@code null} for a visitor). The thread page resolves its reader once
+     * and hands the entity down instead of having every section look the
+     * same row up again.
      */
     @Transactional(readOnly = true)
-    public Optional<PollDto> getForThread(long threadId, String viewerUsername) {
-        return pollRepository.findByThreadId(threadId).map(poll -> toDto(poll, viewerUsername));
+    public Optional<PollDto> getForThread(long threadId, ForumUser viewer) {
+        return pollRepository.findByThreadId(threadId).map(poll -> toDto(poll, viewer));
     }
 
     /**
@@ -146,22 +151,38 @@ public class PollService {
      */
     @Transactional(readOnly = true)
     public PollDto toDto(Poll poll, String viewerUsername) {
-        Long myVote = myVotedOptionId(poll, viewerUsername);
-        long totalVotes = pollVoteRepository.countByPollId(poll.getId());
-        boolean canVote = viewerUsername != null && !poll.isClosed() && !poll.getThread().isDeleted();
+        ForumUser viewer = viewerUsername == null ? null : userRepository.findByUsername(viewerUsername).orElse(null);
+        return toDto(poll, viewer);
+    }
+
+    /**
+     * Renders a poll for an already resolved viewer ({@code null} for a
+     * visitor). The tally comes in one grouped statement, whatever the
+     * number of options, and the viewer's own vote in one more.
+     */
+    @Transactional(readOnly = true)
+    public PollDto toDto(Poll poll, ForumUser viewer) {
+        Long myVote = myVotedOptionId(poll, viewer);
+        Map<Long, Long> tally = tallyOf(poll);
+        long totalVotes = tally.values().stream().mapToLong(Long::longValue).sum();
+        boolean canVote = viewer != null && !poll.isClosed() && !poll.getThread().isDeleted();
         return new PollDto(poll.getId(), poll.getQuestion(), poll.isClosed(),
                 poll.getOptions().stream()
                         .map(option -> new PollOptionDto(option.getId(), option.getLabel(),
-                                pollVoteRepository.countByOptionId(option.getId())))
+                                tally.getOrDefault(option.getId(), 0L)))
                         .toList(),
                 myVote, totalVotes, canVote);
     }
 
-    private Long myVotedOptionId(Poll poll, String viewerUsername) {
-        if (viewerUsername == null) {
-            return null;
+    private Map<Long, Long> tallyOf(Poll poll) {
+        Map<Long, Long> tally = new HashMap<>();
+        for (Object[] row : pollVoteRepository.tallyByPollId(poll.getId())) {
+            tally.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
         }
-        ForumUser viewer = userRepository.findByUsername(viewerUsername).orElse(null);
+        return tally;
+    }
+
+    private Long myVotedOptionId(Poll poll, ForumUser viewer) {
         if (viewer == null) {
             return null;
         }

@@ -145,8 +145,7 @@ public class ThreadController {
         // refreshes or background polls of the same reading.
         String visitor = viewer != null ? "u:" + viewer : "ip:" + ClientIp.of(http);
         boolean countView = viewCounter.firstVisit(id, visitor);
-        ThreadDetailDto detail = threadService.open(id, viewer, page, size, countView);
-        return detail.withBookmarked(bookmarkService.isBookmarked(id, viewer));
+        return threadService.open(id, viewer, page, size, countView);
     }
 
     /**

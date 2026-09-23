@@ -148,7 +148,8 @@ public class ThreadService {
      */
     @Transactional
     public ThreadDetailDto open(Long threadId, String viewerUsername, int page, int size, boolean countView) {
-        ForumThread thread = visibleThread(threadId, viewerUsername);
+        ForumUser viewer = viewerOf(viewerUsername);
+        ForumThread thread = visibleThread(threadId, viewer);
         long views = thread.getViewCount();
         if (countView) {
             // One atomic increment in the database. Bumping the entity and
@@ -159,7 +160,7 @@ public class ThreadService {
             stores.threads().countView(thread.getId());
             views++;
         }
-        return render(thread, viewerUsername, page, size, views);
+        return render(thread, viewer, page, size, views);
     }
 
     /**
@@ -169,41 +170,53 @@ public class ThreadService {
      */
     @Transactional
     public ThreadDetailDto get(Long threadId, String viewerUsername, int page, int size) {
-        return render(visibleThread(threadId, viewerUsername), viewerUsername, page, size);
+        ForumUser viewer = viewerOf(viewerUsername);
+        return render(viewer, visibleThread(threadId, viewer), page, size);
     }
 
-    private ForumThread visibleThread(Long threadId, String viewerUsername) {
+    /**
+     * The reader as an entity, {@code null} for a visitor. Resolved once per
+     * read and handed down: the page of messages, the watch, the poll, the
+     * bookmark and the visibility checks used to look the same row up again
+     * each, five statements for one reader.
+     */
+    private ForumUser viewerOf(String viewerUsername) {
+        return viewerUsername == null ? null : userService.requireUser(viewerUsername);
+    }
+
+    private ForumThread visibleThread(Long threadId, ForumUser viewer) {
         ForumThread thread = requireThread(threadId);
-        if (thread.isDeleted() && !isStaff(viewerUsername)) {
+        if (thread.isDeleted() && !isStaff(viewer)) {
             throw new NotFoundException("Hilo", threadId);
         }
         // A thread whose opening still waits in the quarantine is not public yet:
         // its author follows the review from the thread itself, the staff reviews
         // it in place, and for everybody else it does not exist.
-        if (thread.isAwaitingReview() && !isAuthorOrStaff(thread, viewerUsername)) {
+        if (thread.isAwaitingReview() && !isAuthorOrStaff(thread, viewer)) {
             throw new NotFoundException("Hilo", threadId);
         }
         return thread;
     }
 
-    private ThreadDetailDto render(ForumThread thread, String viewerUsername, int page, int size) {
-        return render(thread, viewerUsername, page, size, thread.getViewCount());
+    private ThreadDetailDto render(ForumUser viewer, ForumThread thread, int page, int size) {
+        return render(thread, viewer, page, size, thread.getViewCount());
     }
 
-    private ThreadDetailDto render(ForumThread thread, String viewerUsername, int page, int size, long views) {
+    private ThreadDetailDto render(ForumThread thread, ForumUser viewer, int page, int size, long views) {
         Long threadId = thread.getId();
-        Page<PostDto> posts = postService.pageOfThread(thread, page, size, viewerUsername);
+        Page<PostDto> posts = postService.pageOfThread(thread, page, size, viewer);
         // The watch row is read once: it says whether the reader follows the
         // thread and, if so, it is what the read marks up to date.
-        boolean watching = viewerUsername != null
-                && watchService.markRead(thread, userService.requireUser(viewerUsername));
-        PollDto poll = pollService.getForThread(threadId, viewerUsername).orElse(null);
+        boolean watching = viewer != null && watchService.markRead(thread, viewer);
+        boolean bookmarked = viewer != null
+                && stores.bookmarks().existsByThreadIdAndUserId(threadId, viewer.getId());
+        PollDto poll = pollService.getForThread(threadId, viewer).orElse(null);
         return new ThreadDetailDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.isSticky(), thread.isLocked(),
                 views, thread.getReplyCount(), thread.getCreatedAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
                 thread.getCategory().getName(), watching, thread.isDeleted(), thread.isAwaitingReview(), poll,
-                false, thread.getBestAnswerPostId(), metadata.prefixOf(thread), metadata.tagsOf(thread),
+                bookmarked, thread.getBestAnswerPostId(), metadata.prefixOf(thread), metadata.tagsOf(thread),
                 PageResponse.from(posts));
     }
 
@@ -398,18 +411,11 @@ public class ThreadService {
         }
     }
 
-    private boolean isStaff(String username) {
-        if (username == null) {
-            return false;
-        }
-        return userService.requireUser(username).isStaff();
+    private static boolean isStaff(ForumUser viewer) {
+        return viewer != null && viewer.isStaff();
     }
 
-    private boolean isAuthorOrStaff(ForumThread thread, String username) {
-        if (username == null) {
-            return false;
-        }
-        ForumUser user = userService.requireUser(username);
-        return user.isStaff() || thread.getAuthor().getId().equals(user.getId());
+    private static boolean isAuthorOrStaff(ForumThread thread, ForumUser viewer) {
+        return viewer != null && (viewer.isStaff() || thread.getAuthor().getId().equals(viewer.getId()));
     }
 }

@@ -49,12 +49,14 @@ class QueryBudgetTest extends BaseIntegrationTest {
 
         // Thirteen messages by thirteen authors: the page and its count, its
         // reactions, the settings of its authors and the metadata of the
-        // thread, once each (measured: 10). A member adds their own row, their
-        // ignores, their watch and their bookmark (measured: 17). Before the
+        // thread, once each (measured: 10). A member adds their own row —read
+        // once and handed to every section—, their ignores, their watch and
+        // their bookmark (measured: 15; it was 17 while the page, the watch
+        // and the bookmark each looked the reader up again). Before the
         // authors were batched the same page cost two more per author.
         assertThat(guest).as("guest reading a thread of 13 authors").isLessThanOrEqualTo(12);
-        assertThat(member).as("member reading a thread of 13 authors").isLessThanOrEqualTo(20);
-        assertThat(staff).as("staff reading a thread of 13 authors").isLessThanOrEqualTo(20);
+        assertThat(member).as("member reading a thread of 13 authors").isLessThanOrEqualTo(17);
+        assertThat(staff).as("staff reading a thread of 13 authors").isLessThanOrEqualTo(17);
     }
 
     @Test
@@ -178,6 +180,57 @@ class QueryBudgetTest extends BaseIntegrationTest {
         // for this very page, and growing with every message.
         assertThat(guest).as("guest reading a wall of 6 posts and 12 comments").isLessThanOrEqualTo(9);
         assertThat(visitor).as("member reading a wall of 6 posts and 12 comments").isLessThanOrEqualTo(10);
+    }
+
+    @Test
+    void aThreadWithAPollCostsTheSameWhateverItsOptions() throws Exception {
+        String author = register("budgetpollster");
+        String body = "{\"title\":\"Presupuesto de una encuesta\",\"content\":\"Un hilo con encuesta de "
+                + "ocho opciones para medir las consultas de su lectura.\",\"poll\":{\"question\":\"¿Cuál?\","
+                + "\"options\":[\"Uno\",\"Dos\",\"Tres\",\"Cuatro\",\"Cinco\",\"Seis\",\"Siete\",\"Ocho\"]}}";
+        var created = jsonOf(postAs("/api/categories/off-topic/threads", author, body)
+                .andExpect(status().isCreated()));
+        long threadId = created.path("id").asLong();
+        long optionId = created.path("poll").path("options").get(0).path("id").asLong();
+        String voter = register("budgetpollvoter");
+        postAs("/api/threads/" + threadId + "/poll/vote", voter, "{\"optionId\":" + optionId + "}")
+                .andExpect(status().isOk());
+
+        long guest = statementsOf(() -> getAs("/api/threads/" + threadId, null).andExpect(status().isOk()));
+        long member = statementsOf(() -> getAs("/api/threads/" + threadId, voter).andExpect(status().isOk()));
+
+        // The poll adds its row and one grouped tally of its votes; a member
+        // adds their own vote: two or three statements whatever the number of
+        // options (measured: 12 and 18). It used to count each option apart,
+        // count the whole poll again and look the reader up once more: 20 and
+        // 29 with eight options, one more per option added.
+        assertThat(guest).as("guest reading a thread with an eight-option poll").isLessThanOrEqualTo(14);
+        assertThat(member).as("member reading a thread with an eight-option poll").isLessThanOrEqualTo(20);
+    }
+
+    @Test
+    void aSearchCostsTheSameWhateverItsMatches() throws Exception {
+        String author = register("budgetsearcher");
+        for (int i = 0; i < 6; i++) {
+            long threadId = createThread(author, "desahogo", "Presupuesto buscable " + i,
+                    "Contenido presupuesto buscable numero " + i + " para medir la busqueda.");
+            postAs("/api/threads/" + threadId + "/posts", author,
+                    "{\"content\":\"Respuesta presupuesto buscable " + i + " del mismo autor.\"}")
+                    .andExpect(status().isCreated());
+        }
+        long guest = statementsOf(() -> getAs("/api/search?q=presupuesto%20buscable", null)
+                .andExpect(status().isOk()));
+        long member = statementsOf(() -> getAs("/api/search?q=presupuesto%20buscable", author)
+                .andExpect(status().isOk()));
+
+        // Threads by title (page and count) with their batched metadata,
+        // messages (page and count) with their reactions and the settings of
+        // their authors, and members with their cards, once each whatever the
+        // number of matches (measured: 6). A member adds their own row, their
+        // ignores and their own reactions (measured: 9). The title query used
+        // to run twice, once for the total and once more inside the merge.
+        assertThat(guest).as("guest searching a keyword").isLessThanOrEqualTo(8);
+        assertThat(member).as("member searching a keyword").isLessThanOrEqualTo(11);
     }
 
     @Test

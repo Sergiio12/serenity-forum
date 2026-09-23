@@ -50,18 +50,6 @@ public class BookmarkService {
     }
 
     /**
-     * Tells whether the viewer has bookmarked the thread (false when anonymous).
-     */
-    @Transactional(readOnly = true)
-    public boolean isBookmarked(long threadId, String viewerUsername) {
-        if (viewerUsername == null) {
-            return false;
-        }
-        ForumUser user = userService.requireUser(viewerUsername);
-        return bookmarkRepository.existsByThreadIdAndUserId(threadId, user.getId());
-    }
-
-    /**
      * Lists the saved threads of a member, newest bookmark first.
      */
     @Transactional(readOnly = true)
