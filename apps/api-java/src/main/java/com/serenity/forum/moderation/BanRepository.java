@@ -21,8 +21,19 @@ public interface BanRepository extends JpaRepository<Ban, Long> {
 
     List<Ban> findByLiftedAtIsNull();
 
+    /**
+     * Sanctions in force for the ban book, with the three members each row
+     * names (sanctioned, issuer, lifter) fetched in the same read.
+     */
+    @Query(value = "select b from Ban b join fetch b.user join fetch b.issuedBy left join fetch b.liftedBy "
+            + "where b.liftedAt is null order by b.createdAt desc, b.id desc",
+            countQuery = "select count(b) from Ban b where b.liftedAt is null")
     Page<Ban> findByLiftedAtIsNullOrderByCreatedAtDesc(Pageable pageable);
 
+    /** Whole sanction history; same fetches as above. */
+    @Query(value = "select b from Ban b join fetch b.user join fetch b.issuedBy left join fetch b.liftedBy "
+            + "order by b.createdAt desc, b.id desc",
+            countQuery = "select count(b) from Ban b")
     Page<Ban> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     @Query("SELECT b FROM Ban b WHERE b.user.username = :username ORDER BY b.createdAt DESC")

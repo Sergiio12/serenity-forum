@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { ModerationComponent } from './moderation.component';
 import { ForumApi } from '../../core/forum-api.service';
@@ -147,6 +147,43 @@ describe('ModerationComponent — cola de denuncias', () => {
     overviewSnapshot = { pending: 5 } as never;
     setup();
     expect(TestBed.inject(NotificationStore).moderationPending()).toBe(5);
+  });
+
+  it('un resumen que no llega entra en estado de error con reintento, y un refresco fallido conserva las cifras', () => {
+    let fail = true;
+    let calls = 0;
+    overviewSnapshot = { pending: 2, openReports: 2, quarantined: 0, activeBans: 1, openAppeals: 0 } as never;
+    const component = setup();
+    const api = TestBed.inject(ForumApi) as unknown as { moderationOverview: () => unknown };
+    api.moderationOverview = () => {
+      calls++;
+      return fail ? throwError(() => new Error('500')) : of(overviewSnapshot);
+    };
+    component.overview.set(null);
+    component.loadOverview();
+    expect(component.overviewFailed()).toBe(true);
+    expect(component.overview()).toBeNull();
+    expect(toasts).toEqual([]);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.overview-failed')).not.toBeNull();
+    expect(el.querySelector('.overview-grid')).toBeNull();
+
+    fail = false;
+    (el.querySelector('.overview-failed button') as HTMLButtonElement).click();
+    expect(calls).toBe(2);
+    expect(component.overviewFailed()).toBe(false);
+    expect(component.overview()).toEqual(overviewSnapshot);
+    expect(component.overviewAt()).not.toBeNull();
+    fixture.detectChanges();
+    expect(el.querySelector('.overview-grid')).not.toBeNull();
+    expect(el.querySelector('.refresh-overview')).not.toBeNull();
+
+    fail = true;
+    component.loadOverview();
+    expect(component.overviewFailed()).toBe(false);
+    expect(component.overview()).toEqual(overviewSnapshot);
+    expect(toasts).toEqual(['No se pudo actualizar el resumen de moderación.']);
   });
 
   it('solo permite seleccionar las denuncias abiertas de la página', () => {

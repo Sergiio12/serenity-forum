@@ -2,8 +2,12 @@ package com.serenity.forum.moderation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.serenity.forum.support.BaseIntegrationTest;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,6 +24,37 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class NewcomerQuarantineFlowTest extends BaseIntegrationTest {
 
     private static final String ADMIN_PASSWORD = "Serenidad2026";
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
+    @Test
+    @DisplayName("the quarantine queue costs the same whatever its length")
+    void theQuarantineQueueCostsTheSameWhateverItsLength() throws Exception {
+        String admin = login("admin", ADMIN_PASSWORD);
+        String veteran = login("piano_y_lluvia", ADMIN_PASSWORD);
+        long threadId = createThread(veteran, "desahogo", "Hilo con seis recién llegados",
+                "Mensaje inicial de una cuenta con historial.");
+        for (int i = 0; i < 6; i++) {
+            String newcomer = login(registerNamed("colanueva" + i), "Password123");
+            postAs("/api/threads/" + threadId + "/posts", newcomer,
+                    "{\"content\":\"Primer mensaje retenido numero " + i + " para medir la cola.\"}")
+                    .andExpect(status().isCreated());
+        }
+
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        JsonNode queue = jsonOf(getAs("/api/moderation/quarantine", admin));
+        long statements = statistics.getPrepareStatementCount();
+
+        assertThat(queue.size()).isGreaterThanOrEqualTo(6);
+        // The moderator and their permission, the held messages with thread
+        // and author in one read, and the settings of the authors once
+        // (measured: 5). It used to load each author and each thread lazily
+        // and read the settings of every author separately (measured: 17
+        // with six).
+        assertThat(statements).as("quarantine queue of six").isLessThanOrEqualTo(6);
+    }
 
     @Test
     @DisplayName("a fresh account promoted to the staff is never held by the anti-spam rule")

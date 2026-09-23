@@ -98,12 +98,20 @@ public class Report extends AuditableEntity {
         return profilePost;
     }
 
+    /**
+     * Keeps the read-only identifier in step with the association: it is
+     * filled from the column on load, not on save, so a report rendered right
+     * after being filed used to come back as «content deleted».
+     */
     public void setProfilePost(com.serenity.forum.profilepost.ProfilePost profilePost) {
         this.profilePost = profilePost;
+        this.profilePostId = profilePost == null ? null : profilePost.getId();
     }
 
+    /** Same rule as {@link #setProfilePost}. */
     public void setPost(Post post) {
         this.post = post;
+        this.postId = post == null ? null : post.getId();
     }
 
     public ForumUser getReporter() {

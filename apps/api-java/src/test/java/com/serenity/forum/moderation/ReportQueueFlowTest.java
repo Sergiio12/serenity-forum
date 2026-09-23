@@ -35,8 +35,14 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
         JsonNode shortReply = jsonOf(postAs("/api/threads/" + threadId + "/posts", authorToken,
                 "{\"content\":\"Primera linea\\n\\n   segunda    linea con espacios\"}"));
         long shortPostId = shortReply.path("id").asLong();
-        postAs("/api/reports", reporterToken, report(shortPostId, "motivo-" + author))
-                .andExpect(status().isCreated());
+        // The answer to the reporter already names the content: it used to come
+        // back as «content deleted» because the read-only id was still null.
+        JsonNode filed = jsonOf(postAs("/api/reports", reporterToken, report(shortPostId, "motivo-" + author))
+                .andExpect(status().isCreated()));
+        assertThat(filed.path("postId").asLong()).isEqualTo(shortPostId);
+        assertThat(filed.path("threadId").asLong()).isEqualTo(threadId);
+        assertThat(filed.path("contextType").asText()).isEqualTo("HILO");
+        assertThat(filed.path("content").path("authorUsername").asText()).isEqualTo(author);
 
         JsonNode longReply = jsonOf(postAs("/api/threads/" + threadId + "/posts", authorToken,
                 "{\"content\":\"" + "abcdefghij".repeat(60) + "\"}"));

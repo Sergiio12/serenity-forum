@@ -87,6 +87,11 @@ export class ModerationComponent {
   readonly reports = signal<Page<Report> | null>(null);
   readonly log = signal<Page<LogEntry> | null>(null);
   readonly overview = signal<ModerationOverview | null>(null);
+  /** The dashboard could not be read and there is nothing cached to show. */
+  readonly overviewFailed = signal(false);
+  /** When the counters were last read, for the «Actualizar» control. */
+  readonly overviewAt = signal<string | null>(null);
+  readonly overviewLoading = signal(false);
   readonly bans = signal<Page<Ban> | null>(null);
   readonly banFilter = signal<'active' | 'history'>('active');
   readonly appeals = signal<Page<Appeal> | null>(null);
@@ -481,16 +486,30 @@ export class ModerationComponent {
   }
 
   loadOverview(): void {
+    this.overviewLoading.set(true);
     this.api.moderationOverview().subscribe({
       next: (snapshot) => {
         this.overview.set(snapshot);
+        this.overviewFailed.set(false);
+        this.overviewAt.set(new Date().toISOString());
+        this.overviewLoading.set(false);
         // The badge of the navigation link reads the same figure: after a
         // verdict here it must drop at once, not at the next poll.
         if (snapshot) {
           this.notifications.moderationPending.set(snapshot.pending);
         }
       },
-      error: () => this.toast.info('No se pudo cargar el resumen de moderación.'),
+      error: () => {
+        this.overviewLoading.set(false);
+        // A refresh that fails keeps the last good counters on screen; only a
+        // console with nothing to show yet enters the failed state with its
+        // retry, instead of a toast and an empty dashboard.
+        if (this.overview() === null) {
+          this.overviewFailed.set(true);
+        } else {
+          this.toast.info('No se pudo actualizar el resumen de moderación.');
+        }
+      },
     });
   }
 

@@ -174,9 +174,14 @@ class ModerationFlowTest extends BaseIntegrationTest {
 
     @Test
     void listsOnlineMembers() throws Exception {
-        String member = registerNamed("onlineguy");
+        // The route serves sixty cards, staff first and then by name; a name
+        // that sorts before every letter stays inside the cut however many
+        // accounts the rest of the suite has left online.
+        String member = registerNamed("0online");
         var online = jsonOf(getAs("/api/members/online", null));
         assertThat(online.toString()).contains(member);
+        var summary = jsonOf(getAs("/api/presence/online?limit=1", null));
+        assertThat(summary.path("total").asLong()).isGreaterThan(0);
     }
 
     // ---- helpers -------------------------------------------------------

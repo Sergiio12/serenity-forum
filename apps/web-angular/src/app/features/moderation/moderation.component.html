@@ -16,6 +16,11 @@
       </span>
       <span class="stat"><strong>{{ snapshot.activeBans }}</strong> sanciones activas</span>
       <span class="stat"><strong>{{ snapshot.openAppeals }}</strong> apelaciones</span>
+      <button type="button" class="btn btn-ghost btn-sm refresh-overview" (click)="loadOverview()"
+              [disabled]="overviewLoading()" [title]="overviewAt() ? 'Actualizado ' + (overviewAt() | timeAgo) : 'Actualizar'">
+        <app-icon name="restore" [size]="13" aria-hidden="true" />
+        {{ overviewLoading() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
     </div>
   }
 </div>
@@ -43,6 +48,17 @@
 </nav>
 
 @if (activeTab() === 'overview') {
+  @if (overviewFailed()) {
+    <div class="empty-state overview-failed" role="alert">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar el resumen</h3>
+      <p>Las colas siguen disponibles en sus pestañas; comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="loadOverview()" [disabled]="overviewLoading()">Reintentar</button>
+    </div>
+  } @else if (!overview()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  }
   @if (overview(); as snapshot) {
     <div class="overview-grid">
       <button type="button" class="stat-card" [class.attention]="snapshot.quarantined > 0" (click)="selectTab('quarantine')">

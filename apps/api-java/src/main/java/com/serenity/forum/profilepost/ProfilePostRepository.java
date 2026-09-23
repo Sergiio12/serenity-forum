@@ -1,5 +1,6 @@
 package com.serenity.forum.profilepost;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +17,13 @@ public interface ProfilePostRepository extends JpaRepository<ProfilePost, Long> 
 
     /** Lookup by the public identifier shown in URLs. */
     Optional<ProfilePost> findByPublicKey(String publicKey);
+
+    /**
+     * Wall posts of a set of identifiers with owner and author fetched, for
+     * the report queue; deleted ones are simply absent.
+     */
+    @Query("select p from ProfilePost p join fetch p.owner join fetch p.author where p.id in :ids")
+    List<ProfilePost> findWithRelationsByIdIn(@Param("ids") Collection<Long> ids);
 
     /**
      * Lists the wall of a member, newest first, with the authors fetched in the

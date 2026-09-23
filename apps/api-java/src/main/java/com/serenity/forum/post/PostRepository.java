@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.time.Instant;
 import java.util.Optional;
@@ -146,6 +147,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Optional<Post> findWithRelationsById(Long id);
 
     /**
+     * Same as {@link #findWithRelationsById} for a whole page of identifiers:
+     * the report queue resolves its subjects in one read. Hidden messages are
+     * simply absent, as the visibility filter intends.
+     */
+    @Query("select p from Post p join fetch p.thread join fetch p.author where p.id in :ids")
+    List<Post> findWithRelationsByIdIn(@Param("ids") Collection<Long> ids);
+
+    /**
      * Global feed of the latest messages, used by the "what's new" page.
      */
     @Query(value = "select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
@@ -207,7 +216,12 @@ public interface PostRepository extends JpaRepository<Post, Long> {
                     + "and lower(p.content) like lower(:pattern)")
     Page<Post> searchByContentAndAuthor(String pattern, Long authorId, Pageable pageable);
 
-    /** Quarantined messages waiting for the staff, oldest first. */
+    /**
+     * Quarantined messages waiting for the staff, oldest first, with the
+     * thread and the author each row shows fetched in the same read.
+     */
+    @Query("select p from Post p join fetch p.thread join fetch p.author where p.quarantined = true "
+            + "order by p.createdAt asc, p.id asc")
     List<Post> findByQuarantinedTrueOrderByCreatedAtAsc();
 
     /** Count of quarantined messages, for the moderation counters. */

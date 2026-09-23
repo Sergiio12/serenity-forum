@@ -258,6 +258,47 @@ class QueryBudgetTest extends BaseIntegrationTest {
     }
 
     @Test
+    void theModerationConsoleCostsTheSameWhateverItsQueues() throws Exception {
+        String admin = login("admin", "Serenidad2026");
+        // Six reports over messages of six different authors, six sanctions
+        // with an appeal each and the audit trail those actions wrote.
+        for (int i = 0; i < 6; i++) {
+            String name = registerNamed("budgetmod" + i);
+            String member = login(name, "Password123");
+            long threadId = createThread(member, "desahogo", "Hilo denunciado numero " + i,
+                    "Un mensaje que alguien va a denunciar para medir la consola.");
+            long postId = jsonOf(getAs("/api/threads/" + threadId, null)).path("posts").path("items").path(0)
+                    .path("id").asLong();
+            postAs("/api/reports", admin, "{\"postId\":" + postId + ",\"reason\":\"Medida de presupuesto\","
+                    + "\"category\":\"SPAM\"}").andExpect(status().isCreated());
+            postAs("/api/moderation/users/" + name + "/ban", admin,
+                    "{\"reason\":\"Sancion de presupuesto\",\"durationSeconds\":3600}").andExpect(status().isOk());
+            postAs("/api/appeals", member, "{\"message\":\"Apelacion de presupuesto numero " + i + ".\"}")
+                    .andExpect(status().isCreated());
+        }
+
+        long reports = statementsOf(() -> getAs("/api/reports?status=OPEN&size=20", admin)
+                .andExpect(status().isOk()));
+        long log = statementsOf(() -> getAs("/api/moderation/log?size=20", admin).andExpect(status().isOk()));
+        long overview = statementsOf(() -> getAs("/api/moderation/overview", admin).andExpect(status().isOk()));
+        long bans = statementsOf(() -> getAs("/api/moderation/bans?size=20", admin).andExpect(status().isOk()));
+        long appeals = statementsOf(() -> getAs("/api/moderation/appeals?status=PENDING&size=20", admin)
+                .andExpect(status().isOk()));
+
+        // Measured: 5, 5, 14, 4 and 4 (the moderator, the page, and the
+        // subjects of the whole page in one or two reads; the dashboard is
+        // eleven counters), plus the count query of a page once the suite has
+        // filled more rows than it shows. The queues used to render row by
+        // row: 23 for six reports (reporter, message and author each), 11 for
+        // six sanctions and 17 for six appeals.
+        assertThat(reports).as("report queue of six").isLessThanOrEqualTo(7);
+        assertThat(log).as("audit trail page").isLessThanOrEqualTo(7);
+        assertThat(overview).as("dashboard counters").isLessThanOrEqualTo(15);
+        assertThat(bans).as("ban book of six").isLessThanOrEqualTo(6);
+        assertThat(appeals).as("six pending appeals").isLessThanOrEqualTo(6);
+    }
+
+    @Test
     void readingAThreadDoesNotRewriteItsRow() throws Exception {
         String author = register("budgetreader");
         long threadId = createThread(author, "desahogo", "Leer no es editar",

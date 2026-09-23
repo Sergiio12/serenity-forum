@@ -4,6 +4,66 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.59.0] — 2026-09-23
+
+Segunda pasada del recorrido por el **Centro de moderación** (`/moderacion`), la prioridad
+marcada para esta fase. Sus siete pestañas medidas con el contador de sentencias de Hibernate
+sobre seis denuncias, seis sanciones con apelación y seis mensajes retenidos, y sus flujos
+ejercitados en vivo contra la API (denuncia de mensaje, de muro y de contenido borrado
+después; sanción, apelación, resolución, levantamiento e historial).
+
+### Corregido
+
+- **La respuesta a una denuncia recién presentada decía «contenido eliminado».** `Report`
+  guarda el identificador del mensaje en una columna de solo lectura que Hibernate rellena al
+  cargar, no al guardar, así que el DTO devuelto por `POST /api/reports` salía con
+  `postId: 0`, sin hilo y con `contextType: ELIMINADO`, aunque la cola lo mostrara bien un
+  segundo después. Los setters de la asociación mantienen ahora el identificador al día.
+  `ReportQueueFlowTest` comprueba la respuesta inmediata y falla con el código anterior.
+- **Cuatro colas de la consola costaban varias sentencias por fila.** Medido con seis
+  elementos: denuncias 23 (denunciante, mensaje y autor por fila), apelaciones 17,
+  cuarentena 17 y sanciones 11. Ahora **5, 4, 5 y 4**, sea cual sea la longitud de la
+  página: las consultas de página traen con `join fetch` los miembros que cada fila nombra
+  (denunciante y gestor; sancionado, emisor y levantador; apelante, asignado y sanción;
+  autor e hilo del mensaje retenido) y la cola de denuncias resuelve los mensajes y las
+  publicaciones de muro de toda la página en dos lecturas (`findWithRelationsByIdIn`) en vez
+  de una por fila. Las fichas de autor de la cuarentena salen de una sola lectura de ajustes
+  (`UserMapper.toCards`). El registro de acciones también trae a su moderador en la misma
+  lectura (una por moderador distinto antes). El resumen (11 contadores, 14 sentencias) no
+  cambia.
+
+### Cambiado
+
+- **El resumen de la consola se recupera solo.** Si los contadores no llegan al abrir la
+  consola, el panel entra en estado de error con «Reintentar» (antes: un aviso fugaz y un
+  hueco). Si falla un refresco posterior, conserva las últimas cifras buenas y lo dice. La
+  cabecera gana un botón «Actualizar» con la hora del último dato, como en Conectados.
+
+### Pruebas
+
+- Java: `QueryBudgetTest.theModerationConsoleCostsTheSameWhateverItsQueues` (denuncias ≤ 7,
+  registro ≤ 7, resumen ≤ 15, sanciones ≤ 6, apelaciones ≤ 6),
+  `NewcomerQuarantineFlowTest.theQuarantineQueueCostsTheSameWhateverItsLength` (≤ 6 con
+  seis retenidos; 17 antes), `ReportQueueFlowTest` (respuesta inmediata de la denuncia con
+  `postId`, `threadId`, `HILO` y autor). `ModerationFlowTest.listsOnlineMembers` ya no
+  depende de que la suite deje menos de sesenta cuentas en línea. 374 pruebas Java.
+- Jest: `ModerationComponent` gana la prueba del resumen fallido (estado de error, reintento
+  que repinta la rejilla, refresco fallido que conserva cifras y avisa). 513 pruebas Jest.
+
+### Verificación
+
+- API en vivo con la semilla: `POST /api/reports` sobre un mensaje devuelve `HILO` con título
+  y autor al instante; una denuncia de muro sale como `MURO · Muro de paso_a_paso`; la
+  denuncia de un mensaje borrado después sigue en la cola como `ELIMINADO` sin romperla;
+  sanción de diez minutos, apelación, listado de activas, resolución de la denuncia por otro
+  miembro del equipo (`handledByUsername`), levantamiento e historial con `remainingSeconds`
+  a 0. Sin `ERROR` en el registro de la API.
+- Pendiente conocido: `ng lint` solo pasa por los `.ts`; las plantillas acumulan quince
+  avisos de accesibilidad (`click-events-have-key-events` en diálogos y otros) anteriores a
+  este lote, fuera de la puerta de `make check`. Anotado para una parada propia.
+- La consola se ha verificado con sus pruebas de componente; no hay navegador en el entorno
+  de trabajo, así que no hay captura.
+
 ## [2.58.0] — 2026-09-23
 
 Segunda pasada del recorrido por las dos listas personales de la cuenta, **Marcadores**
@@ -4406,6 +4466,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -6,6 +6,7 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.moderation.QuarantinedPostDto;
 
 import java.util.List;
+import java.util.Map;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.PermissionCatalog;
@@ -14,6 +15,7 @@ import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.thread.ForumThreadRepository;
 import org.springframework.stereotype.Service;
@@ -143,8 +145,12 @@ public class PostModerationService {
      */
     @Transactional(readOnly = true)
     public List<QuarantinedPostDto> quarantineQueue() {
-        return postRepository.findByQuarantinedTrueOrderByCreatedAtAsc().stream()
-                .map(this::toQuarantineDto)
+        List<Post> held = postRepository.findByQuarantinedTrueOrderByCreatedAtAsc();
+        // The author cards of the whole queue come from one read of their
+        // settings: the queue used to cost one statement per held message.
+        Map<Long, MemberCardDto> authors = userMapper.toCards(held.stream().map(Post::getAuthor).toList());
+        return held.stream()
+                .map(post -> toQuarantineDto(post, authors.get(post.getAuthor().getId())))
                 .toList();
     }
 
@@ -198,9 +204,9 @@ public class PostModerationService {
                 "Rechazado desde la cuarentena · en «" + post.getThread().getTitle() + "»");
     }
 
-    private QuarantinedPostDto toQuarantineDto(Post post) {
+    private QuarantinedPostDto toQuarantineDto(Post post, MemberCardDto author) {
         return new QuarantinedPostDto(post.getId(), post.getPublicKey(), post.getThread().getId(),
-                post.getThread().getPublicKey(), post.getThread().getTitle(), userMapper.toCard(post.getAuthor()),
+                post.getThread().getPublicKey(), post.getThread().getTitle(), author,
                 post.getContent(), post.getCreatedAt(), post.isSensitiveContent());
     }
 }

@@ -159,8 +159,8 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                                            | Descripción                        |
 | ------ | ----------------------------------------------- | ---------------------------------- |
-| POST   | `/reports`                                      | Denunciar hilo/mensaje/muro        |
-| GET    | `/reports`                                      | Cola del staff                     |
+| POST   | `/reports`                                      | Denunciar un mensaje (`postId`) o una publicación de muro (`profilePostId`), exactamente uno; 201 con la denuncia ya resuelta a su contenido (`contextType` HILO/MURO, título o dueño, `content` con autor y extracto); 409 si ya hay una abierta del mismo denunciante |
+| GET    | `/reports`                                      | Cola del staff; `?status=OPEN|RESOLVED|DISMISSED&page&size`. `contextType: ELIMINADO` cuando el contenido ya no existe |
 | POST   | `/reports/{id}/resolve`, `/dismiss`             | Resolver/descartar                 |
 | POST   | `/reports/bulk` `{ids, action, note}`           | Cierre por lotes (`action` = `RESOLVE`/`DISMISS`, hasta 50 ids; las revisadas o inexistentes se omiten y el resultado devuelve `requested`/`processed`/`skipped`) |
 | GET    | `/moderation/users/{u}/context`                 | Ficha del miembro para el staff: puntos y avisos, notas, denuncias sobre su contenido y presentadas, sanciones, silencios y aislamientos (permiso de auditoría) |

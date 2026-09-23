@@ -22,7 +22,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -152,8 +155,38 @@ public class ModerationService {
                 ? reportRepository.findAllByOrderByCreatedAtDesc(Pagination.limited(page, size))
                 : reportRepository.findByStatusOrderByCreatedAtDesc(parseStatus(status),
                         Pagination.limited(page, size));
-        return new PageResponse<>(reports.map(this::toDto).getContent(), reports.getNumber(), reports.getSize(),
+        // The subjects of the whole page are resolved in two reads (messages,
+        // wall posts) instead of one per row: the queue used to cost three
+        // statements per complaint, whatever its length.
+        Map<Long, Post> posts = postsOf(reports.getContent());
+        Map<Long, ProfilePost> walls = wallPostsOf(reports.getContent());
+        List<ReportDto> items = reports.getContent().stream()
+                .map(report -> toDto(report,
+                        report.getPostId() == null ? null : posts.get(report.getPostId()),
+                        report.getProfilePostId() == null ? null : walls.get(report.getProfilePostId())))
+                .toList();
+        return new PageResponse<>(items, reports.getNumber(), reports.getSize(),
                 reports.getTotalElements(), reports.getTotalPages());
+    }
+
+    /** The reported messages of a page that are still visible, by id. */
+    private Map<Long, Post> postsOf(List<Report> reports) {
+        List<Long> ids = reports.stream().map(Report::getPostId).filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return postRepository.findWithRelationsByIdIn(ids).stream()
+                .collect(Collectors.toMap(Post::getId, Function.identity()));
+    }
+
+    /** The reported wall posts of a page that are still visible, by id. */
+    private Map<Long, ProfilePost> wallPostsOf(List<Report> reports) {
+        List<Long> ids = reports.stream().map(Report::getProfilePostId).filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return wallStores.posts().findWithRelationsByIdIn(ids).stream()
+                .collect(Collectors.toMap(ProfilePost::getId, Function.identity()));
     }
 
     /**
@@ -385,8 +418,14 @@ public class ModerationService {
     }
 
     private ReportDto toDto(Report report) {
-        Post post = reportedPost(report);
-        ProfilePost wall = reportedWallPost(report);
+        return toDto(report, reportedPost(report), reportedWallPost(report));
+    }
+
+    /**
+     * Renders one complaint with its subjects already resolved ({@code null}
+     * when there is nothing to show).
+     */
+    private ReportDto toDto(Report report, Post post, ProfilePost wall) {
         String reporter = report.getReporter().getUsername();
         String handledBy = report.getHandledBy() == null ? null : report.getHandledBy().getUsername();
         if (post == null && wall == null) {
