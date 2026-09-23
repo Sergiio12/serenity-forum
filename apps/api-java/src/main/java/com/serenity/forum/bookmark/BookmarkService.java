@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Thread bookmarks: members star threads to find them quickly later. The list is
@@ -55,15 +57,17 @@ public class BookmarkService {
     @Transactional(readOnly = true)
     public PageResponse<BookmarkDto> list(String username, int page, int size) {
         ForumUser user = userService.requireUser(username);
-        Page<BookmarkDto> rows = bookmarkRepository
-                .findVisibleByUserId(user.getId(), Pagination.limited(page, size))
-                .map(this::toDto);
-        return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
+        Page<Bookmark> rows = bookmarkRepository.findVisibleByUserId(user.getId(), Pagination.limited(page, size));
+        // The threads are rendered as one listing —tags, latest message and
+        // author cards batched— rather than one by one: a page of saved
+        // threads used to cost four statements per row.
+        List<ThreadListItemDto> threads = threadService.toListItems(rows.getContent().stream()
+                .map(Bookmark::getThread).toList());
+        List<BookmarkDto> items = new ArrayList<>(threads.size());
+        for (int i = 0; i < threads.size(); i++) {
+            items.add(new BookmarkDto(rows.getContent().get(i).getCreatedAt(), threads.get(i)));
+        }
+        return new PageResponse<>(items, rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());
-    }
-
-    private BookmarkDto toDto(Bookmark bookmark) {
-        ThreadListItemDto thread = threadService.toListItem(bookmark.getThread());
-        return new BookmarkDto(bookmark.getCreatedAt(), thread);
     }
 }

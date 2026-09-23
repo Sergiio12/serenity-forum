@@ -26,6 +26,7 @@
   }
 
   .author { color: var(--text-muted); }
+  .last-when { color: inherit; &:hover { color: var(--accent); } }
 }
 
 .bookmark-side {

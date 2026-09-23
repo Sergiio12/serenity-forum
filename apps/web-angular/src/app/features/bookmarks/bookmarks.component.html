@@ -42,7 +42,15 @@
             {{ bookmark.thread.categoryName }} · por
             <a class="author" [routerLink]="['/miembros', bookmark.thread.author.username]"
                [appMemberCard]="bookmark.thread.author">{{ bookmark.thread.author.username }}</a>
-            · {{ bookmark.thread.replyCount }} respuestas · {{ bookmark.thread.lastPostAt | timeAgo }}
+            · {{ bookmark.thread.replyCount }} {{ bookmark.thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}
+            @if (bookmark.thread.lastPostAuthorUsername; as lastAuthor) {
+              · último de <a class="author" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>
+              <a class="last-when" [routerLink]="['/t', bookmark.thread.publicKey || bookmark.thread.id]"
+                 [fragment]="bookmark.thread.lastPostKey ? 'post-' + bookmark.thread.lastPostKey : undefined"
+                 title="Ir al último mensaje">{{ bookmark.thread.lastPostAt | timeAgo }}</a>
+            } @else {
+              · {{ bookmark.thread.lastPostAt | timeAgo }}
+            }
           </span>
         </div>
         <div class="bookmark-side">

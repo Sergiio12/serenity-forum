@@ -22,6 +22,33 @@ class NewcomerQuarantineFlowTest extends BaseIntegrationTest {
     private static final String ADMIN_PASSWORD = "Serenidad2026";
 
     @Test
+    @DisplayName("a fresh account promoted to the staff is never held by the anti-spam rule")
+    void staffAreNeverHeldWhateverTheirHistory() throws Exception {
+        String admin = login("admin", ADMIN_PASSWORD);
+        String veteran = login("piano_y_lluvia", ADMIN_PASSWORD);
+        long threadId = createThread(veteran, "desahogo", "Hilo para una moderadora recién nombrada",
+                "Mensaje inicial de una cuenta con historial.");
+        String promoted = registerNamed("modnueva");
+        putAs("/api/moderation/users/" + promoted + "/role", admin, "{\"role\":\"STAFF\"}")
+                .andExpect(status().isOk());
+        String promotedToken = login(promoted, "Password123");
+
+        // No approved message yet, threshold of two: a member would be held.
+        // The team moderates the queue; it cannot be in it.
+        JsonNode reply = jsonOf(postAs("/api/threads/" + threadId + "/posts", promotedToken,
+                "{\"content\":\"Primer mensaje de una moderadora recién nombrada.\"}")
+                .andExpect(status().isCreated()));
+        assertThat(reply.path("quarantined").asBoolean()).isFalse();
+        assertThat(memberPostCount(promoted)).isEqualTo(1);
+        // Other flows of the suite may leave held messages behind: what matters
+        // is that none of them is hers.
+        JsonNode queue = jsonOf(getAs("/api/moderation/quarantine", admin));
+        for (JsonNode held : queue) {
+            assertThat(held.path("author").path("username").asText()).isNotEqualTo(promoted);
+        }
+    }
+
+    @Test
     @DisplayName("held replies do not count and the threshold measures approvals, not attempts")
     void heldRepliesAreNotCountedUntilApproved() throws Exception {
         String admin = login("admin", ADMIN_PASSWORD);

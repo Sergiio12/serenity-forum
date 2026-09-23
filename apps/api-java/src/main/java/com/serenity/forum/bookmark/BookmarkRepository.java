@@ -24,10 +24,14 @@ public interface BookmarkRepository extends JpaRepository<Bookmark, Long> {
      * <p>The thread is joined and filtered on purpose. A bookmark outlives the
      * thread it points at —nothing is deleted any more—, and its association is
      * {@code optional = false}: without the join, rendering a bookmark of a hidden
-     * thread would fail to load the thread instead of skipping the row.</p>
+     * thread would fail to load the thread instead of skipping the row. It is
+     * also fetched, so a page renders its threads without one extra read per
+     * row; the count query drops the fetch on its own.</p>
      */
-    @Query("select b from Bookmark b join b.thread t where b.user.id = :userId and t.deleted = false "
-            + "order by b.createdAt desc, b.id desc")
+    @Query(value = "select b from Bookmark b join fetch b.thread t where b.user.id = :userId "
+            + "and t.deleted = false order by b.createdAt desc, b.id desc",
+            countQuery = "select count(b) from Bookmark b join b.thread t where b.user.id = :userId "
+                    + "and t.deleted = false")
     Page<Bookmark> findVisibleByUserId(@Param("userId") Long userId, Pageable pageable);
 
     /**

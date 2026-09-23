@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.57.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.58.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -380,8 +380,8 @@ Todo lo siguiente está operativo y verificado por los tests.
   foro, en «tendencias», en la portada, en la búsqueda, en el perfil ni en el RSS; solo su
   autor y el equipo pueden abrirlo, nadie puede responder en él hasta que se apruebe, y
   rechazar la apertura elimina el hilo. Umbral configurable
-  (`serenity.moderation.quarantine-first-posts`, 3 por defecto; el contenido semilla de
-  demostración nunca se cuarentena).
+  (`serenity.moderation.quarantine-first-posts`, 3 por defecto; el equipo y el contenido
+  semilla de demostración nunca se cuarentenan).
 - **Sanciones**: avisos con puntos, suspensión temporal (presets de 1 h a 30 días o duración
   exacta) y permanente, con levantado anotado y registro visible. La tabla de miembros de
   «Admin» las aplica todas desde la fila —advertir, silenciar, suspender con duración,

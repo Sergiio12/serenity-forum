@@ -234,6 +234,30 @@ class QueryBudgetTest extends BaseIntegrationTest {
     }
 
     @Test
+    void bookmarksAndWatchedListsCostTheSameWhateverTheirLength() throws Exception {
+        String reader = register("budgetsaver");
+        for (int i = 0; i < 6; i++) {
+            String author = register("budgetsaved" + i);
+            long threadId = createThread(author, "desahogo", "Hilo guardado numero " + i,
+                    "Un hilo de un autor distinto para medir marcadores y vigilados.");
+            postAs("/api/threads/" + threadId + "/bookmark", reader, null).andExpect(status().isOk());
+            postAs("/api/threads/" + threadId + "/watch", reader, null).andExpect(status().isOk());
+        }
+
+        long bookmarks = statementsOf(() -> getAs("/api/bookmarks?size=15", reader).andExpect(status().isOk()));
+        long watched = statementsOf(() -> getAs("/api/watched?size=15", reader).andExpect(status().isOk()));
+
+        // The reader, the page (threads fetched with it) and its count, then
+        // tags, latest visible message, author cards and their settings once
+        // each whatever the length (measured: 8 and 8). Each list used to
+        // render its rows one by one —tags, latest message, author card and
+        // its settings per row, plus one read per thread in bookmarks—
+        // (measured: 29 and 23 with six).
+        assertThat(bookmarks).as("member listing six bookmarks").isLessThanOrEqualTo(9);
+        assertThat(watched).as("member listing six watched threads").isLessThanOrEqualTo(9);
+    }
+
+    @Test
     void readingAThreadDoesNotRewriteItsRow() throws Exception {
         String author = register("budgetreader");
         long threadId = createThread(author, "desahogo", "Leer no es editar",

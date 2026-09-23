@@ -28,6 +28,7 @@
     &:hover { color: var(--accent); } }
 }
 
+/* The badge is the shortcut to what is new: it goes straight to the last message. */
 .new-badge {
   background: var(--accent);
   color: #fff;
@@ -36,6 +37,12 @@
   border-radius: 3px;
   padding: 0.05rem 0.35rem;
   letter-spacing: 0.05em;
+  text-decoration: none;
+
+  &:hover, &:focus-visible { filter: brightness(1.1); text-decoration: underline; }
 }
+
+.username-link { color: var(--text-soft); font-weight: 600; }
+.last-when { color: inherit; &:hover { color: var(--accent); } }
 
 .pagination-bar { display: flex; justify-content: center; padding: 0.8rem; border-top: 1px solid var(--line); }

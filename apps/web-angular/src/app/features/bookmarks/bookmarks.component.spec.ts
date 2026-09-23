@@ -105,6 +105,26 @@ describe('BookmarksComponent — marcadores guardados', () => {
     expect(el.textContent).toContain('Mi diario de hábitos');
   });
 
+  it('cada fila lleva al último mensaje con su autor cuando el hilo tiene respuestas', () => {
+    listResponse = [
+      { savedAt: '2026-09-13T10:00:00Z', thread: { ...buildThread(7, 'Técnicas para dormir'),
+        publicKey: 'k7', replyCount: 1, lastPostAuthorUsername: 'nube_tinta', lastPostKey: 'p9' } },
+      { savedAt: '2026-09-13T10:00:00Z', thread: { ...buildThread(11, 'Mi diario de hábitos'), replyCount: 0 } },
+    ];
+    setup();
+    const rows = Array.from(fixture.nativeElement.querySelectorAll('.bookmark-row')) as HTMLElement[];
+
+    expect(rows[0].textContent).toContain('1 respuesta');
+    expect(rows[0].textContent).toContain('último de nube_tinta');
+    const lastLink = rows[0].querySelector('a.last-when') as HTMLAnchorElement;
+    expect(lastLink.getAttribute('href')).toBe('/t/k7#post-p9');
+    expect(lastLink.title).toBe('Ir al último mensaje');
+
+    expect(rows[1].textContent).toContain('0 respuestas');
+    expect(rows[1].textContent).not.toContain('último de');
+    expect(rows[1].querySelector('a.last-when')).toBeNull();
+  });
+
   it('quitar un marcador saca la fila en caliente sin recargar', () => {
     const component = setup();
     component.remove(buildBookmark(7, 'Técnicas para dormir'));

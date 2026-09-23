@@ -36,10 +36,23 @@
           <div class="title-line">
             <app-thread-icons [sticky]="entry.thread.sticky" [locked]="entry.thread.locked" />
             <a [routerLink]="['/t', entry.thread.publicKey || entry.thread.id]">{{ entry.thread.title }}</a>
-            @if (entry.hasNewActivity) { <span class="new-badge">NUEVO</span> }
+            @if (entry.hasNewActivity) {
+              <a class="new-badge" [routerLink]="['/t', entry.thread.publicKey || entry.thread.id]"
+                 [fragment]="entry.thread.lastPostKey ? 'post-' + entry.thread.lastPostKey : undefined"
+                 title="Ir a lo nuevo">NUEVO</a>
+            }
           </div>
-          <span class="muted">{{ entry.thread.categoryName }} · <a [routerLink]="['/miembros', entry.thread.author.username]" [appMemberCard]="entry.thread.author">{{ entry.thread.author.username }}</a> ·
-            {{ entry.thread.lastPostAt | timeAgo }}</span>
+          <span class="muted">{{ entry.thread.categoryName }} · <a [routerLink]="['/miembros', entry.thread.author.username]" [appMemberCard]="entry.thread.author">{{ entry.thread.author.username }}</a>
+            · {{ entry.thread.replyCount }} {{ entry.thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}
+            @if (entry.thread.lastPostAuthorUsername; as lastAuthor) {
+              · último de <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>
+              <a class="last-when" [routerLink]="['/t', entry.thread.publicKey || entry.thread.id]"
+                 [fragment]="entry.thread.lastPostKey ? 'post-' + entry.thread.lastPostKey : undefined"
+                 [title]="entry.hasNewActivity ? 'Ir a lo nuevo' : 'Ir al último mensaje'">{{ entry.thread.lastPostAt | timeAgo }}</a>
+            } @else {
+              · {{ entry.thread.lastPostAt | timeAgo }}
+            }
+          </span>
         </div>
         <button class="btn btn-ghost btn-sm unwatch-btn" type="button" (click)="unwatch(entry)"
                 title="Dejar de vigilar" [attr.aria-label]="'Dejar de vigilar «' + entry.thread.title + '»'">

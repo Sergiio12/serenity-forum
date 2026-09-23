@@ -133,8 +133,8 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
 | GET    | `/search?q=&author=`                   | La clave solo en el contenido de ese miembro |
 | GET    | `/whats-new`                           | Últimos mensajes de todo el foro; cada ítem lleva `openingPost` (abrió el hilo / respondió) y el mensaje tal como lo ve quien pregunta |
-| GET    | `/watched`                             | Hilos vigilados; `?page&size` (15 por defecto) |
-| GET    | `/bookmarks`                           | Marcadores; `?page&size` (15 por defecto) |
+| GET    | `/watched`                             | Hilos vigilados, actividad más reciente primero; `?page&size` (15 por defecto). Cada fila: `{thread (ThreadListItem, con lastPostAuthorUsername y lastPostKey), hasNewActivity, watchingSince}` |
+| GET    | `/bookmarks`                           | Marcadores sobre hilos visibles, más reciente primero; `?page&size` (15 por defecto). Cada fila: `{savedAt, thread (ThreadListItem)}` |
 
 ## Trofeos y estadísticas
 

@@ -8,12 +8,17 @@ import com.serenity.forum.post.Post;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.prefix.PrefixDto;
+import com.serenity.forum.tag.TagDto;
 import com.serenity.forum.tag.TagService;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ThreadListItemDto;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -112,29 +117,40 @@ public class WatchService {
      */
     @Transactional(readOnly = true)
     public PageResponse<WatchedThreadDto> listWatched(ForumUser user, int page, int size) {
-        Page<WatchedThreadDto> result = watchRepository
-                .findByUserId(user.getId(), Pagination.limited(page, size))
-                .map(watch -> toDto(watch, user));
-        return new PageResponse<>(result.getContent(), result.getNumber(), result.getSize(),
+        Page<ThreadWatch> result = watchRepository.findByUserId(user.getId(), Pagination.limited(page, size));
+        List<WatchedThreadDto> items = toDtos(result.getContent());
+        return new PageResponse<>(items, result.getNumber(), result.getSize(),
                 result.getTotalElements(), result.getTotalPages());
     }
 
     /**
-     * Renders the DTO of a watch relationship.
+     * Renders a page of watch relationships as one listing: tags, latest
+     * visible message and author cards (with their settings) are read once
+     * for the whole page. Each row used to read its own —four statements
+     * per watched thread—, and the item was assembled here by hand instead
+     * of by the thread listing, so the two could drift apart.
      */
-    public WatchedThreadDto toDto(ThreadWatch watch, ForumUser viewer) {
-        ForumThread thread = watch.getThread();
-        Post latest = latestPosts.latestVisibleOf(thread).orElse(null);
-        ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getPublicKey(),
-                thread.getTitle(), thread.isSticky(),
-                thread.isLocked(), thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(),
-                thread.getLastPostAt(), userMapper.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
-                thread.getPrefix() == null ? null : PrefixDto.from(thread.getPrefix()),
-                tagService.tagsOf(thread),
-                latest == null ? null : latest.getAuthor().getUsername(),
-                latest == null ? null : latest.getPublicKey());
-        boolean hasNew = thread.getLastPostAt().isAfter(watch.getLastReadAt());
-        return new WatchedThreadDto(item, hasNew, watch.getCreatedAt());
+    private List<WatchedThreadDto> toDtos(List<ThreadWatch> watches) {
+        List<ForumThread> threads = watches.stream().map(ThreadWatch::getThread).toList();
+        Map<Long, List<TagDto>> tags = tagService.tagsForThreads(threads);
+        Map<Long, Post> latest = latestPosts.latestVisibleByThread(threads);
+        Map<Long, MemberCardDto> authors = userMapper.toCards(threads.stream().map(ForumThread::getAuthor).toList());
+        List<WatchedThreadDto> items = new ArrayList<>(watches.size());
+        for (ThreadWatch watch : watches) {
+            ForumThread thread = watch.getThread();
+            Post latestPost = latest.get(thread.getId());
+            ThreadListItemDto item = new ThreadListItemDto(thread.getId(), thread.getPublicKey(),
+                    thread.getTitle(), thread.isSticky(),
+                    thread.isLocked(), thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(),
+                    thread.getLastPostAt(), authors.get(thread.getAuthor().getId()), thread.getCategory().getSlug(),
+                    thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
+                    thread.getPrefix() == null ? null : PrefixDto.from(thread.getPrefix()),
+                    tags.getOrDefault(thread.getId(), List.of()),
+                    latestPost == null ? null : latestPost.getAuthor().getUsername(),
+                    latestPost == null ? null : latestPost.getPublicKey());
+            boolean hasNew = thread.getLastPostAt().isAfter(watch.getLastReadAt());
+            items.add(new WatchedThreadDto(item, hasNew, watch.getCreatedAt()));
+        }
+        return items;
     }
 }

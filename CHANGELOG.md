@@ -4,6 +4,62 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.58.0] — 2026-09-23
+
+Segunda pasada del recorrido por las dos listas personales de la cuenta, **Marcadores**
+(`/marcadores`) e **Hilos vigilados** (`/vigilados`), medidas con la API en vivo y con el
+contador de sentencias de Hibernate. La comprobación del aviso «NUEVO» destapó además un
+defecto de moderación que no tenía que ver con ninguna pantalla.
+
+### Corregido
+
+- **El equipo caía en su propia cola de cuarentena.** La regla anti-spam retiene los primeros
+  mensajes de una cuenta hasta que el staff ha aprobado tres; se aplicaba también al staff.
+  Medido con la semilla: dos respuestas de `EquipoSerenidad` (dos mensajes aprobados) quedaban
+  retenidas, no movían `replyCount` ni avisaban a los vigilantes, y la cola de moderación las
+  listaba para que el propio equipo se aprobara a sí mismo. Una moderadora recién nombrada
+  con poco historial habría tenido lo mismo. La regla exime ahora al staff, como ya hacían los
+  filtros de palabras. `NewcomerQuarantineFlowTest.staffAreNeverHeldWhateverTheirHistory`
+  falla con el código anterior.
+- **Marcadores y vigilados costaban cuatro sentencias por fila.** Cada lista renderizaba sus
+  hilos uno a uno (etiquetas, último mensaje visible, ficha del autor y sus ajustes por fila) y
+  la consulta de marcadores, además, cargaba cada hilo aparte al no traerlo con `fetch`.
+  Medido con seis hilos guardados: 29 sentencias en marcadores y 23 en vigilados; ahora 8 y 8,
+  sean seis o quince, con los mismos tres lotes que ya usaban el índice de un foro y la
+  búsqueda (`ThreadService.toListItems`, `TagService.tagsForThreads`,
+  `LatestPostFinder.latestVisibleByThread`, `UserMapper.toCards`). De paso, la fila de
+  vigilados deja de construirse a mano con una copia del DTO y toma la ficha del autor por el
+  mismo camino que el resto de listados.
+
+### Cambiado
+
+- **Las dos listas llevan al último mensaje.** Cada fila muestra el número de respuestas bien
+  concordado («1 respuesta»), quién escribió el último mensaje y su fecha como ancla directa a
+  ese mensaje (`#post-<clave>`), igual que en el índice de un foro. En vigilados, la marca
+  «NUEVO» es ahora un enlace a lo nuevo, con el borde de color que ya tenía, y la fecha reza
+  «Ir a lo nuevo» cuando hay actividad sin leer.
+
+### Pruebas
+
+- Java: `QueryBudgetTest.bookmarksAndWatchedListsCostTheSameWhateverTheirLength` (seis hilos
+  guardados y vigilados por un lector: ≤ 9 sentencias cada lista; 29 y 23 con el código
+  anterior) y `NewcomerQuarantineFlowTest.staffAreNeverHeldWhateverTheirHistory` (una cuenta
+  recién registrada y ascendida a STAFF publica directamente con umbral 2, su contador sube y
+  ninguno de los mensajes retenidos es suyo). 372 pruebas Java.
+- Jest: `BookmarksComponent` y `WatchedComponent` ganan una prueba de fila cada uno (autor del
+  último mensaje, ancla `/t/<clave>#post-<clave>`, títulos de los enlaces, hilo sin respuestas
+  sin ancla, marca «NUEVO» como enlace). 512 pruebas Jest.
+
+### Verificación
+
+- API en vivo con la semilla: `paso_a_paso` guarda y vigila los tres primeros hilos; una
+  respuesta de `EquipoSerenidad` en el hilo 1 sale con `quarantined=false`, `pending-count`
+  queda a 0 y `/api/watched` devuelve el hilo 1 primero con `hasNewActivity=true`,
+  `lastPostAuthorUsername=EquipoSerenidad`, `replyCount=1` y su `lastPostKey`; `/api/bookmarks`
+  trae la misma fila. Sin `ERROR` en el registro de la API.
+- Las dos pantallas se han verificado con sus pruebas de componente; no hay navegador en el
+  entorno de trabajo, así que no hay captura.
+
 ## [2.57.0] — 2026-09-23
 
 Vuelta al recorrido pantalla a pantalla con la única ruta que no había tenido parada propia:
@@ -4350,6 +4406,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -119,8 +119,11 @@ public class PostService {
         // holds the first messages of a fresh account. Either is enough. The
         // counter only grows with approved messages, so a newcomer stays under
         // review until the staff has let that many through, not after that many
-        // attempts.
-        boolean antiSpam = moderate && quarantineThreshold > 0 && author.getPostCount() < quarantineThreshold;
+        // attempts. The team is exempt, as it is from the word filters: it
+        // moderates the queue, so a newly appointed moderator with a short
+        // history used to see their own first messages held in it.
+        boolean antiSpam = moderate && quarantineThreshold > 0 && !author.isStaff()
+                && author.getPostCount() < quarantineThreshold;
         post.setQuarantined(antiSpam || verdict.isPresent());
         return postRepository.save(post);
     }

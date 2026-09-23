@@ -126,6 +126,31 @@ describe('WatchedComponent unwatch', () => {
     expect(component.watched().items.map((item) => item.thread.id)).toEqual([16]);
   });
 
+  it('the NEW badge and the last-activity time jump to the newest message', () => {
+    const fixture = TestBed.createComponent(WatchedComponent);
+    fixture.detectChanges();
+    const fresh = entry(1, 'Con novedades');
+    fresh.hasNewActivity = true;
+    fresh.thread = { ...fresh.thread, publicKey: 'k1', replyCount: 4, lastPostAuthorUsername: 'piano_y_lluvia', lastPostKey: 'p4' };
+    const quiet = entry(2, 'Sin respuestas');
+    http.expectOne('/api/watched?page=0&size=15')
+      .flush({ items: [fresh, quiet], page: 0, size: 15, totalElements: 2, totalPages: 1 });
+    fixture.detectChanges();
+
+    const rows = Array.from(fixture.nativeElement.querySelectorAll('.watch-row')) as HTMLElement[];
+    expect(rows[0].classList.contains('unread')).toBe(true);
+    const badge = rows[0].querySelector('a.new-badge') as HTMLAnchorElement;
+    expect(badge.textContent).toBe('NUEVO');
+    expect(badge.getAttribute('href')).toBe('/t/k1#post-p4');
+    expect(rows[0].textContent).toContain('4 respuestas');
+    expect(rows[0].textContent).toContain('último de piano_y_lluvia');
+    expect((rows[0].querySelector('a.last-when') as HTMLAnchorElement).title).toBe('Ir a lo nuevo');
+
+    expect(rows[1].querySelector('.new-badge')).toBeNull();
+    expect(rows[1].textContent).toContain('0 respuestas');
+    expect(rows[1].querySelector('a.last-when')).toBeNull();
+  });
+
   it('flags a failed load and recovers when retrying', () => {
     const fixture = TestBed.createComponent(WatchedComponent);
     fixture.detectChanges();
