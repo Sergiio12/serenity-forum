@@ -101,6 +101,15 @@ public class AuthService {
 
     /**
      * Creates a new member account and returns its session token.
+     *
+     * <p>The first account of an empty forum is its administrator. A deployment
+     * without demo data ({@code seed-demo-data: false}, the production profile)
+     * starts with no accounts at all, and every administrative action —creating
+     * the boards, closing the registration, promoting the staff— requires one;
+     * whoever installs the forum registers first, from the same form as
+     * everyone else, and gets it. The window closes with that first row: from
+     * the second account on, roles only change through the administration.
+     * The audit trail records which account was born this way.</p>
      */
     @Transactional
     public AuthResponse register(RegisterRequest request, String clientIp) {
@@ -122,11 +131,12 @@ public class AuthService {
         if (userRepository.existsByEmailIgnoreCase(request.email())) {
             throw new ConflictException("Ese correo electrónico ya está registrado.");
         }
+        boolean founder = userRepository.count() == 0;
         ForumUser user = new ForumUser();
         user.setUsername(request.username());
         user.setEmail(request.email());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setRole(Role.MEMBER);
+        user.setRole(founder ? Role.ADMIN : Role.MEMBER);
         user.setCreatedAt(Instant.now());
         user.setLastSeenAt(Instant.now());
         user.setLastIp(clientIp);
@@ -134,8 +144,9 @@ public class AuthService {
         if (invite != null) {
             invites.consume(invite, saved.getUsername());
         }
-        audit.record(saved.getUsername(), "register",
-                inviteRequired ? "Cuenta creada con invitación" : "Cuenta creada (registro abierto)");
+        audit.record(saved.getUsername(), "register", founder
+                ? "Cuenta creada como administradora: primera cuenta de un foro vacío"
+                : inviteRequired ? "Cuenta creada con invitación" : "Cuenta creada (registro abierto)");
         return new AuthResponse(jwtService.generateToken(saved.getUsername(), saved.getRole().name(),
                 saved.getTokenVersion()), userMapper.toSelf(saved));
     }

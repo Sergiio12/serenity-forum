@@ -4,6 +4,67 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.56.0] — 2026-09-23
+
+Tercer cimiento de la Fase 7: **el foro se puede desplegar**. Hasta ahora el repositorio
+tenía un perfil de producción y un jar ejecutable, pero ningún camino de ese jar a un
+servidor (§7.6 del informe técnico: «No hay Dockerfile»), y un foro desplegado sin datos de
+demostración no tenía forma de conseguir su primer administrador.
+
+### Añadido
+
+- **`deploy/`: despliegue de referencia en contenedores.** `api.Dockerfile` construye la
+  API en tres etapas: dependencias de Maven a partir del pom solo (caché de capas), compilado
+  y empaquetado con la imagen oficial `maven:3.9-eclipse-temurin-21` y extracción del jar por
+  capas con el modo `tools` del propio Spring Boot, sobre `eclipse-temurin:21-jre-noble`
+  con usuario sin privilegios, volumen `/app/data` para H2, `SPRING_PROFILES_ACTIVE=prod` y
+  sonda sobre `/api/health`. `web.Dockerfile` compila la SPA con Node 22 y la sirve con
+  `nginx:1.28-alpine`; la misma imagen es el proxy inverso de `/api` (un solo origen, sin
+  CORS), con el flujo SSE de notificaciones sin búfer ni corte al minuto, el *upstream* en
+  variable con el resolutor de Docker para arrancar aunque la API no esté aún, los bundles
+  con hash cacheados un año e `index.html` nunca. `compose.yml` une los dos con el volumen
+  `serenity-data`; solo `web` publica puerto y espera a que `api` esté sana. `.env.example`
+  documenta las seis variables; `deploy/README.md` explica cada decisión, cómo colocarlo
+  detrás de un proxy TLS y qué se ha verificado.
+- **La primera cuenta de un foro vacío es la administradora** (`AuthService.register`).
+  Con `seed-demo-data: false` no existe ninguna cuenta y crear tableros, cerrar el registro
+  o promocionar al equipo exige una de administrador. Quien instala el foro se registra el
+  primero, desde el mismo formulario que todos, y lo es; la ventana se cierra con esa
+  primera fila y desde la segunda todas nacen miembros. La pista de auditoría anota
+  «Cuenta creada como administradora: primera cuenta de un foro vacío». Elegido frente a una
+  cuenta por variables de entorno para no dejar una contraseña en la configuración del
+  servidor.
+- `.dockerignore` en la raíz (el contexto de construcción) y `deploy/.env` en `.gitignore`.
+
+### Documentación
+
+README §«5. Despliegue en contenedores» y estructura; `docs/ARCHITECTURE.md` §«Despliegue»
+nuevo; `docs/TECHNICAL-AUDIT.md` §7.6 reescrito (ya no dice que no hay Dockerfile);
+`docs/ROADMAP.md` F5 con las dos filas nuevas.
+
+### Pruebas
+
+- `EmptyForumBootstrapTest`: un segundo contexto sobre un esquema H2 vacío y sin semilla,
+  como el primer arranque de un contenedor. La primera cuenta registrada es `ADMIN` y crea
+  un grupo de categorías (201); la segunda es `MEMBER` y recibe 403; la pista de auditoría
+  contiene el motivo. Con el `AuthService` anterior falla («expected ADMIN but was MEMBER»).
+  362 pruebas Java, Checkstyle en verde.
+
+### Verificación
+
+Sin Docker en el entorno, se verificó lo que no lo necesita, con los mismos valores que
+reciben los contenedores: la API arranca con el perfil `prod` y **solo variables de
+entorno** (`SPRING_PROFILES_ACTIVE`, `SERENITY_JWT_SECRET`, `SERENITY_PUBLIC_BASE_URL`,
+`SERENITY_DB_URL` a ruta absoluta, `SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`, `TZ`); 37
+migraciones sobre esquema vacío, `/api/health` 200, ninguna cuenta sembrada; primer
+registro `ADMIN`, segundo `MEMBER`; con un salto de confianza, dos registros con la misma
+`X-Forwarded-For` aparecen como cuentas relacionadas (la API lee la IP a través del proxy).
+`ng build` deja `dist/web/browser` con lo que copia `web.Dockerfile`. La plantilla de
+nginx rellenada como lo hace la imagen es válida (`crossplane`); Dockerfile y compose se
+analizan sin errores; las cuatro etiquetas base existen en Docker Hub. `api-build`,
+`api-test` (362/362), `api-checkstyle` y el auditor `guard` en verde. **No verificado:
+`docker build`, `docker compose up`, `HEALTHCHECK` y el proxy con tráfico SSE real.**
+
 ## [2.55.3] — 2026-09-22
 
 El muro del perfil (`GET /api/members/{username}/wall`) era la última página del recorrido con
@@ -4181,6 +4242,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

@@ -841,20 +841,32 @@ independiente del orden de ejecución; la CI la ejecuta sola y contra una base r
 
 ### 7.6 Despliegue
 
-**No hay pipeline de despliegue.** No hay Dockerfile, ni manifiesto de Kubernetes, ni
-configuración de PaaS, ni infraestructura como código. Los tres workflows son `ci.yml`
-(verificación), `release.yml` (etiqueta y release de GitHub al llegar a `main`) y
-`deps-cache.yml` (refresca el bundle).
+**Hay un despliegue de referencia en contenedores** (`deploy/`, desde 2.56.0): un
+Dockerfile de la API (Maven oficial → jar extraído por capas con el modo `tools` de
+Spring Boot → `eclipse-temurin:21-jre-noble`, usuario sin privilegios, volumen de
+datos), otro de la SPA (Node 22 → `ng build` → `nginx:1.28-alpine` con proxy inverso
+de `/api`, SSE sin búfer) y un `compose.yml` que los une con la base H2 en un volumen.
+No hay manifiesto de Kubernetes ni infraestructura como código; con los dos
+Dockerfile, cualquier orquestador los consume.
 
-Lo que sí está pensado para producción, por configuración:
+Lo que el despliegue apoya en configuración:
 
-- `SERENITY_JWT_SECRET` para sobrescribir el secreto de sesión.
-- `trusted-proxy-hops` para colocarse detrás de proxy inverso o CDN.
-- `public-base-url` para los enlaces del RSS.
-- Jar ejecutable de Spring Boot (`spring-boot-maven-plugin`).
+- Perfil `prod` (`application-prod.yml`): exige `SERENITY_JWT_SECRET` y
+  `SERENITY_PUBLIC_BASE_URL`, no siembra datos de demostración, CORS vacío.
+- `SERENITY_SECURITY_TRUSTEDPROXYHOPS` (=`serenity.security.trusted-proxy-hops`) para
+  leer la dirección del cliente a través de nginx; el compose lo fija en 1.
+- `SERENITY_DB_URL/USERNAME/PASSWORD` para otra base de datos.
+- **El primer registro de un foro vacío es el administrador** (`AuthService.register`,
+  2.56.0): sin ello un despliegue sin semilla no tenía forma de crear tableros ni de
+  cerrar el registro. La ventana se cierra con la primera fila y la pista de auditoría
+  anota qué cuenta nació así.
 
-El despliegue real queda fuera del alcance del repositorio; es un despliegue convencional de
-jar + ficheros estáticos.
+Verificado sin Docker: arranque real de la API con solo las variables del contenedor
+(37 migraciones sobre esquema vacío, `/api/health` 200, primer registro `ADMIN`,
+segundo `MEMBER`, cuentas relacionadas por `X-Forwarded-For` con un salto), build de
+la SPA en `dist/web/browser`, sintaxis de nginx/Dockerfile/compose y existencia de las
+etiquetas base. **Pendiente**: `docker build` y `compose up` reales (véase
+`deploy/README.md`).
 
 ---
 

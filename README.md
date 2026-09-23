@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.55.3-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.56.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -104,7 +104,7 @@ scripts-agent-ai/bootstrap-deps.sh
 
 scripts-agent-ai/api-build.sh        # compila a apps/api-java/target/classes
 scripts-agent-ai/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts-agent-ai/api-test.sh         # 361 tests de integración
+scripts-agent-ai/api-test.sh         # 362 tests de integración
 scripts-agent-ai/api-checkstyle.sh   # estilo de código
 ```
 
@@ -144,6 +144,22 @@ Las seis las crea `config/DataSeeder.java` con la misma contraseña:
 > credenciales; ver [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 7.
 
 ---
+
+### 5. Despliegue en contenedores
+
+Para un servidor con Docker, [`deploy/`](deploy/README.md) trae dos imágenes
+(API sobre JRE 21 de Temurin, SPA sobre nginx con proxy a `/api`) y un
+`compose.yml` con la base H2 en un volumen:
+
+```bash
+cp deploy/.env.example deploy/.env       # rellenar SERENITY_JWT_SECRET y la URL pública
+docker compose -f deploy/compose.yml up --build -d
+```
+
+Un foro desplegado sin datos de demostración nace vacío: **la primera cuenta
+que se registra es la administradora**, y desde ella se crean los tableros y
+se ajusta el registro. Lo verificado y lo pendiente de verificar con Docker
+real está en el README de `deploy/`.
 
 ## Cómo funciona el foro (funcionalidades)
 
@@ -615,6 +631,7 @@ docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROAD
                        TECHNICAL-AUDIT.md y adr/ (7 decisiones)
 .github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
                        ISSUE_TEMPLATE/, CODEOWNERS, SECURITY.md, dependabot.yml
+deploy/                Dockerfile de la API y de la SPA, plantilla de nginx y compose.yml
 Makefile               33 objetivos de desarrollo (`make help`)
 .guard                 política del auditor estático (clave = valor)
 .deps-audit.json       política de dependencias (umbral, excepciones con caducidad)
@@ -701,7 +718,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | ------ | ------------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
-| `Tests Java (JUnit + MockMvc)` | 361 pruebas de integración sobre el contexto real con H2 |
+| `Tests Java (JUnit + MockMvc)` | 362 pruebas de integración sobre el contexto real con H2 |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
 | `Tests Web (Jest)` | 503 pruebas de la SPA en 77 suites |
 | `Build web (Angular)` | Build de producción sin warnings |

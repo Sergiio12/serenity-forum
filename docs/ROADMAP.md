@@ -69,6 +69,8 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 |---|---|
 | Presupuestos de bundle holgados y sin warnings | ✅ |
 | Auditoría de bundle documentada (`docs/BUNDLE-AUDIT.md`) | ✅ |
+| Despliegue en contenedores: Dockerfile de API y SPA, nginx con proxy a `/api` y `compose.yml` con H2 en volumen (`deploy/`) | ✅ 2.56.0 (pendiente de `docker build` real) |
+| Primer administrador de un foro vacío: la primera cuenta registrada nace `ADMIN` | ✅ 2.56.0 |
 | Perfil Postgres opcional (H2 por defecto, cero infraestructura) | ⏳ |
 | Cache HTTP con ETag en listados públicos | ✅ 2.34.0: `ETag` débil + `304` en las lecturas anónimas (`PublicReadEtagFilter`), sobre la compresión de 2.33.0 |
 | Subida de imágenes (almacen local con límites, luego S3 compatible) | ⏳ |

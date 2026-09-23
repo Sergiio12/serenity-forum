@@ -67,3 +67,4 @@ Thumbs.db
 .HISTORY
 .env
 .env.local
+deploy/.env

@@ -66,6 +66,8 @@ tools/schema-map/      mapa vivo del esquema a partir de las migraciones Flyway:
 tools/a11y-audit/      auditor de contraste WCAG AA de los tokens del tema, con política en .a11y-audit.json (Python)
 scripts/              PowerShell para Windows 10 (28 .ps1) + suite E2E en navegador
 scripts-agent-ai/     shell para Linux y macOS: build/test/lint/run + bootstraps
+deploy/               despliegue de referencia en contenedores: Dockerfile de la API (JRE 21)
+                      y de la SPA (nginx con proxy a /api), compose.yml con H2 en volumen
 docs/                 decisiones y contratos (ARCHITECTURE, API, BUNDLE-AUDIT, ROADMAP)
 .github/              CI, plantillas, políticas de contribución y seguridad
 ```
@@ -240,6 +242,26 @@ y, dentro de las auditadas, los contadores y la presencia: `view_count`,
 me gusta y llenarían la historia de ruido. La consecuencia aceptada es que la base
 de datos solo crece: no hay purga (ADR 0006, decisión 3).
 
+## Despliegue
+
+Un despliegue es **dos procesos y un volumen**: el jar de la API y un servidor
+de estáticos que sirve la SPA y hace de proxy inverso de `/api`, de modo que
+el navegador vea un solo origen (como el dev-server con `proxy.conf.json`) y
+no haya CORS que declarar. `deploy/` lo materializa con Docker: `api.Dockerfile`
+(Maven oficial → jar extraído por capas con `-Djarmode=tools` → JRE 21 de
+Temurin, usuario sin privilegios), `web.Dockerfile` (Node 22 → `ng build` →
+nginx 1.28, SSE sin búfer) y `compose.yml`. El perfil `prod` exige por entorno
+la clave de firma y la URL pública, no siembra datos y confía en un salto de
+proxy (`SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`) para leer la dirección real del
+cliente.
+
+Un foro sin semilla nace vacío y todo lo administrativo exige un
+administrador: **la primera cuenta que se registra lo es** (`AuthService`),
+y desde la segunda todas nacen miembros. Es la regla de Discourse, Ghost o
+Gitea en su primer arranque; la alternativa de una cuenta por variables de
+entorno se descartó porque deja una contraseña en la configuración del
+servidor. La pista de auditoría anota qué cuenta nació así.
+
 ## Estrategia anti-obsolescencia
 
 1. **Versiones exactas en todo**: Maven sin rangos, `package-lock.json` + `npm ci`, `engines`
@@ -261,7 +283,7 @@ de datos solo crece: no hay purga (ADR 0006, decisión 3).
 > la puerta de calidad es `make check` en local. Motivo y condiciones de vuelta:
 > [ADR 0009](adr/0009-actions-desactivado-verificacion-local.md).
 
-- `ci.yml`: trece estados — backend (Checkstyle y 361 tests), frontend (503
+- `ci.yml`: trece estados — backend (Checkstyle y 362 tests), frontend (503
   tests Jest, build, ESLint), dependencias, versión, herramientas, módulo Rust,
   aplicación de escritorio, matriz de Python y E2E; ver `README.md` §«Calidad y CI».
 - `deps-cache.yml`: mantiene el bundle de dependencias en la rama `ci/deps-cache`.
