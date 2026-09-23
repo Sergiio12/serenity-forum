@@ -694,12 +694,6 @@ export class ForumApi {
     return this.http.get<Page<AppNotification>>('/api/notifications', { params });
   }
 
-  // ---- Online ----
-
-  membersOnline(): Observable<MemberCard[]> {
-    return this.http.get<MemberCard[]>('/api/members/online');
-  }
-
   // ---- Misc ----
 
   trophies(): Observable<Trophy[]> {

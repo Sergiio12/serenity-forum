@@ -100,6 +100,7 @@ describe('HomeComponent — portada del foro', () => {
   let authed: boolean;
   let groupsResponse: CategoryGroup[];
   let onlineMembers: MemberCard[];
+  let onlineTotal: number | null;
   let moodSummary: MoodSummary | null;
   let readMarkedSlugs: string[];
   let allReadCalls: number;
@@ -124,7 +125,11 @@ describe('HomeComponent — portada del foro', () => {
                 : of(groupsResponse);
             },
             stats: () => of(buildStats()),
-            membersOnline: () => of(onlineMembers),
+            presenceOnline: () => of({
+              members: onlineMembers.map((card) => ({ card, staff: card.staff })),
+              total: onlineTotal ?? onlineMembers.length,
+              staff: onlineMembers.filter((card) => card.staff).length,
+            }),
             trending: () => of(buildTrending()),
             birthdays: () => of([]),
             markForumRead: (slug: string) => {
@@ -163,6 +168,7 @@ describe('HomeComponent — portada del foro', () => {
     categoriesFail = false;
     groupsResponse = buildGroups();
     onlineMembers = [];
+    onlineTotal = null;
     moodSummary = null;
     readMarkedSlugs = [];
     allReadCalls = 0;
@@ -297,6 +303,20 @@ describe('HomeComponent — portada del foro', () => {
     const team = Array.from(el.querySelectorAll('.team-row .team-name')).map((n) => n.textContent!.trim());
     expect(team).toEqual(['Eva', 'admin']);
     expect(el.querySelector('.online-widget .count')!.textContent).toContain('1 miembro conectado');
+  });
+
+  it('el contador del widget cuenta lo que el servidor contó, no solo los avatares listados', () => {
+    onlineMembers = [
+      buildCard({ username: 'Eva', staff: true, role: 'STAFF' }),
+      buildCard({ username: 'sergio' }),
+    ];
+    // 80 en línea según el servidor, dos listados: 79 de la comunidad.
+    onlineTotal = 80;
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('.online-widget .count')!.textContent).toContain('79 miembros conectados');
+    expect(el.querySelectorAll('.online-avatar').length).toBe(1);
   });
 
   it('un fallo del índice lleva a su estado de error y Reintentar recupera', () => {

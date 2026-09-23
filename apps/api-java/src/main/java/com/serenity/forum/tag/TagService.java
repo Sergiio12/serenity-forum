@@ -4,9 +4,9 @@ import com.serenity.forum.access.AuditService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -161,7 +161,7 @@ public class TagService {
      */
     @Transactional(readOnly = true)
     public List<TagDto> cloud(int limit) {
-        return tags.findAllByOrderByUseCountDescTitleAsc(PageRequest.of(0, limit)).stream()
+        return tags.findAllByOrderByUseCountDescTitleAsc(Pagination.firstRows(limit)).stream()
                 .map(TagDto::from)
                 .toList();
     }
@@ -174,7 +174,7 @@ public class TagService {
         if (query == null || query.isBlank()) {
             return cloud(limit);
         }
-        return tags.findByTitleContainingIgnoreCaseOrderByUseCountDesc(query.trim(), PageRequest.of(0, limit))
+        return tags.findByTitleContainingIgnoreCaseOrderByUseCountDesc(query.trim(), Pagination.firstRows(limit))
                 .stream()
                 .map(TagDto::from)
                 .toList();

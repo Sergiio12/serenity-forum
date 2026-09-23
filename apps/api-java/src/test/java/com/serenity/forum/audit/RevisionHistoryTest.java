@@ -94,6 +94,37 @@ class RevisionHistoryTest extends BaseIntegrationTest {
     }
 
     @Test
+    void presenceDoesNotWriteTheHistoryOfAnAccount() throws Exception {
+        String admin = login(ADMIN, DEMO_PASSWORD);
+        String member = registerNamed("presencia");
+        String token = login(member, "Password123");
+        Long memberId = jdbc.queryForObject("select id from users where username = ?", Long.class, member);
+        String history = "/api/admin/records/users/" + memberId + "/history";
+        int before = jsonOf(getAs(history, admin)).size();
+
+        // A heartbeat per navigation and a stale presence stamp on the next
+        // request: neither is an edit of the account. They used to open one
+        // revision each, so the history of a member was mostly noise.
+        for (String section : new String[] {"un hilo", "la portada del foro", "las novedades"}) {
+            postAs("/api/presence/ping", token, "{\"section\":\"" + section + "\"}")
+                    .andExpect(status().isNoContent());
+        }
+        jdbc.update("update users set last_seen_at = ? where id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofMinutes(10))),
+                memberId);
+        getAs("/api/members/me/settings", token).andExpect(status().isOk());
+
+        JsonNode after = jsonOf(getAs(history, admin));
+        assertThat(after.size()).as("revisions of the account after presence writes").isEqualTo(before);
+        // The writes themselves landed: section and stamp are current.
+        var profile = jsonOf(getAs("/api/members/" + member, token));
+        assertThat(profile.path("lastSection").asText()).isEqualTo("las novedades");
+        assertThat(profile.path("member").path("online").asBoolean()).isTrue();
+        var card = jsonOf(getAs("/api/admin/records/users/" + memberId, admin));
+        assertThat(card.path("updatedBy").isNull()).as("presence must not stamp the trail").isTrue();
+    }
+
+    @Test
     void theHistoryIsForAdministratorsOnly() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String member = registerNamed("historialmiembro");

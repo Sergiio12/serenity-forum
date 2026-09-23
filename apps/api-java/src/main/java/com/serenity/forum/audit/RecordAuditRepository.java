@@ -50,7 +50,7 @@ public class RecordAuditRepository {
      * audit trail existed have no instant and sort last; a {@code since} filter
      * leaves them out, because their date is unknown rather than old.
      */
-    public List<RecordAuditDto> deleted(RecordEntity entity, Long actorId, Instant since, int limit, int offset) {
+    public List<RecordAuditDto> deleted(RecordEntity entity, Long actorId, Instant since, int limit, long offset) {
         List<Object> args = new ArrayList<>();
         String filter = deletedFilter(actorId, since, args);
         args.add(limit);

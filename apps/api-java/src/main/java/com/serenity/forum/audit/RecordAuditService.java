@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 
@@ -56,9 +57,11 @@ public class RecordAuditService {
         requireAdmin(adminUsername);
         RecordEntity kind = entity(entity);
         Long actorId = actorId(actor);
-        int number = Math.max(page, 0);
+        // Same page ceiling as every listing: `number * rows` overflowed an int
+        // (and the offset Spring Data validates) for a page number near 2^31.
+        int number = Pagination.pageNumber(page);
         int rows = Math.min(Math.max(size, 1), MAX_ROWS);
-        List<RecordAuditDto> items = repository.deleted(kind, actorId, since, rows, number * rows);
+        List<RecordAuditDto> items = repository.deleted(kind, actorId, since, rows, (long) number * rows);
         return new PageImpl<>(items, PageRequest.of(number, rows), repository.countDeleted(kind, actorId, since));
     }
 

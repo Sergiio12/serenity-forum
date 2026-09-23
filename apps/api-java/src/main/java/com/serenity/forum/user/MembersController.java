@@ -3,6 +3,8 @@ package com.serenity.forum.user;
 import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.ignore.IgnoreService;
+import com.serenity.forum.presence.OnlineMemberDto;
+import com.serenity.forum.presence.PresenceService;
 import jakarta.validation.Valid;
 
 import java.util.List;
@@ -27,19 +29,24 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/members")
 public class MembersController {
 
+    /** Cards served by the legacy online route, the same cap the widget asks the summary for. */
+    private static final int ONLINE_CARDS = 60;
+
     private final UserService userService;
     private final FollowService followService;
     private final SettingsService settingsService;
     private final IgnoreService ignoreService;
     private final BirthdayService birthdays;
+    private final PresenceService presence;
 
     public MembersController(UserService userService, FollowService followService, SettingsService settingsService,
-            IgnoreService ignoreService, BirthdayService birthdays) {
+            IgnoreService ignoreService, BirthdayService birthdays, PresenceService presence) {
         this.userService = userService;
         this.followService = followService;
         this.settingsService = settingsService;
         this.ignoreService = ignoreService;
         this.birthdays = birthdays;
+        this.presence = presence;
     }
 
     /**
@@ -54,11 +61,14 @@ public class MembersController {
     }
 
     /**
-     * Lists the members seen recently, for the "members online" widget.
+     * The members seen recently as plain cards, staff first. Same source as
+     * {@code GET /api/presence/online}: this route kept its own copy of the
+     * rule —fifty rows, by recency, no totals— and the home widget and the
+     * «Conectados» page could disagree on who was online.
      */
     @GetMapping("/online")
     public List<MemberCardDto> online() {
-        return userService.listOnline();
+        return presence.onlineMembers(ONLINE_CARDS).stream().map(OnlineMemberDto::card).toList();
     }
 
     /**

@@ -4,6 +4,72 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.57.0] — 2026-09-23
+
+Vuelta al recorrido pantalla a pantalla con la única ruta que no había tenido parada propia:
+**Conectados** (`/conectados`). Medida en vivo contra la API con la semilla y con cuentas
+recién registradas, y de paso una batería de valores absurdos en los parámetros de todos los
+`GET` públicos, que destapó veinte respuestas 500.
+
+### Corregido
+
+- **Cada latido de presencia abría una revisión de auditoría de la cuenta.** `POST
+  /api/presence/ping` (uno por navegación) y el refresco del sello «visto por última vez»
+  del filtro de autenticación (cada cinco minutos) guardaban la entidad `ForumUser` entera,
+  así que Envers escribía una fila en `users_aud` y el miembro quedaba como último editor de
+  su propia cuenta (`updated_by`). Medido: tres latidos, tres revisiones nuevas. El historial
+  de una cuenta en la consola de administración era, sobre todo, ruido. Ahora son dos
+  `update` en sitio (`UserRepository.recordSection` y `touchLastSeen`): ni pista ni revisión,
+  como ya hacía el contador de vistas de un hilo.
+- **Veinte `GET` respondían 500 a un parámetro fuera de rango.** `page=2147483647` en
+  cualquier listado paginado (el desplazamiento `page × size` desbordaba el `int` que
+  Spring Data valida) y `limit` cero o negativo en `/api/tags`, `/api/tags/search` y
+  `/api/presence/online` (`IllegalArgumentException`), todos ellos registrados además como
+  incidentes técnicos ERROR causados por la propia petición del cliente. `Pagination` acota
+  ahora también el número de página (`MAX_PAGE`), ofrece `firstRows(limit)` para los listados
+  sin paginar y `pageSize`/`pageNumber` reutilizables; la consola de registros
+  (`RecordAuditService.deleted`) calcula el desplazamiento en `long` con el mismo techo.
+
+### Cambiado
+
+- **Conectados es una lista viva.** Se actualiza sola cada minuto mientras la pestaña está
+  visible (un fallo de fondo conserva la última lista buena, sin pasar al estado de error) y
+  tiene botón «Actualizar» con la hora del último dato. Cada ficha dice cuándo se vio al
+  miembro («hace 5 min»), el lector con sesión se ve marcado con «tú», y si no aparece la
+  página se lo explica —presencia oculta en Ajustes → Privacidad, con enlace directo a la
+  pestaña, o lista aún sin refrescar— en lugar de dejarle pensar que está rota. Cuando hay
+  más conectados que filas servidas (tope 100) lo dice («y 37 miembros más»). La cabecera
+  ya no está vacía antes del primer dato.
+- **La portada y Conectados comparten fuente.** El widget «En línea ahora» leía
+  `GET /api/members/online`, una copia propia de la regla (50 filas por recencia, sin
+  totales) que podía no coincidir con la página; ahora lee `GET /api/presence/online` y
+  cuenta lo que el servidor contó, no solo los avatares que caben. La ruta
+  `/api/members/online` se conserva pública pero delega en `PresenceService`;
+  `UserService.listOnline` se retira.
+
+### Pruebas
+
+- Java: `RevisionHistoryTest.presenceDoesNotWriteTheHistoryOfAnAccount` (tres latidos y un
+  sello caducado no añaden revisiones ni `updated_by`; la sección y el estado en línea sí se
+  escriben), `ClientErrorContractFlowTest.absurdPagingValuesAreClampedNeverA500` (dieciocho
+  rutas con página máxima y tres con límites absurdos responden 200 sin incidente técnico; el
+  tope de 100 filas es real), `PaginationTest` (4), `JwtAuthenticationFilterTest` ajustado al
+  `update` en sitio. Ambas pruebas de flujo fallan con el código anterior (500 y revisiones
+  de más). 370 pruebas Java.
+- Jest: `OnlineComponent` de 3 a 9 (fichas con «visto», marca «tú», aviso de presencia oculta
+  con su enlace, visitante sin aviso, «n miembros más», refresco automático que conserva la
+  lista ante un fallo y se detiene al destruir la vista, botón Actualizar sin esqueleto);
+  portada +1 (el contador cuenta lo del servidor). 510 pruebas Jest.
+
+### Verificación
+
+`make check` completo en verde. En vivo (API con semilla + `ng serve` con proxy): tres
+latidos de `paso_a_paso` dejan el historial de su cuenta en 2 revisiones (antes 6) y
+`updatedBy` nulo, `lastSection` y `online` correctos; los veinte `GET` que daban 500
+responden 200 y el registro de la API queda sin `ERROR`; `/api/members/online` y
+`/api/presence/online` devuelven la misma lista. Sin navegador real en el entorno, la
+página se ha comprobado con sus pruebas de componente sobre jsdom, no con captura.
+
 ## [2.56.1] — 2026-09-23
 
 La página del hilo resolvía a su lector **cinco veces** por petición —la página de mensajes,
@@ -4284,6 +4350,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

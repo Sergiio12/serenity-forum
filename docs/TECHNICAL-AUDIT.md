@@ -1163,6 +1163,7 @@ debajo.
 | `GET /api/admin/audit/actions`, `GET /api/admin/audit/export` | Facetas de la consola de auditoría. |
 | `DELETE /api/admin/users/{}` | Baja de cuenta desde administración. |
 | `DELETE /api/moderation/users/{}/isolate/{}` | Levantar aislamiento. |
+| `GET /api/members/online` | Desde 2.57.0 la SPA lee `GET /api/presence/online` (misma fuente, con totales). Se conserva como ruta pública documentada, sin lógica propia: delega en `PresenceService`. |
 
 **No son código muerto:** son capacidad del backend por delante de la interfaz, y tres
 están reconocidos como pendientes en la hoja de ruta. Conviene saberlo para no

@@ -103,6 +103,36 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     long countByTrophyPointsGreaterThan(int points);
 
     /**
+     * Refreshes the presence stamp of a member in place. Presence is not an
+     * edit: saving the entity for it stamped the member as their own last
+     * editor and opened an audit revision of the account on every heartbeat
+     * (one per navigation), so the revision history of a member was mostly
+     * noise. A direct update touches neither the trail nor the history.
+     *
+     * <p>Declared transactional here because its caller is the authentication
+     * filter, which runs before any service and therefore outside every
+     * transaction; the repository default is read-only.</p>
+     *
+     * @return the number of rows written: one, or zero when the account is gone
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            "update ForumUser u set u.lastSeenAt = ?2 where u.id = ?1")
+    int touchLastSeen(Long id, Instant seenAt);
+
+    /**
+     * Records the section a member is viewing and refreshes their presence
+     * stamp, again without an entity write (see {@link #touchLastSeen}).
+     *
+     * @return the number of rows written: one, or zero when the account is gone
+     */
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            "update ForumUser u set u.lastSection = ?2, u.lastSeenAt = ?3 where u.username = ?1")
+    int recordSection(String username, String section, Instant seenAt);
+
+    /**
      * Active members seen inside the online window, newest activity first.
      */
     @org.springframework.data.jpa.repository.Query(

@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -122,6 +124,44 @@ class ClientErrorContractFlowTest extends BaseIntegrationTest {
         assertThat(countOccurrences(body, "\"title\""))
                 .as("el documento RFC 7807 no debe repetir claves: %s", body)
                 .isEqualTo(1);
+    }
+
+    @Test
+    void absurdPagingValuesAreClampedNeverA500() throws Exception {
+        String admin = login("admin", "Serenidad2026");
+        String member = login(registerNamed("paginador"), "Password123");
+        settleTechSignals();
+        long before = techSignals.count("ERROR", "api");
+
+        // A page number near 2^31 overflowed the offset Spring Data validates;
+        // a zero or negative limit was an IllegalArgumentException. Both were
+        // 500 and an ERROR incident produced by the client's own request.
+        String hugePage = "?page=2147483647&size=100";
+        for (String path : List.of("/api/whats-new", "/api/members", "/api/categories/desahogo/threads",
+                "/api/tags/comunidad/threads", "/api/threads/1")) {
+            getAs(path + hugePage, null).andExpect(status().isOk());
+        }
+        for (String path : List.of("/api/bookmarks", "/api/watched", "/api/notifications", "/api/conversations")) {
+            getAs(path + hugePage, member).andExpect(status().isOk());
+        }
+        for (String path : List.of("/api/admin/audit", "/api/moderation/log", "/api/reports",
+                "/api/moderation/bans", "/api/moderation/appeals", "/api/admin/records/deleted?entity=users&")) {
+            getAs(path + (path.endsWith("&") ? hugePage.substring(1) : hugePage), admin)
+                    .andExpect(status().isOk());
+        }
+        for (String path : List.of("/api/tags?limit=", "/api/tags/search?q=a&limit=", "/api/presence/online?limit=")) {
+            for (String limit : List.of("-1", "0", "2147483647")) {
+                getAs(path + limit, null).andExpect(status().isOk());
+            }
+        }
+        // The cap is real: a thousand rows asked, at most the ceiling served.
+        assertThat(jsonOf(getAs("/api/whats-new?size=1000", null)).path("size").asInt())
+                .isEqualTo(Pagination.MAX_PAGE_SIZE);
+
+        settleTechSignals();
+        assertThat(techSignals.count("ERROR", "api"))
+                .as("a page number or limit out of range is not a server fault")
+                .isEqualTo(before);
     }
 
     @Test

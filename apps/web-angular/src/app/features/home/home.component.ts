@@ -64,6 +64,8 @@ export class HomeComponent {
   readonly groups = signal<CategoryGroup[]>([]);
   readonly stats = signal<SiteStats | null>(null);
   readonly online = signal<MemberCard[]>([]);
+  /** Everybody online as the server counted them, listed or not. */
+  readonly onlineTotal = signal(0);
   readonly trending = signal<ThreadListItem[]>([]);
   readonly tagCloud = signal<Tag[]>([]);
   readonly birthdays = signal<BirthdayEntry[]>([]);
@@ -93,7 +95,15 @@ export class HomeComponent {
     // fails it simply stays empty, without a console error or a toast.
     const quiet = { error: () => undefined };
     this.api.stats().subscribe({ next: (stats) => this.stats.set(stats), ...quiet });
-    this.api.membersOnline().subscribe({ next: (members) => this.online.set(members), ...quiet });
+    // Same summary as the «Conectados» page, so the widget's count and the
+    // page's headline can never disagree (staff first, then the community).
+    this.api.presenceOnline(60).subscribe({
+      next: (summary) => {
+        this.online.set(summary.members.map((entry) => entry.card));
+        this.onlineTotal.set(summary.total);
+      },
+      ...quiet,
+    });
     this.api.trending().subscribe({ next: (threads) => this.trending.set(threads), ...quiet });
     this.tagService.cloud(14).subscribe({ next: (tags) => this.tagCloud.set(tags), ...quiet });
     this.api.birthdays(7).subscribe({ next: (entries) => this.birthdays.set(entries), ...quiet });
@@ -225,6 +235,11 @@ export class HomeComponent {
   /** Members online excluding the team. */
   membersOnlineOnly(): MemberCard[] {
     return this.online().filter((member) => !member.staff);
+  }
+
+  /** Members online excluding the team, counted by the server (the list is capped). */
+  communityOnlineCount(): number {
+    return Math.max(this.membersOnlineOnly().length, this.onlineTotal() - this.teamOnline().length);
   }
 
 }

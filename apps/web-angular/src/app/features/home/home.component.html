@@ -283,7 +283,7 @@
         <a class="muted widget-link" routerLink="/conectados">Ver todos</a>
       </div>
       <div class="card-body online-widget">
-        <span class="count">{{ membersOnlineOnly().length }} {{ membersOnlineOnly().length === 1 ? 'miembro conectado' : 'miembros conectados' }}</span>
+        <span class="count">{{ communityOnlineCount() }} {{ communityOnlineCount() === 1 ? 'miembro conectado' : 'miembros conectados' }}</span>
         <div class="online-avatars">
           @for (member of membersOnlineOnly().slice(0, 12); track member.username) {
             <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"

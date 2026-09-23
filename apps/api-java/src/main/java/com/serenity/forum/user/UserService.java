@@ -16,8 +16,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.Collection;
@@ -104,21 +102,6 @@ public class UserService {
     /** The cards of a listing, keyed by member id, with one settings query for all. */
     public Map<Long, MemberCardDto> toCards(Collection<ForumUser> users) {
         return userMapper.toCards(users);
-    }
-
-    /**
-     * Lists the members seen inside the online window, capped for the home widget.
-     */
-    @Transactional(readOnly = true)
-    public List<MemberCardDto> listOnline() {
-        Instant threshold = Instant.now().minus(Duration.ofMinutes(15));
-        List<ForumUser> seen = userRepository.findByLastSeenAtAfterOrderByLastSeenAtDesc(threshold,
-                PageRequest.of(0, 50));
-        Map<Long, UserSettings> settings = settingsService.readAll(seen);
-        return seen.stream()
-                .filter(user -> SettingsService.isOnlineVisible(settings.get(user.getId())))
-                .map(user -> userMapper.toCard(user, settings.get(user.getId())))
-                .toList();
     }
 
     /**

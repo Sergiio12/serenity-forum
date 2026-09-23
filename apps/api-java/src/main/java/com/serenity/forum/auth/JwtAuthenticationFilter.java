@@ -85,11 +85,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         touchLastSeen(user);
     }
 
-    /** Refreshes the presence stamp at most once every five minutes. */
+    /**
+     * Refreshes the presence stamp at most once every five minutes, in place:
+     * saving the entity stamped the member as the last editor of their own
+     * row and opened an audit revision of the account on every refresh.
+     */
     private void touchLastSeen(ForumUser user) {
-        if (user.getLastSeenAt().isBefore(Instant.now().minus(LAST_SEEN_UPDATE_INTERVAL))) {
-            user.setLastSeenAt(Instant.now());
-            userRepository.save(user);
+        Instant now = Instant.now();
+        if (user.getLastSeenAt().isBefore(now.minus(LAST_SEEN_UPDATE_INTERVAL))) {
+            userRepository.touchLastSeen(user.getId(), now);
+            user.setLastSeenAt(now);
         }
     }
 }

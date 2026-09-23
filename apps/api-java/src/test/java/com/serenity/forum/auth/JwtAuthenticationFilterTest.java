@@ -25,6 +25,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -130,7 +131,10 @@ class JwtAuthenticationFilterTest {
 
         filter.doFilter(request(TOKEN), new MockHttpServletResponse(), chain());
 
-        verify(userRepository, times(1)).save(user);
+        // In place, never through save(): saving stamped the member as the
+        // last editor of their own row and opened an audit revision per refresh.
+        verify(userRepository, times(1)).touchLastSeen(eq(user.getId()), any(Instant.class));
+        verify(userRepository, never()).save(any());
         assertThat(user.getLastSeenAt()).isAfter(Instant.now().minusSeconds(60));
     }
 
