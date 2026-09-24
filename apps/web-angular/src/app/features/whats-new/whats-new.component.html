@@ -54,8 +54,10 @@
       </article>
     }
 
-    <div class="pagination-bar">
-      <app-pagination [currentPage]="currentPage()" [totalPages]="feed().totalPages" (pageSelected)="goToPage($event)" />
-    </div>
+    @if (feed().totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="currentPage()" [totalPages]="feed().totalPages" (pageSelected)="goToPage($event)" />
+      </div>
+    }
   }
 </section>

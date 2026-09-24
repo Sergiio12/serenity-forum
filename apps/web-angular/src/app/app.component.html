@@ -268,9 +268,16 @@
     <div>
       <h4>Tu cuenta</h4>
       <ul>
-        <li><a routerLink="/login">Iniciar sesión</a></li>
-        <li><a routerLink="/register">Crear cuenta</a></li>
-        <li><a routerLink="/notificaciones">Notificaciones</a></li>
+        @if (auth.isAuthenticated()) {
+          <li><a [routerLink]="['/miembros', auth.user()?.username]">Tu perfil</a></li>
+          <li><a routerLink="/ajustes">Ajustes</a></li>
+          <li><a routerLink="/notificaciones">Notificaciones</a></li>
+          <li><a routerLink="/mensajes">Mensajes privados</a></li>
+        } @else {
+          <li><a routerLink="/login">Iniciar sesión</a></li>
+          <li><a routerLink="/register">Crear cuenta</a></li>
+          <li><a routerLink="/ayuda">¿Problemas para entrar?</a></li>
+        }
       </ul>
     </div>
   </div>

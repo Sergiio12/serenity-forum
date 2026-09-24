@@ -349,10 +349,12 @@
       </section>
     }
 
-    <div class="pagination-bar">
-      <app-pagination [currentPage]="currentPage()" [totalPages]="t.posts.totalPages"
-                      (pageSelected)="goToPage($event)" />
-    </div>
+    @if (t.posts.totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="currentPage()" [totalPages]="t.posts.totalPages"
+                        (pageSelected)="goToPage($event)" />
+      </div>
+    }
 
     @if (t.awaitingReview) {
       <div class="card locked-note" role="status">

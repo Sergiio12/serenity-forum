@@ -134,6 +134,13 @@
 
   @media (min-width: 860px) {
     display: flex;
+    /* Safety net: the team sees two more tabs than a member, and a narrow
+       desktop must never clip the last one. The strip scrolls sideways
+       without a bar rather than cutting «Mensajes» in half. */
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
 
     /* En pantallas medianas solo las pestañas esenciales; con ancho de
        sobra vuelven el resto de secciones del foro. */
@@ -142,6 +149,12 @@
 
   @media (min-width: 1180px) {
     a.nav-optional { display: inline-block; }
+  }
+
+  /* Between the point where every tab returns and a wide desktop, the tabs
+     sit a little closer so the thirteen of the team fit in 1280px. */
+  @media (min-width: 1180px) and (max-width: 1439px) {
+    a { padding-inline: 0.72rem; }
   }
 }
 

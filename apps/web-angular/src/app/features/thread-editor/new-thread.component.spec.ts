@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 
 import { NewThreadComponent } from './new-thread.component';
@@ -260,6 +261,43 @@ describe('NewThreadComponent — editor de hilo nuevo', () => {
     fixture.detectChanges();
     expect(component.tooManyTags).toBe(true);
     expect(el.querySelector('.field-hint.warn')!.textContent).toContain('solo se guardarán las cinco primeras');
+  });
+
+  it('renderiza el editor cuando llega por la ruta real, con el enlace de entradas del router', async () => {
+    // La aplicación enruta con withComponentInputBinding(): el router asigna a
+    // cada entrada del componente el parámetro de ruta homónimo, y `undefined`
+    // cuando no existe. Un `model('')` llamado `content` es una entrada, así
+    // que llegaba undefined, la plantilla fallaba en `content().length` y el
+    // editor no se pintaba. Nadie podía abrir un hilo desde la interfaz.
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'c/:slug/nuevo', component: NewThreadComponent }], withComponentInputBinding()),
+        {
+          provide: ForumApi,
+          useValue: {
+            prefixes: () => of([]),
+            category: () => of(buildBoard()),
+            search: () => of(buildSearch(0)),
+          },
+        },
+        { provide: FeedbackService, useValue: { info: () => undefined, error: () => undefined } },
+      ],
+    });
+    const errors: unknown[] = [];
+    const spy = jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => errors.push(args));
+    try {
+      const harness = await RouterTestingHarness.create();
+      const component = await harness.navigateByUrl('/c/desahogo/nuevo', NewThreadComponent);
+      harness.detectChanges();
+
+      expect(component.content()).toBe('');
+      expect(errors).toEqual([]);
+      const textarea = harness.routeNativeElement!.querySelector<HTMLTextAreaElement>('textarea#content');
+      expect(textarea).not.toBeNull();
+      expect(harness.routeNativeElement!.textContent).toContain('0 / 20000');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('busca hilos similares con debounce y recorta a cuatro', () => {

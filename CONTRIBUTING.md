@@ -34,7 +34,12 @@ Los nombres de directorio dicen el **rol y el lenguaje** de cada aplicación
    profesional (qué, por qué y verificación realizada).
 3. Antes de persistir cualquier cambio de interfaz: verificarlo en un
    navegador real y guardar la captura de evidencia. Nada se sube sin
-   verificación visual.
+   verificación visual. Sin navegador de escritorio (sandbox, contenedor,
+   CI), `scripts-agent-ai/bootstrap-browser.sh` prepara un Chromium sin
+   cabeza y `scripts-agent-ai/ui-shots.sh plan.json` captura las pantallas
+   del plan con sesión y tema elegidos, avisando de cualquier error de
+   JavaScript que la pantalla esconda (formato en la cabecera de
+   `ui-shots.mjs`).
 4. Cada push que toca la aplicación lleva una versión SemVer nueva
    (`apps/web-angular/package.json`, `apps/api-java/pom.xml`,
    `package-lock.json`) y entrada de CHANGELOG correspondiente. Lo comprueba el

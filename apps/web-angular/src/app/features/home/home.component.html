@@ -159,14 +159,24 @@
       </section>
     }
 
-    <section class="promo-talk">
-      <h3>¿Te apetece hablar?</h3>
-      <p>Alguien del foro está conectado ahora mismo.</p>
-      @if (auth.isAuthenticated()) {
-        <a class="promo-btn" routerLink="/mensajes/nueva">Escribir un mensaje</a>
-      } @else {
-        <a class="promo-btn" routerLink="/register">Únete y participa</a>
-      }
+    <section class="card promo-talk" aria-labelledby="promo-talk-title">
+      <div class="card-header">
+        <h2 id="promo-talk-title"><app-icon name="message" [size]="15" /> ¿Te apetece hablar?</h2>
+      </div>
+      <div class="card-body">
+        <p>
+          @if (onlineTotal() > 1) {
+            Hay {{ onlineTotal() - (auth.isAuthenticated() ? 1 : 0) }} personas conectadas ahora mismo; siempre hay alguien que escucha.
+          } @else {
+            Escribe cuando lo necesites: el foro se lee a cualquier hora y alguien te responderá.
+          }
+        </p>
+        @if (auth.isAuthenticated()) {
+          <a class="btn btn-primary btn-sm" routerLink="/mensajes/nueva"><app-icon name="edit" [size]="13" /> Escribir un mensaje</a>
+        } @else {
+          <a class="btn btn-primary btn-sm" routerLink="/register">Únete y participa</a>
+        }
+      </div>
     </section>
 
     @if (trending().length > 0) {
@@ -181,14 +191,13 @@
             <li>
               <span class="trend-rank">{{ i + 1 }}</span>
               <div class="trend-main">
-                <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
-                <span class="muted">
+                <a class="trend-title" [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
+                <div class="trend-meta">
                   <a [routerLink]="['/miembros', thread.author.username]" [appMemberCard]="thread.author">{{ thread.author.username }}</a>
-                  · {{ thread.lastPostAt | timeAgo }}</span>
-              </div>
-              <div class="trend-stats">
-                <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span>
-                <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span>
+                  <span>{{ thread.lastPostAt | timeAgo }}</span>
+                  <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span>
+                  <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span>
+                </div>
               </div>
             </li>
           }

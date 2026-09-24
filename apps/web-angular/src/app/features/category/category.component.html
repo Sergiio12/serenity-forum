@@ -109,10 +109,12 @@
       </article>
     }
 
-    <div class="pagination-bar">
-      <app-pagination [currentPage]="currentPage()" [totalPages]="threads().totalPages"
-                      (pageSelected)="goToPage($event)" />
-    </div>
+    @if (threads().totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="currentPage()" [totalPages]="threads().totalPages"
+                        (pageSelected)="goToPage($event)" />
+      </div>
+    }
   }
 </section>
 }

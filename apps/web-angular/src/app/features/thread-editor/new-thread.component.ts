@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -42,7 +42,14 @@ export class NewThreadComponent implements OnInit {
       : [{ label: 'Nuevo hilo' }];
   }
   readonly title = signal('');
-  readonly content = model('');
+  /**
+   * A plain signal on purpose: the application routes with
+   * `withComponentInputBinding()`, which assigns every input of a routed
+   * component from the URL parameters —`undefined` when there is none—, and a
+   * `model()` is an input. The editor below is bound with `[value]` and
+   * `(valueChange)`, which needs no model here.
+   */
+  readonly content = signal('');
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
   readonly pollEnabled = signal(false);

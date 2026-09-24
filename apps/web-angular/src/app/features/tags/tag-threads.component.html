@@ -66,10 +66,12 @@
       }
     </section>
 
-    <div class="pagination-bar">
-      <app-pagination [currentPage]="result.page" [totalPages]="result.totalPages"
-                      (pageSelected)="goToPage($event)" />
-    </div>
+    @if (result.totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="result.page" [totalPages]="result.totalPages"
+                        (pageSelected)="goToPage($event)" />
+      </div>
+    }
   }
 }
 }

@@ -4,6 +4,64 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.61.0] — 2026-09-24
+
+Primera parada del recorrido **con navegador de verdad**. Hasta ahora la interfaz solo se
+verificaba con pruebas de componente sobre jsdom; el entorno no tenía navegador ni permiso
+para instalarlo. Un Chromium sin cabeza empaquetado en npm (`@sparticuz/chromium` +
+`puppeteer-core`, fuera del proyecto y de su `package.json`) lo resuelve, y la primera ronda
+de capturas de las 26 rutas destapó un defecto que ninguna prueba veía.
+
+### Corregido
+
+- **Nadie podía abrir un hilo desde la interfaz.** En `/c/:slug/nuevo` la plantilla
+  lanzaba `Cannot read properties of undefined (reading 'length')` quince veces y el
+  editor no se pintaba (solo la barra «Vista previa»). Causa: la aplicación enruta con
+  `withComponentInputBinding()`, que asigna a cada *entrada* del componente el parámetro
+  de ruta homónimo —`undefined` si no existe—, y `content` era un `model('')`, que es una
+  entrada. Ahora es un `signal('')`. `new-thread.component.spec.ts` gana una prueba que
+  navega con `RouterTestingHarness` y el mismo enlace de entradas que la aplicación: falla
+  con el código anterior y comprueba que el `textarea` existe y que no hay errores.
+- **Tendencias de la semana** (portada): los títulos se cortaban con puntos suspensivos a
+  las diez letras y el autor se montaba sobre el número de respuestas
+  («EquipoSerenidad2 respuestas»). El título tiene ahora dos líneas completas y los
+  números van debajo, con el autor y la hora.
+- **Pie «Tu cuenta»** ofrecía «Iniciar sesión» y «Crear cuenta» con la sesión iniciada.
+  Con sesión: tu perfil, ajustes, notificaciones y mensajes; sin ella: entrar, crear cuenta
+  y «¿Problemas para entrar?».
+- **Navegación principal** con las trece pestañas del equipo (Moderación y Admin) cortaba
+  «Mensajes» a 1280 px. Entre 1180 y 1439 px las pestañas se acercan un poco y, como red,
+  la tira se desplaza en horizontal sin barra en vez de recortar.
+- **«¿Te apetece hablar?»** afirmaba «Alguien del foro está conectado ahora mismo» sin
+  mirar. Ahora es una tarjeta como sus vecinas (cabecera con icono) y dice cuántas personas
+  hay conectadas, o invita a escribir a cualquier hora si no hay nadie.
+- **Cabecera de bienvenida en móvil**: los tres botones caían en una columna de anchos
+  desiguales; ahora ocupan el ancho a partes iguales.
+- **Franja vacía bajo las listas** (categoría, hilo, novedades, etiqueta): la barra de
+  paginación se pintaba aunque hubiera una sola página. Solo aparece con dos o más, como
+  ya hacían marcadores, miembros y vigilados.
+- Consola de administración: «Suspender…» lleva los puntos suspensivos de las acciones
+  que abren un formulario, como «Silenciar…» y «Advertir…».
+
+### Añadido
+
+- `scripts-agent-ai/bootstrap-browser.sh` prepara el navegador en `~/tools/ui-shots`
+  (extrae él mismo las librerías NSS que el paquete solo desempaqueta en Amazon Linux) y
+  `scripts-agent-ai/ui-shots.sh plan.json` captura las pantallas del plan con la sesión
+  del miembro indicado (iniciada por la API y dejada en `sessionStorage` como hace la
+  aplicación), el tema, el tamaño de ventana y clics previos; sale con 1 si alguna pantalla
+  registró errores de consola o de página. `CONTRIBUTING.md` §Flujo de trabajo lo recoge
+  como la vía de verificación visual sin navegador de escritorio.
+
+### Verificación
+
+- 26 rutas capturadas a 1280×900 en claro y oscuro, portada e hilo también a 390×844,
+  con sesión de miembro, equipo y administración; la única con errores de JavaScript era
+  el editor de hilo nuevo, y tras el arreglo ninguna. Capturas de portada, hilo, perfil,
+  miembros, novedades, conectados, moderación, administración y acceso revisadas una a una;
+  el resto en hoja de contactos.
+- `make check` en verde: 375 pruebas Java, 524 Jest.
+
 ## [2.60.0] — 2026-09-24
 
 Segunda pasada del recorrido por la **consola de administración** (`/admin`), la otra
@@ -4537,6 +4595,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

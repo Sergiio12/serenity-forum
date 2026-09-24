@@ -1,0 +1,106 @@
+// Captura pantallas de la aplicación con el Chromium que prepara
+// bootstrap-browser.sh. Es la evidencia visual que pide CONTRIBUTING cuando
+// no hay un navegador de escritorio a mano.
+//
+// Uso (desde scripts-agent-ai/ui-shots.sh, que fija las rutas):
+//   ui-shots.sh plan.json
+//
+// plan.json:
+//   {
+//     "base": "http://localhost:4200",      // la SPA (ng serve con proxy)
+//     "api": "http://localhost:8080",       // la API, para iniciar sesión
+//     "password": "Serenidad2026",          // contraseña de la semilla
+//     "outDir": "/tmp/ui-shots",
+//     "shots": [
+//       { "name": "inicio", "path": "/" },
+//       { "name": "hilo", "path": "/t/1", "user": "paso_a_paso", "full": true },
+//       { "name": "admin-oscuro", "path": "/admin", "user": "admin", "theme": "dark",
+//         "width": 1280, "height": 900, "clicks": [".tabs button:nth-child(4)"], "delay": 800 }
+//     ]
+//   }
+//
+// Cada captura arranca en una página limpia, inicia sesión por la API si
+// hay `user` (la sesión se deja en sessionStorage tal como la guarda la
+// aplicación), fija el tema y navega. Al final imprime una línea por captura
+// con los errores de consola y de página que hubiera, para que un fallo de
+// JavaScript no pase por una pantalla bonita.
+import chromium from '@sparticuz/chromium';
+import puppeteer from 'puppeteer-core';
+import { readFileSync, mkdirSync } from 'node:fs';
+
+const planPath = process.argv[2];
+if (!planPath) {
+  console.error('Uso: node ui-shots.mjs plan.json');
+  process.exit(2);
+}
+const plan = JSON.parse(readFileSync(planPath, 'utf8'));
+const base = plan.base ?? 'http://localhost:4200';
+const api = plan.api ?? 'http://localhost:8080';
+const outDir = plan.outDir ?? '/tmp/ui-shots';
+mkdirSync(outDir, { recursive: true });
+
+const sessions = new Map();
+async function login(user) {
+  if (sessions.has(user)) {
+    return sessions.get(user);
+  }
+  const res = await fetch(api + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ identifier: user, password: plan.password ?? 'Serenidad2026' }),
+  });
+  if (!res.ok) {
+    throw new Error(`login ${user} -> ${res.status}`);
+  }
+  const body = await res.json();
+  sessions.set(user, body);
+  return body;
+}
+
+const browser = await puppeteer.launch({
+  args: [...chromium.args, '--no-sandbox', '--font-render-hinting=none'],
+  executablePath: await chromium.executablePath(),
+  headless: true,
+});
+
+let failures = 0;
+for (const shot of plan.shots) {
+  const page = await browser.newPage();
+  const problems = [];
+  page.on('pageerror', (e) => problems.push('PAGEERROR ' + e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') {
+      problems.push('CONSOLE ' + m.text().slice(0, 200));
+    }
+  });
+  await page.setViewport({ width: shot.width ?? 1280, height: shot.height ?? 900, deviceScaleFactor: 1 });
+  const session = shot.user ? await login(shot.user) : null;
+  // Una ruta inexistente carga la aplicación sin datos: ahí se deja la sesión.
+  await page.goto(base + '/__preparar-captura', { waitUntil: 'domcontentloaded' });
+  await page.evaluate((s, theme) => {
+    sessionStorage.clear();
+    if (s) {
+      sessionStorage.setItem('serenity.session', JSON.stringify({ token: s.token, user: s.user }));
+    }
+    localStorage.setItem('serenity.theme', theme);
+  }, session, shot.theme ?? 'light');
+  await page.goto(base + shot.path, { waitUntil: 'networkidle0', timeout: 60000 });
+  if (shot.waitFor) {
+    await page.waitForSelector(shot.waitFor, { timeout: 15000 }).catch(() => problems.push('WAIT ' + shot.waitFor));
+  }
+  for (const selector of shot.clicks ?? []) {
+    await page.waitForSelector(selector, { timeout: 10000 }).catch(() => problems.push('NOCLICK ' + selector));
+    await page.click(selector).catch(() => problems.push('CLICKFAIL ' + selector));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+  await new Promise((resolve) => setTimeout(resolve, shot.delay ?? 700));
+  const file = `${outDir}/${shot.name}.png`;
+  await page.screenshot({ path: file, fullPage: !!shot.full });
+  if (problems.length > 0) {
+    failures += 1;
+  }
+  console.log(`${shot.name}: ${file} ${problems.length ? '!! ' + [...new Set(problems)].join(' | ') : 'ok'}`);
+  await page.close();
+}
+await browser.close();
+process.exit(failures > 0 ? 1 : 0);
