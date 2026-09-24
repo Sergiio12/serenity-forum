@@ -95,12 +95,15 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     long countByMutedUntilAfter(Instant instant);
 
     /**
-     * Counts the active members with strictly more trophy points than the
-     * given amount, used to compute ranking positions.
+     * Counts the active members placed above one member in the ranking: more
+     * trophy points, or the same points and an earlier account (smaller id).
+     * It is the same rule the leaderboard listing sorts by, so the position
+     * announced on the profile and the row in the list always agree.
      */
     @org.springframework.data.jpa.repository.Query(
-            "select count(u) from ForumUser u where u.trophyPoints > ?1 and u.deletedAt is null")
-    long countByTrophyPointsGreaterThan(int points);
+            "select count(u) from ForumUser u where u.deletedAt is null"
+            + " and (u.trophyPoints > ?1 or (u.trophyPoints = ?1 and u.id < ?2))")
+    long countRankedAbove(int points, Long id);
 
     /**
      * Refreshes the presence stamp of a member in place. Presence is not an

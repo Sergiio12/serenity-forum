@@ -240,6 +240,20 @@
               </div>
             </div>
             <div class="settings-block">
+              <h3><app-icon name="leaf" [size]="13" /> Modo calma</h3>
+              <div class="setting-row">
+                <div>
+                  <strong>Menos color y movimiento</strong>
+                  <p class="muted">Atenúa los acentos y quita las animaciones para los momentos delicados. Es el mismo
+                    interruptor de la hoja en la cabecera; se recuerda en este navegador, no en tu cuenta.</p>
+                </div>
+                <button class="switch" type="button" role="switch" aria-label="Modo calma"
+                        [attr.aria-checked]="calm.calm()" [class.on]="calm.calm()" (click)="calm.toggle()">
+                  <span class="knob"></span>
+                </button>
+              </div>
+            </div>
+            <div class="settings-block">
               <h3><app-icon name="star" [size]="13" /> Portada de tu perfil</h3>
               <p class="muted">El fondo que viste tu cabecera en la página de perfil.</p>
               <div class="cover-row">

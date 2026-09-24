@@ -3,6 +3,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { NewConversationComponent } from './new-conversation.component';
+import { AuthStore } from '../../core/auth-store';
 
 describe('NewConversationComponent', () => {
   let http: HttpTestingController;
@@ -16,6 +17,7 @@ describe('NewConversationComponent', () => {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
         },
+        { provide: AuthStore, useValue: { user: () => ({ username: 'paso_a_paso' }) } },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -23,13 +25,18 @@ describe('NewConversationComponent', () => {
 
   afterEach(() => http.verify());
 
-  const create = (): NewConversationComponent => {
+  const create = (members: Array<{ username: string }> = []): NewConversationComponent => {
     const fixture = TestBed.createComponent(NewConversationComponent);
     fixture.detectChanges();
     http.expectOne('/api/members?page=0&size=50&sort=points')
-      .flush({ items: [], page: 0, size: 50, totalElements: 0, totalPages: 0 });
+      .flush({ items: members, page: 0, size: 50, totalElements: members.length, totalPages: 1 });
     return fixture.componentInstance;
   };
+
+  it('the suggested recipients never include the sender', () => {
+    const component = create([{ username: 'nube_tinta' }, { username: 'paso_a_paso' }, { username: 'admin' }]);
+    expect(component.directory().map((m) => m.username)).toEqual(['nube_tinta', 'admin']);
+  });
 
   it('appends member chips instead of replacing the recipient list', () => {
     const component = create();

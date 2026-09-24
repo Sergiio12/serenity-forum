@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { Bookmark, Page } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -18,7 +19,7 @@ const PAGE_SIZE = 15;
 @Component({
   selector: 'app-bookmarks',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, AppIconComponent, PaginationComponent],
+  imports: [RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, AppIconComponent, PaginationComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bookmarks.component.html',
   styleUrl: './bookmarks.component.scss',

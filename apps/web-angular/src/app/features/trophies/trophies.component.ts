@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { MemberRank, MemberTitleStep, Trophy, UserTrophy } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 /** The two families of trophies, in the order the catalogue lists them. */
 const METRICS: ReadonlyArray<{ key: Trophy['metric']; title: string; unit: string }> = [
@@ -21,7 +22,7 @@ const METRICS: ReadonlyArray<{ key: Trophy['metric']; title: string; unit: strin
 @Component({
   selector: 'app-trophies',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, RelativeTimePipe],
+  imports: [AppIconComponent, RouterLink, RelativeTimePipe, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trophies.component.html',
   styleUrl: './trophies.component.scss',

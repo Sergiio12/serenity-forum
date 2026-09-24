@@ -112,6 +112,30 @@ describe('SettingsComponent', () => {
     expect(buttons[activeIndex].textContent?.toLowerCase()).toContain('perfil');
   });
 
+  it('Apariencia ofrece el modo calma, sincronizado con el interruptor de la cabecera', () => {
+    deepLink = 'apariencia';
+    localStorage.removeItem('serenity.calm');
+
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    flushInitialLoads();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const calmSwitch = el.querySelector<HTMLButtonElement>('button[aria-label="Modo calma"]')!;
+    expect(calmSwitch.getAttribute('aria-checked')).toBe('false');
+
+    calmSwitch.click();
+    fixture.detectChanges();
+    expect(calmSwitch.getAttribute('aria-checked')).toBe('true');
+    expect(document.documentElement.classList.contains('calm-mode')).toBe(true);
+    expect(localStorage.getItem('serenity.calm')).toBe('1');
+
+    calmSwitch.click();
+    fixture.detectChanges();
+    expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
+  });
+
   it('sends a single flipped field when a preference is toggled', () => {
     const fixture = TestBed.createComponent(SettingsComponent);
     fixture.detectChanges();

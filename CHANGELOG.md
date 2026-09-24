@@ -4,6 +4,52 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.63.0] — 2026-09-24
+
+Clasificación coherente con la lista, modo calma en Ajustes, migas en todas las páginas
+
+Tercera parada del recorrido pantalla a pantalla: `/clasificacion`, `/trofeos`,
+`/etiquetas/:slug`, `/conectados`, `/vigilados`, `/marcadores`, `/miembros`,
+`/mensajes/nueva`, `/login`, `/register`, las cinco pestañas de `/ajustes`,
+`/ayuda` a 390 px y la portada en oscuro a 390 px.
+
+### Corregido
+
+- **La posición anunciada en la clasificación no coincidía con la fila.** La
+  franja «#3 · puesto 3 de 6» de `paso_a_paso` convivía con su fila en el
+  sexto lugar de la lista: `rankOf` contaba solo a quienes tenían *más*
+  puntos (ranking de competición) mientras la lista deshacía los empates «por
+  orden de llegada», como promete el subtítulo. Ahora `UserRepository.
+  countRankedAbove(points, id)` cuenta a los activos con más puntos **o los
+  mismos puntos y un `id` menor**, y `listMembers` fija `ORDER BY prop DESC,
+  id ASC` para que la lista y la posición sean la misma verdad. Test nuevo
+  `BookmarkFlowTest.announcedPositionMatchesTheRowInTheLeaderboard`.
+- **«Nueva conversación» te sugería a ti mismo como destinatario.** Los chips
+  y el `datalist` se alimentaban del directorio de miembros sin filtrar; el
+  remitente queda fuera (`NewConversationComponent`, test nuevo).
+- **Reglas dobles en Ajustes.** Una fila de preferencia seguida de un bloque
+  dibujaba dos líneas pegadas (su `border-bottom` y el `border-top` del
+  bloque); lo mismo con la última fila dentro de un bloque. Dos reglas de
+  adyacencia en `settings.component.scss` lo resuelven en claro y en oscuro.
+
+### Añadido
+
+- **Modo calma en Ajustes → Apariencia.** El interruptor de la hoja de la
+  cabecera era la única vía para descubrirlo; ahora también vive junto al
+  tema, con la misma fuente de verdad (`CalmService`) y una nota de que se
+  recuerda en el navegador y no en la cuenta. Test en `SettingsComponent`.
+- **Migas de pan en todas las páginas de nivel superior.** `Hilos vigilados`,
+  `Marcadores`, `Clasificación`, `Trofeos`, `Novedades` y `Ayuda` carecían de
+  ellas mientras `Conectados`, `Miembros` o `Etiquetas` sí las tenían; la
+  cabecera de página es ahora la misma en las 26 rutas.
+
+### Verificación
+
+- `make check` verde (Java, Jest, ESLint, `tsc`, Rust, auditor). Capturas
+  reales con `scripts-agent-ai/ui-shots.sh` antes y después de cada cambio:
+  la franja de la clasificación coincide con el podio/lista; el propio
+  usuario no aparece entre las sugerencias; Ajustes sin reglas dobles.
+
 ## [2.62.0] — 2026-09-24
 
 Segunda parada del recorrido con navegador: pantallas **con datos** (hilo con respuestas y
@@ -4661,6 +4707,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

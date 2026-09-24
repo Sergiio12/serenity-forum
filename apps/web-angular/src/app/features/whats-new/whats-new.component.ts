@@ -9,6 +9,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { plainExcerpt } from '../../shared/rich-text';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 /**
  * "What's new" feed: the latest messages across every board.
@@ -22,7 +23,7 @@ import { plainExcerpt } from '../../shared/rich-text';
 @Component({
   selector: 'app-whats-new',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, MemberHoverDirective ],
+  imports: [AppIconComponent, RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, MemberHoverDirective, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './whats-new.component.html',
   styleUrl: './whats-new.component.scss',

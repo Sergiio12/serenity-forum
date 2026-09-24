@@ -77,6 +77,11 @@
   margin: 1.2rem 0;
   padding-top: 1rem;
   border-top: 1px solid var(--line);
+
+  // A preference row right above already closes with its own rule.
+  .setting-row + & {
+    border-top: 0;
+  }
 }
 
 .field {
@@ -109,6 +114,11 @@
   gap: 1rem;
   padding: 0.7rem 0;
   border-bottom: 1px solid var(--line);
+
+  // Inside a block the next block already draws its own top rule.
+  .settings-block > &:last-child {
+    border-bottom: 0;
+  }
 
   strong {
     font-size: 0.88rem;

@@ -8,6 +8,7 @@ import { ConfirmService } from '../../core/confirm.service';
 import { ContactPolicy, CoverStyle, UserSettings, TotpSetup } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
 import { IgnoreService } from '../../core/ignore.service';
+import { CalmService } from '../../core/calm.service';
 import { ThemeService } from '../../core/theme.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { problemMessage } from '../../core/problem-detail';
@@ -57,6 +58,7 @@ export class SettingsComponent implements OnInit {
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
   readonly theme = inject(ThemeService);
+  readonly calm = inject(CalmService);
 
   readonly tab = signal<SettingsTab>('cuenta');
   readonly settings = signal<UserSettings | null>(null);

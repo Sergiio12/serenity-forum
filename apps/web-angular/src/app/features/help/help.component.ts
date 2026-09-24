@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { detectCountryCode, HELP_COUNTRIES, HelpCountry } from './help-resources.data';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 /**
  * Help page: community rules and mental-health resources, now filtered by
@@ -12,7 +13,7 @@ import { detectCountryCode, HELP_COUNTRIES, HelpCountry } from './help-resources
 @Component({
   selector: 'app-help',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './help.component.html',
   styleUrl: './help.component.scss',

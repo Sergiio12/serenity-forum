@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { Page, WatchedThread as WatchedThreadModel } from '../../core/models/api.models';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
@@ -18,7 +19,7 @@ const PAGE_SIZE = 15;
 @Component({
   selector: 'app-watched',
   standalone: true,
-  imports: [RouterLink, RelativeTimePipe, ThreadIconsComponent, MemberHoverDirective, AppIconComponent, PaginationComponent],
+  imports: [RouterLink, RelativeTimePipe, ThreadIconsComponent, MemberHoverDirective, AppIconComponent, PaginationComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './watched.component.html',
   styleUrl: './watched.component.scss',

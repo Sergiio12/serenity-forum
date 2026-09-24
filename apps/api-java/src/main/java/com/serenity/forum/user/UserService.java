@@ -69,7 +69,10 @@ public class UserService {
      */
     @Transactional(readOnly = true)
     public PageResponse<MemberCardDto> listMembers(int page, int size, String sort, String query) {
-        Pageable pageable = Pagination.limited(page, size, Sort.by(Sort.Direction.DESC, sortProperty(sort)));
+        // Ties are broken by arrival (smaller id first), the same rule `rankOf`
+        // uses, so the directory never disagrees with the announced position.
+        Pageable pageable = Pagination.limited(page, size,
+                Sort.by(Sort.Direction.DESC, sortProperty(sort)).and(Sort.by(Sort.Direction.ASC, "id")));
         String term = query == null ? "" : query.trim();
         Page<ForumUser> users = term.isEmpty()
                 ? userRepository.findAllActive(pageable)
@@ -166,7 +169,7 @@ public class UserService {
     public RankDto rankOf(String username) {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
-        long position = userRepository.countByTrophyPointsGreaterThan(user.getTrophyPoints()) + 1;
+        long position = userRepository.countRankedAbove(user.getTrophyPoints(), user.getId()) + 1;
         MemberTitle current = MemberTitle.resolve(user.getTrophyPoints());
         MemberTitle next = nextTitle(current);
         int pointsToNext = next == null ? 0 : next.getRequiredPoints() - user.getTrophyPoints();

@@ -8,6 +8,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 
 
 /**
@@ -18,7 +19,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-leaderboard',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, AvatarComponent, RankBadgeComponent, MemberHoverDirective],
+  imports: [AppIconComponent, RouterLink, AvatarComponent, RankBadgeComponent, MemberHoverDirective, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './leaderboard.component.html',
   styleUrl: './leaderboard.component.scss',

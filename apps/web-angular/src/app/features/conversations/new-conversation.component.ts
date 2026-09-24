@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
+import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -26,6 +27,7 @@ export const MAX_RECIPIENTS = 5;
 })
 export class NewConversationComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly auth = inject(AuthStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -39,7 +41,10 @@ export class NewConversationComponent implements OnInit {
   readonly sending = signal(false);
 
   ngOnInit(): void {
-    this.api.members(0, 50, 'points').subscribe((page) => this.directory.set(page.items));
+    // The sender is not a possible recipient: the directory leaves them out.
+    const me = this.auth.user()?.username;
+    this.api.members(0, 50, 'points').subscribe((page) =>
+      this.directory.set(page.items.filter((member) => member.username !== me)));
     const to = this.route.snapshot.queryParamMap.get('to');
     if (to) {
       this.recipients.set(to);

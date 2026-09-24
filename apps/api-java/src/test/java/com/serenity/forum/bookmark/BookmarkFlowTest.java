@@ -75,4 +75,38 @@ class BookmarkFlowTest extends BaseIntegrationTest {
         assertThat(highRank.path("pointsToNext").asInt()).isGreaterThanOrEqualTo(0);
         assertThat(highRank.path("title").asText()).isNotBlank();
     }
+
+    @Test
+    void announcedPositionMatchesTheRowInTheLeaderboard() throws Exception {
+        // Two brand-new members tie on points; the earlier account ranks first
+        // and the position each one is told is the row it occupies in the list.
+        String first = registerNamed("tiefirst");
+        String second = registerNamed("tiesecond");
+
+        var firstRank = jsonOf(getAs("/api/members/" + first + "/rank", null));
+        var secondRank = jsonOf(getAs("/api/members/" + second + "/rank", null));
+        assertThat(secondRank.path("position").asLong()).isEqualTo(firstRank.path("position").asLong() + 1);
+
+        // The shared test database holds every member the suite registered, so
+        // the row is looked up on the page the announced position falls into.
+        assertThat(leaderboardRow(first)).isEqualTo(firstRank.path("position").asInt());
+        assertThat(leaderboardRow(second)).isEqualTo(secondRank.path("position").asInt());
+    }
+
+    /** 1-based row of the member in `/api/members?sort=points`, scanning page by page. */
+    private int leaderboardRow(String username) throws Exception {
+        int size = 100;
+        for (int page = 0; ; page++) {
+            var board = jsonOf(getAs("/api/members?page=" + page + "&size=" + size + "&sort=points", null));
+            var items = board.path("items");
+            for (int i = 0; i < items.size(); i++) {
+                if (username.equals(items.get(i).path("username").asText())) {
+                    return page * size + i + 1;
+                }
+            }
+            if (items.size() < size) {
+                return -1;
+            }
+        }
+    }
 }
