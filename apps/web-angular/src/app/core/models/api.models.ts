@@ -657,6 +657,12 @@ export interface AuditEntry {
   createdAt: string;
 }
 
+/** One action code of the security trail and how many times it was recorded. */
+export interface AuditActionCount {
+  action: string;
+  count: number;
+}
+
 /**
  * Audit card of one row (ADR 0006): who created it, who touched it last and, when
  * it is gone, who deleted it. A null actor reads as «the system».

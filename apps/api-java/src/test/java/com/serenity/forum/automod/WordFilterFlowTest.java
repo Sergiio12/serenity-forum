@@ -253,6 +253,8 @@ class WordFilterFlowTest extends BaseIntegrationTest {
         assertThat(created.path("pattern").asText()).isEqualTo(WordMatcher.normalize(pattern));
         assertThat(created.path("action").asText()).isEqualTo(action);
         assertThat(created.path("enabled").asBoolean()).isTrue();
+        // the row just created already answers with its author, like the list will
+        assertThat(created.path("createdByUsername").asText()).isEqualTo("admin");
         return created.path("id").asLong();
     }
 

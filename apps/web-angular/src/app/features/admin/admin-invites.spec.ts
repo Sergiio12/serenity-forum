@@ -64,6 +64,7 @@ describe('AdminComponent — pestaña de invitaciones y seguridad', () => {
             categories: () => of([]),
             site: () => of({ siteName: 'Serenity', tagline: '', registrationOpen: true, rulesText: '', accessMode: 'PUBLIC' }),
             invites: security,
+            auditActionCounts: () => of([]),
             auditLog: () => {
               securityLoads += 1;
               return apiFail ? throwError(() => new Error('500')) : of({ items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 });

@@ -71,6 +71,7 @@ describe('AdminComponent — seguridad', () => {
               securityLoads += 1;
               return of([buildInvite()]);
             },
+            auditActionCounts: () => of([]),
             auditLog: () => of({ items: [], page: 0, size: 25, totalElements: 0, totalPages: 0 }),
             createInvite: (note: string, days: number | null) => {
               createInviteCalls.push({ note, days });

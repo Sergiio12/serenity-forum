@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -7,6 +7,7 @@ import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import {
+  AuditActionCount,
   AuditEntry,
   Category,
   CategoryGroup,
@@ -31,7 +32,9 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { saveTextFile } from '../../shared/download';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
+import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './admin-audit';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -40,34 +43,16 @@ interface SanctionDraft {
 }
 
 /**
- * Human labels of the security trail events, one per code the API records
- * (`audit.record(actor, "code", …)` and `AuthRejectionAuditor`). A code without
- * a label rendered raw; a spec now checks this table against the Java sources.
+ * Lists the console loads on their own. Each one remembers whether its last
+ * load failed, so the panel says so and offers a retry instead of posing as
+ * empty: an empty member table and a member table that never arrived are
+ * different things for the administrator.
  */
-export const AUDIT_ACTION_LABELS: Record<string, string> = {
-  register: 'Registro de cuenta',
-  login_failed: 'Acceso rechazado',
-  totp_enabled: 'Segundo factor activado',
-  totp_disabled: 'Segundo factor desactivado',
-  password_changed: 'Contraseña cambiada',
-  sessions_revoked: 'Sesiones cerradas',
-  invite_created: 'Invitación creada',
-  invite_revoked: 'Invitación retirada',
-  invite_used: 'Invitación usada',
-  record_deleted: 'Registro eliminado',
-  record_restored: 'Registro restaurado',
-  related_accounts_checked: 'Consulta de cuentas relacionadas',
-  request_unauthenticated: 'Petición sin sesión',
-  request_forbidden: 'Petición rechazada por rol',
-  permission_denied: 'Permiso denegado',
-  access_mode_changed: 'Modo de acceso cambiado',
-  config_changed: 'Configuración cambiada',
-  tag_renamed: 'Etiqueta renombrada',
-};
+export type AdminSection = 'members' | 'structure' | 'filters' | 'invites' | 'audit' | 'records';
 
-/** Security events that deserve a red badge: someone was kept out. */
-const AUDIT_ALERT_ACTIONS = new Set(['login_failed', 'request_unauthenticated', 'request_forbidden',
-  'permission_denied']);
+const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
+  members: false, structure: false, filters: false, invites: false, audit: false, records: false,
+};
 
 /**
  * Tabs of the console. Declared outside the class so tests can check every
@@ -106,6 +91,9 @@ export class AdminComponent {
   readonly permissionCatalog = signal<PermissionInfo[]>([]);
   readonly permissionDraft = signal<Record<string, boolean>>({});
   readonly savingPermissions = signal(false);
+
+  /** Which console loads failed last time; see {@link AdminSection}. */
+  readonly failed = signal<Readonly<Record<AdminSection, boolean>>>(NOTHING_FAILED);
 
   /** Each tab carries its own icon, so the template stays free of conditionals. */
   readonly tabs = ADMIN_TABS;
@@ -161,13 +149,12 @@ export class AdminComponent {
   readonly auditTotal = signal(0);
   readonly auditActor = signal('');
   readonly auditAction = signal('');
-  /** Every labelled security event, filterable, sorted in Spanish. */
-  readonly auditActions = [
-    { value: '', label: 'Todos los eventos' },
-    ...Object.entries(AUDIT_ACTION_LABELS)
-      .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'es')),
-  ];
+  /** How many times each action was recorded, as the API counted it. */
+  readonly auditActionCounts = signal<AuditActionCount[]>([]);
+  /** Whether the NDJSON download is in flight. */
+  readonly auditExporting = signal(false);
+  /** The options of the event filter, built from the counts; see `auditActionOptions`. */
+  readonly auditActions = computed(() => auditActionOptions(this.auditActionCounts()));
 
   readonly recordEntities = signal<RecordEntityOption[]>([]);
   readonly recordEntity = signal('');
@@ -204,9 +191,23 @@ export class AdminComponent {
     }
   }
 
+  /** Remembers whether one load of the console failed, for its panel to say so. */
+  private markFailed(section: AdminSection, failed: boolean): void {
+    if (this.failed()[section] !== failed) {
+      this.failed.update((current) => ({ ...current, [section]: failed }));
+    }
+  }
+
   /** Loads the invite codes and the security trail of the board. */
   loadSecurity(): void {
+    this.loadInvites();
+    this.loadAudit();
+  }
+
+  /** Every invite code, newest first. */
+  loadInvites(): void {
     this.invitesLoading.set(true);
+    this.markFailed('invites', false);
     this.api.invites().subscribe({
       next: (list) => {
         this.invites.set(list);
@@ -214,15 +215,21 @@ export class AdminComponent {
       },
       error: () => {
         this.invitesLoading.set(false);
+        this.markFailed('invites', true);
         this.toast.error('No se pudieron cargar las invitaciones.');
       },
     });
-    this.loadAudit();
   }
 
-  /** One page of the security trail with the current filters. */
+  /**
+   * One page of the security trail with the current filters, and the count of
+   * each event so the filter shows what the trail actually holds. The counts
+   * are a convenience: if they fail the page still shows and the filter keeps
+   * its labelled events.
+   */
   loadAudit(): void {
     this.auditLoading.set(true);
+    this.markFailed('audit', false);
     const actor = this.auditActor().trim() || undefined;
     const action = this.auditAction() || undefined;
     this.api.auditLog(this.auditPage(), 25, actor, action).subscribe({
@@ -234,7 +241,40 @@ export class AdminComponent {
       },
       error: () => {
         this.auditLoading.set(false);
+        this.markFailed('audit', true);
         this.toast.error('No se pudo cargar el registro de seguridad.');
+      },
+    });
+    this.api.auditActionCounts().subscribe({
+      next: (counts) => this.auditActionCounts.set(counts),
+      error: () => undefined,
+    });
+  }
+
+  /**
+   * Downloads the trail that matches the current filters as an NDJSON file,
+   * the format external audit tooling reads offline. The session travels in
+   * the request header, so the file is fetched and then handed to the browser
+   * as a download rather than linked.
+   */
+  exportAudit(): void {
+    if (this.auditExporting()) {
+      return;
+    }
+    this.auditExporting.set(true);
+    const actor = this.auditActor().trim() || undefined;
+    const action = this.auditAction() || undefined;
+    this.api.exportAudit(actor, action).subscribe({
+      next: (ndjson) => {
+        this.auditExporting.set(false);
+        const rows = ndjson === '' ? 0 : ndjson.trimEnd().split('\n').length;
+        saveTextFile('serenity-audit-' + new Date().toISOString().slice(0, 10) + '.ndjson', ndjson,
+          'application/x-ndjson;charset=UTF-8');
+        this.toast.success(rows === 1 ? 'Exportado 1 evento.' : 'Exportados ' + rows + ' eventos.');
+      },
+      error: () => {
+        this.auditExporting.set(false);
+        this.toast.error('No se pudo exportar el registro de seguridad.');
       },
     });
   }
@@ -301,9 +341,7 @@ export class AdminComponent {
 
   /** The human state of an invite code for the table. */
   /** Human label for the audited events; unknown actions render as-is. */
-  auditActionLabel(action: string): string {
-    return AUDIT_ACTION_LABELS[action] ?? action;
-  }
+  readonly auditActionLabel = auditActionLabel;
 
   /** Whether the audited event belongs to a request without a session. */
   isAnonymousActor(actor: string): boolean {
@@ -420,6 +458,7 @@ export class AdminComponent {
   /** Loads the automoderation ruleset with how often each rule has fired. */
   loadWordFilters(): void {
     this.wordFilterLoading.set(true);
+    this.markFailed('filters', false);
     this.api.wordFilters().subscribe({
       next: (list) => {
         this.wordFilters.set(list);
@@ -428,6 +467,7 @@ export class AdminComponent {
       },
       error: () => {
         this.wordFilterLoading.set(false);
+        this.markFailed('filters', true);
         this.toast.error('No se pudo cargar la automoderación.');
       },
     });
@@ -503,6 +543,7 @@ export class AdminComponent {
   searchMembers(): void {
     const term = this.query().trim();
     this.loading.set(true);
+    this.markFailed('members', false);
     const onDone = {
       next: (members: MemberCard[]) => {
         this.members.set(members);
@@ -511,6 +552,7 @@ export class AdminComponent {
       error: () => {
         this.toast.error('No se pudo cargar la lista de miembros.');
         this.loading.set(false);
+        this.markFailed('members', true);
       },
     };
     if (term.length >= 2) {
@@ -577,6 +619,17 @@ export class AdminComponent {
 
   closePermissions(): void {
     this.permissionDialog.set(null);
+  }
+
+  /**
+   * A click on the shade around the dialog closes it; a click inside the
+   * card does not, because it bubbles up to the same element. Escape closes
+   * it too, from wherever the focus is inside the dialog.
+   */
+  dismissPermissions(event: Event): void {
+    if (event.target === event.currentTarget) {
+      this.closePermissions();
+    }
   }
 
   togglePermission(key: string, allowed: boolean): void {
@@ -719,10 +772,14 @@ export class AdminComponent {
 
   // ---- Board structure ----
 
-  private loadGroups(): void {
+  loadGroups(): void {
+    this.markFailed('structure', false);
     this.api.categories().subscribe({
       next: (tree) => this.groups.set(tree),
-      error: () => this.toast.info('No se pudo cargar la estructura del foro.'),
+      error: () => {
+        this.markFailed('structure', true);
+        this.toast.error('No se pudo cargar la estructura del foro.');
+      },
     });
   }
 
@@ -787,6 +844,7 @@ export class AdminComponent {
 
   /** Loads the selector of what can be inspected, then its first page. */
   loadRecordEntities(): void {
+    this.markFailed('records', false);
     this.api.recordEntities().subscribe({
       next: (entities) => {
         this.recordEntities.set(entities);
@@ -795,8 +853,20 @@ export class AdminComponent {
         }
         this.loadRecords(0);
       },
-      error: () => this.toast.error('No se pudo cargar qué se puede auditar.'),
+      error: () => {
+        this.markFailed('records', true);
+        this.toast.error('No se pudo cargar qué se puede auditar.');
+      },
     });
+  }
+
+  /** Retries the records tab from wherever it stopped: the catalogue or the rows. */
+  retryRecords(): void {
+    if (this.recordEntities().length === 0) {
+      this.loadRecordEntities();
+    } else {
+      this.loadRecords(this.recordPage());
+    }
   }
 
   /**
@@ -810,6 +880,7 @@ export class AdminComponent {
     }
     this.recordLoading.set(true);
     this.recordPage.set(page);
+    this.markFailed('records', false);
     const since = this.recordSinceIso();
     if (this.recordMode() === 'changes') {
       this.api.recordChanges(entity, since, this.recordSize).subscribe({
@@ -820,6 +891,7 @@ export class AdminComponent {
         },
         error: () => {
           this.recordLoading.set(false);
+          this.markFailed('records', true);
           this.toast.error('No se pudo cargar la ventana de cambios.');
         },
       });
@@ -834,6 +906,7 @@ export class AdminComponent {
         },
         error: () => {
           this.recordLoading.set(false);
+          this.markFailed('records', true);
           this.toast.error('No se pudo cargar el contenido borrado.');
         },
       });

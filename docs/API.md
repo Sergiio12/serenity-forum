@@ -195,6 +195,8 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (ADMIN)      |
 | DELETE | `/admin/invites/{code}`     | Retira un código sin usar (ADMIN)                               |
 | GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (ADMIN); `?actor=` y `?action=` filtran por coincidencia exacta (vacío = sin filtro) |
+| GET    | `/admin/audit/actions`      | Códigos de evento presentes en el registro con su recuento, de más a menos frecuente (ADMIN); alimenta el filtro de la consola |
+| GET    | `/admin/audit/export?actor=&action=&since=&until=&limit=` | Descarga el registro filtrado como NDJSON (`application/x-ndjson`, un objeto por línea con los campos de `/admin/audit`), `limit` (1000 por defecto) acotado a 20 000 (ADMIN) |
 
 Modo de acceso: `accessMode: PUBLIC` (lectura abierta) o `PRIVATE` — en privado toda la API
 exige sesión salvo el arranque (login, registro, `/site`, `/health`), el registro exige un

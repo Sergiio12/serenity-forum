@@ -4,6 +4,77 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.60.0] — 2026-09-24
+
+Segunda pasada del recorrido por la **consola de administración** (`/admin`), la otra
+prioridad de esta fase. Sus seis pestañas medidas con el contador de sentencias de Hibernate
+sobre seis invitaciones, seis reglas, seis hilos borrados y seis miembros amonestados, y sus
+flujos ejercitados en vivo contra la API (invitación creada, listada y retirada; regla que
+bloquea, pausada y eliminada; configuración; pista de registros; permisos; exportación).
+
+### Corregido
+
+- **La regla de automoderación recién creada volvía sin autor.** `WordFilter` lee a quien la
+  creó desde la columna de auditoría `created_by`, que Hibernate rellena al cargar, no al
+  guardar, así que `POST /api/admin/word-filters` respondía `createdByUsername: null` aunque
+  la lista lo mostrara bien después. El constructor conserva ahora la referencia;
+  `WordFilterFlowTest` comprueba la respuesta inmediata.
+- **Una lista que no llegaba se presentaba como vacía.** Si fallaba la carga de miembros,
+  estructura, reglas, invitaciones, registro de seguridad o pista de registros, la consola
+  enseñaba el vacío de esa tabla («Ningún miembro coincide», «No hay reglas. Mientras no
+  añadas ninguna, la automoderación no revisa nada», «Todavía no hay invitaciones») tras un
+  aviso fugaz. Cada sección recuerda ahora si su última carga falló y lo dice en su sitio,
+  con el motivo y un «Reintentar» que repite solo esa carga (la pista de registros reanuda
+  desde donde se quedó: el catálogo o las filas). El recuento de eventos del registro es una
+  comodidad y, si falla, no arrastra al registro.
+- **El diálogo de permisos no se cerraba con el teclado.** Escape lo cierra desde cualquier
+  campo y la sombra solo lo cierra cuando se pulsa fuera de la ficha (comprobación
+  `target === currentTarget` en vez de detener la propagación en la ficha, que era lo que
+  marcaba `click-events-have-key-events`).
+
+### Añadido
+
+- **Exportar el registro de seguridad.** Botón «Exportar» en la pestaña Acceso y seguridad:
+  descarga hasta 1000 eventos con los filtros vigentes (actor, tipo) como
+  `serenity-audit-AAAA-MM-DD.ndjson`, el formato que la consola de auditoría técnica lee sin
+  conexión. `GET /api/admin/audit/export` existía en la API desde 2.14 y no lo usaba ninguna
+  pantalla. La sesión viaja en cabecera, así que el fichero se pide con `HttpClient` y se
+  entrega al navegador como descarga; el botón se desactiva sin eventos y mientras exporta.
+- **El filtro de eventos dice cuántos hay de cada uno.** `GET /api/admin/audit/actions`
+  (también sin uso hasta ahora) alimenta el desplegable: cada tipo etiquetado muestra su
+  recuento, y un código presente en el rastro sin etiqueta aparece tal cual en vez de
+  quedar oculto. Ambas rutas documentadas en `docs/API.md`.
+- Icono `download` en el set compartido; `shared/download.ts` (entregar un texto como
+  descarga) y `features/admin/admin-audit.ts` (vocabulario del registro de seguridad y
+  constructor de las opciones del filtro), extraídos del componente para que la consola no
+  cruce el tope de mil líneas del auditor y la lógica pura se pruebe sin fixture.
+
+### Pruebas
+
+- Java: `QueryBudgetTest.theAdminConsoleCostsTheSameWhateverItsTables`: con seis filas de
+  cada cosa, miembros 4, registro de seguridad 4, invitaciones 4, reglas 5, hilos borrados 3,
+  ventana de cambios 3 e historial de moderación 6 sentencias; ninguna crece con la página.
+  Presupuestos fijados con una de holgura (≤ 5/5/5/6/4/4/7). 375 pruebas Java.
+- Jest: `admin-failures.spec.ts` (nueve pruebas: cada sección fallida se distingue de la
+  vacía, reintenta solo lo suyo y la exportación descarga con los filtros y cuenta las
+  líneas); `admin-members.spec.ts` gana el cierre por Escape y por sombra;
+  `admin-sanctions.spec.ts` comprueba el desplegable con recuentos y códigos sin etiqueta.
+  523 pruebas Jest. `ng lint` sobre la plantilla del admin queda sin avisos.
+
+### Verificación
+
+- API en vivo con la semilla: invitación creada (201) → listada → retirada (`revoked: true`);
+  regla `casino` con `BLOCK` rechaza el mensaje con 400 y texto para el autor, pausada deja
+  pasar el mensaje (que cae en la cuarentena de recién llegados, como corresponde a una
+  cuenta con dos mensajes), eliminada (204); `PUT /api/admin/site` cambia y restaura el lema;
+  `records/entities`, `deleted`, `changes`, ficha e historial responden; permisos efectivos
+  del equipo; `audit/export` devuelve 12 líneas NDJSON; el equipo sin rol de administrador
+  recibe 403 en invitaciones, reglas y registros.
+- Hueco conocido: quedan 16 avisos de accesibilidad en plantillas de otras pantallas
+  (`click-events-have-key-events` en diálogos de moderación, perfil e hilo; `autofocus` en
+  login y buscador; `role="combobox"` sin `aria-controls`) fuera de la puerta de `ng lint`,
+  que solo analiza `src/**/*.ts`. Siguiente parada.
+
 ## [2.59.0] — 2026-09-23
 
 Segunda pasada del recorrido por el **Centro de moderación** (`/moderacion`), la prioridad
@@ -4466,6 +4537,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

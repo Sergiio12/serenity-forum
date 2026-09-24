@@ -87,7 +87,16 @@
     </div>
   }
 
-  @if (loading()) {
+  @if (failed().members) {
+    <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar los miembros</strong>
+        <p>La lista no llegó; no significa que no haya coincidencias. Comprueba la conexión y vuelve a intentarlo.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="searchMembers()">Reintentar</button>
+    </div>
+  } @else if (loading()) {
     <div class="skeleton-table" aria-hidden="true">
       <div class="skeleton-block"></div>
       <div class="skeleton-block"></div>
@@ -212,6 +221,16 @@
 }
 
 @if (activeTab() === 'forums') {
+  @if (failed().structure) {
+    <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar la estructura del foro</strong>
+        <p>Las categorías y subforos no llegaron; hasta que carguen no conviene crear ni editar nada.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="loadGroups()">Reintentar</button>
+    </div>
+  }
   <div class="forum-tools">
     <div class="tool-card">
       <h3><app-icon name="plus" [size]="14" /> Crear subforo</h3>
@@ -313,9 +332,10 @@
 }
 
 @if (permissionDialog(); as dialog) {
-  <div class="modal-backdrop" role="presentation" (click)="closePermissions()">
+  <div class="modal-backdrop" role="presentation" (click)="dismissPermissions($event)"
+       (keydown.escape)="closePermissions()">
     <div class="modal-card permissions-dialog" role="dialog" aria-modal="true"
-         [attr.aria-label]="'Permisos de ' + dialog.username" appFocusOnShow (click)="$event.stopPropagation()">
+         [attr.aria-label]="'Permisos de ' + dialog.username" appFocusOnShow>
       <header class="dialog-head">
         <span class="dialog-glyph"><app-icon name="shield" [size]="16" /></span>
         <div>
@@ -391,7 +411,16 @@
 
     <div class="config-block">
       <h3>Reglas activas</h3>
-      @if (wordFilterLoading()) {
+      @if (failed().filters) {
+        <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar las reglas</strong>
+        <p>Las reglas siguen aplicándose en el servidor; solo falló mostrarlas aquí.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="loadWordFilters()">Reintentar</button>
+    </div>
+      } @else if (wordFilterLoading()) {
         <div class="skeleton-block" aria-hidden="true"></div>
       } @else if (wordFilters().length === 0) {
         <div class="empty-line muted">
@@ -496,7 +525,16 @@
           Código creado: <code>{{ lastMintedCode() }}</code> — cópialo ahora, es de un solo uso.
         </div>
       }
-      @if (invitesLoading()) {
+      @if (failed().invites) {
+        <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar las invitaciones</strong>
+        <p>Los códigos ya creados siguen valiendo; solo falló mostrarlos aquí.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="loadInvites()">Reintentar</button>
+    </div>
+      } @else if (invitesLoading()) {
         <div class="loading">Cargando invitaciones…</div>
       } @else if (invites().length === 0) {
         <div class="empty-line muted">Todavía no hay invitaciones creadas.</div>
@@ -542,8 +580,8 @@
       <div class="toolbar audit-toolbar">
         <select class="role-select" [value]="auditAction()" (change)="auditAction.set($any($event.target).value); applyAuditFilters()"
                 aria-label="Filtrar por tipo de evento">
-          @for (option of auditActions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
+          @for (option of auditActions(); track option.value) {
+            <option [value]="option.value">{{ option.label }}{{ option.count > 0 ? ' (' + option.count + ')' : '' }}</option>
           }
         </select>
         <input type="text" placeholder="Filtrar por actor (usuario exacto)…" maxlength="60"
@@ -562,8 +600,22 @@
         @if (!auditLoading()) {
           <span class="muted audit-count">{{ auditTotal() }} {{ auditTotal() === 1 ? 'evento' : 'eventos' }}</span>
         }
+        <button class="btn btn-ghost btn-sm" type="button" (click)="exportAudit()"
+                [disabled]="auditExporting() || auditLoading() || auditTotal() === 0"
+                title="Descarga hasta 1000 eventos con los filtros actuales, uno por línea (NDJSON)">
+          <app-icon name="download" [size]="13" /> {{ auditExporting() ? 'Exportando…' : 'Exportar' }}
+        </button>
       </div>
-      @if (auditLoading()) {
+      @if (failed().audit) {
+        <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar el registro de seguridad</strong>
+        <p>El rastro sigue escribiéndose en el servidor; solo falló leerlo.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="loadAudit()">Reintentar</button>
+    </div>
+      } @else if (auditLoading()) {
         <div class="skeleton-table" aria-hidden="true">
           <div class="skeleton-block"></div>
           <div class="skeleton-block"></div>
@@ -712,7 +764,16 @@
       </button>
     </div>
 
-    @if (recordLoading()) {
+    @if (failed().records) {
+      <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos consultar la pista de registros</strong>
+        <p>Nada se ha perdido: la pista se escribe en el servidor y solo falló leerla.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="retryRecords()">Reintentar</button>
+    </div>
+    } @else if (recordLoading()) {
       <div class="loading">Consultando la pista de registros…</div>
     } @else if (recordRows().length === 0) {
       <div class="empty-line muted records-empty">

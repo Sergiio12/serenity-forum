@@ -9,7 +9,8 @@ import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuditEntry, LogEntry, MemberCard, Page } from '../../core/models/api.models';
-import { AUDIT_ACTION_LABELS, AdminComponent } from './admin.component';
+import { AdminComponent } from './admin.component';
+import { AUDIT_ACTION_LABELS } from './admin-audit';
 
 /**
  * Consola de administración: el aviso desde la tabla de miembros, el historial
@@ -92,6 +93,7 @@ describe('AdminComponent — avisos, historial y registro de seguridad', () => {
             categories: () => of([]),
             site: () => of({ siteName: 'Serenity', tagline: '', registrationOpen: true, rulesText: '', accessMode: 'PUBLIC' }),
             invites: () => of([]),
+            auditActionCounts: () => of([{ action: 'login_failed', count: 3 }, { action: 'sin_etiqueta', count: 1 }]),
             auditLog: (page: number, _size: number, actor?: string, action?: string) => {
               auditCalls.push({ page, actor, action });
               const entries: AuditEntry[] = action === 'login_failed'
@@ -197,7 +199,12 @@ describe('AdminComponent — avisos, historial y registro de seguridad', () => {
     component.clearAuditFilters();
     expect(component.auditAction()).toBe('');
     expect(auditCalls.at(-1)).toEqual({ page: 0, actor: undefined, action: undefined });
-    expect(component.auditActions[0]).toEqual({ value: '', label: 'Todos los eventos' });
-    expect(component.auditActions.length).toBe(Object.keys(AUDIT_ACTION_LABELS).length + 1);
+    expect(component.auditActions()[0]).toEqual({ value: '', label: 'Todos los eventos', count: -1 });
+    // Labelled events, plus the code the trail holds without a label, each with its count.
+    expect(component.auditActions().length).toBe(Object.keys(AUDIT_ACTION_LABELS).length + 2);
+    expect(component.auditActions().find((option) => option.value === 'login_failed')?.count).toBe(3);
+    expect(component.auditActions().find((option) => option.value === 'sin_etiqueta'))
+      .toEqual({ value: 'sin_etiqueta', label: 'sin_etiqueta', count: 1 });
+    expect(component.auditActions().find((option) => option.value === 'invite_created')?.count).toBe(0);
   });
 });

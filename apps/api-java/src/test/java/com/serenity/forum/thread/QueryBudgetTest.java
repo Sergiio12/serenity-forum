@@ -299,6 +299,55 @@ class QueryBudgetTest extends BaseIntegrationTest {
     }
 
     @Test
+    void theAdminConsoleCostsTheSameWhateverItsTables() throws Exception {
+        String admin = login("admin", "Serenidad2026");
+        // Six invitations, six word filters, six deleted messages of six
+        // members with a warning each, and the access trail they wrote.
+        String first = null;
+        for (int i = 0; i < 6; i++) {
+            String name = registerNamed("budgetadm" + i);
+            first = first == null ? name : first;
+            String member = login(name, "Password123");
+            long threadId = createThread(member, "desahogo", "Hilo administrado numero " + i,
+                    "Un mensaje que la administracion va a borrar para medir la consola.");
+            long postId = jsonOf(getAs("/api/threads/" + threadId, null)).path("posts").path("items").path(0)
+                    .path("id").asLong();
+            postAs("/api/admin/invites", admin, "{\"note\":\"Invitacion de presupuesto " + i + "\",\"validDays\":7}")
+                    .andExpect(status().isCreated());
+            postAs("/api/admin/word-filters", admin, "{\"pattern\":\"presupuesto" + i + "\",\"action\":\"QUARANTINE\"}")
+                    .andExpect(status().isCreated());
+            postAs("/api/moderation/users/" + name + "/warn", admin,
+                    "{\"reason\":\"Aviso de presupuesto\",\"points\":1}").andExpect(status().isOk());
+            deleteAs("/api/threads/" + threadId, admin).andExpect(status().isOk());
+        }
+
+        long members = statementsOf(() -> getAs("/api/members?sort=newest&size=50&q=budgetadm", admin)
+                .andExpect(status().isOk()));
+        long access = statementsOf(() -> getAs("/api/admin/audit?size=25", admin).andExpect(status().isOk()));
+        long invites = statementsOf(() -> getAs("/api/admin/invites", admin).andExpect(status().isOk()));
+        long filters = statementsOf(() -> getAs("/api/admin/word-filters", admin).andExpect(status().isOk()));
+        long deleted = statementsOf(() -> getAs("/api/admin/records/deleted?entity=forum_threads&size=25", admin)
+                .andExpect(status().isOk()));
+        long changes = statementsOf(() -> getAs("/api/admin/records/changes?entity=posts&limit=50", admin)
+                .andExpect(status().isOk()));
+        String warned = first;
+        long history = statementsOf(() -> getAs("/api/moderation/users/" + warned + "/history", admin)
+                .andExpect(status().isOk()));
+
+        // Measured: 4, 4, 4, 5, 3, 3 and 6 —the administrator, their permission
+        // where the route asks for one, the rows and their count— with no
+        // per-row read anywhere. Pinned so a future card or join cannot bring
+        // one in unnoticed.
+        assertThat(members).as("member table search").isLessThanOrEqualTo(5);
+        assertThat(access).as("access audit page").isLessThanOrEqualTo(5);
+        assertThat(invites).as("six invitations").isLessThanOrEqualTo(5);
+        assertThat(filters).as("six word filters").isLessThanOrEqualTo(6);
+        assertThat(deleted).as("six deleted threads").isLessThanOrEqualTo(4);
+        assertThat(changes).as("changed messages").isLessThanOrEqualTo(4);
+        assertThat(history).as("member moderation history").isLessThanOrEqualTo(7);
+    }
+
+    @Test
     void readingAThreadDoesNotRewriteItsRow() throws Exception {
         String author = register("budgetreader");
         long threadId = createThread(author, "desahogo", "Leer no es editar",

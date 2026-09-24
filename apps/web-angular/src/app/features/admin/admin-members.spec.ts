@@ -156,6 +156,25 @@ describe('AdminComponent — miembros: permisos, sanciones y rol', () => {
       expect(component.savingPermissions()).toBe(false);
     });
 
+    it('se cierra pulsando la sombra o Escape, pero no al pulsar dentro de la ficha', () => {
+      const component = boot();
+      component.openPermissions(MEMBER);
+      fixture.detectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      const card = root.querySelector<HTMLElement>('.permissions-dialog')!;
+
+      card.click();
+      expect(component.permissionDialog()).not.toBeNull();
+
+      card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(component.permissionDialog()).toBeNull();
+
+      component.openPermissions(MEMBER);
+      fixture.detectChanges();
+      root.querySelector<HTMLElement>('.modal-backdrop')!.click();
+      expect(component.permissionDialog()).toBeNull();
+    });
+
     it('un fallo al guardar deja al diálogo abierto y avisa', async () => {
       const component = boot();
       component.openPermissions(MEMBER);

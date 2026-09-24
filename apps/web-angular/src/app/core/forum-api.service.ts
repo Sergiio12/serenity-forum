@@ -6,6 +6,7 @@ import {
   AuthResponse,
   RelatedAccount,
   AppNotification,
+  AuditActionCount,
   AuditEntry,
   InviteCode,
   PresenceSummary,
@@ -346,6 +347,26 @@ export class ForumApi {
       params = params.set('action', action);
     }
     return this.http.get<Page<AuditEntry>>('/api/admin/audit', { params });
+  }
+
+  /** Every action code present in the trail with its count, busiest first. Administrators only. */
+  auditActionCounts(): Observable<AuditActionCount[]> {
+    return this.http.get<AuditActionCount[]>('/api/admin/audit/actions');
+  }
+
+  /**
+   * The filtered trail as NDJSON text (one object per line, newest first, at most
+   * `limit` rows) for offline audit tooling. Administrators only.
+   */
+  exportAudit(actor?: string, action?: string, limit = 1000): Observable<string> {
+    let params = new HttpParams().set('limit', limit);
+    if (actor) {
+      params = params.set('actor', actor);
+    }
+    if (action) {
+      params = params.set('action', action);
+    }
+    return this.http.get('/api/admin/audit/export', { params, responseType: 'text' });
   }
 
   /** What the record audit sections can inspect. Administrators only. */

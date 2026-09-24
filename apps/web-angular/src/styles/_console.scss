@@ -124,6 +124,40 @@
   }
 }
 
+/* ---------- Carga fallida de una sección ----------
+
+   Una lista que no llegó no es una lista vacía. El bloque lo dice en el
+   sitio de la tabla, con el motivo en una línea y un único reintento, sin
+   colorear más que el icono: es un aviso de trabajo, no una alarma. */
+.console-failed {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  margin: 0.25rem 0 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+
+  > app-icon { color: var(--danger-text); flex-shrink: 0; }
+
+  > div { flex: 1; min-width: 0; }
+
+  strong { display: block; color: var(--text); }
+
+  p { margin: 0.15rem 0 0; color: var(--text-muted); }
+
+  .btn { flex-shrink: 0; }
+
+  @media (max-width: 560px) {
+    flex-wrap: wrap;
+
+    .btn { margin-left: calc(22px + 0.85rem); }
+  }
+}
+
 /* ---------- Tablas de consola ---------- */
 
 .console-table {

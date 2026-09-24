@@ -63,6 +63,9 @@ public class WordFilter extends AuditableEntity {
     public WordFilter(String pattern, WordFilterAction action, ForumUser author) {
         this.pattern = pattern;
         this.action = action;
+        // The column is written through the trail; the reference is kept so the
+        // row just created answers with its author without a second read.
+        this.author = author;
         setCreatedBy(author == null ? null : author.getId());
     }
 
