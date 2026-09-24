@@ -3,6 +3,7 @@ package com.serenity.forum.thread;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,7 +13,8 @@ import java.util.Optional;
 /**
  * Persistence access for {@link ForumThread} entities plus the board aggregate queries.
  */
-public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> {
+public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
+        JpaSpecificationExecutor<ForumThread> {
 
     /** Visible discussions only: soft-deleted threads stay out of the site totals. */
     long countByDeletedFalseAndAwaitingReviewFalse();

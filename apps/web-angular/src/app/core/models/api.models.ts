@@ -794,6 +794,23 @@ export interface SearchResults {
   members: Page<MemberCard>;
 }
 
+/** Time windows the search accepts, as the API spells them. */
+export type SearchWindow = 'day' | 'week' | 'month' | 'year';
+
+/** Orderings of the search results. */
+export type SearchOrder = 'newest' | 'oldest' | 'replies';
+
+/**
+ * Optional narrowing of a keyword search: one forum, a time window, titles
+ * only and an ordering. Every field absent means «no filter».
+ */
+export interface SearchFilters {
+  category?: string;
+  since?: SearchWindow;
+  in?: 'all' | 'titles';
+  order?: SearchOrder;
+}
+
 export interface AuthResponse {
   token: string | null;
   user: SelfUser | null;

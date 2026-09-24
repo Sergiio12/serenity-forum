@@ -4,6 +4,58 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.66.0] — 2026-09-24
+
+Filtros de búsqueda: foro, fecha, solo títulos y orden en la página de búsqueda y en la API
+
+Segunda funcionalidad del ciclo «más foro»: la fila de «búsqueda avanzada»
+que ofrecen XenForo y Discourse. Hasta ahora una palabra devolvía todo el
+foro mezclado y por fecha; ahora se puede acotar a un foro, a un periodo y
+a los títulos, y ordenar por actividad, antigüedad o respuestas.
+
+### Añadido
+
+- **API.** `GET /api/search?q=` acepta `category` (slug del foro), `since`
+  (`day|week|month|year`), `in` (`all|titles`) y `order`
+  (`newest|oldest|replies`). Un valor desconocido responde 400 con el
+  motivo y un foro inexistente 404: la búsqueda nunca se ensancha en
+  silencio. `SearchFilters` parsea los parámetros; `SearchSpecifications`
+  construye con Criteria una sola consulta por sección (hilos por título,
+  etiqueta o nombre del foro con `exists`; mensajes visibles fuera de la
+  cuarentena), con los `fetch` que necesitan los mapeadores y sin ellos en
+  el `count`. `ForumThreadRepository` y `PostRepository` pasan a exponer
+  `JpaSpecificationExecutor`. «Solo títulos» deja vacías las secciones de
+  mensajes y miembros; un filtro de foro omite la de miembros, que no
+  pertenecen a ningún foro. `SearchFilterFlowTest` cubre cada filtro, su
+  combinación, los rechazos y la reacción propia en resultados filtrados;
+  `QueryBudgetTest` acota la búsqueda filtrada a 9 sentencias (medidas: 7).
+  La búsqueda sin filtros conserva su camino y su presupuesto.
+- **Página de búsqueda (`/busqueda`).** Fila de filtros bajo la caja:
+  conmutador «Todo | Solo títulos», selectores de foro (agrupados como en
+  la portada), fecha y orden, y «Quitar filtros» cuando hay alguno. Los
+  filtros viajan en la URL (`?q=&category=&since=&in=&order=`), de modo que
+  una búsqueda acotada se comparte y se rehace; cambiar un filtro repite
+  la búsqueda y actualiza la dirección sin apilar historial, y el eco de
+  la URL no dispara una segunda llamada. El subtítulo describe la
+  búsqueda en curso («Solo en los títulos de los hilos de «Estudios y
+  trabajo», último mes»). Los valores desconocidos en la URL se descartan
+  en el cliente antes de enviarse. En móvil los selectores ocupan el ancho
+  disponible. `ForumApi.search(query, filters)` y los tipos
+  `SearchFilters`, `SearchWindow` y `SearchOrder` en los modelos; +3 specs.
+  `docs/API.md` actualizado.
+
+### Verificación
+
+- API en marcha con la semilla: `category=estudios`, `in=titles`
+  (mensajes y miembros a 0), `order=replies` (el hilo con tres respuestas
+  pasa a primero), `since=week&order=oldest`, `since=decade` ⇒ 400 con
+  mensaje, `category=nada` ⇒ 404.
+- Capturas con `ui-shots.sh`: `/busqueda?q=estudio` en claro, la misma con
+  los cuatro filtros en oscuro y la versión móvil de 390 px. Sin errores
+  de consola.
+- `make check` verde (379 tests Java, 546 Jest, auditoría 0 errores); `make api-surface`
+  sin llamadas rotas.
+
 ## [2.65.0] — 2026-09-24
 
 Vigilar etiquetas: aviso de cada hilo nuevo con una etiqueta seguida, botón en su ficha y lista en «Vigilados»
@@ -4810,6 +4862,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

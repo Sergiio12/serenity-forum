@@ -54,6 +54,7 @@ import {
   ReportStatus,
   UserSettings,
   Warning,
+  SearchFilters,
   SearchResults,
   SelfUser,
   SiteStats,
@@ -827,8 +828,21 @@ export class ForumApi {
     return this.http.delete<void>(`/api/admin/word-filters/${id}`);
   }
 
-  search(query: string): Observable<SearchResults> {
-    return this.http.get<SearchResults>('/api/search', { params: { q: query } });
+  search(query: string, filters: SearchFilters = {}): Observable<SearchResults> {
+    const params: Record<string, string> = { q: query };
+    if (filters.category) {
+      params['category'] = filters.category;
+    }
+    if (filters.since) {
+      params['since'] = filters.since;
+    }
+    if (filters.in === 'titles') {
+      params['in'] = 'titles';
+    }
+    if (filters.order && filters.order !== 'newest') {
+      params['order'] = filters.order;
+    }
+    return this.http.get<SearchResults>('/api/search', { params });
   }
 
   /** "Find all content" of one member, XenForo style. */

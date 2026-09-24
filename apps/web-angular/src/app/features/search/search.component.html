@@ -12,6 +12,13 @@
       } @else {
         <p class="subtitle">Hilos y mensajes publicados por este miembro.</p>
       }
+    } @else if (filtering()) {
+      <p class="subtitle">
+        @if (filters().in === 'titles') {Solo en los títulos de los hilos} @else {En títulos y mensajes}
+        @if (filteredForum()) { de «{{ filteredForum() }}»} @else { de todo el foro}@if (filters().since) {,
+          {{ sinceLabel() | lowercase }}}.
+        <button class="btn btn-link btn-sm" type="button" (click)="clearFilters()">Quitar filtros</button>
+      </p>
     } @else {
       <p class="subtitle">Busca en los títulos de los hilos y en el texto de los mensajes de todo el foro.</p>
     }
@@ -24,6 +31,50 @@
            [(ngModel)]="query" (keyup.enter)="submit()" />
     <button class="btn btn-primary" type="button" (click)="submit()">Buscar</button>
   </div>
+  @if (!author()) {
+    <div class="filter-row" role="group" aria-label="Filtros de búsqueda">
+      <div class="segmented" role="group" aria-label="Dónde buscar">
+        <button type="button" [class.active]="filters().in !== 'titles'" [attr.aria-pressed]="filters().in !== 'titles'"
+                (click)="setScope('all')">Todo</button>
+        <button type="button" [class.active]="filters().in === 'titles'" [attr.aria-pressed]="filters().in === 'titles'"
+                (click)="setScope('titles')">Solo títulos</button>
+      </div>
+      <label class="filter-box">
+        <span class="muted">Foro</span>
+        <select (change)="setCategory($any($event.target).value)" aria-label="Filtrar por foro">
+          <option value="" [selected]="!filters().category">Todos los foros</option>
+          @for (group of groups(); track group.slug) {
+            <optgroup [label]="group.name">
+              @for (forum of group.forums; track forum.slug) {
+                <option [value]="forum.slug" [selected]="filters().category === forum.slug">{{ forum.name }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </label>
+      <label class="filter-box">
+        <span class="muted">Fecha</span>
+        <select (change)="setSince($any($event.target).value)" aria-label="Filtrar por fecha">
+          @for (option of windows; track option.value) {
+            <option [value]="option.value" [selected]="(filters().since ?? '') === option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="filter-box">
+        <span class="muted">Orden</span>
+        <select (change)="setOrder($any($event.target).value)" aria-label="Ordenar resultados">
+          @for (option of orders; track option.value) {
+            <option [value]="option.value" [selected]="(filters().order ?? 'newest') === option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      @if (filtering()) {
+        <button class="btn btn-ghost btn-sm reset-filters" type="button" (click)="clearFilters()">
+          <app-icon name="close" [size]="12" aria-hidden="true" /> Quitar filtros
+        </button>
+      }
+    </div>
+  }
 </section>
 
 @if (loading()) {
@@ -65,6 +116,7 @@
     }
   </section>
 
+  @if (filters().in !== 'titles') {
   <section class="card">
     <div class="card-header"><h2>Mensajes ({{ r.posts.totalElements }})</h2></div>
     @if (r.posts.items.length === 0) {
@@ -98,8 +150,9 @@
       </div>
     }
   </section>
+  }
 
-  @if (!author()) {
+  @if (!author() && filters().in !== 'titles' && !filters().category) {
   <section class="card">
     <div class="card-header"><h2>Miembros ({{ r.members.totalElements }})</h2></div>
     @if (r.members.items.length === 0) {

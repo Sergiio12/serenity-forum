@@ -231,6 +231,14 @@ class QueryBudgetTest extends BaseIntegrationTest {
         // to run twice, once for the total and once more inside the merge.
         assertThat(guest).as("guest searching a keyword").isLessThanOrEqualTo(8);
         assertThat(member).as("member searching a keyword").isLessThanOrEqualTo(11);
+
+        // The filtered search runs one criteria query per section (page and
+        // count) plus the forum lookup, with the same batched metadata; a
+        // forum filter skips the member section (measured: 7).
+        long filtered = statementsOf(() -> getAs(
+                "/api/search?q=presupuesto%20buscable&category=desahogo&since=week&order=replies", author)
+                .andExpect(status().isOk()));
+        assertThat(filtered).as("member searching with filters").isLessThanOrEqualTo(9);
     }
 
     @Test

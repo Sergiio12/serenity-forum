@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { SearchComponent } from './search.component';
 import { ForumApi } from '../../core/forum-api.service';
-import { MemberCard, Page, SearchResults, Tag, ThreadListItem } from '../../core/models/api.models';
+import { CategoryGroup, MemberCard, Page, SearchFilters, SearchResults, Tag, ThreadListItem } from '../../core/models/api.models';
 import { ParamMap } from '@angular/router';
 
 const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
@@ -83,6 +83,7 @@ describe('SearchComponent — búsqueda global', () => {
   let params$: BehaviorSubject<ParamMap>;
   let searchResponse: SearchResults | { fail: true };
   let searchCalls: string[];
+  let filterCalls: SearchFilters[];
   let authorCalls: string[];
   let scopedCalls: string[][];
   let cloudCalls: number;
@@ -101,8 +102,15 @@ describe('SearchComponent — búsqueda global', () => {
               cloudCalls += 1;
               return of([{ slug: 'ansiedad', title: 'ansiedad' } as Tag]);
             },
-            search: (query: string) => {
+            categories: () => of([{
+              slug: 'bienestar',
+              name: 'Bienestar',
+              description: null,
+              forums: [{ slug: 'desahogo', name: 'Desahogo' }, { slug: 'habitos', name: 'Hábitos' }],
+            } as CategoryGroup]),
+            search: (query: string, filters: SearchFilters = {}) => {
               searchCalls.push(query);
+              filterCalls.push(filters);
               return 'fail' in searchResponse
                 ? throwError(() => new Error('500'))
                 : of(searchResponse);
@@ -131,6 +139,7 @@ describe('SearchComponent — búsqueda global', () => {
   beforeEach(() => {
     searchResponse = buildResults();
     searchCalls = [];
+    filterCalls = [];
     authorCalls = [];
     scopedCalls = [];
     cloudCalls = 0;
@@ -237,6 +246,66 @@ describe('SearchComponent — búsqueda global', () => {
 
     expect(scopedCalls).toEqual([['fresa', 'nube_tinta']]);
     expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('que mencionan «fresa»');
+  });
+
+  it('los filtros de la URL viajan a la API y el subtítulo los describe', () => {
+    setup();
+    params$.next(convertToParamMap({ q: 'sueño', category: 'habitos', since: 'week', order: 'replies' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(filterCalls).toEqual([{ category: 'habitos', since: 'week', order: 'replies' }]);
+    expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('de «Hábitos», última semana');
+    // Con un foro elegido la sección de miembros no tiene sentido y no se pinta.
+    expect(el.textContent).toContain('Hilos (1)');
+    expect(el.textContent).toContain('Mensajes (1)');
+    expect(el.textContent).not.toContain('Miembros (');
+    const forum = el.querySelector<HTMLSelectElement>('select[aria-label="Filtrar por foro"]')!;
+    expect(forum.value).toBe('habitos');
+    expect(el.querySelector('.reset-filters')).not.toBeNull();
+  });
+
+  it('un valor desconocido en la URL se ignora en vez de enviarse', () => {
+    setup();
+    params$.next(convertToParamMap({ q: 'sueño', since: 'decade', order: 'random', in: 'everything' }));
+    fixture.detectChanges();
+
+    expect(filterCalls).toEqual([{}]);
+    expect(fixture.componentInstance.filtering()).toBe(false);
+  });
+
+  it('cambiar un filtro repite la búsqueda, lo refleja en la URL y «Quitar filtros» vuelve a la búsqueda simple', () => {
+    const component = setup();
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    params$.next(convertToParamMap({ q: 'sueño' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Miembros (1)');
+
+    Array.from(el.querySelectorAll<HTMLButtonElement>('.segmented button'))
+      .find((b) => b.textContent!.includes('Solo títulos'))!.click();
+    fixture.detectChanges();
+
+    expect(filterCalls).toEqual([{}, { in: 'titles' }]);
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({
+      queryParams: { q: 'sueño', category: null, since: null, in: 'titles', order: null },
+      replaceUrl: true,
+    }));
+    // Solo títulos: ni mensajes ni miembros en pantalla.
+    expect(el.textContent).toContain('Hilos (1)');
+    expect(el.textContent).not.toContain('Mensajes (');
+    expect(el.textContent).not.toContain('Miembros (');
+
+    // La URL devuelve la misma búsqueda: no se repite la llamada.
+    params$.next(convertToParamMap({ q: 'sueño', in: 'titles' }));
+    fixture.detectChanges();
+    expect(searchCalls).toHaveLength(2);
+
+    component.clearFilters();
+    fixture.detectChanges();
+    expect(filterCalls[2]).toEqual({});
+    expect(el.textContent).toContain('Miembros (1)');
+    expect(el.querySelector('.reset-filters')).toBeNull();
   });
 
   it('términos de una letra no disparan ninguna llamada', () => {

@@ -152,13 +152,52 @@ public class SearchService {
      */
     @Transactional(readOnly = true)
     public SearchResultsDto search(String rawQuery, String viewerUsername) {
+        return search(rawQuery, viewerUsername, SearchFilters.NONE);
+    }
+
+    /**
+     * The same search narrowed by the advanced filters: one forum, a time
+     * window, titles only, another ordering; the forum arrives already
+     * resolved by the controller. Threads match by title, by tag or by the
+     * name of their forum in one query, so the total is exact. A
+     * titles-only search leaves the message and member sections empty; a
+     * forum filter also skips the members, who belong to no forum.
+     */
+    @Transactional(readOnly = true)
+    public SearchResultsDto search(String rawQuery, String viewerUsername, SearchFilters filters) {
         String query = normalizeQuery(rawQuery);
         if (query.length() < MIN_QUERY_LENGTH) {
             throw new BadRequestException("La búsqueda necesita al menos " + MIN_QUERY_LENGTH + " caracteres.");
         }
         String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
-        return new SearchResultsDto(query, searchThreads(pattern), searchPosts(pattern, viewerUsername),
-                searchMembers(query));
+        if (!filters.active()) {
+            return new SearchResultsDto(query, searchThreads(pattern), searchPosts(pattern, viewerUsername),
+                    searchMembers(query));
+        }
+        Long categoryId = filters.categoryId();
+        Page<ForumThread> threads = threadRepository.findAll(
+                SearchSpecifications.threads(pattern, categoryId, filters),
+                PageRequest.of(0, MAX_RESULTS, SearchSpecifications.threadSort(filters.order())));
+        Page<ThreadListItemDto> threadItems = threadService.toListItems(threads);
+        PageResponse<ThreadListItemDto> threadPage = new PageResponse<>(threadItems.getContent(),
+                threadItems.getNumber(), threadItems.getSize(), threadItems.getTotalElements(),
+                threadItems.getTotalPages());
+        PageResponse<SearchResultsDto.PostWithThreadDto> postPage = emptyPage();
+        if (!filters.titlesOnly()) {
+            Page<SearchResultsDto.PostWithThreadDto> posts = toPostResults(postRepository.findAll(
+                    SearchSpecifications.posts(pattern, categoryId, filters),
+                    PageRequest.of(0, MAX_RESULTS, SearchSpecifications.postSort(filters.order()))),
+                    viewerUsername);
+            postPage = new PageResponse<>(posts.getContent(), posts.getNumber(), posts.getSize(),
+                    posts.getTotalElements(), posts.getTotalPages());
+        }
+        PageResponse<MemberCardDto> memberPage = filters.titlesOnly() || categoryId != null
+                ? emptyPage() : searchMembers(query);
+        return new SearchResultsDto(query, threadPage, postPage, memberPage);
+    }
+
+    private static <T> PageResponse<T> emptyPage() {
+        return new PageResponse<>(java.util.List.of(), 0, MAX_RESULTS, 0, 0);
     }
 
     private String normalizeQuery(String rawQuery) {

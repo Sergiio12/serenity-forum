@@ -5,6 +5,64 @@
     input { flex: 1; } }
 }
 
+/* Fila de filtros bajo la caja: ámbito, foro, fecha y orden en una sola línea. */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  padding: 0.6rem 1rem 0.75rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel-raised, var(--panel));
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.filter-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+
+  select {
+    padding: 0.28rem 1.6rem 0.28rem 0.55rem;
+    font-size: 0.8rem;
+    max-width: 14rem;
+  }
+}
+
+.reset-filters { margin-inline-start: auto; }
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+
+  button {
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-faint);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.24rem 0.7rem;
+    cursor: pointer;
+
+    &:hover { color: var(--text); }
+    &.active { background: var(--accent-soft); color: var(--accent-bright); }
+  }
+}
+
+.page-head .subtitle .btn-link { padding: 0 0.15rem; vertical-align: baseline; }
+
+@media (max-width: 640px) {
+  .filter-row { padding-inline: 0.75rem; }
+  .filter-box { flex: 1 1 45%; select { flex: 1; max-width: none; } }
+  .reset-filters { margin-inline-start: 0; }
+}
+
 .result-row {
   display: grid;
   gap: 0.15rem;

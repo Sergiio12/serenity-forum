@@ -129,7 +129,8 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
 | POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |
 | GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica |
-| GET    | `/search?q=&type=`                     | Hilos, mensajes, miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`) |
+| GET    | `/search?q=`                           | Hilos (por título, etiqueta o nombre del foro), mensajes y miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`) |
+| GET    | `/search?q=&category=&since=&in=&order=` | La misma búsqueda con filtros: `category` (slug del foro; 404 si no existe), `since` (`day`, `week`, `month`, `year`), `in` (`all`, `titles`: solo títulos, sin mensajes ni miembros), `order` (`newest`, `oldest`, `replies`). Un valor desconocido es 400; con foro elegido no hay sección de miembros |
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
 | GET    | `/search?q=&author=`                   | La clave solo en el contenido de ese miembro |
 | GET    | `/whats-new`                           | Últimos mensajes de todo el foro; cada ítem lleva `openingPost` (abrió el hilo / respondió) y el mensaje tal como lo ve quien pregunta |
