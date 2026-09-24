@@ -553,6 +553,18 @@
   border-radius: 10px 10px 0 0;
   padding: 4px 4px 0;
   overflow-x: auto;
+  scrollbar-width: thin;
+
+  // On narrow screens the strip scrolls; the fade on the right edge is the
+  // cue that there are more sections than the ones in view.
+  @media (max-width: 600px) {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+    scroll-snap-type: x proximity;
+
+    button {
+      scroll-snap-align: start;
+    }
+  }
 
   button {
     border: none;

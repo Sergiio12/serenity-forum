@@ -222,6 +222,8 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
 
     expect(component.notFound()).toBe(true);
     expect(el.querySelector('.empty-state')!.textContent).toContain('Conversación no encontrada');
+    // The page keeps its place in the site: breadcrumb back to the inbox.
+    expect(el.querySelector('app-breadcrumbs a[href="/mensajes"]')).not.toBeNull();
   });
 
   it('quien abandonó la conversación lee la historia pero ya no puede responder', () => {

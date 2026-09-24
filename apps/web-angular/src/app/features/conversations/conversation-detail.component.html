@@ -1,10 +1,14 @@
 @if (notFound()) {
-  <div class="empty-state">
-    <app-icon name="mail" [size]="26" aria-hidden="true" />
-    <h3>Conversación no encontrada</h3>
-    <p>Las conversaciones privadas solo pueden leerlas sus participantes.</p>
-    <button class="btn btn-ghost" type="button" (click)="back()">Volver a la bandeja</button>
-  </div>
+  <app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: 'No encontrada' }]" />
+  <section class="card">
+    <div class="empty-state">
+      <app-icon name="mail" [size]="26" aria-hidden="true" />
+      <h3>Conversación no encontrada</h3>
+      <p>Puede que el enlace esté mal copiado o que ya no seas participante: las conversaciones privadas
+        solo pueden leerlas quienes están en ellas.</p>
+      <button class="btn btn-ghost" type="button" (click)="back()">Volver a la bandeja</button>
+    </div>
+  </section>
 } @else if (loading() && !conversation()) {
   <div class="skeleton-block" aria-hidden="true"></div>
   <div class="skeleton-block" aria-hidden="true"></div>

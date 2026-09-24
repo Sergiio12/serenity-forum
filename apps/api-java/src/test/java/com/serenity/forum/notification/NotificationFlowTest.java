@@ -70,6 +70,9 @@ class NotificationFlowTest extends BaseIntegrationTest {
         assertThat(notifications.path("items").get(0).path("type").asText()).isEqualTo("LIKE");
         assertThat(notifications.path("items").get(0).path("threadId").asLong()).isEqualTo(threadId);
         assertThat(notifications.path("items").get(0).path("postId").asLong()).isEqualTo(postId);
+        // The reaction name is quoted so the sentence reads naturally in the bell.
+        assertThat(notifications.path("items").get(0).path("message").asText())
+                .isEqualTo(liker + " reaccionó con «Me gusta» a tu mensaje en «Hilo para recibir me gusta».");
     }
 
     @Test

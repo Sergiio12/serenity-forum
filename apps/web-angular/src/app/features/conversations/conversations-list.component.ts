@@ -70,10 +70,20 @@ export class ConversationsListComponent implements OnInit {
     return conversation.participants.filter((participant) => participant.username !== me);
   }
 
-  /** Preview text of the conversation, with a fallback for empty ones. */
+  /**
+   * Preview text of the conversation, with a fallback for empty ones. Inbox
+   * convention: own messages read «Tú: …»; in a one-to-one exchange the other
+   * person is already named on the row, so their excerpt carries no prefix;
+   * only group conversations name the author.
+   */
   previewOf(conversation: ConversationSummary): string {
-    return conversation.lastMessage
-      ? `${conversation.lastMessage.authorUsername}: ${conversation.lastMessage.excerpt}`
-      : 'Sin mensajes todavía.';
+    const last = conversation.lastMessage;
+    if (!last) {
+      return 'Sin mensajes todavía.';
+    }
+    if (last.authorUsername === this.auth.user()?.username) {
+      return `Tú: ${last.excerpt}`;
+    }
+    return this.othersOf(conversation).length > 1 ? `${last.authorUsername}: ${last.excerpt}` : last.excerpt;
   }
 }

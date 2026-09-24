@@ -80,7 +80,7 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].classList.contains('unread')).toBe(true);
     expect(rows[1].classList.contains('unread')).toBe(false);
-    expect(rows[0].textContent).toContain('Eva: mañana revisamos el plan');
+    expect(rows[0].textContent).toContain('mañana revisamos el plan');
     expect(rows[0].querySelector('.with')!.textContent!.trim()).toBe('Eva'); // con quién, sin la persona que lee
     expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('Una conversación con mensajes nuevos');
     expect(el.querySelector('app-pagination')).toBeNull(); // una sola página: sin paginador
@@ -109,7 +109,18 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
   it('una conversación vacía ofrece el texto de reserva', () => {
     const component = setup();
     expect(component.previewOf(buildConversation(3, { lastMessage: null }))).toBe('Sin mensajes todavía.');
-    expect(component.previewOf(buildConversation(4))).toContain('Eva:');
+  });
+
+  it('el extracto sigue la convención de bandeja: sin prefijo a solas, «Tú:» si es mío, autor en grupo', () => {
+    const component = setup();
+    const at = '2026-09-14T20:00:00Z';
+    expect(component.previewOf(buildConversation(4))).toBe('mañana revisamos el plan');
+    expect(component.previewOf(buildConversation(5, {
+      lastMessage: { authorUsername: 'sergio', excerpt: 'vale, gracias', at },
+    }))).toBe('Tú: vale, gracias');
+    expect(component.previewOf(buildConversation(6, {
+      participants: [buildCard({ username: 'Eva' }), buildCard({ username: 'Luis' }), buildCard({ username: 'sergio' })],
+    }))).toBe('Eva: mañana revisamos el plan');
   });
 
   it('la bandeja vacía invita a buscar compañía', () => {

@@ -4,6 +4,47 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.64.0] — 2026-09-24
+
+Bandeja de mensajes con convención de extracto, avisos de reacción legibles y pestañas de perfil con pista de desplazamiento
+
+Cuarta parada del recorrido pantalla a pantalla: portada de escritorio,
+`/etiquetas`, `/busqueda` con resultados, `/notificaciones`, `/mensajes`,
+`/mensajes/:id` (existente y no encontrada), perfil propio, ajeno y como
+visitante anónimo, más búsqueda, notificaciones, perfil, ajustes e hilo a
+390 px (claro y oscuro).
+
+### Corregido
+
+- **La bandeja de mensajes nombraba dos veces a la misma persona.** Cada fila
+  mostraba «piano_y_lluvia» bajo el título y de nuevo «piano_y_lluvia: …» en
+  el extracto. `previewOf` sigue ahora la convención de cualquier bandeja: si
+  el último mensaje es tuyo, «Tú: …»; a solas con otra persona, el extracto
+  sin prefijo (ya está nombrada en la fila); solo en grupo se antepone el
+  autor. Test ampliado en `ConversationsListComponent`.
+- **«apuntes_y_cafe reaccionó Me gusta a tu mensaje…»** se leía a trompicones.
+  `PostReactionService` compone ahora «reaccionó con «Me encanta» a tu
+  mensaje en «…»» y la etiqueta de la campana pasa de «Me gusta» a
+  «Reacción» (hay seis tipos). Aserción nueva sobre el texto en
+  `NotificationFlowTest`.
+- **La conversación no encontrada quedaba fuera de sitio**: sin migas ni
+  tarjeta, con un texto que no explicaba el caso más habitual (ya no eres
+  participante). Ahora conserva las migas hasta la bandeja y lo explica.
+
+### Mejorado
+
+- **Pestañas del perfil en móvil.** La tira desplazable cortaba justo en el
+  borde de «Actividad reciente» sin indicio de que hubiera dos secciones
+  más; a ≤ 600 px lleva un degradado en el borde derecho y ajuste de
+  desplazamiento por pestaña (`scroll-snap`).
+
+### Verificación
+
+- `make check` verde. Capturas reales antes y después: bandeja de
+  `paso_a_paso` (extracto sin prefijo) y de `piano_y_lluvia` («Tú: …»),
+  campana de `apuntes_y_cafe` con la nueva frase, conversación inexistente
+  con migas y perfil a 390 px con el degradado de las pestañas.
+
 ## [2.63.0] — 2026-09-24
 
 Clasificación coherente con la lista, modo calma en Ajustes, migas en todas las páginas
@@ -4707,6 +4748,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 
