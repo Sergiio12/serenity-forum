@@ -18,6 +18,7 @@
       <span class="muted">{{ t.replyCount }} {{ t.replyCount === 1 ? 'respuesta' : 'respuestas' }} ·
             {{ t.viewCount }} {{ t.viewCount === 1 ? 'vista' : 'vistas' }}</span>
       <span class="spacer"></span>
+      <div class="thread-actions">
       @if (auth.isAuthenticated()) {
         <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()" [attr.aria-pressed]="t.bookmarked">
           @if (t.bookmarked) {
@@ -38,6 +39,7 @@
           Prefijo y etiquetas
         </button>
       }
+      </div>
     </div>
 
     @if (auth.isStaff()) {

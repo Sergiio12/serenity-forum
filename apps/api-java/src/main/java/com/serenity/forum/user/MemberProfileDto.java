@@ -35,8 +35,9 @@ public record MemberProfileDto(MemberCardDto member, String bio, String location
     }
 
     /**
-     * The latest wall post on the member's own profile, shown as their status
-     * under the username, XenForo style.
+     * The latest message the member wrote on their own wall, shown as their
+     * status under the username, XenForo style. Visitors' greetings on the
+     * wall do not count: they are somebody else's words.
      */
     public record StatusDto(String message, Instant createdAt) {
     }

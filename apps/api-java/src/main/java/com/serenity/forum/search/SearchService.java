@@ -79,7 +79,7 @@ public class SearchService {
         threadPage = new PageResponse<>(threadItems.getContent(), threadItems.getNumber(),
                 threadItems.getSize(), threadItems.getTotalElements(), threadItems.getTotalPages());
         Page<SearchResultsDto.PostWithThreadDto> postItems = toPostResults(postRepository
-                .findByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(author.getId(),
+                .findVisibleByAuthorId(author.getId(),
                         PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt"))), viewerUsername);
         postPage = new PageResponse<>(postItems.getContent(), postItems.getNumber(), postItems.getSize(),
                 postItems.getTotalElements(), postItems.getTotalPages());
@@ -255,7 +255,9 @@ public class SearchService {
             PostDto postDto = mapped.next();
             return new SearchResultsDto.PostWithThreadDto(postDto, post.getThread().getId(),
                     post.getThread().getPublicKey(),
-                    post.getThread().getTitle());
+                    post.getThread().getTitle(),
+                    post.getThread().getCategory().getSlug(),
+                    post.getThread().getCategory().getName());
         });
     }
 }

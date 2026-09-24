@@ -36,9 +36,12 @@ public interface ProfilePostRepository extends JpaRepository<ProfilePost, Long> 
     Page<ProfilePost> findWallOf(@Param("owner") String ownerUsername, Pageable pageable);
 
     /**
-     * The newest messages of a wall by owner id, without the page count: the
-     * profile shows only the latest one as the member's status.
+     * The newest messages a member wrote on their own wall, without the page
+     * count: the profile shows only the latest one as the member's status.
+     * Posts written by visitors are excluded on purpose — a greeting left by
+     * somebody else must never read as the member's own words in the hero.
      */
-    @Query("select p from ProfilePost p where p.owner.id = :ownerId order by p.createdAt desc, p.id desc")
-    List<ProfilePost> findLatestByOwnerId(@Param("ownerId") Long ownerId, Pageable pageable);
+    @Query("select p from ProfilePost p where p.owner.id = :ownerId and p.author.id = :ownerId"
+            + " order by p.createdAt desc, p.id desc")
+    List<ProfilePost> findLatestOwnStatus(@Param("ownerId") Long ownerId, Pageable pageable);
 }

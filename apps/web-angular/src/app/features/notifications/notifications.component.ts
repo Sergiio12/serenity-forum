@@ -6,7 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { NotificationStore } from '../../core/notification-store';
 import { AppNotification, Page } from '../../core/models/api.models';
-import { notificationKind } from '../../core/notification-kinds';
+import { notificationKind, splitActor } from '../../core/notification-kinds';
 import { notificationLink } from '../../core/notification-link';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -117,6 +117,7 @@ export class NotificationsComponent {
 
   /** Icon, label and colour family of a type, shared with the bell dropdown. */
   readonly kind = notificationKind;
+  readonly parts = splitActor;
 
   open(notification: AppNotification): void {
     if (!notification.read) {

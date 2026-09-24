@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 
 import { AppComponent } from './app.component';
@@ -240,5 +240,22 @@ describe('AppComponent — cascarón del foro', () => {
     component.toggleCalm();
     expect(localStorage.getItem('serenity.calm')).toBe('0');
     expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
+  });
+
+  it('un clic en una @mención dentro de un mensaje navega por el router, sin recargar la página', () => {
+    boot();
+    const router = TestBed.inject(Router);
+    const navigate = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const host = document.createElement('div');
+    host.className = 'rich-text';
+    host.innerHTML = '<a class="mention" href="/miembros/ana">@ana</a>';
+    document.body.appendChild(host);
+
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    host.querySelector('a')!.dispatchEvent(event);
+
+    expect(navigate).toHaveBeenCalledWith('/miembros/ana');
+    expect(event.defaultPrevented).toBe(true);
+    host.remove();
   });
 });

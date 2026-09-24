@@ -47,6 +47,35 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void profileStatusIsOnlyWhatTheMemberWroteOnTheirOwnWall() throws Exception {
+        String owner = registerNamed("statusowner");
+        String ownerToken = login(owner, "Password123");
+        String visitor = registerNamed("statusvisitor");
+        String visitorToken = login(visitor, "Password123");
+
+        // A visitor's greeting must not become the member's status line.
+        postAs("/api/members/" + owner + "/wall", visitorToken,
+                "{\"body\":\"¡Bienvenida! Un abrazo grande de parte de todos.\"}")
+                .andExpect(status().isCreated());
+        var greetedOnly = jsonOf(getAs("/api/members/" + owner, null));
+        assertThat(greetedOnly.path("status").isNull()).isTrue();
+
+        // The member's own words do.
+        postAs("/api/members/" + owner + "/wall", ownerToken,
+                "{\"body\":\"Hoy toca descansar y beber agua.\"}")
+                .andExpect(status().isCreated());
+        var withStatus = jsonOf(getAs("/api/members/" + owner, null));
+        assertThat(withStatus.path("status").path("message").asText()).isEqualTo("Hoy toca descansar y beber agua.");
+
+        // A later visitor post does not replace it either.
+        postAs("/api/members/" + owner + "/wall", visitorToken,
+                "{\"body\":\"Qué buen plan, descansa mucho.\"}")
+                .andExpect(status().isCreated());
+        var still = jsonOf(getAs("/api/members/" + owner, null));
+        assertThat(still.path("status").path("message").asText()).isEqualTo("Hoy toca descansar y beber agua.");
+    }
+
+    @Test
     void silenceBlocksWritingAndDeletionRespectsPermissions() throws Exception {
         String owner = registerNamed("wallowner2");
         String author = registerNamed("wallauthor2");

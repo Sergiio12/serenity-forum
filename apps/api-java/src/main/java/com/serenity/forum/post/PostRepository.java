@@ -167,8 +167,11 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      * Messages still held in the quarantine and messages of a deleted thread
      * stay out, exactly as in every other public listing.
      */
-    Page<Post> findByAuthorIdAndThreadDeletedFalseAndQuarantinedFalseOrderByCreatedAtDesc(Long authorId,
-            Pageable pageable);
+    @Query(value = "select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
+            + "where p.author.id = :authorId and t.deleted = false and p.quarantined = false",
+            countQuery = "select count(p.id) from Post p where p.author.id = :authorId "
+                    + "and p.thread.deleted = false and p.quarantined = false")
+    Page<Post> findVisibleByAuthorId(Long authorId, Pageable pageable);
 
     /**
      * Finds the latest visible messages written by a member.
@@ -198,8 +201,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     /**
      * Searches messages by content, case insensitive.
      */
-    @Query(value = "select p from Post p join fetch p.thread join fetch p.author "
-            + "where p.thread.deleted = false and p.quarantined = false and lower(p.content) like lower(:pattern)",
+    @Query(value = "select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
+            + "where t.deleted = false and p.quarantined = false and lower(p.content) like lower(:pattern)",
             countQuery = "select count(p.id) from Post p where p.thread.deleted = false "
                     + "and p.quarantined = false and lower(p.content) like lower(:pattern)")
     Page<Post> searchByContent(String pattern, Pageable pageable);
@@ -208,8 +211,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      * Searches messages by content restricted to one author: the keyword search
      * scoped to the content of a member.
      */
-    @Query(value = "select p from Post p join fetch p.thread join fetch p.author "
-            + "where p.thread.deleted = false and p.quarantined = false and p.author.id = :authorId "
+    @Query(value = "select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
+            + "where t.deleted = false and p.quarantined = false and p.author.id = :authorId "
             + "and lower(p.content) like lower(:pattern)",
             countQuery = "select count(p.id) from Post p where p.thread.deleted = false "
                     + "and p.quarantined = false and p.author.id = :authorId "

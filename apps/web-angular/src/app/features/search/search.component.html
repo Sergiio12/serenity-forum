@@ -1,3 +1,5 @@
+<app-breadcrumbs [items]="[{ label: author() ? 'Contenido de ' + author() : 'Búsqueda' }]" />
+
 <div class="page-head">
   <div>
     <h1>@if (author()) {Contenido de {{ author() }}} @else {Búsqueda}</h1>
@@ -56,7 +58,7 @@
     }
     @for (thread of r.threads.items; track thread.id) {
       <div class="result-row">
-        <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
+        <a [routerLink]="['/t', thread.publicKey || thread.id]" [innerHTML]="highlight(thread.title)"></a>
         <span class="muted">{{ thread.categoryName }} · {{ thread.author.username }} ·
           {{ thread.lastPostAt | timeAgo }}</span>
       </div>
@@ -70,7 +72,8 @@
     }
     @for (item of r.posts.items; track item.post.id) {
       <div class="result-row" [class.collapsed]="coverOf(item.post) === 'ignored'">
-        <a [routerLink]="['/t', item.threadKey || item.threadId]" [fragment]="postFragment(item.post)">{{ item.threadTitle }}</a>
+        <a [routerLink]="['/t', item.threadKey || item.threadId]" [fragment]="postFragment(item.post)"
+           [innerHTML]="highlight(item.threadTitle)"></a>
         @switch (coverOf(item.post)) {
           @case ('ignored') {
             <span class="excerpt cover muted" role="note">
@@ -87,9 +90,11 @@
             </span>
           }
           @default {
-            <span class="excerpt muted">{{ plainExcerpt(item.post.content) }}</span>
+            <span class="excerpt muted" [innerHTML]="excerpt(item.post.content)"></span>
           }
         }
+        <span class="muted result-meta">{{ item.categoryName }} · {{ item.post.author.username }} ·
+          {{ item.post.createdAt | timeAgo }}</span>
       </div>
     }
   </section>
@@ -103,7 +108,7 @@
     @for (member of r.members.items; track member.username) {
       <div class="result-row member">
         <app-avatar [username]="member.username" [size]="30" />
-        <a [routerLink]="['/miembros', member.username]">{{ member.username }}</a>
+        <a [routerLink]="['/miembros', member.username]" [innerHTML]="highlight(member.username)"></a>
         <span class="muted">{{ member.title }} · {{ member.postCount }}
           {{ member.postCount === 1 ? 'mensaje' : 'mensajes' }}</span>
       </div>

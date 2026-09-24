@@ -8,6 +8,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConversationDetail, ConversationMessage, MemberCard } from '../../core/models/api.models';
+import { NotificationStore } from '../../core/notification-store';
 import { NotificationStreamService } from '../../core/notification-stream.service';
 
 const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
@@ -47,6 +48,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
   let conversationResponse: ConversationDetail | { error: true };
   let conversationCalls: number;
   let readCalls: number[];
+  let badgeRefreshes: number;
   let replyCalls: Array<{ id: number; body: string }>;
   let leaveCalls: number[];
   let confirmAnswer: boolean;
@@ -110,6 +112,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
           useValue: { error: (message: string) => toasts.push('error: ' + message) },
         },
         { provide: NotificationStreamService, useValue: { events: liveEvents } },
+        { provide: NotificationStore, useValue: { refreshConversations: () => { badgeRefreshes += 1; } } },
       ],
     });
     fixture = TestBed.createComponent(ConversationDetailComponent);
@@ -121,6 +124,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     conversationResponse = buildConversation();
     conversationCalls = 0;
     readCalls = [];
+    badgeRefreshes = 0;
     replyCalls = [];
     leaveCalls = [];
     confirmAnswer = true;
@@ -139,6 +143,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     expect(el.querySelector('.conversation-head h2')!.textContent).toContain('Plan de ánimo para el mes');
     expect(el.querySelectorAll('.bubble-row').length).toBe(2);
     expect(readCalls).toEqual([7]);
+    expect(badgeRefreshes).toBe(1); // la insignia «Mensajes» baja al abrir, sin esperar al sondeo
     expect(el.querySelector('.older-note')).toBeNull(); // la historia entera está en pantalla
   });
 
@@ -184,6 +189,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     fixture.detectChanges();
     expect(component.conversation()!.messages).toHaveLength(3);
     expect(readCalls).toEqual([7, 7]); // lo nuevo queda leído al verse
+    expect(badgeRefreshes).toBe(2);
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('.bubble-row')).toHaveLength(3);
   });
 

@@ -39,3 +39,24 @@ const UNKNOWN_KIND: NotificationKind = { icon: 'bell', label: 'Aviso', tone: 'to
 export function notificationKind(type: string): NotificationKind {
   return NOTIFICATION_KINDS[type] ?? UNKNOWN_KIND;
 }
+
+/** A notification message split into the member who caused it and the rest. */
+export interface NotificationMessageParts {
+  /** Actor's username when the message opens with it; `null` otherwise. */
+  actor: string | null;
+  /** Remainder of the message (the whole message when there is no actor). */
+  rest: string;
+}
+
+/**
+ * Every message the API writes for a member action opens with the actor's
+ * username («ana te ha escrito: …»). Splitting it lets the page set the
+ * name in bold and drop the redundant «por ana» from the meta line, while
+ * system messages without an actor stay untouched.
+ */
+export function splitActor(message: string, actor: string | null | undefined): NotificationMessageParts {
+  if (actor && message.startsWith(actor + ' ')) {
+    return { actor, rest: message.slice(actor.length) };
+  }
+  return { actor: null, rest: message };
+}

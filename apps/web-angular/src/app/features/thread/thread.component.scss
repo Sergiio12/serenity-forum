@@ -6,6 +6,21 @@
   flex-wrap: wrap;
 }
 
+/* The actions travel together: on a phone they drop to their own line as
+   a row, never one button to the right and the next one to the left. */
+.thread-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+
+  @media (max-width: 560px) {
+    width: 100%;
+
+    .btn { flex: 1 1 auto; justify-content: center; }
+  }
+}
+
 .posts { display: grid; gap: 0.65rem; }
 
 /* Franja de moderación separada de las acciones de miembro, igual que en

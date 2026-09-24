@@ -62,15 +62,16 @@
         <h2 class="day-label">{{ group.label }}</h2>
         <ul class="notification-list" [attr.aria-label]="'Notificaciones de ' + group.label.toLowerCase()">
           @for (notification of group.items; track notification.id) {
-            <li>
+            <li class="notification-item" [class.unread]="!notification.read">
+              @let msg = parts(notification.message, notification.actorUsername);
               <button type="button" class="notification" [class.unread]="!notification.read"
                       (click)="open(notification)">
                 <span class="icon" [class]="kind(notification.type).tone" aria-hidden="true"><app-icon [name]="kind(notification.type).icon" [size]="15" /></span>
                 <span class="body">
-                  <span class="message">{{ notification.message }}</span>
+                  <span class="message">@if (msg.actor) {<strong>{{ msg.actor }}</strong>}{{ msg.rest }}</span>
                   <span class="meta">
                     {{ kind(notification.type).label }}
-                    @if (notification.actorUsername) {
+                    @if (notification.actorUsername && !msg.actor) {
                       · por {{ notification.actorUsername }}
                     }
                     · {{ notification.createdAt | timeAgo }}

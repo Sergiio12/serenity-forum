@@ -8,6 +8,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConversationDetail } from '../../core/models/api.models';
+import { NotificationStore } from '../../core/notification-store';
 import { NotificationStreamService } from '../../core/notification-stream.service';
 import { renderRichText } from '../../shared/rich-text';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -43,6 +44,7 @@ export class ConversationDetailComponent implements OnInit {
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(FeedbackService);
   private readonly stream = inject(NotificationStreamService);
+  private readonly notifications = inject(NotificationStore);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly auth = inject(AuthStore);
@@ -69,7 +71,7 @@ export class ConversationDetailComponent implements OnInit {
         next: (conversation) => {
           this.conversation.set(conversation);
           this.loading.set(false);
-          this.api.markConversationRead(conversation.id).subscribe();
+          this.markRead(conversation.id);
           this.scrollToLatest(false);
         },
         error: () => {
@@ -113,7 +115,7 @@ export class ConversationDetailComponent implements OnInit {
           return;
         }
         this.conversation.set(fresh);
-        this.api.markConversationRead(fresh.id).subscribe();
+        this.markRead(fresh.id);
         this.scrollToLatest(true);
       },
       error: () => undefined,
@@ -188,6 +190,18 @@ export class ConversationDetailComponent implements OnInit {
    * instantly when the conversation opens and smoothly when their own reply
    * lands, so it never appears below the fold.
    */
+  /**
+   * Tells the API the conversation was read and then refreshes the header
+   * badge, so «Mensajes 2» does not linger while the member is looking at
+   * the very messages it counts.
+   */
+  private markRead(id: number): void {
+    this.api.markConversationRead(id).subscribe({
+      next: () => this.notifications.refreshConversations(),
+      error: () => undefined,
+    });
+  }
+
   private scrollToLatest(smooth: boolean): void {
     setTimeout(() => {
       document.querySelector('.thread .bubble-row:last-child')

@@ -133,7 +133,9 @@
                   <app-icon [name]="p.viewerFollows ? 'check' : 'users'" [size]="13" />
                   {{ p.viewerFollows ? 'Siguiendo' : 'Seguir' }}
                 </button>
-                <span class="follow-note">{{ p.followsYou ? 'Te sigue' : 'No te sigue' }}</span>
+                @if (p.followsYou) {
+                  <span class="follow-note" title="Este miembro te sigue">Te sigue</span>
+                }
               </div>
               <button class="btn btn-primary pill" type="button" (click)="startConversation()"><app-icon name="mail" [size]="13" /> Conversación</button>
               @if (canIgnore()) {

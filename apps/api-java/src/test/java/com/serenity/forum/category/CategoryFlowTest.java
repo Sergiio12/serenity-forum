@@ -137,6 +137,10 @@ class CategoryFlowTest extends BaseIntegrationTest {
 
         var byContent = jsonOf(getAs("/api/search?q=mandarina", null));
         assertThat(byContent.path("posts").path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
+        var hit = byContent.path("posts").path("items").get(0);
+        assertThat(hit.path("threadTitle").asText()).isEqualTo("Titulo unico buscable zanahoria");
+        assertThat(hit.path("categorySlug").asText()).isEqualTo("estudios");
+        assertThat(hit.path("categoryName").asText()).isNotBlank();
 
         var byTitle = jsonOf(getAs("/api/search?q=zanahoria", null));
         assertThat(byTitle.path("threads").path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
@@ -149,6 +153,7 @@ class CategoryFlowTest extends BaseIntegrationTest {
         var byAuthor = jsonOf(getAs("/api/search?author=" + authorName, null));
         assertThat(byAuthor.path("threads").path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
         assertThat(byAuthor.path("posts").path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(byAuthor.path("posts").path("items").get(0).path("categorySlug").asText()).isEqualTo("estudios");
         assertThat(byAuthor.path("members").path("items").get(0).path("username").asText()).isEqualTo(authorName);
 
         getAs("/api/search?author=nadie-con-este-nombre", null).andExpect(status().isNotFound());

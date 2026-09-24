@@ -8,7 +8,8 @@ import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
-import { plainExcerpt } from '../../shared/rich-text';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { excerptAround, highlightTerms } from '../../shared/rich-text';
 
 /**
  * Search results across threads, messages and members.
@@ -16,7 +17,7 @@ import { plainExcerpt } from '../../shared/rich-text';
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, RelativeTimePipe, AppIconComponent, TagChipComponent],
+  imports: [RouterLink, FormsModule, AvatarComponent, RelativeTimePipe, AppIconComponent, TagChipComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',
@@ -38,8 +39,27 @@ export class SearchComponent implements OnInit {
   readonly popularTags = signal<Tag[]>([]);
   /** Message previews whose cover (sensitive or ignored author) the reader lifted. */
   readonly revealed = signal<ReadonlySet<number>>(new Set());
+  /**
+   * Words of the search that produced the current results. Kept apart from
+   * `query` so typing in the box does not move the highlights until the
+   * search is actually sent.
+   */
+  private readonly highlighted = signal('');
 
-  protected readonly plainExcerpt = plainExcerpt;
+  /** Title or name with the searched words marked; safe for `[innerHTML]`. */
+  protected highlight(text: string): string {
+    return highlightTerms(text, this.activeTerms());
+  }
+
+  /** Message preview centred on the first searched word, then marked. */
+  protected excerpt(content: string): string {
+    return highlightTerms(excerptAround(content, this.activeTerms()), this.activeTerms());
+  }
+
+  /** The words being highlighted: what the last search actually asked for. */
+  private activeTerms(): string {
+    return this.highlighted();
+  }
 
   ngOnInit(): void {
     this.api.tagCloud(8).subscribe({
@@ -119,6 +139,7 @@ export class SearchComponent implements OnInit {
     this.failed.set(false);
     this.loading.set(true);
     this.searched.set(true);
+    this.highlighted.set(query);
     this.api.search(query).subscribe(this.observer());
   }
 
@@ -127,6 +148,7 @@ export class SearchComponent implements OnInit {
     this.loading.set(true);
     this.searched.set(true);
     this.scopedQuery.set(term);
+    this.highlighted.set(term);
     this.api.searchInAuthor(term, username).subscribe(this.observer());
   }
 
@@ -134,6 +156,7 @@ export class SearchComponent implements OnInit {
     this.failed.set(false);
     this.loading.set(true);
     this.searched.set(true);
+    this.highlighted.set('');
     this.api.searchByAuthor(username).subscribe(this.observer());
   }
 

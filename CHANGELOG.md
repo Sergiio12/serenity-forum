@@ -4,6 +4,72 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.62.0] — 2026-09-24
+
+Segunda parada del recorrido con navegador: pantallas **con datos** (hilo con respuestas y
+reacciones, notificaciones de siete tipos, conversación, muro del perfil, resultados de
+búsqueda y colas de moderación), en claro, oscuro y a 390 px. Dos defectos de fondo salieron
+a la luz junto a los retoques visuales.
+
+### Corregido
+
+- **El estado del perfil mostraba palabras ajenas.** La frase entrecomillada bajo el nombre
+  del miembro era el último mensaje de su muro, lo hubiera escrito quien lo hubiera escrito:
+  el saludo de una visita («Me alegró leerte hoy. Un abrazo grande») se leía como si fuera
+  del propio miembro. Ahora solo cuenta lo que el miembro escribe en su propio muro
+  (`ProfilePostRepository.findLatestOwnStatus`, autor = dueño). `ProfilePostFlowTest`
+  gana una prueba: el saludo de una visita deja el estado vacío, las palabras propias lo
+  fijan y una visita posterior no lo sustituye.
+- **La insignia «Mensajes» no bajaba al abrir la conversación.** Se marcaba leída en la API
+  pero la cabecera seguía en «2» hasta el siguiente sondeo. `NotificationStore` gana
+  `refreshConversations()` y la conversación lo llama en cuanto la marca leída (también al
+  llegar un mensaje en vivo); `conversation-detail.component.spec.ts` lo comprueba.
+- **Resultados de búsqueda sin foro.** El modelo del cliente prometía `categoryName` en cada
+  mensaje encontrado y la API no lo enviaba, así que la línea de contexto empezaba por «·».
+  `PostWithThreadDto` lleva ahora `categorySlug` y `categoryName`; las tres consultas de
+  mensajes (`searchByContent`, `searchByContentAndAuthor` y la nueva `findVisibleByAuthorId`,
+  antes derivada) traen hilo y foro en la misma sentencia, y los presupuestos de
+  `QueryBudgetTest` (búsqueda ≤ 8/≤ 11) siguen verdes. `CategoryFlowTest` comprueba el foro
+  en el resultado por palabra y en el «todo el contenido» de un miembro.
+- **Menciones**: `@nombre` era un `span` decorativo. Ahora es un enlace al perfil que el
+  cascarón intercepta para navegar dentro de la aplicación (clic izquierdo sin
+  modificadores; Ctrl/⌘/botón central quedan para el navegador). El correo
+  `ayuda@serenity.local` ya no convierte «serenity» en mención (se exige separador antes de
+  la arroba). La pastilla pierde el hueco que dejaba antes del punto («@paso_a_paso .»).
+- **Migas de pan**: el título del hilo se repetía entero encima del `h1` (dos líneas en
+  móvil). El último tramo va en una sola línea con puntos suspensivos (`display: block`;
+  `text-overflow` no recorta el texto de un `inline-flex`) y el componente ocupa su bloque.
+- **Notificaciones**: la cruz de eliminar flotaba fuera de la tarjeta; ahora el `<li>` es la
+  tarjeta y los dos botones comparten marco (foco visible dentro). El nombre del miembro
+  va en negrita y desaparece el redundante «· por nombre» de la línea inferior
+  (`splitActor`, con pruebas), salvo en los mensajes de sistema que no empiezan por él.
+- **Hilo en móvil**: «Guardar» a la derecha y «Vigilar hilo» a la izquierda en la línea
+  siguiente; los botones viajan juntos en `.thread-actions` y a ≤ 560 px se reparten el
+  ancho.
+- **Perfil**: los botones de la portada formaban una columna de anchos desiguales; ahora
+  son una fila anclada a la esquina inferior derecha que salta a una segunda fila alineada
+  si no caben. «No te sigue» desaparece; «Te sigue» queda como chip solo cuando es cierto.
+
+### Añadido
+
+- **Búsqueda con resaltado**: las palabras buscadas van en `<mark>` en títulos de hilo,
+  nombres de miembro y extractos (`highlightTerms`, escapando antes de marcar; el patrón se
+  construye literal). El extracto se abre poco antes de la primera coincidencia cuando esta
+  cae lejos del principio (`excerptAround`), y cada mensaje encontrado muestra foro, autor
+  y fecha. Migas de pan como el resto de páginas. Los resaltados corresponden a la búsqueda
+  enviada, no a lo que se está tecleando.
+
+### Verificación
+
+- `make check` verde: API Java (dos pruebas nuevas), Jest (nueve pruebas nuevas: `splitActor`,
+  `mentionNavigation`, `highlightTerms`, `excerptAround`, la insignia de mensajes, el clic
+  en una mención desde el cascarón y el resaltado en la página de búsqueda), Rust, guard.
+- Capturas con `scripts-agent-ai/ui-shots.sh` antes y después, con datos creados por la API
+  (conversación, respuestas, reacciones, muro, denuncia, cuarentena aprobada): hilo con
+  cuatro mensajes en 1280 px y 390 px, notificaciones en claro y oscuro, conversación,
+  perfil propio y ajeno, búsqueda «semana» en claro y oscuro, colas de denuncias y
+  cuarentena. Ninguna pantalla registró errores de consola.
+
 ## [2.61.0] — 2026-09-24
 
 Primera parada del recorrido **con navegador de verdad**. Hasta ahora la interfaz solo se
@@ -4595,6 +4661,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

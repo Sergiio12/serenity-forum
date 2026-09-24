@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { hasIcon } from '../shared/icon/icon.component';
-import { NOTIFICATION_KINDS, notificationKind } from './notification-kinds';
+import { NOTIFICATION_KINDS, notificationKind, splitActor } from './notification-kinds';
 
 /**
  * La tabla de presentación de notificaciones se contrasta con el enum de la
@@ -39,5 +39,20 @@ describe('notificationKind', () => {
     expect(notificationKind('LO_QUE_SEA')).toEqual({ icon: 'bell', label: 'Aviso', tone: 'tone-neutral' });
     expect(notificationKind('SOLUTION').label).toBe('Solución');
     expect(notificationKind('PROFILE_REPLY').tone).toBe('tone-reply');
+  });
+});
+
+describe('splitActor', () => {
+  it('separa el nombre del miembro cuando el mensaje empieza por él', () => {
+    expect(splitActor('ana te ha escrito: hola', 'ana')).toEqual({ actor: 'ana', rest: ' te ha escrito: hola' });
+  });
+
+  it('no parte el mensaje si el nombre solo coincide como prefijo de otra palabra', () => {
+    expect(splitActor('anabel te sigue', 'ana')).toEqual({ actor: null, rest: 'anabel te sigue' });
+  });
+
+  it('deja intactos los mensajes de sistema sin actor', () => {
+    expect(splitActor('Tu sanción ha terminado.', null)).toEqual({ actor: null, rest: 'Tu sanción ha terminado.' });
+    expect(splitActor('Tu sanción ha terminado.', 'ana')).toEqual({ actor: null, rest: 'Tu sanción ha terminado.' });
   });
 });

@@ -148,11 +148,11 @@ public class UserService {
         return birth == null ? null : Period.between(birth, LocalDate.now()).getYears();
     }
 
-    /** The latest post on the member's own wall, shown as their status. */
+    /** The latest post the member wrote on their own wall, shown as their status. */
     private MemberProfileDto.StatusDto latestStatus(ForumUser user) {
         // A List, not a Page: the page would add a count of the whole wall
         // that nothing on the profile shows.
-        return stores.wall().findLatestByOwnerId(user.getId(), PageRequest.of(0, 1)).stream()
+        return stores.wall().findLatestOwnStatus(user.getId(), PageRequest.of(0, 1)).stream()
                 .findFirst()
                 .map(post -> new MemberProfileDto.StatusDto(post.getBody(), post.getCreatedAt()))
                 .orElse(null);

@@ -100,6 +100,22 @@ export class NotificationStore {
     });
   }
 
+  /**
+   * Re-reads only the private-message counter. Called when a conversation
+   * has just been opened, so the «Mensajes» badge drops at once instead of
+   * waiting for the next poll.
+   */
+  refreshConversations(): void {
+    if (!this.auth.isAuthenticated()) {
+      this.conversations.set(0);
+      return;
+    }
+    this.http.get<{ count: number }>('/api/conversations/unread-count').subscribe({
+      next: (result) => this.conversations.set(result.count),
+      error: () => undefined,
+    });
+  }
+
   /** Loads the recent page for the bell dropdown. */
   loadRecent(): void {
     if (!this.auth.isAuthenticated()) {

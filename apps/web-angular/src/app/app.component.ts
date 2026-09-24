@@ -25,6 +25,7 @@ import { AppIconComponent } from './shared/icon/icon.component';
 import { SanctionGateComponent } from './features/sanction/sanction-gate.component';
 import { RelativeTimePipe } from './shared/relative-time/relative-time.pipe';
 import { sectionLabel } from './core/presence-sections';
+import { mentionNavigation } from './shared/rich-text';
 
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
@@ -76,6 +77,12 @@ export class AppComponent implements OnDestroy {
   onDocumentClick(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
     if (!target) {
+      return;
+    }
+    const mention = mentionNavigation(event);
+    if (mention) {
+      event.preventDefault();
+      void this.router.navigateByUrl(mention);
       return;
     }
     if (this.bellOpen() && !target.closest('.bell-menu')) {

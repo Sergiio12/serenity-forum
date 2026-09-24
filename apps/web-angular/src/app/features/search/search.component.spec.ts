@@ -177,6 +177,20 @@ describe('SearchComponent — búsqueda global', () => {
     expect(el.querySelector('.result-row a')!.textContent).toContain('No consigo dormir');
   });
 
+  it('resalta las palabras buscadas en títulos y extractos, y el extracto lleva autor y fecha', () => {
+    setup();
+    params$.next(convertToParamMap({ q: 'dormir tele' }));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    const marks = Array.from(el.querySelectorAll('.result-row mark')).map((m) => m.textContent);
+    expect(marks).toContain('dormir');
+    expect(marks).toContain('tele');
+    expect(el.querySelector('.result-row .result-meta')!.textContent).toContain(buildCard().username);
+    // Nada del contenido se cuela como HTML: el marcado sale escapado.
+    expect(el.querySelector('.result-row .excerpt b')).toBeNull();
+  });
+
   it('con ?author= busca por autor, cambia el titular y oculta Miembros', () => {
     setup();
     params$.next(convertToParamMap({ author: 'nube_tinta' }));
