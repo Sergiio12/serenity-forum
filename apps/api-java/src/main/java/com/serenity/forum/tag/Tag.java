@@ -28,6 +28,10 @@ public class Tag extends AuditableEntity {
     @Column(name = "use_count", nullable = false)
     private long useCount = 0;
 
+    public Long getId() {
+        return id;
+    }
+
     public String getSlug() {
         return slug;
     }

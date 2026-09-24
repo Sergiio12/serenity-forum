@@ -4,6 +4,7 @@ import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.post.PostService;
+import com.serenity.forum.tag.TagWatchService;
 import com.serenity.forum.trophy.TrophyService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.watch.WatchService;
@@ -23,12 +24,15 @@ public class ReplyPublisher {
     private final TrophyService trophies;
     private final WatchService watches;
     private final MentionService mentions;
+    private final TagWatchService tagWatches;
 
-    public ReplyPublisher(PostService posts, TrophyService trophies, WatchService watches, MentionService mentions) {
+    public ReplyPublisher(PostService posts, TrophyService trophies, WatchService watches, MentionService mentions,
+            TagWatchService tagWatches) {
         this.posts = posts;
         this.trophies = trophies;
         this.watches = watches;
         this.mentions = mentions;
+        this.tagWatches = tagWatches;
     }
 
     /**
@@ -85,6 +89,7 @@ public class ReplyPublisher {
         if (thread.isAwaitingReview()) {
             thread.setAwaitingReview(false);
             countAuthored(author, post);
+            tagWatches.notifyTaggedThread(thread, author);
             return;
         }
         countReply(thread, post, author);

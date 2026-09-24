@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
-import { Page, WatchedThread as WatchedThreadModel } from '../../core/models/api.models';
+import { Page, WatchedThread as WatchedThreadModel, WatchedTag } from '../../core/models/api.models';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
@@ -34,9 +34,27 @@ export class WatchedComponent implements OnInit {
   readonly currentPage = signal(0);
   readonly loading = signal(true);
   readonly failed = signal(false);
+  /** Tags the member watches; null until loaded (a failure leaves the card out). */
+  readonly tags = signal<WatchedTag[] | null>(null);
 
   ngOnInit(): void {
     this.load();
+    this.api.watchedTags().subscribe({
+      next: (tags) => this.tags.set(tags),
+      error: () => this.tags.set(null),
+    });
+  }
+
+  /** Drops a tag from the watch list at once; puts it back if the API refuses. */
+  unwatchTag(tag: WatchedTag): void {
+    const current = this.tags() ?? [];
+    this.tags.set(current.filter((item) => item.slug !== tag.slug));
+    this.api.unwatchTag(tag.slug).subscribe({
+      error: () => {
+        this.tags.set(current);
+        this.toast.error('No se pudo dejar de vigilar la etiqueta.');
+      },
+    });
   }
 
   load(page = this.currentPage()): void {

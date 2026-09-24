@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { TagThreadsComponent } from './tag-threads.component';
 import { TagsCloudComponent } from './tags-cloud.component';
+import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { TagService } from '../../core/tag.service';
 import { MemberCard, Page, Tag, ThreadListItem } from '../../core/models/api.models';
@@ -41,6 +42,8 @@ const buildThread = (id: number): ThreadListItem => ({
 describe('TagThreadsComponent — hilos de una etiqueta', () => {
   let fixture: ComponentFixture<TagThreadsComponent>;
   let tagFails: boolean;
+  let authenticated = true;
+  let watchFails = false;
   let tagError: unknown;
   let threadsFails: boolean;
   let threadsError: unknown;
@@ -54,9 +57,14 @@ describe('TagThreadsComponent — hilos de una etiqueta', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'ansiedad' })) } },
+        { provide: AuthStore, useValue: { isAuthenticated: () => authenticated } },
         {
           provide: ForumApi,
           useValue: {
+            tagWatchState: () => of({ watching: false, watchers: 2 }),
+            watchTag: () => (watchFails
+              ? throwError(() => new Error('500')) : of({ watching: true, watchers: 3 })),
+            unwatchTag: () => of({ watching: false, watchers: 2 }),
             tagBySlug: (slug: string) => {
               tagCalls.push(slug);
               return tagFails ? throwError(() => tagError) : of({ slug, title: 'ansiedad', useCount: 33 } as Tag);
@@ -143,9 +151,11 @@ describe('TagThreadsComponent — hilos de una etiqueta', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: routeParams.asObservable() } },
+        { provide: AuthStore, useValue: { isAuthenticated: () => authenticated } },
         {
           provide: ForumApi,
           useValue: {
+            tagWatchState: () => of({ watching: false, watchers: 0 }),
             tagBySlug: (slug: string) => {
               tagCalls.push(slug);
               return of({ slug, title: slug, useCount: 3 } as Tag);
@@ -174,9 +184,11 @@ describe('TagThreadsComponent — hilos de una etiqueta', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ slug: 'ansiedad' })) } },
+        { provide: AuthStore, useValue: { isAuthenticated: () => authenticated } },
         {
           provide: ForumApi,
           useValue: {
+            tagWatchState: () => of({ watching: false, watchers: 0 }),
             tagBySlug: (slug: string) => of({ slug, title: slug, useCount: 0 } as Tag),
             threadsByTag: (_slug: string, page: number) =>
               of({ items: [], page, size: 15, totalElements: 0, totalPages: 0 } as Page<ThreadListItem>),
@@ -190,6 +202,43 @@ describe('TagThreadsComponent — hilos de una etiqueta', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('Nadie ha usado esta etiqueta todavía');
     expect(el.querySelector<HTMLAnchorElement>('.empty-state a')!.textContent).toContain('Explora otras etiquetas');
+  });
+
+  it('el botón «Vigilar etiqueta» cambia al instante, cuenta a quien vigila y vuelve atrás si el API falla', () => {
+    authenticated = true;
+    watchFails = false;
+    const component = setup();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.subtitle')!.textContent).toContain('2 personas la vigilan.');
+
+    const button = el.querySelector<HTMLButtonElement>('.watch-btn')!;
+    expect(button.textContent).toContain('Vigilar etiqueta');
+    button.click();
+    fixture.detectChanges();
+    expect(component.watch()).toEqual({ watching: true, watchers: 3 });
+    expect(el.querySelector('.watch-btn')!.textContent).toContain('Vigilando');
+
+    // Unwatch goes back to the previous count.
+    component.toggleWatch();
+    expect(component.watch()).toEqual({ watching: false, watchers: 2 });
+
+    // A refused watch restores the previous state.
+    watchFails = true;
+    component.toggleWatch();
+    expect(component.watch()).toEqual({ watching: false, watchers: 2 });
+  });
+
+  it('un visitante que pulsa «Vigilar etiqueta» va al inicio de sesión con vuelta', () => {
+    authenticated = false;
+    const component = setup();
+    const router = TestBed.inject(Router);
+    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.toggleWatch();
+
+    expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: router.url } });
+    expect(component.watch()).toEqual({ watching: false, watchers: 2 });
+    authenticated = true;
   });
 
   it('el fallo de hilos entra en su estado y paginar repite la consulta', () => {

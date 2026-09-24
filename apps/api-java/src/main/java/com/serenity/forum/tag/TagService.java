@@ -10,6 +10,7 @@ import com.serenity.forum.user.ForumUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,8 +35,11 @@ public class TagService {
     private final TagRepository tags;
     private final ThreadTagRepository threadTags;
     private final AuditService audit;
+    private final TagWatchService tagWatches;
 
-    public TagService(TagRepository tags, ThreadTagRepository threadTags, AuditService audit) {
+    public TagService(TagRepository tags, ThreadTagRepository threadTags, AuditService audit,
+            TagWatchService tagWatches) {
+        this.tagWatches = tagWatches;
         this.tags = tags;
         this.threadTags = threadTags;
         this.audit = audit;
@@ -46,6 +50,15 @@ public class TagService {
      */
     @Transactional
     public List<TagDto> attach(ForumThread thread, List<String> rawTags) {
+        return attach(thread, rawTags, null);
+    }
+
+    /**
+     * Same, naming who tagged the thread so the watchers of the tags added
+     * get their notification (none when {@code actor} is null: the seed).
+     */
+    @Transactional
+    public List<TagDto> attach(ForumThread thread, List<String> rawTags, ForumUser actor) {
         List<ParsedTag> parsed = parse(rawTags);
         List<ThreadTag> current = threadTags.findByThreadIdOrderByTagTitleAsc(thread.getId());
 
@@ -58,6 +71,7 @@ public class TagService {
         removed.forEach(threadTags::delete);
         threadTags.flush();
         removed.forEach(link -> releaseTag(link.getTag()));
+        List<Tag> added = new ArrayList<>();
         for (Tag tag : wanted.values()) {
             boolean alreadyLinked = kept.stream().anyMatch(link -> link.getTag().getSlug().equals(tag.getSlug()));
             if (!alreadyLinked) {
@@ -66,7 +80,13 @@ public class TagService {
                 link.setThread(thread);
                 link.setTag(tag);
                 threadTags.save(link);
+                added.add(tag);
             }
+        }
+        // A thread still held in the quarantine is not public yet: its tag
+        // watchers hear about it when the staff approves it (ReplyPublisher).
+        if (actor != null && !thread.isAwaitingReview()) {
+            tagWatches.notifyTaggedThread(thread, actor, added);
         }
         return tagsOf(thread);
     }

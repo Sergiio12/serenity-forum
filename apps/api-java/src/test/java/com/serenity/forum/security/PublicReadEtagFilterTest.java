@@ -47,6 +47,11 @@ class PublicReadEtagFilterTest {
         assertThat(PublicReadEtagFilter.isPublicRead("GET", "/api/members/me")).isFalse();
         assertThat(PublicReadEtagFilter.isPublicRead("GET", "/api/members/me/settings")).isFalse();
         assertThat(PublicReadEtagFilter.isPublicRead("GET", "/api/members/me/ignored")).isFalse();
+        // Same for the tag watch list and state: the tags prefix is public, the
+        // answer is about the caller.
+        assertThat(PublicReadEtagFilter.isPublicRead("GET", "/api/tags/watched")).isFalse();
+        assertThat(PublicReadEtagFilter.isPublicRead("GET", "/api/tags/ansiedad/watch")).isFalse();
+        assertThat(PublicReadEtagFilter.isPublicRead("GET", "/api/tags/ansiedad")).isTrue();
     }
 
     @Test

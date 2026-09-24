@@ -48,3 +48,24 @@
     color: inherit;
   }
 }
+
+@media (max-width: 640px) {
+  .thread-row {
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+
+  .row-main {
+    flex-basis: 100%;
+  }
+
+  .row-title {
+    flex-wrap: wrap;
+  }
+
+  .row-stats {
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+}

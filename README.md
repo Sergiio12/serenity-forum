@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.64.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.65.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -104,17 +104,20 @@ scripts-agent-ai/bootstrap-deps.sh
 
 scripts-agent-ai/api-build.sh        # compila a apps/api-java/target/classes
 scripts-agent-ai/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts-agent-ai/api-test.sh         # 362 tests de integración
+scripts-agent-ai/api-test.sh         # 378 tests de integración
 scripts-agent-ai/api-checkstyle.sh   # estilo de código
+scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API en marcha vía HTTP
 ```
 
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 36 migraciones** de esquema automáticamente (`V1`–`V36`).
+primer arranque y **Flyway aplica las 39 migraciones** de esquema automáticamente (`V1`–`V39`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
-solo cuando la base está vacía.
+solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
+añade sobre esa semilla, usando solo la API pública, lo que el seeder no cubre: conversación, respuestas
+con reacciones, cuarentena aprobada, muro, seguimiento y una etiqueta vigilada con su hilo nuevo.
 
 ### 3. Frontend (Angular, puerto 4200)
 

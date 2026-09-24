@@ -66,8 +66,27 @@ describe('WatchedComponent unwatch', () => {
       totalElements: 2,
       totalPages: 1,
     });
+    http.expectOne('/api/tags/watched').flush([
+      { slug: 'ansiedad', title: 'ansiedad', useCount: 3, since: '2026-09-01T10:00:00Z' },
+      { slug: 'sueno', title: 'sueño', useCount: 1, since: '2026-09-02T10:00:00Z' },
+    ]);
     return fixture.componentInstance;
   };
+
+  it('lists the watched tags and drops one at once when unwatched, restoring it on failure', () => {
+    const component = create();
+    expect(component.tags()!.map((tag) => tag.slug)).toEqual(['ansiedad', 'sueno']);
+
+    component.unwatchTag(component.tags()![0]);
+    expect(component.tags()!.map((tag) => tag.slug)).toEqual(['sueno']);
+    http.expectOne({ method: 'DELETE', url: '/api/tags/ansiedad/watch' }).flush({ watching: false, watchers: 0 });
+
+    component.unwatchTag(component.tags()![0]);
+    expect(component.tags()).toEqual([]);
+    http.expectOne({ method: 'DELETE', url: '/api/tags/sueno/watch' })
+      .flush({ title: 'fallo' }, { status: 500, statusText: 'Server Error' });
+    expect(component.tags()!.map((tag) => tag.slug)).toEqual(['sueno']);
+  });
 
   it('drops the thread from the list as soon as unwatch is requested', () => {
     const component = create();
@@ -108,6 +127,7 @@ describe('WatchedComponent unwatch', () => {
   it('pages the list and steps back to the real last page when asked past it', () => {
     const fixture = TestBed.createComponent(WatchedComponent);
     fixture.detectChanges();
+    http.expectOne('/api/tags/watched').flush([]);
     window.scrollTo = jest.fn();
     http.expectOne('/api/watched?page=0&size=15').flush({
       items: [entry(1, 'Primer hilo')], page: 0, size: 15, totalElements: 16, totalPages: 2,
@@ -129,6 +149,7 @@ describe('WatchedComponent unwatch', () => {
   it('the NEW badge and the last-activity time jump to the newest message', () => {
     const fixture = TestBed.createComponent(WatchedComponent);
     fixture.detectChanges();
+    http.expectOne('/api/tags/watched').flush([]);
     const fresh = entry(1, 'Con novedades');
     fresh.hasNewActivity = true;
     fresh.thread = { ...fresh.thread, publicKey: 'k1', replyCount: 4, lastPostAuthorUsername: 'piano_y_lluvia', lastPostKey: 'p4' };
@@ -154,6 +175,7 @@ describe('WatchedComponent unwatch', () => {
   it('flags a failed load and recovers when retrying', () => {
     const fixture = TestBed.createComponent(WatchedComponent);
     fixture.detectChanges();
+    http.expectOne('/api/tags/watched').flush([]);
     http.expectOne('/api/watched?page=0&size=15').flush('fallo', { status: 500, statusText: 'Server Error' });
 
     const component = fixture.componentInstance;

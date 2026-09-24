@@ -19,5 +19,7 @@ public enum NotificationType {
     MENTION,
     FOLLOW,
     WARNING,
-    SOLUTION
+    SOLUTION,
+    /** A new thread wears a tag the member watches. */
+    TAG_THREAD
 }

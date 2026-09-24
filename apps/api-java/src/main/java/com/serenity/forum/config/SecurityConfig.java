@@ -70,7 +70,7 @@ public class SecurityConfig {
                         // dereferences a principal that does not exist (a 500
                         // caused by the caller, and a leak of which routes exist).
                         // Order matters: this must come before the permitAll below.
-                        .requestMatchers("/api/members/me", "/api/members/me/**")
+                        .requestMatchers("/api/members/me", "/api/members/me/**", "/api/tags/watched")
                         .authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/threads/**", "/api/members/**",
                                 "/api/search", "/api/whats-new", "/api/trophies/**", "/api/stats", "/api/health",

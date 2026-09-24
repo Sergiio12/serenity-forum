@@ -7,6 +7,7 @@ import com.serenity.forum.prefix.ThreadPrefix;
 import com.serenity.forum.prefix.ThreadPrefixService;
 import com.serenity.forum.tag.TagDto;
 import com.serenity.forum.tag.TagService;
+import com.serenity.forum.user.ForumUser;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -84,5 +85,14 @@ public class ThreadMetadata {
     @Transactional
     public List<TagDto> attachTags(ForumThread thread, List<String> rawTags) {
         return tags.attach(thread, rawTags);
+    }
+
+    /**
+     * Same, naming who tagged the thread so watchers of the added tags hear
+     * about it.
+     */
+    @Transactional
+    public List<TagDto> attachTags(ForumThread thread, List<String> rawTags, ForumUser actor) {
+        return tags.attach(thread, rawTags, actor);
     }
 }

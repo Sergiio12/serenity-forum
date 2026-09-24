@@ -11,6 +11,7 @@ import {
   InviteCode,
   PresenceSummary,
   Tag,
+  TagWatchState,
   ThreadPrefix,
   CategoryGroup,
   Category,
@@ -60,6 +61,7 @@ import {
   ThreadListItem,
   Trophy,
   WatchedThread,
+  WatchedTag,
   UsernameAvailability,
   QuickResults,
   TotpSetup,
@@ -493,6 +495,28 @@ export class ForumApi {
 
   watched(page = 0, size = 15): Observable<Page<WatchedThread>> {
     return this.http.get<Page<WatchedThread>>('/api/watched', { params: pageParams(page, size) });
+  }
+
+  // ---- Watched tags ----
+
+  /** The tags the member watches, alphabetically. */
+  watchedTags(): Observable<WatchedTag[]> {
+    return this.http.get<WatchedTag[]>('/api/tags/watched');
+  }
+
+  /** Whether the viewer watches a tag and how many members do (public). */
+  tagWatchState(slug: string): Observable<TagWatchState> {
+    return this.http.get<TagWatchState>(`/api/tags/${slug}/watch`);
+  }
+
+  /** Starts watching a tag: new threads wearing it ring the bell. */
+  watchTag(slug: string): Observable<TagWatchState> {
+    return this.http.post<TagWatchState>(`/api/tags/${slug}/watch`, {});
+  }
+
+  /** Stops watching a tag. */
+  unwatchTag(slug: string): Observable<TagWatchState> {
+    return this.http.delete<TagWatchState>(`/api/tags/${slug}/watch`);
   }
 
   // ---- Reports & moderation ----

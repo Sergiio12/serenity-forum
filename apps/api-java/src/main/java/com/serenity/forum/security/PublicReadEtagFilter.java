@@ -75,6 +75,11 @@ public class PublicReadEtagFilter extends ShallowEtagHeaderFilter {
         if (path.equals("/api/members/me") || path.startsWith("/api/members/me/")) {
             return false;
         }
+        // The watch list and the per-viewer watch state share the tags prefix
+        // but answer about the caller.
+        if (path.equals("/api/tags/watched") || (path.startsWith("/api/tags/") && path.endsWith("/watch"))) {
+            return false;
+        }
         if (path.startsWith("/api/posts/") && path.endsWith("/location")) {
             return true;
         }

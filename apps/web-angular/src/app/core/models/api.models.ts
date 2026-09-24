@@ -344,6 +344,17 @@ export interface Tag {
   useCount: number;
 }
 
+/** Watch state of a tag for the viewer, plus how many members watch it. */
+export interface TagWatchState {
+  watching: boolean;
+  watchers: number;
+}
+
+/** A tag in the member's watch list. */
+export interface WatchedTag extends Tag {
+  since: string;
+}
+
 export interface ThreadListItem {
   id: number;
   /** Random public identifier used in URLs instead of the internal PK. */

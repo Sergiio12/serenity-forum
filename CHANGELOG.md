@@ -4,6 +4,68 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.65.0] — 2026-09-24
+
+Vigilar etiquetas: aviso de cada hilo nuevo con una etiqueta seguida, botón en su ficha y lista en «Vigilados»
+
+Primera funcionalidad nueva del ciclo «más foro», tomada de lo que ofrecen
+XenForo (*watched tags*) y Discourse (*tag tracking*): además de vigilar
+hilos sueltos, un miembro puede seguir una etiqueta y enterarse de cada
+conversación nueva que la lleve, sin tener que volver a mirar su ficha.
+
+### Añadido
+
+- **Backend.** `tag_watches` (V38; miembro + etiqueta únicos, borrado en
+  cascada al podar una etiqueta sin uso) con `TagWatch`, `TagWatchRepository`
+  y `TagWatchService`. Endpoints: `GET /api/tags/watched` (lista del miembro
+  con `useCount` y `since`), `GET|POST|DELETE /api/tags/{slug}/watch`
+  (`{watching, watchers}`; el `GET` es público y responde `watching:false`
+  sin sesión; `POST`/`DELETE` idempotentes, 401 sin token, 404 con etiqueta
+  desconocida). Nuevo tipo de notificación `TAG_THREAD`: «*actor* abrió
+  «*título*» con la etiqueta «*slug*»», una por vigilante y hilo (si el hilo
+  lleva dos etiquetas vigiladas por la misma persona, avisa una sola vez),
+  nunca al propio autor, tope de 200 destinatarios por hilo. Se emite al
+  publicar el hilo y también al **añadir etiquetas** a un hilo ya visible;
+  los hilos retenidos por la cuarentena anti-spam avisan cuando el equipo
+  los aprueba (`ReplyPublisher`), nunca antes. V39 ensancha
+  `notifications_aud.type` a `VARCHAR(30)`: el `ENUM` cerrado que dejó V28
+  rechazaba cualquier tipo nuevo en la tabla de auditoría de Envers.
+  `PublicReadEtagFilter` excluye ambas rutas del `ETag` público, porque su
+  respuesta depende de quién pregunta. `TagWatchFlowTest` cubre el ciclo
+  completo (vigilar, contar, notificar, retag, cuarentena, 401/404,
+  idempotencia y poda). `docs/API.md` y `docs/SCHEMA.md` actualizados.
+- **Ficha de etiqueta (`/etiquetas/:slug`).** Botón «Vigilar etiqueta» /
+  «Vigilando» en la cabecera con cambio optimista y vuelta atrás si la API
+  falla; el subtítulo cuenta a quienes la vigilan («Una persona la vigila»,
+  «N personas la vigilan»). Un visitante que pulsa el botón va al inicio de
+  sesión con retorno a la ficha. En móvil las filas de hilos ya no aprietan
+  el título contra las cifras: las estadísticas bajan a una línea propia.
+- **Vigilados (`/vigilados`).** La página pasa a llamarse «Vigilados» (menú,
+  miga y título de pestaña) y estrena la tarjeta «Etiquetas vigiladas»: chips
+  con el número de hilos y una «×» para dejar de vigilar sin salir de la
+  página; la lista de hilos se mantiene debajo. `notification-kinds.ts`
+  reconoce `TAG_THREAD` con icono de etiqueta y rótulo «Etiqueta vigilada».
+- **`scripts-agent-ai/semilla-demo.py`.** Enriquece la semilla de una API en
+  marcha usando solo la API pública (Python 3 estándar): conversación,
+  respuestas con reacciones, cuarentena aprobada, muro, seguimiento y una
+  etiqueta vigilada con su hilo nuevo. Sustituye al script volátil que vivía
+  fuera del repositorio; documentado en README y CONTRIBUTING.
+
+### Verificación
+
+- API en marcha: `POST /api/tags/concentración/watch` ⇒
+  `{"watching":true,"watchers":1}`; hilo nuevo de otro miembro con la
+  etiqueta ⇒ retenido en cuarentena, sin aviso; tras
+  `POST /api/moderation/quarantine/{postId}/approve` (204) la bandeja del
+  vigilante muestra `TAG_THREAD` con el texto esperado;
+  `GET /api/tags/watched` devuelve la etiqueta con `useCount` y `since`.
+- Capturas con `ui-shots.sh`: ficha de etiqueta como vigilante, como no
+  vigilante y como visitante; `/vigilados` claro y oscuro móvil;
+  `/notificaciones` con los avisos nuevos; ficha en 390 px tras el arreglo
+  de filas. Sin errores de consola.
+- `make check` verde (378 tests Java, 543 Jest); `make api-surface` sin
+  llamadas rotas.
+
 ## [2.64.0] — 2026-09-24
 
 Bandeja de mensajes con convención de extracto, avisos de reacción legibles y pestañas de perfil con pista de desplazamiento
@@ -4748,6 +4810,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

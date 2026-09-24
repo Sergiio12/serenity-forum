@@ -134,8 +134,10 @@ public class ThreadService {
         thread.setTitle(request.title());
         thread.setPrefix(metadata.resolvePrefix(request.prefix()));
         stores.threads().save(thread);
-        metadata.attachTags(thread, request.tags());
+        // The opening message decides whether the thread is public yet, and
+        // the tag watchers are only told about public threads: publish first.
         publisher.publishFirstPost(thread, author, request.content(), request.sensitiveContent(), quarantine);
+        metadata.attachTags(thread, request.tags(), author);
         if (request.poll() != null) {
             pollService.create(thread, request.poll());
         }
@@ -227,7 +229,7 @@ public class ThreadService {
     public List<TagDto> setTags(Long threadId, String username, List<String> tags) {
         ForumThread thread = requireThread(threadId);
         requireAuthorOrStaff(thread, username);
-        return metadata.attachTags(thread, tags);
+        return metadata.attachTags(thread, tags, userService.requireUser(username));
     }
 
     /**

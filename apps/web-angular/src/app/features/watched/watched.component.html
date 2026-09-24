@@ -1,19 +1,48 @@
-<app-breadcrumbs [items]="[{ label: 'Hilos vigilados' }]" />
+<app-breadcrumbs [items]="[{ label: 'Vigilados' }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="eye" [size]="18" /> Hilos vigilados</h1>
+    <h1><app-icon name="eye" [size]="18" /> Vigilados</h1>
     <p class="subtitle">
       @if (!loading() && !failed()) {
-        {{ watched().totalElements }} {{ watched().totalElements === 1 ? 'hilo vigilado' : 'hilos vigilados' }}; los que tienen actividad nueva van marcados.
+        {{ watched().totalElements }} {{ watched().totalElements === 1 ? 'hilo vigilado' : 'hilos vigilados' }}; los que tienen actividad nueva van marcados. Las etiquetas vigiladas avisan de los hilos nuevos.
       } @else {
-        Los hilos que sigues; los que tienen actividad nueva van marcados.
+        Los hilos y las etiquetas que sigues; los hilos con actividad nueva van marcados.
       }
     </p>
   </div>
 </div>
 
+@if (tags(); as watchedTags) {
+  <section class="card tags-card">
+    <div class="card-header">
+      <h2><app-icon name="tag" [size]="14" /> Etiquetas vigiladas</h2>
+      <span class="muted">{{ watchedTags.length === 0 ? 'Ninguna todavía' : (watchedTags.length === 1 ? 'Una etiqueta' : watchedTags.length + ' etiquetas') }}</span>
+    </div>
+    @if (watchedTags.length === 0) {
+      <p class="tags-empty muted">Vigila una etiqueta desde su página (botón «Vigilar etiqueta») y te avisaremos cuando
+        alguien abra un hilo nuevo que la lleve. <a routerLink="/etiquetas">Ver las etiquetas</a>.</p>
+    } @else {
+      <ul class="tag-watch-list">
+        @for (tag of watchedTags; track tag.slug) {
+          <li class="tag-watch">
+            <a class="tag-link" [routerLink]="['/etiquetas', tag.slug]">
+              <app-icon name="tag" [size]="12" /> {{ tag.title }}
+              <span class="tag-count">{{ tag.useCount }}</span>
+            </a>
+            <button class="tag-unwatch" type="button" (click)="unwatchTag(tag)"
+                    [attr.aria-label]="'Dejar de vigilar la etiqueta «' + tag.title + '»'" title="Dejar de vigilar">
+              <app-icon name="close" [size]="11" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
+
 <section class="card">
+  <div class="card-header"><h2><app-icon name="eye" [size]="14" /> Hilos</h2></div>
   @if (loading()) {
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>

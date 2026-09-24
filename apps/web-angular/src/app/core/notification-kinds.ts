@@ -28,6 +28,7 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
   WARNING: { icon: 'warn', label: 'Aviso', tone: 'tone-mod' },
   ROLE_CHANGE: { icon: 'medal', label: 'Rol', tone: 'tone-social' },
   FOLLOW: { icon: 'users', label: 'Seguidor', tone: 'tone-social' },
+  TAG_THREAD: { icon: 'tag', label: 'Etiqueta vigilada', tone: 'tone-social' },
   REPORT_CLOSED: { icon: 'flag', label: 'Denuncia', tone: 'tone-ok' },
   APPEAL_FILED: { icon: 'restore', label: 'Apelación', tone: 'tone-mod' },
   APPEAL_RESOLVED: { icon: 'check', label: 'Apelación resuelta', tone: 'tone-ok' },

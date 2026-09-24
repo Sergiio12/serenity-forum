@@ -16,8 +16,22 @@
       @if (page(); as result) {
         {{ result.totalElements }} {{ result.totalElements === 1 ? 'hilo lleva' : 'hilos llevan' }} esta etiqueta.
       }
+      @if (watch(); as state) {
+        @if (state.watchers > 0) {
+          {{ state.watchers === 1 ? 'Una persona la vigila.' : state.watchers + ' personas la vigilan.' }}
+        }
+      }
     </p>
   </div>
+  @if (watch(); as state) {
+    <button class="btn watch-btn" type="button" [class.btn-primary]="!state.watching" [class.btn-ghost]="state.watching"
+            [disabled]="watchBusy()" [attr.aria-pressed]="state.watching" (click)="toggleWatch()"
+            [title]="state.watching ? 'Dejar de recibir avisos de los hilos nuevos con esta etiqueta'
+                                    : 'Recibir un aviso cuando alguien abra un hilo con esta etiqueta'">
+      <app-icon [name]="state.watching ? 'check' : 'eye'" [size]="13" />
+      {{ state.watching ? 'Vigilando' : 'Vigilar etiqueta' }}
+    </button>
+  }
 </div>
 
 @if (loading()) {
