@@ -794,6 +794,25 @@ export interface SearchResults {
   members: Page<MemberCard>;
 }
 
+/** The «map» of a thread: who takes part, how big it is, which messages stood out. */
+export interface ThreadSummary {
+  replies: number;
+  participants: number;
+  views: number;
+  reactions: number;
+  createdAt: string;
+  lastPostAt: string;
+  topPosters: { member: MemberCard; posts: number }[];
+  popularPosts: {
+    postId: number;
+    postKey: string | null;
+    author: string;
+    excerpt: string;
+    reactions: number;
+    createdAt: string;
+  }[];
+}
+
 /** Time windows the search accepts, as the API spells them. */
 export type SearchWindow = 'day' | 'week' | 'month' | 'year';
 

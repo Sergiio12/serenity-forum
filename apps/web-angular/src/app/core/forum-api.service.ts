@@ -60,6 +60,7 @@ import {
   SiteStats,
   ThreadDetail,
   ThreadListItem,
+  ThreadSummary,
   Trophy,
   WatchedThread,
   WatchedTag,
@@ -523,6 +524,11 @@ export class ForumApi {
   // ---- Reports & moderation ----
 
   /** Threads related to one thread: shared tags first, board fallback after. */
+  /** The map of a thread: participants, size and most reacted messages. */
+  threadSummary(threadRef: number | string): Observable<ThreadSummary> {
+    return this.http.get<ThreadSummary>(`/api/threads/${threadRef}/summary`);
+  }
+
   similarThreads(threadRef: number | string, limit = 5): Observable<ThreadListItem[]> {
     return this.http.get<ThreadListItem[]>(`/api/threads/${threadRef}/similar`,
         { params: { limit } });

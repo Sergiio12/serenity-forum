@@ -57,6 +57,17 @@ class QueryBudgetTest extends BaseIntegrationTest {
         assertThat(guest).as("guest reading a thread of 13 authors").isLessThanOrEqualTo(12);
         assertThat(member).as("member reading a thread of 13 authors").isLessThanOrEqualTo(17);
         assertThat(staff).as("staff reading a thread of 13 authors").isLessThanOrEqualTo(17);
+
+        // The thread map aggregates in the database: the thread, the counts
+        // by author, the cards of the six busiest with their settings, the
+        // reactions total and the most reacted messages, whatever the length
+        // (measured: 7; a member adds their own row and its lookups: 9).
+        long mapGuest = statementsOf(() -> getAs("/api/threads/" + threadId + "/summary", null)
+                .andExpect(status().isOk()));
+        long mapMember = statementsOf(() -> getAs("/api/threads/" + threadId + "/summary", author)
+                .andExpect(status().isOk()));
+        assertThat(mapGuest).as("guest opening the map of a thread of 13 authors").isLessThanOrEqualTo(8);
+        assertThat(mapMember).as("member opening the map of a thread of 13 authors").isLessThanOrEqualTo(10);
     }
 
     @Test

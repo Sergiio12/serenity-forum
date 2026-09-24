@@ -29,6 +29,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { ThreadMapComponent } from './thread-map.component';
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
@@ -79,6 +80,7 @@ const REPORT_CATEGORIES: ReadonlyArray<{
   selector: 'app-thread',
   standalone: true,
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+    ThreadMapComponent,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
@@ -1080,8 +1082,38 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
   }
 
-  private scrollToHash(): void {
-    const hash = window.location.hash;
+  /**
+   * Jumps to a message the thread map points at: a scroll when it sits on
+   * this page, otherwise the page that holds it and then the scroll. The
+   * address bar names the message either way, as a pasted permalink would.
+   */
+  jumpToPost(key: string): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    const fragment = 'post-' + key;
+    if (document.getElementById(fragment)) {
+      void this.router.navigate([], { fragment, queryParamsHandling: 'preserve', replaceUrl: true });
+      this.scrollToHash(fragment);
+      return;
+    }
+    this.api.postLocation(key).subscribe({
+      next: (location) => {
+        void this.router.navigate([], {
+          fragment,
+          queryParams: { page: location.page > 0 ? location.page : null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        this.load(current.publicKey || current.id, location.page);
+      },
+      error: () => this.toast.info('Ese mensaje ya no está disponible.'),
+    });
+  }
+
+  private scrollToHash(anchor?: string): void {
+    const hash = anchor ? '#' + anchor : window.location.hash;
     if (!hash.startsWith('#post-')) {
       return;
     }

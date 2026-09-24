@@ -182,11 +182,12 @@ public class ThreadService {
      * bookmark and the visibility checks used to look the same row up again
      * each, five statements for one reader.
      */
-    private ForumUser viewerOf(String viewerUsername) {
+    ForumUser viewerOf(String viewerUsername) {
         return viewerUsername == null ? null : userService.requireUser(viewerUsername);
     }
 
-    private ForumThread visibleThread(Long threadId, ForumUser viewer) {
+    /** The thread as the viewer may see it, or the same 404 the thread page gives. */
+    ForumThread visibleThread(Long threadId, ForumUser viewer) {
         ForumThread thread = requireThread(threadId);
         if (thread.isDeleted() && !isStaff(viewer)) {
             throw new NotFoundException("Hilo", threadId);

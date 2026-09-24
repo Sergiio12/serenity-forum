@@ -331,6 +331,9 @@
             </div>
           </div>
         </article>
+        @if ($first && currentPage() === 0) {
+          <app-thread-map [threadRef]="t.publicKey || t.id" [replyCount]="t.replyCount" (jump)="jumpToPost($event)" />
+        }
       }
     </section>
 

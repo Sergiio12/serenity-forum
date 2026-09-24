@@ -7,6 +7,12 @@ import { MemberCard, Page, Post, ThreadDetail } from '../../core/models/api.mode
 import { ConfirmService } from '../../core/confirm.service';
 import { ThreadComponent } from './thread.component';
 
+/** Thread map answered to the `/summary` request the first post triggers. */
+const MAP_SUMMARY = {
+  replies: 2, participants: 1, views: 0, reactions: 0,
+  createdAt: '2026-09-01T10:00:00Z', lastPostAt: '2026-09-02T10:00:00Z', topPosters: [], popularPosts: [],
+};
+
 const AUTHOR: MemberCard = {
   username: 'nube_tinta',
   role: 'MEMBER',
@@ -103,6 +109,8 @@ describe('ThreadComponent', () => {
     fixture.detectChanges();
     http.expectOne('/api/threads/7?page=0&size=15').flush(detail());
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    fixture.detectChanges();
+    http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
     http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
     return fixture.componentInstance;
@@ -201,6 +209,8 @@ describe('ThreadComponent', () => {
 
     http.expectOne('/api/threads/7?page=2&size=15').flush(detail());
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    fixture.detectChanges();
+    http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
     http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(2);
   });
@@ -218,6 +228,8 @@ describe('ThreadComponent', () => {
     });
     http.expectOne('/api/threads/7?page=3&size=15').flush(detail());
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    fixture.detectChanges();
+    http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
     http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(3);
   });
@@ -231,6 +243,8 @@ describe('ThreadComponent', () => {
       .flush({ title: 'No encontrado' }, { status: 404, statusText: 'Not Found' });
     http.expectOne('/api/threads/7?page=0&size=15').flush(detail());
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    fixture.detectChanges();
+    http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
     http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(0);
     expect(fixture.componentInstance.thread()?.id).toBe(7);
@@ -245,8 +259,36 @@ describe('ThreadComponent', () => {
     http.expectNone((request) => request.url.includes('/location'));
     http.expectOne('/api/threads/7?page=1&size=15').flush(detail());
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    fixture.detectChanges();
+    http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
     http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(1);
+  });
+
+  it('jumpToPost scrolls to a message of this page, or loads the page that holds it first', () => {
+    const component = create();
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    jest.useFakeTimers();
+    const onPage = document.getElementById('post-6')!;
+    onPage.scrollIntoView = jest.fn();
+
+    // On this page: the anchor goes to the address bar and the message is scrolled to.
+    component.jumpToPost('6');
+    http.expectNone('/api/posts/6/location');
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ fragment: 'post-6', replaceUrl: true }));
+    jest.advanceTimersByTime(200);
+    expect(onPage.scrollIntoView).toHaveBeenCalled();
+    expect(onPage.classList.contains('post-highlight')).toBe(true);
+
+    // Elsewhere: the API says which page, the page is loaded and the address names both.
+    component.jumpToPost('k-99');
+    http.expectOne('/api/posts/k-99/location?size=15').flush({ page: 3 });
+    expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({
+      fragment: 'post-k-99', queryParams: { page: 3 }, replaceUrl: true,
+    }));
+    http.expectOne('/api/threads/7?page=3&size=15').flush(detail());
+    expect(component.currentPage()).toBe(3);
+    jest.useRealTimers();
   });
 
   it('goToPage writes the page in the address bar without an anchor and without history', () => {
@@ -285,6 +327,8 @@ describe('ThreadComponent', () => {
 
     http.expectOne(`/api/threads/${key}?page=0&size=15`).flush(detail());
     http.expectOne(`/api/threads/${key}/similar?limit=5`).flush([]);
+    fixture.detectChanges();
+    http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
     http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
 

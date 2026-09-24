@@ -9,6 +9,12 @@ import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
 
+/** Thread map answered to the `/summary` request the first post triggers. */
+const MAP_SUMMARY = {
+  replies: 2, participants: 1, views: 0, reactions: 0,
+  createdAt: '2026-09-01T10:00:00Z', lastPostAt: '2026-09-02T10:00:00Z', topPosters: [], popularPosts: [],
+};
+
 const AUTHOR: MemberCard = {
   username: 'nube_tinta',
   role: 'MEMBER',
@@ -82,6 +88,8 @@ describe('ThreadComponent — herramientas de moderación', () => {
     fixture.detectChanges();
     http.expectOne('/api/threads/7?page=0&size=15').flush(detail());
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    fixture.detectChanges();
+    http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
     http.expectOne('/api/prefixes').flush([]);
     http.expectOne('/api/categories').flush([]); // destinos de "mover" del panel staff
     fixture.detectChanges();

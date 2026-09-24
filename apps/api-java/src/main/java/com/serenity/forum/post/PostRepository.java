@@ -117,6 +117,26 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     List<Post> findByThreadId(Long threadId);
 
     /**
+     * Who wrote in a thread and how much, busiest first: the participants of
+     * the thread map. Each row is {@code [authorId, count]}.
+     */
+    @Query("select p.author.id, count(p) from Post p where p.thread.id = :threadId and p.quarantined = false "
+            + "group by p.author.id order by count(p) desc, min(p.createdAt) asc")
+    List<Object[]> countVisibleByAuthorInThread(@Param("threadId") Long threadId);
+
+    /** Reactions gathered by the visible messages of a thread. */
+    @Query("select coalesce(sum(p.likeCount), 0) from Post p where p.thread.id = :threadId and p.quarantined = false")
+    long sumVisibleReactionsInThread(@Param("threadId") Long threadId);
+
+    /**
+     * The most reacted visible messages of a thread, for the thread map.
+     * Only messages with at least one reaction count: an empty map says so.
+     */
+    @Query("select p from Post p join fetch p.author where p.thread.id = :threadId and p.quarantined = false "
+            + "and p.likeCount > 0 order by p.likeCount desc, p.createdAt asc")
+    List<Post> findMostReactedInThread(@Param("threadId") Long threadId, Pageable pageable);
+
+    /**
      * The messages that left with a thread, at the exact instant it was hidden.
      * Native on purpose: the visibility filter of the entity closes the door to
      * deleted rows, and a restore has to walk through it.

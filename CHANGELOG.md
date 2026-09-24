@@ -4,6 +4,57 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.67.0] — 2026-09-24
+
+Mapa del hilo: participantes, tamaño y mensajes destacados bajo el primer mensaje
+
+Tercera funcionalidad del ciclo «más foro», el *topic map* de Discourse:
+una tira bajo el mensaje de apertura que resume la conversación de un
+vistazo y se despliega en quién participa y qué mensajes destacaron, para
+que un hilo largo se pueda recorrer sin leerlo entero.
+
+### Añadido
+
+- **API.** `GET /api/threads/{id}/summary` (por clave pública o id):
+  respuestas, participantes, vistas, reacciones, apertura y última
+  actividad, los seis participantes más activos con su número de mensajes
+  y los tres mensajes con más reacciones con un extracto de texto plano
+  (marcas de formato y HTML fuera, corte por palabra a 160 caracteres).
+  Misma visibilidad y mismo 404 que la página del hilo (oculto o en
+  revisión); la cuarentena no cuenta. `ThreadSummaryService` agrega en la
+  base (recuento por autor, suma de reacciones, más reaccionados con su
+  autor) y `ThreadSummaryController` lo sirve aparte del hilo, para que no
+  cueste nada a quien no lo despliega. `ThreadSummaryFlowTest` cubre el
+  recuento, el orden, el extracto y el 404; `QueryBudgetTest` acota el mapa
+  de un hilo de trece autores a 8 sentencias como visitante y 10 como
+  miembro (medidas: 7 y 9). `docs/API.md` actualizado.
+- **Página del hilo (`/t/:id`).** Nuevo componente `app-thread-map` bajo
+  el primer mensaje de la primera página, solo en hilos con dos o más
+  respuestas (los cortos no piden el mapa). Tira con las cifras en
+  mayúsculas pequeñas, las caras apiladas de los participantes y el botón
+  «Mapa del hilo»/«Cerrar mapa» (`aria-expanded`); desplegada, dos
+  columnas: «Quién participa» (avatar con tarjeta al pasar, enlace al
+  perfil, mensajes, «y N más», «Abierto hace…») y «Mensajes destacados»
+  (extracto en dos líneas, autor, fecha y reacciones). Pulsar un destacado
+  salta al mensaje: desplazamiento y resalte si está en la página, y si no
+  `GET /api/posts/{key}/location` decide la página, se carga y se resalta;
+  la barra de direcciones nombra el mensaje (`#post-<clave>`) y la página
+  como haría un permalink. Móvil: una columna. Si el mapa falla, el hilo
+  sigue sin él. `ForumApi.threadSummary` y el modelo `ThreadSummary`;
+  `thread-map.component.spec.ts` (4) y un spec de `jumpToPost` en
+  `thread.component.spec.ts`.
+
+### Verificación
+
+- API en marcha: `GET /api/threads/8/summary` de la semilla ⇒ 3
+  respuestas, 4 participantes, 3 reacciones, un destacado con 3
+  reacciones; `GET /api/threads/999/summary` ⇒ 404.
+- Capturas con `ui-shots.sh`: `/t/8` con la tira plegada, desplegada en
+  claro y en oscuro, y en móvil de 390 px (pulsación real de `.map-strip`).
+  Sin errores de consola.
+- `make check` verde (381 tests Java, 551 Jest, auditoría 0 errores); `make api-surface`
+  sin llamadas rotas.
+
 ## [2.66.0] — 2026-09-24
 
 Filtros de búsqueda: foro, fecha, solo títulos y orden en la página de búsqueda y en la API
@@ -4862,6 +4913,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 
