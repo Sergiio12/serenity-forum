@@ -75,9 +75,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/threads/**", "/api/members/**",
                                 "/api/search", "/api/whats-new", "/api/trophies/**", "/api/stats", "/api/health",
                                 "/api/prefixes", "/api/tags/**", "/api/presence/**", "/api/feed/**", "/api/site",
-                                // A permalink is followed by anyone the thread is public
-                                // to; the answer applies the same visibility as the thread.
-                                "/api/posts/*/location")
+                                // A permalink is followed, and the reactions of a message
+                                // read, by anyone the thread is public to; both answers
+                                // apply the same visibility as the thread.
+                                "/api/posts/*/location", "/api/posts/*/reactions")
                         .permitAll()
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/login/verify",
                                 "/api/auth/username-available", "/api/notifications/stream",

@@ -813,6 +813,20 @@ export interface ThreadSummary {
   }[];
 }
 
+/** Who reacted to a message: the total and the members behind each kind, latest first. */
+export interface Reactors {
+  total: number;
+  groups: ReactorGroup[];
+}
+
+/** The members who chose one reaction kind. */
+export interface ReactorGroup {
+  type: ReactionKind;
+  label: string;
+  count: number;
+  members: { member: MemberCard; reactedAt: string }[];
+}
+
 /** Time windows the search accepts, as the API spells them. */
 export type SearchWindow = 'day' | 'week' | 'month' | 'year';
 

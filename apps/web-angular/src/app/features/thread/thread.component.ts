@@ -45,22 +45,13 @@ import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edi
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage } from '../../core/problem-detail';
+import { REACTION_KINDS, reactionIcon, reactionLabel } from '../../core/reaction-kinds';
+import { ReactorsDialogComponent } from './reactors-dialog.component';
 
 /**
  * Thread page: chronological messages with author cards, likes, replies,
  * watching and staff moderation — the heart of the XenForo experience.
  */
-const REACTION_META: Record<ReactionKind, { icon: string; label: string }> = {
-  LIKE: { icon: 'thumb-up', label: 'Me gusta' },
-  LOVE: { icon: 'heart', label: 'Me encanta' },
-  HAHA: { icon: 'laugh', label: 'Jaja' },
-  WOW: { icon: 'wow', label: 'Guau' },
-  SAD: { icon: 'sad', label: 'Triste' },
-  ANGRY: { icon: 'angry', label: 'Enfadado' },
-};
-
-const REACTION_KINDS: ReactionKind[] = ['LIKE', 'LOVE', 'HAHA', 'WOW', 'SAD', 'ANGRY'];
-
 /** Backup poll for new replies; the live channel is the fast path. */
 const POLL_EVERY_MS = 60000;
 /** `ReplyRequest` on the API: between 2 and 20000 characters. */
@@ -80,7 +71,7 @@ const REPORT_CATEGORIES: ReadonlyArray<{
   selector: 'app-thread',
   standalone: true,
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
-    ThreadMapComponent,
+    ThreadMapComponent, ReactorsDialogComponent,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
@@ -107,6 +98,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly reactionKinds = REACTION_KINDS;
   readonly similar = signal<ThreadListItem[]>([]);
   readonly reactionPickerFor = signal<number | null>(null);
+  /** Message whose «who reacted» list is open, or null. */
+  readonly reactorsFor = signal<number | null>(null);
   /** Post whose overflow menu («…») is open. */
   readonly menuFor = signal<number | null>(null);
   /** Set when the poll detects answers this view does not show yet. */
@@ -323,6 +316,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (this.reportingPostId() !== null) {
       this.cancelReport();
     }
+    this.reactorsFor.set(null);
     if (this.warningPost()) {
       this.cancelWarn();
     }
@@ -558,12 +552,12 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** Icon shown for a reaction kind. */
   iconOf(type: string): string {
-    return REACTION_META[type as ReactionKind]?.icon ?? 'thumb-up';
+    return reactionIcon(type);
   }
 
   /** Visible label of a reaction kind. */
   labelOf(type: string): string {
-    return REACTION_META[type as ReactionKind]?.label ?? type;
+    return reactionLabel(type);
   }
 
   /** Count of one reaction kind inside a post (0 when absent). */

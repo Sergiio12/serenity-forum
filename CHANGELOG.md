@@ -4,6 +4,55 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.68.0] — 2026-09-24
+
+Quién reaccionó: la lista de miembros detrás de cada reacción de un mensaje
+
+Cuarta funcionalidad del ciclo «más foro», el *members who reacted* de
+XenForo: los contadores de reacción de un mensaje dejan de ser cifras
+mudas y se abren en una lista de quién reaccionó, con qué y cuándo.
+
+### Añadido
+
+- **API.** `GET /api/posts/{id}/reactions` (por clave pública o id):
+  `{total, groups[{type, label, count, members[{member, reactedAt}]}]}`,
+  un grupo por tipo con al menos una reacción en el orden fijo de los
+  tipos y, dentro, los miembros del más reciente al más antiguo (hasta 200;
+  `total` sigue diciendo cuántas hay). Público, misma visibilidad y mismo
+  404 que la página del hilo (hilo oculto o mensaje en revisión); esa regla
+  vive ahora en `PostVisibility`, que `locate` y esta lista comparten en
+  lugar de repetirla. `PostReactorsService` carga las reacciones con sus
+  miembros en una consulta (`join fetch`) y las tarjetas en lote.
+  `ReactorsFlowTest` cubre el recuento por tipo, el orden, el cambio y la
+  retirada de una reacción, la lista vacía y el 404; `QueryBudgetTest`
+  acota la lista de doce reacciones a 6 sentencias como visitante y 8 como
+  miembro (medidas: 5 y 7). `docs/API.md` actualizado.
+- **Página del hilo (`/t/:id`).** Junto a la puntuación de cada mensaje con
+  reacciones, un enlace discreto «Quién reaccionó» abre un diálogo
+  (`app-reactors-dialog`, `role="dialog"`, foco al abrir, cierre con la
+  cruz, el fondo o Escape) con pestañas «Todas (N)» y una por tipo con su
+  icono y color, y una lista de filas con avatar y tarjeta de miembro al
+  pasar, nombre enlazado al perfil, título, «hace…» y el icono de la
+  reacción elegida; esqueleto mientras carga, texto propio si no hay nadie
+  o si falla, y «Y N más» cuando la lista está recortada. El diálogo se
+  carga solo al abrirse, así que la página del hilo no pide nada más.
+  Iconos y etiquetas de las reacciones pasan de la página del hilo a
+  `core/reaction-kinds.ts` para compartirlos. `ForumApi.postReactors` y
+  el modelo `Reactors`; `reactors-dialog.component.spec.ts` (7) y un spec
+  de apertura/cierre en `thread-actions.spec.ts`.
+
+### Verificación
+
+- API en marcha: `GET /api/posts/12/reactions` (primer mensaje del hilo 8
+  de la semilla) ⇒ `total` 3, grupos «Me gusta» (2) y «Me encanta» (1) con
+  sus miembros y fechas; `GET /api/posts/999/reactions` ⇒ 404.
+- Capturas con `ui-shots.sh`: `/t/8` con el botón junto a la puntuación,
+  el diálogo abierto en claro y en oscuro, la pestaña «Me encanta»
+  filtrando y el móvil de 390 px (pulsaciones reales de `.reactors-btn` y
+  `.reactors-tab`). Sin errores de consola.
+- `make check` verde (382 tests Java, 559 Jest, auditoría 0 errores); `make api-surface`
+  sin llamadas rotas.
+
 ## [2.67.0] — 2026-09-24
 
 Mapa del hilo: participantes, tamaño y mensajes destacados bajo el primer mensaje
@@ -4913,6 +4962,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

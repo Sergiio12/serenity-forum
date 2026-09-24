@@ -27,6 +27,7 @@ import {
   NewPoll,
   Poll,
   PostLocation,
+  Reactors,
   LogEntry,
   Appeal,
   Ban,
@@ -156,6 +157,11 @@ export class ForumApi {
    */
   postLocation(ref: number | string, size = 15): Observable<PostLocation> {
     return this.http.get<PostLocation>(`/api/posts/${ref}/location`, { params: { size } });
+  }
+
+  /** Who reacted to a message, grouped by kind, latest first. */
+  postReactors(ref: number | string): Observable<Reactors> {
+    return this.http.get<Reactors>(`/api/posts/${ref}/reactions`);
   }
 
   createThread(slug: string, title: string, content: string, sensitiveContent: boolean,

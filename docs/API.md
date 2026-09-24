@@ -74,6 +74,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | Método | Ruta                        | Descripción                                       |
 | ------ | --------------------------- | ------------------------------------------------- |
 | POST   | `/posts/{id}/react`         | Me gusta / quitar                                 |
+| GET    | `/posts/{id}/reactions`     | Quién reaccionó: `{total, groups[{type, label, count, members[{member, reactedAt}]}]}`, tipos en orden fijo y miembros del más reciente al más antiguo (hasta 200); público; 404 si no vería el mensaje |
 | PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión       |
 | DELETE | `/posts/{id}`               | Borrar con motivo                                 |
 | POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |

@@ -80,7 +80,7 @@ public class PublicReadEtagFilter extends ShallowEtagHeaderFilter {
         if (path.equals("/api/tags/watched") || (path.startsWith("/api/tags/") && path.endsWith("/watch"))) {
             return false;
         }
-        if (path.startsWith("/api/posts/") && path.endsWith("/location")) {
+        if (path.startsWith("/api/posts/") && (path.endsWith("/location") || path.endsWith("/reactions"))) {
             return true;
         }
         for (String prefix : PUBLIC_READ_PREFIXES) {

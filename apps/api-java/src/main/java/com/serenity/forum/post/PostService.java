@@ -163,13 +163,7 @@ public class PostService {
         ForumThread thread = post.getThread();
         ForumUser viewer = findViewer(viewerUsername);
         boolean staff = seesEverything(viewer);
-        if (thread.isDeleted() && !staff) {
-            throw new NotFoundException("Mensaje", postId);
-        }
-        boolean own = viewer != null && post.getAuthor().getId().equals(viewer.getId());
-        if (post.isQuarantined() && !staff && !own) {
-            throw new NotFoundException("Mensaje", postId);
-        }
+        PostVisibility.require(post, viewer);
         int pageSize = Pagination.limited(0, size).getPageSize();
         long preceding = staff
                 ? postRepository.countPrecedingInThread(thread.getId(), post.isPinned(), post.getCreatedAt(),

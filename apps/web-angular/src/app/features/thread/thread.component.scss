@@ -235,6 +235,24 @@
   &.negative { color: var(--danger-text); font-weight: 700; }
 }
 
+/* «Quién reaccionó»: un enlace discreto junto a la puntuación. */
+.reactors-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+
+  &:hover { color: var(--accent); background: var(--accent-soft); }
+}
+
 .picker-anchor { position: relative; display: inline-flex; }
 
 .picker-btn {

@@ -25,12 +25,14 @@ public class PostController {
 
     private final PostService postService;
     private final PostReactionService postReactionService;
+    private final PostReactorsService postReactorsService;
     private final PostRefs postRefs;
 
     public PostController(PostService postService, PostReactionService postReactionService,
-            PostRefs postRefs) {
+            PostReactorsService postReactorsService, PostRefs postRefs) {
         this.postService = postService;
         this.postReactionService = postReactionService;
+        this.postReactorsService = postReactorsService;
         this.postRefs = postRefs;
     }
 
@@ -45,6 +47,15 @@ public class PostController {
             @RequestParam(defaultValue = "15") int size) {
         String viewer = principal == null ? null : principal.getUsername();
         return postService.locate(postRefs.idOf(ref), viewer, size);
+    }
+
+    /**
+     * Who reacted to a message, grouped by reaction kind. Public like the
+     * message; a hidden or quarantined message answers 404.
+     */
+    @GetMapping("/{id}/reactions")
+    public ReactorsDto reactors(@PathVariable("id") String ref, @AuthenticationPrincipal UserDetails principal) {
+        return postReactorsService.reactors(postRefs.idOf(ref), principal == null ? null : principal.getUsername());
     }
 
     /**

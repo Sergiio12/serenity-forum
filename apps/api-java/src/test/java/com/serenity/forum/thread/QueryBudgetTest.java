@@ -1,11 +1,15 @@
 package com.serenity.forum.thread;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.serenity.forum.support.BaseIntegrationTest;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -32,8 +36,10 @@ class QueryBudgetTest extends BaseIntegrationTest {
         String author = register("budgetauthor");
         long threadId = createThread(author, "desahogo", "Presupuesto de consultas del hilo",
                 "Un hilo con muchos autores distintos para medir las consultas de su pagina.");
+        List<String> repliers = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
             String replier = register("budgetreplier" + i);
+            repliers.add(replier);
             postAs("/api/threads/" + threadId + "/posts", replier,
                     "{\"content\":\"Respuesta numero " + i + " de un autor distinto del hilo.\"}")
                     .andExpect(status().isCreated());
@@ -68,6 +74,23 @@ class QueryBudgetTest extends BaseIntegrationTest {
                 .andExpect(status().isOk()));
         assertThat(mapGuest).as("guest opening the map of a thread of 13 authors").isLessThanOrEqualTo(8);
         assertThat(mapMember).as("member opening the map of a thread of 13 authors").isLessThanOrEqualTo(10);
+
+        // «Who reacted» on a message every replier reacted to: the message with
+        // its thread and author, the reactions with their members in one fetch,
+        // the settings of those members and the total, whatever the number of
+        // reactors (measured: 5; a member adds their own row and its lookups: 7).
+        JsonNode page = jsonOf(getAs("/api/threads/" + threadId + "?size=1", null));
+        long firstPostId = page.path("posts").path("items").get(0).path("id").asLong();
+        for (int i = 0; i < repliers.size(); i++) {
+            postAs("/api/posts/" + firstPostId + "/react", repliers.get(i),
+                    "{\"type\":\"" + (i % 2 == 0 ? "LIKE" : "LOVE") + "\"}").andExpect(status().isOk());
+        }
+        long reactorsGuest = statementsOf(() -> getAs("/api/posts/" + firstPostId + "/reactions", null)
+                .andExpect(status().isOk()));
+        long reactorsMember = statementsOf(() -> getAs("/api/posts/" + firstPostId + "/reactions", author)
+                .andExpect(status().isOk()));
+        assertThat(reactorsGuest).as("guest listing 12 reactors").isLessThanOrEqualTo(6);
+        assertThat(reactorsMember).as("member listing 12 reactors").isLessThanOrEqualTo(8);
     }
 
     @Test

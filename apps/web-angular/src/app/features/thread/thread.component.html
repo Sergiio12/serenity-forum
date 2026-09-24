@@ -236,6 +236,12 @@
                 }
                 <span class="score" [class.positive]="post.reactionScore > 0"
                       [class.negative]="post.reactionScore < 0">Puntuación: {{ post.reactionScore }}</span>
+                @if (post.reactions.length > 0) {
+                  <button class="reactors-btn" type="button" (click)="reactorsFor.set(post.id)"
+                          [attr.aria-haspopup]="'dialog'" title="Ver quién reaccionó a este mensaje">
+                    <app-icon name="users" [size]="13" /> Quién reaccionó
+                  </button>
+                }
                 @if (auth.isAuthenticated()) {
                   <span class="picker-anchor">
                     <button class="picker-btn" type="button" (click)="togglePicker(post)"
@@ -488,6 +494,10 @@
       </div>
     </div>
   </div>
+}
+
+@if (reactorsFor(); as reactorsPostId) {
+  <app-reactors-dialog [postRef]="reactorsPostId" (closed)="reactorsFor.set(null)" />
 }
 
 @if (historyPostId() !== null) {

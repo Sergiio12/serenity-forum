@@ -214,6 +214,40 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(postOf(component, 5).reactionScore).toBe(5);
   });
 
+  it('«Quién reaccionó» solo aparece en mensajes con reacciones y abre el diálogo con su lista', () => {
+    const component = create();
+    const buttons = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.reactors-btn');
+    expect(buttons().length).toBe(0);
+
+    component.thread.set({
+      ...component.thread()!,
+      posts: {
+        ...component.thread()!.posts,
+        items: [
+          post(5, 'Primera línea.', { reactionScore: 1, reactions: [{ type: 'LIKE', count: 1 }] }),
+          post(6, 'Respuesta amable.'),
+        ],
+      },
+    });
+    fixture.detectChanges();
+    expect(buttons().length).toBe(1);
+
+    (buttons()[0] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.reactorsFor()).toBe(5);
+    http.expectOne('/api/posts/5/reactions').flush({ total: 1, groups: [{ type: 'LIKE', label: 'Me gusta', count: 1,
+      members: [{ member: AUTHOR, reactedAt: '2026-09-24T10:00:00Z' }] }] });
+    fixture.detectChanges();
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('app-reactors-dialog') as HTMLElement;
+    expect(dialog.textContent).toContain('Quién reaccionó');
+    expect(dialog.textContent).toContain(AUTHOR.username);
+
+    component.onEscape();
+    fixture.detectChanges();
+    expect(component.reactorsFor()).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-reactors-dialog')).toBeNull();
+  });
+
   it('un fallo deja el mensaje EXACTAMENTE como estaba y avisa', () => {
     const component = create();
     const before = { ...postOf(component, 5), reactions: [...postOf(component, 5).reactions] };
