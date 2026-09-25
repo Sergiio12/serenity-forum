@@ -24,7 +24,8 @@
   font-size: 0.78rem;
 
   select {
-    padding: 0.28rem 1.6rem 0.28rem 0.55rem;
+    padding: 0.28rem 1.8rem 0.28rem 0.55rem;
+    background-position: right 0.45rem center;
     font-size: 0.8rem;
     max-width: 14rem;
   }
@@ -65,13 +66,16 @@
 
 .result-row {
   display: grid;
-  gap: 0.15rem;
-  padding: 0.65rem 1rem;
+  gap: 0.2rem;
+  padding: 0.8rem 1rem;
   border-top: 1px solid var(--line);
+  transition: background-color 0.16s ease;
 
-  a { color: var(--text); font-weight: 600; text-decoration: none;
+  &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
+
+  a { color: var(--text-strong); font-weight: 650; font-size: 1rem; text-decoration: none;
     &:hover { color: var(--accent); } }
-  .excerpt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .excerpt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-soft); }
   .result-meta { font-size: 0.8rem; }
 
   /* Cover of a sensitive or ignored message: the preview waits for the reader. */

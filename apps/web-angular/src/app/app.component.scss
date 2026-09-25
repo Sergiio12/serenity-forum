@@ -124,12 +124,14 @@
       a {
         padding: 0.7rem 0.75rem;
         border-radius: var(--radius);
+        color: var(--text);
+        font-size: 1rem;
 
         &::after { content: none; }
 
-        &.active { background: var(--accent-soft); }
+        &.active { background: var(--accent-soft); color: var(--accent); }
 
-        &:hover { background: var(--panel-raised); }
+        &:hover { background: var(--panel-raised); color: var(--text-strong); }
       }
     }
   }

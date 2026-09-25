@@ -38,8 +38,9 @@ Los nombres de directorio dicen el **rol y el lenguaje** de cada aplicación
    CI), `scripts-agent-ai/bootstrap-browser.sh` prepara un Chromium sin
    cabeza y `scripts-agent-ai/ui-shots.sh plan.json` captura las pantallas
    del plan con sesión y tema elegidos, avisando de cualquier error de
-   JavaScript que la pantalla esconda (formato en la cabecera de
-   `ui-shots.mjs`). Para que las capturas muestren datos realistas,
+   JavaScript que la pantalla esconda y de cualquier elemento que desborde
+   el ancho de la ventana —el fallo típico en móvil— (formato en la
+   cabecera de `ui-shots.mjs`). Para que las capturas muestren datos realistas,
    `scripts-agent-ai/semilla-demo.py` enriquece la semilla de una API en
    marcha a través de sus propios endpoints.
 4. Cada push que toca la aplicación lleva una versión SemVer nueva

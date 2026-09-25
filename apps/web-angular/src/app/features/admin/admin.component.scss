@@ -225,11 +225,12 @@
 }
 
 .role-select {
-  background: var(--panel-raised);
+  background-color: var(--panel-raised);
+  background-position: right 0.4rem center;
   border: 1px solid var(--line);
   color: var(--text);
   border-radius: var(--radius-sm);
-  padding: 0.25rem 0.45rem;
+  padding: 0.25rem 1.7rem 0.25rem 0.45rem;
   font: inherit;
   font-size: 0.84rem;
 

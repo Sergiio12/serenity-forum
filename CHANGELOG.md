@@ -4,6 +4,71 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.70.0] — 2026-09-25
+
+Recorrido estético por pantallas: trofeos, búsqueda, foros, desplegables y móvil sin desbordes
+
+Segundo lote del recorrido pantalla a pantalla. Tras el refresco global de
+2.69.0 se entra en cada página con capturas reales en claro, oscuro y a
+390 px de ancho; además de los retoques de detalle, la pasada móvil
+destapó dos defectos de maquetación que la versión de escritorio ocultaba
+y el capturador aprende a denunciar los desbordes por sí mismo.
+
+### Cambiado
+
+- **Trofeos.** Cada logro lleva una ficha de 40 px con el icono: apagada
+  (fondo elevado y borde discontinuo) mientras no se ha conseguido y en
+  blanco sobre degradado del acento, con sombra, cuando sí; la fila
+  resalta al pasar el ratón.
+- **Búsqueda.** Los resultados ganan aire (padding 0,8/1 rem), un
+  degradado suave del acento al pasar el ratón, título en `--text-strong`
+  y extracto en `--text-soft`, de modo que título y contexto se
+  distinguen de un vistazo.
+- **Foro.** El título de cada hilo del listado pasa a `--text-strong` con
+  peso 650 y 1,02 rem.
+- **Desplegables y casillas.** Los `select` de toda la aplicación dejan la
+  flecha del sistema por un chevron propio (SVG en línea, `appearance:
+  none`, hueco a la derecha) que sigue el tema; casillas y botones de
+  radio toman el acento con `accent-color`. Los `select` con fondo propio
+  (foro, búsqueda, `.role-select` de administración) pasan de la
+  abreviatura `background` a `background-color` para no perder la flecha.
+- **Menú móvil.** Los enlaces del menú desplegado usan `--text` (activo
+  en acento sobre `--accent-soft`) a 1 rem: heredaban el gris claro de la
+  tira oscura de escritorio y sobre el panel blanco apenas se leían.
+- **Botones en móvil.** Por debajo de 640 px un rótulo largo puede
+  partirse en dos líneas (`white-space: normal`, `max-width: 100%`) en
+  vez de empujar la página más allá del borde.
+
+### Corregido
+
+- **Listado del foro a 390 px.** Contadores y último mensaje caían en la
+  banda de 40 px del avatar y se pisaban entre sí; ahora se colocan
+  explícitamente bajo el título, cada uno en su fila, y en escritorio
+  vuelven a sus columnas.
+- **Ajustes a 390 px.** El panel desbordaba 31 px la pantalla (la
+  columna `1fr` tomaba el ancho mínimo de un botón largo); la rejilla pasa
+  a `minmax(0, 1fr)` y la lista de secciones se convierte en una fila de
+  pestañas desplazable en lugar de una columna que empujaba el formulario
+  una pantalla hacia abajo.
+
+### Herramientas
+
+- **`scripts-agent-ai/ui-shots.mjs`** comprueba tras cada captura si el
+  documento es más ancho que la ventana y, si lo es, lista los elementos
+  que sobresalen (`OVERFLOW …`), contando como fallo igual que un error de
+  consola. `CONTRIBUTING.md` lo recoge.
+
+### Verificación
+
+- 25 rutas capturadas a 390 × 844 con sesión de miembro, moderador,
+  administrador y anónimo: ninguna denuncia `OVERFLOW` ni errores de
+  consola; revisadas en hoja de contacto. Escritorio: trofeos, búsqueda,
+  foro, administración, nuevo hilo (oscuro) y ajustes con los chevrons y
+  las medallas nuevas.
+- `jest` de trofeos, búsqueda, foro, administración, ajustes y el
+  componente raíz (14 suites, 106 pruebas) y `eslint` de los ficheros
+  tocados en verde; `make check` completo antes del commit.
+
 ## [2.69.0] — 2026-09-25
 
 Refresco visual global: tokens, cabecera, marca, tipografía y ancho de lectura
@@ -5016,6 +5081,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

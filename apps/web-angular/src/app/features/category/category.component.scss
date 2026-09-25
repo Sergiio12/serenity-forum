@@ -7,8 +7,20 @@
   align-items: center;
   transition: background-color 0.16s var(--ease-out, ease);
 
+  /* Móvil: título, contadores y último mensaje comparten la columna ancha,
+     cada uno en su fila; nada cae en la banda estrecha del avatar. */
+  app-avatar { grid-column: 1; grid-row: 1; align-self: start; }
+  .thread-main { grid-column: 2; grid-row: 1; }
+  .thread-stats { grid-column: 2; grid-row: 2; }
+  .thread-last { grid-column: 2; grid-row: 3; }
+
   @media (min-width: 760px) {
     grid-template-columns: 40px minmax(0, 1fr) 160px 118px;
+
+    app-avatar { align-self: center; }
+    .thread-main { grid-column: 2; grid-row: 1; }
+    .thread-stats { grid-column: 3; grid-row: 1; }
+    .thread-last { grid-column: 4; grid-row: 1; }
   }
 
   &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
@@ -29,10 +41,10 @@
   min-width: 0;
 
   a {
-    color: var(--text);
-    font-weight: 600;
+    color: var(--text-strong);
+    font-weight: 650;
     text-decoration: none;
-    font-size: 0.98rem;
+    font-size: 1.02rem;
 
     &:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
   }
@@ -101,10 +113,11 @@
   font-size: 0.76rem;
 
   select {
-    padding: 3px 6px;
+    padding: 3px 1.7rem 3px 8px;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
-    background: var(--panel);
+    background-color: var(--panel);
+    background-position: right 0.4rem center;
     color: var(--text);
     font-size: 0.78rem;
   }

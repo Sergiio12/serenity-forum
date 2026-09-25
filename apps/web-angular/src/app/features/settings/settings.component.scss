@@ -14,8 +14,9 @@
 
 @media (max-width: 720px) {
   .settings-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+
 }
 
 .settings-nav {
@@ -50,6 +51,21 @@
       color: var(--accent);
       font-weight: 600;
     }
+  }
+}
+
+/* Móvil: las secciones en fila desplazable, como pestañas, en lugar de una
+   columna que empuja el formulario una pantalla hacia abajo. Va después de
+   la regla base para prevalecer sobre su «column». */
+@media (max-width: 720px) {
+  .settings-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
+
+    button { flex: 0 0 auto; white-space: nowrap; }
   }
 }
 

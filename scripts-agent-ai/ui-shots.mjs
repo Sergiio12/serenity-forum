@@ -23,7 +23,12 @@
 // hay `user` (la sesión se deja en sessionStorage tal como la guarda la
 // aplicación), fija el tema y navega. Al final imprime una línea por captura
 // con los errores de consola y de página que hubiera, para que un fallo de
-// JavaScript no pase por una pantalla bonita.
+// JavaScript no pase por una pantalla bonita, y con los elementos que
+// sobresalgan del ancho de la ventana (OVERFLOW), el defecto clásico de una
+// pantalla estrecha que una captura recortada disimula. Nota: la API limita
+// los inicios de sesión por IP (8 cada 15 minutos); un plan reutiliza cada
+// sesión, pero varios planes seguidos con muchos usuarios pueden agotar el
+// cupo (429).
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -94,6 +99,26 @@ for (const shot of plan.shots) {
     await new Promise((resolve) => setTimeout(resolve, 400));
   }
   await new Promise((resolve) => setTimeout(resolve, shot.delay ?? 700));
+  // Desbordamiento horizontal: la página no debe ser más ancha que la
+  // ventana (síntoma clásico en móvil). Se listan los elementos que sobresalen.
+  const overflow = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth <= width + 1) {
+      return [];
+    }
+    const culprits = [];
+    for (const el of document.querySelectorAll('body *')) {
+      const rect = el.getBoundingClientRect();
+      if (rect.right > width + 1 && rect.width > 0 && getComputedStyle(el).position !== 'fixed') {
+        const cls = el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '';
+        culprits.push(`${el.tagName.toLowerCase()}${cls}@${Math.round(rect.right - width)}px`);
+      }
+    }
+    return culprits.slice(0, 8);
+  });
+  if (overflow.length > 0) {
+    problems.push('OVERFLOW ' + overflow.join(' '));
+  }
   const file = `${outDir}/${shot.name}.png`;
   await page.screenshot({ path: file, fullPage: !!shot.full });
   if (problems.length > 0) {
