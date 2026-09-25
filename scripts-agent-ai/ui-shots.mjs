@@ -25,13 +25,15 @@
 // con los errores de consola y de página que hubiera, para que un fallo de
 // JavaScript no pase por una pantalla bonita, y con los elementos que
 // sobresalgan del ancho de la ventana (OVERFLOW), el defecto clásico de una
-// pantalla estrecha que una captura recortada disimula. Nota: la API limita
-// los inicios de sesión por IP (8 cada 15 minutos); un plan reutiliza cada
-// sesión, pero varios planes seguidos con muchos usuarios pueden agotar el
-// cupo (429).
+// pantalla estrecha que una captura recortada disimula. La API limita los
+// inicios de sesión por usuario (8 cada 15 minutos): las sesiones se guardan
+// en `ui-shots-sessions.json` del directorio temporal y se reutilizan entre
+// ejecuciones mientras la API las siga aceptando.
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const planPath = process.argv[2];
 if (!planPath) {
@@ -45,9 +47,31 @@ const outDir = plan.outDir ?? '/tmp/ui-shots';
 mkdirSync(outDir, { recursive: true });
 
 const sessions = new Map();
+// Las sesiones sobreviven entre ejecuciones: la API limita los inicios de
+// sesión por usuario y ventana, y una tarde de capturas los agotaba.
+const sessionsFile = join(tmpdir(), 'ui-shots-sessions.json');
+try {
+  for (const [user, session] of Object.entries(JSON.parse(readFileSync(sessionsFile, 'utf8')))) {
+    sessions.set(user, session);
+  }
+} catch {
+  // Sin caché previa: se inicia sesión como siempre.
+}
+
+function persistSessions() {
+  writeFileSync(sessionsFile, JSON.stringify(Object.fromEntries(sessions)));
+}
+
+async function sessionStillValid(session) {
+  const res = await fetch(api + '/api/auth/me', { headers: { authorization: 'Bearer ' + session.token } });
+  return res.ok;
+}
 async function login(user) {
   if (sessions.has(user)) {
-    return sessions.get(user);
+    if (await sessionStillValid(sessions.get(user))) {
+      return sessions.get(user);
+    }
+    sessions.delete(user);
   }
   const res = await fetch(api + '/api/auth/login', {
     method: 'POST',
@@ -59,6 +83,7 @@ async function login(user) {
   }
   const body = await res.json();
   sessions.set(user, body);
+  persistSessions();
   return body;
 }
 

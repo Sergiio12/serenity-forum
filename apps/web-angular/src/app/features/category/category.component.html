@@ -11,7 +11,7 @@
 
 <div class="page-head">
   <div>
-    <h1>{{ board()?.name ?? '…' }}</h1>
+    <h1><app-icon [name]="boardIcon()" [size]="18" /> {{ board()?.name ?? '…' }}</h1>
     @if (board()?.description; as description) {
       <p class="subtitle">{{ description }}</p>
     }
@@ -98,12 +98,15 @@
 
         <div class="thread-last muted">
           @if (thread.lastPostAuthorUsername; as lastAuthor) {
-            <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a><br>
-            <a class="last-when" [routerLink]="['/t', thread.publicKey || thread.id]"
-               [fragment]="thread.lastPostKey ? 'post-' + thread.lastPostKey : undefined"
-               title="Ir al último mensaje">{{ thread.lastPostAt | timeAgo }}</a>
+            <app-avatar class="last-avatar" [username]="lastAuthor" [size]="26" [appMemberCard]="lastAuthor" />
+            <span class="last-lines">
+              <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>
+              <a class="last-when" [routerLink]="['/t', thread.publicKey || thread.id]"
+                 [fragment]="thread.lastPostKey ? 'post-' + thread.lastPostKey : undefined"
+                 title="Ir al último mensaje">{{ thread.lastPostAt | timeAgo }}</a>
+            </span>
           } @else {
-            último mensaje<br>{{ thread.lastPostAt | timeAgo }}
+            <span class="last-lines">último mensaje<span>{{ thread.lastPostAt | timeAgo }}</span></span>
           }
         </div>
       </article>

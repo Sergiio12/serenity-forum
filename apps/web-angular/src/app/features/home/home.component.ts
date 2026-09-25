@@ -18,28 +18,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
-
-/** Flat icon per board, shown in the square chips of the index. */
-const BOARD_ICONS: Record<string, string> = {
-  news: 'megaphone',
-  changes: 'gear',
-  ansiedad: 'heart',
-  animo: 'heart',
-  autoestima: 'heart',
-  habitos: 'heart',
-  desahogo: 'heart',
-  relaciones: 'heart',
-  estudios: 'book',
-  presentaciones: 'users',
-  'off-topic': 'message',
-  juegos: 'message',
-  creatividad: 'message',
-  guias: 'book',
-  sugerencias: 'star',
-  normas: 'shield',
-};
-
-/** Section navigation shown in the left sidebar of the index. */
+import { boardIcon } from '../../core/board-icons';
 
 /**
  * Forum index with the XenForo structure: slim welcome notice, header panel
@@ -164,7 +143,7 @@ export class HomeComponent {
 
   /** Glyph of a board, with a calm speech-bubble fallback. */
   iconOf(slug: string): string {
-    return BOARD_ICONS[slug] ?? 'heart';
+    return boardIcon(slug);
   }
 
   /** Whether any board shows the unread dot for the viewer. */

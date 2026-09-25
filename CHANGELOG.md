@@ -4,6 +4,60 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.71.0] — 2026-09-25
+
+Recorrido estético por pantallas: cabeceras coherentes, pie al fondo, entrada de página, ánimo, foro y perfil
+
+Tercer lote del recorrido pantalla a pantalla. Se vuelve a capturar las 24
+rutas en claro y en oscuro con la semilla de demostración, se comparan
+entre sí y se corrige lo que rompe la coherencia entre páginas o deja una
+pantalla a medio hacer.
+
+### Cambiado
+
+- **Cabeceras de página.** Novedades, Búsqueda («Contenido de …» incluido),
+  Ayuda, el foro (`/c/:slug`) y el editor de hilo nuevo llevan ahora el
+  icono en ficha de acento que ya tenían Miembros, Trofeos, Ajustes o
+  Notificaciones; el del foro es el mismo que muestra la portada, que sale
+  de `core/board-icons.ts` (compartido en vez de duplicado en la portada).
+- **Pie de página.** La aplicación es una columna de la altura de la
+  ventana y el contenido crece: en las páginas cortas (una bandeja con una
+  conversación, una lista vacía, la nube de etiquetas) el pie queda abajo
+  en vez de flotar a media pantalla con el lienzo a la vista.
+- **Entrada de página.** Cada pantalla aparece con un fundido breve y un
+  leve ascenso (280 ms, curva del tema); con `prefers-reduced-motion` cae al
+  interruptor global.
+- **Portada · «¿Cómo estás hoy?».** La escala 1–5 crece a 34 px, cada
+  número lleva ya su color en el borde, se llena y se eleva con sombra
+  tintada al elegirlo, y dos rótulos discretos («Muy bajo» / «Genial»)
+  dicen hacia dónde va la escala.
+- **Foro (`/c/:slug`).** La columna «último mensaje» muestra la cara de
+  quien escribió junto a su nombre y la hora, como la portada y XenForo;
+  la columna se ensancha a 158 px para que un nombre de 14 caracteres no
+  se recorte.
+- **Perfil.** El bloque «Información» solo lista los datos que el miembro
+  comparte (género, cumpleaños, ubicación) y, si no comparte ninguno, lo
+  dice en una línea en vez de mostrar tres rayas.
+- **Hilo.** Aire entre «Hilos similares» y la caja de respuesta, que se
+  tocaban.
+
+### Herramientas
+
+- **`scripts-agent-ai/ui-shots.mjs`** guarda las sesiones en el directorio
+  temporal y las reutiliza entre planes mientras `GET /api/auth/me` las
+  acepte: la API limita los inicios de sesión a 8 por usuario cada 15
+  minutos y una tarde de capturas los agotaba (429). `CONTRIBUTING.md` lo
+  recoge.
+
+### Verificación
+
+- 24 rutas capturadas en claro y en oscuro a 1280 px (hoja de contacto),
+  más foro, portada y vigilados a 390 px, la escala de ánimo pulsada, el
+  perfil sin datos, la conversación privada en claro y oscuro y el pie de
+  las páginas cortas. Sin errores de consola ni `OVERFLOW`.
+- `jest` completo (80 suites, 559 pruebas), `tsc` y `eslint` de los
+  ficheros tocados en verde; `make check` completo antes del commit.
+
 ## [2.70.0] — 2026-09-25
 
 Recorrido estético por pantallas: trofeos, búsqueda, foros, desplegables y móvil sin desbordes
@@ -5081,6 +5135,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

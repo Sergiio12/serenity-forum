@@ -50,18 +50,26 @@
 
       <div class="side-block">
         <h3 class="side-title">Información</h3>
-        <dl class="side-stats">
-          <div><dt>Género</dt><dd>{{ genderLabel() || '—' }}</dd></div>
-          <div><dt>Cumpleaños</dt><dd>
+        @if (genderLabel() || hasBirthday() || p.location) {
+          <dl class="side-stats">
+            @if (genderLabel(); as gender) {
+              <div><dt>Género</dt><dd>{{ gender }}</dd></div>
+            }
             @if (hasBirthday()) {
-              {{ birthdayLabel() }}
-              @if (p.birthdayToday) {
-                <span class="birthday-today"><app-icon name="cake" [size]="12" /> ¡Hoy!</span>
-              }
-            } @else { — }
-          </dd></div>
-          <div><dt>Ubicación</dt><dd>{{ p.location || '—' }}</dd></div>
-        </dl>
+              <div><dt>Cumpleaños</dt><dd>
+                {{ birthdayLabel() }}
+                @if (p.birthdayToday) {
+                  <span class="birthday-today"><app-icon name="cake" [size]="12" /> ¡Hoy!</span>
+                }
+              </dd></div>
+            }
+            @if (p.location; as location) {
+              <div><dt>Ubicación</dt><dd>{{ location }}</dd></div>
+            }
+          </dl>
+        } @else {
+          <p class="side-empty">Este perfil no comparte más datos. Aquí se cuida la privacidad.</p>
+        }
       </div>
 
       <div class="side-block trophy-block">

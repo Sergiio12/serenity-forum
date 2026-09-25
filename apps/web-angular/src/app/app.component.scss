@@ -449,9 +449,29 @@
   }
 }
 
+/* La página es una columna de la altura de la ventana: el contenido crece y el
+   pie queda siempre abajo, también en páginas cortas (una lista vacía ya no
+   deja el pie flotando a media pantalla). */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 .site-main {
+  flex: 1 0 auto;
   padding: 1.25rem var(--page-inline, 1.25rem) 3rem;
-  min-height: calc(100vh - 200px);
+}
+
+/* Cada pantalla entra con un fundido breve y un leve ascenso; con
+   prefers-reduced-motion cae al interruptor global de ~0 ms. */
+.site-main > :not(router-outlet) {
+  animation: page-in 0.28s var(--ease-out, ease) both;
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 
 .site-footer {

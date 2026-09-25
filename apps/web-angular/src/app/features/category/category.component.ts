@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, OnInit, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 
 import { SeoService } from '../../core/seo.service';
@@ -18,6 +18,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { boardIcon } from '../../core/board-icons';
 
 const PAGE_SIZE = 15;
 
@@ -41,6 +42,8 @@ export class CategoryComponent implements OnInit {
   readonly auth = inject(AuthStore);
 
   readonly board = signal<Category | null>(null);
+  /** Icon of the board in the page title, the same one the index shows. */
+  readonly boardIcon = computed(() => boardIcon(this.board()?.slug));
   readonly threads = signal<Page<ThreadListItem>>({ items: [], page: 0, size: PAGE_SIZE, totalElements: 0, totalPages: 0 });
   readonly currentPage = signal(0);
   readonly loading = signal(true);

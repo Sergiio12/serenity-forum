@@ -138,6 +138,7 @@
                       [title]="option.label">{{ option.value }}</button>
             }
           </div>
+          <div class="mood-ends" aria-hidden="true"><span>Muy bajo</span><span>Genial</span></div>
           <p class="mood-label">{{ moodLabel() }}</p>
           @if (pickedMood() !== null) {
             <input class="mood-note" type="text" maxlength="500" autocomplete="off"

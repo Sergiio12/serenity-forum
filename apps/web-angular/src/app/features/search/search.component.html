@@ -2,7 +2,7 @@
 
 <div class="page-head">
   <div>
-    <h1>@if (author()) {Contenido de {{ author() }}} @else {Búsqueda}</h1>
+    <h1><app-icon [name]="author() ? 'user' : 'search'" [size]="18" /> @if (author()) {Contenido de {{ author() }}} @else {Búsqueda}</h1>
     @if (author()) {
       @if (scopedQuery()) {
         <p class="subtitle">

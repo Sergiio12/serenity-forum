@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ForumApi } from '../../core/forum-api.service';
 import { detectCountryCode, HELP_COUNTRIES, HelpCountry } from './help-resources.data';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Help page: community rules and mental-health resources, now filtered by
@@ -13,7 +14,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 @Component({
   selector: 'app-help',
   standalone: true,
-  imports: [RouterLink, BreadcrumbsComponent],
+  imports: [RouterLink, BreadcrumbsComponent, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './help.component.html',
   styleUrl: './help.component.scss',

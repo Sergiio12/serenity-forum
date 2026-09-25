@@ -40,9 +40,11 @@ Los nombres de directorio dicen el **rol y el lenguaje** de cada aplicación
    del plan con sesión y tema elegidos, avisando de cualquier error de
    JavaScript que la pantalla esconda y de cualquier elemento que desborde
    el ancho de la ventana —el fallo típico en móvil— (formato en la
-   cabecera de `ui-shots.mjs`). Para que las capturas muestren datos realistas,
-   `scripts-agent-ai/semilla-demo.py` enriquece la semilla de una API en
-   marcha a través de sus propios endpoints.
+   cabecera de `ui-shots.mjs`). Las sesiones se reutilizan entre planes
+   (caché en el directorio temporal), porque la API limita los inicios de
+   sesión por usuario y una tarde de capturas los agotaba. Para que las
+   capturas muestren datos realistas, `scripts-agent-ai/semilla-demo.py`
+   enriquece la semilla de una API en marcha a través de sus propios endpoints.
 4. Cada push que toca la aplicación lleva una versión SemVer nueva
    (`apps/web-angular/package.json`, `apps/api-java/pom.xml`,
    `package-lock.json`) y entrada de CHANGELOG correspondiente. Lo comprueba el
