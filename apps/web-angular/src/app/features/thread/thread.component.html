@@ -124,7 +124,7 @@
     }
 
     <section class="posts">
-      @for (post of t.posts.items; track post.id) {
+      @for (post of t.posts.items; track post.id; let index = $index) {
         <article class="post card" [id]="'post-' + (post.publicKey || post.id)">
           <aside class="postbit">
             <app-avatar [username]="post.author.username" [size]="48" [appMemberCard]="post.author" />
@@ -178,6 +178,9 @@
                 }
               }
               <span class="spacer"></span>
+              <a class="post-number" [href]="'#post-' + (post.publicKey || post.id)"
+                 [attr.aria-label]="'Enlace al mensaje ' + (t.posts.page * t.posts.size + index + 1)"
+                 title="Enlace permanente a este mensaje">#{{ t.posts.page * t.posts.size + index + 1 }}</a>
               @if (canManage(post) && editingPostId() === post.id) {
                 <button class="btn btn-brand btn-sm" type="button" (click)="saveEdit()">Guardar</button>
                 <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()">Cancelar</button>

@@ -4,6 +4,60 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.69.0] — 2026-09-25
+
+Refresco visual global: tokens, cabecera, marca, tipografía y ancho de lectura
+
+Primer lote del recorrido estético pantalla a pantalla: lo que comparten
+todas las páginas —tokens del tema, cabecera, tira de navegación, marca,
+tipografía, tarjetas, botones, formularios, diálogos y pie— sube un
+escalón, de modo que las 26 rutas mejoran a la vez antes de entrar en cada
+una.
+
+### Cambiado
+
+- **Tokens.** Cuerpo de 13 px a 14 px con interlineado 1.5 y títulos más
+  contundentes (h1 1.5 rem, `.page-head h1` 1.7 rem, peso 700, tracking
+  negativo); `--text-strong` pasa a ser un negro-verde real (`#161c18`,
+  `#e4eae6` en oscuro) en vez de un alias de `--text`. Radios 10/6/14 px,
+  sombras con más aire, líneas y fondos un punto más suaves en claro y en
+  oscuro; el lienzo lleva un velo verde muy tenue que cae desde la
+  cabecera. Los pares de contraste de `.a11y-audit.json` no cambian de
+  color, así que la auditoría AA sigue valiendo.
+- **Ancho de lectura.** `--page-max: 1440px` y `--page-inline`: por
+  encima de ese ancho el contenido se centra y cabecera, tira, buscador
+  móvil y pie mantienen su fondo a sangre (antes solo se centraba a partir
+  de 2200 px).
+- **Cabecera y marca.** Fila de 60 px; la marca es una ficha verde con
+  brillo y una hoja blanca (`.brand-dot` global, compartida por cabecera y
+  portal de acceso) y el nombre gana cuerpo; buscador en píldora sobre
+  fondo elevado que se aclara al enfocar; pestañas de la tira más legibles
+  (texto claro sobre el verde oscuro, blanco al pasar) y la activa
+  redondeada arriba y unida al lienzo.
+- **Componentes compartidos.** Cabeceras de tarjeta más altas con el título
+  en versalitas espaciadas y el icono en acento; cuerpo de tarjeta con más
+  relleno; botones con radio suave, el primario se eleva al pasar con
+  sombra tintada; campos con más altura; diálogos con más margen; los
+  iconos de `.page-head h1` van en una ficha de acento. Pie con columnas
+  más aireadas, nombre de la marca destacado y línea de crisis separada.
+- **Portada.** Secciones con una pastilla verde delante del título,
+  iconos de foro en acento sobre tinte (blanco sobre verde al pasar),
+  filas con más aire y contadores más grandes.
+- **Hilo.** Texto del mensaje a 0.98 rem con interlineado 1.65 y color
+  fuerte; ficha del autor con degradado suave y nombre mayor; cabecera de
+  cada mensaje separada por una línea y con el **número del mensaje
+  (`#N`)** como enlace permanente al ancla `#post-<clave>`, calculado
+  desde la página y el tamaño (XenForo/phpBB).
+- **404.** Tarjeta centrada con el «404» en degradado verde, título fuerte
+  y buscador alineado.
+
+### Verificación
+
+- Capturas de las 26 rutas antes y después con `ui-shots.sh` (1280 px),
+  más portada, hilo, acceso y ajustes en oscuro y portada e hilo en móvil de
+  390 px. Sin errores de consola.
+- `make check` verde (382 tests Java, 559 Jest, auditoría 0 errores).
+
 ## [2.68.0] — 2026-09-24
 
 Quién reaccionó: la lista de miembros detrás de cada reacción de un mensaje
@@ -4962,6 +5016,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

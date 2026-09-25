@@ -35,14 +35,20 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
     </div>
   `,
   styles: [`
-    .notfound { max-width: 34rem; margin: 2rem auto; }
-    .code {
-      font-size: 4rem; font-weight: 800; line-height: 1; margin: 0;
-      color: var(--panel-header); text-shadow: 0 2px 0 var(--line-strong);
+    .notfound {
+      max-width: 36rem; margin: 2.5rem auto; padding: 2.25rem 2rem 2rem;
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
     }
-    h1 { font-size: 1.3rem; color: var(--text-soft); margin: 0.6rem 0 0.4rem; }
-    .search { display: flex; gap: 0.5rem; margin: 1.4rem 0 1rem; }
-    .search input { flex: 1; min-width: 0; }
+    .code {
+      font-size: 5rem; font-weight: 800; line-height: 1; margin: 0; letter-spacing: -0.04em;
+      background: linear-gradient(180deg, var(--accent-bright), color-mix(in srgb, var(--accent) 35%, var(--panel)));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    h1 { font-size: 1.4rem; color: var(--text-strong); margin: 0.6rem 0 0.4rem; }
+    .search { display: flex; align-items: stretch; gap: 0.5rem; margin: 1.5rem 0 1.1rem; }
+    .search input { flex: 1; min-width: 0; padding-block: 0.6rem; }
+    .search .btn { min-height: 0; }
     .sr-only {
       position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
       clip: rect(0 0 0 0); white-space: nowrap; border: 0;

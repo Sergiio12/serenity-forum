@@ -16,36 +16,36 @@
 .header-inner {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0 1.25rem;
-  height: 52px;
+  gap: 0.8rem;
+  padding: 0 var(--page-inline, 1.25rem);
+  height: 60px;
 }
 
 .brand {
   display: flex;
   align-items: baseline;
-  gap: 0.45rem;
+  gap: 0.55rem;
   text-decoration: none;
   color: var(--text);
   margin-right: 0.5rem;
   flex-shrink: 0;
 
+  /* La ficha de la marca (estilo global .brand-dot) con su gesto al pasar. */
   .brand-dot {
-    width: 1.15rem;
-    height: 1.15rem;
-    border-radius: var(--radius-sm);
-    background: var(--accent-bright);
     align-self: center;
-    transition: background-color 0.15s ease;
+    transition: transform 0.2s var(--ease-out, ease), box-shadow 0.2s var(--ease-out, ease);
   }
 
-  &:hover .brand-dot { background: var(--accent); }
+  &:hover .brand-dot {
+    transform: translateY(-1px) rotate(-4deg);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 14px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
 
   .brand-name {
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--text);
+    font-size: 1.25rem;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    color: var(--text-strong);
   }
 
   .brand-sub {
@@ -67,15 +67,16 @@
   gap: 0.15rem;
   background: var(--nav-strip);
   border-bottom: 1px solid var(--line);
-  padding: 0 1.25rem;
+  padding: 0 var(--page-inline, 1.25rem);
 
   a {
     position: relative;
-    color: var(--text-soft);
+    color: #b9c4bd;
     text-decoration: none;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
+    font-weight: 500;
     white-space: nowrap;
-    padding: 0.62rem 0.9rem;
+    padding: 0.7rem 0.95rem;
     border-radius: 0;
     transition: background 0.15s ease, color 0.15s ease;
 
@@ -94,14 +95,15 @@
       transition: transform 0.2s var(--ease-out, ease);
     }
 
-    &:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    &:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
 
-    &:hover::after { background: var(--text-faint); transform: scaleX(0.5); }
+    &:hover::after { background: rgba(255, 255, 255, 0.45); transform: scaleX(0.5); }
 
     &.active {
       color: var(--accent-bright);
-      font-weight: 600;
-      background: var(--panel-header);
+      font-weight: 650;
+      background: var(--bg);
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 
       &::after { transform: scaleX(1); }
     }
@@ -390,28 +392,31 @@
 
   app-icon {
     position: absolute;
-    left: 8px;
+    left: 11px;
     color: var(--text-faint);
     pointer-events: none;
   }
 
   input {
     width: 100%;
-    padding: 0.36rem 0.6rem 0.36rem 2rem;
-    border-radius: var(--radius-sm);
+    padding: 0.42rem 0.7rem 0.42rem 2.1rem;
+    border-radius: 999px;
     border: 1px solid var(--line-strong);
-    background: var(--panel);
+    background: var(--panel-raised);
     color: var(--text);
     font-size: 0.9rem;
+
+    &:hover:not(:focus) { border-color: var(--text-faint); }
 
     &:focus {
       outline: none;
       border-color: var(--accent-bright);
+      background: var(--panel);
       box-shadow: 0 0 0 3px rgba(79, 174, 131, 0.16);
     }
   }
 
-  button { margin-left: 0.4rem; }
+  button { margin-left: 0.45rem; border-radius: 999px; padding-inline: 0.9rem; }
 
   @media (min-width: 1000px) { display: flex; }
 }
@@ -420,7 +425,7 @@
 @media (min-width: 1000px) { .search-toggle { display: none; } }
 
 .search-bar {
-  padding: 0.5rem 1.25rem;
+  padding: 0.5rem var(--page-inline, 1.25rem);
   display: flex;
   gap: 0.5rem;
   border-bottom: 1px solid var(--line);
@@ -443,12 +448,8 @@
 }
 
 .site-main {
-  padding: 0.85rem 1.25rem 2.5rem;
+  padding: 1.25rem var(--page-inline, 1.25rem) 3rem;
   min-height: calc(100vh - 200px);
-}
-
-@media (min-width: 2200px) {
-  .site-main { max-width: 2000px; margin: 0 auto; }
 }
 
 .site-footer {
@@ -457,36 +458,48 @@
 }
 
 .footer-inner {
-  display: grid;
-  gap: 0.3rem;
-  padding: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 2rem;
+  padding: 1rem var(--page-inline, 1.25rem) 1.4rem;
+  border-top: 1px solid var(--line);
   color: var(--text-faint);
   font-size: 0.85rem;
+
+  p { margin: 0; }
 
   .crisis strong { color: var(--danger-text); }
 }
 
 .footer-cols {
   display: grid;
-  gap: 1.25rem 2rem;
-  padding: 1.25rem 1.25rem 0.5rem;
+  gap: 1.5rem 2rem;
+  padding: 2rem var(--page-inline, 1.25rem) 1.5rem;
   grid-template-columns: 1fr;
 
   @media (min-width: 720px) {
   grid-template-columns: 2fr 1fr 1fr 1fr; }
 
+  .footer-brand {
+    font-size: 1.1rem;
+    letter-spacing: -0.02em;
+    color: var(--text-strong);
+    margin-bottom: 0.35rem;
+  }
+
   h4 {
-    margin: 0 0 0.5rem;
-    font-size: 0.78rem;
+    margin: 0 0 0.6rem;
+    font-size: 0.74rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
     color: var(--text-soft);
   }
 
-  p { margin: 0; color: var(--text-faint); }
+  p { margin: 0; color: var(--text-faint); max-width: 44ch; }
 
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 
   a { color: var(--text-faint); text-decoration: none; &:hover { color: var(--accent); } }
 }
