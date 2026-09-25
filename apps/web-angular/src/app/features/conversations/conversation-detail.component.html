@@ -17,24 +17,26 @@
   @if (conversation(); as c) {
     <app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: c.title }]" />
 
-    <section class="card conversation-card">
-      <div class="card-header conversation-head">
-        <div class="who">
-          <h2>{{ c.title }}</h2>
-          <div class="participants">
-            @for (participant of c.participants; track participant.username) {
-              <app-avatar [username]="participant.username" [size]="26" />
-              <span class="participant" [class.me]="participant.username === auth.user()?.username">
-                {{ participant.username }}
-              </span>
-            }
-          </div>
+    <div class="page-head conversation-head">
+      <div class="who">
+        <h1><app-icon name="mail" [size]="18" /> {{ c.title }}</h1>
+        <div class="participants subtitle" aria-label="Participantes">
+          @for (participant of c.participants; track participant.username) {
+            <span class="participant" [class.me]="participant.username === auth.user()?.username">
+              <app-avatar [username]="participant.username" [size]="22" />
+              {{ participant.username }}
+            </span>
+          }
         </div>
-        @if (!hasLeft) {
-          <button class="btn btn-ghost btn-sm" type="button" (click)="leave()">Abandonar</button>
-        }
       </div>
+      @if (!hasLeft) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="leave()">
+          <app-icon name="close" [size]="13" /> Abandonar
+        </button>
+      }
+    </div>
 
+    <section class="card conversation-card">
       <div class="thread">
         @if (hiddenOlder > 0) {
           <p class="older-note">

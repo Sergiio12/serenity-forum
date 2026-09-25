@@ -30,6 +30,7 @@ const TITLE_CLASSES: Record<string, string> = {
       position: relative;
       display: inline-block;
       overflow: hidden;
+      white-space: nowrap;
       font-size: 0.72rem;
       font-weight: 700;
       padding: 0.14rem 0.55rem;

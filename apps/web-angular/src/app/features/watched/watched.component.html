@@ -76,8 +76,7 @@
           <span class="muted">{{ entry.thread.categoryName }} · <a [routerLink]="['/miembros', entry.thread.author.username]" [appMemberCard]="entry.thread.author">{{ entry.thread.author.username }}</a>
             · {{ entry.thread.replyCount }} {{ entry.thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}
             @if (entry.thread.lastPostAuthorUsername; as lastAuthor) {
-              · último de <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>
-              <a class="last-when" [routerLink]="['/t', entry.thread.publicKey || entry.thread.id]"
+              · último de <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>&ngsp;<a class="last-when" [routerLink]="['/t', entry.thread.publicKey || entry.thread.id]"
                  [fragment]="entry.thread.lastPostKey ? 'post-' + entry.thread.lastPostKey : undefined"
                  [title]="entry.hasNewActivity ? 'Ir a lo nuevo' : 'Ir al último mensaje'">{{ entry.thread.lastPostAt | timeAgo }}</a>
             } @else {

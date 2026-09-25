@@ -160,6 +160,27 @@
 
 /* ---------- Tablas de consola ---------- */
 
+/* Las tablas de consola no caben en un teléfono: el envoltorio se desplaza
+   en horizontal por dentro y la página no se ensancha. */
+.table-wrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-sm);
+
+  > .console-table { min-width: 40rem; }
+
+  /* En pantallas estrechas la fila no se apila: la tabla se ensancha y se
+     desplaza, que para eso está el envoltorio. En escritorio cabe y las
+     acciones pueden partirse en dos líneas como siempre. */
+  @media (max-width: 900px) {
+    .row-actions { flex-wrap: nowrap; }
+    .row-action { white-space: nowrap; }
+    td { white-space: nowrap; }
+    td.wraps, td.forum-desc { white-space: normal; min-width: 16rem; }
+  }
+}
+
 .console-table {
   width: 100%;
   border-collapse: collapse;

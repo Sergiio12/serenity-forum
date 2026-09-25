@@ -1,12 +1,18 @@
 <app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: 'Nueva conversación' }]" />
 
-<section class="card">
-  <div class="card-header"><h2>Iniciar una conversación privada</h2></div>
-  <div class="card-body form">
-    <p class="intro">
-      Las conversaciones son privadas entre los participantes: el equipo de moderación no lee su contenido.
+<div class="page-head">
+  <div>
+    <h1><app-icon name="mail" [size]="18" /> Nueva conversación</h1>
+    <p class="subtitle">
+      Privada entre quienes participan: el equipo de moderación no lee su contenido.
       Separa varios destinatarios con comas (hasta {{ maxRecipients }}).
     </p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-header"><h2>Destinatarios y mensaje</h2></div>
+  <div class="card-body form">
 
     @if (error(); as message) {
       <div class="alert alert-danger" role="alert">{{ message }}</div>

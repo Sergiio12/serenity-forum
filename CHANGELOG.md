@@ -4,6 +4,64 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.72.0] — 2026-09-26
+
+Recorrido estético por pantallas: conversaciones, podio, pie del mensaje, tablas de consola y móvil
+
+Cuarto lote del recorrido pantalla a pantalla. Se vuelven a capturar las
+33 vistas (todas las rutas en claro, las principales en oscuro) y 16 a
+390 px con la semilla de demostración, y se corrige lo que aún desentona.
+
+### Cambiado
+
+- **Conversación privada (`/mensajes/:id`).** El título deja de ser una
+  cabecera de tarjeta en versalitas y pasa a ser la cabecera de página que
+  tienen las demás pantallas: ficha de icono, título grande y, debajo,
+  quién participa con su cara; «Abandonar» a la derecha con su icono. Las
+  burbujas en móvil ocupan el 88 % del ancho, la hora no se parte en tres
+  líneas (`white-space: nowrap`) y el rango del autor se oculta por debajo
+  de 560 px.
+- **Nueva conversación (`/mensajes/nueva`).** Cabecera de página propia
+  («Nueva conversación», con la nota de privacidad como subtítulo) en
+  lugar de una tarjeta suelta sin título de página.
+- **Clasificación.** El podio es un podio: medalla numerada 1/2/3 en
+  degradado oro/plata/bronce sobre el borde superior de la ficha, franja
+  del color de la medalla, el oro en el centro y algo más alto en
+  escritorio (el DOM sigue en orden 1, 2, 3), avatar de 72 px para el
+  primero y elevación al pasar el ratón. Antes la medalla era un icono
+  gris de 24 px medio oculto tras el borde.
+- **Hilo.** El pie de cada mensaje (reacciones, puntuación, «quién
+  reaccionó» y acciones) se apoya en el borde inferior de la tarjeta con
+  una línea de separación, como en XenForo: si la ficha del autor es más
+  alta que el texto, el hueco queda entre el texto y las acciones, no
+  debajo de ellas. En móvil las reacciones y su selector van en una fila,
+  puntuación y «quién reaccionó» después y las acciones a la derecha en su
+  propia fila.
+- **Consolas.** `.table-wrap`, que la administración ya usaba en filtros e
+  invitaciones sin que tuviera estilos, se define de una vez: la tabla se
+  desplaza en horizontal por dentro (mínimo 40 rem) y la página no se
+  ensancha; por debajo de 900 px las celdas no se apilan (una fila de
+  miembro pasaba de 160 px de alto en un teléfono). Las tablas de miembros
+  y de estructura del foro también van dentro. Las insignias de rango ya
+  no se parten en dos líneas.
+
+### Corregido
+
+- **Marcadores y vigilados.** «último de piano_y_lluviahace 1 min»: entre
+  el enlace al autor y la hora solo había un salto de línea, que Angular
+  elimina; ahora hay un espacio (`&ngsp;`).
+
+### Verificación
+
+- 33 capturas de escritorio (claro y oscuro) y 16 de 390 px revisadas en
+  hojas de contacto antes y después; sin errores de consola ni
+  `OVERFLOW`. Re-capturadas tras los cambios: hilo (claro/oscuro/móvil),
+  conversación (escritorio/móvil), nueva conversación, clasificación
+  (claro/oscuro/móvil), marcadores, administración (miembros, estructura
+  y automoderación en escritorio y móvil).
+- `jest` completo (80 suites, 559 pruebas), `tsc` y `eslint` de los
+  ficheros tocados en verde; `make check` completo antes del commit.
+
 ## [2.71.0] — 2026-09-25
 
 Recorrido estético por pantallas: cabeceras coherentes, pie al fondo, entrada de página, ánimo, foro y perfil
@@ -5135,6 +5193,7 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
 
 
 

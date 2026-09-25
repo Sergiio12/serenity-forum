@@ -7,6 +7,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { MemberCard } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { MESSAGE_MAX_LENGTH } from './conversation-detail.component';
 import { problemMessage } from '../../core/problem-detail';
@@ -20,7 +21,7 @@ export const MAX_RECIPIENTS = 5;
 @Component({
   selector: 'app-new-conversation',
   standalone: true,
-  imports: [PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent],
+  imports: [PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-conversation.component.html',
   styleUrl: './new-conversation.component.scss',

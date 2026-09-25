@@ -47,8 +47,8 @@
     @for (member of podium(); track member.username) {
       <article class="podium-card" [class.gold]="$index === 0" [class.silver]="$index === 1"
                [class.bronze]="$index === 2" [class.mine]="isMe(member)">
-        <span class="medal"><app-icon name="medal" [size]="24" /></span>
-        <app-avatar [username]="member.username" [size]="64" [appMemberCard]="member" />
+        <span class="medal" [attr.aria-label]="'Puesto ' + ($index + 1)">{{ $index + 1 }}</span>
+        <app-avatar [username]="member.username" [size]="$index === 0 ? 72 : 60" [appMemberCard]="member" />
         <a class="podium-name" [class.admin]="member.role === 'ADMIN'"
            [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
         <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />

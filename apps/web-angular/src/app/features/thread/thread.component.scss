@@ -177,6 +177,15 @@
   gap: 0.4rem;
 }
 
+/* El pie del mensaje se apoya en el borde inferior de la tarjeta, como en
+   XenForo: si la ficha del autor es más alta que el texto, el hueco queda
+   entre el texto y las acciones, no debajo de ellas. */
+.post-foot {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
 .post-head {
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--line);
@@ -801,6 +810,23 @@
   }
 
   .hide-mobile { display: none; }
+
+  /* Pie del mensaje en móvil: las reacciones y su selector en una fila,
+     puntuación y «quién reaccionó» debajo, y las acciones a la derecha en
+     su propia fila, en vez de un revoltijo de cinco alturas. */
+  .post-foot {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+  }
+
+  .reaction-zone {
+    flex: 1 1 100%;
+
+    .picker-anchor { order: 1; }
+    .score, .reactors-btn { order: 2; }
+  }
+
+  .post-foot > .reaction-zone + * { margin-inline-start: auto; }
 }
 
 .warn-points {

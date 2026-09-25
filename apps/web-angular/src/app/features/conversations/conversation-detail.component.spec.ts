@@ -140,7 +140,7 @@ describe('ConversationDetailComponent — lectura y respuesta', () => {
     setup();
     const el: HTMLElement = fixture.nativeElement;
 
-    expect(el.querySelector('.conversation-head h2')!.textContent).toContain('Plan de ánimo para el mes');
+    expect(el.querySelector('.conversation-head h1')!.textContent).toContain('Plan de ánimo para el mes');
     expect(el.querySelectorAll('.bubble-row').length).toBe(2);
     expect(readCalls).toEqual([7]);
     expect(badgeRefreshes).toBe(1); // la insignia «Mensajes» baja al abrir, sin esperar al sondeo

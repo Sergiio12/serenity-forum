@@ -107,6 +107,7 @@
       Ningún miembro coincide con «{{ query() }}». Prueba con el nombre de usuario exacto.
     </div>
   } @else {
+    <div class="table-wrap">
     <table class="console-table">
       <thead>
         <tr><th>Miembro</th><th>Rango</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr>
@@ -217,6 +218,7 @@
         }
       </tbody>
     </table>
+    </div>
   }
 }
 
@@ -280,6 +282,7 @@
   @for (group of groups(); track group.slug) {
     <section class="board-group">
       <h2>{{ group.name }}</h2>
+      <div class="table-wrap">
       <table class="console-table">
         <thead>
           <tr><th>Foro</th><th>Descripción</th><th>Hilos</th><th>Mensajes</th><th></th></tr>
@@ -327,6 +330,7 @@
           }
         </tbody>
       </table>
+      </div>
     </section>
   }
 }
