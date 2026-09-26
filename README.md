@@ -827,7 +827,8 @@ queda ninguna rama huérfana ni abandonada en el remoto.
 | `java: command not found` pero el bundle está restaurado | El JDK portátil vive en `~/tools/jdk21`, fuera del PATH: `export PATH="$HOME/tools/jdk21/bin:$PATH"`. Los `scripts-agent-ai/api-*.sh` ya lo buscan ahí solos. |
 | Puerto 8080 ocupado | `scripts-agent-ai/api-run.sh 9090` (y ajusta el proxy en `apps/web-angular/proxy.conf.json`). |
 | El frontend no llega a la API | Arranca la API primero; `npm start` proxifica `/api` a `http://localhost:8080`. |
-| Base de datos en estado raro | Borra `apps/api-java/data/serenity.mv.db` y arranca: se recrea y siembra sola. |
+| `Schema-validation: missing table [event_journal]` | Ejecuta `mvn clean spring-boot:run` en `apps/api-java`: pueden quedar entidades antiguas en `target/classes`. **No borres la base de datos**. Véase [diagnóstico de arranque](docs/API-STARTUP.md). |
+| Otros errores de esquema o Flyway | Conserva una copia de seguridad de `data/` con la API detenida y revisa la causa concreta y las migraciones. No uses `ddl-auto: update`, `flyway repair` ni borres datos como solución genérica. |
 | `npm ci` falla por Node antiguo | Instala Node 22 (`engines` del proyecto). |
 | `make audit` dice que falta el compilador | `make tools-setup` instala Zig, Ruff y ShellCheck en un entorno aislado. |
 | Los objetivos `audit-rs-*` se saltan con un aviso | Falta el toolchain de Rust: `make audit-rs-setup` (o `scripts-agent-ai/bootstrap-rust.sh`). |
