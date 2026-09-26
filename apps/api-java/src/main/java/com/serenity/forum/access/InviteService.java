@@ -125,7 +125,7 @@ public class InviteService {
     }
 
     private static InviteDto toDto(InviteCode invite) {
-        return new InviteDto(invite.getId(), invite.getCode(), invite.getNote(), invite.getCreatedBy(),
+        return new InviteDto(invite.getId(), invite.getCode(), invite.getNote(), invite.getCreatedByName(),
                 invite.getCreatedAt(), invite.getExpiresAt(), invite.getUsedBy(), invite.getUsedAt(),
                 invite.isRevoked());
     }

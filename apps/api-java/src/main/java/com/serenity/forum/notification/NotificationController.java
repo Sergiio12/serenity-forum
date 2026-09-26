@@ -21,43 +21,53 @@ public class NotificationController {
 
     private final NotificationService notificationService;
     private final NotificationStreamService stream;
-    private final com.serenity.forum.auth.JwtService jwtService;
-    private final com.serenity.forum.user.UserRepository userRepository;
+    private final StreamTickets streamTickets;
 
     public NotificationController(NotificationService notificationService, NotificationStreamService stream,
-            com.serenity.forum.auth.JwtService jwtService, com.serenity.forum.user.UserRepository userRepository) {
+            StreamTickets streamTickets) {
         this.notificationService = notificationService;
         this.stream = stream;
-        this.jwtService = jwtService;
-        this.userRepository = userRepository;
+        this.streamTickets = streamTickets;
+    }
+
+    /**
+     * Handshake of the live channel: with the bearer session in the header,
+     * the caller receives a single-use, seconds-lived ticket for the stream
+     * URL — the session token never touches a query string again.
+     */
+    @PostMapping("/stream-ticket")
+    public StreamTicketDto streamTicket(@AuthenticationPrincipal UserDetails principal) {
+        return new StreamTicketDto(streamTickets.issue(principal.getUsername()));
     }
 
     /**
      * Live notification stream (SSE). Browsers cannot attach an Authorization
-     * header to EventSource, so the session token may arrive as a query
-     * parameter on this endpoint only; it is validated exactly like the
-     * header token (signature, expiry and token version).
+     * header to EventSource, so the stream opens with a throwaway ticket; the
+     * replay of an already used —or stale— ticket is a plain 401.
      */
     @GetMapping(value = "/stream",
             produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter stream(@RequestParam(required = false) String token) {
-        String username = jwtService.parseClaims(token == null ? "" : token)
-                .flatMap(claims -> userRepository.findByUsername(claims.username())
-                        .filter(user -> !user.isDeleted())
-                        .filter(user -> user.getTokenVersion() == claims.tokenVersion())
-                        .map(user -> user.getUsername()))
+    public SseEmitter stream(@RequestParam(required = false) String ticket) {
+        String username = streamTickets.exchange(ticket)
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                        org.springframework.http.HttpStatus.UNAUTHORIZED, "Sesión no válida para el canal en vivo."));
+                        org.springframework.http.HttpStatus.UNAUTHORIZED,
+                        "Ticket de canal no válido, caducado o ya usado."));
         return stream.subscribe(username);
     }
 
+    /** The channel handshake payload. */
+    public record StreamTicketDto(String ticket) {
+    }
+
     /**
-     * Lists the notifications of the logged-in member.
+     * Lists the notifications of the logged-in member; {@code unread=true}
+     * narrows the page to the ones not read yet.
      */
     @GetMapping
     public PageResponse<NotificationDto> list(@AuthenticationPrincipal UserDetails principal,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
-        return notificationService.list(principal.getUsername(), page, size);
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "false") boolean unread) {
+        return notificationService.list(principal.getUsername(), page, size, unread);
     }
 
     /**

@@ -15,6 +15,10 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 class ReportQueueFlowTest extends BaseIntegrationTest {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModerationLogRepository moderationLog;
+
+
     private static final String DEMO_PASSWORD = "Serenidad2026";
 
     @Test
@@ -31,8 +35,14 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
         JsonNode shortReply = jsonOf(postAs("/api/threads/" + threadId + "/posts", authorToken,
                 "{\"content\":\"Primera linea\\n\\n   segunda    linea con espacios\"}"));
         long shortPostId = shortReply.path("id").asLong();
-        postAs("/api/reports", reporterToken, report(shortPostId, "motivo-" + author))
-                .andExpect(status().isCreated());
+        // The answer to the reporter already names the content: it used to come
+        // back as «content deleted» because the read-only id was still null.
+        JsonNode filed = jsonOf(postAs("/api/reports", reporterToken, report(shortPostId, "motivo-" + author))
+                .andExpect(status().isCreated()));
+        assertThat(filed.path("postId").asLong()).isEqualTo(shortPostId);
+        assertThat(filed.path("threadId").asLong()).isEqualTo(threadId);
+        assertThat(filed.path("contextType").asText()).isEqualTo("HILO");
+        assertThat(filed.path("content").path("authorUsername").asText()).isEqualTo(author);
 
         JsonNode longReply = jsonOf(postAs("/api/threads/" + threadId + "/posts", authorToken,
                 "{\"content\":\"" + "abcdefghij".repeat(60) + "\"}"));
@@ -201,5 +211,35 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
             labels.add(entry.path("targetLabel").asText());
         }
         return labels;
+    }
+
+
+    @Test
+    void moderationActionsLandInTheModerationLog() throws Exception {
+        String author = registerNamed("autordiario");
+        String authorToken = login(author, "Password123");
+        String reporter = registerNamed("denunciodia");
+        String reporterToken = login(reporter, "Password123");
+        String staff = login("admin", DEMO_PASSWORD);
+
+        long threadId = createThread(authorToken, "desahogo", "Hilo para el diario unificado",
+                "Mensaje inicial del hilo del diario");
+        long reportId = reportOf(authorToken, reporterToken, threadId, "diario-" + author);
+
+        var result = postAs("/api/reports/" + reportId + "/resolve", staff,
+                "{\"note\":\"revisada para el diario\"}").andExpect(status().isOk()).andReturn();
+        String rid = result.getResponse().getHeader("X-Request-Id");
+        assertThat(rid).isNotBlank();
+
+        // El cierre deja su marca en el registro de moderación, que es la copia
+        // canónica: el espejo que había en el diario unificado ya no existe.
+        // Se filtra en la consulta y no recorriendo las entidades: getModerator()
+        // es un proxy perezoso y tocarlo fuera de transacción revienta.
+        boolean moderationLane = !moderationLog
+                .search(null, "admin", org.springframework.data.domain.PageRequest.of(0, 10))
+                .isEmpty();
+        assertThat(moderationLane)
+                .as("el cierre de la denuncia debería quedar en el registro de moderación")
+                .isTrue();
     }
 }

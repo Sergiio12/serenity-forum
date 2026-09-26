@@ -1,5 +1,6 @@
 package com.serenity.forum.access;
 
+import com.serenity.forum.audit.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -7,21 +8,20 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import java.time.Instant;
-
 /**
  * One security-relevant event of the board (logins rejected, invites used,
  * configuration changes) kept so the administration can review who did what.
  */
 @Entity
 @Table(name = "audit_log")
-public class AuditEntry {
+public class AuditEntry extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 20)
+    /** Who acted: an account name, or the identifier somebody typed at the login. */
+    @Column(nullable = false, length = 120)
     private String actor;
 
     @Column(nullable = false, length = 60)
@@ -29,9 +29,6 @@ public class AuditEntry {
 
     @Column(length = 400)
     private String detail;
-
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt = Instant.now();
 
     public AuditEntry() {
         // JPA requires the no-arg constructor.
@@ -59,7 +56,4 @@ public class AuditEntry {
         return detail;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
 }

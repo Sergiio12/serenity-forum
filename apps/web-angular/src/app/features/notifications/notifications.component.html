@@ -2,50 +2,93 @@
 
 <div class="page-head">
   <div>
-    <h1>Notificaciones</h1>
-    <p class="subtitle">Respuestas, me gusta y avisos del equipo de moderación.</p>
+    <h1><app-icon name="bell" [size]="18" /> Notificaciones</h1>
+    <p class="subtitle">
+      @if (unreadCount > 0) {
+        Tienes {{ unreadCount }} sin leer.
+      } @else {
+        Respuestas, me gusta y avisos del equipo de moderación.
+      }
+    </p>
   </div>
-  <button class="btn btn-ghost btn-sm" type="button" (click)="markAll()">Marcar todas como leídas</button>
+  <div class="head-tools">
+    <div class="segmented" role="group" aria-label="Filtrar notificaciones">
+      <button type="button" [class.active]="!unreadOnly()" [attr.aria-pressed]="!unreadOnly()"
+              (click)="setUnreadOnly(false)">Todas</button>
+      <button type="button" [class.active]="unreadOnly()" [attr.aria-pressed]="unreadOnly()"
+              (click)="setUnreadOnly(true)">
+        Sin leer
+        @if (unreadCount > 0) { <span class="count">{{ unreadCount }}</span> }
+      </button>
+    </div>
+    @if (unreadCount > 0) {
+      <button class="btn btn-ghost btn-sm" type="button" (click)="markAll()">
+        <app-icon name="check" [size]="13" /> Marcar todas como leídas
+      </button>
+    }
+  </div>
 </div>
 
 @if (loading()) {
   <div class="skeleton-block" aria-hidden="true"></div>
   <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos cargar tus notificaciones</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+  </div>
 } @else {
   @if (page(); as current) {
     @if (current.items.length === 0) {
-      <div class="empty-state">
-        <app-icon name="bell" [size]="26" aria-hidden="true" />
-        <p>Aún no tienes notificaciones. Cuando alguien responda a tus hilos o le guste un mensaje, lo verás aquí.</p>
-      </div>
+      @if (unreadOnly()) {
+        <div class="empty-state">
+          <app-icon name="check" [size]="26" aria-hidden="true" />
+          <h3>Todo leído</h3>
+          <p>No te queda nada pendiente. Las notificaciones anteriores siguen en «Todas».</p>
+          <button class="btn btn-ghost" type="button" (click)="setUnreadOnly(false)">Ver todas</button>
+        </div>
+      } @else {
+        <div class="empty-state">
+          <app-icon name="bell" [size]="26" aria-hidden="true" />
+          <h3>Aún no tienes notificaciones</h3>
+          <p>Cuando alguien responda a tus hilos o le guste un mensaje, lo verás aquí.</p>
+        </div>
+      }
     } @else {
-      <ul class="notification-list">
-        @for (notification of current.items; track notification.id) {
-          <li>
-            <button type="button" class="notification" [class.unread]="!notification.read"
-                    (click)="open(notification)">
-              <span class="icon" [class]="tone(notification.type)" aria-hidden="true"><app-icon [name]="meta(notification.type).icon" [size]="15" /></span>
-              <span class="body">
-                <span class="message">{{ notification.message }}</span>
-                <span class="meta">
-                  {{ meta(notification.type).label }}
-                  @if (notification.actorUsername) {
-                    · por {{ notification.actorUsername }}
-                  }
-                  · {{ notification.createdAt | timeAgo }}
-                  @if (!notification.read) {
-                    <span class="new-badge">NUEVO</span>
-                  }
+      @for (group of groups(); track group.label) {
+        <h2 class="day-label">{{ group.label }}</h2>
+        <ul class="notification-list" [attr.aria-label]="'Notificaciones de ' + group.label.toLowerCase()">
+          @for (notification of group.items; track notification.id) {
+            <li class="notification-item" [class.unread]="!notification.read">
+              @let msg = parts(notification.message, notification.actorUsername);
+              <button type="button" class="notification" [class.unread]="!notification.read"
+                      (click)="open(notification)">
+                <span class="icon" [class]="kind(notification.type).tone" aria-hidden="true"><app-icon [name]="kind(notification.type).icon" [size]="15" /></span>
+                <span class="body">
+                  <span class="message">@if (msg.actor) {<strong>{{ msg.actor }}</strong>}{{ msg.rest }}</span>
+                  <span class="meta">
+                    {{ kind(notification.type).label }}
+                    @if (notification.actorUsername && !msg.actor) {
+                      · por {{ notification.actorUsername }}
+                    }
+                    · {{ notification.createdAt | timeAgo }}
+                    @if (!notification.read) {
+                      <span class="new-badge">NUEVO</span>
+                    }
+                  </span>
                 </span>
-              </span>
-            </button>
-            <button type="button" class="notification-remove" (click)="remove(notification, $event)"
-                    aria-label="Eliminar notificación" title="Eliminar">
-              <app-icon name="close" [size]="14" />
-            </button>
-          </li>
-        }
-      </ul>
+              </button>
+              <button type="button" class="notification-remove" (click)="remove(notification, $event)"
+                      aria-label="Eliminar notificación" title="Eliminar">
+                <app-icon name="close" [size]="14" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
       @if (current.totalPages > 1) {
         <app-pagination [currentPage]="currentPage()" [totalPages]="current.totalPages"
                         (pageSelected)="goToPage($event)" />

@@ -12,8 +12,8 @@ set -euo pipefail
 
 GUARD_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_ROOT="$(cd "$GUARD_DIR/../.." && pwd)"
-# shellcheck source=../../../scripts/lib.sh
-source "$REPO_ROOT/scripts/lib.sh"
+# shellcheck source=../../../scripts-agent-ai/lib.sh
+source "$REPO_ROOT/scripts-agent-ai/lib.sh"
 
 EXPECTED="$GUARD_DIR/tests/expected"
 BIN="$GUARD_DIR/zig-out/bin/guard"

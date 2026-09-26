@@ -57,7 +57,7 @@ la CI y en el `Makefile`.
 
 ## Consecuencias
 
-- `scripts/bootstrap-tools.sh` instala en un entorno virtual aislado lo único que hace
+- `scripts-agent-ai/bootstrap-tools.sh` instala en un entorno virtual aislado lo único que hace
   falta descargar: el compilador de Zig (rueda de PyPI) y Ruff para el estilo de Python.
   Todo lo demás es biblioteca estándar.
 - El auditor en Zig no puede usar paquetes: si una necesidad no cabe en la biblioteca

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "serenity-api-surface-map"
+version = "1.0.0"
+description = "Cruce estático de la superficie API: cada llamada del frontend Angular contra las rutas @*Mapping del backend Spring"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-only" }
+authors = [{ name = "Serenity Forum" }]
+keywords = ["api", "static-analysis", "spring", "angular"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Quality Assurance",
+]
+# Solo la librería estándar: el cruce corre en la CI y en local tal cual.
+dependencies = []
+
+[project.optional-dependencies]
+lint = ["ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+serenity-api-surface-map = "serenity_api_surface_map.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = []
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+mypy_path = "src"

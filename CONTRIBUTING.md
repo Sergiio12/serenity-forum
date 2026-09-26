@@ -34,7 +34,17 @@ Los nombres de directorio dicen el **rol y el lenguaje** de cada aplicación
    profesional (qué, por qué y verificación realizada).
 3. Antes de persistir cualquier cambio de interfaz: verificarlo en un
    navegador real y guardar la captura de evidencia. Nada se sube sin
-   verificación visual.
+   verificación visual. Sin navegador de escritorio (sandbox, contenedor,
+   CI), `scripts-agent-ai/bootstrap-browser.sh` prepara un Chromium sin
+   cabeza y `scripts-agent-ai/ui-shots.sh plan.json` captura las pantallas
+   del plan con sesión y tema elegidos, avisando de cualquier error de
+   JavaScript que la pantalla esconda y de cualquier elemento que desborde
+   el ancho de la ventana —el fallo típico en móvil— (formato en la
+   cabecera de `ui-shots.mjs`). Las sesiones se reutilizan entre planes
+   (caché en el directorio temporal), porque la API limita los inicios de
+   sesión por usuario y una tarde de capturas los agotaba. Para que las
+   capturas muestren datos realistas, `scripts-agent-ai/semilla-demo.py`
+   enriquece la semilla de una API en marcha a través de sus propios endpoints.
 4. Cada push que toca la aplicación lleva una versión SemVer nueva
    (`apps/web-angular/package.json`, `apps/api-java/pom.xml`,
    `package-lock.json`) y entrada de CHANGELOG correspondiente. Lo comprueba el
@@ -50,7 +60,7 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación | — |
 | `mvn build` | Compila la API (Checkstyle incluido, en la fase `validate`) | `make api-build` |
 | `Tests Java (JUnit + MockMvc)` | Suite de integración de la API sobre H2 | `make api-test` |
-| `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts/api-test.sh` |
+| `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts-agent-ai/api-test.sh` |
 | `Tests Web (Jest)` | Suite de la SPA, con la cobertura en el resumen | `make web-test` |
 | `Build web (Angular)` | Build de producción, sin warnings | `make web-build` |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas | `make web-lint` |
@@ -96,24 +106,59 @@ añade la suite E2E. Lo que se espera de cada capa:
   se ocultan solo en frontend; el backend es la autoridad.
 - **Diálogos anchos y accesibles**: todo modal nuevo debe cerrarse con
   Escape y revisarse en `onEscape()` del hilo cuando aplique.
+- **Accesibilidad de plantillas verificada**: ESLint aplica el set
+  `templateAccessibility` de angular-eslint a todos los HTML (clicks con
+  teclado, etiquetas asociadas, aria válido); `make web-lint` falla si
+  una plantilla nueva la rompe.
 - Mensajería informativa solo para cambios no visibles sin refresco;
   nada de toasts para acciones triviales.
 
 ## Entorno local en 6 comandos
 
 ```bash
-bash scripts/bootstrap-deps.sh            # bundle offline de la API (solo si no hay Maven Central)
-bash scripts/bootstrap-tools.sh           # Python (versionado/visor), Zig (auditor),
+bash scripts-agent-ai/bootstrap-deps.sh            # bundle offline de la API (solo si no hay Maven Central)
+bash scripts-agent-ai/bootstrap-tools.sh           # Python (versionado/visor), Zig (auditor),
                                           # Ruff y ShellCheck (linters)
 cd apps/web-angular && npm ci             # SPA
-JAVA_HOME=$HOME/tools/jdk21 scripts/api-build.sh
-scripts/api-run.sh 8080                   # terminal 1
+JAVA_HOME=$HOME/tools/jdk21 scripts-agent-ai/api-build.sh
+scripts-agent-ai/api-run.sh 8080                   # terminal 1
 cd apps/web-angular && npm start          # terminal 2 → http://localhost:4200
 ```
 
 Y para trabajar en las herramientas: `make tools-test` (pruebas), `make audit`
 (auditoría del repositorio), `make lint-sh` (ShellCheck de los scripts) y
 `make help` para ver todos los objetivos.
+
+## Entorno local en Windows 10 (PowerShell)
+
+Todo lo anterior es bash. En Windows 10 no hace falta WSL, Cygwin ni Git Bash:
+los equivalentes son PowerShell nativo y están en [`scripts/`](scripts/).
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned  # una sola vez, tu usuario
+
+.\scripts\check-deps.ps1        # qué falta por instalar y con qué comando
+.\scripts\selftest.ps1          # autotest: ¿funciona esta capa en mi Windows?
+.\scripts\web-install.ps1       # SPA
+.\scripts\api-run.ps1           # terminal 1 → http://localhost:8080
+.\scripts\web-start.ps1         # terminal 2 → http://localhost:4200
+.\scripts\check.ps1             # verificación completa, equivalente a `make check`
+```
+
+Dos cosas que conviene saber antes de empezar:
+
+- **`check.ps1` cubre 11 de las 13 puertas** de `make check`. Las dos que faltan
+  (`lint-sh` y `audit`) necesitan ShellCheck y Zig, cuyos instaladores solo
+  reparten binarios de Linux y macOS. El script las lista al final como
+  **«NO COMPROBADO»**, no como correctas; las ejecuta la CI.
+- **En Windows se usa Maven, no el bundle offline.** El paquete de dependencias
+  de `bootstrap-deps.sh` contiene un JDK de Linux y une el classpath con `:`, que
+  en Windows es `;`. Por eso no existe `bootstrap-deps.ps1`: no haría falta.
+
+El detalle completo —cada script, sus dependencias y lo que no se puede migrar—
+está en [`scripts/README.md`](scripts/README.md). Los `.sh` siguen en
+[`scripts-agent-ai/`](scripts-agent-ai/), intactos, para Linux, macOS y la CI.
+
 
 ## Dependencias y avisos de seguridad
 
@@ -163,6 +208,10 @@ Si una versión antigua se quedó sin etiqueta, se relanza ese flujo a mano
 (`workflow_dispatch`) y la publica; si ya estaba publicada, no hace nada.
 
 ## Exigir los estados (protección de ramas)
+
+> **Mientras GitHub Actions esté en pausa** ([ADR 0009](docs/adr/0009-actions-desactivado-verificacion-local.md))
+> no se exigen estados: bloquearían toda fusión. La puerta es `make check` en local
+> antes de cada push, con el resultado anotado en el CHANGELOG.
 
 Los estados se configuran en GitHub, no en el repositorio (aunque el nombre de
 cada uno está en `.github/workflows/ci.yml`). Quien administre el proyecto puede

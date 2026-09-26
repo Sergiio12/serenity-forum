@@ -49,10 +49,23 @@ export class ThemeService {
   private apply(theme: ThemeName): void {
     this.current.set(theme);
     this.document.documentElement.setAttribute('data-theme', theme);
+    this.syncThemeColor(theme);
     try {
       this.document.defaultView?.localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       // Storage may be unavailable (private mode); the signal still drives the UI.
+    }
+  }
+
+  /**
+   * Keeps the browser chrome (mobile status bar) in sync with --bg so a
+   * white bar never frames the dark house style. Values mirror the
+   * --bg token of each palette in styles.scss.
+   */
+  private syncThemeColor(theme: ThemeName): void {
+    const meta = this.document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#171c19' : '#eef1ef');
     }
   }
 }

@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, interval } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -21,10 +24,12 @@ import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { TagService } from '../../core/tag.service';
 import { MultiQuoteService } from '../../core/multi-quote.service';
+import { NotificationStreamService } from '../../core/notification-stream.service';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { ThreadMapComponent } from './thread-map.component';
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
@@ -37,21 +42,20 @@ import { PollBoxComponent } from './poll-box.component';
 import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edit-history-dialog.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { problemMessage } from '../../core/problem-detail';
+import { REACTION_KINDS, reactionIcon, reactionLabel } from '../../core/reaction-kinds';
+import { ReactorsDialogComponent } from './reactors-dialog.component';
 
 /**
  * Thread page: chronological messages with author cards, likes, replies,
  * watching and staff moderation — the heart of the XenForo experience.
  */
-const REACTION_META: Record<ReactionKind, { icon: string; label: string }> = {
-  LIKE: { icon: 'thumb-up', label: 'Me gusta' },
-  LOVE: { icon: 'heart', label: 'Me encanta' },
-  HAHA: { icon: 'laugh', label: 'Jaja' },
-  WOW: { icon: 'wow', label: 'Guau' },
-  SAD: { icon: 'sad', label: 'Triste' },
-  ANGRY: { icon: 'angry', label: 'Enfadado' },
-};
-
-const REACTION_KINDS: ReactionKind[] = ['LIKE', 'LOVE', 'HAHA', 'WOW', 'SAD', 'ANGRY'];
+/** Backup poll for new replies; the live channel is the fast path. */
+const POLL_EVERY_MS = 60000;
+/** `ReplyRequest` on the API: between 2 and 20000 characters. */
+const REPLY_MAX_LENGTH = 20000;
 
 /** Reason chips of the report dialog, mirroring XenForo's report reasons. */
 const REPORT_CATEGORIES: ReadonlyArray<{
@@ -67,9 +71,10 @@ const REPORT_CATEGORIES: ReadonlyArray<{
   selector: 'app-thread',
   standalone: true,
   imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+    ThreadMapComponent, ReactorsDialogComponent,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
-    TagChipComponent, EditHistoryDialogComponent],
+    TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread.component.html',
   styleUrl: './thread.component.scss',
@@ -88,10 +93,13 @@ export class ThreadComponent implements OnDestroy, OnInit {
   private readonly drafts = inject(DraftStore);
   private readonly tagService = inject(TagService);
   readonly multiQuote = inject(MultiQuoteService);
+  private readonly stream = inject(NotificationStreamService);
 
   readonly reactionKinds = REACTION_KINDS;
   readonly similar = signal<ThreadListItem[]>([]);
   readonly reactionPickerFor = signal<number | null>(null);
+  /** Message whose «who reacted» list is open, or null. */
+  readonly reactorsFor = signal<number | null>(null);
   /** Post whose overflow menu («…») is open. */
   readonly menuFor = signal<number | null>(null);
   /** Set when the poll detects answers this view does not show yet. */
@@ -112,6 +120,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly tagSuggestions = signal<Tag[]>([]);
   readonly revealedIgnored = signal<ReadonlySet<number>>(new Set());
   readonly historyPostId = signal<number | null>(null);
+  readonly historyCanRestore = signal(false);
 
   readonly thread = signal<ThreadDetail | null>(null);
   readonly currentPage = signal(0);
@@ -120,6 +129,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** New reply marked as sensitive (collapsed behind a warning). */
   readonly replySensitive = signal(false);
+  /** Same ceiling the API enforces on a reply. */
+  readonly replyMaxLength = REPLY_MAX_LENGTH;
+  readonly replyTooLong = computed(() => this.replyBox().length > REPLY_MAX_LENGTH);
 
   /** Posts already revealed by the reader in this visit. */
   readonly revealed = signal<Set<number>>(new Set());
@@ -139,15 +151,21 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** Poll that watches for answers published by other members. */
   private replyPoll: Subscription | null = null;
+  /** Live push channel: a notification may be a reply to this very thread. */
+  private streamSubscription: Subscription | null = null;
+  /** Thread reference the poll and the push channel are watching. */
+  private watchedRef: string | null = null;
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
-      const id = Number(params.get('id'));
-      if (Number.isFinite(id) && id > 0) {
-        this.load(id, 0);
-        this.api.similarThreads(id, 5)
+      // The URL names the thread by its public key (`/t/<uuid>`, what every
+      // listing links to) or by its numeric id (older links); the API takes both.
+      const ref = params.get('id');
+      if (ref) {
+        this.openAt(ref, this.requestedPage(), this.requestedPostRef());
+        this.api.similarThreads(ref, 5)
             .subscribe((list) => this.similar.set(list), () => this.similar.set([]));
-        this.watchNewReplies(id);
+        this.watchNewReplies(ref);
       }
     });
     if (this.auth.isStaff()) {
@@ -158,27 +176,80 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   ngOnDestroy(): void {
     this.replyPoll?.unsubscribe();
+    this.streamSubscription?.unsubscribe();
   }
 
   /**
-   * Lightweight poll (1 post) that raises the "new answer" banner instead of
-   * reloading the page: the member decides when to update.
+   * Opens the thread on the page the URL asks for. A permalink names its
+   * page (`?page=N#post-key`); an older link, a notification or a report
+   * only carry the anchor, so the page is asked to the server first —the
+   * message may live on page 3 and an anchor is useless on page 0.
    */
-  private watchNewReplies(id: number): void {
+  private openAt(ref: string, page: number | null, postRef: string | null): void {
+    if (page !== null || postRef === null) {
+      this.load(ref, page ?? 0);
+      return;
+    }
+    this.loading.set(true);
+    this.api.postLocation(postRef).subscribe({
+      next: (location) => this.load(ref, location.page),
+      // Not found or not visible: the thread still opens, from the start.
+      error: () => this.load(ref, 0),
+    });
+  }
+
+  /** `?page=N` of the current URL, or null when the URL does not name one. */
+  private requestedPage(): number | null {
+    const raw = this.route.snapshot.queryParamMap.get('page');
+    if (raw === null) {
+      return null;
+    }
+    const page = Number(raw);
+    return Number.isInteger(page) && page >= 0 ? page : null;
+  }
+
+  /** The message key of a `#post-<key>` anchor in the current URL, if any. */
+  private requestedPostRef(): string | null {
+    // The router knows the fragment it is navigating to; the address bar is
+    // the fallback for a page opened straight from a pasted link.
+    const fragment = this.route.snapshot.fragment ?? window.location.hash.replace(/^#/, '');
+    return fragment.startsWith('post-') && fragment.length > 'post-'.length ? fragment.slice('post-'.length) : null;
+  }
+
+  /**
+   * Raises the "new answer" banner instead of reloading the page: the member
+   * decides when to update. Two sources feed it: the live push channel (a
+   * notification while reading is very often a reply here, so the check runs
+   * at once) and a slow poll for the readers the channel does not reach
+   * (guests, a tab whose connection dropped). A hidden tab does not poll.
+   */
+  private watchNewReplies(ref: string): void {
+    this.watchedRef = ref;
     this.replyPoll?.unsubscribe();
-    this.replyPoll = interval(20000).subscribe(() => {
-      const current = this.thread();
-      if (!current || this.loading() || this.newReplies()) {
-        return;
-      }
-      this.api.thread(id, 0, 1).subscribe({
-        next: (fresh) => {
-          if (fresh.posts.totalElements > current.posts.totalElements) {
-            this.newReplies.set(true);
-          }
-        },
-        error: () => undefined,
-      });
+    this.replyPoll = interval(POLL_EVERY_MS)
+        .pipe(filter(() => typeof document === 'undefined' || document.visibilityState !== 'hidden'))
+        .subscribe(() => this.checkForNewReplies());
+    if (this.streamSubscription === null) {
+      this.streamSubscription = this.stream.events
+          .pipe(filter((event) => event === 'notification'))
+          .subscribe(() => this.checkForNewReplies());
+    }
+  }
+
+  /** One lightweight request (1 post) comparing totals with the loaded view. */
+  private checkForNewReplies(): void {
+    const ref = this.watchedRef;
+    const current = this.thread();
+    if (ref === null || !current || this.loading() || this.newReplies()) {
+      return;
+    }
+    this.api.thread(ref, 0, 1).subscribe({
+      next: (fresh) => {
+        if (fresh.posts.totalElements > current.posts.totalElements) {
+          this.newReplies.set(true);
+        }
+      },
+      error: () => undefined,
     });
   }
 
@@ -187,6 +258,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.newReplies.set(false);
     const current = this.thread();
     if (current) {
+      this.rememberPage(this.lastPage());
       this.load(current.id, this.lastPage());
     }
   }
@@ -198,7 +270,34 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   closePostMenu(): void {
+    if (this.menuFor() === null) {
+      return;
+    }
     this.menuFor.set(null);
+    // Focus goes back to the «…» button that opened the menu, so a keyboard
+    // user does not land at the top of the page after choosing an action.
+    const trigger = document.activeElement?.closest('.menu-anchor')?.querySelector<HTMLElement>('button');
+    trigger?.focus();
+  }
+
+  /** Arrow keys walk the actions of the open menu; Home/End jump to the ends. */
+  onMenuKeydown(event: KeyboardEvent): void {
+    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) {
+      return;
+    }
+    const menu = event.currentTarget as HTMLElement;
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
+    if (items.length === 0) {
+      return;
+    }
+    event.preventDefault();
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    const next = event.key === 'Home' ? 0
+        : event.key === 'End' ? items.length - 1
+        : event.key === 'ArrowDown' ? (current + 1) % items.length
+        : (current - 1 + items.length) % items.length;
+    items[next].focus();
   }
 
   @HostListener('document:click')
@@ -217,6 +316,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (this.reportingPostId() !== null) {
       this.cancelReport();
     }
+    this.reactorsFor.set(null);
     if (this.warningPost()) {
       this.cancelWarn();
     }
@@ -354,9 +454,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   // ---- Historial de ediciones ----
 
-  /** Opens the edit history dialog of a message. */
+  /** Opens the edit history dialog of a message (its author or the staff). */
   openHistory(post: Post): void {
     this.historyPostId.set(post.id);
+    this.historyCanRestore.set(this.canManage(post));
   }
 
   /** Applies a restored revision to the visible page. */
@@ -365,7 +466,6 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.historyPostId.set(null);
   }
 
-  /** Staff: pins/unpins the message; pinned posts lead the thread. */
   /** Pins or unpins a message instantly; the server corrects on failure. */
   togglePin(post: Post): void {
     const previous = post.pinned;
@@ -438,7 +538,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
     this.reactionPickerFor.set(null);
 
-    this.api.react(post.id, type).subscribe({
+    this.api.react(post.publicKey || post.id, type).subscribe({
       next: (result) => {
         this.replacePost({ ...post, reactionScore: result.reactionScore, myReaction: result.myReaction,
           reactions: result.reactions });
@@ -452,12 +552,12 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** Icon shown for a reaction kind. */
   iconOf(type: string): string {
-    return REACTION_META[type as ReactionKind]?.icon ?? 'thumb-up';
+    return reactionIcon(type);
   }
 
   /** Visible label of a reaction kind. */
   labelOf(type: string): string {
-    return REACTION_META[type as ReactionKind]?.label ?? type;
+    return reactionLabel(type);
   }
 
   /** Count of one reaction kind inside a post (0 when absent). */
@@ -470,9 +570,19 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   /** Fills the composer quoting the given message. */
+  /**
+   * Quotes a message in the composer. Like the classic forums, a quote of a
+   * quote is dropped: the lines the other member was already quoting (and
+   * their «escribió:» header) do not travel again, so a long exchange does
+   * not nest into a staircase.
+   */
   quotePost(post: Post): void {
-    const quoted = post.content.split('\n').map((line) => '> ' + line).join('\n');
-    this.replyBox.set('> @' + post.author.username + ' escribió:\n' + quoted + '\n\n');
+    const own = post.content.split('\n').filter((line) => !/^>/.test(line));
+    const trimmed = own.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    const quoted = (trimmed || '…').split('\n').map((line) => '> ' + line).join('\n');
+    const existing = this.replyBox().trimEnd();
+    const block = '> @' + post.author.username + ' escribió:\n' + quoted + '\n\n';
+    this.replyBox.set(existing ? existing + '\n\n' + block : block);
     this.focusComposer();
   }
 
@@ -507,7 +617,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   sendReply(): void {
     const content = this.replyBox().trim();
     const current = this.thread();
-    if (!content || !current) {
+    if (!content || !current || this.replyTooLong()) {
       return;
     }
     this.sending.set(true);
@@ -568,22 +678,32 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!current) {
       return;
     }
-    const confirmed = await this.confirm.confirm({
-      title: sticky ? 'Fijar hilo' : 'Dejar de fijar',
-      message: locked
-        ? 'Además, el hilo quedará cerrado y no admitirá más respuestas.'
-        : 'El hilo se mostrará al principio de su foro.',
-      confirmLabel: 'Aplicar',
-    });
+    // Describe the one flag that changes, not the pair: the two strip buttons
+    // flip one each, and the dialog used to talk about sticking even when the
+    // member was closing the thread.
+    const change = sticky !== current.sticky
+      ? {
+        title: sticky ? 'Fijar hilo' : 'Dejar de fijar el hilo',
+        message: sticky
+          ? 'El hilo se mostrará al principio de su foro.'
+          : 'El hilo volverá a ordenarse por su última respuesta.',
+      }
+      : {
+        title: locked ? 'Cerrar hilo' : 'Reabrir hilo',
+        message: locked
+          ? 'El hilo no admitirá más respuestas hasta que se reabra.'
+          : 'El hilo volverá a admitir respuestas.',
+      };
+    const confirmed = await this.confirm.confirm({ ...change, confirmLabel: 'Aplicar' });
     if (!confirmed) {
       return;
     }
     const previous = { sticky: current.sticky, locked: current.locked };
     this.thread.set({ ...current, sticky, locked });
     this.api.moderate(current.id, sticky, locked).subscribe({
-      error: () => {
+      error: (error) => {
         this.thread.set({ ...current, ...previous });
-        this.toast.error('Acción de moderación rechazada.');
+        this.toast.error(this.messageOf(error, 'Acción de moderación rechazada.'));
       },
     });
   }
@@ -607,7 +727,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.staffPanelOpen.set(false);
         this.thread.set(updated);
       },
-      error: () => this.toast.error('No se pudo renombrar el hilo.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo renombrar el hilo.')),
     });
   }
 
@@ -622,7 +742,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.staffPanelOpen.set(false);
         this.load(current.id, this.currentPage());
       },
-      error: () => this.toast.error('No se pudo mover el hilo.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo mover el hilo.')),
     });
   }
 
@@ -644,7 +764,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
       next: () => {
         this.load(current.id, this.currentPage());
       },
-      error: () => this.toast.error('No se pudo eliminar el hilo.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo eliminar el hilo.')),
     });
   }
 
@@ -695,17 +815,31 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.reportingPostId.set(null);
         this.toast.info('Denuncia enviada. El equipo la revisará pronto.');
       },
-      error: () => this.toast.error('No se pudo enviar la denuncia.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo enviar la denuncia.')),
     });
   }
 
   // ---- Mejor respuesta (hilo resuelto) ----
+  /**
+   * A reply can be the solution; the opening message cannot answer itself.
+   * On the first page the opener is the first message the thread shows, except
+   * when a pinned reply leads the page; a held or pinned message is never it.
+   */
   canSolve(post: Post): boolean {
     const current = this.thread();
-    if (!current || current.bestAnswerPostId === post.id || current.posts.items[0]?.id === post.id) {
+    if (!current || current.bestAnswerPostId === post.id || post.quarantined || this.isOpening(post)) {
       return false;
     }
     return this.auth.isStaff() || this.auth.user()?.username === current.author.username;
+  }
+
+  private isOpening(post: Post): boolean {
+    const current = this.thread();
+    if (!current || this.currentPage() !== 0 || post.pinned) {
+      return false;
+    }
+    const opener = current.posts.items.find((item) => !item.pinned);
+    return opener?.id === post.id && post.author.username === current.author.username;
   }
 
   markSolution(post: Post): void {
@@ -715,7 +849,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     const previous = current.bestAnswerPostId;
     this.thread.set({ ...current, bestAnswerPostId: post.id });
-    this.api.setBestAnswer(current.id, post.id).subscribe({
+    this.api.setBestAnswer(current.publicKey || current.id, post.publicKey || post.id).subscribe({
       error: () => {
         this.thread.set({ ...current, bestAnswerPostId: previous });
         this.toast.error('No se pudo marcar la solución.');
@@ -730,7 +864,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     const previous = current.bestAnswerPostId;
     this.thread.set({ ...current, bestAnswerPostId: null });
-    this.api.clearBestAnswer(current.id).subscribe({
+    this.api.clearBestAnswer(current.publicKey || current.id).subscribe({
       error: () => {
         this.thread.set({ ...current, bestAnswerPostId: previous });
         this.toast.error('No se pudo retirar la solución.');
@@ -740,7 +874,10 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   // ---- Enlace permanente al mensaje ----
   sharePost(post: Post): void {
-    const url = window.location.origin + window.location.pathname + '#post-' + post.id;
+    // The page travels in the link: whoever opens it lands on the message
+    // even when the thread has grown past the first page.
+    const url = window.location.origin + window.location.pathname
+        + '?page=' + this.currentPage() + '#post-' + (post.publicKey || post.id);
     void navigator.clipboard?.writeText(url);
     this.toast.info('Enlace del mensaje copiado.');
   }
@@ -766,12 +903,14 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (id === null || !content) {
       return;
     }
-    this.api.editPost(id, content, this.editReasonBox().trim() || undefined).subscribe({
+    const post = this.thread()?.posts.items.find((item) => item.id === id);
+    this.api.editPost(post?.publicKey || id, content, this.editReasonBox().trim() || undefined)
+        .subscribe({
       next: (updated) => {
         this.editingPostId.set(null);
         this.replacePost(updated);
       },
-      error: () => this.toast.error('No se pudo editar el mensaje.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo editar el mensaje.')),
     });
   }
 
@@ -779,25 +918,39 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.editingPostId.set(null);
   }
 
+  /**
+   * Deletes one message. The thread only goes with it when it was the last
+   * message left, and then the reader is taken back to the board; otherwise
+   * the message leaves the page in place, with the counters that depend on it.
+   */
   async removePost(post: Post): Promise<void> {
     const current = this.thread();
     if (!current) {
       return;
     }
+    const lastOne = current.posts.totalElements <= 1;
     const confirmed = await this.confirm.confirm({
       title: 'Eliminar mensaje',
-      message: 'Si es el único mensaje del hilo, se eliminará el hilo completo.',
+      message: lastOne
+          ? 'Es el único mensaje del hilo: el hilo completo se eliminará con él.'
+          : 'El mensaje dejará de verse en el hilo. Esta acción se registra.',
       confirmLabel: 'Eliminar',
       danger: true,
     });
     if (!confirmed) {
       return;
     }
-    this.api.deletePost(post.id).subscribe({
+    this.api.deletePost(post.publicKey || post.id).subscribe({
       next: () => {
-        void this.router.navigate(['/c', current.categorySlug]);
+        if (lastOne) {
+          this.toast.info('El hilo se ha eliminado con su último mensaje.');
+          void this.router.navigate(['/c', current.categorySlug]);
+          return;
+        }
+        this.dropPost(post);
+        this.toast.info('Mensaje eliminado.');
       },
-      error: () => this.toast.error('No se pudo eliminar el mensaje.'),
+      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo eliminar el mensaje.')),
     });
   }
 
@@ -809,8 +962,23 @@ export class ThreadComponent implements OnDestroy, OnInit {
   goToPage(page: number): void {
     const current = this.thread();
     if (current) {
+      // Cambiar de página devuelve al principio del hilo, como una recarga de foro.
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      this.rememberPage(page);
       this.load(current.id, page);
     }
+  }
+
+  /**
+   * Keeps the page in the address bar (`?page=N`, no history entry, no
+   * anchor) so a reload or a copied address comes back to the same page.
+   */
+  private rememberPage(page: number): void {
+    void this.router.navigate([], {
+      queryParams: { page: page > 0 ? page : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /**
@@ -825,6 +993,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     const onLastPage = this.currentPage() >= current.posts.totalPages - 1;
     if (!onLastPage) {
+      this.rememberPage(this.lastPage());
       this.load(current.id, this.lastPage());
       return;
     }
@@ -839,9 +1008,29 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.thread.set({ ...current });
     this.newReplies.set(false);
     setTimeout(() => {
-      document.getElementById('post-' + created.id)
+      document.getElementById('post-' + (created.publicKey || created.id))
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 60);
+  }
+
+  /** Takes a deleted message out of the loaded page and of the counters that showed it. */
+  private dropPost(removed: Post): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    const items = current.posts.items.filter((post) => post.id !== removed.id);
+    const totalElements = Math.max(0, current.posts.totalElements - 1);
+    const totalPages = Math.max(1, Math.ceil(totalElements / Math.max(1, current.posts.size)));
+    this.thread.set({
+      ...current,
+      replyCount: removed.quarantined ? current.replyCount : Math.max(0, current.replyCount - 1),
+      bestAnswerPostId: current.bestAnswerPostId === removed.id ? null : current.bestAnswerPostId,
+      posts: { ...current.posts, items, totalElements, totalPages },
+    });
+    if (items.length === 0 && this.currentPage() > 0) {
+      this.goToPage(this.currentPage() - 1);
+    }
   }
 
   private replacePost(updated: Post): void {
@@ -862,17 +1051,18 @@ export class ThreadComponent implements OnDestroy, OnInit {
     return Math.max(0, current.posts.totalPages - 1);
   }
 
-  private load(id: number, page: number): void {
+  private load(ref: number | string, page: number): void {
     this.loading.set(true);
     this.currentPage.set(page);
-    this.api.thread(id, page).subscribe({
+    this.api.thread(ref, page).subscribe({
       next: (thread) => {
         this.thread.set(thread);
         this.loading.set(false);
         this.title.setTitle(`${thread.title} — Serenity`);
         const firstPost = thread.posts.items[0] as { content?: string } | undefined;
-        this.seo.setDescription(firstPost?.content ?? thread.title);
-        const draft = this.drafts.load('reply.' + id);
+        this.seo.setDescription(firstPost?.content ?? thread.title, 'article');
+        // Drafts are keyed by the numeric id, whichever way the URL named the thread.
+        const draft = this.drafts.load('reply.' + thread.id);
         if (draft && !this.replyBox().trim()) {
           this.replyBox.set(draft);
           this.toast.info('Hemos recuperado el borrador que dejaste a medio escribir.');
@@ -886,8 +1076,38 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
   }
 
-  private scrollToHash(): void {
-    const hash = window.location.hash;
+  /**
+   * Jumps to a message the thread map points at: a scroll when it sits on
+   * this page, otherwise the page that holds it and then the scroll. The
+   * address bar names the message either way, as a pasted permalink would.
+   */
+  jumpToPost(key: string): void {
+    const current = this.thread();
+    if (!current) {
+      return;
+    }
+    const fragment = 'post-' + key;
+    if (document.getElementById(fragment)) {
+      void this.router.navigate([], { fragment, queryParamsHandling: 'preserve', replaceUrl: true });
+      this.scrollToHash(fragment);
+      return;
+    }
+    this.api.postLocation(key).subscribe({
+      next: (location) => {
+        void this.router.navigate([], {
+          fragment,
+          queryParams: { page: location.page > 0 ? location.page : null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        this.load(current.publicKey || current.id, location.page);
+      },
+      error: () => this.toast.info('Ese mensaje ya no está disponible.'),
+    });
+  }
+
+  private scrollToHash(anchor?: string): void {
+    const hash = anchor ? '#' + anchor : window.location.hash;
     if (!hash.startsWith('#post-')) {
       return;
     }
@@ -902,7 +1122,6 @@ export class ThreadComponent implements OnDestroy, OnInit {
   }
 
   private messageOf(error: unknown, fallback: string): string {
-    const detail = (error as { error?: { detail?: string } }).error?.detail;
-    return detail ?? fallback;
+    return problemMessage(error, fallback);
   }
 }

@@ -1,19 +1,22 @@
 package com.serenity.forum.prefix;
 
+import com.serenity.forum.audit.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 /**
  * A staff-defined label a thread can wear, with its own visual styling.
  * XenForo calls these thread prefixes.
  */
+@Audited
 @Entity
 @Table(name = "thread_prefixes")
-public class ThreadPrefix {
+public class ThreadPrefix extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
+import { ConfirmService } from '../../core/confirm.service';
+import { FeedbackService } from '../../core/feedback.service';
 import { UserSettings } from '../../core/models/api.models';
 import { SettingsComponent } from './settings.component';
 
@@ -22,9 +24,17 @@ const SETTINGS: UserSettings = {
 describe('SettingsComponent', () => {
   let http: HttpTestingController;
   let deepLink: string | null;
+  let logoutCalls: number;
+  let applyCalls: string[];
+  let updatedUsers: unknown[];
+  let confirmAnswer: boolean;
 
   beforeEach(async () => {
     deepLink = null;
+    logoutCalls = 0;
+    applyCalls = [];
+    updatedUsers = [];
+    confirmAnswer = true;
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule],
       providers: [
@@ -39,7 +49,22 @@ describe('SettingsComponent', () => {
             },
           },
         },
-        { provide: AuthStore, useValue: { isAuthenticated: () => true, user: () => null } },
+        {
+          provide: AuthStore,
+          useValue: {
+            isAuthenticated: () => true,
+            user: () => null,
+            logout: () => { logoutCalls += 1; },
+            applyResponse: (response: { token?: string | null }) => { if (response.token) { applyCalls.push(response.token); } },
+            updateUser: (user: unknown) => { updatedUsers.push(user); },
+          },
+        },
+        {
+          provide: ConfirmService,
+          useValue: {
+            confirm: () => Promise.resolve(confirmAnswer),
+          },
+        },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -70,6 +95,47 @@ describe('SettingsComponent', () => {
     flushInitialLoads();
   });
 
+  it('announces the visible tab with aria-pressed on the section buttons', () => {
+    deepLink = 'perfil';
+
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    flushInitialLoads();
+    fixture.detectChanges();
+
+    const buttons = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.settings-nav button'));
+    const states = buttons.map((button) => button.getAttribute('aria-pressed'));
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(states.filter((state) => state === 'true')).toHaveLength(1);
+    const activeIndex = buttons.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
+    expect(buttons[activeIndex].textContent?.toLowerCase()).toContain('perfil');
+  });
+
+  it('Apariencia ofrece el modo calma, sincronizado con el interruptor de la cabecera', () => {
+    deepLink = 'apariencia';
+    localStorage.removeItem('serenity.calm');
+
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    flushInitialLoads();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const calmSwitch = el.querySelector<HTMLButtonElement>('button[aria-label="Modo calma"]')!;
+    expect(calmSwitch.getAttribute('aria-checked')).toBe('false');
+
+    calmSwitch.click();
+    fixture.detectChanges();
+    expect(calmSwitch.getAttribute('aria-checked')).toBe('true');
+    expect(document.documentElement.classList.contains('calm-mode')).toBe(true);
+    expect(localStorage.getItem('serenity.calm')).toBe('1');
+
+    calmSwitch.click();
+    fixture.detectChanges();
+    expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
+  });
+
   it('sends a single flipped field when a preference is toggled', () => {
     const fixture = TestBed.createComponent(SettingsComponent);
     fixture.detectChanges();
@@ -82,5 +148,157 @@ describe('SettingsComponent', () => {
     expect(req.request.body).toEqual({ notifyLikes: false });
     req.flush({ ...SETTINGS, notifyLikes: false });
     expect(fixture.componentInstance.settings()?.notifyLikes).toBe(false);
+  });
+
+  describe('cambio de contraseña', () => {
+    function bootPassword(): SettingsComponent {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      return fixture.componentInstance;
+    }
+
+    it('exige la política (10+ y tres clases) y la coincidencia sin llamar al servidor', () => {
+      const component = bootPassword();
+      component.currentPassword.set('Antigua1');
+      component.newPassword.set('Corta1');
+      component.repeatedPassword.set('Corta1');
+      component.savePassword();
+      http.expectNone('/api/auth/change-password');
+
+      component.newPassword.set('solo-letras-aqui'); // larga pero sin clases
+      component.repeatedPassword.set('solo-letras-aqui');
+      component.savePassword();
+      http.expectNone('/api/auth/change-password');
+
+      component.newPassword.set('NuevaContra123');
+      component.repeatedPassword.set('OtraContra123');
+      component.savePassword();
+      http.expectNone('/api/auth/change-password');
+    });
+
+    it('un cambio correcto adopta el token de recambio y cierra el resto de sesiones', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      const component = fixture.componentInstance;
+      fixture.detectChanges();
+      flushInitialLoads();
+
+      component.currentPassword.set('Antigua1');
+      component.newPassword.set('NuevaContra123');
+      component.repeatedPassword.set('NuevaContra123');
+
+      component.savePassword();
+
+      const request = http.expectOne('/api/auth/change-password');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ currentPassword: 'Antigua1', newPassword: 'NuevaContra123' });
+      // El backend roba sesiones, devuelve un token de recambio para ESTE equipo.
+      request.flush({ token: 'jwt-fresco', user: null });
+
+      expect(applyCalls).toEqual(['jwt-fresco']);
+      expect(logoutCalls).toBe(0); // aquí seguimos dentro
+      expect(component.newPassword()).toBe('');
+      expect(component.savingPassword()).toBe(false);
+    });
+
+    it('el aviso repite el motivo que da el servidor', () => {
+      const feedback = TestBed.inject(FeedbackService);
+      const errors: string[] = [];
+      jest.spyOn(feedback, 'error').mockImplementation((message: string) => { errors.push(message); });
+      const component = bootPassword();
+      component.currentPassword.set('Mal1');
+      component.newPassword.set('NuevaContra123');
+      component.repeatedPassword.set('NuevaContra123');
+
+      component.savePassword();
+      http.expectOne('/api/auth/change-password').flush(
+        { detail: 'La contraseña actual no es correcta.' }, { status: 400, statusText: 'Bad Request' });
+
+      expect(errors).toEqual(['La contraseña actual no es correcta.']);
+    });
+
+    it('si el servidor lo rechaza, la sesión sigue viva y el aviso lo dice', () => {
+      const component = bootPassword();
+      component.currentPassword.set('Mal1');
+      component.newPassword.set('NuevaContra123');
+      component.repeatedPassword.set('NuevaContra123');
+
+      component.savePassword();
+      http.expectOne('/api/auth/change-password').flush({ detail: 'La contraseña actual no coincide.' }, { status: 403, statusText: 'Forbidden' });
+
+      expect(logoutCalls).toBe(0);
+      expect(component.savingPassword()).toBe(false);
+    });
+  });
+
+  describe('perfil público', () => {
+    it('guardar refresca la cuenta en el almacén y muestra el motivo si el API lo rechaza', () => {
+      const feedback = TestBed.inject(FeedbackService);
+      const errors: string[] = [];
+      jest.spyOn(feedback, 'error').mockImplementation((message: string) => { errors.push(message); });
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      const component = fixture.componentInstance;
+
+      component.birthDate.set('2999-01-01');
+      component.saveProfile();
+      expect(component.savingProfile()).toBe(true);
+      http.expectOne('/api/members/me').flush(
+        { detail: 'La fecha de nacimiento no puede estar en el futuro.' }, { status: 400, statusText: 'Bad Request' });
+      expect(component.savingProfile()).toBe(false);
+      expect(errors).toEqual(['La fecha de nacimiento no puede estar en el futuro.']);
+
+      component.birthDate.set('');
+      component.bio.set('Hola');
+      component.saveProfile();
+      const request = http.expectOne('/api/members/me');
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toEqual({ bio: 'Hola', location: '', signature: '', birthDate: null, gender: null });
+      request.flush({ username: 'yo', bio: 'Hola' });
+      expect(updatedUsers).toEqual([{ username: 'yo', bio: 'Hola' }]);
+    });
+  });
+
+  describe('cerrar sesión en todos los dispositivos', () => {
+    function bootSettings(): [SettingsComponent, Router] {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      return [fixture.componentInstance, TestBed.inject(Router)];
+    }
+
+    it('cancelar no toca la red ni la sesión', async () => {
+      const [component] = bootSettings();
+      confirmAnswer = false;
+
+      await component.closeAllSessions();
+
+      http.expectNone('/api/auth/logout-sessions');
+      expect(logoutCalls).toBe(0);
+      expect(component.closingSessions()).toBe(false);
+    });
+
+    it('confirmado: roba todo en el servidor, cierra aquí y manda al login', async () => {
+      const [component, router] = bootSettings();
+      const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      await component.closeAllSessions();
+
+      http.expectOne('/api/auth/logout-sessions').flush(null);
+      expect(logoutCalls).toBe(1);
+      expect(navigate).toHaveBeenCalledWith(['/login']);
+      expect(component.closingSessions()).toBe(false);
+    });
+
+    it('si el servidor falla, la sesión sigue y el botón queda libre', async () => {
+      const [component] = bootSettings();
+
+      await component.closeAllSessions();
+
+      http.expectOne('/api/auth/logout-sessions').flush({}, { status: 500, statusText: 'Server Error' });
+      expect(logoutCalls).toBe(0);
+      expect(component.closingSessions()).toBe(false);
+    });
   });
 });

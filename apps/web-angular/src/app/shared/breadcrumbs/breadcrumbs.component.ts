@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 /** One breadcrumb step; when `link` is set the step is clickable. */
 export interface Crumb {
   label: string;
-  link?: string | number[];
+  link?: string | (string | number)[];
 }
 
 /**
@@ -32,13 +32,36 @@ export interface Crumb {
     </nav>
   `,
   styles: `
+    :host {
+      display: block;
+      min-width: 0;
+    }
+
     .crumbs {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 0.45rem;
       padding: 0.85rem 0;
       font-size: 0.85rem;
+      min-width: 0;
+    }
+
+    /* The trail is a path, not a heading: a long thread title stays on one
+       line with an ellipsis instead of repeating the whole title above the
+       real one. */
+    .crumb {
+      white-space: nowrap;
+    }
+
+    .crumb.current {
+      /* A block, not inline-flex: text-overflow only clips the text of a
+         block container, never the anonymous item of a flex box. */
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 0 1 auto;
     }
 
     .sep {

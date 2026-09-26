@@ -5,10 +5,12 @@ import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { IgnoreService } from '../../core/ignore.service';
+import { SeoService } from '../../core/seo.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
+import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
 import { MemberCard, RelatedAccount, ReportCategory, Warning , MemberNote } from '../../core/models/api.models';
 import {
   Isolation, LogEntry, MemberProfile, ProfilePost, ProfilePostComment } from '../../core/models/api.models';
@@ -19,6 +21,9 @@ import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.com
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { FeedbackService } from '../../core/feedback.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { problemMessage } from '../../core/problem-detail';
 
 const MUTE_OPTIONS = [
   { hours: 1, label: 'Silenciar 1 hora', short: '1 h' },
@@ -46,7 +51,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
   selector: 'app-profile',
   standalone: true,
   imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent, PostEditorComponent,
-    MemberHoverDirective],
+    MemberHoverDirective, FocusOnShowDirective, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -54,6 +59,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 export class ProfileComponent implements OnInit {
 
   private readonly title = inject(Title);
+  private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
   private readonly ignore = inject(IgnoreService);
   private readonly route = inject(ActivatedRoute);
@@ -104,9 +110,16 @@ export class ProfileComponent implements OnInit {
   readonly modMenuOpen = signal(false);
   readonly staffPanelOpen = signal(false);
   readonly history = signal<LogEntry[]>([]);
+  /** Same words and colours as the moderation log. */
+  readonly actionLabel = actionLabel;
+  readonly actionTone = actionTone;
   readonly muteOptions = MUTE_OPTIONS;
   readonly muteHours = signal(24);
   readonly staffReason = signal('');
+  /** Suspension dialog: same lengths as the admin console; 24 h by default. */
+  readonly banDurations = BAN_DURATIONS;
+  readonly banDialogOpen = signal(false);
+  readonly banSeconds = signal<number | null>(BAN_DURATIONS[1].seconds);
   readonly staffRole = signal<'MEMBER' | 'STAFF' | 'ADMIN'>('MEMBER');
 
   /** Private staff notes about the viewed member (staff only). */
@@ -132,6 +145,8 @@ export class ProfileComponent implements OnInit {
   });
 
   readonly canChangeRole = computed(() => this.auth.isAdmin() && !this.isOwnProfile());
+  /** Researchers of the related-accounts probe: administrators only. */
+  readonly canInspectAccounts = computed(() => this.auth.isAdmin() && !this.isOwnProfile());
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -205,15 +220,15 @@ export class ProfileComponent implements OnInit {
         this.composer.set('');
         this.wallSending.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.wallSending.set(false);
-        this.toast.error('No se pudo publicar en el muro.');
+        this.toast.error(this.detailOf(error, 'No se pudo publicar en el muro.'));
       },
     });
   }
 
   like(post: ProfilePost): void {
-    this.api.likeProfilePost(post.id).subscribe({
+    this.api.likeProfilePost(post.publicKey || post.id).subscribe({
       next: (fresh) => this.replacePost(fresh),
       error: () => this.toast.error('No se pudo registrar el «me gusta».'),
     });
@@ -229,7 +244,7 @@ export class ProfileComponent implements OnInit {
     if (!ok) {
       return;
     }
-    this.api.deleteProfilePost(post.id).subscribe({
+    this.api.deleteProfilePost(post.publicKey || post.id).subscribe({
       next: () => {
         this.wallPosts.update((posts) => posts.filter((candidate) => candidate.id !== post.id));
         this.wallTotal.update((total) => Math.max(0, total - 1));
@@ -241,6 +256,11 @@ export class ProfileComponent implements OnInit {
   /** True when the reader can delete the wall post (author or staff). */
   canDelete(post: ProfilePost): boolean {
     return this.auth.isStaff() || post.author.username === this.auth.user()?.username;
+  }
+
+  /** Server problem detail when it exists, the friendly fallback otherwise. */
+  private detailOf(error: unknown, fallback: string): string {
+    return problemMessage(error, fallback);
   }
 
   /** Same rule as deletion: the author or the staff. */
@@ -272,7 +292,7 @@ export class ProfileComponent implements OnInit {
     if (body.length === 0) {
       return;
     }
-    this.api.editProfilePost(post.id, body).subscribe({
+    this.api.editProfilePost(post.publicKey || post.id, body).subscribe({
       next: (fresh) => {
         this.editingPostId.set(null);
         this.replacePost(fresh);
@@ -362,6 +382,9 @@ export class ProfileComponent implements OnInit {
     if (this.warnDialogOpen()) {
       this.warnDialogOpen.set(false);
     }
+    if (this.banDialogOpen()) {
+      this.banDialogOpen.set(false);
+    }
     if (this.reportingPostId() !== null) {
       this.cancelReport();
     }
@@ -403,7 +426,7 @@ export class ProfileComponent implements OnInit {
         this.editing.set(false);
         this.reload(username);
       },
-      error: () => this.toast.error('No se pudo guardar el perfil.'),
+      error: (error) => this.toast.error(problemMessage(error, 'No se pudo guardar el perfil.')),
     });
   }
 
@@ -507,6 +530,8 @@ export class ProfileComponent implements OnInit {
   readonly related = signal<RelatedAccount[] | null>(null);
   readonly relatedLoading = signal(false);
   readonly socialMembers = signal<MemberCard[]>([]);
+  readonly socialLoading = signal(false);
+  readonly socialFailed = signal(false);
 
   // ---- Ignorar miembro (solo afecta a quien ignora) ----
 
@@ -578,7 +603,7 @@ export class ProfileComponent implements OnInit {
   /** Loads (once per open) the staff-only related-accounts hint. */
   loadRelated(): void {
     const username = this.profile()?.member.username;
-    if (!username || this.auth.isStaff() === false) {
+    if (!username || this.auth.isAdmin() === false) {
       return;
     }
     this.relatedLoading.set(true);
@@ -600,8 +625,28 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.socialDialog.set(kind);
+    this.loadSocialList(kind, username);
+  }
+
+  /** Carga la lista social del diálogo (con reintento desde el propio diálogo). */
+  loadSocialList(kind: 'followers' | 'following', username: string): void {
+    // Vuelve a los estados base: la lista anterior del OTRO diálogo no se
+    // enseña mientras carga (datos rancios) y un fallo no se disfraza de
+    // «todavía nadie».
+    this.socialMembers.set([]);
+    this.socialFailed.set(false);
+    this.socialLoading.set(true);
     const request = kind === 'followers' ? this.api.followers(username) : this.api.following(username);
-    request.subscribe((list) => this.socialMembers.set(list));
+    request.subscribe({
+      next: (list) => {
+        this.socialMembers.set(list);
+        this.socialLoading.set(false);
+      },
+      error: () => {
+        this.socialLoading.set(false);
+        this.socialFailed.set(true);
+      },
+    });
   }
 
   closeSocial(): void {
@@ -614,6 +659,8 @@ export class ProfileComponent implements OnInit {
   readonly warnDialogOpen = signal(false);
   readonly warnReason = signal('');
   readonly warnPoints = signal(2);
+  /** Same ladder as the admin console: a formal warning is rarely worth more. */
+  readonly warnPointOptions: ReadonlyArray<number> = [1, 2, 3, 5];
 
   toggleWarnings(): void {
     const username = this.profile()?.member.username;
@@ -723,13 +770,39 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  ban(): void {
+  openBanDialog(): void {
+    this.closeMenus();
+    this.banSeconds.set(BAN_DURATIONS[1].seconds);
+    this.banDialogOpen.set(true);
+  }
+
+  /**
+   * Suspends the member for the chosen length after a confirmation that
+   * repeats it. The profile used to suspend permanently, without saying so
+   * and without asking, on a single click of the dropdown.
+   */
+  async ban(): Promise<void> {
     const username = this.profile()?.member.username;
     if (!username) {
       return;
     }
-    this.api.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas', null).subscribe({
-      next: () => this.afterStaffAction(),
+    const seconds = this.banSeconds();
+    const label = banDurationLabel(seconds).toLowerCase();
+    const confirmed = await this.confirm.confirm({
+      title: 'Suspender cuenta',
+      message: `El acceso de ${username} quedará bloqueado (${label}). Podrá apelar desde su cuenta.`,
+      confirmLabel: 'Suspender',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.api.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas', seconds).subscribe({
+      next: () => {
+        this.banDialogOpen.set(false);
+        this.toast.info(`Cuenta de ${username} suspendida (${label}).`);
+        this.afterStaffAction();
+      },
       error: () => this.toast.error('No se pudo suspender la cuenta.'),
     });
   }
@@ -819,6 +892,9 @@ export class ProfileComponent implements OnInit {
         this.profile.set(profile);
         this.staffRole.set(profile.member.role);
         this.title.setTitle(`${profile.member.username} — Serenity`);
+        this.seo.setDescription(
+          profile.bio ?? `${profile.member.username}, miembro de la comunidad Serenity.`,
+          'profile');
         if (this.auth.isStaff()) {
           this.loadStaffNotes(profile.member.username);
         }
@@ -853,19 +929,19 @@ export class ProfileComponent implements OnInit {
     if (body.length === 0) {
       return;
     }
-    this.api.commentOnWallPost(post.id, body).subscribe({
+    this.api.commentOnWallPost(post.publicKey || post.id, body).subscribe({
       next: (fresh) => {
         this.replacePost(fresh);
         this.commentingOn.set(null);
         this.commentDraft.set('');
       },
-      error: () => this.toast.error('No se pudo publicar el comentario.'),
+      error: (error) => this.toast.error(this.detailOf(error, 'No se pudo publicar el comentario.')),
     });
   }
 
   /** Toggles the viewer's like on a comment and updates the post thread. */
   likeComment(post: ProfilePost, comment: ProfilePostComment): void {
-    this.api.likeWallComment(comment.id).subscribe({
+    this.api.likeWallComment(comment.publicKey || comment.id).subscribe({
       next: (freshComment) => {
         this.wallPosts.update((posts) => posts.map((candidate) => candidate.id === post.id
           ? { ...candidate, comments: candidate.comments.map((c) => c.id === freshComment.id ? freshComment : c) }
@@ -932,6 +1008,7 @@ export class ProfileComponent implements OnInit {
       ...current.recentThreads.map((thread) => ({
         kind: 'thread' as const,
         id: thread.id,
+        publicKey: thread.publicKey,
         title: thread.title,
         detail: thread.categoryName,
         when: thread.createdAt,
@@ -939,6 +1016,7 @@ export class ProfileComponent implements OnInit {
       ...current.recentPosts.map((post) => ({
         kind: 'post' as const,
         id: post.threadId,
+        publicKey: post.threadKey ?? undefined,
         title: post.threadTitle,
         detail: post.excerpt,
         when: post.createdAt,

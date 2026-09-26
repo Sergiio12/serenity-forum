@@ -1,3 +1,12 @@
+@if (notFound()) {
+  <app-breadcrumbs [items]="[{ label: 'Etiquetas', link: '/etiquetas' }, { label: 'Etiqueta no encontrada' }]" />
+  <div class="empty-state">
+    <app-icon name="tag" [size]="26" aria-hidden="true" />
+    <h3>Esta etiqueta no existe</h3>
+    <p>Ningún hilo lleva «{{ slug() }}»; puede que el enlace esté mal escrito.</p>
+    <a class="btn btn-ghost" routerLink="/etiquetas">Ver todas las etiquetas</a>
+  </div>
+} @else {
 <app-breadcrumbs [items]="[{ label: 'Etiquetas', link: '/etiquetas' }, { label: tag()?.title ?? slug() }]" />
 
 <div class="page-head">
@@ -5,15 +14,36 @@
     <h1><app-icon name="tag" [size]="18" /> {{ tag()?.title ?? '#' + slug() }}</h1>
     <p class="subtitle">
       @if (page(); as result) {
-        {{ result.totalElements }} hilo(s) llevan esta etiqueta.
+        {{ result.totalElements }} {{ result.totalElements === 1 ? 'hilo lleva' : 'hilos llevan' }} esta etiqueta.
+      }
+      @if (watch(); as state) {
+        @if (state.watchers > 0) {
+          {{ state.watchers === 1 ? 'Una persona la vigila.' : state.watchers + ' personas la vigilan.' }}
+        }
       }
     </p>
   </div>
+  @if (watch(); as state) {
+    <button class="btn watch-btn" type="button" [class.btn-primary]="!state.watching" [class.btn-ghost]="state.watching"
+            [disabled]="watchBusy()" [attr.aria-pressed]="state.watching" (click)="toggleWatch()"
+            [title]="state.watching ? 'Dejar de recibir avisos de los hilos nuevos con esta etiqueta'
+                                    : 'Recibir un aviso cuando alguien abra un hilo con esta etiqueta'">
+      <app-icon [name]="state.watching ? 'check' : 'eye'" [size]="13" />
+      {{ state.watching ? 'Vigilando' : 'Vigilar etiqueta' }}
+    </button>
+  }
 </div>
 
 @if (loading()) {
   <div class="skeleton-block" aria-hidden="true"></div>
   <div class="skeleton-block" aria-hidden="true"></div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos cargar los hilos de esta etiqueta</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="load(currentPage())">Reintentar</button>
+  </div>
 } @else {
   @if (page(); as result) {
     @if (result.items.length === 0) {
@@ -29,7 +59,7 @@
             <div class="row-title">
               <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
               <app-prefix-badge [prefix]="thread.prefix" />
-              <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+              <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
             </div>
             <div class="row-tags">
               @for (tag of thread.tags; track tag.slug) {
@@ -50,9 +80,12 @@
       }
     </section>
 
-    <div class="pagination-bar">
-      <app-pagination [currentPage]="result.page" [totalPages]="result.totalPages"
-                      (pageSelected)="goToPage($event)" />
-    </div>
+    @if (result.totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="result.page" [totalPages]="result.totalPages"
+                        (pageSelected)="goToPage($event)" />
+      </div>
+    }
   }
+}
 }

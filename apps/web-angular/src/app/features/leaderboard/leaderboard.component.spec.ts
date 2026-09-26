@@ -1,0 +1,118 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+
+import { LeaderboardComponent } from './leaderboard.component';
+import { ForumApi } from '../../core/forum-api.service';
+import { AuthStore } from '../../core/auth-store';
+import { MemberCard } from '../../core/models/api.models';
+
+const buildCard = (position: number, over: Partial<MemberCard> = {}): MemberCard => ({
+  username: 'miembro' + position,
+  role: 'MEMBER',
+  title: 'Veterano',
+  trophyPoints: 100 - position * 10,
+  postCount: 50 - position,
+  likesReceived: 10,
+  staff: false,
+  online: false,
+  createdAt: '2024-02-01T10:00:00Z',
+  banned: false,
+  ...over,
+});
+
+describe('LeaderboardComponent — clasificación por puntos', () => {
+  let fixture: ComponentFixture<LeaderboardComponent>;
+  let listFails: boolean;
+  let rankCalls: string[];
+  let membersCalls: Array<{ page: number; size: number; sort: string }>;
+  let me: MemberCard | null;
+
+  const setup = () => {
+    TestBed.configureTestingModule({
+      imports: [LeaderboardComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthStore, useValue: { user: () => me, isAuthenticated: () => me !== null } },
+        {
+          provide: ForumApi,
+          useValue: {
+            members: (page: number, size: number, sort: string) => {
+              membersCalls.push({ page, size, sort });
+              return listFails
+                ? throwError(() => new Error('500'))
+                : of({ items: [1, 2, 3, 4, 5].map(buildCard), page, size, totalElements: 5, totalPages: 1 });
+            },
+            memberRank: (username: string) => {
+              rankCalls.push(username);
+              return of({ position: 7, totalMembers: 42, points: 31, title: 'Habitual', nextTitle: 'Veterano', pointsToNext: 9 });
+            },
+          },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(LeaderboardComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  };
+
+  beforeEach(() => {
+    listFails = false;
+    rankCalls = [];
+    membersCalls = [];
+    me = null;
+  });
+
+  it('pide el top por puntos y pante tres al podio y al resto a la tabla', () => {
+    const component = setup();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(membersCalls).toEqual([{ page: 0, size: 25, sort: 'points' }]);
+    expect(component.podium().map((member) => member.username)).toEqual(['miembro1', 'miembro2', 'miembro3']);
+    expect(component.rest().map((member) => member.username)).toEqual(['miembro4', 'miembro5']);
+    expect(el.querySelectorAll('.podium-card')).toHaveLength(3);
+    expect(el.querySelectorAll('.podium-card')[0].classList.contains('gold')).toBe(true);
+  });
+
+  it('con sesión pide tu posición y la enseña; sin sesión no llama ni pinta', () => {
+    me = buildCard(0, { username: 'sergio' });
+    const component = setup();
+    fixture.detectChanges();
+
+    expect(rankCalls).toEqual(['sergio']);
+    expect(component.myPositionLabel()).toBe('#7');
+    expect(fixture.nativeElement.textContent).toContain('#7');
+
+    TestBed.resetTestingModule();
+    me = null;
+    rankCalls = [];
+    setup();
+    expect(rankCalls).toEqual([]); // visitante: nunca pide la posición propia
+  });
+
+  it('resalta la fila propia del lector en la tabla', () => {
+    me = buildCard(0, { username: 'miembro4' });
+    setup();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    const mine = el.querySelectorAll('.rank-row.mine');
+    expect(mine).toHaveLength(1);
+    expect(mine[0].textContent).toContain('miembro4');
+    expect(mine[0].getAttribute('aria-current')).toBe('true');
+    expect(el.querySelectorAll('.podium-card.mine')).toHaveLength(0);
+  });
+
+  it('el fallo de la lista entra en su estado y Reintentar recarga', () => {
+    listFails = true;
+    const component = setup();
+    fixture.detectChanges();
+
+    expect(component.failed()).toBe(true);
+    listFails = false;
+    component.load();
+    expect(component.failed()).toBe(false);
+    expect(component.podium()).toHaveLength(3);
+  });
+});

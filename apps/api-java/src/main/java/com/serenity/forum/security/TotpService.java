@@ -8,6 +8,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -32,6 +35,9 @@ public class TotpService {
 
     private final SecureRandom random = new SecureRandom();
 
+    /** The last step each account consumed; see {@link #verifyOnce}. */
+    private final Map<String, Long> consumedSteps = new ConcurrentHashMap<>();
+
     /** Generates a random Base32 shared secret (160 bits, as RFC 4226 suggests). */
     public String newSecret() {
         byte[] raw = new byte[SECRET_BYTES];
@@ -49,21 +55,61 @@ public class TotpService {
      * of its neighbours. Any format anomaly is simply a rejection.
      */
     public boolean verify(String secret, String code) {
+        return matchedStep(secret, code) >= 0;
+    }
+
+    /**
+     * Verifies a code that opens a session and consumes it: the same step never
+     * opens the door twice and the clock only moves forward. RFC 6238 asks the
+     * verifier not to accept a second attempt of an OTP it already accepted;
+     * without that, a code seen by somebody else —over a shoulder, or relayed by
+     * a phishing site that proxies the sign-in— stays usable for the rest of its
+     * window.
+     *
+     * <p>The bookkeeping is keyed by accounts that have already proved their
+     * password, so it grows with the members who use a second factor and not with
+     * whoever calls the endpoint.</p>
+     */
+    public boolean verifyOnce(String account, String secret, String code) {
+        long matched = matchedStep(secret, code);
+        // A wrong code consumes nothing: only a step that matched is spent.
+        return matched >= 0 && consume(account, matched);
+    }
+
+    /**
+     * Records a step as used and says whether it still was unused. The clock of
+     * an account only moves forward, so a step already consumed —or one behind
+     * it— is refused however many times it is presented.
+     */
+    boolean consume(String account, long matchedStep) {
+        boolean[] accepted = new boolean[1];
+        consumedSteps.compute(account, (ignored, previous) -> {
+            if (previous != null && matchedStep <= previous) {
+                return previous;
+            }
+            accepted[0] = true;
+            return matchedStep;
+        });
+        return accepted[0];
+    }
+
+    /** The step whose code matches the candidate, or {@code -1} when none does. */
+    private long matchedStep(String secret, String code) {
         if (secret == null || secret.isBlank() || code == null || !code.matches(BS + "d{6}")) {
-            return false;
+            return -1L;
         }
         byte[] key = base32Decode(secret);
         if (key.length == 0) {
-            return false;
+            return -1L;
         }
         long currentStep = Instant.now().getEpochSecond() / STEP_SECONDS;
         for (int drift = -VERIFY_WINDOW_STEPS; drift <= VERIFY_WINDOW_STEPS; drift++) {
             if (MessageDigest.isEqual(codeText(key, currentStep + drift).getBytes(StandardCharsets.US_ASCII),
                     code.getBytes(StandardCharsets.US_ASCII))) {
-                return true;
+                return currentStep + drift;
             }
         }
-        return false;
+        return -1L;
     }
 
     /** The six-digit code as the authenticator apps show it: zero padded. */
@@ -135,8 +181,7 @@ public class TotpService {
     }
 
     private byte[] base32Decode(String text) {
-        int padding = 0;
-        String clean = text.trim().replace("=", "").replace(" ", "").toUpperCase();
+        String clean = text.trim().replace("=", "").replace(" ", "").toUpperCase(Locale.ROOT);
         byte[] out = new byte[clean.length() * 5 / 8];
         int buffer = 0;
         int bits = 0;
@@ -153,7 +198,7 @@ public class TotpService {
                 bits -= 8;
             }
         }
-        if (padding >= 0 && written == out.length) {
+        if (written == out.length) {
             return out;
         }
         return java.util.Arrays.copyOf(out, written);

@@ -6,9 +6,14 @@ import { Subscription, filter, interval } from 'rxjs';
 import { AuthStore } from './core/auth-store';
 import { ForumApi } from './core/forum-api.service';
 import { AppNotification, QuickResults, SanctionView, SiteConfig } from './core/models/api.models';
+import { notificationKind } from './core/notification-kinds';
+import { notificationLink } from './core/notification-link';
 import { ThemeService } from './core/theme.service';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
 import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outlet.component';
+import { CalmService } from './core/calm.service';
+import { ReadingNudgeService } from './core/reading-nudge.service';
+import { ReadingNudgeComponent } from './shared/reading-nudge/reading-nudge.component';
 import { NotificationStore } from './core/notification-store';
 import { NotificationStreamService } from './core/notification-stream.service';
 import { DraftStore } from './core/draft-store';
@@ -19,6 +24,8 @@ import { AvatarComponent } from './shared/avatar/avatar.component';
 import { AppIconComponent } from './shared/icon/icon.component';
 import { SanctionGateComponent } from './features/sanction/sanction-gate.component';
 import { RelativeTimePipe } from './shared/relative-time/relative-time.pipe';
+import { sectionLabel } from './core/presence-sections';
+import { mentionNavigation } from './shared/rich-text';
 
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
@@ -26,23 +33,6 @@ import { RelativeTimePipe } from './shared/relative-time/relative-time.pipe';
 const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 /** Icon per notification type, shared with the full notifications page. */
-const NOTIFICATION_ICONS: Record<string, string> = {
-  REPLY: 'reply',
-  LIKE: 'heart',
-  MESSAGE: 'mail',
-  PROFILE_POST: 'message',
-  THREAD_MODERATED: 'shield',
-  SANCTION: 'lock',
-  SANCTION_LIFTED: 'unlock',
-  ROLE_CHANGE: 'medal',
-  REPORT_CLOSED: 'flag',
-  MENTION: 'at',
-  FOLLOW: 'users',
-  WARNING: 'warn',
-  APPEAL_FILED: 'restore',
-  APPEAL_RESOLVED: 'check',
-};
-
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -50,7 +40,7 @@ const NOTIFICATION_ICONS: Record<string, string> = {
     MemberHoverOutletComponent, RelativeTimePipe,
     AvatarComponent,
     AppIconComponent,
-    SanctionGateComponent],
+    SanctionGateComponent, ReadingNudgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
@@ -58,26 +48,21 @@ const NOTIFICATION_ICONS: Record<string, string> = {
 export class AppComponent implements OnDestroy {
 
   private readonly document = inject(DOCUMENT);
+  private readonly calmService = inject(CalmService);
+  private readonly readingNudge = inject(ReadingNudgeService);
 
   readonly showBackToTop = signal(false);
   readonly scrolled = signal(false);
 
-  /** Calm mode: less motion and color for sensitive moments. */
-  readonly calm = signal(false);
+  /** Calm mode: less motion and color for sensitive moments (CalmService). */
+  readonly calm = this.calmService.calm;
 
   /** Identity of the board, editable by the administration. */
   readonly site = signal<SiteConfig | null>(null);
 
   /** Flips calm mode and remembers the choice in this browser. */
   toggleCalm(): void {
-    const next = !this.calm();
-    this.calm.set(next);
-    this.document.defaultView?.localStorage.setItem('serenity.calm', next ? '1' : '0');
-    this.applyCalm(next);
-  }
-
-  private applyCalm(on: boolean): void {
-    this.document.documentElement.classList.toggle('calm-mode', on);
+    this.calmService.toggle();
   }
 
   @HostListener('window:scroll')
@@ -86,65 +71,47 @@ export class AppComponent implements OnDestroy {
     this.scrolled.set(window.scrollY > 8);
   }
 
-  /** Human label of the section behind a router URL, for "viewing …". */
-  private sectionLabel(url: string): string {
-    if (url === '/' || url.startsWith('/?')) {
-      return 'la portada del foro';
+
+  /** Closes the header popovers when the click lands outside of them. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (!target) {
+      return;
     }
-    if (url.startsWith('/miembros')) {
-      return url.split('/').length > 2 ? 'un perfil de miembro' : 'la lista de miembros';
+    const mention = mentionNavigation(event);
+    if (mention) {
+      event.preventDefault();
+      void this.router.navigateByUrl(mention);
+      return;
     }
-    if (url.startsWith('/t/')) {
-      return 'un hilo';
+    if (this.bellOpen() && !target.closest('.bell-menu')) {
+      this.bellOpen.set(false);
     }
-    if (url.startsWith('/mensajes') || url.startsWith('/conversaciones')) {
-      return 'la mensajería privada';
+    if (this.menuOpen() && !target.closest('.user-menu') && !target.closest('.nav-toggle')
+        && !target.closest('.main-nav')) {
+      this.menuOpen.set(false);
     }
-    if (url.startsWith('/buscar')) {
-      return 'el buscador';
+    if (this.searchOpen() && !target.closest('.search-bar') && !target.closest('.search-toggle')) {
+      this.searchOpen.set(false);
     }
-    if (url.startsWith('/notificaciones')) {
-      return 'sus notificaciones';
+    if (this.quick() !== null && !target.closest('.header-search')) {
+      this.quick.set(null);
+      this.quickActive.set(-1);
     }
-    if (url.startsWith('/novedades')) {
-      return 'las novedades';
-    }
-    if (url.startsWith('/vigilados')) {
-      return 'sus hilos vigilados';
-    }
-    if (url.startsWith('/marcadores')) {
-      return 'sus marcadores';
-    }
-    if (url.startsWith('/lideres') || url.startsWith('/trofeos')) {
-      return 'la tabla de líderes';
-    }
-    if (url.startsWith('/conectados')) {
-      return 'quién está en línea';
-    }
-    if (url.startsWith('/etiquetas')) {
-      return 'las etiquetas';
-    }
-    if (url.startsWith('/ayuda')) {
-      return 'la página de ayuda';
-    }
-    if (url.startsWith('/admin') || url.startsWith('/moderacion')) {
-      return 'el panel de administración';
-    }
-    if (url.startsWith('/ajustes')) {
-      return 'sus ajustes';
-    }
-    if (url.startsWith('/c/')) {
-      return 'un foro';
-    }
-    return 'el foro';
   }
 
   /** Pressing "/" anywhere jumps to the search box, like Discourse. */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.quick()) {
-      this.quick.set(null);
-      this.quickActive.set(-1);
+    if (event.key === 'Escape') {
+      if (this.quick()) {
+        this.quick.set(null);
+        this.quickActive.set(-1);
+      }
+      this.bellOpen.set(false);
+      this.menuOpen.set(false);
+      this.searchOpen.set(false);
       return;
     }
     if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
@@ -234,10 +201,7 @@ export class AppComponent implements OnDestroy {
   constructor() {
     // Meta description + Open Graph that follow the route.
     inject(SeoService).start();
-    // Calm mode persists per browser: apply it before first paint of views.
-    const savedCalm = this.document.defaultView?.localStorage.getItem('serenity.calm') === '1';
-    this.calm.set(savedCalm);
-    this.applyCalm(savedCalm);
+    this.readingNudge.start();
     // The backend owns the session: validate the restored one at boot.
     this.auth.verifySession();
     this.notifications.refresh();
@@ -276,7 +240,7 @@ export class AppComponent implements OnDestroy {
         // Presence heartbeat: tell the server which section we are viewing so
         // profiles can show "viewing …" like classic XenForo.
         if (this.auth.isAuthenticated()) {
-          this.api.ping(this.sectionLabel(this.router.url)).subscribe({ error: () => undefined });
+          this.api.ping(sectionLabel(this.router.url)).subscribe({ error: () => undefined });
         }
       });
   this.api.site().subscribe({
@@ -355,20 +319,8 @@ export class AppComponent implements OnDestroy {
     });
   }
 
-  notificationIcon(type: string): string {
-    return NOTIFICATION_ICONS[type] ?? 'bell';
-  }
-
-  /** Color family of the bell disc, per notification type. */
-  notificationTone(type: string): string {
-    if (type === 'LIKE') { return 'tone-like'; }
-    if (type === 'REPLY' || type === 'MENTION' || type === 'PROFILE_POST') { return 'tone-reply'; }
-    if (type === 'MESSAGE') { return 'tone-message'; }
-    if (type === 'THREAD_MODERATED' || type === 'SANCTION' || type === 'WARNING') { return 'tone-mod'; }
-    if (type === 'SANCTION_LIFTED' || type === 'APPEAL_RESOLVED' || type === 'REPORT_CLOSED') { return 'tone-ok'; }
-    if (type === 'ROLE_CHANGE' || type === 'FOLLOW') { return 'tone-social'; }
-    return 'tone-neutral';
-  }
+  /** Icon and colour family of the bell disc, shared with the notifications page. */
+  readonly notificationKind = notificationKind;
 
   /** Marks every notification as read straight from the bell dropdown. */
   markAllFromBell(): void {
@@ -388,17 +340,17 @@ export class AppComponent implements OnDestroy {
     if (!notification.read) {
       this.notifications.markRead(notification.id);
     }
-    if (notification.threadId !== null) {
-      if (notification.type === 'MESSAGE') {
-        void this.router.navigate(['/mensajes', notification.threadId]);
-      } else {
-        void this.router.navigate(['/t', notification.threadId]);
-      }
+    const link = notificationLink(notification);
+    if (link) {
+      void this.router.navigate(link.commands, link.extras);
     }
   }
 
   toggleMenu(): void {
     this.menuOpen.update((open) => !open);
+    if (this.menuOpen()) {
+      this.bellOpen.set(false);
+    }
   }
 
   toggleSearch(): void {

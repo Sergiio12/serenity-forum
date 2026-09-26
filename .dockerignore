@@ -1,0 +1,20 @@
+# Contexto de construcción de deploy/*.Dockerfile (la raíz del repositorio).
+# Lo que no se copia a las imágenes no debe viajar al demonio: el contexto
+# pasa de cientos de megas a unos pocos.
+.git
+.github
+**/node_modules
+**/target
+**/dist
+**/.angular
+**/coverage
+**/data
+docs
+scripts
+scripts-agent-ai
+scripts/e2e
+tools
+technical-audit-rs
+*.md
+!apps/web-angular/**/*.md
+deploy/.env

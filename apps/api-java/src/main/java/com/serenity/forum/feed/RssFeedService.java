@@ -44,7 +44,7 @@ public class RssFeedService {
      */
     @Transactional(readOnly = true)
     public String render() {
-        List<ForumThread> latest = threads.findTop20ByDeletedFalseOrderByLastPostAtDesc();
+        List<ForumThread> latest = threads.findTop20ByDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc();
         StringBuilder xml = new StringBuilder(4096);
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
                 .append("<rss version=\"2.0\">\n<channel>\n")
@@ -73,7 +73,10 @@ public class RssFeedService {
     private String descriptionOf(ForumThread thread) {
         String author = thread.getAuthor().getUsername();
         String board = thread.getCategory().getName();
+        // The feed is read by nobody in particular, so it shows what a guest
+        // would see: a first message still held in the quarantine is not quoted.
         String excerpt = posts.findFirstByThreadIdOrderByCreatedAtAsc(thread.getId())
+                .filter(post -> !post.isQuarantined())
                 .map(Post::getContent)
                 .map(content -> content.length() > EXCERPT_LENGTH
                         ? content.substring(0, EXCERPT_LENGTH) + "…"

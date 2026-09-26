@@ -1,0 +1,61 @@
+# Perfil de producción.
+#
+# Se activa de forma explícita (`--spring.profiles.active=prod`) y solo cambia lo
+# que no debe salir de un entorno de desarrollo. Todo lo demás se hereda de
+# application.yml, así que no hay dos configuraciones que mantener en paralelo.
+#
+# El criterio de cada línea es el mismo: si el valor de desarrollo es peligroso
+# fuera de desarrollo, aquí se le quita el valor por defecto y se exige que quien
+# despliega lo declare. Arrancar mal es mejor que arrancar inseguro: un secreto de
+# firma conocido permite firmar la sesión de cualquier cuenta, y ese fallo no se
+# ve en ningún log.
+
+spring:
+  datasource:
+    url: ${SERENITY_DB_URL:jdbc:h2:file:./data/serenity;MODE=LEGACY;AUTO_SERVER=FALSE}
+    username: ${SERENITY_DB_USERNAME:sa}
+    password: ${SERENITY_DB_PASSWORD:}
+
+  # La consola de H2 ya viene desactivada por defecto en Spring Boot. Se declara
+  # igualmente: es una consola SQL sobre la base de datos del foro, y una
+  # configuración heredada que la activara por accidente no debe encontrar aquí
+  # ningún sitio donde apoyarse.
+  h2:
+    console:
+      enabled: false
+
+server:
+  error:
+    # En desarrollo el mensaje de la excepción ayuda a entender el fallo; en
+    # producción se lo describe a quien lo provoca. Los errores de la aplicación
+    # siguen llevando su propio `detail` desde RestExceptionHandler: esto solo
+    # afecta a lo que escapa al contenedor sin tratar.
+    include-message: never
+
+serenity:
+  jwt:
+    # Sin valor por defecto. Si SERENITY_JWT_SECRET no está definida, Spring no
+    # puede resolver el marcador y la aplicación no arranca. El valor de
+    # application.yml es un literal del repositorio, así que heredarlo aquí
+    # dejaría el foro firmado con una clave pública.
+    secret: ${SERENITY_JWT_SECRET}
+
+  # También sin valor por defecto, en este caso por corrección más que por
+  # seguridad: los enlaces del feed RSS se construyen con esta base, y un feed
+  # que apunta a localhost:4200 no le sirve a nadie.
+  public-base-url: ${SERENITY_PUBLIC_BASE_URL}
+
+  cors:
+    # Vacío a propósito. El valor de desarrollo incluye https://*.e2b.app, un
+    # comodín de un dominio ajeno que solo tiene sentido para la previsualización
+    # del entorno de desarrollo. En producción se declara por entorno:
+    #
+    #   SERENITY_CORS_ALLOWEDORIGINS=https://foro.example.org,https://otro.example.org
+    #
+    # Sin orígenes declarados no se acepta ninguna petición entre dominios, que
+    # es el fallo seguro.
+    allowed-origins: []
+
+  # El foro no arranca sembrado con cuentas de demostración y contraseñas que
+  # están escritas en el código.
+  seed-demo-data: false

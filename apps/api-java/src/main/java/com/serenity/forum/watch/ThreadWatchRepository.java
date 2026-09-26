@@ -19,11 +19,6 @@ public interface ThreadWatchRepository extends JpaRepository<ThreadWatch, Long> 
     Optional<ThreadWatch> findByThreadIdAndUserId(Long threadId, Long userId);
 
     /**
-     * Checks whether a member watches a thread.
-     */
-    boolean existsByThreadIdAndUserId(Long threadId, Long userId);
-
-    /**
      * Lists the threads watched by a member, latest activity first.
      */
     @Query("select w from ThreadWatch w join fetch w.thread where w.user.id = :userId "

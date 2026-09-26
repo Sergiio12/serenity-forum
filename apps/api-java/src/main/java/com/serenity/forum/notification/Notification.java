@@ -1,5 +1,6 @@
 package com.serenity.forum.notification;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,15 +13,20 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
 
 /**
  * One unread/read event delivered to a member's notification bell.
  */
+@Audited
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "notifications")
-public class Notification {
+public class Notification extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,17 +47,19 @@ public class Notification {
     @Column
     private Long threadId;
 
+    /** Message the event happened on, when there is one; the bell opens its page. */
+    @Column
+    private Long postId;
+
     @Column(length = 150)
     private String threadTitle;
 
     @Column(nullable = false, length = 300)
     private String message;
 
+    @NotAudited
     @Column
     private Instant readAt;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     public Long getId() {
         return id;
@@ -89,6 +97,14 @@ public class Notification {
         this.threadId = threadId;
     }
 
+    public Long getPostId() {
+        return postId;
+    }
+
+    public void setPostId(Long postId) {
+        this.postId = postId;
+    }
+
     public String getThreadTitle() {
         return threadTitle;
     }
@@ -113,11 +129,4 @@ public class Notification {
         this.readAt = readAt;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
 }

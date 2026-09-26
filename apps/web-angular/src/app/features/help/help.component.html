@@ -1,8 +1,27 @@
-<div class="page-title"><h1>Ayuda y recursos</h1></div>
+<app-breadcrumbs [items]="[{ label: 'Ayuda y recursos' }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="book" [size]="18" /> Ayuda y recursos</h1>
+    <p class="subtitle">Las normas de la casa y las líneas de ayuda de tu país, siempre a mano.</p>
+  </div>
+</div>
 
 <div class="crisis-banner">
-  <span><strong>Si ahora mismo estás en crisis:</strong> llama al <strong>024</strong> (24h, gratuito) o al
-  <strong>112</strong>. Pedir ayuda es un acto de valentía.</span>
+  <span>
+    <strong>Si ahora mismo estás en crisis:</strong>
+    @if (country().crisis.tel) {
+      llama al <strong><a [href]="telHref(country().crisis.tel)">{{ country().crisis.tel }}</a></strong>
+      ({{ country().crisis.note }})
+      @if (country().emergency !== country().crisis.tel) {
+        o al <strong><a [href]="telHref(country().emergency)">{{ country().emergency }}</a></strong>
+      }.
+    } @else {
+      tu país tiene su propia línea de crisis:
+      <strong><a href="https://findahelpline.com" target="_blank" rel="noopener">búscala en Find a Helpline</a></strong>.
+    }
+    Pedir ayuda es un acto de valentía.
+  </span>
 </div>
 
 <div class="help-grid">
@@ -20,11 +39,33 @@
   </section>
 
   <section class="card">
-    <div class="card-header"><h2>Líneas de ayuda</h2></div>
-    @for (resource of resources; track resource.name) {
+    <div class="card-header">
+      <h2>Líneas de ayuda</h2>
+    </div>
+    <div class="country-picker" role="group" aria-label="País de las líneas de ayuda">
+      @for (c of countries; track c.code) {
+        <button
+          class="chip"
+          type="button"
+          [class.active]="c.code === countryCode()"
+          [attr.aria-pressed]="c.code === countryCode()"
+          (click)="setCountry(c.code)">
+          {{ c.label }}
+        </button>
+      }
+    </div>
+    <p class="muted picker-note">
+      Mostramos las líneas de <strong>{{ country().label }}</strong>
+      (lo supusimos por tu zona horaria; cámbialo y lo recordaremos en este navegador).
+    </p>
+    @for (resource of country().resources; track resource.name) {
       <div class="resource-row" [class.urgent]="resource.urgent">
         <strong>{{ resource.name }}</strong>
-        <span class="muted">{{ resource.detail }}</span>
+        <span class="muted">
+          @if (resource.tel) { <a [href]="telHref(resource.tel)">{{ resource.tel }}</a> · }
+          @if (resource.url) { <a [href]="resource.url" target="_blank" rel="noopener">{{ resource.url.replace('https://', '') }}</a> · }
+          {{ resource.detail }}
+        </span>
       </div>
     }
     <div class="card-body muted">
@@ -35,8 +76,8 @@
   <section class="card">
     <div class="card-header"><h2>Sobre los trofeos</h2></div>
     <div class="card-body">
-      <p class="muted">Cada mensaje y cada «me gusta» recibido te acerca a un nuevo título. Consulta el catálogo completo
-        en la página de <a routerLink="/trofeos">trofeos</a>.</p>
+      <p class="muted">Publicar y recibir «me gusta» desbloquea trofeos; sus puntos te acercan a un nuevo título junto a
+        tu nombre. Consulta el catálogo y tu progreso en la página de <a routerLink="/trofeos">trofeos</a>.</p>
     </div>
   </section>
 </div>

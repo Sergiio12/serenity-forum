@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Prefix use cases: listing the catalog and resolving keys from requests.
@@ -35,7 +36,7 @@ public class ThreadPrefixService {
         if (key == null || key.isBlank()) {
             return null;
         }
-        return prefixes.findByPrefixKey(key.trim().toUpperCase())
+        return prefixes.findByPrefixKey(key.trim().toUpperCase(Locale.ROOT))
                 .orElseThrow(() -> new NotFoundException("Prefijo", key));
     }
 }

@@ -4,6 +4,3900 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.72.0] — 2026-09-26
+
+Recorrido estético por pantallas: conversaciones, podio, pie del mensaje, tablas de consola y móvil
+
+Cuarto lote del recorrido pantalla a pantalla. Se vuelven a capturar las
+33 vistas (todas las rutas en claro, las principales en oscuro) y 16 a
+390 px con la semilla de demostración, y se corrige lo que aún desentona.
+
+### Cambiado
+
+- **Conversación privada (`/mensajes/:id`).** El título deja de ser una
+  cabecera de tarjeta en versalitas y pasa a ser la cabecera de página que
+  tienen las demás pantallas: ficha de icono, título grande y, debajo,
+  quién participa con su cara; «Abandonar» a la derecha con su icono. Las
+  burbujas en móvil ocupan el 88 % del ancho, la hora no se parte en tres
+  líneas (`white-space: nowrap`) y el rango del autor se oculta por debajo
+  de 560 px.
+- **Nueva conversación (`/mensajes/nueva`).** Cabecera de página propia
+  («Nueva conversación», con la nota de privacidad como subtítulo) en
+  lugar de una tarjeta suelta sin título de página.
+- **Clasificación.** El podio es un podio: medalla numerada 1/2/3 en
+  degradado oro/plata/bronce sobre el borde superior de la ficha, franja
+  del color de la medalla, el oro en el centro y algo más alto en
+  escritorio (el DOM sigue en orden 1, 2, 3), avatar de 72 px para el
+  primero y elevación al pasar el ratón. Antes la medalla era un icono
+  gris de 24 px medio oculto tras el borde.
+- **Hilo.** El pie de cada mensaje (reacciones, puntuación, «quién
+  reaccionó» y acciones) se apoya en el borde inferior de la tarjeta con
+  una línea de separación, como en XenForo: si la ficha del autor es más
+  alta que el texto, el hueco queda entre el texto y las acciones, no
+  debajo de ellas. En móvil las reacciones y su selector van en una fila,
+  puntuación y «quién reaccionó» después y las acciones a la derecha en su
+  propia fila.
+- **Consolas.** `.table-wrap`, que la administración ya usaba en filtros e
+  invitaciones sin que tuviera estilos, se define de una vez: la tabla se
+  desplaza en horizontal por dentro (mínimo 40 rem) y la página no se
+  ensancha; por debajo de 900 px las celdas no se apilan (una fila de
+  miembro pasaba de 160 px de alto en un teléfono). Las tablas de miembros
+  y de estructura del foro también van dentro. Las insignias de rango ya
+  no se parten en dos líneas.
+
+### Corregido
+
+- **Marcadores y vigilados.** «último de piano_y_lluviahace 1 min»: entre
+  el enlace al autor y la hora solo había un salto de línea, que Angular
+  elimina; ahora hay un espacio (`&ngsp;`).
+
+### Verificación
+
+- 33 capturas de escritorio (claro y oscuro) y 16 de 390 px revisadas en
+  hojas de contacto antes y después; sin errores de consola ni
+  `OVERFLOW`. Re-capturadas tras los cambios: hilo (claro/oscuro/móvil),
+  conversación (escritorio/móvil), nueva conversación, clasificación
+  (claro/oscuro/móvil), marcadores, administración (miembros, estructura
+  y automoderación en escritorio y móvil).
+- `jest` completo (80 suites, 559 pruebas), `tsc` y `eslint` de los
+  ficheros tocados en verde; `make check` completo antes del commit.
+
+## [2.71.0] — 2026-09-25
+
+Recorrido estético por pantallas: cabeceras coherentes, pie al fondo, entrada de página, ánimo, foro y perfil
+
+Tercer lote del recorrido pantalla a pantalla. Se vuelve a capturar las 24
+rutas en claro y en oscuro con la semilla de demostración, se comparan
+entre sí y se corrige lo que rompe la coherencia entre páginas o deja una
+pantalla a medio hacer.
+
+### Cambiado
+
+- **Cabeceras de página.** Novedades, Búsqueda («Contenido de …» incluido),
+  Ayuda, el foro (`/c/:slug`) y el editor de hilo nuevo llevan ahora el
+  icono en ficha de acento que ya tenían Miembros, Trofeos, Ajustes o
+  Notificaciones; el del foro es el mismo que muestra la portada, que sale
+  de `core/board-icons.ts` (compartido en vez de duplicado en la portada).
+- **Pie de página.** La aplicación es una columna de la altura de la
+  ventana y el contenido crece: en las páginas cortas (una bandeja con una
+  conversación, una lista vacía, la nube de etiquetas) el pie queda abajo
+  en vez de flotar a media pantalla con el lienzo a la vista.
+- **Entrada de página.** Cada pantalla aparece con un fundido breve y un
+  leve ascenso (280 ms, curva del tema); con `prefers-reduced-motion` cae al
+  interruptor global.
+- **Portada · «¿Cómo estás hoy?».** La escala 1–5 crece a 34 px, cada
+  número lleva ya su color en el borde, se llena y se eleva con sombra
+  tintada al elegirlo, y dos rótulos discretos («Muy bajo» / «Genial»)
+  dicen hacia dónde va la escala.
+- **Foro (`/c/:slug`).** La columna «último mensaje» muestra la cara de
+  quien escribió junto a su nombre y la hora, como la portada y XenForo;
+  la columna se ensancha a 158 px para que un nombre de 14 caracteres no
+  se recorte.
+- **Perfil.** El bloque «Información» solo lista los datos que el miembro
+  comparte (género, cumpleaños, ubicación) y, si no comparte ninguno, lo
+  dice en una línea en vez de mostrar tres rayas.
+- **Hilo.** Aire entre «Hilos similares» y la caja de respuesta, que se
+  tocaban.
+
+### Herramientas
+
+- **`scripts-agent-ai/ui-shots.mjs`** guarda las sesiones en el directorio
+  temporal y las reutiliza entre planes mientras `GET /api/auth/me` las
+  acepte: la API limita los inicios de sesión a 8 por usuario cada 15
+  minutos y una tarde de capturas los agotaba (429). `CONTRIBUTING.md` lo
+  recoge.
+
+### Verificación
+
+- 24 rutas capturadas en claro y en oscuro a 1280 px (hoja de contacto),
+  más foro, portada y vigilados a 390 px, la escala de ánimo pulsada, el
+  perfil sin datos, la conversación privada en claro y oscuro y el pie de
+  las páginas cortas. Sin errores de consola ni `OVERFLOW`.
+- `jest` completo (80 suites, 559 pruebas), `tsc` y `eslint` de los
+  ficheros tocados en verde; `make check` completo antes del commit.
+
+## [2.70.0] — 2026-09-25
+
+Recorrido estético por pantallas: trofeos, búsqueda, foros, desplegables y móvil sin desbordes
+
+Segundo lote del recorrido pantalla a pantalla. Tras el refresco global de
+2.69.0 se entra en cada página con capturas reales en claro, oscuro y a
+390 px de ancho; además de los retoques de detalle, la pasada móvil
+destapó dos defectos de maquetación que la versión de escritorio ocultaba
+y el capturador aprende a denunciar los desbordes por sí mismo.
+
+### Cambiado
+
+- **Trofeos.** Cada logro lleva una ficha de 40 px con el icono: apagada
+  (fondo elevado y borde discontinuo) mientras no se ha conseguido y en
+  blanco sobre degradado del acento, con sombra, cuando sí; la fila
+  resalta al pasar el ratón.
+- **Búsqueda.** Los resultados ganan aire (padding 0,8/1 rem), un
+  degradado suave del acento al pasar el ratón, título en `--text-strong`
+  y extracto en `--text-soft`, de modo que título y contexto se
+  distinguen de un vistazo.
+- **Foro.** El título de cada hilo del listado pasa a `--text-strong` con
+  peso 650 y 1,02 rem.
+- **Desplegables y casillas.** Los `select` de toda la aplicación dejan la
+  flecha del sistema por un chevron propio (SVG en línea, `appearance:
+  none`, hueco a la derecha) que sigue el tema; casillas y botones de
+  radio toman el acento con `accent-color`. Los `select` con fondo propio
+  (foro, búsqueda, `.role-select` de administración) pasan de la
+  abreviatura `background` a `background-color` para no perder la flecha.
+- **Menú móvil.** Los enlaces del menú desplegado usan `--text` (activo
+  en acento sobre `--accent-soft`) a 1 rem: heredaban el gris claro de la
+  tira oscura de escritorio y sobre el panel blanco apenas se leían.
+- **Botones en móvil.** Por debajo de 640 px un rótulo largo puede
+  partirse en dos líneas (`white-space: normal`, `max-width: 100%`) en
+  vez de empujar la página más allá del borde.
+
+### Corregido
+
+- **Listado del foro a 390 px.** Contadores y último mensaje caían en la
+  banda de 40 px del avatar y se pisaban entre sí; ahora se colocan
+  explícitamente bajo el título, cada uno en su fila, y en escritorio
+  vuelven a sus columnas.
+- **Ajustes a 390 px.** El panel desbordaba 31 px la pantalla (la
+  columna `1fr` tomaba el ancho mínimo de un botón largo); la rejilla pasa
+  a `minmax(0, 1fr)` y la lista de secciones se convierte en una fila de
+  pestañas desplazable en lugar de una columna que empujaba el formulario
+  una pantalla hacia abajo.
+
+### Herramientas
+
+- **`scripts-agent-ai/ui-shots.mjs`** comprueba tras cada captura si el
+  documento es más ancho que la ventana y, si lo es, lista los elementos
+  que sobresalen (`OVERFLOW …`), contando como fallo igual que un error de
+  consola. `CONTRIBUTING.md` lo recoge.
+
+### Verificación
+
+- 25 rutas capturadas a 390 × 844 con sesión de miembro, moderador,
+  administrador y anónimo: ninguna denuncia `OVERFLOW` ni errores de
+  consola; revisadas en hoja de contacto. Escritorio: trofeos, búsqueda,
+  foro, administración, nuevo hilo (oscuro) y ajustes con los chevrons y
+  las medallas nuevas.
+- `jest` de trofeos, búsqueda, foro, administración, ajustes y el
+  componente raíz (14 suites, 106 pruebas) y `eslint` de los ficheros
+  tocados en verde; `make check` completo antes del commit.
+
+## [2.69.0] — 2026-09-25
+
+Refresco visual global: tokens, cabecera, marca, tipografía y ancho de lectura
+
+Primer lote del recorrido estético pantalla a pantalla: lo que comparten
+todas las páginas —tokens del tema, cabecera, tira de navegación, marca,
+tipografía, tarjetas, botones, formularios, diálogos y pie— sube un
+escalón, de modo que las 26 rutas mejoran a la vez antes de entrar en cada
+una.
+
+### Cambiado
+
+- **Tokens.** Cuerpo de 13 px a 14 px con interlineado 1.5 y títulos más
+  contundentes (h1 1.5 rem, `.page-head h1` 1.7 rem, peso 700, tracking
+  negativo); `--text-strong` pasa a ser un negro-verde real (`#161c18`,
+  `#e4eae6` en oscuro) en vez de un alias de `--text`. Radios 10/6/14 px,
+  sombras con más aire, líneas y fondos un punto más suaves en claro y en
+  oscuro; el lienzo lleva un velo verde muy tenue que cae desde la
+  cabecera. Los pares de contraste de `.a11y-audit.json` no cambian de
+  color, así que la auditoría AA sigue valiendo.
+- **Ancho de lectura.** `--page-max: 1440px` y `--page-inline`: por
+  encima de ese ancho el contenido se centra y cabecera, tira, buscador
+  móvil y pie mantienen su fondo a sangre (antes solo se centraba a partir
+  de 2200 px).
+- **Cabecera y marca.** Fila de 60 px; la marca es una ficha verde con
+  brillo y una hoja blanca (`.brand-dot` global, compartida por cabecera y
+  portal de acceso) y el nombre gana cuerpo; buscador en píldora sobre
+  fondo elevado que se aclara al enfocar; pestañas de la tira más legibles
+  (texto claro sobre el verde oscuro, blanco al pasar) y la activa
+  redondeada arriba y unida al lienzo.
+- **Componentes compartidos.** Cabeceras de tarjeta más altas con el título
+  en versalitas espaciadas y el icono en acento; cuerpo de tarjeta con más
+  relleno; botones con radio suave, el primario se eleva al pasar con
+  sombra tintada; campos con más altura; diálogos con más margen; los
+  iconos de `.page-head h1` van en una ficha de acento. Pie con columnas
+  más aireadas, nombre de la marca destacado y línea de crisis separada.
+- **Portada.** Secciones con una pastilla verde delante del título,
+  iconos de foro en acento sobre tinte (blanco sobre verde al pasar),
+  filas con más aire y contadores más grandes.
+- **Hilo.** Texto del mensaje a 0.98 rem con interlineado 1.65 y color
+  fuerte; ficha del autor con degradado suave y nombre mayor; cabecera de
+  cada mensaje separada por una línea y con el **número del mensaje
+  (`#N`)** como enlace permanente al ancla `#post-<clave>`, calculado
+  desde la página y el tamaño (XenForo/phpBB).
+- **404.** Tarjeta centrada con el «404» en degradado verde, título fuerte
+  y buscador alineado.
+
+### Verificación
+
+- Capturas de las 26 rutas antes y después con `ui-shots.sh` (1280 px),
+  más portada, hilo, acceso y ajustes en oscuro y portada e hilo en móvil de
+  390 px. Sin errores de consola.
+- `make check` verde (382 tests Java, 559 Jest, auditoría 0 errores).
+
+## [2.68.0] — 2026-09-24
+
+Quién reaccionó: la lista de miembros detrás de cada reacción de un mensaje
+
+Cuarta funcionalidad del ciclo «más foro», el *members who reacted* de
+XenForo: los contadores de reacción de un mensaje dejan de ser cifras
+mudas y se abren en una lista de quién reaccionó, con qué y cuándo.
+
+### Añadido
+
+- **API.** `GET /api/posts/{id}/reactions` (por clave pública o id):
+  `{total, groups[{type, label, count, members[{member, reactedAt}]}]}`,
+  un grupo por tipo con al menos una reacción en el orden fijo de los
+  tipos y, dentro, los miembros del más reciente al más antiguo (hasta 200;
+  `total` sigue diciendo cuántas hay). Público, misma visibilidad y mismo
+  404 que la página del hilo (hilo oculto o mensaje en revisión); esa regla
+  vive ahora en `PostVisibility`, que `locate` y esta lista comparten en
+  lugar de repetirla. `PostReactorsService` carga las reacciones con sus
+  miembros en una consulta (`join fetch`) y las tarjetas en lote.
+  `ReactorsFlowTest` cubre el recuento por tipo, el orden, el cambio y la
+  retirada de una reacción, la lista vacía y el 404; `QueryBudgetTest`
+  acota la lista de doce reacciones a 6 sentencias como visitante y 8 como
+  miembro (medidas: 5 y 7). `docs/API.md` actualizado.
+- **Página del hilo (`/t/:id`).** Junto a la puntuación de cada mensaje con
+  reacciones, un enlace discreto «Quién reaccionó» abre un diálogo
+  (`app-reactors-dialog`, `role="dialog"`, foco al abrir, cierre con la
+  cruz, el fondo o Escape) con pestañas «Todas (N)» y una por tipo con su
+  icono y color, y una lista de filas con avatar y tarjeta de miembro al
+  pasar, nombre enlazado al perfil, título, «hace…» y el icono de la
+  reacción elegida; esqueleto mientras carga, texto propio si no hay nadie
+  o si falla, y «Y N más» cuando la lista está recortada. El diálogo se
+  carga solo al abrirse, así que la página del hilo no pide nada más.
+  Iconos y etiquetas de las reacciones pasan de la página del hilo a
+  `core/reaction-kinds.ts` para compartirlos. `ForumApi.postReactors` y
+  el modelo `Reactors`; `reactors-dialog.component.spec.ts` (7) y un spec
+  de apertura/cierre en `thread-actions.spec.ts`.
+
+### Verificación
+
+- API en marcha: `GET /api/posts/12/reactions` (primer mensaje del hilo 8
+  de la semilla) ⇒ `total` 3, grupos «Me gusta» (2) y «Me encanta» (1) con
+  sus miembros y fechas; `GET /api/posts/999/reactions` ⇒ 404.
+- Capturas con `ui-shots.sh`: `/t/8` con el botón junto a la puntuación,
+  el diálogo abierto en claro y en oscuro, la pestaña «Me encanta»
+  filtrando y el móvil de 390 px (pulsaciones reales de `.reactors-btn` y
+  `.reactors-tab`). Sin errores de consola.
+- `make check` verde (382 tests Java, 559 Jest, auditoría 0 errores); `make api-surface`
+  sin llamadas rotas.
+
+## [2.67.0] — 2026-09-24
+
+Mapa del hilo: participantes, tamaño y mensajes destacados bajo el primer mensaje
+
+Tercera funcionalidad del ciclo «más foro», el *topic map* de Discourse:
+una tira bajo el mensaje de apertura que resume la conversación de un
+vistazo y se despliega en quién participa y qué mensajes destacaron, para
+que un hilo largo se pueda recorrer sin leerlo entero.
+
+### Añadido
+
+- **API.** `GET /api/threads/{id}/summary` (por clave pública o id):
+  respuestas, participantes, vistas, reacciones, apertura y última
+  actividad, los seis participantes más activos con su número de mensajes
+  y los tres mensajes con más reacciones con un extracto de texto plano
+  (marcas de formato y HTML fuera, corte por palabra a 160 caracteres).
+  Misma visibilidad y mismo 404 que la página del hilo (oculto o en
+  revisión); la cuarentena no cuenta. `ThreadSummaryService` agrega en la
+  base (recuento por autor, suma de reacciones, más reaccionados con su
+  autor) y `ThreadSummaryController` lo sirve aparte del hilo, para que no
+  cueste nada a quien no lo despliega. `ThreadSummaryFlowTest` cubre el
+  recuento, el orden, el extracto y el 404; `QueryBudgetTest` acota el mapa
+  de un hilo de trece autores a 8 sentencias como visitante y 10 como
+  miembro (medidas: 7 y 9). `docs/API.md` actualizado.
+- **Página del hilo (`/t/:id`).** Nuevo componente `app-thread-map` bajo
+  el primer mensaje de la primera página, solo en hilos con dos o más
+  respuestas (los cortos no piden el mapa). Tira con las cifras en
+  mayúsculas pequeñas, las caras apiladas de los participantes y el botón
+  «Mapa del hilo»/«Cerrar mapa» (`aria-expanded`); desplegada, dos
+  columnas: «Quién participa» (avatar con tarjeta al pasar, enlace al
+  perfil, mensajes, «y N más», «Abierto hace…») y «Mensajes destacados»
+  (extracto en dos líneas, autor, fecha y reacciones). Pulsar un destacado
+  salta al mensaje: desplazamiento y resalte si está en la página, y si no
+  `GET /api/posts/{key}/location` decide la página, se carga y se resalta;
+  la barra de direcciones nombra el mensaje (`#post-<clave>`) y la página
+  como haría un permalink. Móvil: una columna. Si el mapa falla, el hilo
+  sigue sin él. `ForumApi.threadSummary` y el modelo `ThreadSummary`;
+  `thread-map.component.spec.ts` (4) y un spec de `jumpToPost` en
+  `thread.component.spec.ts`.
+
+### Verificación
+
+- API en marcha: `GET /api/threads/8/summary` de la semilla ⇒ 3
+  respuestas, 4 participantes, 3 reacciones, un destacado con 3
+  reacciones; `GET /api/threads/999/summary` ⇒ 404.
+- Capturas con `ui-shots.sh`: `/t/8` con la tira plegada, desplegada en
+  claro y en oscuro, y en móvil de 390 px (pulsación real de `.map-strip`).
+  Sin errores de consola.
+- `make check` verde (381 tests Java, 551 Jest, auditoría 0 errores); `make api-surface`
+  sin llamadas rotas.
+
+## [2.66.0] — 2026-09-24
+
+Filtros de búsqueda: foro, fecha, solo títulos y orden en la página de búsqueda y en la API
+
+Segunda funcionalidad del ciclo «más foro»: la fila de «búsqueda avanzada»
+que ofrecen XenForo y Discourse. Hasta ahora una palabra devolvía todo el
+foro mezclado y por fecha; ahora se puede acotar a un foro, a un periodo y
+a los títulos, y ordenar por actividad, antigüedad o respuestas.
+
+### Añadido
+
+- **API.** `GET /api/search?q=` acepta `category` (slug del foro), `since`
+  (`day|week|month|year`), `in` (`all|titles`) y `order`
+  (`newest|oldest|replies`). Un valor desconocido responde 400 con el
+  motivo y un foro inexistente 404: la búsqueda nunca se ensancha en
+  silencio. `SearchFilters` parsea los parámetros; `SearchSpecifications`
+  construye con Criteria una sola consulta por sección (hilos por título,
+  etiqueta o nombre del foro con `exists`; mensajes visibles fuera de la
+  cuarentena), con los `fetch` que necesitan los mapeadores y sin ellos en
+  el `count`. `ForumThreadRepository` y `PostRepository` pasan a exponer
+  `JpaSpecificationExecutor`. «Solo títulos» deja vacías las secciones de
+  mensajes y miembros; un filtro de foro omite la de miembros, que no
+  pertenecen a ningún foro. `SearchFilterFlowTest` cubre cada filtro, su
+  combinación, los rechazos y la reacción propia en resultados filtrados;
+  `QueryBudgetTest` acota la búsqueda filtrada a 9 sentencias (medidas: 7).
+  La búsqueda sin filtros conserva su camino y su presupuesto.
+- **Página de búsqueda (`/busqueda`).** Fila de filtros bajo la caja:
+  conmutador «Todo | Solo títulos», selectores de foro (agrupados como en
+  la portada), fecha y orden, y «Quitar filtros» cuando hay alguno. Los
+  filtros viajan en la URL (`?q=&category=&since=&in=&order=`), de modo que
+  una búsqueda acotada se comparte y se rehace; cambiar un filtro repite
+  la búsqueda y actualiza la dirección sin apilar historial, y el eco de
+  la URL no dispara una segunda llamada. El subtítulo describe la
+  búsqueda en curso («Solo en los títulos de los hilos de «Estudios y
+  trabajo», último mes»). Los valores desconocidos en la URL se descartan
+  en el cliente antes de enviarse. En móvil los selectores ocupan el ancho
+  disponible. `ForumApi.search(query, filters)` y los tipos
+  `SearchFilters`, `SearchWindow` y `SearchOrder` en los modelos; +3 specs.
+  `docs/API.md` actualizado.
+
+### Verificación
+
+- API en marcha con la semilla: `category=estudios`, `in=titles`
+  (mensajes y miembros a 0), `order=replies` (el hilo con tres respuestas
+  pasa a primero), `since=week&order=oldest`, `since=decade` ⇒ 400 con
+  mensaje, `category=nada` ⇒ 404.
+- Capturas con `ui-shots.sh`: `/busqueda?q=estudio` en claro, la misma con
+  los cuatro filtros en oscuro y la versión móvil de 390 px. Sin errores
+  de consola.
+- `make check` verde (379 tests Java, 546 Jest, auditoría 0 errores); `make api-surface`
+  sin llamadas rotas.
+
+## [2.65.0] — 2026-09-24
+
+Vigilar etiquetas: aviso de cada hilo nuevo con una etiqueta seguida, botón en su ficha y lista en «Vigilados»
+
+Primera funcionalidad nueva del ciclo «más foro», tomada de lo que ofrecen
+XenForo (*watched tags*) y Discourse (*tag tracking*): además de vigilar
+hilos sueltos, un miembro puede seguir una etiqueta y enterarse de cada
+conversación nueva que la lleve, sin tener que volver a mirar su ficha.
+
+### Añadido
+
+- **Backend.** `tag_watches` (V38; miembro + etiqueta únicos, borrado en
+  cascada al podar una etiqueta sin uso) con `TagWatch`, `TagWatchRepository`
+  y `TagWatchService`. Endpoints: `GET /api/tags/watched` (lista del miembro
+  con `useCount` y `since`), `GET|POST|DELETE /api/tags/{slug}/watch`
+  (`{watching, watchers}`; el `GET` es público y responde `watching:false`
+  sin sesión; `POST`/`DELETE` idempotentes, 401 sin token, 404 con etiqueta
+  desconocida). Nuevo tipo de notificación `TAG_THREAD`: «*actor* abrió
+  «*título*» con la etiqueta «*slug*»», una por vigilante y hilo (si el hilo
+  lleva dos etiquetas vigiladas por la misma persona, avisa una sola vez),
+  nunca al propio autor, tope de 200 destinatarios por hilo. Se emite al
+  publicar el hilo y también al **añadir etiquetas** a un hilo ya visible;
+  los hilos retenidos por la cuarentena anti-spam avisan cuando el equipo
+  los aprueba (`ReplyPublisher`), nunca antes. V39 ensancha
+  `notifications_aud.type` a `VARCHAR(30)`: el `ENUM` cerrado que dejó V28
+  rechazaba cualquier tipo nuevo en la tabla de auditoría de Envers.
+  `PublicReadEtagFilter` excluye ambas rutas del `ETag` público, porque su
+  respuesta depende de quién pregunta. `TagWatchFlowTest` cubre el ciclo
+  completo (vigilar, contar, notificar, retag, cuarentena, 401/404,
+  idempotencia y poda). `docs/API.md` y `docs/SCHEMA.md` actualizados.
+- **Ficha de etiqueta (`/etiquetas/:slug`).** Botón «Vigilar etiqueta» /
+  «Vigilando» en la cabecera con cambio optimista y vuelta atrás si la API
+  falla; el subtítulo cuenta a quienes la vigilan («Una persona la vigila»,
+  «N personas la vigilan»). Un visitante que pulsa el botón va al inicio de
+  sesión con retorno a la ficha. En móvil las filas de hilos ya no aprietan
+  el título contra las cifras: las estadísticas bajan a una línea propia.
+- **Vigilados (`/vigilados`).** La página pasa a llamarse «Vigilados» (menú,
+  miga y título de pestaña) y estrena la tarjeta «Etiquetas vigiladas»: chips
+  con el número de hilos y una «×» para dejar de vigilar sin salir de la
+  página; la lista de hilos se mantiene debajo. `notification-kinds.ts`
+  reconoce `TAG_THREAD` con icono de etiqueta y rótulo «Etiqueta vigilada».
+- **`scripts-agent-ai/semilla-demo.py`.** Enriquece la semilla de una API en
+  marcha usando solo la API pública (Python 3 estándar): conversación,
+  respuestas con reacciones, cuarentena aprobada, muro, seguimiento y una
+  etiqueta vigilada con su hilo nuevo. Sustituye al script volátil que vivía
+  fuera del repositorio; documentado en README y CONTRIBUTING.
+
+### Verificación
+
+- API en marcha: `POST /api/tags/concentración/watch` ⇒
+  `{"watching":true,"watchers":1}`; hilo nuevo de otro miembro con la
+  etiqueta ⇒ retenido en cuarentena, sin aviso; tras
+  `POST /api/moderation/quarantine/{postId}/approve` (204) la bandeja del
+  vigilante muestra `TAG_THREAD` con el texto esperado;
+  `GET /api/tags/watched` devuelve la etiqueta con `useCount` y `since`.
+- Capturas con `ui-shots.sh`: ficha de etiqueta como vigilante, como no
+  vigilante y como visitante; `/vigilados` claro y oscuro móvil;
+  `/notificaciones` con los avisos nuevos; ficha en 390 px tras el arreglo
+  de filas. Sin errores de consola.
+- `make check` verde (378 tests Java, 543 Jest); `make api-surface` sin
+  llamadas rotas.
+
+## [2.64.0] — 2026-09-24
+
+Bandeja de mensajes con convención de extracto, avisos de reacción legibles y pestañas de perfil con pista de desplazamiento
+
+Cuarta parada del recorrido pantalla a pantalla: portada de escritorio,
+`/etiquetas`, `/busqueda` con resultados, `/notificaciones`, `/mensajes`,
+`/mensajes/:id` (existente y no encontrada), perfil propio, ajeno y como
+visitante anónimo, más búsqueda, notificaciones, perfil, ajustes e hilo a
+390 px (claro y oscuro).
+
+### Corregido
+
+- **La bandeja de mensajes nombraba dos veces a la misma persona.** Cada fila
+  mostraba «piano_y_lluvia» bajo el título y de nuevo «piano_y_lluvia: …» en
+  el extracto. `previewOf` sigue ahora la convención de cualquier bandeja: si
+  el último mensaje es tuyo, «Tú: …»; a solas con otra persona, el extracto
+  sin prefijo (ya está nombrada en la fila); solo en grupo se antepone el
+  autor. Test ampliado en `ConversationsListComponent`.
+- **«apuntes_y_cafe reaccionó Me gusta a tu mensaje…»** se leía a trompicones.
+  `PostReactionService` compone ahora «reaccionó con «Me encanta» a tu
+  mensaje en «…»» y la etiqueta de la campana pasa de «Me gusta» a
+  «Reacción» (hay seis tipos). Aserción nueva sobre el texto en
+  `NotificationFlowTest`.
+- **La conversación no encontrada quedaba fuera de sitio**: sin migas ni
+  tarjeta, con un texto que no explicaba el caso más habitual (ya no eres
+  participante). Ahora conserva las migas hasta la bandeja y lo explica.
+
+### Mejorado
+
+- **Pestañas del perfil en móvil.** La tira desplazable cortaba justo en el
+  borde de «Actividad reciente» sin indicio de que hubiera dos secciones
+  más; a ≤ 600 px lleva un degradado en el borde derecho y ajuste de
+  desplazamiento por pestaña (`scroll-snap`).
+
+### Verificación
+
+- `make check` verde. Capturas reales antes y después: bandeja de
+  `paso_a_paso` (extracto sin prefijo) y de `piano_y_lluvia` («Tú: …»),
+  campana de `apuntes_y_cafe` con la nueva frase, conversación inexistente
+  con migas y perfil a 390 px con el degradado de las pestañas.
+
+## [2.63.0] — 2026-09-24
+
+Clasificación coherente con la lista, modo calma en Ajustes, migas en todas las páginas
+
+Tercera parada del recorrido pantalla a pantalla: `/clasificacion`, `/trofeos`,
+`/etiquetas/:slug`, `/conectados`, `/vigilados`, `/marcadores`, `/miembros`,
+`/mensajes/nueva`, `/login`, `/register`, las cinco pestañas de `/ajustes`,
+`/ayuda` a 390 px y la portada en oscuro a 390 px.
+
+### Corregido
+
+- **La posición anunciada en la clasificación no coincidía con la fila.** La
+  franja «#3 · puesto 3 de 6» de `paso_a_paso` convivía con su fila en el
+  sexto lugar de la lista: `rankOf` contaba solo a quienes tenían *más*
+  puntos (ranking de competición) mientras la lista deshacía los empates «por
+  orden de llegada», como promete el subtítulo. Ahora `UserRepository.
+  countRankedAbove(points, id)` cuenta a los activos con más puntos **o los
+  mismos puntos y un `id` menor**, y `listMembers` fija `ORDER BY prop DESC,
+  id ASC` para que la lista y la posición sean la misma verdad. Test nuevo
+  `BookmarkFlowTest.announcedPositionMatchesTheRowInTheLeaderboard`.
+- **«Nueva conversación» te sugería a ti mismo como destinatario.** Los chips
+  y el `datalist` se alimentaban del directorio de miembros sin filtrar; el
+  remitente queda fuera (`NewConversationComponent`, test nuevo).
+- **Reglas dobles en Ajustes.** Una fila de preferencia seguida de un bloque
+  dibujaba dos líneas pegadas (su `border-bottom` y el `border-top` del
+  bloque); lo mismo con la última fila dentro de un bloque. Dos reglas de
+  adyacencia en `settings.component.scss` lo resuelven en claro y en oscuro.
+
+### Añadido
+
+- **Modo calma en Ajustes → Apariencia.** El interruptor de la hoja de la
+  cabecera era la única vía para descubrirlo; ahora también vive junto al
+  tema, con la misma fuente de verdad (`CalmService`) y una nota de que se
+  recuerda en el navegador y no en la cuenta. Test en `SettingsComponent`.
+- **Migas de pan en todas las páginas de nivel superior.** `Hilos vigilados`,
+  `Marcadores`, `Clasificación`, `Trofeos`, `Novedades` y `Ayuda` carecían de
+  ellas mientras `Conectados`, `Miembros` o `Etiquetas` sí las tenían; la
+  cabecera de página es ahora la misma en las 26 rutas.
+
+### Verificación
+
+- `make check` verde (Java, Jest, ESLint, `tsc`, Rust, auditor). Capturas
+  reales con `scripts-agent-ai/ui-shots.sh` antes y después de cada cambio:
+  la franja de la clasificación coincide con el podio/lista; el propio
+  usuario no aparece entre las sugerencias; Ajustes sin reglas dobles.
+
+## [2.62.0] — 2026-09-24
+
+Segunda parada del recorrido con navegador: pantallas **con datos** (hilo con respuestas y
+reacciones, notificaciones de siete tipos, conversación, muro del perfil, resultados de
+búsqueda y colas de moderación), en claro, oscuro y a 390 px. Dos defectos de fondo salieron
+a la luz junto a los retoques visuales.
+
+### Corregido
+
+- **El estado del perfil mostraba palabras ajenas.** La frase entrecomillada bajo el nombre
+  del miembro era el último mensaje de su muro, lo hubiera escrito quien lo hubiera escrito:
+  el saludo de una visita («Me alegró leerte hoy. Un abrazo grande») se leía como si fuera
+  del propio miembro. Ahora solo cuenta lo que el miembro escribe en su propio muro
+  (`ProfilePostRepository.findLatestOwnStatus`, autor = dueño). `ProfilePostFlowTest`
+  gana una prueba: el saludo de una visita deja el estado vacío, las palabras propias lo
+  fijan y una visita posterior no lo sustituye.
+- **La insignia «Mensajes» no bajaba al abrir la conversación.** Se marcaba leída en la API
+  pero la cabecera seguía en «2» hasta el siguiente sondeo. `NotificationStore` gana
+  `refreshConversations()` y la conversación lo llama en cuanto la marca leída (también al
+  llegar un mensaje en vivo); `conversation-detail.component.spec.ts` lo comprueba.
+- **Resultados de búsqueda sin foro.** El modelo del cliente prometía `categoryName` en cada
+  mensaje encontrado y la API no lo enviaba, así que la línea de contexto empezaba por «·».
+  `PostWithThreadDto` lleva ahora `categorySlug` y `categoryName`; las tres consultas de
+  mensajes (`searchByContent`, `searchByContentAndAuthor` y la nueva `findVisibleByAuthorId`,
+  antes derivada) traen hilo y foro en la misma sentencia, y los presupuestos de
+  `QueryBudgetTest` (búsqueda ≤ 8/≤ 11) siguen verdes. `CategoryFlowTest` comprueba el foro
+  en el resultado por palabra y en el «todo el contenido» de un miembro.
+- **Menciones**: `@nombre` era un `span` decorativo. Ahora es un enlace al perfil que el
+  cascarón intercepta para navegar dentro de la aplicación (clic izquierdo sin
+  modificadores; Ctrl/⌘/botón central quedan para el navegador). El correo
+  `ayuda@serenity.local` ya no convierte «serenity» en mención (se exige separador antes de
+  la arroba). La pastilla pierde el hueco que dejaba antes del punto («@paso_a_paso .»).
+- **Migas de pan**: el título del hilo se repetía entero encima del `h1` (dos líneas en
+  móvil). El último tramo va en una sola línea con puntos suspensivos (`display: block`;
+  `text-overflow` no recorta el texto de un `inline-flex`) y el componente ocupa su bloque.
+- **Notificaciones**: la cruz de eliminar flotaba fuera de la tarjeta; ahora el `<li>` es la
+  tarjeta y los dos botones comparten marco (foco visible dentro). El nombre del miembro
+  va en negrita y desaparece el redundante «· por nombre» de la línea inferior
+  (`splitActor`, con pruebas), salvo en los mensajes de sistema que no empiezan por él.
+- **Hilo en móvil**: «Guardar» a la derecha y «Vigilar hilo» a la izquierda en la línea
+  siguiente; los botones viajan juntos en `.thread-actions` y a ≤ 560 px se reparten el
+  ancho.
+- **Perfil**: los botones de la portada formaban una columna de anchos desiguales; ahora
+  son una fila anclada a la esquina inferior derecha que salta a una segunda fila alineada
+  si no caben. «No te sigue» desaparece; «Te sigue» queda como chip solo cuando es cierto.
+
+### Añadido
+
+- **Búsqueda con resaltado**: las palabras buscadas van en `<mark>` en títulos de hilo,
+  nombres de miembro y extractos (`highlightTerms`, escapando antes de marcar; el patrón se
+  construye literal). El extracto se abre poco antes de la primera coincidencia cuando esta
+  cae lejos del principio (`excerptAround`), y cada mensaje encontrado muestra foro, autor
+  y fecha. Migas de pan como el resto de páginas. Los resaltados corresponden a la búsqueda
+  enviada, no a lo que se está tecleando.
+
+### Verificación
+
+- `make check` verde: API Java (dos pruebas nuevas), Jest (nueve pruebas nuevas: `splitActor`,
+  `mentionNavigation`, `highlightTerms`, `excerptAround`, la insignia de mensajes, el clic
+  en una mención desde el cascarón y el resaltado en la página de búsqueda), Rust, guard.
+- Capturas con `scripts-agent-ai/ui-shots.sh` antes y después, con datos creados por la API
+  (conversación, respuestas, reacciones, muro, denuncia, cuarentena aprobada): hilo con
+  cuatro mensajes en 1280 px y 390 px, notificaciones en claro y oscuro, conversación,
+  perfil propio y ajeno, búsqueda «semana» en claro y oscuro, colas de denuncias y
+  cuarentena. Ninguna pantalla registró errores de consola.
+
+## [2.61.0] — 2026-09-24
+
+Primera parada del recorrido **con navegador de verdad**. Hasta ahora la interfaz solo se
+verificaba con pruebas de componente sobre jsdom; el entorno no tenía navegador ni permiso
+para instalarlo. Un Chromium sin cabeza empaquetado en npm (`@sparticuz/chromium` +
+`puppeteer-core`, fuera del proyecto y de su `package.json`) lo resuelve, y la primera ronda
+de capturas de las 26 rutas destapó un defecto que ninguna prueba veía.
+
+### Corregido
+
+- **Nadie podía abrir un hilo desde la interfaz.** En `/c/:slug/nuevo` la plantilla
+  lanzaba `Cannot read properties of undefined (reading 'length')` quince veces y el
+  editor no se pintaba (solo la barra «Vista previa»). Causa: la aplicación enruta con
+  `withComponentInputBinding()`, que asigna a cada *entrada* del componente el parámetro
+  de ruta homónimo —`undefined` si no existe—, y `content` era un `model('')`, que es una
+  entrada. Ahora es un `signal('')`. `new-thread.component.spec.ts` gana una prueba que
+  navega con `RouterTestingHarness` y el mismo enlace de entradas que la aplicación: falla
+  con el código anterior y comprueba que el `textarea` existe y que no hay errores.
+- **Tendencias de la semana** (portada): los títulos se cortaban con puntos suspensivos a
+  las diez letras y el autor se montaba sobre el número de respuestas
+  («EquipoSerenidad2 respuestas»). El título tiene ahora dos líneas completas y los
+  números van debajo, con el autor y la hora.
+- **Pie «Tu cuenta»** ofrecía «Iniciar sesión» y «Crear cuenta» con la sesión iniciada.
+  Con sesión: tu perfil, ajustes, notificaciones y mensajes; sin ella: entrar, crear cuenta
+  y «¿Problemas para entrar?».
+- **Navegación principal** con las trece pestañas del equipo (Moderación y Admin) cortaba
+  «Mensajes» a 1280 px. Entre 1180 y 1439 px las pestañas se acercan un poco y, como red,
+  la tira se desplaza en horizontal sin barra en vez de recortar.
+- **«¿Te apetece hablar?»** afirmaba «Alguien del foro está conectado ahora mismo» sin
+  mirar. Ahora es una tarjeta como sus vecinas (cabecera con icono) y dice cuántas personas
+  hay conectadas, o invita a escribir a cualquier hora si no hay nadie.
+- **Cabecera de bienvenida en móvil**: los tres botones caían en una columna de anchos
+  desiguales; ahora ocupan el ancho a partes iguales.
+- **Franja vacía bajo las listas** (categoría, hilo, novedades, etiqueta): la barra de
+  paginación se pintaba aunque hubiera una sola página. Solo aparece con dos o más, como
+  ya hacían marcadores, miembros y vigilados.
+- Consola de administración: «Suspender…» lleva los puntos suspensivos de las acciones
+  que abren un formulario, como «Silenciar…» y «Advertir…».
+
+### Añadido
+
+- `scripts-agent-ai/bootstrap-browser.sh` prepara el navegador en `~/tools/ui-shots`
+  (extrae él mismo las librerías NSS que el paquete solo desempaqueta en Amazon Linux) y
+  `scripts-agent-ai/ui-shots.sh plan.json` captura las pantallas del plan con la sesión
+  del miembro indicado (iniciada por la API y dejada en `sessionStorage` como hace la
+  aplicación), el tema, el tamaño de ventana y clics previos; sale con 1 si alguna pantalla
+  registró errores de consola o de página. `CONTRIBUTING.md` §Flujo de trabajo lo recoge
+  como la vía de verificación visual sin navegador de escritorio.
+
+### Verificación
+
+- 26 rutas capturadas a 1280×900 en claro y oscuro, portada e hilo también a 390×844,
+  con sesión de miembro, equipo y administración; la única con errores de JavaScript era
+  el editor de hilo nuevo, y tras el arreglo ninguna. Capturas de portada, hilo, perfil,
+  miembros, novedades, conectados, moderación, administración y acceso revisadas una a una;
+  el resto en hoja de contactos.
+- `make check` en verde: 375 pruebas Java, 524 Jest.
+
+## [2.60.0] — 2026-09-24
+
+Segunda pasada del recorrido por la **consola de administración** (`/admin`), la otra
+prioridad de esta fase. Sus seis pestañas medidas con el contador de sentencias de Hibernate
+sobre seis invitaciones, seis reglas, seis hilos borrados y seis miembros amonestados, y sus
+flujos ejercitados en vivo contra la API (invitación creada, listada y retirada; regla que
+bloquea, pausada y eliminada; configuración; pista de registros; permisos; exportación).
+
+### Corregido
+
+- **La regla de automoderación recién creada volvía sin autor.** `WordFilter` lee a quien la
+  creó desde la columna de auditoría `created_by`, que Hibernate rellena al cargar, no al
+  guardar, así que `POST /api/admin/word-filters` respondía `createdByUsername: null` aunque
+  la lista lo mostrara bien después. El constructor conserva ahora la referencia;
+  `WordFilterFlowTest` comprueba la respuesta inmediata.
+- **Una lista que no llegaba se presentaba como vacía.** Si fallaba la carga de miembros,
+  estructura, reglas, invitaciones, registro de seguridad o pista de registros, la consola
+  enseñaba el vacío de esa tabla («Ningún miembro coincide», «No hay reglas. Mientras no
+  añadas ninguna, la automoderación no revisa nada», «Todavía no hay invitaciones») tras un
+  aviso fugaz. Cada sección recuerda ahora si su última carga falló y lo dice en su sitio,
+  con el motivo y un «Reintentar» que repite solo esa carga (la pista de registros reanuda
+  desde donde se quedó: el catálogo o las filas). El recuento de eventos del registro es una
+  comodidad y, si falla, no arrastra al registro.
+- **El diálogo de permisos no se cerraba con el teclado.** Escape lo cierra desde cualquier
+  campo y la sombra solo lo cierra cuando se pulsa fuera de la ficha (comprobación
+  `target === currentTarget` en vez de detener la propagación en la ficha, que era lo que
+  marcaba `click-events-have-key-events`).
+
+### Añadido
+
+- **Exportar el registro de seguridad.** Botón «Exportar» en la pestaña Acceso y seguridad:
+  descarga hasta 1000 eventos con los filtros vigentes (actor, tipo) como
+  `serenity-audit-AAAA-MM-DD.ndjson`, el formato que la consola de auditoría técnica lee sin
+  conexión. `GET /api/admin/audit/export` existía en la API desde 2.14 y no lo usaba ninguna
+  pantalla. La sesión viaja en cabecera, así que el fichero se pide con `HttpClient` y se
+  entrega al navegador como descarga; el botón se desactiva sin eventos y mientras exporta.
+- **El filtro de eventos dice cuántos hay de cada uno.** `GET /api/admin/audit/actions`
+  (también sin uso hasta ahora) alimenta el desplegable: cada tipo etiquetado muestra su
+  recuento, y un código presente en el rastro sin etiqueta aparece tal cual en vez de
+  quedar oculto. Ambas rutas documentadas en `docs/API.md`.
+- Icono `download` en el set compartido; `shared/download.ts` (entregar un texto como
+  descarga) y `features/admin/admin-audit.ts` (vocabulario del registro de seguridad y
+  constructor de las opciones del filtro), extraídos del componente para que la consola no
+  cruce el tope de mil líneas del auditor y la lógica pura se pruebe sin fixture.
+
+### Pruebas
+
+- Java: `QueryBudgetTest.theAdminConsoleCostsTheSameWhateverItsTables`: con seis filas de
+  cada cosa, miembros 4, registro de seguridad 4, invitaciones 4, reglas 5, hilos borrados 3,
+  ventana de cambios 3 e historial de moderación 6 sentencias; ninguna crece con la página.
+  Presupuestos fijados con una de holgura (≤ 5/5/5/6/4/4/7). 375 pruebas Java.
+- Jest: `admin-failures.spec.ts` (nueve pruebas: cada sección fallida se distingue de la
+  vacía, reintenta solo lo suyo y la exportación descarga con los filtros y cuenta las
+  líneas); `admin-members.spec.ts` gana el cierre por Escape y por sombra;
+  `admin-sanctions.spec.ts` comprueba el desplegable con recuentos y códigos sin etiqueta.
+  523 pruebas Jest. `ng lint` sobre la plantilla del admin queda sin avisos.
+
+### Verificación
+
+- API en vivo con la semilla: invitación creada (201) → listada → retirada (`revoked: true`);
+  regla `casino` con `BLOCK` rechaza el mensaje con 400 y texto para el autor, pausada deja
+  pasar el mensaje (que cae en la cuarentena de recién llegados, como corresponde a una
+  cuenta con dos mensajes), eliminada (204); `PUT /api/admin/site` cambia y restaura el lema;
+  `records/entities`, `deleted`, `changes`, ficha e historial responden; permisos efectivos
+  del equipo; `audit/export` devuelve 12 líneas NDJSON; el equipo sin rol de administrador
+  recibe 403 en invitaciones, reglas y registros.
+- Hueco conocido: quedan 16 avisos de accesibilidad en plantillas de otras pantallas
+  (`click-events-have-key-events` en diálogos de moderación, perfil e hilo; `autofocus` en
+  login y buscador; `role="combobox"` sin `aria-controls`) fuera de la puerta de `ng lint`,
+  que solo analiza `src/**/*.ts`. Siguiente parada.
+
+## [2.59.0] — 2026-09-23
+
+Segunda pasada del recorrido por el **Centro de moderación** (`/moderacion`), la prioridad
+marcada para esta fase. Sus siete pestañas medidas con el contador de sentencias de Hibernate
+sobre seis denuncias, seis sanciones con apelación y seis mensajes retenidos, y sus flujos
+ejercitados en vivo contra la API (denuncia de mensaje, de muro y de contenido borrado
+después; sanción, apelación, resolución, levantamiento e historial).
+
+### Corregido
+
+- **La respuesta a una denuncia recién presentada decía «contenido eliminado».** `Report`
+  guarda el identificador del mensaje en una columna de solo lectura que Hibernate rellena al
+  cargar, no al guardar, así que el DTO devuelto por `POST /api/reports` salía con
+  `postId: 0`, sin hilo y con `contextType: ELIMINADO`, aunque la cola lo mostrara bien un
+  segundo después. Los setters de la asociación mantienen ahora el identificador al día.
+  `ReportQueueFlowTest` comprueba la respuesta inmediata y falla con el código anterior.
+- **Cuatro colas de la consola costaban varias sentencias por fila.** Medido con seis
+  elementos: denuncias 23 (denunciante, mensaje y autor por fila), apelaciones 17,
+  cuarentena 17 y sanciones 11. Ahora **5, 4, 5 y 4**, sea cual sea la longitud de la
+  página: las consultas de página traen con `join fetch` los miembros que cada fila nombra
+  (denunciante y gestor; sancionado, emisor y levantador; apelante, asignado y sanción;
+  autor e hilo del mensaje retenido) y la cola de denuncias resuelve los mensajes y las
+  publicaciones de muro de toda la página en dos lecturas (`findWithRelationsByIdIn`) en vez
+  de una por fila. Las fichas de autor de la cuarentena salen de una sola lectura de ajustes
+  (`UserMapper.toCards`). El registro de acciones también trae a su moderador en la misma
+  lectura (una por moderador distinto antes). El resumen (11 contadores, 14 sentencias) no
+  cambia.
+
+### Cambiado
+
+- **El resumen de la consola se recupera solo.** Si los contadores no llegan al abrir la
+  consola, el panel entra en estado de error con «Reintentar» (antes: un aviso fugaz y un
+  hueco). Si falla un refresco posterior, conserva las últimas cifras buenas y lo dice. La
+  cabecera gana un botón «Actualizar» con la hora del último dato, como en Conectados.
+
+### Pruebas
+
+- Java: `QueryBudgetTest.theModerationConsoleCostsTheSameWhateverItsQueues` (denuncias ≤ 7,
+  registro ≤ 7, resumen ≤ 15, sanciones ≤ 6, apelaciones ≤ 6),
+  `NewcomerQuarantineFlowTest.theQuarantineQueueCostsTheSameWhateverItsLength` (≤ 6 con
+  seis retenidos; 17 antes), `ReportQueueFlowTest` (respuesta inmediata de la denuncia con
+  `postId`, `threadId`, `HILO` y autor). `ModerationFlowTest.listsOnlineMembers` ya no
+  depende de que la suite deje menos de sesenta cuentas en línea. 374 pruebas Java.
+- Jest: `ModerationComponent` gana la prueba del resumen fallido (estado de error, reintento
+  que repinta la rejilla, refresco fallido que conserva cifras y avisa). 513 pruebas Jest.
+
+### Verificación
+
+- API en vivo con la semilla: `POST /api/reports` sobre un mensaje devuelve `HILO` con título
+  y autor al instante; una denuncia de muro sale como `MURO · Muro de paso_a_paso`; la
+  denuncia de un mensaje borrado después sigue en la cola como `ELIMINADO` sin romperla;
+  sanción de diez minutos, apelación, listado de activas, resolución de la denuncia por otro
+  miembro del equipo (`handledByUsername`), levantamiento e historial con `remainingSeconds`
+  a 0. Sin `ERROR` en el registro de la API.
+- Pendiente conocido: `ng lint` solo pasa por los `.ts`; las plantillas acumulan quince
+  avisos de accesibilidad (`click-events-have-key-events` en diálogos y otros) anteriores a
+  este lote, fuera de la puerta de `make check`. Anotado para una parada propia.
+- La consola se ha verificado con sus pruebas de componente; no hay navegador en el entorno
+  de trabajo, así que no hay captura.
+
+## [2.58.0] — 2026-09-23
+
+Segunda pasada del recorrido por las dos listas personales de la cuenta, **Marcadores**
+(`/marcadores`) e **Hilos vigilados** (`/vigilados`), medidas con la API en vivo y con el
+contador de sentencias de Hibernate. La comprobación del aviso «NUEVO» destapó además un
+defecto de moderación que no tenía que ver con ninguna pantalla.
+
+### Corregido
+
+- **El equipo caía en su propia cola de cuarentena.** La regla anti-spam retiene los primeros
+  mensajes de una cuenta hasta que el staff ha aprobado tres; se aplicaba también al staff.
+  Medido con la semilla: dos respuestas de `EquipoSerenidad` (dos mensajes aprobados) quedaban
+  retenidas, no movían `replyCount` ni avisaban a los vigilantes, y la cola de moderación las
+  listaba para que el propio equipo se aprobara a sí mismo. Una moderadora recién nombrada
+  con poco historial habría tenido lo mismo. La regla exime ahora al staff, como ya hacían los
+  filtros de palabras. `NewcomerQuarantineFlowTest.staffAreNeverHeldWhateverTheirHistory`
+  falla con el código anterior.
+- **Marcadores y vigilados costaban cuatro sentencias por fila.** Cada lista renderizaba sus
+  hilos uno a uno (etiquetas, último mensaje visible, ficha del autor y sus ajustes por fila) y
+  la consulta de marcadores, además, cargaba cada hilo aparte al no traerlo con `fetch`.
+  Medido con seis hilos guardados: 29 sentencias en marcadores y 23 en vigilados; ahora 8 y 8,
+  sean seis o quince, con los mismos tres lotes que ya usaban el índice de un foro y la
+  búsqueda (`ThreadService.toListItems`, `TagService.tagsForThreads`,
+  `LatestPostFinder.latestVisibleByThread`, `UserMapper.toCards`). De paso, la fila de
+  vigilados deja de construirse a mano con una copia del DTO y toma la ficha del autor por el
+  mismo camino que el resto de listados.
+
+### Cambiado
+
+- **Las dos listas llevan al último mensaje.** Cada fila muestra el número de respuestas bien
+  concordado («1 respuesta»), quién escribió el último mensaje y su fecha como ancla directa a
+  ese mensaje (`#post-<clave>`), igual que en el índice de un foro. En vigilados, la marca
+  «NUEVO» es ahora un enlace a lo nuevo, con el borde de color que ya tenía, y la fecha reza
+  «Ir a lo nuevo» cuando hay actividad sin leer.
+
+### Pruebas
+
+- Java: `QueryBudgetTest.bookmarksAndWatchedListsCostTheSameWhateverTheirLength` (seis hilos
+  guardados y vigilados por un lector: ≤ 9 sentencias cada lista; 29 y 23 con el código
+  anterior) y `NewcomerQuarantineFlowTest.staffAreNeverHeldWhateverTheirHistory` (una cuenta
+  recién registrada y ascendida a STAFF publica directamente con umbral 2, su contador sube y
+  ninguno de los mensajes retenidos es suyo). 372 pruebas Java.
+- Jest: `BookmarksComponent` y `WatchedComponent` ganan una prueba de fila cada uno (autor del
+  último mensaje, ancla `/t/<clave>#post-<clave>`, títulos de los enlaces, hilo sin respuestas
+  sin ancla, marca «NUEVO» como enlace). 512 pruebas Jest.
+
+### Verificación
+
+- API en vivo con la semilla: `paso_a_paso` guarda y vigila los tres primeros hilos; una
+  respuesta de `EquipoSerenidad` en el hilo 1 sale con `quarantined=false`, `pending-count`
+  queda a 0 y `/api/watched` devuelve el hilo 1 primero con `hasNewActivity=true`,
+  `lastPostAuthorUsername=EquipoSerenidad`, `replyCount=1` y su `lastPostKey`; `/api/bookmarks`
+  trae la misma fila. Sin `ERROR` en el registro de la API.
+- Las dos pantallas se han verificado con sus pruebas de componente; no hay navegador en el
+  entorno de trabajo, así que no hay captura.
+
+## [2.57.0] — 2026-09-23
+
+Vuelta al recorrido pantalla a pantalla con la única ruta que no había tenido parada propia:
+**Conectados** (`/conectados`). Medida en vivo contra la API con la semilla y con cuentas
+recién registradas, y de paso una batería de valores absurdos en los parámetros de todos los
+`GET` públicos, que destapó veinte respuestas 500.
+
+### Corregido
+
+- **Cada latido de presencia abría una revisión de auditoría de la cuenta.** `POST
+  /api/presence/ping` (uno por navegación) y el refresco del sello «visto por última vez»
+  del filtro de autenticación (cada cinco minutos) guardaban la entidad `ForumUser` entera,
+  así que Envers escribía una fila en `users_aud` y el miembro quedaba como último editor de
+  su propia cuenta (`updated_by`). Medido: tres latidos, tres revisiones nuevas. El historial
+  de una cuenta en la consola de administración era, sobre todo, ruido. Ahora son dos
+  `update` en sitio (`UserRepository.recordSection` y `touchLastSeen`): ni pista ni revisión,
+  como ya hacía el contador de vistas de un hilo.
+- **Veinte `GET` respondían 500 a un parámetro fuera de rango.** `page=2147483647` en
+  cualquier listado paginado (el desplazamiento `page × size` desbordaba el `int` que
+  Spring Data valida) y `limit` cero o negativo en `/api/tags`, `/api/tags/search` y
+  `/api/presence/online` (`IllegalArgumentException`), todos ellos registrados además como
+  incidentes técnicos ERROR causados por la propia petición del cliente. `Pagination` acota
+  ahora también el número de página (`MAX_PAGE`), ofrece `firstRows(limit)` para los listados
+  sin paginar y `pageSize`/`pageNumber` reutilizables; la consola de registros
+  (`RecordAuditService.deleted`) calcula el desplazamiento en `long` con el mismo techo.
+
+### Cambiado
+
+- **Conectados es una lista viva.** Se actualiza sola cada minuto mientras la pestaña está
+  visible (un fallo de fondo conserva la última lista buena, sin pasar al estado de error) y
+  tiene botón «Actualizar» con la hora del último dato. Cada ficha dice cuándo se vio al
+  miembro («hace 5 min»), el lector con sesión se ve marcado con «tú», y si no aparece la
+  página se lo explica —presencia oculta en Ajustes → Privacidad, con enlace directo a la
+  pestaña, o lista aún sin refrescar— en lugar de dejarle pensar que está rota. Cuando hay
+  más conectados que filas servidas (tope 100) lo dice («y 37 miembros más»). La cabecera
+  ya no está vacía antes del primer dato.
+- **La portada y Conectados comparten fuente.** El widget «En línea ahora» leía
+  `GET /api/members/online`, una copia propia de la regla (50 filas por recencia, sin
+  totales) que podía no coincidir con la página; ahora lee `GET /api/presence/online` y
+  cuenta lo que el servidor contó, no solo los avatares que caben. La ruta
+  `/api/members/online` se conserva pública pero delega en `PresenceService`;
+  `UserService.listOnline` se retira.
+
+### Pruebas
+
+- Java: `RevisionHistoryTest.presenceDoesNotWriteTheHistoryOfAnAccount` (tres latidos y un
+  sello caducado no añaden revisiones ni `updated_by`; la sección y el estado en línea sí se
+  escriben), `ClientErrorContractFlowTest.absurdPagingValuesAreClampedNeverA500` (dieciocho
+  rutas con página máxima y tres con límites absurdos responden 200 sin incidente técnico; el
+  tope de 100 filas es real), `PaginationTest` (4), `JwtAuthenticationFilterTest` ajustado al
+  `update` en sitio. Ambas pruebas de flujo fallan con el código anterior (500 y revisiones
+  de más). 370 pruebas Java.
+- Jest: `OnlineComponent` de 3 a 9 (fichas con «visto», marca «tú», aviso de presencia oculta
+  con su enlace, visitante sin aviso, «n miembros más», refresco automático que conserva la
+  lista ante un fallo y se detiene al destruir la vista, botón Actualizar sin esqueleto);
+  portada +1 (el contador cuenta lo del servidor). 510 pruebas Jest.
+
+### Verificación
+
+`make check` completo en verde. En vivo (API con semilla + `ng serve` con proxy): tres
+latidos de `paso_a_paso` dejan el historial de su cuenta en 2 revisiones (antes 6) y
+`updatedBy` nulo, `lastSection` y `online` correctos; los veinte `GET` que daban 500
+responden 200 y el registro de la API queda sin `ERROR`; `/api/members/online` y
+`/api/presence/online` devuelven la misma lista. Sin navegador real en el entorno, la
+página se ha comprobado con sus pruebas de componente sobre jsdom, no con captura.
+
+## [2.56.1] — 2026-09-23
+
+La página del hilo resolvía a su lector **cinco veces** por petición —la página de mensajes,
+la marca de lectura, la encuesta, el marcador y las comprobaciones de visibilidad hacían cada
+una su `SELECT` del mismo usuario— y una encuesta costaba **una consulta por opción** más otra
+para el total. La búsqueda ejecutaba dos veces la consulta de títulos. Con ocho opciones, un
+hilo medía **20 consultas** a un anónimo y **29** a un miembro; ahora **12** y **18**, sea cual
+sea el número de opciones. La búsqueda baja de 7/10 a 6/9. Los presupuestos quedan en pruebas.
+
+### Cambiado
+
+- **El lector se resuelve una vez** en `ThreadService.open`/`get` (`viewerOf`) y la entidad
+  baja a cada sección: `PostService.pageOfThread(…, ForumUser)`, `WatchService.markRead`,
+  `PollService.getForThread(…, ForumUser)` y el marcador, que ahora renderiza el propio
+  servicio (`ThreadStores.bookmarks()`); `isStaff`/`isAuthorOrStaff` comparan sobre la
+  entidad ya cargada. `ThreadController.get` deja de enriquecer el DTO a posteriori:
+  `ThreadDetailDto.withBookmarked` y `BookmarkService.isBookmarked` se retiran (sin más usos).
+- **El recuento de la encuesta es una consulta agrupada** (`PollVoteRepository.tallyByPollId`,
+  `group by v.option.id`); el total es la suma. `PollService.toDto(Poll, ForumUser)` sustituye
+  al recuento por opción; `countByPollId` y `countByOptionId` se retiran (sin más usos). La
+  variante por nombre de usuario se conserva para los votos y cierres.
+- **`SearchService.search` reutiliza la página de títulos** que ya lee para el total en la
+  fusión con etiquetas y foros (`mergedThreadMatches(Page, …)`), en vez de repetir la consulta.
+
+### Pruebas
+
+- `QueryBudgetTest.aThreadWithAPollCostsTheSameWhateverItsOptions`: hilo con encuesta de ocho
+  opciones y un voto, leído por un anónimo (≤ 14) y por el votante (≤ 20). Con el código
+  anterior mide 20 y 29 y falla; con el nuevo, 12 y 18.
+- `QueryBudgetTest.aSearchCostsTheSameWhateverItsMatches`: seis hilos y seis respuestas que
+  coinciden con la palabra buscada, anónimo (≤ 8) y miembro (≤ 11); medido 6 y 9 (antes 7 y
+  10).
+- El presupuesto del hilo de trece autores baja para el miembro y el equipo de 20 a **17**
+  (medido 15; antes 17). `PollFlowTest` sigue comprobando los votos por opción, el total y el
+  voto propio con el recuento nuevo. 364 pruebas Java.
+
+### Verificación
+
+`scripts-agent-ai/api-build.sh`, `api-test.sh` (364/364), `api-checkstyle.sh` y `make check`
+completo en verde. Las cifras «antes» se midieron con las mismas pruebas nuevas sobre el
+código de 2.56.0 antes de tocarlo.
+
+## [2.56.0] — 2026-09-23
+
+Tercer cimiento de la Fase 7: **el foro se puede desplegar**. Hasta ahora el repositorio
+tenía un perfil de producción y un jar ejecutable, pero ningún camino de ese jar a un
+servidor (§7.6 del informe técnico: «No hay Dockerfile»), y un foro desplegado sin datos de
+demostración no tenía forma de conseguir su primer administrador.
+
+### Añadido
+
+- **`deploy/`: despliegue de referencia en contenedores.** `api.Dockerfile` construye la
+  API en tres etapas: dependencias de Maven a partir del pom solo (caché de capas), compilado
+  y empaquetado con la imagen oficial `maven:3.9-eclipse-temurin-21` y extracción del jar por
+  capas con el modo `tools` del propio Spring Boot, sobre `eclipse-temurin:21-jre-noble`
+  con usuario sin privilegios, volumen `/app/data` para H2, `SPRING_PROFILES_ACTIVE=prod` y
+  sonda sobre `/api/health`. `web.Dockerfile` compila la SPA con Node 22 y la sirve con
+  `nginx:1.28-alpine`; la misma imagen es el proxy inverso de `/api` (un solo origen, sin
+  CORS), con el flujo SSE de notificaciones sin búfer ni corte al minuto, el *upstream* en
+  variable con el resolutor de Docker para arrancar aunque la API no esté aún, los bundles
+  con hash cacheados un año e `index.html` nunca. `compose.yml` une los dos con el volumen
+  `serenity-data`; solo `web` publica puerto y espera a que `api` esté sana. `.env.example`
+  documenta las seis variables; `deploy/README.md` explica cada decisión, cómo colocarlo
+  detrás de un proxy TLS y qué se ha verificado.
+- **La primera cuenta de un foro vacío es la administradora** (`AuthService.register`).
+  Con `seed-demo-data: false` no existe ninguna cuenta y crear tableros, cerrar el registro
+  o promocionar al equipo exige una de administrador. Quien instala el foro se registra el
+  primero, desde el mismo formulario que todos, y lo es; la ventana se cierra con esa
+  primera fila y desde la segunda todas nacen miembros. La pista de auditoría anota
+  «Cuenta creada como administradora: primera cuenta de un foro vacío». Elegido frente a una
+  cuenta por variables de entorno para no dejar una contraseña en la configuración del
+  servidor.
+- `.dockerignore` en la raíz (el contexto de construcción) y `deploy/.env` en `.gitignore`.
+
+### Documentación
+
+README §«5. Despliegue en contenedores» y estructura; `docs/ARCHITECTURE.md` §«Despliegue»
+nuevo; `docs/TECHNICAL-AUDIT.md` §7.6 reescrito (ya no dice que no hay Dockerfile);
+`docs/ROADMAP.md` F5 con las dos filas nuevas.
+
+### Pruebas
+
+- `EmptyForumBootstrapTest`: un segundo contexto sobre un esquema H2 vacío y sin semilla,
+  como el primer arranque de un contenedor. La primera cuenta registrada es `ADMIN` y crea
+  un grupo de categorías (201); la segunda es `MEMBER` y recibe 403; la pista de auditoría
+  contiene el motivo. Con el `AuthService` anterior falla («expected ADMIN but was MEMBER»).
+  362 pruebas Java, Checkstyle en verde.
+
+### Verificación
+
+Sin Docker en el entorno, se verificó lo que no lo necesita, con los mismos valores que
+reciben los contenedores: la API arranca con el perfil `prod` y **solo variables de
+entorno** (`SPRING_PROFILES_ACTIVE`, `SERENITY_JWT_SECRET`, `SERENITY_PUBLIC_BASE_URL`,
+`SERENITY_DB_URL` a ruta absoluta, `SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`, `TZ`); 37
+migraciones sobre esquema vacío, `/api/health` 200, ninguna cuenta sembrada; primer
+registro `ADMIN`, segundo `MEMBER`; con un salto de confianza, dos registros con la misma
+`X-Forwarded-For` aparecen como cuentas relacionadas (la API lee la IP a través del proxy).
+`ng build` deja `dist/web/browser` con lo que copia `web.Dockerfile`. La plantilla de
+nginx rellenada como lo hace la imagen es válida (`crossplane`); Dockerfile y compose se
+analizan sin errores; las cuatro etiquetas base existen en Docker Hub. `api-build`,
+`api-test` (362/362), `api-checkstyle` y el auditor `guard` en verde. **No verificado:
+`docker build`, `docker compose up`, `HEALTHCHECK` y el proxy con tráfico SSE real.**
+
+## [2.55.3] — 2026-09-22
+
+El muro del perfil (`GET /api/members/{username}/wall`) era la última página del recorrido con
+coste por fila: cada mensaje costaba sus comentarios, sus «me gusta», el del visitante, su autor y
+los ajustes de la ficha, y cada comentario lo mismo otra vez. Con seis mensajes y doce
+comentarios, **49 consultas** a un anónimo. Ahora cuesta **7** (8 con sesión), sea cual sea la
+conversación, y el presupuesto queda fijado en una prueba.
+
+### Cambiado
+
+- **El muro se renderiza por página.** `ProfilePostService.render` lee en una consulta cada cosa:
+  la página con sus autores (`ProfilePostRepository.findWallOf`, `join fetch` y `countQuery`
+  propio), los comentarios de todos los mensajes con los suyos
+  (`ProfilePostCommentRepository.findByPostIds`), los «me gusta» de los mensajes
+  (`ProfilePostLikeRepository.findByPostIds`) y los de los comentarios
+  (`ProfilePostCommentLikeRepository.findByCommentIds`), y las fichas de todos los autores con
+  `UserService.toCards` (una lectura de ajustes). De cada lista de «me gusta», en orden de
+  antigüedad, salen a la vez la tira «… le gusta esto» (cinco nombres) y si el visitante está
+  entre ellos, en vez de una consulta de nombres y otra de «¿me gusta?» por mensaje y por
+  comentario. Las respuestas de escribir, comentar, editar y marcar «me gusta» pasan por el mismo
+  renderizador con una lista de un elemento, así que el contrato JSON no cambia.
+- **El visitante se resuelve una vez** por página, no en cada mensaje (`viewer(viewerUsername)`
+  se evaluaba dentro del `map`).
+- Se retiran las consultas por mensaje que ya nadie usa (`findLikerUsernames` en los dos
+  repositorios de «me gusta», `findByOwnerUsernameOrderByCreatedAtDescIdDesc`).
+
+### Pruebas
+
+- `QueryBudgetTest.aProfileWallCostsTheSameWhateverItsConversation`: un muro con seis mensajes de
+  cuatro autores, dos comentarios por mensaje y «me gusta» en todos, leído por un anónimo (≤ 9) y
+  por un miembro (≤ 10). Con el `ProfilePostService` anterior el anónimo mide 49 y la prueba
+  falla; con el nuevo pasa. Las pruebas de flujo del muro (`ProfilePostFlowTest`,
+  `WallCommentFlowTest`) siguen comprobando `likedByMe`, `likesUsernames` y los comentarios.
+  361 pruebas Java, Checkstyle en verde.
+
+### Verificación
+
+`scripts-agent-ai/api-build.sh`, `api-test.sh` (361/361) y `api-checkstyle.sh` en verde. El lote
+no toca la SPA, el módulo Rust ni los `.ps1`.
+
+## [2.55.2] — 2026-09-22
+
+El perfil de miembro (`GET /api/members/{username}`) era la página del recorrido que quedaba sin
+revisar: **19 consultas** para un visitante anónimo y **30** para un miembro con sesión, con la
+semilla. Medido con las estadísticas de Hibernate, la mitad eran evitables. Ahora cuesta **10 y
+16**, y el presupuesto queda fijado en una prueba.
+
+### Cambiado
+
+- **Asociaciones con la fila.** Los cinco últimos hilos del perfil traen su tablero
+  (`findRecentByAuthorWithCategory`), los cinco últimos mensajes su hilo
+  (`findRecentByAuthorWithThread`) y los trofeos su definición (`findByUserWithDefinition`), con
+  `join fetch` en la misma consulta. Antes cada tablero, hilo y definición distintos costaban una
+  lectura perezosa aparte; el recuento de puntos del ranking usa la misma consulta de trofeos.
+- **El visitante se resuelve una vez.** Las cuatro preguntas sociales del perfil (¿le sigo?, ¿me
+  sigue?, ¿lo ignoro?, recuentos de seguidores y seguidos) buscaban de nuevo por nombre a los dos
+  miembros en cada una: once `findByUsername` por petición. `FollowService` gana variantes por
+  entidad, `IgnoreService.isIgnoring(viewerId, username)` usa el id que el principal ya trae
+  (`AuditActors.currentOrNull()`) y `UserService.getProfile` reutiliza la fila del visitante que ya
+  había leído.
+- **Los ajustes del miembro se leen una vez** para la ficha, la presencia («viendo …») y la
+  portada (`SettingsService.coverStyleOf(UserSettings)` estático, como `isOnlineVisible`), en vez
+  de tres veces.
+- **El estado del muro sin recuento.** El último mensaje del muro salía de una `Page` que añadía
+  un `count(*)` de todo el muro que nada muestra; `findLatestByOwnerId` devuelve una lista.
+
+### Pruebas
+
+- `QueryBudgetTest.aMemberProfileCostsTheSameWhateverItsActivity`: un miembro con cinco hilos en
+  dos tableros, cinco respuestas y un mensaje en el muro, leído por un anónimo (≤ 11), por otro
+  miembro (≤ 17) y por sí mismo (≤ 13). Con el `UserService` anterior el anónimo mide 19 y la
+  prueba falla; con el nuevo pasa. 360 pruebas Java, Checkstyle en verde.
+
+## [2.55.1] — 2026-09-22
+
+**GitHub Actions queda en pausa** a petición del propietario. La cuenta tiene la facturación de
+Actions bloqueada y cada push dejaba una ejecución roja al nacer que no decía nada del código.
+Los tres flujos conservan todos sus trabajos, pero ya solo se lanzan a mano.
+
+### Cambiado
+
+- `ci.yml`, `deps-cache.yml` y `release.yml`: el bloque `on:` se reduce a `workflow_dispatch`.
+  Los disparadores originales (`push` a cualquier rama y `pull_request`; `paths` del pom;
+  `push` a `main`) quedan comentados en la cabecera de cada fichero con la fecha y el motivo,
+  de modo que reactivar la CI es restaurar cinco líneas. Ningún trabajo se borra ni se
+  degrada; lanzado a mano, `ci.yml` verifica todo (sin `before` ni PR, `cambios.sh` cae en
+  «ante la duda, todo») y `release.yml` etiqueta, publica y construye el instalador `.exe`.
+- README: la insignia de la CI (que decía «failing» por una causa ajena al código) se
+  sustituye por una que apunta a «Calidad y CI», donde se explica la pausa y que **la puerta de
+  calidad es `make check`** (o `scripts\check.ps1`) antes de cada push, con el resultado anotado
+  en el CHANGELOG. `CONTRIBUTING.md` deja de recomendar exigir estados mientras dure la pausa.
+
+### Documentación
+
+- **ADR 0009** «GitHub Actions en pausa: la puerta de calidad es local»: contexto (la
+  anotación de facturación observada en todas las ramas y commits), la decisión de dejar
+  `workflow_dispatch` en vez de borrar los flujos o apagarlos desde la interfaz (sin rastro y
+  sin permiso de administración), lo que sustituye a cada estado y cómo se vuelve. Los ADR 0004
+  y 0005 lo referencian; `docs/ARCHITECTURE.md` §CI/CD y `docs/TECHNICAL-AUDIT.md` §9.0
+  actualizados.
+
+### Verificación
+
+- Los tres YAML se analizan y su único disparador es `workflow_dispatch`. No es posible
+  observar desde aquí que la interfaz de GitHub deje de crear ejecuciones en el próximo push
+  (es consecuencia directa del `on:`), ni desactivar los flujos por API: el token de este
+  agente no tiene permiso de administración (`HTTP 403`), y por eso la pausa vive en el
+  repositorio. `make check` en verde antes de empujar.
+
+## [2.55.0] — 2026-09-22
+
+La aplicación de escritorio de la auditoría técnica se **instala en Windows con un `.exe`**
+profesional que lleva el runtime Java dentro: quien la usa no necesita JDK, Maven ni saber qué es
+un JAR. Está hecho solo con herramientas del propio JDK (`jlink` + `jpackage`) y WiX 3, sin añadir
+ninguna dependencia al proyecto, y lo genera la propia release en un runner Windows.
+
+### Añadido
+
+- **`scripts/audit-desktop-installer.ps1`**: compila con Maven, recorta un runtime con `jlink`
+  (solo `java.base`, `java.desktop`, `java.net.http`, `jdk.crypto.ec` para TLS 1.3 y
+  `jdk.localedata` con `es`/`en`; ~60 MB en vez de ~300) y llama a `jpackage --type exe` con
+  nombre «Serenity Auditoria», la versión del proyecto, icono, licencia AGPL, entrada del menú
+  Inicio (grupo «Serenity»), pregunta de acceso directo, elección de carpeta, enlace de ayuda y
+  **UUID de actualización fijo** (`7e2f3a1c-5b8d-4c6e-9f0a-2d4b6c8e0a13`) para que instalar una
+  versión nueva sustituya a la anterior. `-Tipo app-image` produce solo la carpeta (sin WiX) y
+  `-Tipo msi` el MSI desnudo. Escribe el SHA-256 al lado del fichero. Comprueba `java`, `jlink`,
+  `jpackage` (JDK ≥ 21) y `candle.exe` antes de empezar y explica qué falta.
+- **Trabajo `instalador-windows` en `release.yml`** (`windows-latest`, Temurin 21, WiX 3 del
+  runner): ejecuta ese mismo script tras publicar la release y sube `Serenity Auditoria-<v>.exe`
+  y su `.sha256` como activos de la release y como artefacto del flujo.
+- **`scripts-agent-ai/audit-desktop-package.sh`** (`make audit-desktop-package`): la mitad
+  portátil de la cadena para Linux/macOS y la CI —JAR (por Maven si lo hay; si no, con
+  `java.util.jar` sobre las clases compiladas), el mismo runtime de `jlink`, lanzadores
+  `serenity-auditoria` y `.cmd`, y una imagen `jpackage --type app-image` con las opciones base
+  del instalador, arrancada con `--help` como prueba—. El trabajo `escritorio` de la CI la
+  ejecuta en cada push con un JDK completo de `setup-java`; una opción de `jpackage` inválida
+  (por ejemplo `--license-file` con `app-image`, que se detectó así) rompe ahí y no en el runner
+  Windows.
+- **Icono de la aplicación** (`desktop/packaging/icon.ico` con 7 tamaños 16–256 px en PNG, e
+  `icon.png`), dibujado con Java2D por `desktop/packaging/IconMaker.java` —un histograma apilado
+  con los colores de nivel del tema—. La ventana y el diálogo de entrada lo usan como icono de
+  ventana (`Theme.appIcon()`, recurso en el classpath).
+
+### Documentación
+
+- `technical-audit-rs/README.md`: sección «Instalar la aplicación de escritorio (Windows,
+  `.exe`)» con la tabla de la cadena, requisitos (JDK 21 completo, Maven, WiX 3), el porqué de
+  que el `.exe` no salga de Linux, el punto de firma con `signtool` y cómo regenerar el icono.
+  README raíz y `docs/TECHNICAL-AUDIT.md` §2.8 enlazan.
+
+### Verificación
+
+- En este entorno Linux se ha ejecutado la cadena entera salvo el paso final de WiX, que solo
+  existe en Windows: `jlink` con un JDK Temurin 21.0.3 completo (runtime de 59 MB con los 8
+  módulos esperados), `jpackage --type app-image` con las mismas opciones que el `.exe`, y la
+  imagen resultante arrancada en modo `--screenshot` **contra el servicio audit-rs real** (320
+  incidentes y 480 métricas ingeridos), con las cuatro capturas correctas. `jpackage --type exe`,
+  el MSI de WiX y el trabajo `instalador-windows` **no se han podido ejecutar** aquí: el primero
+  requiere Windows y la CI de GitHub del repositorio está detenida por facturación de la cuenta
+  (todos los trabajos, también los anteriores, mueren al arrancar). **28 pruebas JUnit** (3
+  nuevas en `AppIconTest`: recurso en el classpath a 256 px con alfa, idéntico al de `packaging/`,
+  y el `.ico` con sus 7 entradas PNG bien delimitadas), Checkstyle y `make check` en verde.
+- El instalador **no va firmado** (decisión: sin certificado Authenticode por ahora); SmartScreen
+  avisará de editor desconocido la primera vez.
+
+## [2.54.0] — 2026-09-22
+
+El módulo externo de auditoría técnica gana una **aplicación gráfica de escritorio**
+(`technical-audit-rs/desktop/`): una ventana nativa que hace lo que la consola web, contra el mismo
+servicio y las mismas rutas. La consola web se conserva. Es Java 21 + Swing **sin ninguna
+dependencia**: solo `java.desktop`, `java.net.http` y un JSON propio; Java porque el equipo ya lo
+tiene y el JDK trae el kit de ventanas, y no Rust porque un kit de ventanas en Rust exige crates,
+que este módulo no admite.
+
+### Añadido
+
+- **Ventana de escritorio** (`com.serenity.audit.desktop`, 19 clases, Nimbus con la paleta de la
+  consola web y la TUI). Diálogo de entrada que comprueba `/health` antes de `/api/login`, para
+  distinguir «no hay servicio» de «contraseña incorrecta».
+- **Explorador**: barra de consulta con la sintaxis del servidor (ayuda en «sintaxis», `Enter`
+  busca, error `400` mostrado en su sitio), seis intervalos rápidos y absoluto (clic en una barra
+  del histograma), histograma apilado por nivel pintado con Java2D, píldoras de cláusula que se
+  quitan una a una, facetas con barra de proporción (clic filtra, Alt+clic excluye), tabla con color
+  por nivel y familia de estado HTTP y resueltos atenuados, paginación de 100, detalle con pestañas
+  **Campos** (cada campo con «filtrar»), **JSON** (copiable) y **Relacionados** (misma petición y
+  misma fuente a ±5 min, con salto a cada uno), «Resolver», «Resolver coincidentes» con confirmación,
+  «Exportar CSV» a fichero, «Guardar vista» y las vistas guardadas en el lateral —la codificación
+  del intervalo es la de la consola web, así que una vista guardada desde el navegador se abre igual
+  aquí—, y conmutador «En vivo» (cada 10 s, conserva la selección).
+- **Métricas**: tarjeta por métrica con el último valor escalado (`MiB`, `s`, `h`) y su antigüedad,
+  y la serie de la elegida con área, mínimo/máximo del eje «redondos» y etiqueta del último valor.
+- **Modo sin pantalla** (`--screenshot dir` con `SERENITY_AUDIT_PASSWORD`): entra al servicio, hace
+  las consultas y vuelca cuatro PNG de 1400×900 pintados con el mismo código que la ventana. Es la
+  forma de verificar la interfaz en un servidor por SSH o en la CI.
+- La red va en un hilo propio (`Async`) y vuelve al hilo de Swing; la ventana no se congela. Un
+  `401` a mitad de sesión se distingue (`SessionExpired`) del resto de errores.
+- Scripts `scripts-agent-ai/audit-desktop-{build,test,lint,run}.sh` (javac y consola JUnit del
+  bundle offline, sin Maven), objetivos `make audit-desktop-*` (lint y test entran en `make check`),
+  `scripts/audit-desktop-*.ps1` con un `desktop/pom.xml` para Maven en Windows (mismas opciones de
+  compilación, mismo Checkstyle), y el trabajo `escritorio` en la CI, que publica las capturas como
+  artefacto.
+
+### Verificación
+
+- **25 pruebas JUnit 5** en headless: JSON (formas del servicio, escapes, errores con mensaje,
+  ida y vuelta), intervalos y formato, el cliente contra un servidor HTTP falso escrito sobre
+  `ServerSocket` (login y `Bearer`, `401` de credenciales frente a sesión caducada, codificación
+  de la consulta, `400` con explicación, `409` al resolver dos veces, vistas con nombre repetido y
+  borrado, CSV, métricas, servicio inalcanzable) y el **renderizado real** de las cuatro pantallas
+  (tamaño, más de 60 colores distintos, presencia del rojo de ERROR, el ámbar de WARN y el acento,
+  y que la captura consultó al servicio). Checkstyle con las reglas de la API, sin avisos;
+  `javac -Xlint:all -Werror`.
+- Comprobado en ejecución contra el binario `audit-rs` real con 481 incidentes y 360 métricas:
+  entrada, búsqueda de 24 h, consulta `level:error,warn status:>=400` (193 resultados, píldoras,
+  facetas y histograma coherentes con la consola web), relacionados por correlación y métricas
+  con serie; las capturas resultantes se revisaron una a una. No hay escritorio en el entorno de
+  trabajo: la verificación visual es de las imágenes que pinta la propia aplicación en headless,
+  no de una ventana abierta.
+
+## [2.53.0] — 2026-09-22
+
+El módulo externo de auditoría técnica (`technical-audit-rs`) gana una **consola web de
+exploración** al estilo de Kibana, servida por el mismo binario y sin una sola dependencia nueva:
+barra de consulta con lenguaje propio, histograma por intervalo, facetas, detalle con correlación,
+exportación y vistas guardadas. La versión del módulo pasa a la 0.2.0 y su esquema a la 2.
+
+### Añadido
+
+- **Consola web en `/`** (`src/console/`: un HTML, un CSS y un JS embebidos con `include_str!`).
+  Se sirve sin sesión y no contiene datos; todo lo que pinta lo pide a `/api/*` con la sesión de
+  operador. `Content-Security-Policy` estricta (`default-src 'none'`, sin script en línea,
+  `frame-ancestors 'none'`). Estado en la URL (`#q=…&range=…&id=…`), refresco automático, atajos
+  (`/`, `Esc`, `j`/`k`), diálogos propios y tema oscuro coherente con la TUI.
+- **Lenguaje de consulta** (`src/query.rs`), analizado en el servidor: `level:ERROR,WARN`,
+  `source:api`, `host:`, `actor:`, `method:`, `path:/api/threads*` (comodín `*`),
+  `status:5xx|>=400|500..504`, `corr:`, `id:`, `is:open|resolved`, `-término` (negación) y texto
+  libre con comillas. Los errores devuelven `400` con la posición y los valores válidos. Cada
+  cláusula tiene un texto canónico que se vuelve a leer igual: es lo que permite quitar una píldora
+  y reconstruir la barra sin duplicar el analizador en JavaScript.
+- **`GET /api/search`**: lista paginada, histograma por nivel (`bucket=auto` elige unas 60
+  barras), facetas (`facets=level,source,status,host` por defecto) y cláusulas interpretadas,
+  calculados **bajo el mismo cerrojo** para que la gráfica sume lo que la lista enseña.
+- **`GET /api/search/export`**: el filtro en CSV (hasta 1 000 filas) con las celdas que empiezan
+  por `=`, `+`, `-`, `@` neutralizadas contra inyección de fórmulas.
+- **`POST /api/search/resolve`**: resuelve lo abierto que cumple el filtro, firmado por la sesión.
+- **`GET /api/incidents/{id}/related`**: la misma petición (`correlation_id`) y la misma fuente a
+  ±`radius` segundos, sin repetir el propio incidente.
+- **Vistas guardadas** (`GET|POST /api/views`, `DELETE /api/views/{id}`): consulta + intervalo con
+  nombre único sin distinguir mayúsculas, compartidas entre operadores. La consulta se valida al
+  guardar; el nombre repetido es `409`. **Migración 2** del esquema del módulo (tabla
+  `saved_view`); una base en la versión 1 recibe solo ese paso, con prueba que lo demuestra.
+- **`GET /api/metrics/latest`** (última muestra de cada métrica) y **`GET /api/whoami`**.
+- En el almacén: `histogram`, `facet`, `resolve_matching`, `related`, `metric_latest` y las vistas.
+  La negación de un campo que admite `NULL` conserva las filas sin valor (`host IS NULL OR NOT …`):
+  «todo menos el host a» incluye lo que no tiene host, cosa que el `NOT` de SQL a secas pierde.
+
+### Verificación
+
+- 42 pruebas nuevas en el módulo (303 de librería + 7 de integración): analizador, SQL de cláusulas
+  y negaciones, facetas, histograma bajo filtro, relacionados, vistas, CSV, rutas y códigos de
+  estado (`400`/`401`/`404`/`405`/`409`), y que la página no lleve script en línea ni datos.
+- Comprobado en ejecución contra el binario con 481 incidentes y 360 métricas sembrados: los totales
+  de las facetas cuadran con los de la búsqueda filtrada (`-host:api-2` = total − faceta), la
+  migración 1→2 se aplica al arrancar, y un recorrido de la interfaz con jsdom (acceso, búsqueda,
+  facetas, negación con Alt+clic, píldoras, error de sintaxis, detalle, resolver, vista guardada,
+  exportar, métricas, salir) pasa entero. Sin navegador real en el entorno de trabajo, no hay
+  captura de pantalla.
+
+## [2.52.0] — 2026-09-22
+
+Revisión de rendimiento medida con el registro SQL de Hibernate sobre la semilla: las páginas más
+visitadas cuestan ahora un número de consultas que no crece con las filas que muestran, y leer un
+hilo deja de reescribir su fila.
+
+### Corregido
+
+- **Leer un hilo ya no lo edita.** La primera visita sumaba la vista sobre la entidad y dejaba que
+  el volcado la guardara entera: cada lectura nueva estampaba al lector como último editor del hilo
+  (`updated_by`) y abría una revisión de auditoría (`forum_threads_aud`) sin cambio real. Ahora el
+  contador se incrementa con una única actualización atómica (`update … set view_count =
+  view_count + 1`), que además no pierde incrementos entre dos lectores simultáneos. La respuesta
+  sigue devolviendo la cifra que el lector acaba de producir.
+
+### Cambiado
+
+- **Índice del foro en seis consultas** (antes cuatro por tablero: 32 con la semilla). El hilo más
+  reciente de cada tablero se resuelve en una consulta agrupada (`findLatestPerCategory`), sus
+  últimos mensajes visibles en otra (`LatestPostFinder.latestVisibleByThread`, que ya existía para
+  los listados), y los tableros de todos los grupos se cargan de una vez. El contador «hilos nuevos»
+  de un miembro solo consulta cuando el tablero tiene actividad posterior a su visita; un tablero
+  leído después de su último mensaje ya no cuesta nada.
+- **Fichas de miembro por lotes.** `MemberCardDto` leía los ajustes de privacidad de cada miembro
+  con una consulta propia: una página de quince mensajes eran quince consultas, el directorio tantas
+  como miembros. `SettingsService.readAll` y `UserMapper.toCards` cargan los ajustes de todo un
+  listado en una consulta; la página del hilo, los listados de hilos, «Novedades», el directorio,
+  la búsqueda y «Conectados» pasan por ahí. La regla de visibilidad (`isOnlineVisible`,
+  `signatureOf`) se comparte en su forma estática, sin duplicarla.
+- **Autores con la página.** Los listados de hilos por tablero, la búsqueda por título y la página
+  de mensajes de un hilo traen al autor en la misma consulta (`join fetch`) con `countQuery`
+  explícito; las etiquetas de un hilo y de un listado traen la etiqueta en el mismo `join`; el
+  feed de «Novedades» trae también la categoría del hilo.
+- **Una lectura menos por hilo.** El estado «vigilado» y la marca de lectura del hilo salían de dos
+  consultas sobre la misma fila (`existsBy…` + `findBy…`); `WatchService.markRead` devuelve ahora
+  si el miembro vigila el hilo y la segunda consulta desaparece con el método `isWatching`.
+
+Medido con la semilla (anónimo → miembro): `/api/threads/5` 18→12 (29→20), `/api/categories`
+32→6 (→9), `/api/whats-new` 24→5 (→8), `/api/categories/desahogo/threads` 10→8,
+`/api/members?sort=points` 8→3, `/api/search?q=cafe` 19→16.
+
+### Pruebas
+
+- `QueryBudgetTest` (4 pruebas nuevas) fija el presupuesto de consultas de cada página con las
+  estadísticas de Hibernate (`generate_statistics` solo en el perfil `test`): un hilo con trece
+  autores, el índice con cuatro tableros añadidos, los listados con seis autores y la lectura de
+  un hilo sin actualización de entidad ni fila de auditoría. Las cuatro fallan con el código
+  anterior (24, 36, 15 consultas y una revisión) y pasan con el nuevo.
+- README: cifras de las suites actualizadas (359 pruebas Java, 503 Jest en 77 suites).
+
+## [2.51.0] — 2026-09-22
+
+Las dos consolas del equipo pierden una aspereza cada una y el distintivo nuevo cierra su
+círculo.
+
+### Cambiado
+
+- **La pestaña activa de `/moderacion` y `/admin` vive en la dirección** (`?pestana=denuncias`,
+  `?pestana=seguridad`…, con slugs en castellano como el resto de rutas). Un refresco, el botón
+  atrás o un enlace pegado a un compañero abren la pestaña exacta en vez del resumen; la
+  pestaña por defecto no ensucia la URL (`replaceUrl`, `merge` para no perder `?miembro=`). Una
+  pestaña desconocida cae en la de siempre.
+- **El distintivo «Moderación» lleva a la cola**: cuando hay trabajo pendiente el enlace apunta a
+  `?pestana=denuncias`; sin nada pendiente, al resumen.
+- **El veredicto actualiza el distintivo al instante.** La consola ya recargaba su resumen tras
+  cada denuncia cerrada, aprobación de cuarentena o apelación; ahora ese resumen escribe también
+  el contador del enlace de navegación, sin esperar al siguiente sondeo de 30 s.
+
+### Pruebas
+
+- Jest: registro de moderación +2 (pestaña desde la URL y reescritura; pestaña desconocida),
+  consola de moderación +1 (el resumen escribe el distintivo), admin +2 (pestaña desde la URL
+  con su carga perezosa; desconocida). Los specs de moderación proveen `NotificationStore`.
+
+## [2.50.0] — 2026-09-22
+
+Terminado el recorrido por las rutas, vuelta a lo que el usuario pidió priorizar: que la
+moderación funcione sin esfuerzo y que el hilo —el corazón del foro— no tenga aristas.
+
+### Añadido
+
+- **Distintivo de la cola de moderación en la navegación.** El equipo no tenía forma de saber
+  que había denuncias, apelaciones o mensajes retenidos sin entrar en la consola. Nuevo
+  `GET /api/moderation/pending-count` (`{count}`, mismo permiso `moderation.audit` que el
+  panel; 403 para miembros) que `NotificationStore` sondea junto a los contadores de la
+  campana **solo si la sesión es de staff**: el enlace «Moderación» lleva el número (con
+  `aria-label` «n pendientes de revisar», «99+» pasado el centenar), y un fallo conserva el
+  último valor en lugar de parpadear.
+
+### Corregido
+
+- **El diálogo de fijar/cerrar hilo describía la pareja de banderas, no el cambio.** Al
+  cerrar un hilo la confirmación decía «Fijar hilo» o «Dejar de fijar»; ahora describe la
+  bandera que cambia («Cerrar hilo — no admitirá más respuestas hasta que se reabra»,
+  «Reabrir hilo», «Fijar hilo», «Dejar de fijar el hilo — volverá a ordenarse por su última
+  respuesta»).
+- **Citar un mensaje que ya citaba producía una escalera.** `quotePost` descarta las líneas
+  `>` del mensaje citado (y su cabecera «escribió:») como hacen los foros clásicos, colapsa
+  los saltos triples, y si el lector ya tenía un borrador la cita se añade después en vez de
+  pisarlo.
+
+### Pruebas
+
+- Java: `QuarantineOverviewFlowTest` comprueba que `pending-count` cuadra con el panel y es
+  403 para un miembro. Jest: `NotificationStore` +1 (el staff sondea la cola; el miembro no; el
+  fallo conserva el valor), cascarón +badge, hilo +2 (diálogo por bandera; cita sin escalera y
+  tras borrador). Los stubs del cascarón ganan `mySanction` y los distintivos del store.
+
+## [2.49.0] — 2026-09-22
+
+Última parada del recorrido por las 26 rutas: **ajustes** (`/ajustes`), **inicio**, **404** y la
+cabecera de **búsqueda**. Y un defecto del hilo que quedó anotado en la primera pasada: el
+contador de vistas.
+
+### Corregido
+
+- **Las vistas de un hilo contaban peticiones, no lectores.** Cada página de la misma lectura,
+  cada refresco y cada sondeo del aviso «hay respuestas nuevas» (uno por minuto y pestaña
+  abierta) sumaban una vista, así que la cifra bajo el título y el orden «más vistos» medían
+  tráfico. Ahora `GET /api/threads/{id}` cuenta **una vista por lector y media hora** (la cuenta
+  con sesión; la dirección del cliente sin ella, con el mismo `ClientIp` que ya respeta los
+  proxies declarados), con su propia ventana deslizante en memoria (`ThreadViewCounter`, aparte
+  del limitador de autenticación para que una ráfaga de lecturas no desaloje ventanas de login).
+  Las lecturas internas tras una acción de moderación (renombrar, mover) ya no cuentan
+  (`ThreadService.open` frente a `get`). Medido en vivo: 7→8 en la primera petición y plano
+  en las siguientes.
+- **Ajustes se tragaba el motivo del servidor.** El API responde con detalle («La contraseña
+  actual no es correcta», «La fecha de nacimiento no puede estar en el futuro», «bio: no puede
+  superar los 500 caracteres», «El código no coincide; comprueba la hora…») y la página lo
+  sustituía por textos genéricos. Ahora todos los avisos de error de ajustes —y el de guardar
+  perfil desde la ficha— pasan por `problemMessage`. Guardar el perfil refresca la cuenta en el
+  almacén (`AuthStore.updateUser`) —el popup y la firma bajo los mensajes ya no se quedaban con
+  el valor viejo hasta el siguiente foco—, bloquea el botón mientras envía, muestra el contador
+  «n / 500» de la biografía y el selector de fecha no ofrece días futuros (`max`). La lista de
+  ignorados tolera un fallo sin romper la pestaña.
+
+### Cambiado
+
+- **404** con buscador (envía a `/busqueda?q=`) y atajos a Novedades, Miembros y Ayuda, además
+  de la vuelta al foro. Suite nueva (3 pruebas).
+- **Inicio**: esqueletos en lugar de «Cargando el foro…»; los widgets de la barra lateral
+  (estadísticas, conectados, tendencias, etiquetas, cumpleaños, ánimo) toleran un fallo sin
+  error de consola: se quedan vacíos.
+- **Búsqueda**: cabecera `.page-head` con subtítulo (la clase `page-sub` no tenía estilo).
+  Con esto solo el hilo conserva `.page-title`, que allí es la cabecera del propio hilo.
+
+### Pruebas
+
+- Java: `ThreadViewCountFlowTest` (mismo lector varias páginas y refrescos = 1; invitado +1;
+  otro miembro +1; renombrar por staff no suma). Jest: ajustes 10→12, 404 +3.
+
+## [2.48.0] — 2026-09-22
+
+Decimosexta parada: **trofeos** (`/trofeos`), **clasificación** (`/clasificacion`), **ayuda**
+(`/ayuda`) y la cabecera de **novedades**. Páginas de lectura, sin defectos de datos, pero con
+copias a mano del servidor y sin nada que le hablara al lector de sí mismo.
+
+### Añadido
+
+- **`GET /api/trophies/titles`**: la escalera de títulos (`{title, requiredPoints}`) en orden
+  ascendente, leída del mismo `MemberTitle` que resuelve el título de cada cuenta. La página de
+  trofeos tenía los seis peldaños escritos a mano en la plantilla; ahora los pinta desde el API
+  (si la petición falla, la tira no aparece, el catálogo sí). Lectura anónima, con ETag como el
+  resto de `/api/trophies`.
+- **La página de trofeos habla del lector.** Con sesión: tarjeta con el título actual, los
+  puntos, «n de 10 trofeos» y el puesto; los trofeos ya conseguidos se marcan con su fecha
+  («Conseguido hace 2 días»); en la escalera, los peldaños alcanzados se distinguen y el actual
+  lleva `aria-current`. El catálogo se agrupa en «Por participar» y «Por ayudar» en vez de una
+  lista plana de diez filas. Un visitante no genera ninguna petición extra.
+- **Clasificación**: la fila propia queda resaltada (`aria-current`), enlace a «Cómo se ganan los
+  puntos», estado vacío cuando aún no hay puntos, y el pie corrige una explicación inexacta
+  («cada mensaje suma puntos»: los puntos los dan los trofeos, que se desbloquean por hitos).
+  El mismo texto se corrige en la tarjeta «Sobre los trofeos» de la ayuda.
+
+### Cambiado
+
+- Cabeceras `.page-head` con subtítulo en trofeos, clasificación, ayuda y novedades (quedan
+  `.page-title` solo el hilo y la búsqueda, que tienen cabecera propia); esqueletos de carga en
+  trofeos y clasificación en lugar de «Cargando…». Los enlaces externos de la ayuda (líneas y
+  directorio internacional) abren en pestaña nueva con `rel="noopener"`, para no sacar de la
+  página a quien está en crisis.
+- README: 29 controladores y 156 endpoints (71 `GET`); `docs/API.md` documenta la nueva ruta y
+  describe `/trophies` como es (no había «tiers» ni «progresos» en la respuesta).
+
+### Pruebas
+
+- Java: `CategoryFlowTest` cubre la escalera. Jest: la suite de trofeos se rehace (5 pruebas:
+  agrupación y escalera del servidor, visitante sin peticiones, progreso propio con fechas y
+  peldaño actual, métricas, fallo con y sin escalera) y la clasificación gana la fila propia.
+
+## [2.47.0] — 2026-09-22
+
+Decimoquinta parada: las tres listas pequeñas de hilos, **etiquetas** (`/etiquetas`,
+`/etiquetas/:slug`), **marcadores** (`/marcadores`) e **hilos vigilados** (`/vigilados`).
+
+### Corregido
+
+- **Etiqueta inexistente.** `GET /api/tags/{slug}/threads` devolvía 200 con página vacía para un
+  slug desconocido (la ficha ya daba 404) y la pantalla anunciaba «Nadie ha usado esta etiqueta
+  todavía» bajo un título `#slug`. El listado responde ahora 404 como la ficha (prueba en
+  `TagFlowTest`) y la pantalla distingue ese 404 de un fallo de red: «Esta etiqueta no existe»
+  con vuelta a la nube. Un fallo de la ficha que no sea 404 sigue sin ocultar los hilos.
+- **Marcadores y vigilados recortaban en 15 sin decirlo.** Ambas pantallas pedían la primera
+  página y no ofrecían paginador: el decimosexto hilo guardado o vigilado no existía para su
+  dueño. Ahora paginan de 15 en 15 con el paginador común; quitar el último marcador de una
+  página posterior vuelve a la anterior, y pedir una página más allá de la última (también en
+  la etiqueta) vuelve a la última real.
+- **La nube de etiquetas confundía un fallo de red con un foro sin etiquetas**: «Todavía no hay
+  etiquetas» aparecía cuando la petición fallaba (y una prueba lo exigía). Ahora hay estado de
+  error con «Reintentar», y el vacío se reserva a la respuesta vacía de verdad.
+- **Concordancia del `detail` de 404.** `NotFoundException(resource, id)` componía «Etiqueta no
+  encontrado», «Conversación no encontrado», «Denuncia no encontrado»…, y ese texto llega tal
+  cual a la pantalla desde 2.46.0. El participio concuerda ahora con el sustantivo por su
+  terminación (-a, -ción, -sión, -dad ⇒ «no encontrada»); los mensajes con sustantivo
+  masculino no cambian.
+
+### Cambiado
+
+- Cabeceras de marcadores y vigilados con `.page-head` (icono, título y subtítulo con el
+  recuento real: «16 hilos guardados, solo visibles para ti»), esqueletos de carga en lugar del
+  texto «Cargando…», y el botón «Quitar» de cada marcador con nombre accesible que dice qué
+  hilo quita. La ficha de la etiqueta se pide una vez; paginar solo repite la consulta de hilos.
+
+### Pruebas
+
+- Java: `TagFlowTest` cubre el 404 del listado. Jest: +2 etiqueta (404, página fuera de rango),
+  +1 nube (fallo ≠ vacío, más el vacío real), +2 marcadores (paginación, vuelta a la página
+  anterior al vaciar), +1 vigilados (paginación y recorte al último real).
+
+## [2.46.0] — 2026-09-22
+
+Decimocuarta parada del recorrido: el **tablón de un foro** (`/c/:slug`) y el **editor de hilo
+nuevo** (`/c/:slug/nuevo`), medidos contra el API en vivo antes de tocar nada.
+
+### Corregido
+
+- **Un foro inexistente se veía como un foro vacío.** `GET /api/categories/{slug}` respondía
+  404 pero `GET /api/categories/{slug}/threads` devolvía una página vacía con 200, y la SPA solo
+  escuchaba la segunda: `/c/lo-que-sea` pintaba un tablón sin título con «Aún no hay hilos aquí»
+  y el botón «+ Nuevo hilo» apuntando a `/c/undefined/nuevo`. El listado de hilos responde ahora
+  404 como su ficha (`Foro no encontrado: slug`, con prueba de integración), y tanto el tablón
+  como el editor distinguen ese 404 de un fallo de red: estado «Este foro no existe» con vuelta
+  a la portada, sin formulario ni filtros, y título de pestaña coherente.
+- **Página fuera de rango.** `?page=99` traía `items []` con eco de la página y el tablón lo
+  anunciaba como foro vacío. Ahora, si la página pedida está más allá de la última y hay hilos,
+  se vuelve a la última real.
+- **Errores de validación ilegibles al publicar.** El API devuelve los 400 de validación como
+  `errors[]` por campo con un `detail` genérico («La petición contiene campos inválidos.»); el
+  editor mostraba solo ese `detail`. Nuevo lector común `core/problem-detail.ts`
+  (`problemMessage`, `problemOf`, `problemStatus`) que prefiere la primera entrada de `errors[]`
+  y la presenta como frase («El título debe tener entre 5 y 150 caracteres.»), conserva el
+  campo cuando el mensaje por defecto de Bean Validation no lo nombra («No debe estar vacío
+  (poll.options[1]).») y cae al `detail` o al texto de reserva. Sustituye nueve copias del
+  mismo `(err as {error?:{detail?}}).error?.detail` repartidas por login, registro,
+  conversaciones, moderación, perfil, encuesta, hilo y editor; el mensaje de «nueva
+  conversación» gana la misma frase legible.
+- **La etiqueta «Mensaje» del editor no apuntaba a nada.** `<label for="content">` señalaba al
+  componente `<app-post-editor>`, que no es enfocable; en «nueva conversación» pasaba lo mismo
+  con `id="body"` puesto en el host. `PostEditorComponent` acepta ahora `inputId` y lo aplica al
+  `textarea` real, así que pulsar la etiqueta enfoca el editor y los lectores de pantalla lo
+  anuncian con su nombre (prueba: `label.control` es el `TEXTAREA`).
+- El texto de la encuesta prometía «permitir cambiar el voto», una opción que no existe: el
+  comportamiento real (un voto por miembro, cambiable hasta el cierre) queda escrito tal cual,
+  junto con los límites de 120 caracteres y sin repetidos que el servidor aplica.
+
+### Añadido
+
+- El editor avisa cuando se escriben más de cinco etiquetas («solo se guardarán las cinco
+  primeras», que es lo que hace el recorte del cliente y lo que el API exige) y muestra el
+  recuento `n / 5` mientras se escribe; contador de caracteres del mensaje (`n / 20000`, en
+  rojo si se pasa) y Ctrl+Intro publica como en el resto de compositores.
+- Cabeceras del tablón y del editor con `.page-head` (título + subtítulo), la misma pieza que
+  usan miembros, notificaciones y ajustes; la descripción del foro pasa a ser el subtítulo. La
+  ficha del foro se pide una sola vez por tablón: paginar, ordenar o filtrar solo repiten la
+  consulta de hilos. Nueva utilidad global `.field-hint` (nota bajo un campo, con variante
+  `warn`).
+
+### Pruebas
+
+- Java: `CategoryFlowTest` cubre el 404 del listado de un foro inexistente. Jest: 5 pruebas
+  del lector RFC 7807, 3 nuevas del tablón (foro inexistente, página fuera de rango, ficha
+  pedida una vez) y 3 del editor (400 de validación legible, foro inexistente sin formulario,
+  `label`→`textarea` y aviso de etiquetas).
+
+## [2.45.0] — 2026-09-22
+
+Decimotercera parada, y la más importante: el **hilo** (`/t/:id`), medido en vivo con una
+cuenta recién registrada bajo la cuarentena real (`quarantine-first-posts: 3`), que el perfil
+de test tenía desactivada y por eso ninguna prueba veía.
+
+### Corregido
+
+- **Contadores que contaban lo que nadie podía leer.** Una respuesta retenida en cuarentena
+  sumaba al `replyCount` del hilo y al `postCount` del perfil en el mismo instante en que se
+  escribía (hilo con «17 respuestas» y 14 mensajes visibles; perfil con 6 mensajes y 3
+  publicados). Ahora un mensaje retenido no mueve ningún contador, no concede trofeos y no
+  avisa a vigilantes ni mencionados: todo eso ocurre al aprobarlo (`ReplyPublisher.release`),
+  y rechazarlo deja los contadores exactamente donde estaban. La migración V37 realinea los
+  contadores existentes con lo visible.
+- **Umbral anti-spam medido sobre intentos.** Como `postCount` crecía con los retenidos, con
+  umbral 3 una cuenta nueva publicaba sin revisión a partir del cuarto mensaje aunque el equipo
+  no hubiera aprobado ninguno (medido: 4.º y 5.º públicos con 1.º–3.º en cola). Ahora el umbral
+  cuenta mensajes aprobados: la cuenta sigue en revisión hasta que el staff le ha dejado pasar
+  ese número, que es lo que el README prometía.
+- **Hilos vacíos para la comunidad.** Un hilo cuyo mensaje de apertura quedaba retenido nacía
+  visible: salía en su foro, en «tendencias» y en la portada, y quien lo abría encontraba un
+  hilo sin ningún mensaje (medido con anónimo: `posts 0 / totalElements 0`). Nueva marca
+  `awaiting_review` (V37, con su columna sombra Envers): mientras la apertura espera, el hilo
+  no aparece en ningún listado público (foro, tendencias, portada, búsqueda por título/foro/
+  etiqueta, similares, perfil, RSS, contadores de la portada y de «nuevos»), el detalle da 404
+  a quien no sea su autor ni staff, nadie puede responder en él (400 explícito) y rechazar la
+  apertura elimina el hilo como hasta ahora. Al aprobar, el hilo se publica de golpe con sus
+  contadores. El detalle expone `awaitingReview` y la pantalla lo explica en primera persona
+  al autor y en tercera al equipo, sin compositor.
+- **Borrar un mensaje navegaba siempre al foro**, aunque el hilo tuviera otros treinta mensajes,
+  y la confirmación amenazaba con «eliminar el hilo completo» en todos los casos. Ahora el
+  mensaje desaparece en sitio (contador de respuestas, total, paginación y marca de solución
+  incluidos), la confirmación dice lo que va a pasar según sea o no el último, y solo entonces
+  se vuelve al foro.
+- **«Marcar como solución» tomaba por apertura al primer mensaje de la página**: en la página 2
+  el primer mensaje no podía ser solución y, con una respuesta fijada delante, la apertura sí
+  podía serlo. Ahora distingue apertura (primer mensaje no fijado de la primera página, del
+  autor del hilo) y excluye los retenidos.
+- Las acciones de staff del hilo (fijar/cerrar, renombrar, mover, eliminar), la edición y la
+  denuncia mostraban un texto genérico ante cualquier error; ahora repiten el `detail` del
+  `problem+json` (p. ej. el motivo real de un 400).
+
+### Añadido
+
+- **Nuevas respuestas en vivo.** El hilo abierto escucha el canal SSE de la sesión y comprueba
+  al instante si llegaron respuestas que la vista no muestra; el sondeo pasa de 20 s a un
+  respaldo de 60 s que no se ejecuta con la pestaña oculta (para invitados y conexiones caídas).
+  Con el aviso encendido no se vuelve a consultar.
+- **Menú «…» de cada mensaje accesible por teclado**: abre con el foco en la primera acción,
+  flechas/Inicio/Fin recorren las acciones (con vuelta), Escape cierra y devuelve el foco al
+  botón que lo abrió (`role="menu"` con etiqueta).
+- Contador de caracteres de la respuesta con el mismo estilo que el resto de formularios
+  (`.char-count`), que se enciende y bloquea el envío al superar los 20 000 de la API; y el
+  postbit ya no muestra «visto» vacío cuando el miembro oculta su presencia («presencia
+  oculta», como en el directorio).
+
+### Pruebas
+
+- Java: `NewcomerQuarantineFlowTest` activa el umbral (`@TestPropertySource`, 2) y demuestra las
+  tres reglas de arriba de punta a punta: cuatro intentos retenidos sin mover contadores, dos
+  aprobaciones y un rechazo, quinta respuesta ya pública; hilo con apertura retenida invisible
+  para anónimo y otro miembro (404), ausente de foro y tendencias, sin respuestas posibles,
+  publicado al aprobar. `LatestReplyFlowTest` y `PostLocationFlowTest` pasan a exigir el nuevo
+  contrato (tablón y RSS sin el hilo hasta la aprobación). 352 pruebas de integración.
+- Jest: `thread-live.spec.ts` (SSE → aviso; borrado en sitio, último mensaje, cancelación y
+  error; solución con fijados y retenidos; nota de revisión; menú con teclado). 470 pruebas.
+
+## [2.44.0] — 2026-09-21
+
+Duodécima parada: `/mensajes` (bandeja, conversación y nueva conversación). Medido con la
+conversación de demostración y contrastando los límites de `CreateConversationRequest` y
+`ConversationMessageRequest` con lo que el formulario comprobaba.
+
+### Corregido
+
+- **Historia recortada por el extremo equivocado.** `GET /api/conversations/{id}` devolvía los
+  200 mensajes **más antiguos**; en una conversación larga, lo último escrito —lo que el lector
+  venía a leer— no llegaba nunca. Ahora devuelve la ventana más reciente (en orden
+  cronológico) y el tamaño total (`messageCount`); la SPA lo dice cuando hay mensajes
+  anteriores fuera de pantalla. Cubierto en `ConversationFlowTest` con 201 mensajes.
+- **Formato perdido en privado.** Los mensajes se pintaban en texto plano: negrita, cursiva,
+  código y citas que el propio editor ofrece salían con sus marcadores crudos. Ahora usan el
+  mismo renderizador (escapado) que los hilos.
+- La bandeja pedía la primera página de 20 y no ofrecía más: a partir de la conversación 21 no
+  había forma de llegar. Ahora pagina con el mismo componente que el resto de listados.
+- El formulario de nueva conversación ocultaba la causa real de un rechazo tras «Revisa los
+  nombres de usuario» (también cuando el motivo era un buzón cerrado, un aislamiento o un asunto
+  corto). Ahora muestra el `detail`/`errors[0]` del `problem+json` en el propio formulario y
+  valida antes de enviar lo que la API va a rechazar: más de 5 destinatarios, repetidos (sin
+  distinguir mayúsculas, como la API) y mensaje > 5000 caracteres. Se elimina la dependencia de
+  `FeedbackService` que solo servía para ese toast.
+- El contador «/5000» del redactor de respuesta era decorativo: se podía pulsar «Enviar» con un
+  texto más largo y recibir un 400 genérico. Ahora el botón se desactiva y el contador lo dice.
+
+### Añadido
+
+- **Conversación en vivo:** mientras una conversación está abierta, un aviso del canal SSE la
+  refresca en silencio; si hay mensajes nuevos se añaden, se marcan leídos y la vista baja hasta
+  ellos; si no los hay, la vista no cambia de objeto. Se reutiliza `NotificationStreamService`;
+  sin nuevas conexiones ni sondeos.
+- Bandeja con cabecera `page-head` (icono, subtítulo con cuántas conversaciones tienen mensajes
+  nuevos), migas, esqueletos de carga en lugar de «Cargando…», y en cada fila **con quién** es la
+  conversación (sin la persona que lee) bajo el título. `aria-label` en fila y contador.
+- Contador de caracteres del mensaje inicial en «Nueva conversación», en rojo si se pasa.
+
+### Verificación
+
+- `ConversationFlowTest` de 3 a 4 casos (`aLongHistoryOpensOnItsNewestMessagesAndReportsItsFullSize`).
+- Jest de la carpeta `conversations` de 18 a 25 casos: formato escapado, nota de recorte,
+  refresco en vivo (ignora `refresh`, no reasigna sin novedades, añade y marca leído con ellas),
+  límite del redactor, paginación de la bandeja, validaciones previas y detalle de la API en el
+  formulario. La prueba de repetidos cazó un `Set.add` usado como booleano antes de llegar a
+  producción.
+
+## [2.43.0] — 2026-09-21
+
+Undécima parada: `/notificaciones`. Medido con la cuenta de demostración (11 avisos de siete
+tipos distintos) y contrastando el enum `NotificationType` de la API con lo que la SPA conocía.
+
+### Corregido
+
+- La API emite **16 tipos** de notificación; la campana y la página conocían 14. `SOLUTION`
+  (tu mensaje marcado como solución) y `PROFILE_REPLY` (comentario en tu publicación del muro)
+  llegaban como campana genérica etiquetada «Aviso» y en tono neutro. La tabla de icono,
+  etiqueta y tono se unifica en `core/notification-kinds.ts` (antes estaba duplicada, y ya
+  divergente, entre `app.component.ts` y la página) y una prueba la contrasta con el enum Java
+  y con el juego de iconos: el próximo tipo no puede llegar sin cara.
+- Un fallo de carga dejaba la página en blanco con un toast. Ahora hay estado de error con
+  «Reintentar».
+
+### Añadido
+
+- `GET /api/notifications?unread=true` lista solo las no leídas (consulta derivada nueva,
+  misma paginación y tope). En la página, conmutador **«Todas | Sin leer»** con el contador
+  pendiente, que vuelve a la primera página al cambiar y no repite la petición si se reelige;
+  «Marcar todas como leídas» bajo el filtro deja el estado «Todo leído».
+- La lista se **agrupa por día**: «Hoy», «Ayer», el día de la semana dentro de la semana y la
+  fecha completa (con año si no es el actual) más allá.
+- Subtítulo con el número pendiente («Tienes 2 sin leer»); icono en la cabecera y tres filas de
+  esqueleto como el resto de páginas.
+
+### Verificación
+
+- `NotificationFlowTest.readMarkersWorkPerNotificationAndGlobally` comprueba ahora que
+  `?unread=true` devuelve 1 de 2 tras leer una y 0 tras «leer todas», y que la lista completa
+  sigue devolviendo 2.
+- Nuevo `notification-kinds.spec.ts` (3 casos): cada constante del enum tiene entrada y ninguna
+  sobra; todos los iconos existen; tipo desconocido ⇒ campana neutra.
+- `notifications.component.spec.ts` de 9 a 10 casos: agrupación por día («Hoy», «Ayer», «2 de
+  marzo de 2025»), subtítulo con pendientes, error + reintento, filtro «Sin leer» (página 0,
+  sin repetir, vaciado al marcar todas).
+
+## [2.42.0] — 2026-09-21
+
+Décima parada: el perfil público (`/miembros/:username`). Se midió con `curl` contra la API
+en marcha, con una cuenta que oculta su presencia y con otra recién avisada por el staff.
+
+### Corregido — dos fugas de datos de moderación y presencia
+
+- **`warningPoints` viajaba a cualquiera.** `GET /api/members/{u}` entregaba la suma de
+  puntos de advertencia del miembro a lectores anónimos y a cualquier vecino (medido: 2 puntos
+  visibles sin sesión). Es dato de moderación, como `banned`/`mutedUntil`, que la ficha ya
+  ocultaba desde 2.3x. Ahora es `null` salvo para el propio miembro y el staff; la SPA solo
+  pinta la fila «Puntos de advertencia» cuando la API la entrega.
+- **`lastSection` («viendo …») ignoraba «mostrar cuando estoy en línea».** La ficha ocultaba
+  `online` y `lastSeenAt`, pero el perfil seguía diciendo «viendo Leyendo Desahogo» (medido).
+  Ahora se oculta con el resto de la presencia.
+- El perfil pintaba «Fue visto por última vez: » vacío (portada, barra lateral y pestaña
+  Información) para quien oculta su presencia; ahora dice que prefiere no mostrarlo.
+- **Suspender desde el perfil era permanente sin decirlo y sin confirmar**: un clic en el
+  desplegable «Herramientas de moderador» llamaba a `banUser(…, null)` directamente. Ahora abre
+  un diálogo con motivo y duración (1 h · 24 h por defecto · 7 d · 30 d · permanente, con
+  aviso), y la confirmación repite la duración. Las duraciones salen de `BAN_DURATIONS`,
+  que pasa de `admin.component.ts` a `shared/moderation-actions.ts` para que consola y perfil
+  no puedan divergir.
+- El panel «Rol e historial…» duplicaba el bloque de sanciones del desplegable (otro campo de
+  motivo, otro «Silenciar (24 h)» y otro «Suspender cuenta» permanente). Queda el rol, las
+  restituciones (levantar suspensión/silencio) y un enlace a la ficha en la consola.
+
+### Añadido
+
+- **Trofeos en el perfil.** La API entregaba `trophies[]` y la SPA no los pintaba en ninguna
+  parte (solo la suma de puntos). Bloque lateral con cada trofeo, sus puntos y la fecha al
+  pasar el ratón; el contador enlaza al catálogo `/trofeos`.
+- `/moderacion?miembro=nombre` abre la ficha del miembro en el inspector de la consola sin
+  teclearla; el perfil enlaza ahí desde «Ficha en la consola».
+- Los puntos del aviso se eligen entre 1, 2, 3 y 5 (misma escalera que la consola) en lugar de
+  un campo numérico libre.
+
+### Verificación
+
+- `MemberCardPrivacyTest` +2: los puntos de advertencia los leen el miembro y el staff (3 y 3,
+  cero para quien no tiene) y nadie más (`null` anónimo y vecino); la sección que se está
+  viendo desaparece al desactivar `showOnline`. **Ambos fallan sin el arreglo** (comprobado con
+  `git stash`).
+- `profile.component.spec.ts` de 6 a 10: presencia oculta, fila de advertencias condicional,
+  trofeos en la barra lateral, y el diálogo de suspensión (24 h por defecto, cinco duraciones,
+  confirmación con «7 días», cuerpo `{reason, durationSeconds: 604800}`).
+- `moderation-log.spec.ts` +2: `?miembro=` abre la ficha (recortando espacios); sin él, nada.
+
+## [2.41.0] — 2026-09-21
+
+Novena parada del recorrido pantalla a pantalla: el directorio de miembros (`/miembros`),
+la primera página pública que abre quien llega para ver quién hay. Medido primero contra la
+API en marcha; después, lo que faltaba.
+
+### Corregido — la API decía una cosa y hacía otra
+
+- `GET /api/members?sort=basura` respondía **200 ordenado por puntos**, así que una errata en
+  un enlace compartido abría una página verosímil pero equivocada. Ahora es un **400** que
+  enumera los valores aceptados (`points`, `posts`, `likes`, `newest`); ausente o en blanco
+  sigue siendo puntos, para que los enlaces antiguos abran.
+- `docs/API.md` documentaba `GET /members?query…` desde hace versiones; el controlador nunca
+  aceptó ese parámetro (verificado con `git log -S`). La fila ahora describe lo que la API
+  hace de verdad.
+- La SPA pintaba «visto » (vacío) para quien desactiva «mostrar cuando estoy en línea»:
+  `lastSeenAt` llega nulo porque la ficha lo oculta a propósito, no porque nunca haya
+  entrado. Ahora dice «presencia oculta» y, en el orden «Más nuevos», la fecha de alta.
+- La cabecera `.page-head` (icono + título + subtítulo) la usaban cinco páginas pero solo
+  estaba definida en la hoja encapsulada de notificaciones: conectados, etiquetas y ajustes
+  la pintaban sin estilo. Sube a `styles.scss`; se retiran las dos copias parciales.
+
+### Añadido — filtro por nombre y ranking compartible
+
+- `GET /api/members?q=` filtra por nombre de usuario (contiene, sin distinguir mayúsculas,
+  acotado a 40 caracteres: los nombres tienen 20 como máximo) reutilizando la consulta que ya
+  existía en `UserRepository` y que ya excluía cuentas eliminadas. Sin dependencias nuevas.
+- El directorio estrena buscador con retardo de 300 ms, botón para limpiar y un estado
+  vacío propio («Nadie se llama así»). Orden, filtro y página viven en la URL
+  (`?orden=posts&q=nube&pagina=2`), de modo que un ranking se comparte y el botón atrás lo
+  restaura; el componente trata la URL como única fuente de verdad y solo navega.
+- Cada fila muestra su **posición** en el ranking (continúa entre páginas: la 2.ª empieza en
+  41), la cifra que justifica el puesto va la primera y en color, y el podio se distingue por
+  la cifra, no por fuegos artificiales. En «Más nuevos» la cifra principal es la antigüedad.
+- Subtítulo con el total («7 personas forman la comunidad» / «2 miembros coinciden con
+  «nu»»), esqueleto de cinco filas mientras carga y migas de pan como el resto de páginas.
+
+### Verificación
+
+- Nuevo `MemberDirectoryFlowTest` (3 casos): orden desconocido ⇒ 400 con el detalle exacto;
+  ausente/blanco/los cuatro válidos ⇒ 200; el filtro coincide con cualquier parte del nombre
+  sin distinguir mayúsculas, en blanco no filtra, sin coincidencias devuelve página vacía; un
+  filtro de 2 000 caracteres se acota en lugar de rechazarse.
+- `members.component.spec.ts` pasa de 5 a 8 casos: ranking numerado, orden vía URL, la
+  paginación conserva orden y filtro, el filtro espera a que se deje de teclear y vuelve a
+  la primera página, un `?orden=basura&pagina=-3` cae a puntos/0, y la presencia oculta no
+  se confunde con «visto» vacío.
+- Medido en vivo tras el arranque: `?sort=basura` ⇒ 400 con detalle; `?q=NUBE` ⇒ 1;
+  `?q=a&sort=posts&size=2` ⇒ 2 de 7; `?q=zzz` ⇒ 0.
+
+## [2.40.0] — 2026-09-21
+
+Octava parada, la consola de administración (`/admin`), segunda pantalla de la prioridad del
+usuario. Como en 2.39.0, cada carencia se midió antes contra la API.
+
+### Añadido — la tabla de miembros ya es un puesto de trabajo completo
+
+- **Advertir…** desde la fila (existía `POST /api/moderation/users/{u}/warn` y se usaba desde
+  el perfil y el hilo, pero no desde la consola). El borrador es ámbar, no rojo: un aviso no es
+  una sanción. Exige motivo (el miembro lo lee), puntos a elegir (1, 2, 3, 5), confirmación sin
+  peligro y aviso de «registrado y notificado».
+- **Historial** plegable bajo la fila (`GET /api/moderation/users/{u}/history`): las últimas
+  actuaciones sobre el miembro con las mismas etiquetas y colores del registro de moderación,
+  sin salir de la tabla; enlace a la ficha completa.
+- **Duración de la suspensión**: el borrador de suspender mandaba siempre `durationSeconds:
+  null`, es decir, **permanente sin decirlo** (medido en `applySanction`). Ahora se elige
+  entre 1 h, 24 h (por defecto), 7 días, 30 días o permanente —esta última con aviso de que
+  solo se levanta a mano—, y la confirmación repite la duración.
+- El desplegable de rol se colorea por rol (admin rojo, staff azul), explica por qué está
+  deshabilitado en la propia cuenta, no pregunta si se reelige el mismo rol y, si se cancela
+  la confirmación, vuelve al rol real (antes se quedaba mostrando el rol no aplicado).
+- Esqueleto de tres filas mientras carga la tabla en lugar de un bloque único.
+
+### Añadido — registro de seguridad filtrable y paginado
+
+- `GET /api/admin/audit` acepta `actor` y `action` (coincidencia exacta; vacío = sin filtro),
+  con una consulta paginada que comparte filtros con la exportación NDJSON. La consola solo
+  podía ver las 25 entradas más recientes, sin paginar ni filtrar.
+- La pestaña «Acceso y seguridad» estrena desplegable de evento, campo de actor, contador de
+  eventos, paginación y esqueleto. Los rechazos (`login_failed`, `request_unauthenticated`,
+  `request_forbidden`, `permission_denied`) llevan insignia roja; los actores con cuenta
+  enlazan a su perfil.
+- Las etiquetas del registro de seguridad cubrían 12 códigos; la API graba 18
+  (`record_restored`, `request_forbidden`, `permission_denied`, `access_mode_changed`,
+  `config_changed`, `tag_renamed` salían en crudo). Un spec de Jest contrasta la tabla con los
+  `audit.record(actor, "codigo", …)` y las constantes de `AuthRejectionAuditor` leídos del
+  árbol Java.
+
+### Mejorado
+
+- `ACTION_LABELS` y los tonos pasan a `shared/moderation-actions.ts`; el «Historial de
+  moderación» del perfil mostraba `WARN`/`BAN` en crudo y ahora usa las mismas palabras e
+  insignias que el registro y la consola.
+
+### Verificación
+
+- Java: `access/AccessFlowTest.theTrailFiltersByActorAndByAction` (por actor, por acción,
+  ambos, y vacío = todo). Jest: `admin/admin-sanctions.spec.ts` (etiquetas = códigos grabados,
+  aviso con motivo obligatorio y puntos, historial plegable con caché por apertura y error,
+  filtros/paginación del registro); `admin-members.spec.ts` actualizado (duración de la
+  suspensión, rol cancelado vuelve al real, mismo rol no pregunta).
+
+## [2.39.0] — 2026-09-21
+
+Séptima parada del recorrido, y la primera de la prioridad marcada por el usuario: el centro
+de moderación (`/moderacion`). Cada defecto se midió en vivo contra la API antes de tocarlo.
+
+### Corregido — el resumen no sabía que había mensajes en cuarentena
+
+- `GET /api/moderation/overview` devolvía diez contadores y ninguno era la cuarentena: una
+  respuesta retenida (medido con una cuenta nueva, umbral 3) no movía ni la cabecera, ni la
+  pestaña, ni las tarjetas del resumen; el equipo solo se enteraba entrando en la pestaña.
+  `ModerationOverviewDto` añade `quarantined` y `pending` (denuncias abiertas + apelaciones
+  pendientes + cuarentena: todo lo que espera un veredicto humano). La consola lo pinta en la
+  cabecera («N en cuarentena», en rojo si hay algo), en la pestaña «Cuarentena» y en una tarjeta
+  del resumen que abre la cola; aprobar o rechazar refresca los contadores.
+- Las notas del equipo se auditaban con tipo `MIEMBRO` mientras todo lo demás sobre una persona
+  usa `USUARIO`, y el historial del perfil busca por tipo y nombre: una nota nunca aparecía en
+  «historial de moderación» del miembro (medido: `/history` devolvía solo el aviso, no la nota).
+  Ambas entradas usan ahora `USUARIO`.
+- Los veredictos de la cuarentena se registraban con tipo `post` en minúscula (frente a
+  `MENSAJE`, `HILO`, `USUARIO`…) y con el detalle metido en la etiqueta del objetivo («Mensaje
+  #13 aprobado desde la cuarentena», detalle vacío). Ahora: tipo `MENSAJE`, objetivo
+  «Mensaje #13 de autor», detalle «Aprobado desde la cuarentena · en «título del hilo»».
+- La cola de cuarentena enlazaba `/t/{id}` sin ancla; `QuarantinedPostDto` añade `postKey`,
+  `threadKey` y `sensitiveContent`, y la SPA enlaza `/t/{clave}#post-{clave}` como el resto de
+  pantallas. Un mensaje sensible aparece cubierto («Mostrar el texto») también en la cola.
+- El texto de una apelación decía «emitida por permanente/temporal»; ahora «Sanción permanente
+  por motivo».
+- La variable CSS `--raised` se usaba en cinco hojas (moderación, perfil, ajustes, cabecera) y
+  no existía: esos fondos salían transparentes. Se define como alias de `--panel-raised`.
+
+### Mejorado — el registro de moderación se lee sin diccionario
+
+- `ACTION_LABELS` cubría 25 de las 38 acciones del enumerado `ModAction`; el registro mostraba
+  `WARN`, `POST_APPROVED`, `MEMBER_NOTE`, `WORD_FILTER_CREATED`… en crudo (medido). La tabla
+  cubre ahora las 38 y un spec de Jest la contrasta con `ModAction.java` leído del árbol: una
+  acción nueva sin etiqueta rompe la prueba.
+- El desplegable «Filtrar por acción» se genera de la tabla completa (ordenado en español) en
+  vez de una lista manual de 14 valores.
+- Cada acción lleva un tono: rojo para sanciones y borrados, ámbar para avisos y retenciones,
+  verde para lo que devuelve algo (levantar, restaurar, aprobar), azul para estructura y roles.
+  La columna «Objetivo» antepone el tipo en voz baja (`usuario`, `hilo`, `mensaje`) y, cuando
+  es un miembro, enlaza a su perfil con tarjeta al pasar el ratón.
+- Las tarjetas «Miembros silenciados», «Hilos eliminados» y «Acciones registradas» del resumen
+  abren el registro ya filtrado (`MUTE`, `DELETE_THREAD`, todo).
+
+### Verificación
+
+- Java: `moderation/QuarantineOverviewFlowTest` (retener → contador +1 → cola con claves y
+  `sensitiveContent` → aprobar → contador vuelve → entrada `MENSAJE` con etiqueta y detalle
+  separados; nota + aviso visibles en `/history` con tipo `USUARIO`; el segundo falla sin el
+  arreglo). Jest: `moderation/moderation-log.spec.ts` (etiquetas = enumerado, tonos, filtro
+  generado, `openLogFor`, contador y refresco, cubierta sensible y permalink).
+
+## [2.38.0] — 2026-09-21
+
+Sexta parada del recorrido, la pantalla de Novedades (`/novedades`, `GET /api/whats-new`), y
+con ella el listado de mensajes de la búsqueda, que compartía todos los defectos.
+
+### Corregido — el feed era el único sitio donde el aviso de contenido sensible no aplicaba
+
+- Un mensaje marcado como «Contenido sensible» queda cubierto en el hilo hasta que el lector
+  pulsa «Mostrar», pero Novedades y la búsqueda imprimían `post.content` tal cual: publicado un
+  mensaje sensible en un hilo, un invitado lo leía entero en `/novedades` sin aviso (medido).
+  Ahora las dos pantallas aplican la misma cubierta (`.excerpt.cover.sensitive`, botón
+  «Mostrar»), con el mismo estado por visita que el hilo.
+- `GET /api/whats-new` y `GET /api/search` se renderizaban «para nadie»
+  (`postService.toDto(post, null)` fila a fila): `ignoredByViewer` salía siempre `false`, así que
+  un miembro veía en el feed y en la búsqueda, sin plegar, a las personas que ignora (medido con
+  `nube_tinta` ignorando a `paso_a_paso`: en el hilo `true`, en el feed `false`). Los dos
+  endpoints reciben ahora el principal y mapean la página con `PostDtoAssembler.toPage`
+  (reacciones e ignorados en una consulta por página en lugar de un par por fila); la SPA
+  pliega la fila («Estás ignorando a … · Mostrar igualmente») como en el hilo. Un mensaje
+  ignorado **y** sensible se pliega como ignorado y un solo «Mostrar» levanta ambas cubiertas.
+- El feed decía «respondió en» también para el mensaje que abre un hilo (medido con un hilo
+  nuevo). `FeedItemDto` añade `openingPost` (id mínimo por `createdAt` en
+  `PostRepository.findOpeningPostIds`, una consulta por página) y la fila dice «abrió el hilo».
+- El enlace de cada fila abría el hilo por el principio; ahora lleva `#post-{clave}` y aterriza
+  en el mensaje, en la página que toque (el hilo ya resolvía el ancla vía `/location` desde 2.35).
+  La búsqueda igual.
+- El extracto mostraba el marcado en crudo (`**`, `` ` ``, `>`). Nuevo `plainExcerpt()` en
+  `shared/rich-text.ts`: quita los marcadores, salta las líneas citadas (una cita ajena no
+  resume la respuesta; si el mensaje es solo cita, se muestra la cita), aplana y corta por
+  palabra con elipsis. Se usa en Novedades y en la búsqueda; el hilo sigue con `renderRichText`.
+
+### Verificación
+
+- Java: `thread/WhatsNewFeedFlowTest` (apertura vs. respuesta, `ignoredByViewer` solo para
+  quien ignora en feed, `search?q=` y `search?author=`); falla sin el cambio en `openingPost` y
+  pasa con él.
+- Jest: 4 casos nuevos en `whats-new.component.spec.ts` (verbo y enlace `#post-`, extracto
+  plano, cubierta sensible con «Mostrar», ignorado + sensible), 1 en `search.component.spec.ts`
+  (cubiertas y enlace al mensaje) y 5 en `rich-text.spec.ts` (`plainExcerpt`).
+- En vivo: `GET /api/whats-new` ⇒ `openingPost` `true` en las aperturas del semillero y `false`
+  en la respuesta 13; con sesión de `nube_tinta` ⇒ `ignoredByViewer=true` en el mensaje 12 del
+  feed, en `search?q=pomodoros` y en `search?author=paso_a_paso`; invitado y autor ⇒ `false`.
+
+## [2.37.2] — 2026-09-21
+
+Quinta parada del recorrido, ya con la pantalla de Novedades bajo medición: el primer enlace
+del feed que se siguió abrió un hilo en blanco. No era el feed; era la pantalla de hilo, y lo
+mismo pasaba en la mensajería privada.
+
+### Corregido — los enlaces por clave pública abrían la pantalla vacía
+
+- Desde 2.30 todos los listados enlazan por `publicKey` (`/t/0f7ab577-…`), la API lo resuelve
+  (`GET /api/threads/{clave}` ⇒ 200) y la pantalla de hilo sigue haciendo
+  `Number(params.get('id'))`: la clave se convertía en `NaN`, la condición `id > 0` fallaba y no se
+  hacía ninguna petición —esqueleto de carga para siempre, sin error ni aviso—. Solo abrían los
+  enlaces numéricos antiguos y los de la suite E2E (`/t/7`), por eso la suite no lo veía.
+  `ThreadComponent` pasa ahora la referencia tal cual (`openAt`/`load`/`watchNewReplies` y
+  `ForumApi.thread`/`similarThreads` aceptan `number | string`); el borrador de respuesta se
+  sigue guardando por el id numérico que devuelve la API, así que se recupera igual entre por
+  clave y por id.
+- `ConversationDetailComponent` hacía lo mismo con `/mensajes/{clave}` y además caía en
+  «Conversación no encontrada» cuando `Number.isFinite` fallaba: la bandeja enlazaba por clave y
+  ninguna conversación se podía abrir desde ella. Ahora pasa la referencia a
+  `GET /api/conversations/{ref}` y marca leída con el id numérico de la respuesta.
+- `SeoService`: la descripción de la ruta de hilo solo casaba con `/t/\d+`, así que las URL por
+  clave se quedaban con la descripción genérica del sitio. Casa con `/t/` a secas.
+
+### Verificación
+
+- Jest: caso nuevo en `thread.component.spec.ts` (abre `/t/{uuid}`, pide
+  `/api/threads/{uuid}` y `/similar`, recupera el borrador por id), en
+  `conversation-detail.component.spec.ts` (abre `/mensajes/{uuid}`, marca leída con `7`) y en
+  `seo.service.spec.ts` (`/t/{uuid}` ⇒ descripción de conversación). Los dos primeros fallan con el
+  código anterior (2 failed / 19 passed) y pasan con el arreglo.
+- En vivo contra la API: `GET /api/threads/{clave}` y `/similar` ⇒ 200; `Number(clave)` ⇒ `NaN`.
+
+## [2.37.1] — 2026-09-21
+
+Cuarta parada del recorrido, entrar y registrarse: el `returnUrl` que ya viajaba en la
+dirección por fin se usa, y solo si es una ruta interna.
+
+### Corregido — el `returnUrl` se escribía pero nadie lo leía
+
+- `AuthStore.sessionExpired`, `redirectGuestToLogin` y el aviso «Iniciar sesión» mandaban a
+  `/login?returnUrl=…`, pero `LoginComponent` navegaba siempre a `/` (también tras el TOTP) y
+  `authGuard` ni siquiera lo añadía: quien abría `/vigilados` sin sesión acababa en la portada
+  tras entrar. Ahora el guardia conserva `state.url`, la pantalla de entrada vuelve al destino
+  tras la contraseña o el segundo factor, y el registro —enlazado desde ahí con el mismo
+  parámetro— también, en lugar de a presentaciones.
+- Nuevo `core/return-url.ts` (`safeReturnUrl`/`afterLoginUrl`): solo rutas que empiezan por
+  `/` (nunca `//host`, `/\`, esquemas, caracteres de control) y nunca `/login` ni `/register`,
+  que harían bucle. Cualquier otra cosa cae en la portada. Sin esto, honrar el parámetro habría
+  abierto una redirección tras teclear la contraseña.
+- Con sesión ya iniciada, `/login` no muestra el formulario: sigue al destino (o a la portada).
+- README: «Recuérdame» decía guardar usuario **y contraseña ofuscada**; el código guarda solo el
+  identificador y purga el formato antiguo al leerlo (`AuthStore.rememberedId`). Redactado tal
+  como funciona.
+
+### Verificación
+
+- `core/return-url.spec` (4), `auth.guard.spec` +1, `login.component.spec` +3 (vuelta al
+  destino con consulta y fragmento, enlace a registro con el parámetro, externo ignorado, sesión
+  previa sin llamar a la API), `register-behaviors.spec` +2. Jest 419.
+
+## [2.37.0] — 2026-09-21
+
+Tercera parada del recorrido, la portada y los tablones: la «última respuesta» de cada foro
+nombra a quien la escribió y abre el hilo en ese mensaje, y el sello de actividad de un hilo
+sigue al último mensaje que la comunidad puede leer.
+
+### Corregido — la portada acreditaba la última palabra a quien abrió el hilo
+
+- `CategoryService.toLatestPost` construía la vista previa con `thread.getAuthor()`: medido en
+  vivo, el foro `habitos` decía `nube_tinta` cuando el último mensaje del hilo era de
+  `piano_y_lluvia`. Nuevo `post/LatestPostFinder` (una consulta por listado,
+  `PostRepository.findLatestVisibleByThreadIds`, autor precargado) resuelve el **último mensaje
+  visible** —ni borrado ni en cuarentena— y lo comparten la portada, los tablones, tendencias,
+  búsqueda, vigilados, marcadores y similares.
+- `LatestPostDto` gana `postId`/`postKey` (nulos si lo único del hilo sigue retenido: la vista
+  previa nombra entonces el hilo y su autor); `ThreadListItemDto` gana `lastPostAuthorUsername`
+  y `lastPostKey` con la misma regla. Sin migración.
+- **`lastPostAt` sigue al mensaje visible**: se sella con `post.getCreatedAt()` (no con un
+  `Instant.now()` posterior), **retrocede** al borrar la última respuesta
+  (`PostService.syncLastPostAt`, también usado al aprobar) y una **respuesta en cuarentena no
+  lo mueve** hasta que el staff la aprueba —antes encendía el foro como «sin leer» para lectores
+  que no podían ver nada nuevo y lo subía en el orden por actividad.
+- **SPA**: la portada enlaza la última respuesta a `/t/{clave}#post-{clave}` (la pantalla del
+  hilo ya sabe abrir esa página); la fila del tablón muestra **quién** escribió el último
+  mensaje (con tarjeta al pasar) y el «hace X» enlaza al mensaje. Sin mensaje visible, ambas
+  pantallas conservan el comportamiento anterior.
+
+### Verificación
+
+- `LatestReplyFlowTest` (4, foro propio por prueba): autor y clave del último mensaje en portada
+  y tablón; el borrado devuelve la última palabra al mensaje anterior con su instante; una
+  respuesta retenida no cambia autor, instante ni marcador de no leído de un lector que ya
+  visitó el foro, y sí lo hace al aprobarla; una apertura retenida deja `postId`/`postKey`
+  nulos. `home.component` +1 y `category.component` +1 (Jest).
+- En vivo: tras borrar el mensaje 9 del hilo 5, la portada de `habitos` pasa a `apuntes_y_cafe`
+  (mensaje 8) y `/location` de esa clave responde `page 0, position 1`; la respuesta 13 de una
+  cuenta nueva (retenida) no toca el índice y, aprobada por `admin`, pasa a ser la última
+  respuesta con su autor real. `ng build`, `ng lint`, Jest y `make check` en verde.
+
+## [2.36.0] — 2026-09-21
+
+Segunda parada del recorrido, la campana: un aviso que ocurrió en un mensaje abre ese mensaje,
+en su página, y los dos veredictos de la cuarentena llegan por fin a quien escribió.
+
+### Añadido — la campana abre el mensaje, no solo el hilo
+
+- **V36 `notifications.post_id`** (también en la sombra `_aud`; sin clave foránea, como
+  `thread_id`, porque un aviso sobrevive al mensaje que lo causó). `NotificationService.notify`
+  gana la sobrecarga con `postId`; la usan las respuestas (`WatchService.notifyActivity` recibe
+  ya el id de la respuesta), las reacciones, las menciones escritas en un mensaje
+  (`MentionService.notifyMentions` con `postId`; las del muro siguen sin él) y la solución
+  marcada. `NotificationDto` expone `postId` y `postKey`; la clave se resuelve al renderizar y
+  queda a `null` si el mensaje fue borrado (la restricción de borrado lógico de `Post` lo oculta).
+- **SPA**: `core/notification-link.ts` decide el destino de un aviso —bandeja para privados;
+  `/t/{clave}` con `#post-{clave}` cuando hay mensaje; `/t/{clave}` a secas si no— y lo usan la
+  campana (`app.component`) y la página de notificaciones. La pantalla del hilo lee el fragmento
+  del router (`route.snapshot.fragment`) además de la barra, pregunta `/location` y abre esa
+  página.
+
+### Corregido — el veredicto de la cuarentena no llegaba a nadie
+
+- README prometía «rechazar elimina y avisa al autor», pero `rejectQuarantined` firmaba el
+  aviso con el propio autor como actor y `NotificationService.notify` lo descartaba por
+  autodirigido: medido en vivo, `unread-count` del autor seguía en 0 tras el rechazo. Ahora el
+  actor es el moderador; el texto nombra el hilo y el aviso no lleva mensaje (está a punto de
+  desaparecer, quizá con su hilo). La **aprobación**, que antes no avisaba, avisa también
+  («Tu mensaje en «…» ya es visible para todo el foro») con `postKey`, así que la campana abre
+  el mensaje recién publicado.
+
+### Verificación
+
+- `WordFilterFlowTest` +1 (`bothQuarantineVerdictsReachTheAuthor`: aprobación con `postKey` del
+  mensaje y actor `admin`; rechazo con `postId` nulo; dos no leídas al final).
+- `NotificationFlowTest` +2 (mención apunta al mensaje y un seguimiento no lleva ninguno; el
+  aviso sobrevive al borrado de su mensaje con `postKey` nulo) y las respuestas y reacciones
+  comprueban `postId`/`postKey`. `core/notification-link.spec` (5) y `notifications.component`
+  +1.
+- En vivo contra la base H2 de 2.35.0: Flyway aplica V36 en caliente (`Migrating schema to
+  version "36 - notification post id"`) y Envers valida la sombra; una respuesta retenida,
+  aprobada por `admin`, deja al autor un aviso `THREAD_MODERATED` firmado por `admin` con
+  `postKey`, y `/location` de esa clave devuelve `page: 1` para el autor y para un invitado; el
+  autor del hilo recibe el `REPLY` con la misma clave. Antes del arreglo, el rechazo dejaba
+  `unread-count` a 0.
+- `docs/SCHEMA.md` regenerado (36 migraciones, `notifications` 16 columnas).
+
+## [2.35.0] — 2026-09-21
+
+Primera pantalla del recorrido «sección a sección»: el hilo. Un enlace permanente abre ahora la
+página en la que está el mensaje, y al medirlo salió a la luz que la cuarentena anti-spam era
+invisible para todos… menos para los visitantes sin sesión.
+
+### Corregido — el enlace permanente encontraba el mensaje solo en la primera página
+
+- **Defecto medido**: «Copiar enlace» producía `/t/{hilo}#post-{clave}` y la pantalla del hilo
+  abría siempre `page=0`, así que en un hilo de 19 mensajes (tamaño de página 15) el enlace a
+  cualquiera de los cuatro últimos llevaba a una página en la que el ancla no existía; el lector
+  se quedaba arriba del todo sin explicación. Le pasaba igual a los saltos desde la cola de
+  denuncias (`#post-…` sin página).
+- **`GET /api/posts/{ref}/location?size=15`** (público, con ETag como el resto de lecturas):
+  responde `{threadId, threadKey, postId, postKey, page, pageSize, position, quarantined}`. La
+  página se calcula contando los mensajes que preceden al pedido **en el mismo orden que sirve
+  la página del hilo** (`pinned DESC, createdAt ASC`, desempate por `id`) y **para el mismo
+  espectador** (`countPrecedingInThread` / `countVisiblePrecedingInThread`), por lo que el
+  resultado coincide con lo que ese lector verá al abrirla; `size` respeta el techo de 100. Un
+  mensaje que el que pregunta no vería (hilo borrado, cuarentena ajena) es 404, no una pista.
+- **Pantalla del hilo**: «Copiar enlace» incluye la página (`?page=N#post-{clave}`); cambiar de
+  página escribe `?page=N` en la barra con `replaceUrl` (recargar o copiar la dirección vuelve a
+  la misma página, sin entradas de historial ni ancla arrastrada); y al abrir la pantalla, si la
+  URL nombra la página se usa, si solo trae `#post-…` se consulta `/location` y se carga esa
+  página, y si la consulta falla el hilo se abre desde el principio en vez de quedarse en blanco.
+  Los saltos a la última página (nuevas respuestas, respuesta propia) también dejan la página en
+  la barra.
+
+### Corregido — la cuarentena no se aplicaba al visitante sin sesión
+
+- `PostService.pageOfThread` daba al espectador anónimo la misma consulta que al staff
+  (`findPageByThreadId`, cuarentena incluida): un miembro registrado veía 16 mensajes en el hilo
+  de prueba y un visitante sin sesión —o un rastreador— veía los 19, contenido retenido
+  incluido, con la nota «Tu mensaje está en revisión…» debajo. La retención existe justo para
+  esos lectores. Ahora **solo el staff lee con la cuarentena dentro**; el invitado usa la
+  consulta de visibilidad con un id de autor que no casa con nadie. `RssFeedService` deja de
+  citar como extracto una apertura aún retenida. `whats-new`, la búsqueda y `findLatest` ya la
+  excluían y no cambian.
+- La nota de cuarentena de la pantalla del hilo, que ahora solo ven autor y staff, habla en
+  segunda persona al autor y en tercera al equipo («Mensaje en cuarentena: solo lo veis su
+  autor y el equipo hasta que se revise»).
+
+### Verificación
+
+- `PostLocationFlowTest` (5 flujos de integración): barrido de un hilo de 21 mensajes
+  comparando la posición y página de `/location` con las páginas reales del hilo; tamaño pedido
+  y techo; id y clave pública; invitado, otro miembro, autor y staff frente a un mensaje
+  retenido por un filtro de palabras (el invitado ve 3 mensajes y obtiene 404, el autor lo
+  localiza en su sitio, el staff cuenta 4); y el RSS sin la apertura retenida. Con el arreglo de
+  `pageOfThread` desactivado el caso del invitado falla (`expected: 3, but was: 4`), así que la
+  prueba discrimina. `PublicReadEtagFilterTest` +1 (`/location` queda etiquetada).
+- Jest: `thread.component.spec` +5 (página por `?page=`, ancla sin página ⇒ consulta y carga de
+  la página devuelta, 404 ⇒ hilo desde el principio, página+ancla sin consulta, `goToPage`
+  escribe `?page=` sin historial), `thread-moderation.spec` +1 (nota en tercera persona);
+  los stubs de `ActivatedRoute` de los tres specs del hilo modelan `queryParamMap`.
+- En vivo contra H2 (hilo 9: 19 mensajes, 3 retenidos): invitado y miembro ven 16 y las 16
+  localizaciones coinciden con sus páginas; autor y admin ven 19 con 19/19; el mensaje retenido
+  da 404 al invitado y al miembro y 200 al autor y al admin; el RSS ya no contiene el texto
+  retenido. `ng build` y `ng lint` limpios.
+
+## [2.34.0] — 2026-09-21
+
+Las lecturas públicas llevan ETag y revalidan a 304: cuando nada ha cambiado, no viaja nada.
+
+### Qué entra
+
+`PublicReadEtagFilter`, un `ShallowEtagHeaderFilter` de Spring acotado a las
+lecturas anónimas —las mismas trece rutas `GET` que `SecurityConfig` permite sin
+sesión— y registrado en la cadena de seguridad detrás del modo privado, para que
+un foro que responde 403 a los invitados no les entregue antes una etiqueta.
+Etiquetas **débiles** (`W/"…"`): la representación comprimida y la plana son la
+misma entidad, y Tomcat se niega a comprimir una respuesta con etiqueta fuerte.
+
+Medido en vivo sobre las once rutas públicas: todas responden `304` con **0
+bytes** a la segunda petición. Lo que se ahorra por revalidación es lo que
+2.33.0 dejó tras comprimir: 3 025 B en `/api/whats-new`, 1 689 B en
+`/api/categories`, 1 695 B en el feed. El ETag es idéntico con y sin gzip
+(`W/"0373237e…"` en ambos casos), que es lo que hace posible el 304 en cualquiera
+de las dos.
+
+### Lo que la etiqueta NO hace, dicho claro
+
+- **No ahorra trabajo al servidor.** La etiqueta se calcula sobre el cuerpo ya
+  renderizado; la base de datos se consulta igual. El ahorro es de red y de
+  cliente. Medido: 200 ≈ 18–26 ms, 304 ≈ 14–23 ms. Si algún día hace falta
+  ahorrar CPU, la herramienta es otra (`Last-Modified` desde la fecha del último
+  mensaje) y este cambio no la prejuzga.
+- **No es un riesgo entre cuentas, y conviene explicar por qué la sospecha es
+  razonable y errónea.** `/api/threads/{id}` es pública pero su cuerpo depende
+  de quién mira (`bookmarked`). Una etiqueta superficial se calcula *después* de
+  renderizar el cuerpo para *esta* petición, así que la etiqueta de otra cuenta
+  solo coincide si los dos cuerpos son idénticos byte a byte —y entonces el 304
+  es correcto. Hay una prueba que lo demuestra haciendo que los cuerpos difieran.
+- **No etiqueta las lecturas privadas.** No por seguridad —ver el punto
+  anterior— sino por proporción: las privadas se sondean con cuerpos pequeños
+  donde el ahorro serían unos cientos de bytes, y una superficie pequeña es más
+  fácil de ampliar con evidencia que de encoger después.
+
+### Verificado
+
+- `PublicReadEtagFilterTest` (7): la lista permitida, los límites por segmento
+  (`/api/site` no arrastra `/api/sitemap`), `/api/members/me*` fuera aunque
+  comparta prefijo, `HEAD` como lectura, y una prueba que **fija la lista** para
+  que cambiar una ruta de manos obligue a tocar este fichero y decir por qué.
+- `ConditionalReadsTest` (6), por la cadena de seguridad real: etiqueta y `304`
+  vacío; un hilo nuevo invalida la etiqueta del listado; la etiqueta de otra
+  cuenta no se acepta cuando los cuerpos difieren; sin etiqueta en privadas, en
+  errores y en `/api/auth/*` (que conserva su `no-store`).
+- **Discrimina**: con el filtro fuera de la cadena, 3 de las 6 fallan.
+- `SecurityHeadersFilterTest` sigue en verde: el `no-store` no se toca.
+- `make check` EXIT=0.
+
+### Un detalle que salió al medir
+
+`/api/threads/{id}` incrementa `viewCount` en cada lectura, así que **nunca
+revalida**: cada respuesta es distinta de la anterior. No es un fallo de la
+etiqueta —está haciendo exactamente lo que debe— pero deja esa ruta sin el
+beneficio. Contar la visita en otro sitio (o no contarla en revalidaciones) es
+una decisión de producto que no se toma aquí.
+
+
+## [2.33.0] — 2026-09-21
+
+El API comprime sus respuestas, y al mirarlo de cerca salió a la luz una traza que cada pestaña cerrada dejaba en el log.
+
+### Compresión HTTP
+
+Spring Boot trae la compresión desactivada y el foro nunca la había encendido:
+cada listado de hilos y cada cuerpo de mensaje viajaba en claro. Medido sobre el
+API en marcha, no estimado: `/api/categories` pasa de **5 180 a 1 693 bytes**
+(−67 %) y el feed RSS de 4 496 a 1 693 (−62 %). Un error de validación de 375
+bytes también se comprime cuando el cliente lo acepta.
+
+Dos decisiones en el `application.yml`, y las dos tienen prueba:
+
+- **La lista de tipos es explícita** porque la que trae Spring por defecto no
+  incluye `application/problem+json`, que es lo que devuelve
+  `RestExceptionHandler`. Heredarla habría dejado sin comprimir justo los errores
+  de validación, que con su lista de campos son de las respuestas más largas.
+- **`text/event-stream` queda fuera** a propósito. Las notificaciones en directo
+  son un flujo abierto y comprimirlo haría que el contenedor retuviera los bytes
+  hasta llenar un búfer: el ahorro sería ridículo y el coste, que los avisos
+  lleguen tarde. Comprobado en vivo: con el cliente pidiendo gzip, el stream
+  responde `text/event-stream` sin `Content-Encoding` y el evento `refresh`
+  llega en claro en menos de dos segundos.
+
+Umbral de un kilobyte: por debajo, la cabecera y el diccionario inicial se comen
+el ahorro.
+
+### Corregido — una traza por cada pestaña cerrada
+
+Al probar la compresión contra el stream apareció en el log un `WARN` con pila
+completa, `No converter for [class ProblemDetail] with preset Content-Type
+'text/event-stream'`, intermitente: 2 de cada 6 abandonos. No lo causa la
+compresión —se reproduce sin ella— pero la hace más frecuente al cambiar los
+tiempos de escritura.
+
+La raíz estaba en `handleUnexpected`. Cuando el cliente abandona el stream, el
+código ya sabía que no era un incidente (`AsyncRequestNotUsableException`) y lo
+trataba como tal… devolviendo un `ProblemDetail` que MVC intentaba renderizar
+con el `Content-Type` ya comprometido del stream. No hay conversor para eso, el
+advice fallaba, MVC lo anotaba con pila completa y caía al siguiente resolutor,
+que producía el mismo 500. El estado no cambiaba; el ruido sí.
+
+Ahora esa rama devuelve un `ResponseEntity` sin cuerpo: no se puede escribir en
+un socket que ya no existe, así que no se pide renderizar nada. Los 500 normales
+siguen devolviendo su documento de problema y emitiendo su incidente, con prueba
+propia.
+
+### Verificado
+
+- `HttpCompressionTest` (5): lo que resuelve el `application.yml` real, ligado
+  con `ApplicationContextRunner` como hace `ProductionProfileTest`, sin arrancar
+  nada.
+- `HttpCompressionLiveTest` (2): la **primera prueba del proyecto sobre un puerto
+  real**. MockMvc no pasa por Tomcat, que es donde se comprime; un test MockMvc de
+  esta función pasaría con la compresión apagada. Pide con y sin `Accept-Encoding`,
+  descomprime el cuerpo y comprueba que es el mismo JSON. Cliente HTTP del JDK,
+  no `TestRestTemplate`, para que nadie descomprima por debajo.
+- `UnexpectedErrorHandlingTest` (3): el 500 genérico con su documento y su
+  incidente; el stream abandonado sin cuerpo y sin incidente; y un resolutor
+  centinela detrás del advice que registra si MVC tuvo que buscar otro. **Con el
+  handler antiguo falla exactamente esa prueba y solo esa**: 2/3 antes, 3/3
+  después.
+- En vivo, con arreglo y compresión: **12 abandonos, 0 trazas** (antes 2 de 6).
+
+Un detalle del arnés: la prueba de puerto real necesita
+`spring.main.register-shutdown-hook=false`. Bajo la consola JUnit autónoma el
+hook de apagado corría con el cargador de clases ya desmontado y Logback fallaba
+al cargar su propio `ThrowableProxy`, una pila tras cada resumen verde. El
+framework de pruebas cierra el contexto por sí mismo; el hook no tiene nada que
+hacer ahí.
+
+
+## [2.32.0] — 2026-09-21
+
+La interpolación de parámetros de MySQL deja de ser un riesgo abierto: un único sitio la hace, pregunta el sql_mode y se comprueba sobre el texto que cruza la red.
+
+### Por qué esta pieza y no otra
+
+El almacén sigue sobre SQLite, y pasar `store.rs` a MySQL es una operación grande
+que el ADR 0008 no prejuzga. Pero hay una parte de ese trabajo que conviene
+resolver antes que ninguna, porque es donde un backend MySQL se rompe de verdad:
+**el protocolo de texto no liga parámetros**. Los valores viajan dentro de la
+propia sentencia, así que alguien tiene que escribirlos ahí, y si lo hace mal el
+resultado no es un error: es una inyección o un dato mal guardado.
+
+Eso es lo que entra ahora, aislado y probado, para que quien escriba el almacén
+no tenga que volver a pensarlo.
+
+### Añadido — valores, literales e interpolación
+
+- `Value` (`Null`, `Int`, `Float`, `Text`, `Bytes`) con `Value::text` y
+  `Value::optional_text`, que es la que hace falta para un `Option<&str>` de la
+  capa de datos: `None` es NULL, no una cadena vacía.
+- `Conn::query_params` y `Conn::execute_params`. `execute` —y con él el recuento
+  de filas afectadas— es nuevo también: hasta ahora un paquete OK se descartaba
+  sin leer cuántas filas había tocado.
+- `interpolate`, que **recorre** la sentencia en vez de reemplazar `?`. Dentro de
+  una cadena, de un identificador entre acentos graves o de un comentario —`--`,
+  `#` y `/* */`— un `?` no es un marcador. Con un reemplazo global,
+  `WHERE nota = '¿?'` se habría roto y, peor, el marcador de verdad se habría
+  quedado sin parámetro: el fallo no sería un error sino un dato mal guardado.
+  Si marcadores y parámetros no cuadran, falla en vez de adivinar.
+
+### El `sql_mode` se pregunta, no se supone
+
+Escapar bien depende de si el servidor está en `NO_BACKSLASH_ESCAPES`, y la
+diferencia no es cosmética: en el modo habitual `'a\'` **no** cierra la cadena —la
+barra escapa la comilla— y el texto sigue hasta la comilla siguiente, tragándose
+de paso cualquier marcador. Con `NO_BACKSLASH_ESCAPES` la cadena termina ahí
+mismo. Hay una prueba para cada lado.
+
+Duplicar comillas y escapar barras a ciegas habría sido seguro contra inyección
+en los dos modos, pero corrompería cada barra invertida de los datos en un
+servidor configurado así. Por eso `Conn` pregunta `SELECT @@sql_mode` la primera
+vez que interpola algo y lo recuerda; no se pregunta al conectar porque la
+mayoría de las conexiones no interpolan nada.
+
+### Verificado
+
+Trece pruebas de unidad nuevas: un intento de inyección completo
+(`'; DROP TABLE incident; --` queda dentro de un único literal), los caracteres
+de control y su secuencia, los dos `sql_mode`, comillas duplicadas dentro de una
+cadena, `?` dentro de cadena, de identificador y de los tres tipos de comentario,
+marcadores que no cuadran en las dos direcciones, los literales de cada tipo —con
+`1.0` y no `1`, que MySQL leería como entero—, los flotantes no finitos como NULL
+porque MySQL no conoce NaN, y la cadena vacía distinta de NULL.
+
+Y tres pruebas nuevas contra el servidor, que es donde está la diferencia: el
+servidor de prueba **devuelve la sentencia tal como la recibió**, así que la
+comprobación es sobre el texto que cruzó la red y no sobre lo que el cliente cree
+haber escrito. Un test escrito por quien escribe el cliente comparte sus
+malentendidos; este no.
+
+Con todo: **261 pruebas de librería** (eran 248) y **7 de integración** (eran 4).
+`make check` EXIT=0 con todas las puertas ejecutadas, Clippy `-D warnings` y
+rustfmt limpios a la primera.
+
+### Lo que sigue pendiente
+
+El almacén. `db::Db` expone veinte métodos del modelo SQLite —`prepare`, `step`,
+`column_*`, PRAGMAs, WAL—, `store.rs` tiene veintidós sentencias repartidas en
+veintiún `prepare` y seis módulos dependen de ello. La interpolación ya no es el
+obstáculo; el seam sigue sin tomarse y el ADR 0008 sigue sin prejuzgarlo.
+
+
+## [2.31.0] — 2026-09-21
+
+El servicio de auditoría se arranca con un comando: entra el guión que faltaba en la capa Bash y con él el objetivo make audit-rs-serve.
+
+### Corregido — una referencia que no llevaba a ningún sitio
+
+`scripts-agent-ai/audit-rs-dashboard.sh` abría su documentación diciendo que el
+cuadro de mando «necesita el servicio arrancado (`make audit-rs-serve`)». Ese
+objetivo **no existía**. La capa de PowerShell sí tenía `audit-rs-serve.ps1`
+desde la 2.25.0; la de Bash y el `Makefile` nunca recibieron el equivalente. El
+resultado era que en Linux y macOS no había forma documentada de levantar el
+servicio, y la que estaba escrita llevaba a un objetivo inexistente.
+
+Entra `scripts-agent-ai/audit-rs-serve.sh`, que replica el comportamiento del
+`.ps1`: token obligatorio —sin él no arranca, porque aceptaría escrituras de
+cualquiera—, aviso si mide menos de 32 caracteres, comprobación de puerto
+ocupado antes de intentar nada, y `--port`, `--token`, `--bind` y `--db`. La
+comprobación de puerto usa `/dev/tcp` de bash en vez de `ss` o `netstat`, que no
+están en todas partes; si este bash no lo tiene, la comprobación no concluye nada
+y el servicio falla al abrir el zócalo, que es donde se iba a enterar igual.
+
+Una diferencia a conciencia con el resto de objetivos `audit-rs-*`: la ausencia
+de toolchain aquí es un **error**, no un salto. `build`, `test` y `lint` se saltan
+con aviso porque quien trabaja solo en la aplicación no necesita compilar Rust,
+pero un script que dice «arrancado» sin haber arrancado nada es peor que uno que
+se queja.
+
+De paso: el objetivo compila en **release**, no en debug. Es lo que se va a
+ejecutar de verdad, y el perfil de release del módulo ya está afinado. Se ha
+alineado el `.ps1` para que las dos capas hagan lo mismo.
+
+Y `make help` ya lista los tres objetivos que faltaban en `.PHONY` —`serve`,
+`demo` y `dashboard`—, los dos últimos olvidados desde que se crearon.
+
+### Añadido — guía de ejecución
+
+El README del módulo tenía cuatro líneas de «puesta en marcha» que cubrían
+compilar, probar y pasar el linter, y nada sobre ejecutar. Ahora está el
+recorrido entero: arrancar el servicio, leer las credenciales que genera el
+primer arranque, abrir el cuadro de mando, y enganchar la API con
+`SERENITY_AUDIT_ENDPOINT` y el token. Incluye las dos rutas de ingesta con su
+cabecera `x-ingest-token`, el `GET /health`, y el dato que no se adivina: el
+cuadro de mando dibuja nueve series fijadas en `dashboard::DEFAULT_SERIES`, que
+son exactamente las que emite `TechMetricCollector`; una métrica con otro nombre
+se guarda igual, pero no aparece.
+
+También se corrige el mapa `.ps1` ↔ `.sh` de `scripts/README.md`, que marcaba el
+servicio sin equivalente en Bash y directamente no listaba el cuadro de mando.
+
+### Verificado
+
+El recorrido se ha ejecutado entero, no se ha escrito de memoria: servicio
+arrancado con `make audit-rs-serve TOKEN=… PORT=8792`, salida de arranque
+capturada (WAL activado, claves ajenas a 1, esquema migrado a la versión 1,
+operador `admin` creado), tres métricas y dos incidentes enviados por `curl`
+(`201` y `{"accepted":2,"received":2}`), el mismo envío **sin token y con token
+equivocado rechazado con `401`**, `GET /health` contestando
+`{"status":"ok","schema":1}`, y el cuadro de mando mostrando esos datos con sus
+chispas. Comprobado también que `technical-audit-rs/data/` —base y credenciales—
+queda fuera del repositorio por `.gitignore:15`.
+
+`make check` EXIT=0 con todas las puertas ejecutadas, ShellCheck sin hallazgos
+sobre el guión nuevo y el verificador de PowerShell en 29 ficheros · 0 problemas.
+
+
+## [2.30.0] — 2026-09-21
+
+El módulo de auditoría habla MySQL: cliente del protocolo escrito a mano y verificado contra un servidor que lo habla de verdad.
+
+### Añadido — cliente del protocolo MySQL
+
+El encargo pedía MySQL para la auditoría técnica, y chocaba de frente con una
+regla del proyecto: esta crate no descarga nada. Un driver de MySQL habría sido
+la primera dependencia externa del módulo, y justo la más difícil de justificar
+—es código de red que habla con un servidor, exactamente la superficie que la
+política de dependencias quiere mantener pequeña.
+
+Así que `src/mysql.rs` (708 líneas) implementa el **protocolo de texto** sobre
+`std::net::TcpStream`: tramas de tres bytes de longitud y uno de secuencia,
+saludo v10, autenticación `mysql_native_password`, juego de resultados con sus
+definiciones de columna, enteros y cadenas de longitud codificada en sus cuatro
+formas, y paquetes OK, ERR y EOF. Cubre lo que el almacén necesita —consultas y
+escrituras— y no cubre el protocolo binario de sentencias preparadas, ni TLS, ni
+compresión, ni cambios de plugin a mitad de sesión. Cada uno de esos límites
+está dicho en la documentación del módulo, no dejado a la intuición de quien lo
+use.
+
+Solo `mysql_native_password`, que es lo que usan MariaDB y MySQL hasta 5.7.
+MySQL 8 pide `caching_sha2_password` por defecto: contra ese servidor la
+conexión falla con un error que dice qué plugin se pidió y cuál se sabe
+responder, en vez de intentarlo a medias.
+
+Para eso hacía falta SHA-1, que no estaba. Entra en `crypto.rs` como
+implementación directa de FIPS 180-4 §6.1.2 con los cuatro vectores oficiales en
+las pruebas, incluido el del millón de «a». Es el mismo criterio que ya se
+aplicaba a SHA-256: un algoritmo que se escribe a mano se verifica contra
+vectores de quien lo especificó, no contra sí mismo.
+
+### Lo que se pudo verificar, y cómo
+
+Hasta ahora la posición era que el recorrido completo contra un servidor no se
+podía comprobar en un entorno aislado. Eso ha dejado de ser cierto:
+[`mysql-mimic`](https://pypi.org/project/mysql-mimic/) implementa el protocolo
+en Python puro y se instala desde PyPI. No es MySQL, y la diferencia importa —no
+valida dialecto, ni tipos de columna, ni InnoDB—, pero sí habla el protocolo, y
+eso es justo lo que pone a prueba un cliente.
+
+Con eso hay dos capas nuevas de pruebas:
+
+- Una prueba de unidad levanta un **servidor de pega** en un puerto local,
+  saluda con secuencia 0 y anota con qué secuencia responde el cliente. No
+  necesita nada instalado y cierra el único hueco que las pruebas de trozos
+  sueltos no podían cubrir: el diálogo.
+- `tests/mysql_en_vivo.rs`, cuatro pruebas de integración que **solo corren si
+  hay servidor**. Sin `SERENITY_AUDIT_TEST_MYSQL` avisan por stderr y se saltan;
+  un test que finge comprobar algo es peor que uno que admite que no lo hizo.
+  Comprobadas contra `tests/mysql_fixture.py` —un servidor mínimo de `mysql-mimic`
+  que entra en el repositorio para que cualquiera pueda repetirlo— cubren la
+  autenticación, un `SELECT` con sus nombres de columna, que un NULL no se
+  confunde con una cadena vacía, y que una contraseña equivocada produce un
+  error que dice que fue la autenticación.
+
+**Tres defectos reales que solo aparecieron hablando con un servidor.** Merece
+la pena dejarlos escritos, porque los tres pasaban todas las pruebas de unidad:
+
+1. La respuesta de autenticación se enviaba con secuencia 0 en vez de continuar
+   la del saludo. El servidor cerraba con `Expected seq(1) got seq(0)`, y desde
+   el cliente eso se leía como unas credenciales malas.
+2. El primer paquete de un juego de resultados pasaba por el mismo comprobador
+   que la respuesta de autenticación. Un `SELECT` de una sola columna empieza
+   por `0x01`, que no es ni un paquete OK ni un error: **la consulta más sencilla
+   que existe fallaba**.
+3. `max(13, longitud − 8).min(13)` para la segunda parte de la sal: el `.min(13)`
+   dejaba la expresión en una constante. Con los 21 bytes habituales da igual;
+   con un saludo mayor se habría truncado la sal.
+
+Los tres están corregidos y el primero tiene su prueba. De paso, la comprobación
+de que la longitud de una trama cabe en 24 bits ha dejado de ser un test para
+ser una aserción de compilación junto a la constante, que es donde sirve de algo.
+
+### Lo que **no** está hecho
+
+El almacén sigue sobre SQLite. `db::Db` expone veinte métodos del modelo SQLite
+—`prepare`, `step`, `column_*`, PRAGMAs, WAL—, `store.rs` tiene veintidós
+sentencias y seis módulos dependen de ello: cambiarlo de sitio es una operación
+grande, no un ajuste. Esta entrega deja el cliente listo y verificado; el
+almacén sobre MySQL queda pendiente y marcado como tal en la tabla de estado del
+módulo.
+
+### Corregido — documentación del módulo
+
+El README de `technical-audit-rs` llevaba varias versiones sin tocarse: marcaba
+como pendientes el esquema, la ingesta, los operadores y las consultas (todas
+hechas), daba un peso del binario que ya no era el real y documentaba dos
+variables de entorno de las ocho que existen. La tabla de estado se ha reescrito
+contando las pruebas que hay en el árbol —248 de librería más 4 de integración,
+repartidas módulo a módulo— en vez de lo que se planeó, y la de configuración
+está completa.
+
+
+## [2.29.0] — 2026-09-21
+
+El cuadro de mando ya está en el binario, y se ve contra datos reales.
+
+### Añadido — `audit-rs dashboard`
+
+Hasta ahora la interfaz no estaba donde parecía. El cuadro de mando existía y
+estaba completo —resumen, histograma apilado, ranking de fuentes, tabla de
+incidencias— pero solo lo ejercitaba `examples/demo.rs` con datos inventados:
+`main.rs` arrancaba el servicio HTTP y nada más. No había forma de abrir el
+binario y mirar nada, y las métricas que la aplicación empezó a enviar en 2.28.0
+solo se podían consultar a mano por `/api/metrics`.
+
+Dos módulos nuevos lo cambian:
+
+- `client`, un cliente HTTP de unas cien líneas sobre `std::net::TcpStream`. El
+  otro lado de `http`, que era solo servidor y no tenía nada que reutilizar.
+  Pide `Connection: close` y lee hasta el fin del flujo: con unas pocas
+  peticiones cada pocos segundos, la sencillez que se puede auditar vale más que
+  ahorrarse un saludo TCP.
+- `dashboard`, el cuadro de mando. Se conecta, inicia sesión y consulta las
+  mismas rutas que cualquier otro cliente, así que puede mirar un servicio que
+  está en otra máquina.
+
+Nueve series por defecto, cada una con su chispa y su último valor, junto al
+resumen y a las incidencias recientes. El dibujo está separado de la lectura:
+`fetch` habla con la red y `render` no, así que todo lo que se puede romper al
+componer la pantalla se prueba sin servicio, sin puerto y sin esperas.
+
+### Dos decisiones
+
+**Sin teclado, a propósito.** Leer teclas exige poner la terminal en modo crudo,
+y eso sin crates significa FFI `unsafe` contra libc. En esta crate el `unsafe`
+está confinado a `db` y el compilador vigila esa frontera; ampliarla para poder
+pulsar `q` no vale lo que cuesta. El cuadro de mando se redibuja cada pocos
+segundos y se sale con Ctrl-C, que la terminal ya gestiona sola.
+
+**Un fallo de lectura se dibuja, no se oculta.** Si el servicio se cae mientras
+alguien mira, el panel dice por qué no puede leer en vez de quedarse en blanco o
+terminar el proceso. Justo cuando más falta hace mirar es cuando menos útil es
+una consola muda.
+
+### Sin TLS, y se dice
+
+Solo `http`. El servicio escucha en `127.0.0.1` por defecto; ponerlo detrás de un
+proxy con TLS es una decisión de despliegue. Implementar TLS sin crates no es
+razonable y fingir que sí sería peor.
+
+### Verificado contra el circuito completo
+
+Los dos servicios levantados a la vez, tráfico real contra la API y el cuadro de
+mando abierto encima: nueve series, 39 puntos, 66,8 ms de duración media, 180 MB
+de heap, 32 hilos y dos incidencias verdaderas de acceso anónimo a zona
+protegida. `cargo clippy --all-targets -- -D warnings` sin avisos, `rustfmt`
+conforme y **244** pruebas (237 de biblioteca y 7 de documentación).
+
+## [2.28.0] — 2026-09-20
+
+La aplicación ya envía métricas al servicio de auditoría. Hasta ahora no lo hacía.
+
+### Añadido — el productor que faltaba
+
+`technical-audit-rs` tenía `POST /ingest/metrics`, la tabla `metric_sample`, la
+retención, las consultas por serie y los 230 tests que las cubren. En el lado de
+la aplicación, `HttpTechSignalSender` construía su URL así:
+`URI.create(endpoint + "/ingest/incidents")`. Solo incidentes: no había Micrometer,
+ni Actuator, ni nada que midiera. El cuadro de mando podía dibujar tendencias de
+latencia y memoria de un servidor que nunca le había enviado un número.
+
+Cinco clases cierran el circuito, todas en `observability/` y siguiendo el patrón
+que ya había para los incidentes:
+
+- `TechMetric`, el punto de una serie. Sin instant: lo sella el transporte, para
+  que todas las muestras de una instantánea compartan momento en vez de
+  repartirse por lo que tardó medirlas.
+- `TechMetricSender` y `HttpTechMetricSender`, el mismo hueco y el mismo
+  transporte que los incidentes. Comparten endpoint y token porque es el mismo
+  servicio; pedir un segundo par de variables solo crearía una forma de
+  configurarlas mal.
+- `TechMetricCollector`, que agrega y publica.
+- `RequestMetricsFilter`, que mide cada petición desde fuera de la cadena de
+  seguridad, para que el tiempo incluya lo que se gasta en ser rechazada.
+
+Doce series: peticiones, fallos de servidor y de cliente, duración media y máxima,
+heap usado y máximo, hilos vivos, tiempo en marcha, y el estado de la propia cola
+de incidentes —cuántos diagnósticos se están perdiendo, que hasta ahora era
+silencioso.
+
+### Dos decisiones que conviene que se vean
+
+**Sin biblioteca de métricas.** Micrometer sería lo convencional y no es una mala
+respuesta, pero este repositorio pide justificación por dependencia y para doce
+series `java.lang.management` ya da los números. Si más adelante hace falta un
+histograma, cabe aquí sin cambiar el contrato.
+
+**Agregados, no una muestra por petición.** Una petición no produce un punto:
+mueve un contador, y la instantánea los resume. Una muestra por petición haría
+crecer el almacén de auditoría con el tráfico, que es justo lo que un servicio de
+diagnóstico no debe hacerle al servicio que diagnostica. El precio es que la
+distribución se resume en vez de conservarse.
+
+La entrega no ocurre en el hilo del planificador: el de Spring es único y lo
+comparten la caducidad de sanciones y el mantenimiento de IP de acceso, así que un
+servicio de auditoría colgado retrasaría la moderación. La instantánea se entrega
+a un hilo propio.
+
+### Verificado de punta a punta, no solo por unidad
+
+Seis pruebas nuevas sobre el colector —304 en total— y, lo que importa, los dos
+servicios levantados a la vez con tráfico real contra la API: el auditor registró
+las doce series, `http.requests` marcó 8 en la ventana de las ocho peticiones, y la
+duración media pasó de 104 ms en frío a 13,7 ms después. Sin esto, la suite habría
+pasado igual con el circuito roto.
+
+### Lo que sigue sin existir
+
+La interfaz. `technical-audit-rs` dibuja un cuadro de mando completo —resumen,
+histograma apilado por nivel, fuentes, tabla de incidencias— y funciona, pero
+solo lo ejercita `examples/demo.rs` con datos de ejemplo: el binario arranca el
+servicio HTTP y nada más, y no hay pantalla de métricas. Las series se consultan
+por `/api/metrics`. Es el siguiente paso, no uno dado.
+
+## [2.27.0] — 2026-09-20
+
+Primer bloque de cimientos: una configuración que se puede desplegar y puertas de
+CI para lo que ya se comprobaba a mano.
+
+### Añadido — perfil de producción
+
+Hasta ahora existía un único `application.yml`, y en él convivían los valores de
+desarrollo con los únicos valores que había. Tres de ellos no deben salir de una
+máquina de desarrollo: la clave de firma JWT es un literal del repositorio,
+`seed-demo-data: true` siembra cuentas con contraseñas escritas en el código, y
+`server.error.include-message: always` le describe el fallo a quien lo provoca.
+
+`application-prod.yml` no duplica la configuración: hereda de `application.yml` y
+solo retira los valores por defecto que son peligrosos fuera de desarrollo. La
+clave de firma y la URL pública se exigen por entorno; sin ellas la aplicación no
+arranca. Los oríenes CORS quedan vacíos, que es el fallo seguro: el comodín
+`https://*.e2b.app` solo tiene sentido para la previsualización del entorno.
+
+Cinco pruebas fijan el contrato contra el fichero real, no contra una copia de sus
+valores. Cuatro son obvias; la que importa es la primera, y salió de un fallo:
+comprobar que el contexto arranca no demuestra nada aquí, porque un marcador sin
+resolver llega a `AppProperties` como el texto `"${SERENITY_JWT_SECRET}"` y se
+vincula sin queja a un `String`. Lo que rechaza la clave es la comprobación de
+longitud del constructor de `JwtService`, así que la prueba construye un
+`JwtService`. Verificado además arrancando la aplicación de verdad: sin la
+variable falla con «La clave de firma JWT debe tener al menos 32 bytes», y con
+ella arranca en 14,9 s, responde 200 en `/api/health` y devuelve 401 al admin de
+demostración, que ya no se siembra.
+
+### Añadido — puertas que existían como herramienta y no como puerta
+
+`schema-map check` y `a11y-audit check` estaban escritas, probadas y documentadas
+en el README, pero solo se podían invocar a mano: sin objetivo de Makefile no
+entraban en `make check` ni en la CI, y una comprobación que depende de que
+alguien se acuerde no comprueba nada. Ahora son `make schema-check` y
+`make a11y-check`, y corren en los dos sitios.
+
+El módulo de auditoría técnica no tenía **ninguna** puerta: ni compilar, ni
+Clippy, ni sus 230 pruebas se ejecutaban en ninguna parte. Estaba registrado como
+deuda (§9.1 del informe) y era el único componente del repositorio sin verificar.
+El trabajo nuevo corre las tres cosas con `AUDIT_RS_STRICT=1`, que es lo que
+convierte la puerta en puerta: sin esa variable, un toolchain que no se instale
+produce un aviso y el trabajo pasa en verde sin haber comprobado nada. Comprobado
+en las dos direcciones — sin la variable sale 0, con ella sale 1.
+
+La superficie API cruzada se ejecuta ya en la CI. El README afirmaba que sí; no
+era cierto, y ahora lo es.
+
+### Corregido — `make help` ocultaba los objetivos con dígitos
+
+El patrón que recoge los objetivos documentados era `^[a-zA-Z_-]+:`, sin dígitos.
+`a11y-check` y `e2e` no aparecían en el catálogo: `e2e` llevaba oculto desde que
+se escribió. Con `0-9` en la clase, `make help` lista los 32 objetivos que hay.
+
+### Cambiado
+
+`setup-web` admite `install-dependencies: "false"`. El trabajo de Rust necesita
+`npm` porque el toolchain sale del registro de npm, pero no las 1.198
+dependencias de la SPA; sin el conmutador se instalaban igual. La versión de Node
+sigue declarándose una sola vez, que es para lo que existe la acción compuesta.
+
+### Verificación
+
+`make check` completo en verde: versión 2.27.0 en los cinco sitios · Checkstyle ·
+**298** pruebas de la API · 395 de la SPA en 69 suites · política de dependencias ·
+241 pruebas de `tools/` · Ruff · ShellCheck · superficie API con 0 llamadas rotas ·
+esquema sin anomalías · contraste dentro de WCAG AA · auditor estático sobre 833
+ficheros sin hallazgos · Clippy · rustfmt · 230 pruebas del módulo de auditoría.
+Los flujos YAML se validaron con analizador, y el arranque en `prod` se comprobó
+ejecutando la aplicación, con y sin el secreto.
+
+## [2.26.0] — 2026-09-20
+
+Ronda de orden: fuera lo muerto, nombres que dicen lo que hay y documentación que
+cuadra con el código.
+
+### Eliminado — `tools/journal-inspector`
+
+No era redundante con otra herramienta: estaba muerta. Su cliente en vivo llamaba
+a `/api/system/events` y `/api/system/logs`, que dejaron de existir en 2.22.0, y
+su modelo mapeaba `event_journal` y `system_logs`, borradas en V34 y V35.
+
+Lo que la hacía pasar por viva es lo que conviene recordar: sus 42 casos seguían
+en verde. Se ejercitaban contra volcados NDJSON fijos, no contra la API, así que
+una suite completa no podía notar que ya no había nada al otro lado. **Un test
+que pasa no prueba que la funcionalidad exista.** Su función la cubre
+`technical-audit-rs`, que es donde viven ahora esos datos.
+
+`audit-viewer` no se toca: lee `audit_log` y consume `/api/admin/audit` y
+`/api/admin/audit/export`, que existen. De paso queda explicado por qué esos dos
+endpoints salían como «sin consumidor» en `make api-surface`: su consumidor es
+una herramienta de escritorio, no el navegador.
+
+### Cambiado — nombres que no decían lo que hay
+
+- **`com.serenity.forum.forum` → `com.serenity.forum.category`.** Una tartamudez
+  que además escondía el dominio: las once clases son de categorías. Su
+  controlador, `ForumController`, estaba anotado con
+  `@RequestMapping("/api/categories")` y todas sus rutas son de categorías; ahora
+  se llama `CategoryController`, como el servicio que hay detrás. `ForumVisit` se
+  queda como está: su nombre coincide con la tabla `forum_visits`, y cambiar solo
+  la clase dejaría un desajuste con el esquema.
+- **`RequestContext` → `ObservabilityContext`** y **`RequestContextFilter` →
+  `CorrelationIdFilter`**. Chocaban con `org.springframework.web.servlet.support.
+  RequestContext` y `org.springframework.web.filter.RequestContextFilter`; en
+  `SecurityConfig` el import del proyecto se leía como uno del framework, y el
+  código llevaba un párrafo explicando la colisión en vez de evitarla. Al no
+  chocar ya nada, se pudo quitar también el `@Component("requestCorrelationFilter")`
+  forzado, que solo existía para esquivar un conflicto de nombre de bean que el
+  renombrado hizo desaparecer.
+
+### Corregido — documentación que no cuadraba con el código
+
+Cifras medidas, no supuestas: **293** tests de la API (el README decía 286 en dos
+sitios), **395 en 69 suites** de la SPA (decía 408 en 71), **241** pruebas en los
+siete paquetes Python de `tools/` (decía 283 cuando eran nueve), **28
+controladores y 154 endpoints** (decía 30 y 159), migraciones **V1–V35** (`API.md`
+decía V32 y el árbol del README V33). El ROADMAP anunciaba 373 tests Jest.
+
+Donde un número solo adorna, se ha quitado en vez de mantenerlo: el árbol del
+backend ya no cuenta ficheros de test. Y donde la cifra importa, el párrafo dice
+ahora que la referencia es `make api-surface`, que es lo que las mide de verdad.
+
+El `TECHNICAL-AUDIT.md` no se ha reescrito: es un informe fechado y sus tablas de
+«resultado observado» son el registro de lo que se midió entonces. Solo se ha
+actualizado el inventario de herramientas, que sí afirma algo vigente, y se deja
+dicho por qué la suite no avisó de que `journal-inspector` estaba muerta.
+
+### Verificación
+
+`make check` completo en verde con todas las puertas ejecutadas, ninguna saltada:
+versión 2.26.0 en los cinco sitios · Checkstyle · 293 tests de la API · 395 de la
+SPA en 69 suites · política de dependencias · 241 pruebas de `tools/` · Ruff ·
+ShellCheck · superficie API con 0 llamadas rotas · auditor estático sobre 831
+ficheros sin hallazgos · Clippy sin avisos · rustfmt · 223 + 7 pruebas del módulo
+de auditoría.
+
+## [2.25.0] — 2026-09-20
+
+El proyecto se puede desarrollar en Windows 10 sin WSL, sin Cygwin y sin Git Bash.
+
+### Añadido — capa de PowerShell para el desarrollador
+
+28 scripts `.ps1` en `scripts/`, PowerShell nativo compatible con el Windows
+PowerShell 5.1 que trae Windows 10. No son un calco de los `.sh`: cada uno se ha
+escrito decidiendo cómo se hace esa tarea en Windows.
+
+- **Catálogo equivalente al `Makefile`**: `check.ps1` (todas las puertas, con
+  resumen), `api-build|test|checkstyle|run`, `web-install|build|test|lint|start`,
+  `tools-test|lint`, `version-show|check|next`, `api-surface`, `deps-check`,
+  `audit-rs-build|test|lint|demo|serve`, `e2e`, `clean`, `help`.
+- **`check-deps.ps1`**: diagnóstico de dependencias. En Linux los
+  `bootstrap-*.sh` *descargan* lo que falta; eso no es trasladable, así que aquí
+  se *informa*: versión detectada de cada herramienta y el comando de instalación
+  concreto de lo que falta.
+- **`selftest.ps1`**: autotest para ejecutar en la máquina real. Comprueba la
+  lógica de `lib.ps1` caso a caso y, sobre todo, que `Invoke-Programa` propaga el
+  código de salida real del programa (`cmd.exe /c exit 3`), que `Stop-ConError`
+  sale con el código pedido y que las variables de entorno se restauran incluso
+  si el bloque falla. Sale con 0 o 1, así que sirve de puerta.
+- **`lib.ps1`**: rutas resueltas desde `$PSScriptRoot` (ningún script asume el
+  directorio de trabajo), comprobación de dependencias *antes* de ejecutar, y
+  `Invoke-Programa`, que comprueba `$LASTEXITCODE` siempre. Ese es el error más
+  común al pasar de bash a PowerShell: un script que no lo mira termina en verde
+  aunque la herramienta de dentro haya reventado, y una comprobación que miente
+  es peor que no tenerla.
+- **`scripts/README.md`**: función y dependencias de cada script, lo que no se
+  puede migrar y por qué, y las instrucciones de arranque en Windows 10.
+
+### Cambiado — `scripts/*.sh` pasa a `scripts-agent-ai/`
+
+Los 12 scripts de shell se han movido con `git mv` a `scripts-agent-ai/`, que
+queda reservado a la automatización de Linux y macOS y a la CI. No se ha borrado
+ninguno. Se han actualizado **104 referencias** en `Makefile`, `ci.yml`,
+`deps-cache.yml`, `CONTRIBUTING.md`, `pull_request_template.md`,
+`dependabot.yml`, `tools/doctor` y nueve ficheros de documentación.
+
+Dos de esas referencias no eran cosméticas. `tools/guard/tests/golden.sh` lleva
+una directiva `# shellcheck source=../../../scripts/lib.sh` que habría quedado
+apuntando a un fichero inexistente. Y `shellcheck_check` recorría
+`$REPO_ROOT/scripts`, así que tras el movimiento no habría auditado nada y habría
+informado de éxito en vacío.
+
+`scripts/e2e` no se mueve: es un paquete de Node, funciona igual en Windows y es
+del desarrollador, no del agente.
+
+### Decisión — en Windows se usa Maven, no el bundle offline
+
+Los `.sh` compilan con `javac` contra un paquete de dependencias descargado
+aparte. Ese paquete contiene un **JDK de Linux** y une el classpath con `:`, que
+en Windows es `;`; además `rust_target()` deriva la tripleta con `uname` y aborta
+fuera de Linux y macOS. Ninguna de esas rutas es portable, así que los `.ps1`
+pilotan Maven, npm, Python y cargo, que es lo que ya hace la CI. Por eso no
+existe `bootstrap-deps.ps1`: no haría falta.
+
+Como consecuencia `api-build.ps1` pasa `-Dcheckstyle.skip=true`: el `pom.xml`
+liga `check-style` a la fase `validate` y `mvn package` lo dispararía, rompiendo
+la separación del `Makefile` entre compilar y comprobar estilo.
+
+### Limitación conocida — dos puertas no se ejecutan en Windows
+
+`check.ps1` cubre **11 de las 13 puertas** de `make check`. `lint-sh` (ShellCheck
+sobre los `.sh`) y `audit` (el auditor estático en Zig) necesitan binarios que
+los instaladores del proyecto solo reparten para Linux y macOS. El script las
+lista al final como **«NO COMPROBADO»**, nunca como correctas: una comprobación
+que se salta en silencio parece que cubre algo que no cubre. Las ejecuta la CI.
+
+### Verificación de esta capa
+
+Los `.ps1` **no se han ejecutado en Windows**: se escribieron en un entorno Linux
+sin PowerShell instalable. Lo comprobado es estático y real: sintaxis de los 28
+ficheros con la gramática de PowerShell (`tree-sitter-powershell`, que
+autoverifica rechazando cuatro fragmentos rotos antes de validar nada),
+colisiones con variables automáticas, BOM UTF-8 y convenciones
+(`scripts-agent-ai/ps1-verificar.py`). La comprobación en ejecución queda para
+`selftest.ps1` en la máquina de destino.
+
+Ese chequeo estático ya ha cazado un fallo real: un parámetro llamado `$Host`,
+que es una variable automática de solo lectura y habría hecho que `web-start.ps1`
+reventara al cargarse.
+
+### Corregido — documentación que citaba ficheros inexistentes
+
+- `docs/ARCHITECTURE.md` presentaba como «scripts que son contrato»
+  `test-backend.sh`, `checkstyle-backend.sh` y `run-backend.sh`. No existen: la
+  nomenclatura cambió y la documentación no. Ahora cita los nombres reales.
+- El mismo fichero anunciaba «122 tests» de backend y «90 tests Jest»; son 293 y
+  395. El `README.md` decía «286 tests» y «33 migraciones (`V1`–`V33`)»; son 293 y
+  35 (`V1`–`V35`).
+
+## [2.24.1] — 2026-09-20
+
+Arreglado un fallo de compilación y, sobre todo, el hueco que dejó pasar el fallo.
+
+### Corregido — `mvn spring-boot:run` no arrancaba
+
+- **Nueve métodos de `TechSignalEmitterTest` violaban la regla `MethodName`.** Estaban
+  en castellano con guiones bajos y acentos (`una_señal_emitida_llega_al_servicio`) y la
+  regla del proyecto exige `^[a-z][a-zA-Z0-9]*$`. Renombrados a camelCase en inglés, que
+  es la convención de **toda** la suite Java del repo: los nueve eran los únicos métodos
+  de prueba del proyecto que no la seguían. Se ha corregido el código y no la regla,
+  porque relajar `MethodName` para acomodar una excepción habría sido convertir un
+  descuido en convención.
+
+### Corregido — la verificación no comprobaba lo que comprueba el build
+
+Esto es lo que de verdad importaba. El fallo llevaba dos rondas en el repositorio y
+`make check` daba verde, por dos razones que se suman:
+
+- **`make check` no incluía `api-checkstyle`.** El objetivo listaba `api-test`,
+  `web-test`, `web-lint`, `deps-check`, `tools-test`, `tools-lint`, `lint-sh`,
+  `api-surface`, `audit` y los de Rust. Checkstyle no estaba.
+- **La CI tampoco.** El puesto de Java solo ejecuta `scripts-agent-ai/api-test.sh`, y ni ese
+  script ni `api-build.sh` invocan Checkstyle.
+
+El resultado es que **la única cosa que imponía el estilo era Maven**, que lo ata a la
+fase `validate`. Quien verifica con `make check` y quien construye con `mvn` no estaban
+comprobando lo mismo, y esa diferencia es justo donde se cuelan los fallos. Una regla
+que la puerta de verificación no comprueba es una regla que se rompe en cuanto alguien
+deja de pasar por Maven.
+
+- **`api-checkstyle` entra en `make check`**, como primer paso.
+- **La CI gana un paso de Checkstyle** antes de la suite, en su propio paso para que un
+  fallo de estilo no se confunda con un fallo de pruebas.
+
+### Corregido — el propio arreglo traía un error
+
+- El nombre del paso nuevo de la CI era
+  `Checkstyle (mismo alcance que el pom: src/main y src/test)`, y **ese dos puntos
+  rompe el YAML**: el analizador lo lee como un mapa anidado y el fichero deja de
+  parsear, con lo que ningún puesto de la CI habría corrido. Cambiado a un nombre sin
+  dos puntos. Se detectó validando el fichero con un analizador de verdad en vez de
+  dando por buena la indentación a ojo.
+
+### Corregido — las versiones llevaban tres rondas desincronizadas
+
+- **`package-lock.json` y el distintivo de versión del README seguían en 2.21.1** mientras
+  `pom.xml` y `package.json` iban ya por 2.24.0. `make version-check` lo detecta, pero
+  **ese objetivo tampoco estaba en `make check`** —y sí está en la CI—, así que las tres
+  rondas anteriores habrían fallado en el puesto de verificación de versiones.
+- **`version-check` entra en `make check`**, como primer paso. Ahora la versión cuadra en
+  los cinco sitios que la herramienta vigila.
+
+### Verificación
+
+`bash scripts-agent-ai/api-checkstyle.sh` en verde sobre `src/main/java` **y** `src/test/java`
+(con Checkstyle 10.12.4, la misma versión que fija el pom, así que el script reproduce
+lo que ve Maven). `TechSignalEmitterTest` 9 de 9 tras el renombrado. `make check` en
+verde **con `version-check` y `api-checkstyle` ya dentro**, `make version-check`
+confirmando que la versión cuadra en los cinco sitios, y `ci.yml` validado como YAML con
+13 puestos.
+
+## [2.24.0] — 2026-09-20
+
+Interfaz de la consola de auditoría: el lienzo, las gráficas y el cuadro de mando.
+
+### Añadido — `technical-audit-rs/src/ui/`
+
+Una interfaz de **terminal a pantalla completa**, en Rust y sin dependencias. No es
+una ventana del escritorio y conviene decir por qué: esta caja no descarga nada de
+crates.io —se compila con la red cortada y su superficie de suministro es cero—, y
+eso descarta todos los marcos de interfaz gráfica de Rust, que son externos. Lo que
+queda es dibujar sobre un terminal, que no necesita ninguna biblioteca.
+
+La separación que hace que sea verificable:
+
+```text
+datos ──> estado de la vista ──> lienzo de celdas ──> ANSI ──> terminal
+          (puro)                 (puro)              (puro)   (efecto)
+```
+
+Solo el último paso toca el mundo. El resto son funciones de datos a datos y están
+probadas celda a celda: 72 pruebas nuevas.
+
+- **`screen`** — el lienzo: celdas, estilos, recuadros con título, partición de
+  áreas y recorte. Las dimensiones se acotan a 1×1 porque un terminal puede
+  informar de cero columnas a mitad de un redimensionado, y un lienzo de ancho cero
+  convertiría cada cálculo de posición en una resta desbordada.
+- **`ansi`** — el volcado. Solo emite un cambio de estilo cuando el estilo cambia
+  (pintarlo en cada celda multiplica el repintado por cuatro o cinco, y por SSH eso
+  se ve como parpadeo) y resetea **al final de cada fila** y no del lienzo, para que
+  un `kill -9` a mitad de un repintado no deje el terminal del operador tintado.
+- **`theme`** — el color por significado, en un solo sitio. Cada nivel lleva además
+  su letra, porque el color no puede ser el único canal: el par rojo/verde es justo
+  el que menos se distingue, y una consola donde «se ve por el color» excluye.
+- **`charts`** — chispas, histogramas apilados por nivel y barras con su cifra.
+  Las barras se escalan contra el máximo de lo mostrado, que es una decisión con
+  trampa, y por eso **cada barra lleva su número**: la forma orienta, el número
+  informa.
+- **`format`** — conversión de época a fecha civil hecha a mano (algoritmo de
+  Hinnant) porque sin dependencias no hay `chrono`. Todo en UTC y no en la zona del
+  operador: una consola de diagnóstico compara la hora del incidente con la de los
+  registros del servidor, y esos están en UTC.
+- **`examples/demo.rs`** — cuadro de mando de ejemplo (`make audit-rs-demo`, con
+  `ANSI=1` para color). Los datos son inventados **y se dice en la cabecera**: una
+  consola de diagnóstico que muestra cifras de ejemplo sin marcarlas es peor que
+  ninguna.
+
+### Cambiado
+
+- **`scripts-agent-ai/audit-rs-test.sh` pasa a `cargo test --all-targets`.** No es un
+  adorno: un `cargo test` a secas **compila** los ejemplos pero **no ejecuta** sus
+  pruebas, y ahí vive la prueba de humo de la composición. Sin esta bandera esas
+  pruebas existirían sin correr nunca. Las de documentación se pasan en una segunda
+  invocación, porque `--all-targets` las deja fuera.
+- **Nuevo objetivo `make audit-rs-demo`** y su script, siguiendo el patrón del resto
+  de objetivos de Rust (cargan el toolchain vía `lib.sh` en vez de suponer que
+  `cargo` está en el `PATH`).
+
+### Decidido a conciencia
+
+- **Aritmética entera en las gráficas, no proporciones en coma flotante.** Clippy
+  pedía revisar las conversiones, pero la razón de fondo no es el lint: así el
+  escalón que le toca a un valor no depende de cómo redondee la coma flotante, que
+  es distinto entre plataformas. Dos consolas mirando los mismos datos deben dibujar
+  el mismo pico.
+- **`display_width` no cubre glifos de ancho doble** (chino, japonés, coreano) ni
+  emojis: se contarían como una columna cuando ocupan dos. Se deja así dicho en la
+  documentación del módulo, porque la tabla completa de anchos de Unicode sin
+  dependencias sería más código del que merece un caso que esta consola no produce.
+
+### Corregido
+
+- **`cargo test` no ejecutaba las pruebas de los ejemplos**, como se explica arriba.
+- **`titled_border` no rodeaba el título de espacios** aunque su documentación decía
+  que sí: salía `┌Incidencias─┐`, que parece un fallo de dibujo.
+- **Un desvío de reloj de pocos segundos se señalaba como «reloj adelantado».**
+  Ahora hay una tolerancia de 60 s: avisar por el ruido de sincronización
+  acostumbraría a ignorar el aviso, y entonces el desvío grande —el que sí indica un
+  servidor mal puesto en hora— pasaría desapercibido.
+
+### Verificación
+
+`make check` en verde: API 293 pruebas, SPA 395 pruebas en 69 suites, Checkstyle y
+ESLint limpios, `api-surface` con 0 rutas rotas, auditor con 884 ficheros y 0
+hallazgos, y el módulo de auditoría con **230 pruebas** (223 de biblioteca y 7 de
+composición), Clippy sin avisos y `rustfmt` limpio.
+
+## [2.23.0] — 2026-09-20
+
+Fuera el espejo que nadie leía; dentro el rastro que faltaba.
+
+Dos consecuencias de la ronda anterior quedaron abiertas y se resuelven aquí.
+
+### Eliminado — `event_journal`
+
+- **Migración `V35__drop_event_journal.sql`** y, con ella, `JournalEvent`,
+  `JournalDtos`, `EventJournalRepository`, `EventJournalService` y
+  `ObservabilityMaintenance`, que no hacía otra cosa que purgarla.
+- La tabla era un espejo y los espejos son lo que se desincroniza. `AuditService.record`
+  escribía cada entrada dos veces: en `audit_log` y en el canal `audit` de aquí.
+  `ModerationService.log` hacía lo mismo con `moderation_log` y el canal `moderation`
+  —su propio comentario lo llamaba «espejo». El canal `security` llegaba a través de
+  `AuditService`, así que también estaba ya en `audit_log`. Y nada la leía: su única
+  ventana era la consola técnica retirada en 2.22.0.
+- **Lo que no se ha perdido con ella**: el identificador de correlación, que era lo único
+  que esta tabla guardaba y las otras no. Es lo que ata todas las entradas de una misma
+  petición, así que `AuditService` lo añade ahora al detalle como `rid=…`, **reservando
+  el sitio antes de truncar** para que un detalle largo no lo empuje fuera de la columna
+  y deje la entrada con aspecto de completa habiendo perdido justo la parte que la hace
+  trazable. Tirar un duplicado es un ahorro; tirar trazabilidad no lo sería.
+
+### Añadido — las negativas por permiso dejan rastro
+
+- **`AuthRejectionAuditor.recordPermissionDenied`**: una fila por actor y permiso, con
+  dirección y clave solicitada, dentro de la misma ventana de 60 segundos que ya usaba
+  el auditor de rechazos.
+- **`PermissionService.require`** la registra antes de lanzar el 403. No era decorativo
+  que faltara: todas las rutas de administración se vigilan con permisos granulares en
+  lugar de con una regla de rol en la cadena de filtros —y ese modelo es el correcto,
+  porque un moderador tiene unos permisos y no otros—, lo que convertía a este punto en
+  el único lugar donde un intento rechazado podía quedar testimoniado. Se lanzaba y se
+  olvidaba. Sondear la administración era invisible.
+- La ventana importa aquí más que en ningún otro sitio de esa clase: una consola que
+  pinta varios widgets prohibidos a la vez escribiría una fila por widget.
+- La escritura de auditoría abre su propia transacción, así que la negativa deja su fila
+  incluso cuando la transacción de quien la provoca se revierte.
+
+### Cambiado
+
+- **`AuditService`** ya no depende del diario, y **`ModerationService`** ya no escribe el
+  espejo.
+- **Los tests** pasan a observar `audit_log` y `moderation_log` en lugar del diario. Es
+  además la observación correcta: afirmar contra un duplicado prueba que el duplicado se
+  escribió, no que el hecho quedó registrado.
+
+### Verificación
+
+`make check` en verde: API **293 pruebas**, Checkstyle sin violaciones, SPA 395 pruebas en
+69 suites, ESLint limpio, build de producción correcto, `api-surface` con 0 rutas rotas,
+auditor con 884 ficheros y 0 hallazgos, y `technical-audit-rs` con 149 pruebas, Clippy y
+`rustfmt` limpios. El esquema queda en **35 migraciones, 43 tablas y 544 columnas**.
+
+## [2.22.0] — 2026-09-20
+
+La observabilidad técnica sale de la aplicación y pasa a ser un servicio propio.
+
+Hasta ahora el foro hacía tres cosas a la vez: servir el foro, guardarse sus propios
+incidentes técnicos y exponérselos a quien tuviera el rol de administrador. Las dos
+últimas no le correspondían. Un administrador de la comunidad podía leer la traza
+interna del backend —rutas, estados, mensajes de excepción— desde la consola del foro,
+con la misma sesión con la que modera. Esta versión corta ese camino: la aplicación
+emite los incidentes y se olvida de ellos.
+
+### Añadido — emisión hacia el servicio de auditoría
+
+- **`observability/TechSignal`**: la señal plana que cruza la frontera. Nivel, origen,
+  mensaje, detalle, actor, ruta, método, estado, correlación y anfitrión, con recorte
+  de longitudes y nivel normalizado. Es un `record` sin comportamiento porque su única
+  tarea es viajar.
+- **`observability/TechSignalEmitter`**: cola acotada (1024) y un hilo demonio que
+  entrega en lotes de 32. `emit()` solo hace `offer`: nunca bloquea y nunca lanza.
+  La cola es acotada a propósito —una ilimitada convertiría un servicio de auditoría
+  caído en un desbordamiento de memoria del foro, que es justo lo que no debe pasar.
+  Tras tres fallos seguidos espera cinco segundos, para no quemar CPU ni saturar el
+  registro durante una caída larga.
+- **`observability/HttpTechSignalSender`**: transporte sobre `java.net.http`, sin
+  dependencias nuevas. Un 4xx descarta el lote y lo cuenta como entregado: reintentar
+  una petición mal formada solo repetiría el mismo error. Un 5xx o un fallo de red
+  sí se considera no entregado.
+- **`observability/TechIncidentRecorder`**: sustituye la mitad de escritura de
+  `SystemLogService`. Mismo umbral que antes —500 y superiores como `ERROR`,
+  401/403/429 como `WARN` de origen `security`, el resto ignorado— para que el cambio
+  de destino no cambie qué se considera incidente.
+- **Configuración** `serenity.audit.*`: endpoint y token de ingesta por variable de
+  entorno, **sin valores por defecto**. Si falta cualquiera de los dos, el bean de
+  transporte no se crea y el emisor se desactiva en silencio en lugar de romper el
+  arranque. El token no lleva default a la vista de que el despliegue de demostración
+  tiene `seed-demo-data: true`.
+
+### Eliminado — el almacenamiento y la exposición técnicos
+
+- **`system_logs`** (V24) y las cinco clases que la envolvían: `SystemLog`,
+  `SystemLogService`, `SystemLogController`, `SystemLogRepository`, `SystemLogDtos`.
+- **`EventJournalController`**: era la puerta HTTP del diario. El diario sigue dentro
+  de la aplicación, pero ya no se sirve.
+- **Migración `V34__drop_system_logs.sql`**: borra la tabla **y** las filas del canal
+  `system` en `event_journal`, que eran una segunda copia de los mismos incidentes.
+  Borrar la tabla y dejar la copia habría sido esconder el dato, no eliminarlo.
+  Es una migración nueva en lugar de una edición de V24: una migración que ya se
+  ejecutó en la base de alguien no se puede reescribir sin que Flyway se niegue a
+  arrancar.
+- **`/api/system/**`** desaparece de `SecurityConfig`. Las rutas caen ahora en el 404
+  que recibe cualquier ruta desconocida, que es lo que «esto ya no existe» debe parecer
+  desde fuera.
+- **Consola de administración**: fuera las pestañas «Registros del sistema» y «Diario
+  de eventos», sus cinco llamadas en `ForumApiService`, los modelos `SystemLog`,
+  `SystemLogStats` y `JournalEvent`, y sus estilos y especificaciones.
+  `admin.component.ts` baja de 974 a 782 líneas y su plantilla de 1039 a 742, con lo
+  que el componente sale del borde del límite de tamaño del auditor.
+
+### Cambiado
+
+- **`RestExceptionHandler` y `SecurityRejectionHandler`** escriben ahora en el emisor
+  en lugar de en el servicio de registro.
+- **`ObservabilityMaintenance`** purga solo el diario. El recibo del barrido pasa al
+  canal `audit` con la acción `journal_purged`: antes iba al canal `system`, que ya no
+  existe, y un recibo de limpieza escrito en el canal que se está limpiando no tiene
+  dónde quedar.
+- **Los tests de correlación** (`AccessFlowTest`, `ReportQueueFlowTest`,
+  `ClientErrorContractFlowTest`) leían `/api/system/events` como ventana de
+  observación. Ahora consultan el repositorio del diario y el emisor directamente, que
+  es además la observación más honesta: prueba la decisión que toma la aplicación, no
+  el almacenamiento que ahora es de otro.
+
+### Corregido
+
+- **Un lote de señales no entregado no se contaba como perdido.** `droppedCount()`
+  solo sumaba lo descartado por cola llena, así que la métrica que existe para revelar
+  una caída marcaba cero justo durante la caída. Lo detectó el tercer test del emisor.
+- **`TechSignalEmitter` no arrancaba.** Tenía dos constructores —el de inyección y uno
+  de paquete para los tests— y sin `@Autowired` Spring pedía uno sin argumentos que no
+  existe. Fallaban 180 pruebas de integración con el contexto caído.
+
+### Notas de arquitectura
+
+- **Al quitar `/api/system/**` no quedó ninguna regla de rol en la cadena de filtros.**
+  El denegador de acceso pasa a ser una red de seguridad en lugar de una ruta activa,
+  y con él el rastro `request_forbidden` que escribía. La propiedad sigue siendo
+  valiosa —es el rastro de quién sondea rutas de administración—, así que se prueba
+  contra el manejador directamente en lugar de eliminar la cobertura. Si en el futuro
+  se añade una regla de rol, la red ya está verificada.
+- **Un 403 por permisos del dominio no genera señal técnica**, y es lo correcto: que a
+  alguien le falte un permiso es el foro funcionando, no un incidente. Enviarlo al
+  servicio de auditoría enterraría los fallos reales bajo negativas rutinarias, que es
+  justo el ruido que esta separación viene a evitar.
+
+### Verificación
+
+`make check` en verde: API **294 pruebas** y 385 clases, Checkstyle sin violaciones,
+SPA **395 pruebas** en 69 suites, ESLint limpio, build de producción correcto,
+`api-surface` con **0 rutas rotas**, auditor con 889 ficheros y 0 hallazgos, y el
+servicio de auditoría con **149 pruebas**, Clippy y `rustfmt` limpios.
+
+## [2.21.1] — 2026-09-20
+
+Limpieza: fuera el peso muerto y los inventarios duplicados.
+
+### Eliminado — código muerto comprobado
+
+- **`poll/PollOptionRepository`**: un repositorio Spring Data que nadie inyectaba y cuyo
+  único método, `findByPollIdOrderByPositionAsc`, no se llamaba en ningún sitio. Las
+  opciones de encuesta ya se cargan por `Poll.options`, que es
+  `@OneToMany(cascade = ALL, orphanRemoval = true, fetch = EAGER)` con
+  `@OrderBy("position asc")`: exactamente lo que prometía el método. Era el único
+  repositorio muerto de los 45 del proyecto.
+- **`describeHttpError`** (`core/api-error.interceptor.ts`): 27 líneas exportadas que
+  traducían un error HTTP a un mensaje legible, sin ninguna llamada —tampoco de su propio
+  spec. El interceptor nunca la usó.
+- **Los iconos `home` y `send`** del catálogo de `IconComponent`: cero referencias en
+  plantillas y componentes. Los otros diez candidatos que dio el recuento eran falsos
+  positivos (reacciones, barra del editor y el `selector` del propio componente).
+
+### Eliminado — inventarios que se mantenían a mano en tres sitios
+
+- **`docs/ARCHITECTURE.md`** llevaba copias manuales del inventario de herramientas, de los
+  paquetes del backend y de los componentes del frontend, y las tres se habían
+  desincronizado: la de herramientas listaba 4 de las 9 y las presentaba como «los tres»;
+  la de paquetes había perdido `access`, `mood`, `security` y `tag`; la del frontend
+  enumeraba un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
+  `focus-on-show` y `reading-nudge`. Salen las tres tablas y quedan los enlaces al
+  inventario canónico más el razonamiento arquitectónico, que es lo que no caduca.
+- Con eso el inventario pasa a tener **un solo sitio por cosa**: `tools/README.md` para las
+  herramientas (al que se le añadió `api-surface-map`, la que faltaba), el `README` para la
+  estructura y `docs/TECHNICAL-AUDIT.md` para el recuento medido.
+
+### Corregido
+
+- **`docs/SCHEMA.md`** declaraba 32 migraciones y última `V32` cuando son 33 y `V33`.
+  Regenerado con `tools/schema-map`; el documento es autogenerado y ahora es idéntico a lo
+  que produce la herramienta. `schema-map check` no lo detectaba porque solo valida
+  anomalías estructurales, no la vigencia del fichero.
+
+### Sin cambios — analizado y no eliminado
+
+- Los nueve `tools/` están vivos y no son unificables: `journal-inspector` y
+  `audit-viewer` parecen lo mismo y no lo son (leen `event_journal` y `audit_log`, tablas
+  distintas, con endpoints y propósitos distintos).
+- Los ocho endpoints del backend sin consumidor en el frontend siguen siendo capacidad por
+  delante de la interfaz, no código muerto; tres están en la hoja de ruta.
+- `ClientAddressPolicy` no se inyecta en ningún sitio pero **no** está muerto: su
+  constructor entrega la topología de proxy al resolutor de direcciones. Borrarlo
+  desactivaría `trusted-proxy-hops` en silencio.
+- Cero SCSS sin importar, cero assets huérfanos, cero scripts sin referenciar, cero
+  objetivos del `Makefile` sin usar, cero DTOs sin referencia, cero artefactos de build en
+  Git y cero claves de configuración muertas. El detalle del método, en
+  `docs/TECHNICAL-AUDIT.md`, apartado 12.
+
+## [2.21.0] — 2026-09-20
+
+Revisión sistemática por módulos: acceso y seguridad primero, moderación después. Cada
+módulo se lee entero, se prueba contra la API en marcha con peticiones reales —mutaciones
+incluidas— y se arregla lo que aparece, con su prueba.
+
+### Corregido — cualquier miembro podía silenciar a cualquier otro
+
+- **El silencio y su levantamiento no preguntaban quién llamaba**: los dos endpoints
+  (`POST /api/moderation/users/{nombre}/mute` y `…/unmute`) delegaban en el servicio sin
+  exigir permiso alguno, y la puerta del servicio solo comprobaba la jerarquía —si el
+  *objetivo* era del equipo—, de modo que la respuesta para un miembro apuntando a otro
+  miembro era siempre sí. Comprobado en vivo antes del arreglo: una cuenta recién creada
+  silenciaba a otra durante 24 horas (204) y luego le levantaba el silencio, sin más rastro
+  que la línea del registro de moderación. La suspensión estaba protegida; su hermana
+  pequeña, no.
+- **El permiso vive ahora en la puerta, no en quien la llama**: `requireManageable` exige
+  `moderation.bans` antes de cargar siquiera al objetivo, así que un llamador sin permiso no
+  aprende nada de la cuenta a la que apuntó. Lo mismo hace `BanService.lift(identificador, …)`,
+  la tercera salida de una suspensión —la que usa una apelación aceptada—. Los endpoints del
+  silencio exigen el permiso también en el controlador, como sus vecinos de suspensión, para
+  que la superficie se lea completa en un solo archivo.
+- **La delegación sigue en pie**: el catálogo permite que un administrador conceda
+  `moderation.bans` a un miembro que no es del equipo, y la puerta honra esa concesión en vez
+  de mirar solo el rol. Verificado concediendo, silenciando y revocando.
+- **Dos delegaciones muertas, fuera**: `UserAdminService.ban/unban` no las llamaba nadie —el
+  controlador usa `StaffTools.bans()`— y eran lo único que ataba ese servicio a `BanService`.
+- **Pruebas**: `SanctionAuthorityTest` (un miembro no sanciona a otro, el equipo silencia y
+  levanta, solo un administrador silencia al equipo, la delegación funciona, nadie se sanciona
+  a sí mismo) y 14 comprobaciones contra la API en marcha, incluida que la miembro silenciada
+  no puede abrir hilo y vuelve a poder en cuanto se levanta.
+
+### Corregido — las sanciones de cada miembro eran públicas
+
+- **La tarjeta compacta de miembro llevaba `banned` y `mutedUntil` a todo el mundo.** Es
+  el payload que más viaja de la API: la lista pública de miembros y la búsqueda —las dos
+  abiertas sin cuenta—, la ficha de autoría de cada mensaje, los participantes de una
+  conversación, los seguidores de un perfil. Cualquiera podía enumerar quién estaba
+  suspendida o silenciada, y hasta cuándo. Comprobado en vivo antes del arreglo: con una
+  miembro silenciada, una petición anónima a `/api/members` devolvía su `mutedUntil` exacto.
+- **Los datos de moderación vuelven a ser del equipo.** Los dos campos se rellenan solo
+  para la propia miembro —que tiene todo el derecho a conocer su estado— y para quien
+  modera, con el mismo patrón que la presencia usa dos líneas más arriba en el mismo
+  mapeador: ahí ya se ocultaba `lastSeenAt` cuando la miembro elegía navegar en privado.
+  Decide un único punto de paso, `UserMapper.toCard`, por las veinte superficies que lo
+  usan, en vez de veinte sitios donde acordarse.
+- **El equipo no pierde nada.** La consola de moderación lee las sanciones de su propio
+  expediente (`MemberContextDto`), cerrado por permiso y no por rol, así que una moderadora
+  delegada sigue viendo el dossier completo; lo que desaparece es la ficha «Silenciado» o
+  «Suspendido» en el perfil y en la tarjeta flotante cuando quien mira no es del equipo. El
+  menú de moderación del perfil no cambia: ya era solo para el equipo.
+- **Pruebas**: `MemberCardPrivacyTest` —un silencio no se publica ni en el perfil ni en la
+  búsqueda, otra miembro no lo ve, el equipo y la afectada sí, una suspensión tampoco se
+  publica y al levantarla no queda nada— y 14 comprobaciones contra la API en marcha,
+  incluidas las lecturas sin sesión.
+
+### Arreglado — el auditor propio leía las salidas de build
+
+- **La caché de Angular no está en Git pero sí en el disco** de cualquiera que ejecute la
+  SPA, y el auditor la rastreaba: nueve de sus diez hallazgos eran chunks empaquetados de
+  Vite y ficheros que nadie ha escrito aquí. Un auditor con ruido es un auditor que se deja
+  de leer, así que las salidas de build de cada herramienta —`.angular`, `out-tsc`, `venv`,
+  `build`, `zig-cache`, las cachés de pytest, mypy y ruff— se saltan siempre, igual que ya
+  se saltaban `node_modules` o `target`, con su prueba. La base de datos en tiempo de
+  ejecución (`apps/api-java/data/`) se aparta en `.guard`, que es donde viven las
+  exclusiones con nombre y apellido, y allí queda su motivo escrito.
+- **De 10 hallazgos en 976 ficheros a 1 en 887.** El que queda es verdadero: la plantilla
+  del panel de administración pasa de las mil líneas y va en la hoja de ruta del módulo de
+  administración.
+- **Y la concordancia**: el resumen decía «1 hallazgos» cuando había uno solo. Cada
+  sustantivo lleva ahora su número, en la salida de texto y en la que se publica como
+  anotación de GitHub Actions.
+
+### Corregido — una prueba que caducaba con el calendario
+
+- **El plazo del silencio se escribía con una fecha fija y se comparaba con el
+  reloj de pared**: `WriteAccessTest` fijaba la vuelta en las diez de la mañana del
+  20 de septiembre de 2026 y esperaba el rechazo, así que la prueba pasó de verde a
+  roja en cuanto ese instante dejó de ser futuro —duró diez horas—. El texto del
+  plazo no depende del día en que se ejecute la suite; su caducidad, sí.
+- **El instante se entrega en la llamada**: `WriteAccess.requireWritable(miembro,
+  ahora)` y `ForumUser.isMuted(ahora)` reciben el reloj, y los puntos de producción
+  siguen con el de pared a través del método de siempre. Con el instante fijado se
+  prueban además dos cosas que antes no se podían: que el plazo cruza la fecha de
+  UTC hacia la zona de la comunidad —las 23:30 del 14 en UTC son la 1:30 del 15 en
+  Madrid— y que «hasta las diez» incluye las diez en punto.
+
+### Corregido — dos cabos sueltos del perímetro
+
+- **El modo privado abría más puertas de las que declaraba**: las rutas de
+  arranque se comparaban por prefijo, así que `/api/site` dejaba pasar cualquier
+  cosa que empezara igual —un `/api/site-settings` añadido mañana heredaría una
+  puerta que nadie le dio—. Ahora `/api/site` y `/api/health` se comparan enteras
+  y solo `/api/auth/` sigue siendo prefijo, con su barra.
+- **Faltaba HSTS**: la API va detrás de un proxy que termina el TLS, de modo que
+  la petición llega como HTTP plano aunque la conexión del miembro no lo fuera, y
+  la cabecera que escribe Spring Security por defecto solo sale cuando el contenedor
+  ve la petición segura. Se escribe cuando la petición lo es o cuando el proxy dice
+  `X-Forwarded-Proto: https`, con un año y los subdominios; `preload` queda fuera
+  porque es una puerta de una sola dirección. Por HTTP plano no se envía: ningún
+  navegador la honraría.
+- **Pruebas nuevas**: los dos filtros carecían de ellas. `SecurityHeadersFilterTest`
+  fija las cinco cabeceras de endurecimiento, el `no-store` de las rutas de acceso y
+  los tres casos del HSTS; `PrivateModeFilterTest` recorre el tablero abierto, el
+  cerrado con su documento RFC 7807, el arranque, las rutas que solo se parecen al
+  arranque, el preflight de CORS, la ficha anónima que no es sesión y el miembro
+  con sesión abierta.
+
+### Añadido — un código del segundo factor ya no se puede reenviar
+
+- **El RFC 6238 pide no aceptar el segundo intento con el mismo OTP** y el
+  verificador aceptaba todos los que cayeran dentro de su ventana: un código
+  visto por otra persona —por encima del hombro, o retransmitido por un sitio que
+  hace de intermediario en la entrada— seguía valiendo lo que quedara de sus
+  treinta segundos, y con él se abría una segunda sesión.
+- **Cada paso se consume una vez y el reloj de la cuenta solo avanza**:
+  `verifyOnce(cuenta, secreto, código)` registra el paso aceptado y rechaza ese
+  paso y cualquier anterior por muchas veces que se presenten. Un código errado
+  no consume nada, y el registro se lleva por cuentas que ya demostraron su
+  contraseña: crece con los miembros que usan segundo factor, no con quien llame
+  al endpoint.
+- **Dónde se aplica**: en las dos puertas de entrada —el acceso que lleva el
+  código en el primer paso y el canje del desafío en el segundo—. Activar y
+  desactivar el segundo factor siguen comprobando el código sin consumirlo: son
+  acciones de quien ya tiene la sesión abierta y ahí un código gastado no abriría
+  nada.
+- **Pruebas**: cuatro casos nuevos en `TotpServiceTest` —el paso consumido una
+  vez, el paso anterior rechazado, las cuentas consumiendo por separado y que un
+  código errado no gaste el paso siguiente— más el mismo recorrido de extremo a
+  extremo en `LoginHardeningTest`: desafío nuevo, código repetido, 401.
+
+### Añadido — la contraseña ya no puede llevar tu propio nombre
+
+- **Regla nueva, en las dos mitades y con las mismas palabras**: la contraseña no
+  puede contener el nombre de usuario ni el correo de la cuenta —con dominio y sin
+  él, porque la parte anterior a la `@` es la que la gente reutiliza—. Es lo
+  primero que se prueba contra una cuenta cuyo nombre ya se conoce, y la regla de
+  longitud y clases no lo impedía: `NubeTinta2026` era una contraseña perfectamente
+  válida para `nube_tinta`.
+- **Comparada como nombre, no como texto exacto**: `nube_tinta` y `NubeTinta` son
+  el mismo nombre escrito dos veces, y el dígito que cierra `ana_cardenal_1` no
+  convierte `Anacardenal2026` en otra contraseña. Lo que se mira es la secuencia
+  más larga de letras y dígitos que la contraseña y la identidad tienen en común,
+  en los dos sentidos: el nombre entero dentro de la contraseña, y la contraseña
+  hecha con las piezas del nombre —`Cafe2026apuntes` para `apuntesycafe@…`, que es
+  justo lo que probará quien tenga el correo a mano—. Las coincidencias de menos
+  de cinco letras no cuentan: son cruces casuales dentro de palabras corrientes, y
+  una miembro llamada «ana» tiene que poder usar «Banana2026serena» igual que
+  `elena_navarro` puede usar «Navidad2026serena».
+- **Una sola fuente por pila**: la regla vivía duplicada —`PasswordPolicy` en la
+  API y la misma expresión regular copiada literalmente en el registro y en los
+  ajustes—. En la SPA sale a `core/password-policy.ts`, que devuelve el motivo
+  concreto (la forma, o el nombre propio) en lugar de un booleano; el formulario
+  de registro lo muestra en el campo y los ajustes lo dicen por su aviso
+  emergente. En la API, `PasswordPolicy.valid(contraseña)` pasa a
+  `problem(contraseña, nombre, correo)`, de modo que el 400 dice cuál de las dos
+  reglas falló y la consola no tiene que adivinarlo.
+- **Pruebas en las dos mitades**: `PasswordPolicyTest` (once casos, incluido el
+  límite de 72 caracteres de BCrypt, el nombre con dígito al final, la contraseña
+  hecha con las piezas del correo y la coincidencia casual de cuatro letras que sí
+  se acepta) y `password-policy.spec.ts` (los mismos casos contra la
+  implementación de la SPA, para que las dos no deriven). Verificado además contra
+  la API en marcha: el alta con `AnaCardenal…2026` para `ana_cardenal_…` devuelve
+  400 con el motivo, y la que solo se cruza en cuatro letras entra.
+
+### Corregido — el limitador de intentos ya no crece sin límite
+
+- **Cada identificador inventado era una entrada permanente**: las claves de los
+  límites llevan lo que el visitante escribe —`login|<ip>|<identificador>`,
+  `register|<ip>`, `username-ajax|<ip>`— y la limpieza del mapa solo borraba las
+  ventanas *vacías*, que únicamente se vacían si alguien vuelve a llamar con esa
+  misma clave. Un sondeo con identificadores distintos, sin autenticarse nunca,
+  iba llenando el heap del proceso para toda su vida: agotamiento de memoria
+  desde una ruta pública.
+- **Las ventanas envejecen solas y el mapa tiene techo**: la limpieza recorta los
+  instantes caducados de todas las claves, no solo de la que se vuelve a llamar, y
+  borra las que quedan vacías; por encima de 20 000 claves se sueltan las que
+  llevan más tiempo sin un acierto. Un limitador que olvida una clave vuelve a
+  contarla desde cero en su siguiente intento: es el fallo que más le cuesta a un
+  ataque y menos a un miembro.
+- **El contador de operaciones era un `int` compartido sin atomizar**: el
+  `operations++` de varios hilos pierde actualizaciones y puede saltarse el
+  barrido entero. Ahora es un `AtomicInteger`, y la limpieza se hace bajo el
+  mismo cerrojo por clave que las escrituras, de modo que ninguna ventana se
+  barre mientras se está usando.
+- **Reloj inyectable** —constructor paquete-privado, la convención que ya usa
+  `AuthRejectionAuditor—: las seis pruebas nuevas (límite, claves separadas,
+  ventana deslizante, claves que envejecen sin que nadie las vuelva a tocar,
+  techo del mapa y una clave bajo dos límites distintos) no esperan minutos
+  reales.
+
+### Corregido — una cuenta suspendida ya no escribe por las rutas que nadie vigilaba
+
+- **La suspensión se aplicaba donde alguien se había acordado**: `WriteAccess`
+  solo se llamaba en cuatro servicios —hilos, mensajes, conversaciones y muro—.
+  Medido sobre la API arrancada con una cuenta suspendida y su sesión viva:
+  reaccionar a un mensaje (200), seguir a un miembro (201), ignorarlo (204),
+  marcar un favorito (200), **editar la biografía y la firma que lee todo el
+  foro** (200) y registrar el ánimo del día (200). La interfaz enseña al
+  suspendido una puerta a pantalla completa; la API no estaba de acuerdo con
+  ella, y quien hablara directamente con el backend seguía escribiendo.
+- **Denegación por defecto en un único punto**: `SanctionWriteInterceptor`
+  rechaza toda mutación de una cuenta suspendida salvo una lista corta y
+  nombrada —la apelación (`/api/appeals`), la higiene de la cuenta
+  (`/api/auth/**`) y lo que la carcasa de la aplicación sigue haciendo por su
+  cuenta (`/api/notifications/**`, `/api/presence/**`)—. Las lecturas no se
+  tocan: el suspendido puede ver por qué lo está. Un endpoint nuevo nace
+  cubierto, en vez de quedar abierto hasta que alguien se acuerde de él.
+- **El equipo tampoco**: un moderador suspendido perdía la publicación pero no
+  la moderación. La suspensión cierra ahora también las escrituras de staff
+  (`/api/moderation/**`, `/api/admin/**`); solo ADMIN queda exento, porque es
+  justamente quien puede levantarla.
+- **El silencio sigue siendo lo que era**, la vía estrecha: un silenciado no
+  publica —hilos, mensajes, muro, conversaciones— pero conserva reacciones,
+  seguir a otros y su propio perfil. El interceptor solo mira la suspensión, y
+  la prueba fija las dos vías para que nadie las confunda.
+- **La fecha del silencio, en español y en cualquier runtime**: el mensaje usaba
+  un formato localizado sin locale, que cae en el del servidor. Con el JDK que
+  construye este proyecto —cinco locales, y el español no está entre ellos— un
+  miembro leía «Estás en silencio hasta el 2026 Sep 20»; en un servidor en
+  inglés, «September 20, 2026». Los meses se escriben ahora a mano, como hace ya
+  la interfaz con su propia tabla, y la zona sigue siendo la de la comunidad.
+
+### Corregido — la dirección del cliente ya no la escribe quien llama
+
+- **`X-Forwarded-For` se creía a ciegas**: `ClientIp` devolvía la primera entrada
+  de la cabecera, que es justamente la que escribe el cliente. Medido sobre la
+  API arrancada: catorce intentos de acceso desde una misma conexión, cada uno
+  con una cabecera distinta, y ningún 429 —el límite salta en el noveno intento
+  cuando la cabecera no cambia—. El mismo agujero permitía elegir la dirección
+  que guardan la pista de seguridad, el historial de accesos y la herramienta de
+  cuentas relacionadas del equipo, y colar texto en el detalle de auditoría
+  (`ip=<lo que yo escriba> · DELETE /api/admin/…`).
+- **Política explícita de proxies**: `serenity.security.trusted-proxy-hops`
+  declara cuántos proxies inversos de confianza hay delante de la aplicación. Con
+  0 —el valor por defecto, y el correcto cuando el proceso se expone
+  directamente— la cabecera no se lee y la dirección es el par TCP. Con N se toma
+  la entrada contada desde la derecha, la que añadió el proxy de confianza más
+  exterior; si la cabecera trae menos saltos que los declarados no se cree nada,
+  y el valor resuelto se valida como literal IPv4 o IPv6 antes de usarse en una
+  clave de límite o en una fila de auditoría.
+- **`ClientAddressPolicy`** aplica la configuración al arrancar. El resolutor
+  sigue siendo estático porque también se llama desde contextos estáticos
+  (`RequestContext`, y por ahí el diario de eventos) y la política es de
+  escritura única: se fija al arrancar y no vuelve a cambiar.
+- **Pruebas**: `ClientIpTest` cubre ocho casos —sin proxies, uno, dos, menos
+  saltos que los declarados, cabecera ausente, valor que no es una dirección,
+  intento de inyección con salto de línea y un literal IPv6— y
+  `LoginRateLimitBypassTest` comprueba, con el límite bajado a 3, que rotar la
+  cabecera ya no renueva el presupuesto de intentos. `AuthRejectionAuditorTest`
+  fijaba el comportamiento antiguo —la cabecera ganaba al par TCP— y ahora fija
+  los dos regímenes.
+
+### Corregido — el acceso rechazado no delata qué cuentas existen
+
+- **Oracle de tiempo en el acceso**: un identificador que no correspondía a
+  ninguna cuenta se rechazaba sin comparar contraseña, mientras que uno válido
+  pagaba un BCrypt completo. Medido sobre la API arrancada: mediana de 9,3 ms
+  contra 86,4 ms, los ~77 ms que cuesta un hash a fuerza 10. Bastaban los tiempos
+  de respuesta para listar los correos registrados, y el límite de intentos por
+  IP no lo impide cuando el sondeo viene repartido. El identificador desconocido
+  compara ahora contra un hash fijo (`TIMING_MITIGATION_HASH`) y las dos vías
+  cuestan lo mismo.
+- **Un solo rechazo para todo**: cuenta inexistente, cuenta borrada y contraseña
+  equivocada responden exactamente igual —401 «Credenciales incorrectas.»—; la
+  prueba compara los cuerpos de ambas respuestas.
+- **El acceso ya no retiene una conexión mientras cifra**: `login` era
+  `@Transactional`, así que cada intento mantenía una conexión del pool ocupada
+  durante los ~80 ms del BCrypt. Con un pool de diez, ocho accesos simultáneos
+  dejaban sin conexiones a toda la aplicación: un amplificador de caída gratuito.
+  La verificación de contraseña y de TOTP ocurre fuera de transacción y las
+  escrituras de registro —presencia, dirección, historial— van en la suya.
+- **La vía con segundo factor no registraba el acceso**: `verifySecondFactor`
+  escribía el historial de direcciones pero no `last_seen_at` ni `last_ip`, de
+  modo que ningún miembro con TOTP tenía dirección de último acceso, que es
+  justo lo que consulta la herramienta de cuentas relacionadas del equipo. Y el
+  paso del desafío marcaba el acceso antes de que el segundo factor se
+  resolviera: un acceso que quizá nunca ocurrió. Los dos pasos registran ahora
+  una sola vez, al completarse, por el mismo `recordSuccessfulAccess`.
+- **El segundo factor rechazado queda en la pista**: un código TOTP errado
+  devolvía 401 sin dejar rastro, mientras que una contraseña errónea sí dejaba
+  `login_failed`. Los intentos contra el segundo factor —los que revelan una
+  contraseña robada— ya se registran, con su detalle propio.
+- **El registro emitía el token con la versión escrita a mano**:
+  `generateToken(…, 0)` en lugar de la versión de la cuenta recién creada.
+  Correcto hoy, porque toda cuenta nace en 0, y frágil en cuanto la semilla o
+  una política futura cree cuentas con otra versión: la sesión habría nacido
+  muerta.
+
+### Corregido — un correo en el acceso ya no convierte un 401 en un 500
+
+- **La pista de seguridad reventaba con lo que el visitante escribía**: el acceso
+  admite nombre de usuario *o correo*, y en un rechazo la pista guarda el
+  identificador intentado en `audit_log.actor`, columna de 20 caracteres nacida
+  en V18. Un correo corriente —`nombre.apellido@empresa.com`, 29— hacía fallar la
+  inserción (`DataIntegrityViolationException`) y el endpoint respondía *500
+  Error interno del servidor* en lugar de 401. Medido en vivo sobre la API
+  arrancada: `nube_tinta` → 401; `correo.largo.de.prueba@ejemplo.com` → 500.
+- **V33 ensancha las dos pistas**: `audit_log.actor` y `event_journal.actor`
+  pasan a `VARCHAR(120)`, el mismo ancho que `users.email` y que el `@Size` del
+  registro. `SET DATA TYPE` conserva el NOT NULL y es la misma sintaxis en H2 y
+  en PostgreSQL; ninguna fila existente puede superar los 20 caracteres, porque
+  las que lo habrían intentado nunca llegaron a guardarse.
+- **La pista acota todo lo que guarda**: `AuditService` recortaba el detalle pero
+  no el actor ni la acción. Los tres campos se ajustan ahora al ancho de su
+  columna antes de insertar, de modo que ningún llamador —presente o futuro—
+  vuelve a convertir un rechazo en un fallo del servidor. El diario de eventos
+  sube su `MAX_ACTOR` de 20 a 120 para no mutilar los correos.
+- **El identificador tiene tamaño en el borde**: `LoginRequest.identifier` era el
+  único campo del acceso sin `@Size`. Admite hasta 120 caracteres y lo que se
+  pase de ahí es un 400 de validación, no una cadena arbitraria viajando hasta
+  la base de datos y las claves del limitador de intentos.
+
+## [2.20.0] — 2026-09-19
+
+La auditoría técnica sale de la aplicación: módulo externo en Rust con base de datos, autenticación y proceso propios.
+
+### Añadido — `technical-audit-rs`, el módulo externo de auditoría técnica
+
+- **Separación de responsabilidades**: la administración funcional (borrar,
+  banear, resolver denuncias) se queda en la aplicación; la técnica (trazas,
+  excepciones, 4xx/5xx, correlación, retención) pasa a un servicio aparte —otro
+  proceso, otro puerto, otra base de datos, otras credenciales—. La aplicación
+  no puede leerla: solo le envía señales.
+- **Rust sin crates**: únicamente la biblioteca estándar y `libsqlite3` del
+  sistema por FFI. El build no descarga nada (`--offline` lo comprueba en cada
+  ejecución), la superficie de suministro es cero y el binario de release pesa
+  330 KB con LTO.
+- **`unsafe` bajo llave**: la crate lo prohíbe (`#![deny(unsafe_code)]`) y solo
+  lo reactiva `src/db`, donde vive el FFI. La frontera la vigila el compilador.
+- **Capa de datos verificada**: conexiones en modo serializado
+  (`SQLITE_OPEN_FULLMUTEX`), transacciones que revierten solas si no se
+  confirman, PRAGMAs con el identificador validado (no se puede enlazar como
+  parámetro) y lectura UTF-8 permisiva para que un volcado raro no tire el
+  servicio. 19 pruebas, incluida una que mueve la conexión a otro hilo: Debian
+  compila libsqlite3 en modo multi-hilo, no serializado, y la bandera de
+  apertura es justo lo que lo compensa.
+- **Toolchain reproducible sin red de Rust** (`scripts-agent-ai/bootstrap-rust.sh`):
+  instala 1.88.0 (rustc, cargo, rust-std, rustfmt, clippy) desde el registro de
+  npm, ensambla el sysroot y lo comprueba compilando y ejecutando un binario.
+  Quien ya tenga `cargo` en el PATH no descarga nada. Objetivos nuevos:
+  `make audit-rs-setup|build|test|lint`, incorporados a `make check` (se saltan
+  con aviso si no hay toolchain; la CI los exige con `AUDIT_RS_STRICT=1`).
+- **Lints al nivel del resto del proyecto**: Clippy con `pedantic` y
+  `-D warnings`, más `rustfmt --check`, igual que Checkstyle en la API y ESLint
+  en la SPA.
+
+### Corregido — los errores del cliente ya no se cuentan como fallos del servidor
+
+- **4xx en vez de 500**: un parámetro obligatorio ausente (`entity`, `username`),
+  un `Accept` que la ruta no puede satisfacer (el RSS y la exportación NDJSON
+  pedidos como JSON) y un verbo no implementado caían en el manejador genérico y
+  salían como *500 Error interno del servidor*. Ahora responden 400, 406, 405 y
+  415, con el parámetro o el motivo en el mensaje. `RestExceptionHandler` cubre
+  las excepciones de proceso de petición que faltaban —`MissingServletRequest-
+  ParameterException`, `HandlerMethodValidationException`,
+  `ConstraintViolationException`, `MethodArgumentTypeMismatchException`,
+  `MissingRequestHeaderException`, `HttpMediaTypeNotAcceptableException`,
+  `HttpMediaTypeNotSupportedException`, `HttpRequestMethodNotSupportedException`—
+  y ninguna se registra como incidente: el canal técnico vuelve a llevar solo
+  fallos del servidor y sucesos de seguridad.
+- **`/api/members/me/**` exigía sesión y no la exigía**: el prefijo de miembros
+  es público para lectura, así que un anónimo llegaba a `me/settings` y
+  `me/ignored`, donde el controlador desreferenciaba un principal inexistente
+  (NPE → 500). La regla va ahora delante del `permitAll` y el rechazo lo firma el
+  punto de entrada: 401 limpio, sin revelar rutas y sin pila en el diario.
+- **Documento RFC 7807 único**: las negativas de seguridad se concatenaban a mano
+  (`{"title":"401",…}`), sin `type` ni `instance` y sin escapar el detalle ni la
+  ruta —una comilla en cualquiera de los dos producía JSON inválido—. Sale todo
+  de `common/ProblemResponses`, con Jackson escapando, y la API responde la misma
+  forma la rechace la capa que la rechace. El 405 incluye además la cabecera
+  `Allow`, que RFC 9110 exige.
+- **Clave `title` duplicada**: `ProblemDetail.forStatusAndDetail` ya la rellena, y
+  volver a escribirla como propiedad serializaba el miembro dos veces, que los
+  clientes JSON estrictos rechazan.
+- **`SecurityConfig` declaraba y además informaba**: el rechazo (diario + pista de
+  seguridad + cuerpo) vivía en la clase de configuración, que ya pasaba de los
+  siete parámetros que permite Checkstyle. Sale a `SecurityRejectionHandler`, con
+  los textos de rechazo como constantes nombradas.
+
+## [2.19.0] — 2026-09-17
+
+Ronda de seguridad y estabilidad en ocho fases: observabilidad unificada,
+claves públicas en toda la superficie visible, defensas anti-sondeo y
+anti-flood, retención pactada de los registros y la frontera de roles
+verificada de punta a punta.
+
+### Añadido — el diario de eventos unificado (V29)
+
+- **Diario de la administración** (`/admin/system`): una sola tabla
+  `event_journal` recibe todo lo que ocurre —auditores, seguridad,
+  moderación y sistema— por canal, nivel, actor, IP y `correlation_id`, con
+  búsqueda filtrada y desplegable de canales en la consola. Migración V29:
+  `level` con CHECK (`INFO|WARN|ERROR`), `channel` ≤24 y `action` ≤60.
+- **Trazabilidad de equipo**: cada acción del staff cae también al diario —
+  reportes resueltos/descartados/consolidados, sanciones, renombres de
+  etiquetas (`tag_renamed`) y cierres de incidencias (`systemlog_resolved`,
+  `systemlog_resolved_all`)— así que el «quién hizo qué» ya no exige cruzar
+  consolas.
+- **Canal en vivo firmado con tickets**: `POST /api/notifications/stream-ticket`
+  emite un ticket efímero (60 s, un solo uso, ligado a la cuenta) y
+  `GET /api/notifications/stream?ticket=` lo canjea; el viejo `?token=` ya no
+  autentica. El cliente reconecta cada 5 s, compra un ticket nuevo por
+  apertura y descarta respuestas tardías de sesiones abandonadas.
+
+### Añadido — defensas alrededor de los formularios
+
+- **Fin del oráculo de nombres** (`C1`): el chequeo de disponibilidad de
+  nombre tiene ahora techo por hora e IP (`serenity.security.username-checks-per-hour`, 60 en producción); pasado el cuarto umbral del
+  guardias, `429`.
+- **Techos anti-flood por cuenta** (`serenity.posting.*`): hilos 5/h,
+  respuestas 60/h, acciones de muro 30/h, mensajes privados 120/h y reportes
+  10/h —una cuenta dañada no puede ahogar el foro— con sus mensajes
+  explicativos al frente del muro, de la conversación y del editor.
+
+### Añadido — identidad externa indescifrable (V30 · V31 · V32)
+
+- Todas las URL de contenido viajan con **claves públicas** (`public_key`,
+  UUID con backfill e `UNIQUE`): hilos y conversaciones (V30), posts (V31) y
+  mensajes y comentarios del muro de perfil (V32). Los componentes
+  `ThreadSurfaceRefs`, `ConversationRefs` y `ProfileWallRefs` aceptan
+  referencia dual —clave pública desde el navegador, PK numérico desde las
+  consolas del staff— y responden 404 con mensajes amistosos.
+
+### Cambiado — límites de rol revisados y fijados por escrito
+
+- **El administrador lo ve todo; el moderador, solo lo no confidencial.**
+  Auditoría de la superficie completa: emails, contraseñas, configuración
+  del foro, diario, registros del sistema y rastro de seguridad ya estaban
+  del lado ADMIN; la única fuga —el detector de cuentas relacionadas, que
+  nace de las direcciones de inicio de sesión— pasa a `hasRole('ADMIN')`
+  acompañado del javadoc que explica por qué esa línea existe.
+- **Retención pactada** (`ObservabilityMaintenance`, cada hora): el diario
+  conserva 180 días y los registros de sistema, 60; el barrido deja su
+  propio recibo (`observability_purged`, canal system) solo cuando borró
+  algo.
+- **Techo de paginación común**: `Pagination.limited` fija toda petición
+  paginada al techo duro de 100 filas y página nunca negativa; los doce
+  controladores que aceptaban `size` crudo pasan por el mismo ayudante.
+- El frontend muestra el detalle concreto del servidor en muro y
+  conversaciones (incluido el 429 anti-flood) en lugar del genérico.
+
+### Corregido — la ronda, compilada y ejecutada de verdad
+
+Las ocho fases se escribieron sin JDK en el entorno, así que ninguna llegó a
+compilarse y ninguna prueba se ejecutó. Al pasarlas por `javac` y por la suite
+aparecieron fallos que la propia ronda debía haber cazado:
+
+- **La aplicación no arrancaba**: `RequestContextFilter` nacía con el nombre de
+  bean `requestContextFilter`, el mismo que Spring Boot registra para su propio
+  `RequestContextFilter` (el que liga la petición al hilo); el choque
+  (`BeanDefinitionOverrideException`) tumbaba el contexto y con él las 191
+  pruebas de la suite. El componente pasa a llamarse
+  `requestCorrelationFilter`.
+- **Los 404 y 401 con estado explícito salían como 500**: el manejador global no
+  trataba `ResponseStatusException`, de modo que una clave pública desconocida
+  (`PublicRef`) o un ticket de canal quemado caían en el respaldo de «error no
+  controlado», respondían 500 y se registraban como incidentes ERROR. Cada uno
+  responde ya con su propio estado y su motivo.
+- **El 403 de la consola de observabilidad no dejaba rastro correlado**:
+  `/api/system/**` se protegía solo dentro del servicio, así que su 403 lo
+  firmaba el manejador de errores y no pasaba por `reject()`; el diario perdía
+  los dos carriles que promete (el incidente «Permiso insuficiente» y la fila
+  `request_forbidden` con la cuenta y su IP). La regla de administrador sube a
+  la cadena de seguridad.
+- **La compilación no pasaba de la observabilidad**: dos paréntesis de más en la
+  búsqueda paginada del diario y de los registros del sistema, y un
+  `truncate(valor, techo, respaldo)` que se usaba sin existir.
+- **Checkstyle** (corre en `validate`, así que también rompía el build): tres
+  registros con líneas de más de 120 columnas, un import duplicado y dos firmas
+  con más de siete parámetros, con la supresión que ya usan el resto de
+  colaboradores numerosos.
+- **Las pruebas de la ronda**, que nunca se ejecutaron: imports ausentes,
+  `postAs` sin su cuerpo, el foro `general` (que no existe en la semilla), una
+  reacción a un mensaje propio (prohibida), respuestas 201 esperadas como 200,
+  un actor comparado con el prefijo en vez del nombre generado, un `created_at`
+  que no es actualizable y un reloj fijo que no puede envejecer un ticket.
+- El `package-lock.json` de la web se había quedado en 2.18.0 mientras los otros
+  cuatro sitios decían 2.19.0: `make version-check` vuelve a cuadrar.
+
+### Verificación
+
+Suite del frontend en **373 pruebas** (+1 del límite de rol; +5 del canal
+SSE); flujos Java nuevos/extendidos: stream tickets, retención, sondeo de
+nombres, claves del muro (`wallActionsTravelWithPublicKeys`), techo de
+paginación y moderador 403 en cuentas relacionadas (API y componente).
+
+Backend ejecutado de verdad con el paquete offline de dependencias:
+`scripts-agent-ai/api-build.sh` compila, `scripts-agent-ai/api-checkstyle.sh` no da avisos y
+`scripts-agent-ai/api-test.sh` deja **191 pruebas en verde**. Además, con la API
+arrancada contra H2 y peticiones reales: health 200, clave pública
+desconocida 404 (antes 500), ticket de canal quemado 401 (antes 500) y un 403
+de miembro en `/api/system/events` que deja `audit` (`request_forbidden`, con
+la cuenta y su IP) y `system` («Permiso insuficiente») bajo el mismo
+`X-Request-Id`.
+
+## [2.18.0] — 2026-09-13
+
+Auditoría de registros y borrado lógico: ningún registro sale de la base de datos (ADR 0006)
+
+Ronda completa en cinco fases, cada una verificada y publicada por separado. Desde
+ahora cada tabla del foro recuerda quién creó cada fila y cuándo, quién la modificó
+por última vez y, si ya no está, quién la borró; el contenido borrado se marca en
+vez de destruirse, y la administración puede consultarlo en una pestaña nueva. La
+historia completa de cada registro —todas sus versiones con su autor— vive en las
+revisiones de Hibernate Envers, que es lo que hace aceptable que el panel sea de
+solo lectura: desde él no se restaura ni se purga, pero nada se pierde.
+
+### Añadido — la pista de cada fila
+
+- **V27**: las siete columnas de auditoría (`created_at`, `created_by`,
+  `updated_at`, `updated_by`, `deleted`, `deleted_at`, `deleted_by`) en las 43
+  tablas vivas, rellenadas desde las fechas naturales que ya existían. La
+  migración no inventa fechas: lo que se borró antes sigue sin instante de borrado.
+- **`audit.AuditableEntity`**, la superclase con los callbacks que sellan cada
+  escritura: `@PrePersist` completa lo que falta sin pisar las fechas fijadas a
+  propósito (la semilla escalona las cuentas días atrás) y `@PreUpdate` sella la
+  modificación, de modo que `updated_at` queda en `NULL` hasta la primera escritura
+  real. El actor sale del contexto de seguridad, que ya lo llevaba, y no cuesta una
+  consulta. El invariante es `deleted == (deleted_at != null)` y lo mantienen los
+  setters.
+- **V28 + Envers**: `revinfo` y 22 tablas `_aud`, con una entidad de revisión propia
+  (`audit.AuditRevision`) que guarda el identificador **y el nombre** de quien
+  escribió cada versión. Se auditan contenido y gobierno; quedan fuera los
+  interruptores y vínculos, las tablas que ya son una pista en sí mismas
+  (`audit_log`, `moderation_log`, `system_logs`, `post_edit_history`,
+  `user_login_ips`), las preferencias (`tags`, `user_settings`) y, dentro de las
+  auditadas, los contadores y la presencia.
+
+### Añadido — las secciones de auditoría, solo ADMIN y solo lectura
+
+- `GET /api/admin/records/entities`, `/deleted`, `/changes`, `/{entity}/{id}` y
+  `/{entity}/{id}/history`: qué se puede inspeccionar, qué se borró y quién, qué se
+  modificó en una ventana, la ficha de una fila exista o no para la aplicación, y
+  todas sus versiones con su autor.
+- Leen con SQL nativo las filas que el filtro de visibilidad oculta a propósito.
+  `audit.RecordEntity` fija qué tablas se pueden inspeccionar y con qué resumen, así
+  que ningún parámetro de la petición acaba dentro del SQL; los resúmenes dejan
+  fuera por construcción las columnas sensibles (ni direcciones, ni credenciales, ni
+  segundo factor, ni el cuerpo de un mensaje privado, ni el texto de una
+  notificación). La puerta es el rol ADMIN, no un permiso delegable del catálogo.
+- Pestaña **Auditoría de registros** en el panel: selector de registro alimentado
+  por la API, conmutador entre borrados y cambios, filtros por quién borró y desde
+  cuándo, tabla con autores y fechas, y ficha lateral con las siete columnas y el
+  historial de revisiones.
+- Cada borrado deja además un evento en la pista de seguridad (`record_deleted`, y
+  `record_restored` al restaurar un hilo), de modo que la consola del panel y
+  `tools/audit-viewer` los ven sin cambiar una línea.
+
+### Cambiado — borrar es marcar
+
+- Mensajes, hilos, publicaciones de muro y sus comentarios, mensajes de
+  conversaciones, notificaciones, filtros de palabras y notas del equipo declaran
+  `@SQLRestriction("deleted = false")`: dejan de cargarse en toda consulta y en toda
+  asociación perezosa sin que cada consulta del proyecto tenga que acordarse de
+  filtrar. Las 14 tablas de interruptores y vínculos siguen borrándose en físico,
+  por decisión del ADR.
+- Un hilo que oculta el equipo se va **con sus mensajes**, en un instante compartido,
+  y restaurarlo devuelve solo los que se fueron con él, no los que su autor borró
+  antes. Los contadores de los autores se **recalculan** desde los mensajes visibles
+  en vez de sumar y restar deltas, lo que repara de paso cualquier descuadre
+  anterior.
+- Los vínculos y preferencias no se borran al ocultar su contenido: se esconden con
+  él y vuelven si él vuelve. Los marcadores dejan de listar hilos ocultos —y vuelven
+  a listarlos si el hilo vuelve— en vez de fallar al cargar una fila que ya no está.
+- Retirar un filtro de palabras lo saca del cribado en el acto, y volver a crear ese
+  patrón **resucita la misma fila**, con su contador de aciertos, en vez de chocar
+  con la restricción única o apilar duplicados.
+
+### Corregido
+
+- **La cola de moderación perdía las denuncias sobre contenido borrado**: el proxy
+  perezoso de una fila oculta falla en vez de devolver nada. Las denuncias y las
+  revisiones de edición leen ahora el identificador como columna de solo lectura y
+  preguntan al repositorio, así que la denuncia sigue en la cola y se renderiza como
+  «contenido eliminado».
+- **Eliminar una cuenta no registraba quién la eliminó**: se fijaba el instante de la
+  salida pero `deleted_by` quedaba vacío en el borrado más relevante de todos. Ahora
+  se sellan las tres columnas a la vez.
+
+## [2.17.0] — 2026-09-13
+
+Auditoría de corrección: borrado de contenido, permisos de moderación y visibilidad pública
+
+Ronda de auditoría sobre el código existente: ninguna función nueva, siete
+defectos corregidos y verificados con tests de regresión. El más grave estaba en
+el borrado: `DELETE /api/posts/{id}` respondía **500** en cinco situaciones
+cotidianas (borrar el único mensaje de un hilo con reacciones, guardado por otro
+miembro, con encuesta, denunciado o marcado como solución), así que ese contenido
+no se podía borrar. Le siguen cuatro fugas de autorización o de visibilidad y dos
+incoherencias menores de contador y de documentación.
+
+### Corregido — el borrado de contenido dejaba de funcionar
+
+- **Borrado de mensajes e hilos** (`PostService`): el hilo que pierde su único
+  mensaje se borra como entidad, no con un `DELETE` masivo que dejaba el mensaje
+  gestionado en la sesión contra un hilo ya inexistente; las reacciones se limpian
+  con el helper que ya existía para eso y la marca de *solución* del hilo se
+  retira cuando apuntaba al mensaje borrado.
+- **V26 — reglas de borrado en el esquema**: una denuncia sobrevive a su
+  contenido (`reports.post_id` y `reports.profile_post_id ON DELETE SET NULL`) y
+  la cola de moderación la muestra como **contenido eliminado** en lugar de
+  perderla; la encuesta, sus opciones y sus votos, y los marcadores del hilo se
+  van con él (`ON DELETE CASCADE`).
+- **Rechazo desde la cuarentena** (`PostModerationService`): delega en el borrado
+  ordinario, de modo que los contadores del autor y del hilo no se quedan
+  descolgados y el hilo vacío desaparece con su único mensaje retenido.
+
+### Corregido — autorización y visibilidad
+
+- **Marcar como spam** exigía estar autenticado y nada más: ahora pide el permiso
+  `moderation.posts`, el mismo que fija mensajes, y la documentación de la API ya
+  lo describía como acción del equipo.
+- **Historial de ediciones** de un mensaje: lo leían todos los miembros
+  autenticados; ahora solo su autor y el equipo (403 para el resto), y el hilo
+  muestra la nota «Editado (N)» sin el acceso al historial a quien no puede
+  leerlo. Restaurar una revisión ya estaba protegido.
+- **Búsqueda por autor** (`GET /api/search?author=`) resucitaba las cuentas dadas
+  de baja: ahora la tumba es opaca (404), coherente con V15.
+- **Listados públicos** (búsqueda por autor y actividad reciente del perfil) ya no
+  exponen mensajes retenidos en la cuarentena ni mensajes de hilos borrados.
+- **Miembros sancionados** no podían escribir en el foro, pero sí enviar mensajes
+  privados y publicar en muros: los tres caminos usan ahora la misma regla
+  compartida (`WriteAccess.requireWritable`).
+
+### Corregido — detalles menores
+
+- Documentación colgada sobre el método equivocado en cinco puntos (`AuthService`,
+  `ModerationController`, `SearchController`, `ThreadController` y la base de los
+  tests de integración) y un `@Transactional` que acababa en la disponibilidad de
+  nombre de usuario en lugar de en `currentUser`, donde además se escribía un
+  «última visita» sobre una entidad desacoplada que nunca llegaba a la base de
+  datos (el filtro de autenticación ya lo actualiza en cada petición).
+- Código muerto: la concatenación `Base64` vacía del desafío del segundo factor,
+  el `padding` inutilizado del decodificador Base32 y dos consultas del
+  repositorio de mensajes que quedaron sin llamadores.
+- `Locale.ROOT` en los ocho plegados de mayúsculas que comparan identificadores
+  (enums, claves de prefijo, Base32, slugs de etiqueta y patrones de búsqueda):
+  su resultado ya no depende de la configuración regional del servidor.
+
+### Verificación
+
+132 tests de la API (7 nuevos: `PostDeletionFlowTest` y los casos de regresión de
+permisos, historial, tumbas, sanciones y cuarentena), 91 de la SPA (uno nuevo: la
+denuncia sin contenido en la cola), Checkstyle, ESLint, `ng build`, guard
+(685 ficheros), Ruff, ShellCheck y las 172 pruebas de las herramientas.
+
 ## [2.16.0] — 2026-09-12
 
 Integración continua más rápida y con más gobierno: cachés, artefactos, versión obligatoria y release automático
@@ -39,11 +3933,11 @@ motivo de cada decisión, lo descartado y las cifras están en
 ### Añadido — se verifica más, no menos
 
 - **`Vía offline (sin Maven)`**: un estado que ejecuta
-  `scripts/bootstrap-deps.sh` y `scripts/api-test.sh` —compilar con `javac`
+  `scripts-agent-ai/bootstrap-deps.sh` y `scripts-agent-ai/api-test.sh` —compilar con `javac`
   contra el paquete de dependencias y pasar la suite con la consola de JUnit—.
   Es la vía que usa el entorno sin red y podía romperse sin que la CI lo supiera.
 - **ShellCheck en la CI** (`make lint-sh`), con `shellcheck-py` añadido a
-  `scripts/bootstrap-tools.sh`: vigila `scripts/` y `.github/scripts/` con
+  `scripts-agent-ai/bootstrap-tools.sh`: vigila `scripts/` y `.github/scripts/` con
   `-x -S warning`. Ruff pasa a revisar también `.github/scripts`.
 - **Matriz de Python (`3.10` y `3.13`)**: los tres `pyproject` declaran
   `requires-python >= 3.10` y no se probaba en ningún sitio. Se prueba el suelo y
@@ -235,7 +4129,7 @@ con pruebas propias:
 - **`Makefile`** en la raíz: un solo punto de entrada (`make check`, `make audit`,
   `make api-test`, `make version-check`…) para lo que se hace a diario, llamando a las
   mismas herramientas que usa la CI.
-- **`scripts/bootstrap-tools.sh`**: prepara el compilador de Zig y Ruff en un entorno
+- **`scripts-agent-ai/bootstrap-tools.sh`**: prepara el compilador de Zig y Ruff en un entorno
   aislado y con versiones fijadas, sin tocar el sistema.
 
 ### Añadido — licencia y gobierno
@@ -1288,7 +5182,7 @@ repositorio) y las rondas R15–R20.
   toman del bundle de herramientas) y una aserción frágil en `ForumFlowTest` que dependía del
   orden de ejecución de las clases de test (`fix(tests)`). El pipeline además publica el resumen
   de Surefire como anotaciones cuando falla, para diagnosticar sin descargar logs.
-- Añadido `scripts/bootstrap-deps.sh` para reconstruir el entorno de dependencias offline.
+- Añadido `scripts-agent-ai/bootstrap-deps.sh` para reconstruir el entorno de dependencias offline.
 
 ### Cambiado
 
@@ -1299,6 +5193,54 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

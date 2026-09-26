@@ -28,3 +28,35 @@
   line-height: 1.6;
   font-size: 14px;
 }
+
+.country-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.6rem 1rem 0;
+}
+
+.picker-note {
+  padding: 0.25rem 1rem 0.4rem;
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.chip {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover { border-color: var(--text-faint); color: var(--text); }
+
+  &.active {
+    background: var(--accent-bright);
+    border-color: var(--accent-bright);
+    color: var(--on-accent);
+  }
+}

@@ -1,65 +1,143 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { MemberCard, Page } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
+import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { AppIconComponent } from '../../shared/icon/icon.component';
 
-const SORTS = [
-  { key: 'points', label: 'Puntos de trofeo' },
-  { key: 'posts', label: 'Mensajes' },
-  { key: 'likes', label: 'Me gusta' },
-  { key: 'newest', label: 'Más nuevos' },
+export const MEMBER_SORTS = [
+  { key: 'points', label: 'Puntos de trofeo', unit: 'puntos' },
+  { key: 'posts', label: 'Mensajes', unit: 'mensajes' },
+  { key: 'likes', label: 'Me gusta', unit: 'me gusta' },
+  { key: 'newest', label: 'Más nuevos', unit: null },
 ] as const;
+
+export type MemberSort = (typeof MEMBER_SORTS)[number]['key'];
+
+const PAGE_SIZE = 20;
+/** Keystrokes settle for this long before the directory asks the server. */
+const FILTER_DEBOUNCE_MS = 300;
 
 /**
  * Member directory with sortable rankings, like the XenForo members page.
+ *
+ * Sort, filter and page live in the query string (`?orden=posts&q=nube&pagina=2`)
+ * so a ranking can be shared or restored with the back button; the component
+ * treats the URL as the single source of truth and only navigates.
  */
 @Component({
   selector: 'app-members',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
-    PresenceDotComponent, MemberHoverDirective],
+  imports: [RouterLink, AvatarComponent, BreadcrumbsComponent, PaginationComponent, RankBadgeComponent,
+    RelativeTimePipe, PresenceDotComponent, MemberHoverDirective, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './members.component.html',
   styleUrl: './members.component.scss',
 })
 export class MembersComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly typed = new Subject<string>();
 
-  readonly sorts = SORTS;
-  readonly activeSort = signal<string>('points');
-  readonly members = signal<Page<MemberCard>>({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
-  readonly currentPage = signal(0);
+  readonly sorts = MEMBER_SORTS;
+  readonly activeSort = signal<MemberSort>('points');
+  readonly query = signal('');
   readonly loading = signal(true);
+  readonly failed = signal(false);
+  readonly members = signal<Page<MemberCard>>({ items: [], page: 0, size: PAGE_SIZE, totalElements: 0, totalPages: 0 });
+  readonly currentPage = signal(0);
+
+  /** Unit of the leading figure of each row, following the active sort. */
+  readonly unit = computed(() => this.sorts.find((sort) => sort.key === this.activeSort())?.unit ?? null);
 
   ngOnInit(): void {
-    this.load(0);
+    const filterSubscription = this.typed
+      .pipe(debounceTime(FILTER_DEBOUNCE_MS), distinctUntilChanged())
+      .subscribe((term) => this.navigate({ q: term || null, pagina: null }));
+    this.destroyRef.onDestroy(() => filterSubscription.unsubscribe());
+
+    const routeSubscription = this.route.queryParamMap.subscribe((params) => {
+      const rawSort = params.get('orden');
+      const sort = this.sorts.some((option) => option.key === rawSort) ? rawSort as MemberSort : 'points';
+      const page = Math.max(0, Number.parseInt(params.get('pagina') ?? '0', 10) || 0);
+      this.activeSort.set(sort);
+      this.query.set(params.get('q') ?? '');
+      this.load(page);
+    });
+    this.destroyRef.onDestroy(() => routeSubscription.unsubscribe());
   }
 
-  sortBy(sort: string): void {
-    this.activeSort.set(sort);
-    this.load(0);
+  sortBy(sort: MemberSort): void {
+    if (sort === this.activeSort()) {
+      return;
+    }
+    this.navigate({ orden: sort === 'points' ? null : sort, pagina: null });
+  }
+
+  /** Keystrokes go through the debounce; the URL changes once the typing settles. */
+  onQueryInput(value: string): void {
+    this.query.set(value);
+    this.typed.next(value.trim());
+  }
+
+  clearQuery(): void {
+    this.query.set('');
+    this.typed.next('');
   }
 
   goToPage(page: number): void {
-    this.load(page);
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    this.navigate({ pagina: page > 0 ? page : null });
   }
 
-  private load(page: number): void {
+  /** 1-based position of a row in the current ranking, across pages. */
+  position(index: number): number {
+    return this.currentPage() * PAGE_SIZE + index + 1;
+  }
+
+  /** The figure that justifies the row's place in the active ranking. */
+  leadFigure(member: MemberCard): number {
+    switch (this.activeSort()) {
+      case 'posts': return member.postCount;
+      case 'likes': return member.likesReceived;
+      default: return member.trophyPoints;
+    }
+  }
+
+  load(page: number): void {
+    this.failed.set(false);
     this.loading.set(true);
     this.currentPage.set(page);
-    this.api.members(page, 20, this.activeSort()).subscribe({
+    const term = this.query().trim();
+    this.api.members(page, PAGE_SIZE, this.activeSort(), term || undefined).subscribe({
       next: (members) => {
         this.members.set(members);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
+    });
+  }
+
+  private navigate(params: Record<string, string | number | null>): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: params,
+      queryParamsHandling: 'merge',
+      replaceUrl: 'q' in params,
     });
   }
 }

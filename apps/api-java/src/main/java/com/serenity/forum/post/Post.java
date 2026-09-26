@@ -1,5 +1,6 @@
 package com.serenity.forum.post;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
@@ -11,19 +12,31 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.PrePersist;
 
 /**
  * A single message inside a thread. The first post of a thread holds its original content.
  */
+@Audited
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "posts")
-public class Post {
+public class Post extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @NotAudited
+    @Column(name = "public_key", nullable = false, unique = true, length = 36)
+    private String publicKey;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "thread_id")
@@ -36,11 +49,9 @@ public class Post {
     @Column(nullable = false, length = 20000)
     private String content;
 
+    @NotAudited
     @Column(nullable = false)
     private int likeCount = 0;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     @Column(nullable = false)
     private boolean pinned = false;
@@ -64,6 +75,21 @@ public class Post {
 
     public Long getId() {
         return id;
+    }
+
+    public String getPublicKey() {
+        return publicKey;
+    }
+
+    /**
+     * Generates the public identifier on first write; the V31 migration
+     * backfills the messages that already existed.
+     */
+    @PrePersist
+    void assignPublicKey() {
+        if (publicKey == null || publicKey.isBlank()) {
+            publicKey = UUID.randomUUID().toString();
+        }
     }
 
     public boolean isPinned() {
@@ -128,14 +154,6 @@ public class Post {
 
     public void setLikeCount(int likeCount) {
         this.likeCount = likeCount;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public boolean isSensitiveContent() {

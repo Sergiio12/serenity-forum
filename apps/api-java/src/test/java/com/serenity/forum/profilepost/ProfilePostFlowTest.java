@@ -47,6 +47,35 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void profileStatusIsOnlyWhatTheMemberWroteOnTheirOwnWall() throws Exception {
+        String owner = registerNamed("statusowner");
+        String ownerToken = login(owner, "Password123");
+        String visitor = registerNamed("statusvisitor");
+        String visitorToken = login(visitor, "Password123");
+
+        // A visitor's greeting must not become the member's status line.
+        postAs("/api/members/" + owner + "/wall", visitorToken,
+                "{\"body\":\"¡Bienvenida! Un abrazo grande de parte de todos.\"}")
+                .andExpect(status().isCreated());
+        var greetedOnly = jsonOf(getAs("/api/members/" + owner, null));
+        assertThat(greetedOnly.path("status").isNull()).isTrue();
+
+        // The member's own words do.
+        postAs("/api/members/" + owner + "/wall", ownerToken,
+                "{\"body\":\"Hoy toca descansar y beber agua.\"}")
+                .andExpect(status().isCreated());
+        var withStatus = jsonOf(getAs("/api/members/" + owner, null));
+        assertThat(withStatus.path("status").path("message").asText()).isEqualTo("Hoy toca descansar y beber agua.");
+
+        // A later visitor post does not replace it either.
+        postAs("/api/members/" + owner + "/wall", visitorToken,
+                "{\"body\":\"Qué buen plan, descansa mucho.\"}")
+                .andExpect(status().isCreated());
+        var still = jsonOf(getAs("/api/members/" + owner, null));
+        assertThat(still.path("status").path("message").asText()).isEqualTo("Hoy toca descansar y beber agua.");
+    }
+
+    @Test
     void silenceBlocksWritingAndDeletionRespectsPermissions() throws Exception {
         String owner = registerNamed("wallowner2");
         String author = registerNamed("wallauthor2");
@@ -100,5 +129,37 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
 
         var wall = jsonOf(getAs("/api/members/" + author + "/wall", null));
         assertThat(wall.path("totalElements").asLong()).isZero();
+    }
+
+
+    @Test
+    void wallActionsTravelWithPublicKeys() throws Exception {
+        String owner = registerNamed("wallclave");
+        String author = registerNamed("muroautor");
+        String authorToken = login(author, "Password123");
+
+        var created = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
+                "{\"body\":\"Mensaje de muro para las claves públicas.\"}"));
+        String postKey = created.path("publicKey").asText();
+        assertThat(postKey).isNotBlank();
+
+        var liked = jsonOf(postAs("/api/profile-posts/" + postKey + "/like", authorToken, null));
+        assertThat(liked.path("likeCount").asLong()).isEqualTo(1);
+
+        var commented = jsonOf(postAs("/api/profile-posts/" + postKey + "/comments", authorToken,
+                "{\"body\":\"Comentando por clave.\"}"));
+        String commentKey = commented.path("comments").get(0).path("publicKey").asText();
+        assertThat(commentKey).isNotBlank();
+
+        var likedComment = jsonOf(postAs("/api/profile-posts/comments/" + commentKey + "/like",
+                authorToken, null));
+        assertThat(likedComment.path("likeCount").asLong()).isEqualTo(1);
+
+        var edited = jsonOf(putAs("/api/profile-posts/" + postKey, authorToken,
+                "{\"body\":\"Mensaje de muro editado por clave pública.\"}"));
+        assertThat(edited.path("body").asText()).contains("editado por clave pública");
+
+        postAs("/api/profile-posts/no-es-una-clave/like", authorToken, null)
+                .andExpect(status().isNotFound());
     }
 }

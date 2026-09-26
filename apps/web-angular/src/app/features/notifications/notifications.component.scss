@@ -1,20 +1,59 @@
-.page-head {
+.head-tools {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
   flex-wrap: wrap;
-  gap: 1rem;
+}
 
-  h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    color: var(--text-strong);
+/* «Todas | Sin leer»: un conmutador de dos posiciones, no dos botones sueltos. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-faint);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.28rem 0.75rem;
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease-out, ease), color 0.15s var(--ease-out, ease);
+
+    &:hover { color: var(--text); }
+
+    &.active { background: var(--accent-soft); color: var(--accent-bright); }
   }
 
-  .subtitle {
-    margin: 0.3rem 0 0;
-    color: var(--text-muted);
+  .count {
+    min-width: 1.3em;
+    padding: 0 0.35em;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.68rem;
+    text-align: center;
+    line-height: 1.5;
   }
+}
+
+.day-label {
+  margin: 1.1rem 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+
+  &:first-of-type { margin-top: 0; }
 }
 
 .notification-list {
@@ -25,10 +64,29 @@
   flex-direction: column;
   gap: 0.5rem;
 
+  /* The <li> is the card: the open button and the dismiss button share
+     one frame instead of the cross floating outside the panel. */
   li {
     display: flex;
     align-items: stretch;
-    gap: 0.4rem;
+    gap: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+    transition: border-color 0.16s var(--ease-out, ease), box-shadow 0.16s var(--ease-out, ease),
+      transform 0.16s var(--ease-out, ease);
+
+    &:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-lift);
+      transform: translateY(-1px);
+    }
+
+    &.unread {
+      border-left: 3px solid var(--accent);
+      background: linear-gradient(90deg, var(--accent-soft), transparent 32%), var(--panel-raised);
+    }
   }
 
   .notification {
@@ -40,6 +98,7 @@
 .notification-remove {
   flex: none;
   align-self: center;
+  margin-right: 0.55rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -52,7 +111,7 @@
   cursor: pointer;
 
   &:hover {
-    color: var(--danger);
+    color: var(--danger-text);
     border-color: var(--line);
     background: var(--panel);
   }
@@ -69,27 +128,17 @@
   gap: 0.8rem;
   width: 100%;
   text-align: left;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 0;
   border-radius: var(--radius);
-  box-shadow: var(--shadow-soft);
   padding: 0.85rem 1rem;
   cursor: pointer;
   font: inherit;
-  transition: border-color 0.16s var(--ease-out, ease), box-shadow 0.16s var(--ease-out, ease),
-    transform 0.16s var(--ease-out, ease);
+  color: inherit;
 
-  &:hover {
-    border-color: var(--accent);
-    box-shadow: var(--shadow-lift);
-    transform: translateY(-1px);
-  }
-
-  &:active { transform: translateY(0); }
-
-  &.unread {
-    border-left: 3px solid var(--accent);
-    background: linear-gradient(90deg, var(--accent-soft), transparent 32%), var(--panel-raised);
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
   }
 
   .icon {

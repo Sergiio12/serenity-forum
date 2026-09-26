@@ -23,15 +23,24 @@ export class TagsCloudComponent implements OnInit {
 
   readonly cloud = signal<Tag[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.failed.set(false);
+    this.loading.set(true);
     this.tags.cloud(60).subscribe({
       next: (tags) => {
         this.cloud.set(tags);
         this.loading.set(false);
       },
       error: () => {
+        // A failed request is not an empty forum: say so and offer a retry.
         this.loading.set(false);
+        this.failed.set(true);
       },
     });
   }

@@ -5,27 +5,63 @@
     <h1><app-icon name="users" [size]="18" /> Miembros conectados</h1>
     <p class="subtitle">
       @if (summary(); as s) {
-        Hay <strong>{{ s.total }}</strong> miembro(s) en línea, incluidos <strong>{{ s.staff }}</strong> del equipo.
+        Hay <strong>{{ s.total }}</strong> {{ s.total === 1 ? 'miembro en línea' : 'miembros en línea' }};
+        <strong>{{ s.staff }}</strong> del equipo.
+      } @else {
+        Quién ha pasado por el foro en los últimos {{ windowMinutes }} minutos.
       }
     </p>
   </div>
+  @if (updatedAt(); as at) {
+    <div class="head-actions">
+      <span class="muted updated" aria-live="polite">
+        <app-icon name="clock" [size]="13" aria-hidden="true" /> Actualizado {{ at | timeAgo }}
+      </span>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="refresh()" [disabled]="refreshing()"
+              aria-label="Actualizar la lista de conectados">
+        <app-icon name="restore" [size]="14" aria-hidden="true" /> {{ refreshing() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    </div>
+  }
 </div>
 
 @if (loading()) {
   <div class="skeleton-block" aria-hidden="true"></div>
   <div class="skeleton-block" aria-hidden="true"></div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos cargar quién está conectado</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+  </div>
 } @else {
+  @if (isAuthenticated() && !viewerListed()) {
+    <p class="notice-inline muted">
+      <app-icon name="eye" [size]="14" aria-hidden="true" />
+      No apareces en la lista: tienes la presencia oculta en
+      <a routerLink="/ajustes" [queryParams]="{ tab: 'privacidad' }">Ajustes → Privacidad</a>, o acabas de entrar y la
+      lista aún no se ha actualizado.
+    </p>
+  }
+
   @if (staffOnline().length > 0) {
     <section class="card">
       <div class="card-header">
         <h2><app-icon name="shield" [size]="15" /> Equipo en línea</h2>
+        <span class="spacer"></span>
+        <span class="muted">{{ staffOnline().length }}</span>
       </div>
       <div class="card-body online-grid">
         @for (member of staffOnline(); track member.username) {
-          <a class="online-tile staff" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
+          <a class="online-tile staff" [class.me]="isMe(member)" routerLink="/miembros/{{ member.username }}"
+             [appMemberCard]="member">
             <app-avatar [username]="member.username" [size]="42" />
-            <span class="tile-name">{{ member.username }}</span>
+            <span class="tile-name">{{ member.username }} @if (isMe(member)) { <span class="you">tú</span> }</span>
             <span class="tile-role">{{ member.role === 'ADMIN' ? 'Administración' : 'Equipo de apoyo' }}</span>
+            @if (member.lastSeenAt) {
+              <span class="tile-seen muted">{{ member.lastSeenAt | timeAgo }}</span>
+            }
           </a>
         }
       </div>
@@ -36,7 +72,7 @@
     <div class="card-header">
       <h2><app-icon name="users" [size]="15" /> Comunidad</h2>
       <span class="spacer"></span>
-      <span class="muted">Vistos en los últimos 15 minutos</span>
+      <span class="muted">Vistos en los últimos {{ windowMinutes }} minutos</span>
     </div>
     <div class="card-body">
       @if (membersOnline().length === 0) {
@@ -44,13 +80,22 @@
       } @else {
         <div class="online-grid">
           @for (member of membersOnline(); track member.username) {
-            <a class="online-tile" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
+            <a class="online-tile" [class.me]="isMe(member)" routerLink="/miembros/{{ member.username }}"
+               [appMemberCard]="member">
               <app-avatar [username]="member.username" [size]="42" />
-              <span class="tile-name">{{ member.username }}</span>
+              <span class="tile-name">{{ member.username }} @if (isMe(member)) { <span class="you">tú</span> }</span>
               <span class="tile-role muted">{{ member.postCount }} {{ member.postCount === 1 ? 'mensaje' : 'mensajes' }}</span>
+              @if (member.lastSeenAt) {
+                <span class="tile-seen muted">{{ member.lastSeenAt | timeAgo }}</span>
+              }
             </a>
           }
         </div>
+        @if (notListed() > 0) {
+          <p class="muted not-listed">
+            Y {{ notListed() }} {{ notListed() === 1 ? 'miembro más' : 'miembros más' }} que no caben en esta página.
+          </p>
+        }
       }
     </div>
   </section>

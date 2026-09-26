@@ -14,7 +14,7 @@ código del auditor.
 
 ```bash
 # Una vez: prepara el compilador (rueda oficial de Zig en PyPI)
-bash scripts/bootstrap-tools.sh
+bash scripts-agent-ai/bootstrap-tools.sh
 
 # Compilar y ejecutar contra el repositorio actual
 cd tools/guard && zig build

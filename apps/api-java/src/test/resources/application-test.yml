@@ -7,6 +7,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        # QueryBudgetTest counts the statements of one request through the
+        # session factory statistics: cheap, and only in the test profile.
+        generate_statistics: true
 
 serenity:
   jwt:
@@ -15,11 +20,19 @@ serenity:
     remember-expiration-days: 30
   seed-demo-data: true
   security:
+    trusted-proxy-hops: 0
     login-attempts: 1000
     login-window-minutes: 15
     register-per-hour: 1000
+    username-checks-per-hour: 1000
   moderation:
     quarantine-first-posts: 0
+  posting:
+    threads-per-hour: 10000
+    posts-per-hour: 10000
+    wall-actions-per-hour: 10000
+    messages-per-hour: 10000
+    reports-per-hour: 10000
 
 logging:
   level:

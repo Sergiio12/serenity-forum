@@ -22,6 +22,27 @@ spring:
 
 server:
   port: 8080
+  # El API solo sirve JSON, XML y texto: comprimirlo cuesta poco y en un foro se
+  # nota, porque las listas de hilos y los cuerpos de los mensajes son justo el
+  # tipo de contenido repetitivo que mejor comprime. Spring Boot trae la
+  # compresión desactivada, así que sin este bloque cada byte viaja en claro.
+  #
+  # Dos decisiones que no son de adorno:
+  #
+  # 1. La lista de tipos es explícita porque la que viene por defecto NO incluye
+  #    `application/problem+json`, que es lo que devuelven los errores de
+  #    RestExceptionHandler. Heredarla dejaría sin comprimir precisamente las
+  #    respuestas de validación, que con su lista de campos son de las más largas.
+  # 2. `text/event-stream` queda fuera a propósito: las notificaciones en directo
+  #    (NotificationController) son un flujo abierto, y comprimirlo haría que el
+  #    contenedor retuviera los bytes hasta llenar un búfer. El ahorro sería
+  #    ridículo y el coste, que los avisos lleguen tarde.
+  compression:
+    enabled: true
+    # Por debajo de un kilo no merece la pena: la cabecera y el diccionario
+    # inicial se comen el ahorro.
+    min-response-size: 1024
+    mime-types: application/json,application/problem+json,application/rss+xml,application/x-ndjson,text/plain
   error:
     include-message: always
 
@@ -43,12 +64,49 @@ serenity:
       - https://*.e2b.app
   seed-demo-data: true
   security:
+    # Proxies inversos de confianza delante de la aplicación. Con 0 —el valor por
+    # defecto, y el correcto cuando el proceso se expone directamente— se ignora
+    # X-Forwarded-For y la dirección de cada petición es su par TCP: la cabecera
+    # la escribe quien llama, y creerla dejaba falsificar la IP de la pista de
+    # seguridad y eludir los límites de intentos rotándola. Detrás de un proxy
+    # inverso: 1. Detrás de un CDN y un proxy: 2.
+    trusted-proxy-hops: 0
     login-attempts: 8
     login-window-minutes: 15
     register-per-hour: 10
+    username-checks-per-hour: 60
   moderation:
     quarantine-first-posts: 3
+  posting:
+    threads-per-hour: 5
+    posts-per-hour: 60
+    wall-actions-per-hour: 30
+    messages-per-hour: 120
+    reports-per-hour: 10
+  # Servicio externo de auditoría técnica (technical-audit-rs). La aplicación ya
+  # no guarda incidentes técnicos: los emite aquí y se olvida. Sin endpoint o sin
+  # token la emisión queda desactivada, que es lo correcto cuando el servicio no
+  # está desplegado; no se intenta entregar nada que vaya a ser rechazado.
+  #
+  # El token no tiene valor por defecto a propósito. Un secreto compartido en el
+  # repositorio es el mismo error que la clave de firma JWT literal que ya está
+  # señalada como deuda en docs/TECHNICAL-AUDIT.md, y no hay que repetirlo.
+  audit:
+    endpoint: ${SERENITY_AUDIT_ENDPOINT:}
+    token: ${SERENITY_AUDIT_INGEST_TOKEN:}
+    # Cola acotada: sin tope, un servicio de auditoría caído bajo carga
+    # convertiría un problema de observabilidad en un fallo de memoria del foro.
+    queue-capacity: 1024
+    connect-timeout-ms: 2000
+    request-timeout-ms: 5000
+    # Cada cuánto se envía una instantánea de métricas al servicio. Por defecto
+    # un minuto: suficiente para ver una tendencia y bastante espaciado para que
+    # el almacén no crezca con el tráfico. Las peticiones no generan un punto
+    # cada una; mueven contadores que la instantánea resume.
+    metrics-interval-ms: 60000
 
 logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{rid:---}] %-40.40logger{39} : %msg%n"
   level:
     com.serenity.forum: INFO

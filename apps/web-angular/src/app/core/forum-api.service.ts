@@ -3,12 +3,15 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import {
+  AuthResponse,
   RelatedAccount,
   AppNotification,
+  AuditActionCount,
   AuditEntry,
   InviteCode,
   PresenceSummary,
   Tag,
+  TagWatchState,
   ThreadPrefix,
   CategoryGroup,
   Category,
@@ -19,9 +22,12 @@ import {
   Bookmark,
   FeedItem,
   MemberRank,
+  MemberTitleStep,
   NewConversation,
   NewPoll,
   Poll,
+  PostLocation,
+  Reactors,
   LogEntry,
   Appeal,
   Ban,
@@ -49,23 +55,27 @@ import {
   ReportStatus,
   UserSettings,
   Warning,
+  SearchFilters,
   SearchResults,
   SelfUser,
   SiteStats,
   ThreadDetail,
   ThreadListItem,
+  ThreadSummary,
   Trophy,
   WatchedThread,
+  WatchedTag,
   UsernameAvailability,
   QuickResults,
   TotpSetup,
   QuarantinedPost,
   MoodSummary,
   MemberNote,
-  SystemLog,
-  SystemLogStats,
   WordFilter,
   WordFilterAction,
+  RecordAudit,
+  RecordEntityOption,
+  RecordRevision,
 } from './models/api.models';
 
 /**
@@ -76,10 +86,6 @@ export class ForumApi {
   private readonly http = inject(HttpClient);
 
   // ---- Auth ----
-
-  me(): Observable<SelfUser> {
-    return this.http.get<SelfUser>('/api/auth/me');
-  }
 
   // ---- Boards ----
 
@@ -128,20 +134,34 @@ export class ForumApi {
     return this.http.get<ThreadListItem[]>('/api/threads/trending');
   }
 
-  setBestAnswer(threadId: number, postId: number): Observable<{ threadId: number; bestAnswerPostId: number }> {
+  setBestAnswer(threadId: number | string, postId: number | string): Observable<{ threadId: number; bestAnswerPostId: number }> {
     return this.http.post<{ threadId: number; bestAnswerPostId: number }>(
       `/api/threads/${threadId}/best-answer/${postId}`, {});
   }
 
-  clearBestAnswer(threadId: number): Observable<{ threadId: number; bestAnswerPostId: number | null }> {
+  clearBestAnswer(threadId: number | string): Observable<{ threadId: number; bestAnswerPostId: number | null }> {
     return this.http.delete<{ threadId: number; bestAnswerPostId: number | null }>(
       `/api/threads/${threadId}/best-answer`);
   }
 
   // ---- Threads ----
 
-  thread(id: number, page = 0, size = 15): Observable<ThreadDetail> {
-    return this.http.get<ThreadDetail>(`/api/threads/${id}`, { params: pageParams(page, size) });
+  /** Reads a thread by its numeric id or its public key: the API resolves both. */
+  thread(ref: number | string, page = 0, size = 15): Observable<ThreadDetail> {
+    return this.http.get<ThreadDetail>(`/api/threads/${ref}`, { params: pageParams(page, size) });
+  }
+
+  /**
+   * Where a message sits in its thread: the page that contains it for this
+   * viewer and this page size. It is how a permalink opens the right page.
+   */
+  postLocation(ref: number | string, size = 15): Observable<PostLocation> {
+    return this.http.get<PostLocation>(`/api/posts/${ref}/location`, { params: { size } });
+  }
+
+  /** Who reacted to a message, grouped by kind, latest first. */
+  postReactors(ref: number | string): Observable<Reactors> {
+    return this.http.get<Reactors>(`/api/posts/${ref}/reactions`);
   }
 
   createThread(slug: string, title: string, content: string, sensitiveContent: boolean,
@@ -212,17 +232,17 @@ export class ForumApi {
 
   // ---- Messages ----
 
-  react(postId: number, type: ReactionKind): Observable<{ reactionScore: number; myReaction: ReactionKind | null;
+  react(postId: number | string, type: ReactionKind): Observable<{ reactionScore: number; myReaction: ReactionKind | null;
     reactions: ReactionCount[] }> {
     return this.http.post<{ reactionScore: number; myReaction: ReactionKind | null;
       reactions: ReactionCount[] }>(`/api/posts/${postId}/react`, { type });
   }
 
-  editPost(postId: number, content: string, reason?: string): Observable<Post> {
+  editPost(postId: number | string, content: string, reason?: string): Observable<Post> {
     return this.http.put<Post>(`/api/posts/${postId}`, { content, reason });
   }
 
-  deletePost(postId: number): Observable<void> {
+  deletePost(postId: number | string): Observable<void> {
     return this.http.delete<void>(`/api/posts/${postId}`);
   }
 
@@ -232,8 +252,11 @@ export class ForumApi {
 
   // ---- Members ----
 
-  members(page = 0, size = 20, sort = 'points'): Observable<Page<MemberCard>> {
-    const params = pageParams(page, size).set('sort', sort);
+  members(page = 0, size = 20, sort = 'points', query?: string): Observable<Page<MemberCard>> {
+    let params = pageParams(page, size).set('sort', sort);
+    if (query) {
+      params = params.set('q', query);
+    }
     return this.http.get<Page<MemberCard>>('/api/members', { params });
   }
 
@@ -265,12 +288,12 @@ export class ForumApi {
   }
 
   /** Comments on a profile wall post and returns the post with its thread. */
-  commentOnWallPost(postId: number, body: string): Observable<ProfilePost> {
+  commentOnWallPost(postId: number | string, body: string): Observable<ProfilePost> {
     return this.http.post<ProfilePost>(`/api/profile-posts/${postId}/comments`, { body });
   }
 
   /** Edits a profile wall post (its author or the staff). */
-  editProfilePost(id: number, body: string): Observable<ProfilePost> {
+  editProfilePost(id: number | string, body: string): Observable<ProfilePost> {
     return this.http.put<ProfilePost>(`/api/profile-posts/${id}`, { body });
   }
 
@@ -280,7 +303,7 @@ export class ForumApi {
   }
 
   /** Toggles the viewer's like on a wall comment and returns it fresh. */
-  likeWallComment(commentId: number): Observable<ProfilePostComment> {
+  likeWallComment(commentId: number | string): Observable<ProfilePostComment> {
     return this.http.post<ProfilePostComment>(`/api/profile-posts/comments/${commentId}/like`, {});
   }
 
@@ -325,9 +348,76 @@ export class ForumApi {
   }
 
   /** The security audit trail, newest first. Administrators only. */
-  auditLog(page = 0, size = 25): Observable<Page<AuditEntry>> {
-    return this.http.get<Page<AuditEntry>>('/api/admin/audit', {
-      params: { page, size },
+  auditLog(page = 0, size = 25, actor?: string, action?: string): Observable<Page<AuditEntry>> {
+    let params = pageParams(page, size);
+    if (actor) {
+      params = params.set('actor', actor);
+    }
+    if (action) {
+      params = params.set('action', action);
+    }
+    return this.http.get<Page<AuditEntry>>('/api/admin/audit', { params });
+  }
+
+  /** Every action code present in the trail with its count, busiest first. Administrators only. */
+  auditActionCounts(): Observable<AuditActionCount[]> {
+    return this.http.get<AuditActionCount[]>('/api/admin/audit/actions');
+  }
+
+  /**
+   * The filtered trail as NDJSON text (one object per line, newest first, at most
+   * `limit` rows) for offline audit tooling. Administrators only.
+   */
+  exportAudit(actor?: string, action?: string, limit = 1000): Observable<string> {
+    let params = new HttpParams().set('limit', limit);
+    if (actor) {
+      params = params.set('actor', actor);
+    }
+    if (action) {
+      params = params.set('action', action);
+    }
+    return this.http.get('/api/admin/audit/export', { params, responseType: 'text' });
+  }
+
+  /** What the record audit sections can inspect. Administrators only. */
+  recordEntities(): Observable<RecordEntityOption[]> {
+    return this.http.get<RecordEntityOption[]>('/api/admin/records/entities');
+  }
+
+  /**
+   * Deleted rows of one entity, newest deletion first. Administrators only, and
+   * read-only: nothing is restored or purged from here (ADR 0006).
+   */
+  deletedRecords(entity: string, page = 0, size = 20, actor?: string, since?: string):
+      Observable<Page<RecordAudit>> {
+    let params = pageParams(page, size).set('entity', entity);
+    if (actor) {
+      params = params.set('actor', actor);
+    }
+    if (since) {
+      params = params.set('since', since);
+    }
+    return this.http.get<Page<RecordAudit>>('/api/admin/records/deleted', { params });
+  }
+
+  /** Rows modified inside a window of time, deleted or not. Administrators only. */
+  recordChanges(entity: string, since?: string, limit = 100): Observable<RecordAudit[]> {
+    let params = new HttpParams().set('entity', entity).set('limit', limit);
+    if (since) {
+      params = params.set('since', since);
+    }
+    return this.http.get<RecordAudit[]>('/api/admin/records/changes', { params });
+  }
+
+  /** The audit card of one row, whether the board can still load it or not. */
+  recordCard(entity: string, id: number): Observable<RecordAudit> {
+    return this.http.get<RecordAudit>(`/api/admin/records/${entity}/${id}`);
+  }
+
+  /** The revisions of one row, newest first. Administrators only. */
+  recordHistory(entity: string, id: number, limit = 50): Observable<RecordRevision[]> {
+    return this.http.get<RecordRevision[]>(`/api/admin/records/${entity}/${id}/history`, {
+      params: { limit },
     });
   }
 
@@ -374,11 +464,11 @@ export class ForumApi {
     return this.http.post<ProfilePost>(`/api/members/${encodeURIComponent(username)}/wall`, { body });
   }
 
-  likeProfilePost(id: number): Observable<ProfilePost> {
+  likeProfilePost(id: number | string): Observable<ProfilePost> {
     return this.http.post<ProfilePost>(`/api/profile-posts/${id}/like`, {});
   }
 
-  deleteProfilePost(id: number): Observable<void> {
+  deleteProfilePost(id: number | string): Observable<void> {
     return this.http.delete<void>(`/api/profile-posts/${id}`);
   }
 
@@ -388,8 +478,9 @@ export class ForumApi {
     return this.http.get<Page<ConversationSummary>>('/api/conversations', { params: pageParams(page, size) });
   }
 
-  conversation(id: number): Observable<ConversationDetail> {
-    return this.http.get<ConversationDetail>(`/api/conversations/${id}`);
+  /** Reads a conversation by its numeric id or its public key: the API resolves both. */
+  conversation(ref: number | string): Observable<ConversationDetail> {
+    return this.http.get<ConversationDetail>(`/api/conversations/${ref}`);
   }
 
   createConversation(payload: NewConversation): Observable<ConversationDetail> {
@@ -408,21 +499,44 @@ export class ForumApi {
     return this.http.post<void>(`/api/conversations/${id}/leave`, {});
   }
 
-  unreadConversations(): Observable<{ count: number }> {
-    return this.http.get<{ count: number }>('/api/conversations/unread-count');
-  }
-
   // ---- Watched ----
 
   watched(page = 0, size = 15): Observable<Page<WatchedThread>> {
     return this.http.get<Page<WatchedThread>>('/api/watched', { params: pageParams(page, size) });
   }
 
+  // ---- Watched tags ----
+
+  /** The tags the member watches, alphabetically. */
+  watchedTags(): Observable<WatchedTag[]> {
+    return this.http.get<WatchedTag[]>('/api/tags/watched');
+  }
+
+  /** Whether the viewer watches a tag and how many members do (public). */
+  tagWatchState(slug: string): Observable<TagWatchState> {
+    return this.http.get<TagWatchState>(`/api/tags/${slug}/watch`);
+  }
+
+  /** Starts watching a tag: new threads wearing it ring the bell. */
+  watchTag(slug: string): Observable<TagWatchState> {
+    return this.http.post<TagWatchState>(`/api/tags/${slug}/watch`, {});
+  }
+
+  /** Stops watching a tag. */
+  unwatchTag(slug: string): Observable<TagWatchState> {
+    return this.http.delete<TagWatchState>(`/api/tags/${slug}/watch`);
+  }
+
   // ---- Reports & moderation ----
 
   /** Threads related to one thread: shared tags first, board fallback after. */
-  similarThreads(threadId: number, limit = 5): Observable<ThreadListItem[]> {
-    return this.http.get<ThreadListItem[]>(`/api/threads/${threadId}/similar`,
+  /** The map of a thread: participants, size and most reacted messages. */
+  threadSummary(threadRef: number | string): Observable<ThreadSummary> {
+    return this.http.get<ThreadSummary>(`/api/threads/${threadRef}/summary`);
+  }
+
+  similarThreads(threadRef: number | string, limit = 5): Observable<ThreadListItem[]> {
+    return this.http.get<ThreadListItem[]>(`/api/threads/${threadRef}/similar`,
         { params: { limit } });
   }
 
@@ -434,8 +548,22 @@ export class ForumApi {
     return this.http.put<UserSettings>('/api/members/me/settings', changes);
   }
 
-  changePassword(currentPassword: string, newPassword: string): Observable<void> {
-    return this.http.post<void>('/api/auth/change-password', { currentPassword, newPassword });
+  /**
+   * Changes the password; the answer carries a FRESH session: the backend
+   * bumps the token version (every other session dies right there) but this
+   * device receives a replacement token so the member keeps working.
+   */
+  changePassword(currentPassword: string, newPassword: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>('/api/auth/change-password', { currentPassword, newPassword });
+  }
+
+  /**
+   * Signs the member out of EVERY device, this one included (the token dies
+   * with the server bump of the token version). The caller cleans the local
+   * session right after and lands on the login.
+   */
+  logoutAllSessions(): Observable<void> {
+    return this.http.post<void>('/api/auth/logout-sessions', {});
   }
 
   /** Staff investigation: possibly related accounts (never shows addresses). */
@@ -449,10 +577,6 @@ export class ForumApi {
 
   userWarnings(username: string): Observable<Warning[]> {
     return this.http.get<Warning[]>(`/api/moderation/users/${encodeURIComponent(username)}/warnings`);
-  }
-
-  allWarnings(): Observable<Warning[]> {
-    return this.http.get<Warning[]>('/api/moderation/warnings');
   }
 
   createReport(postId: number, reason: string, category: ReportCategory = 'RULE_BREAK'): Observable<Report> {
@@ -507,37 +631,6 @@ export class ForumApi {
   /** Removes a staff note (its author or an administrator). */
   removeMemberNote(noteId: number): Observable<void> {
     return this.http.delete<void>(`/api/moderation/notes/${noteId}`);
-  }
-
-  /** System incidents, filtered for the administration console. */
-  systemLogs(page = 0, size = 20, level?: string, source?: string, openOnly = false):
-      Observable<Page<SystemLog>> {
-    let params = pageParams(page, size);
-    if (level) {
-      params = params.set('level', level);
-    }
-    if (source) {
-      params = params.set('source', source);
-    }
-    if (openOnly) {
-      params = params.set('openOnly', 'true');
-    }
-    return this.http.get<Page<SystemLog>>('/api/system/logs', { params });
-  }
-
-  /** Dashboard numbers of the last 24 hours. */
-  systemLogStats(): Observable<SystemLogStats> {
-    return this.http.get<SystemLogStats>('/api/system/logs/stats');
-  }
-
-  /** Marks one incident as reviewed. */
-  resolveSystemLog(id: number): Observable<SystemLog> {
-    return this.http.post<SystemLog>(`/api/system/logs/${id}/resolve`, {});
-  }
-
-  /** Closes every open incident. */
-  resolveAllSystemLogs(): Observable<{ resolved: number }> {
-    return this.http.post<{ resolved: number }>('/api/system/logs/resolve-all', {});
   }
 
   moderationOverview(): Observable<ModerationOverview> {
@@ -651,36 +744,23 @@ export class ForumApi {
 
   // ---- Notifications ----
 
-  notifications(page = 0, size = 10): Observable<Page<AppNotification>> {
-    return this.http.get<Page<AppNotification>>('/api/notifications', { params: pageParams(page, size) });
-  }
-
-  unreadCount(): Observable<{ count: number }> {
-    return this.http.get<{ count: number }>('/api/notifications/unread-count');
-  }
-
-  markNotificationRead(id: number): Observable<void> {
-    return this.http.post<void>(`/api/notifications/${id}/read`, {});
-  }
-
-  markAllNotificationsRead(): Observable<void> {
-    return this.http.post<void>('/api/notifications/read-all', {});
-  }
-
-  deleteNotification(id: number): Observable<void> {
-    return this.http.delete<void>(`/api/notifications/${id}`);
-  }
-
-  // ---- Online ----
-
-  membersOnline(): Observable<MemberCard[]> {
-    return this.http.get<MemberCard[]>('/api/members/online');
+  notifications(page = 0, size = 10, unreadOnly = false): Observable<Page<AppNotification>> {
+    let params = pageParams(page, size);
+    if (unreadOnly) {
+      params = params.set('unread', 'true');
+    }
+    return this.http.get<Page<AppNotification>>('/api/notifications', { params });
   }
 
   // ---- Misc ----
 
   trophies(): Observable<Trophy[]> {
     return this.http.get<Trophy[]>('/api/trophies');
+  }
+
+  /** The member-title ladder, ascending by required points. */
+  memberTitles(): Observable<MemberTitleStep[]> {
+    return this.http.get<MemberTitleStep[]>('/api/trophies/titles');
   }
 
   stats(): Observable<SiteStats> {
@@ -710,6 +790,11 @@ export class ForumApi {
   /** Marks a forum node and all its children as read for the member. */
   markForumRead(slug: string): Observable<void> {
     return this.http.post<void>(`/api/categories/${slug}/read`, {});
+  }
+
+  /** Marks EVERY board as read for the member in a single call. */
+  markAllForumsRead(): Observable<{ boards: number }> {
+    return this.http.post<{ boards: number }>('/api/categories/read-all', {});
   }
 
   /** Generates (not activates) the TOTP secret of the caller. */
@@ -755,13 +840,31 @@ export class ForumApi {
     return this.http.delete<void>(`/api/admin/word-filters/${id}`);
   }
 
-  search(query: string): Observable<SearchResults> {
-    return this.http.get<SearchResults>('/api/search', { params: { q: query } });
+  search(query: string, filters: SearchFilters = {}): Observable<SearchResults> {
+    const params: Record<string, string> = { q: query };
+    if (filters.category) {
+      params['category'] = filters.category;
+    }
+    if (filters.since) {
+      params['since'] = filters.since;
+    }
+    if (filters.in === 'titles') {
+      params['in'] = 'titles';
+    }
+    if (filters.order && filters.order !== 'newest') {
+      params['order'] = filters.order;
+    }
+    return this.http.get<SearchResults>('/api/search', { params });
   }
 
   /** "Find all content" of one member, XenForo style. */
   searchByAuthor(username: string): Observable<SearchResults> {
     return this.http.get<SearchResults>('/api/search', { params: { author: username } });
+  }
+
+  /** Keyword search scoped to the content of one member. */
+  searchInAuthor(query: string, username: string): Observable<SearchResults> {
+    return this.http.get<SearchResults>('/api/search', { params: { q: query, author: username } });
   }
 
   /** Live check so nobody can claim an username that already exists. */

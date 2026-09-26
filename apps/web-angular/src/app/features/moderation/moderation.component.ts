@@ -1,19 +1,26 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { LowerCasePipe, NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { ACTION_LABELS, actionLabel, actionTone } from '../../shared/moderation-actions';
+import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, ModerationOverview, Page,
+         RelatedAccount,
   QuarantinedPost, Report, ReportStatus, Warning } from
   '../../core/models/api.models';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { problemMessage } from '../../core/problem-detail';
+import { NotificationStore } from '../../core/notification-store';
 
 type QueueFilter = ReportStatus | 'ALL';
 type BanTab = 'overview' | 'reports' | 'quarantine' | 'bans' | 'appeals' | 'isolations' | 'log';
@@ -22,44 +29,17 @@ type BanTab = 'overview' | 'reports' | 'quarantine' | 'bans' | 'appeals' | 'isol
  * Tabs of the console. Declared outside the class so tests can check every
  * icon against the icon set without instantiating the component.
  */
+/** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
 export const MODERATION_TABS = [
-  { id: 'overview', label: 'Resumen', icon: 'chart' },
-  { id: 'reports', label: 'Denuncias', icon: 'flag' },
-  { id: 'quarantine', label: 'Cuarentena', icon: 'shield' },
-  { id: 'bans', label: 'Sanciones', icon: 'lock' },
-  { id: 'appeals', label: 'Apelaciones', icon: 'reply' },
-  { id: 'isolations', label: 'Aislamientos', icon: 'users' },
-  { id: 'log', label: 'Registro', icon: 'list' },
+  { id: 'overview', slug: 'resumen', label: 'Resumen', icon: 'chart' },
+  { id: 'reports', slug: 'denuncias', label: 'Denuncias', icon: 'flag' },
+  { id: 'quarantine', slug: 'cuarentena', label: 'Cuarentena', icon: 'shield' },
+  { id: 'bans', slug: 'sanciones', label: 'Sanciones', icon: 'lock' },
+  { id: 'appeals', slug: 'apelaciones', label: 'Apelaciones', icon: 'reply' },
+  { id: 'isolations', slug: 'aislamientos', label: 'Aislamientos', icon: 'users' },
+  { id: 'log', slug: 'registro', label: 'Registro', icon: 'list' },
 ] as const;
 
-/** Labels for every audited staff action shown in the log. */
-const ACTION_LABELS: Record<string, string> = {
-  BAN: 'Suspensión',
-  UNBAN: 'Levantó suspensión',
-  BAN_EXPIRED: 'Sanción expirada',
-  MUTE: 'Silencio',
-  UNMUTE: 'Levantó silencio',
-  CHANGE_ROLE: 'Cambio de rol',
-  PERMISSION_CHANGE: 'Permisos ajustados',
-  RENAME_THREAD: 'Hilo renombrado',
-  MOVE_THREAD: 'Hilo movido',
-  DELETE_THREAD: 'Hilo eliminado',
-  RESTORE_THREAD: 'Hilo restaurado',
-  STICKY_THREAD: 'Fijar/cerrar hilo',
-  LOCK_THREAD: 'Cerrar hilo',
-  DELETE_POST: 'Mensaje eliminado',
-  PIN_POST: 'Mensaje fijado',
-  SPAM_FLAG: 'Marcado como spam',
-  RESOLVE_REPORT: 'Denuncia resuelta',
-  DISMISS_REPORT: 'Denuncia descartada',
-  APPEAL_ASSIGN: 'Apelación asignada',
-  APPEAL_RESOLVE: 'Apelación resuelta',
-  ISOLATE: 'Aislamiento creado',
-  UNISOLATE: 'Aislamiento retirado',
-  CREATE_CATEGORY: 'Categoría creada',
-  CREATE_FORUM: 'Foro creado',
-  UPDATE_FORUM: 'Foro actualizado',
-};
 
 /**
  * Moderation command center: dashboard, report queue, ban book with timed
@@ -69,8 +49,8 @@ const ACTION_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-moderation',
   standalone: true,
-  imports: [FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe,
-    AppIconComponent, AvatarComponent, MemberHoverDirective ],
+  imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent,
+    RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
@@ -78,7 +58,13 @@ const ACTION_LABELS: Record<string, string> = {
 export class ModerationComponent {
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
+  private readonly notifications = inject(NotificationStore);
+  private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
+  private readonly auth = inject(AuthStore);
+
+  /** Confidential probes (related accounts) answer administrators only. */
+  readonly isAdmin = computed(() => this.auth.isAdmin());
 
   /** Each tab carries its own icon, so the template stays free of conditionals. */
   readonly tabs = MODERATION_TABS;
@@ -101,6 +87,11 @@ export class ModerationComponent {
   readonly reports = signal<Page<Report> | null>(null);
   readonly log = signal<Page<LogEntry> | null>(null);
   readonly overview = signal<ModerationOverview | null>(null);
+  /** The dashboard could not be read and there is nothing cached to show. */
+  readonly overviewFailed = signal(false);
+  /** When the counters were last read, for the «Actualizar» control. */
+  readonly overviewAt = signal<string | null>(null);
+  readonly overviewLoading = signal(false);
   readonly bans = signal<Page<Ban> | null>(null);
   readonly banFilter = signal<'active' | 'history'>('active');
   readonly appeals = signal<Page<Appeal> | null>(null);
@@ -112,22 +103,12 @@ export class ModerationComponent {
   readonly logPage = signal(0);
   readonly logAction = signal('');
   readonly logModerator = signal('');
+  /** Every audited action is filterable: the list is the label table itself. */
   readonly logActions = [
     { value: '', label: 'Todas las acciones' },
-    { value: 'WARN', label: 'Advertencias' },
-    { value: 'RESOLVE_REPORT', label: 'Denuncias resueltas' },
-    { value: 'DISMISS_REPORT', label: 'Denuncias descartadas' },
-    { value: 'POST_APPROVED', label: 'Mensajes aprobados' },
-    { value: 'POST_REJECTED', label: 'Mensajes rechazados' },
-    { value: 'BAN', label: 'Sanciones' },
-    { value: 'UNBAN', label: 'Sanciones levantadas' },
-    { value: 'ISOLATE', label: 'Aislamientos' },
-    { value: 'UNISOLATE', label: 'Aislamientos levantados' },
-    { value: 'STICKY_THREAD', label: 'Hilos fijados' },
-    { value: 'LOCK_THREAD', label: 'Hilos cerrados' },
-    { value: 'DELETE_THREAD', label: 'Hilos eliminados' },
-    { value: 'CHANGE_ROLE', label: 'Cambios de rol' },
-    { value: 'MEMBER_NOTE', label: 'Notas del equipo' },
+    ...Object.entries(ACTION_LABELS)
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'es')),
   ];
   readonly banPage = signal(0);
   readonly appealPage = signal(0);
@@ -139,6 +120,16 @@ export class ModerationComponent {
   readonly selected = signal<ReadonlySet<number>>(new Set());
   readonly bulkNote = signal('');
   readonly bulkBusy = signal(false);
+
+  /* Reloj vivo de la consola: las cuentas atrás de las sanciones tic-tac. */
+  private readonly now = signal(Date.now());
+  private readonly ticker = setInterval(() => this.now.set(Date.now()), 1000);
+
+  /* Ficha detallada de una sanción */
+  readonly banDetail = signal<Ban | null>(null);
+
+  /* Mensaje denunciado que se está eliminando (0 = ninguno) */
+  readonly destroying = signal<number | null>(null);
 
   /* Ficha del autor de lo denunciado, cargada a demanda y cacheada */
   readonly contexts = signal<Record<string, MemberContext>>({});
@@ -169,14 +160,52 @@ export class ModerationComponent {
   readonly isolationTarget = signal('');
   readonly isolationReason = signal('');
 
-  readonly actionLabel = (action: string): string => ACTION_LABELS[action] ?? action;
+  readonly actionLabel = actionLabel;
+  readonly actionTone = actionTone;
+
+  /** Quarantined messages whose sensitive cover the reviewer lifted. */
+  readonly revealedQuarantine = signal<ReadonlySet<number>>(new Set());
+
+  isQuarantineCovered(item: QuarantinedPost): boolean {
+    return item.sensitiveContent === true && !this.revealedQuarantine().has(item.postId);
+  }
+
+  revealQuarantine(item: QuarantinedPost): void {
+    this.revealedQuarantine.update((current) => new Set(current).add(item.postId));
+  }
 
   constructor() {
+    this.injectorCleanup();
     this.loadOverview();
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    // `/moderacion?pestana=denuncias` opens that tab: the navigation badge,
+    // a refresh and a link pasted to a colleague land on the queue, not on
+    // the dashboard.
+    const tab = MODERATION_TABS.find((entry) => entry.slug === query.get('pestana'));
+    if (tab && tab.id !== 'overview') {
+      this.selectTab(tab.id);
+    }
+    // `/moderacion?miembro=nombre` opens the dossier straight away: profiles
+    // and the admin console link here instead of asking the staff to retype.
+    const requested = query.get('miembro')?.trim();
+    if (requested) {
+      this.inspectorQuery.set(requested);
+      this.inspectMember();
+    }
+  }
+
+  private injectorCleanup(): void {
+    inject(DestroyRef).onDestroy(() => clearInterval(this.ticker));
   }
 
   selectTab(tab: BanTab): void {
     this.activeTab.set(tab);
+    const slug = MODERATION_TABS.find((entry) => entry.id === tab)?.slug ?? null;
+    void this.router.navigate([], {
+      queryParams: { pestana: tab === 'overview' ? null : slug },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     if (tab === 'log') {
       this.loadLog();
     }
@@ -228,6 +257,7 @@ export class ModerationComponent {
     this.api.approveQuarantined(postId).subscribe({
       next: () => {
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
+        this.loadOverview();
         this.toast.success('Mensaje aprobado y publicado.');
       },
       error: () => this.toast.error('No se pudo aprobar el mensaje.'),
@@ -248,6 +278,7 @@ export class ModerationComponent {
     this.api.rejectQuarantined(postId).subscribe({
       next: () => {
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
+        this.loadOverview();
         this.toast.success('Mensaje rechazado.');
       },
       error: () => this.toast.error('No se pudo rechazar el mensaje.'),
@@ -263,7 +294,10 @@ export class ModerationComponent {
         this.reports.set(page);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudieron cargar los reportes.');
+      },
     });
   }
 
@@ -348,12 +382,71 @@ export class ModerationComponent {
       },
       error: (error) => {
         this.bulkBusy.set(false);
-        this.toast.error(error?.error?.detail ?? 'No se pudo cerrar el lote de denuncias.');
+        this.toast.error(problemMessage(error, 'No se pudo cerrar el lote de denuncias.'));
       },
     });
   }
 
   /* ---------- Ficha del autor ---------- */
+
+  /** Quick member inspector on the overview tab. */
+  readonly inspectorQuery = signal('');
+  readonly inspector = signal<string | null>(null);
+  readonly inspectorLoading = signal(false);
+  readonly inspectorFailed = signal(false);
+
+  /** Looks up a member dossier by username and keeps it in the shared cache. */
+  inspectMember(): void {
+    const username = this.inspectorQuery().trim();
+    if (!username || this.inspectorLoading()) {
+      return;
+    }
+    this.inspectorLoading.set(true);
+    this.inspectorFailed.set(false);
+    this.api.memberContext(username).subscribe({
+      next: (context) => {
+        this.contexts.update((current) => ({ ...current, [username]: context }));
+        this.inspector.set(username);
+        this.inspectorLoading.set(false);
+      },
+      error: () => {
+        this.inspector.set(null);
+        this.inspectorFailed.set(true);
+        this.inspectorLoading.set(false);
+      },
+    });
+  }
+
+  /** Staff-only: possibly related accounts per dossier username, fetched on demand. */
+  readonly related = signal<Record<string, RelatedAccount[]>>({});
+  readonly relatedLoading = signal<string | null>(null);
+
+  /** Loads the admin-only related-accounts hint for an open dossier. */
+  loadRelated(username: string): void {
+    if (!this.isAdmin() || this.related()[username] || this.relatedLoading() === username) {
+      return;
+    }
+    this.relatedLoading.set(username);
+    this.api.relatedAccounts(username).subscribe({
+      next: (list) => {
+        this.related.update((current) => ({ ...current, [username]: list }));
+        this.relatedLoading.set(null);
+      },
+      error: () => {
+        this.related.update((current) => ({ ...current, [username]: [] }));
+        this.relatedLoading.set(null);
+      },
+    });
+  }
+
+  /** Short human-readable confidence hint for a related-account candidate. */
+  relatedHint(candidate: RelatedAccount): string {
+    if (candidate.sharesLastAddress) {
+      return 'Posible cuenta relacionada · mismo último acceso';
+    }
+    const count = candidate.sharedAccesses ?? 0;
+    return `Posible cuenta relacionada · ${count} ${count === 1 ? 'acceso compartido' : 'accesos compartidos'}`;
+  }
 
   /** Opens the author dossier, fetching it the first time it is asked for. */
   toggleContext(username: string): void {
@@ -385,12 +478,39 @@ export class ModerationComponent {
         this.log.set(page);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudo cargar el registro de auditoría.');
+      },
     });
   }
 
   loadOverview(): void {
-    this.api.moderationOverview().subscribe((snapshot) => this.overview.set(snapshot));
+    this.overviewLoading.set(true);
+    this.api.moderationOverview().subscribe({
+      next: (snapshot) => {
+        this.overview.set(snapshot);
+        this.overviewFailed.set(false);
+        this.overviewAt.set(new Date().toISOString());
+        this.overviewLoading.set(false);
+        // The badge of the navigation link reads the same figure: after a
+        // verdict here it must drop at once, not at the next poll.
+        if (snapshot) {
+          this.notifications.moderationPending.set(snapshot.pending);
+        }
+      },
+      error: () => {
+        this.overviewLoading.set(false);
+        // A refresh that fails keeps the last good counters on screen; only a
+        // console with nothing to show yet enters the failed state with its
+        // retry, instead of a toast and an empty dashboard.
+        if (this.overview() === null) {
+          this.overviewFailed.set(true);
+        } else {
+          this.toast.info('No se pudo actualizar el resumen de moderación.');
+        }
+      },
+    });
   }
 
   loadBans(): void {
@@ -400,7 +520,10 @@ export class ModerationComponent {
         this.bans.set(page);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudo cargar la lista de sanciones.');
+      },
     });
   }
 
@@ -417,7 +540,10 @@ export class ModerationComponent {
         this.appeals.set(page);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudieron cargar las apelaciones.');
+      },
     });
   }
 
@@ -434,16 +560,22 @@ export class ModerationComponent {
         this.isolations.set(list);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('No se pudieron cargar los aislamientos.');
+      },
     });
   }
 
   goToReportPage(page: number): void {
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.reportPage.set(page);
     this.loadReports();
   }
 
   goToLogPage(page: number): void {
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.logPage.set(page);
     this.loadLog();
   }
@@ -454,6 +586,14 @@ export class ModerationComponent {
     this.loadLog();
   }
 
+  /** From a summary card straight to the audit trail, already filtered. */
+  openLogFor(action: string): void {
+    this.logAction.set(action);
+    this.logModerator.set('');
+    this.logPage.set(0);
+    this.selectTab('log');
+  }
+
   /** Clears the audit filters. */
   clearLogFilters(): void {
     this.logAction.set('');
@@ -462,11 +602,13 @@ export class ModerationComponent {
   }
 
   goToBanPage(page: number): void {
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.banPage.set(page);
     this.loadBans();
   }
 
   goToAppealPage(page: number): void {
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.appealPage.set(page);
     this.loadAppeals();
   }
@@ -515,6 +657,35 @@ export class ModerationComponent {
     });
   }
 
+  /** Removes the reported message itself, after explicit confirmation. The
+   * report stays open so the resolution can still be registered with a note. */
+  async deleteReported(report: Report): Promise<void> {
+    if (!report.postId || this.destroying() !== null) {
+      return;
+    }
+    const ok = await this.confirm.confirm({
+      title: 'Eliminar mensaje denunciado',
+      message: 'El mensaje desaparecerá del hilo. La denuncia seguirá abierta para que puedas registrar su resolución.',
+      confirmLabel: 'Eliminar mensaje',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+    this.destroying.set(report.id);
+    this.api.deletePost(report.postId).subscribe({
+      next: () => {
+        this.destroying.set(null);
+        this.toast.success('Mensaje eliminado.');
+        this.loadReports();
+      },
+      error: () => {
+        this.destroying.set(null);
+        this.toast.error('No se pudo eliminar el mensaje.');
+      },
+    });
+  }
+
   async dismiss(report: Report): Promise<void> {
     const ok = await this.confirm.confirm({
       title: 'Descartar denuncia',
@@ -545,8 +716,8 @@ export class ModerationComponent {
     this.banSeconds.set(preset.seconds);
   }
 
-  openBanDialog(): void {
-    this.banTarget.set('');
+  openBanDialog(target = ''): void {
+    this.banTarget.set(target);
     this.banReason.set('');
     this.banPermanent.set(true);
     this.banDays.set(0);
@@ -614,6 +785,20 @@ export class ModerationComponent {
     });
   }
 
+  /** Live remaining seconds of a sanction, ticking with the console clock. */
+  liveSeconds(ban: Ban): number {
+    if (ban.remainingSeconds < 0) {
+      return -1;
+    }
+    if (ban.liftedAt || ban.remainingSeconds === 0) {
+      return 0;
+    }
+    if (ban.expiresAt) {
+      return Math.max(0, Math.floor((new Date(ban.expiresAt).getTime() - this.now()) / 1000));
+    }
+    return ban.remainingSeconds;
+  }
+
   remainingLabel(ban: Ban): string {
     if (ban.remainingSeconds < 0) {
       return 'Permanente';
@@ -621,7 +806,7 @@ export class ModerationComponent {
     if (ban.liftedAt) {
       return 'Levantada';
     }
-    const seconds = ban.remainingSeconds;
+    const seconds = this.liveSeconds(ban);
     const days = Math.floor(seconds / 86_400);
     const hours = Math.floor(seconds % 86_400 / 3_600);
     const minutes = Math.floor(seconds % 3_600 / 60);
@@ -632,6 +817,69 @@ export class ModerationComponent {
       return hours + 'h ' + minutes + 'm';
     }
     return minutes + 'm ' + (seconds % 60) + 's';
+  }
+
+  /** Duration in «2d 5h 12m 43s» style, every unit present and live-ticking. */
+  durationText(seconds: number): string {
+    if (seconds <= 0) {
+      return '0s';
+    }
+    const days = Math.floor(seconds / 86_400);
+    const hours = Math.floor(seconds % 86_400 / 3_600);
+    const minutes = Math.floor(seconds % 3_600 / 60);
+    const rest = Math.floor(seconds % 60);
+    if (days > 0) {
+      return `${days}d ${hours}h ${minutes}m ${rest}s`;
+    }
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${rest}s`;
+    }
+    if (minutes > 0) {
+      return `${minutes}m ${rest}s`;
+    }
+    return `${rest}s`;
+  }
+
+  /** Duration of the sanction as it was issued. */
+  originalDuration(ban: Ban): string {
+    if (!ban.expiresAt || ban.remainingSeconds < 0) {
+      return 'Permanente';
+    }
+    const span = Math.floor((new Date(ban.expiresAt).getTime() - new Date(ban.createdAt).getTime()) / 1000);
+    return this.durationText(Math.max(0, span));
+  }
+
+  /** Share (0–100) of the sanction window already served, ticking live. */
+  banProgress(ban: Ban): number {
+    if (!ban.expiresAt || ban.remainingSeconds < 0) {
+      return 100;
+    }
+    const start = new Date(ban.createdAt).getTime();
+    const end = new Date(ban.expiresAt).getTime();
+    if (end <= start) {
+      return 100;
+    }
+    const served = Math.min(Math.max(this.now() - start, 0), end - start);
+    return Math.round((served / (end - start)) * 1000) / 10;
+  }
+
+  /** Exact date with time (seconds included) for the sanction audit detail. */
+  longDateTime(iso: string | null): string {
+    if (!iso) {
+      return '—';
+    }
+    return new Intl.DateTimeFormat('es-ES',
+        { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+          second: '2-digit' }).format(new Date(iso));
+  }
+
+  /** Opens the detailed audit sheet of one sanction. */
+  openBanDetail(ban: Ban): void {
+    this.banDetail.set(ban);
+  }
+
+  closeBanDetail(): void {
+    this.banDetail.set(null);
   }
 
   /* ---------- Apelaciones ---------- */

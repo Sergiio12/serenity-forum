@@ -1,17 +1,25 @@
-<nav class="breadcrumbs">
-  <a routerLink="/">Foros</a> / <span>{{ board()?.name ?? '…' }}</span>
-</nav>
+@if (notFound()) {
+  <app-breadcrumbs [items]="[{ label: 'Foro no encontrado' }]" />
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>Este foro no existe</h3>
+    <p>Puede que el enlace esté mal escrito o que el equipo lo haya reorganizado.</p>
+    <a class="btn btn-ghost" routerLink="/">Volver a la portada</a>
+  </div>
+} @else {
+<app-breadcrumbs [items]="[{ label: board()?.name ?? '…' }]" />
 
-<div class="page-title">
-  <h1>{{ board()?.name }}</h1>
-  @if (auth.isAuthenticated()) {
-    <a class="btn btn-brand btn-sm" [routerLink]="['/c', board()?.slug, 'nuevo']">+ Nuevo hilo</a>
+<div class="page-head">
+  <div>
+    <h1><app-icon [name]="boardIcon()" [size]="18" /> {{ board()?.name ?? '…' }}</h1>
+    @if (board()?.description; as description) {
+      <p class="subtitle">{{ description }}</p>
+    }
+  </div>
+  @if (auth.isAuthenticated() && board(); as current) {
+    <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">+ Nuevo hilo</a>
   }
 </div>
-
-@if (board()?.description) {
-  <p class="muted">{{ board()!.description }}</p>
-}
 
 <section class="card">
   <div class="card-header">
@@ -42,6 +50,13 @@
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar los hilos de esta categoría</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="retry()">Reintentar</button>
+    </div>
   } @else if (threads().items.length === 0) {
     <div class="empty-state">
       <h3>Aún no hay hilos aquí</h3>
@@ -56,7 +71,7 @@
           <div class="thread-title">
             <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
             <app-prefix-badge [prefix]="thread.prefix" />
-            <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
+            <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
           </div>
           @if (thread.tags.length > 0) {
             <div class="thread-row-tags">
@@ -82,14 +97,27 @@
         </div>
 
         <div class="thread-last muted">
-          último mensaje<br>{{ thread.lastPostAt | timeAgo }}
+          @if (thread.lastPostAuthorUsername; as lastAuthor) {
+            <app-avatar class="last-avatar" [username]="lastAuthor" [size]="26" [appMemberCard]="lastAuthor" />
+            <span class="last-lines">
+              <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>
+              <a class="last-when" [routerLink]="['/t', thread.publicKey || thread.id]"
+                 [fragment]="thread.lastPostKey ? 'post-' + thread.lastPostKey : undefined"
+                 title="Ir al último mensaje">{{ thread.lastPostAt | timeAgo }}</a>
+            </span>
+          } @else {
+            <span class="last-lines">último mensaje<span>{{ thread.lastPostAt | timeAgo }}</span></span>
+          }
         </div>
       </article>
     }
 
-    <div class="pagination-bar">
-      <app-pagination [currentPage]="currentPage()" [totalPages]="threads().totalPages"
-                      (pageSelected)="goToPage($event)" />
-    </div>
+    @if (threads().totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="currentPage()" [totalPages]="threads().totalPages"
+                        (pageSelected)="goToPage($event)" />
+      </div>
+    }
   }
 </section>
+}

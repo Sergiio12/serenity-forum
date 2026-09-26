@@ -1,5 +1,6 @@
 package com.serenity.forum.post;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -44,4 +45,11 @@ public interface PostReactionRepository extends JpaRepository<PostReaction, Long
      * Loads every reaction of the given messages, used to render whole pages.
      */
     List<PostReaction> findByPostIdIn(Collection<Long> postIds);
+
+    /** The latest reactions of one message with their members, for the «who reacted» list. */
+    @Query("select r from PostReaction r join fetch r.user where r.post.id = :postId order by r.createdAt desc")
+    List<PostReaction> findLatestByPostId(@Param("postId") Long postId, Pageable pageable);
+
+    /** How many reactions a message received. */
+    long countByPostId(Long postId);
 }

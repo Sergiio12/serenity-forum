@@ -1,5 +1,6 @@
 package com.serenity.forum.bookmark;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ThreadListItemDto;
@@ -7,16 +8,18 @@ import com.serenity.forum.thread.ThreadService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserService;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Thread bookmarks: members star threads to find them quickly later. The list
- * is private to each member and removing the thread keeps behaviour simple by
- * leaving the bookmark (deleted threads still show their state).
+ * Thread bookmarks: members star threads to find them quickly later. The list is
+ * private to each member. A bookmark outlives its thread —hiding a thread no
+ * longer removes the bookmarks pointing at it—, so the list only shows the ones
+ * over visible threads: if the thread comes back, its bookmarks are still there.
  */
 @Service
 public class BookmarkService {
@@ -49,32 +52,22 @@ public class BookmarkService {
     }
 
     /**
-     * Tells whether the viewer has bookmarked the thread (false when anonymous).
-     */
-    @Transactional(readOnly = true)
-    public boolean isBookmarked(long threadId, String viewerUsername) {
-        if (viewerUsername == null) {
-            return false;
-        }
-        ForumUser user = userService.requireUser(viewerUsername);
-        return bookmarkRepository.existsByThreadIdAndUserId(threadId, user.getId());
-    }
-
-    /**
      * Lists the saved threads of a member, newest bookmark first.
      */
     @Transactional(readOnly = true)
     public PageResponse<BookmarkDto> list(String username, int page, int size) {
         ForumUser user = userService.requireUser(username);
-        Page<BookmarkDto> rows = bookmarkRepository
-                .findByUserIdOrderByCreatedAtDescIdDesc(user.getId(), PageRequest.of(page, size))
-                .map(this::toDto);
-        return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
+        Page<Bookmark> rows = bookmarkRepository.findVisibleByUserId(user.getId(), Pagination.limited(page, size));
+        // The threads are rendered as one listing —tags, latest message and
+        // author cards batched— rather than one by one: a page of saved
+        // threads used to cost four statements per row.
+        List<ThreadListItemDto> threads = threadService.toListItems(rows.getContent().stream()
+                .map(Bookmark::getThread).toList());
+        List<BookmarkDto> items = new ArrayList<>(threads.size());
+        for (int i = 0; i < threads.size(); i++) {
+            items.add(new BookmarkDto(rows.getContent().get(i).getCreatedAt(), threads.get(i)));
+        }
+        return new PageResponse<>(items, rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());
-    }
-
-    private BookmarkDto toDto(Bookmark bookmark) {
-        ThreadListItemDto thread = threadService.toListItem(bookmark.getThread());
-        return new BookmarkDto(bookmark.getCreatedAt(), thread);
     }
 }

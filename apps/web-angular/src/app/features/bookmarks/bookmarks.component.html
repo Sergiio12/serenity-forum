@@ -1,12 +1,32 @@
-<div class="page-title">
-  <h1>Marcadores</h1>
+<app-breadcrumbs [items]="[{ label: 'Marcadores' }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="bookmark" [size]="18" /> Marcadores</h1>
+    <p class="subtitle">
+      @if (!loading() && !failed()) {
+        {{ page().totalElements }} {{ page().totalElements === 1 ? 'hilo guardado' : 'hilos guardados' }}, solo visibles para ti.
+      } @else {
+        Los hilos que guardas para volver a ellos, solo visibles para ti.
+      }
+    </p>
+  </div>
 </div>
 
 <section class="card">
   <div class="card-header"><h2>Hilos guardados</h2></div>
 
   @if (loading()) {
-    <div class="loading">Cargando marcadores…</div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar tus marcadores</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="reload()">Reintentar</button>
+    </div>
   } @else if (bookmarks().length === 0) {
     <div class="empty-state">
       <app-icon name="bookmark" [size]="26" aria-hidden="true" />
@@ -19,18 +39,32 @@
       <div class="bookmark-row">
         <app-avatar [username]="bookmark.thread.author.username" [size]="42" [appMemberCard]="bookmark.thread.author" />
         <div class="bookmark-main">
-          <a class="bookmark-title" [routerLink]="['/t', bookmark.thread.id]">{{ bookmark.thread.title }}</a>
+          <a class="bookmark-title" [routerLink]="['/t', bookmark.thread.publicKey || bookmark.thread.id]">{{ bookmark.thread.title }}</a>
           <span class="muted">
             {{ bookmark.thread.categoryName }} · por
             <a class="author" [routerLink]="['/miembros', bookmark.thread.author.username]"
                [appMemberCard]="bookmark.thread.author">{{ bookmark.thread.author.username }}</a>
-            · {{ bookmark.thread.replyCount }} respuestas · {{ bookmark.thread.lastPostAt | timeAgo }}
+            · {{ bookmark.thread.replyCount }} {{ bookmark.thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}
+            @if (bookmark.thread.lastPostAuthorUsername; as lastAuthor) {
+              · último de <a class="author" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>&ngsp;<a class="last-when" [routerLink]="['/t', bookmark.thread.publicKey || bookmark.thread.id]"
+                 [fragment]="bookmark.thread.lastPostKey ? 'post-' + bookmark.thread.lastPostKey : undefined"
+                 title="Ir al último mensaje">{{ bookmark.thread.lastPostAt | timeAgo }}</a>
+            } @else {
+              · {{ bookmark.thread.lastPostAt | timeAgo }}
+            }
           </span>
         </div>
         <div class="bookmark-side">
           <span class="muted">guardado {{ bookmark.savedAt | timeAgo }}</span>
-          <button class="btn btn-ghost btn-sm" type="button" (click)="remove(bookmark)">Quitar</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="remove(bookmark)"
+                  [attr.aria-label]="'Quitar «' + bookmark.thread.title + '» de los marcadores'">Quitar</button>
         </div>
+      </div>
+    }
+    @if (page().totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="currentPage()" [totalPages]="page().totalPages"
+                        (pageSelected)="goToPage($event)" />
       </div>
     }
   }

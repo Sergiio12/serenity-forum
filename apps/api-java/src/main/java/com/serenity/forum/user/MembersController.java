@@ -1,7 +1,10 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.ignore.IgnoreService;
+import com.serenity.forum.presence.OnlineMemberDto;
+import com.serenity.forum.presence.PresenceService;
 import jakarta.validation.Valid;
 
 import java.util.List;
@@ -26,36 +29,46 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/members")
 public class MembersController {
 
+    /** Cards served by the legacy online route, the same cap the widget asks the summary for. */
+    private static final int ONLINE_CARDS = 60;
+
     private final UserService userService;
     private final FollowService followService;
     private final SettingsService settingsService;
     private final IgnoreService ignoreService;
     private final BirthdayService birthdays;
+    private final PresenceService presence;
 
     public MembersController(UserService userService, FollowService followService, SettingsService settingsService,
-            IgnoreService ignoreService, BirthdayService birthdays) {
+            IgnoreService ignoreService, BirthdayService birthdays, PresenceService presence) {
         this.userService = userService;
         this.followService = followService;
         this.settingsService = settingsService;
         this.ignoreService = ignoreService;
         this.birthdays = birthdays;
+        this.presence = presence;
     }
 
     /**
-     * Lists the member directory sorted by activity.
+     * Lists the member directory sorted by activity, optionally narrowed to
+     * usernames containing {@code q}.
      */
     @GetMapping
     public PageResponse<MemberCardDto> members(@RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) String sort) {
-        return userService.listMembers(page, size, sort);
+            @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String q) {
+        return userService.listMembers(page, size, sort, q);
     }
 
     /**
-     * Lists the members seen recently, for the "members online" widget.
+     * The members seen recently as plain cards, staff first. Same source as
+     * {@code GET /api/presence/online}: this route kept its own copy of the
+     * rule —fifty rows, by recency, no totals— and the home widget and the
+     * «Conectados» page could disagree on who was online.
      */
     @GetMapping("/online")
     public List<MemberCardDto> online() {
-        return userService.listOnline();
+        return presence.onlineMembers(ONLINE_CARDS).stream().map(OnlineMemberDto::card).toList();
     }
 
     /**
@@ -67,8 +80,10 @@ public class MembersController {
             @AuthenticationPrincipal UserDetails viewer) {
         String viewerName = viewer == null ? null : viewer.getUsername();
         MemberProfileDto profile = userService.getProfile(username, viewerName);
+        // The principal already carries the viewer's id (the authentication
+        // filter rebuilt it from the row): no need to look the viewer up again.
         boolean ignoring = viewerName != null && !viewerName.equals(username)
-                && ignoreService.isIgnoring(viewerName, username);
+                && ignoreService.isIgnoring(AuditActors.currentOrNull(), username);
         boolean birthdayToday = birthdays.isBirthday(profile.birthDate());
         return profile.withViewerContext(ignoring, birthdayToday);
     }

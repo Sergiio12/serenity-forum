@@ -23,14 +23,21 @@ name: CI
 #
 # El porqué del reparto, el coste de cada decisión y las alternativas
 # descartadas están en docs/adr/0004 y docs/adr/0005.
+# ── DESACTIVADO (2026-09-22) ──────────────────────────────────────────────────
+# Las ejecuciones automáticas están apagadas por decisión del propietario: la
+# cuenta de GitHub tiene la facturación de Actions bloqueada y cada push dejaba
+# una ejecución roja al nacer sin decir nada del código. Solo queda el
+# lanzamiento manual. Para volver a activarlo, restaurar estos disparadores:
+#
+#   on:
+#     push:
+#       branches-ignore: [ci/deps-cache]   # artefacto de máquina, no código
+#     pull_request:
+#     workflow_dispatch:
+#
+# Mientras tanto, la verificación equivalente es local: `make check` (Linux y
+# macOS) o `scripts\check.ps1` (Windows) ejecutan los mismos pasos.
 on:
-  push:
-    # Todas las ramas. La única excepción es `ci/deps-cache`, que la escribe el
-    # flujo del paquete de dependencias: es un artefacto de máquina, no código,
-    # y verificar ahí no dice nada de nadie.
-    branches-ignore:
-      - ci/deps-cache
-  pull_request:
   workflow_dispatch:
 
 # Un push nuevo sobre la misma rama cancela la ejecución anterior: en una rama
@@ -155,7 +162,7 @@ jobs:
           retention-days: 7
 
   # ── La vía de escape: compilar y probar sin Maven ─────────────────────────
-  # `scripts/api-*.sh` es lo que se usa cuando no hay Maven Central (o no hay
+  # `scripts-agent-ai/api-*.sh` es lo que se usa cuando no hay Maven Central (o no hay
   # Maven): compila con javac contra el paquete de dependencias de la rama
   # `ci/deps-cache` y ejecuta los tests con la consola de JUnit. Es la vía que
   # usa el entorno de desarrollo sin red, y hasta ahora nadie la verificaba.
@@ -169,6 +176,10 @@ jobs:
 
       # El paquete se regenera solo cuando cambia el pom.xml, así que su hash
       # identifica también la caché: mientras el pom no cambie, no se descarga.
+      # La clave es exacta a propósito: restaurar el paquete de un pom anterior
+      # entrega unos JARs incompletos y bootstrap-deps.sh los da por buenos
+      # (solo comprueba que la carpeta existe), así que la compilación revienta
+      # con la dependencia nueva sin descargar.
       - name: Caché del paquete de dependencias
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -176,14 +187,20 @@ jobs:
             ~/.m2/serenity
             ~/tools/jdk21
           key: deps-bundle-${{ runner.os }}-${{ hashFiles('apps/api-java/pom.xml') }}
-          restore-keys: |
-            deps-bundle-${{ runner.os }}-
 
       - name: Restaurar el paquete (si no estaba en caché)
-        run: bash scripts/bootstrap-deps.sh
+        run: bash scripts-agent-ai/bootstrap-deps.sh
+
+      # Checkstyle va antes que la suite y en su propio paso. No es redundante con
+      # el pom, que lo ata a `validate`: sin este paso la única cosa que impone el
+      # estilo es `mvn`, y ni `make check` ni la suite lo ejecutan. Una regla que la
+      # puerta de verificación no comprueba es una regla que se rompe en cuanto
+      # alguien deja de pasar por Maven.
+      - name: Checkstyle sobre src/main y src/test, el alcance del pom
+        run: bash scripts-agent-ai/api-checkstyle.sh
 
       - name: Compilar con javac y ejecutar la suite
-        run: bash scripts/api-test.sh
+        run: bash scripts-agent-ai/api-test.sh
 
   # ── Web: tests (Jest) y cobertura ─────────────────────────────────────────
   js:
@@ -377,7 +394,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.venv-tools
-          key: venv-tools-${{ runner.os }}-${{ hashFiles('scripts/bootstrap-tools.sh', 'scripts/lib.sh', 'tools/*/pyproject.toml') }}
+          key: venv-tools-${{ runner.os }}-${{ hashFiles('scripts-agent-ai/bootstrap-tools.sh', 'scripts-agent-ai/lib.sh', 'tools/*/pyproject.toml') }}
           restore-keys: |
             venv-tools-${{ runner.os }}-
 
@@ -385,7 +402,7 @@ jobs:
       # camino que sigue quien desarrolla en su máquina, no uno distinto solo
       # para la CI.
       - name: Preparar el entorno de herramientas
-        run: bash scripts/bootstrap-tools.sh
+        run: bash scripts-agent-ai/bootstrap-tools.sh
 
       - name: Pruebas de las herramientas de Python
         run: make tools-test
@@ -401,6 +418,115 @@ jobs:
 
       - name: Auditoría del repositorio
         run: make audit
+
+      # Las tres puertas siguientes existían como herramientas y se documentaban
+      # en el README, pero solo se invocaban a mano: sin objetivo de Makefile no
+      # entraban ni en `make check` ni aquí, y una comprobación que depende de que
+      # alguien se acuerde no comprueba nada. Cada una reproduce algo real —las
+      # llamadas del frontend contra las rutas del backend, el esquema que dejan
+      # las migraciones y el contraste de los tokens del tema—, así que lo que
+      # rompan se ve en el push y no en producción.
+      - name: Superficie API cruzada (frontend ↔ backend)
+        run: make api-surface
+
+      - name: Esquema reproducido desde las migraciones
+        run: make schema-check
+
+      - name: Contraste WCAG AA del tema
+        run: make a11y-check
+
+  # ── Módulo de auditoría técnica (Rust) ─────────────────────────────────────
+  # Es el único componente del repositorio que no tenía ninguna puerta: ni
+  # compilar, ni Clippy, ni sus pruebas se ejecutaban en ninguna parte.
+  # `AUDIT_RS_STRICT` es lo que convierte la puerta en puerta: sin él, un
+  # toolchain que no se instale produce un aviso y el trabajo pasa en verde sin
+  # haber comprobado nada, que es peor que no tenerla.
+  tecnica:
+    name: Módulo de auditoría técnica (Rust)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AUDIT_RS_STRICT: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # El toolchain sale del registro de npm (ver el comentario de
+      # bootstrap-rust.sh), así que hace falta Node; la acción compuesta declara
+      # la versión una sola vez para todo el flujo.
+      - name: Preparar Node para el toolchain
+        uses: ./.github/actions/setup-web
+        with:
+          # Aquí solo se necesita el binario de npm, no la SPA instalada.
+          install-dependencies: "false"
+
+      - name: Caché del toolchain de Rust
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/tools/rust
+          key: rust-${{ runner.os }}-${{ hashFiles('scripts-agent-ai/lib.sh', 'scripts-agent-ai/bootstrap-rust.sh') }}
+
+      - name: Preparar el toolchain de Rust
+        run: bash scripts-agent-ai/bootstrap-rust.sh
+
+      - name: Clippy (-D warnings) y rustfmt
+        run: make audit-rs-lint
+
+      - name: Pruebas del módulo (unitarias, de integración y de documentación)
+        run: make audit-rs-test
+
+  # ── Aplicación de escritorio de la auditoría (Java 21 + Swing) ─────────────
+  # Cliente gráfico del servicio anterior. Sin dependencias de ejecución: se
+  # compila con javac y se prueba con la consola de JUnit del bundle offline, en
+  # modo headless (las pruebas pintan la interfaz sobre una imagen). Las capturas
+  # se publican como artefacto para revisarlas a ojo.
+  escritorio:
+    name: Aplicación de escritorio de la auditoría (Java 21 + Swing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # La misma caché que la vía offline: el JDK y JUnit salen del mismo paquete.
+      - name: Caché del paquete de dependencias
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.m2/serenity
+            ~/tools/jdk21
+          key: deps-bundle-${{ runner.os }}-${{ hashFiles('apps/api-java/pom.xml') }}
+
+      - name: Restaurar el JDK y el bundle offline
+        run: bash scripts-agent-ai/bootstrap-deps.sh
+
+      - name: Checkstyle (mismas reglas que la API)
+        run: make audit-desktop-lint
+
+      - name: Pruebas (headless, con capturas)
+        run: make audit-desktop-test
+
+      # La mitad portátil de la cadena del instalador: el JAR por Maven con el
+      # pom del módulo y el runtime recortado con jlink. El .exe en sí solo se
+      # puede construir en Windows y lo hace release.yml; si esto rompe aquí,
+      # rompe allí también, y aquí se ve en cada push.
+      - name: Set up JDK 21 completo (jlink)
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: JAR ejecutable y runtime recortado (la parte portátil del instalador)
+        run: bash scripts-agent-ai/audit-desktop-package.sh
+
+      - name: Publicar las capturas
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: audit-desktop-capturas
+          path: technical-audit-rs/desktop/target/screenshots/
+          retention-days: 7
 
   # ── El suelo de versiones soportado ───────────────────────────────────────
   # `requires-python = ">=3.10"` se promete en tres pyproject y no se probaba en
@@ -545,6 +671,7 @@ jobs:
       - dependencias
       - version
       - herramientas
+      - tecnica
       - compatibilidad
       - e2e
     steps:

@@ -1,5 +1,6 @@
 package com.serenity.forum.access;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -28,6 +29,19 @@ public interface AuditEntryRepository extends JpaRepository<AuditEntry, Long> {
             """)
     List<AuditEntry> search(@Param("actor") String actor, @Param("action") String action,
             @Param("since") Instant since, @Param("until") Instant until, Pageable page);
+
+    /**
+     * Same filters as {@link #search}, as a counted page for the console table.
+     * Spring Data derives the count query from the selection, so the two never
+     * drift apart.
+     */
+    @Query("""
+            select entry from AuditEntry entry
+            where (cast(:actor as string) is null or entry.actor = :actor)
+              and (cast(:action as string) is null or entry.action = :action)
+            order by entry.createdAt desc, entry.id desc
+            """)
+    Page<AuditEntry> page(@Param("actor") String actor, @Param("action") String action, Pageable page);
 
     /**
      * How many entries each action has produced, busiest first. Feeds the action

@@ -1,10 +1,100 @@
+.tags-card {
+  margin-bottom: 1rem;
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+}
+
+.tags-empty {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+}
+
+.tag-watch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.7rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.tag-watch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-raised);
+  overflow: hidden;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+}
+
+.tag-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.7rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+.tag-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-faint);
+}
+
+.tag-unwatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  align-self: stretch;
+  border: none;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--warn);
+    background: var(--warn-soft);
+  }
+}
+
 .watch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   padding: 0.8rem 1rem;
   border-top: 1px solid var(--line);
 
   &:first-child { border-top: none; }
   &:hover { background: var(--panel-raised); }
   &.unread { border-left: 3px solid var(--accent); }
+}
+
+.watch-main { flex: 1; min-width: 0; }
+
+.unwatch-btn { flex-shrink: 0; }
+
+/* Móviles: el botón de baja pasa a su propia línea en vez de comprimir el título. */
+@media (max-width: 640px) {
+  .watch-row { flex-wrap: wrap; }
 }
 
 .title-line {
@@ -16,6 +106,7 @@
     &:hover { color: var(--accent); } }
 }
 
+/* The badge is the shortcut to what is new: it goes straight to the last message. */
 .new-badge {
   background: var(--accent);
   color: #fff;
@@ -24,4 +115,12 @@
   border-radius: 3px;
   padding: 0.05rem 0.35rem;
   letter-spacing: 0.05em;
+  text-decoration: none;
+
+  &:hover, &:focus-visible { filter: brightness(1.1); text-decoration: underline; }
 }
+
+.username-link { color: var(--text-soft); font-weight: 600; }
+.last-when { color: inherit; &:hover { color: var(--accent); } }
+
+.pagination-bar { display: flex; justify-content: center; padding: 0.8rem; border-top: 1px solid var(--line); }

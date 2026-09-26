@@ -1,9 +1,11 @@
 package com.serenity.forum.conversation;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -60,7 +63,7 @@ public class ConversationService {
     public PageResponse<ConversationSummaryDto> list(String viewerUsername, int page, int size) {
         ForumUser viewer = userService.requireUser(viewerUsername);
         Page<ConversationSummaryDto> rows = participantRepository
-                .findActiveInbox(viewer.getId(), PageRequest.of(page, size))
+                .findActiveInbox(viewer.getId(), Pagination.limited(page, size))
                 .map(this::toSummary);
         return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());
@@ -81,7 +84,7 @@ public class ConversationService {
     @Transactional
     public ConversationDetailDto create(String viewerUsername, CreateConversationRequest request) {
         ForumUser viewer = userService.requireUser(viewerUsername);
-        ensureCanWrite(viewer);
+        WriteAccess.requireWritable(viewer);
         List<ForumUser> recipients = resolveRecipients(viewer, request.recipients());
         for (ForumUser recipient : recipients) {
             if (isolationService.blocks(viewer, recipient)) {
@@ -107,20 +110,27 @@ public class ConversationService {
                     conversation.getTitle(), viewer.getUsername() + " te ha escrito: "
                             + excerpt(request.message().trim()));
         }
-        return toDetail(conversation, List.of(opening));
+        return toDetail(conversation, List.of(opening), 1);
     }
 
     /**
-     * Loads a conversation with its full message history. Only participants may read it.
+     * Loads a conversation with its message history. Only participants may
+     * read it. A history longer than the window shows its newest messages —
+     * the ones the reader came for — and reports the full size.
      */
     @Transactional(readOnly = true)
     public ConversationDetailDto detail(String viewerUsername, long conversationId) {
         requireMembership(viewerUsername, conversationId);
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new NotFoundException("Conversación", conversationId));
-        List<ConversationMessage> messages = messageRepository.findByConversationIdOrderByIdAsc(conversationId,
+        List<ConversationMessage> newestFirst = messageRepository.findByConversationIdOrderByIdDesc(conversationId,
                 PageRequest.of(0, MAX_MESSAGES_SHOWN));
-        return toDetail(conversation, messages);
+        List<ConversationMessage> messages = new ArrayList<>(newestFirst);
+        Collections.reverse(messages);
+        long total = messages.size() < MAX_MESSAGES_SHOWN
+                ? messages.size()
+                : messageRepository.countByConversationId(conversationId);
+        return toDetail(conversation, messages, total);
     }
 
     /**
@@ -130,7 +140,7 @@ public class ConversationService {
     public ConversationMessageDto reply(String viewerUsername, long conversationId,
             ConversationMessageRequest request) {
         ForumUser viewer = userService.requireUser(viewerUsername);
-        ensureCanWrite(viewer);
+        WriteAccess.requireWritable(viewer);
         ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
         if (participant.getLeftAt() != null) {
             throw new ForbiddenException("Has abandonado esta conversación; no puedes volver a escribir en ella.");
@@ -164,13 +174,6 @@ public class ConversationService {
         ForumUser viewer = userService.requireUser(viewerUsername);
         return participantRepository.findByConversationIdAndUserId(conversationId, viewer.getId())
                 .orElseThrow(() -> new NotFoundException("Conversación", conversationId));
-    }
-
-    private void ensureCanWrite(ForumUser user) {
-        if (user.isMuted()) {
-            throw new ForbiddenException("Estás silenciado hasta " + user.getMutedUntil()
-                    + " y no puedes escribir mensajes privados.");
-        }
     }
 
     private List<ForumUser> resolveRecipients(ForumUser viewer, List<String> recipients) {
@@ -222,17 +225,18 @@ public class ConversationService {
                 ? null
                 : new ConversationSummaryDto.LastMessageDto(last.getAuthor().getUsername(),
                         excerpt(last.getBody()), last.getCreatedAt());
-        return new ConversationSummaryDto(conversation.getId(), conversation.getTitle(),
-                userService.toCard(conversation.getCreatedBy()), toCards(recipients), preview, unread,
+        return new ConversationSummaryDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
+                userService.toCard(conversation.getCreator()), toCards(recipients), preview, unread,
                 conversation.getCreatedAt());
     }
 
-    private ConversationDetailDto toDetail(Conversation conversation, List<ConversationMessage> messages) {
+    private ConversationDetailDto toDetail(Conversation conversation, List<ConversationMessage> messages,
+            long messageCount) {
         List<ConversationParticipant> recipients = participantRepository
                 .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId());
         List<ConversationMessageDto> rendered = messages.stream().map(this::toMessageDto).toList();
-        return new ConversationDetailDto(conversation.getId(), conversation.getTitle(),
-                userService.toCard(conversation.getCreatedBy()), toCards(recipients), rendered,
+        return new ConversationDetailDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
+                userService.toCard(conversation.getCreator()), toCards(recipients), rendered, messageCount,
                 conversation.getCreatedAt());
     }
 

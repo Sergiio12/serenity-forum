@@ -25,6 +25,10 @@
 *.bash text eol=lf
 *.bat  text eol=crlf
 *.cmd  text eol=crlf
+# Los scripts de PowerShell se revisan y se ejecutan en Windows; CRLF es lo que
+# esperan el Bloc de notas clásico y algunos editores de Windows.
+*.ps1  text eol=crlf
+*.psm1 text eol=crlf
 
 # ── Gestión del ruido en los diffs y en GitHub ───────────────────────────────
 # Los lockfiles son generados: se revisan, pero no se leen línea a línea.

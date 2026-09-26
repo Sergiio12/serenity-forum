@@ -1,6 +1,6 @@
 # ADR 0004 — Estados de verificación de la CI y política de dependencias
 
-- **Estado**: aceptada
+- **Estado**: aceptada (disparo automático en pausa desde 2026-09-22, ver [ADR 0009](0009-actions-desactivado-verificacion-local.md))
 - **Fecha**: 2026-09-12
 - **Decide**: qué comprueba la integración continua, cómo se llama cada
   comprobación y qué se hace con los avisos de seguridad de dependencias

@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
@@ -13,15 +14,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.envers.Audited;
 
 import java.time.Instant;
 
 /**
  * A member complaint about a message, reviewed by the moderation team.
  */
+@Audited
 @Entity
 @Table(name = "reports")
-public class Report {
+public class Report extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -31,9 +34,25 @@ public class Report {
     @JoinColumn(name = "post_id")
     private Post post;
 
+    /**
+     * Identifier of the reported message, readable on its own.
+     *
+     * <p>A deleted message is not loaded any more —that is the point of the
+     * visibility filter—, and the association above is a lazy proxy that fails
+     * instead of returning nothing when the row it points at is hidden. The queue
+     * reads the identifier and asks the repository, which answers «not found» the
+     * way the filter intends, so a report outlives its content.</p>
+     */
+    @Column(name = "post_id", insertable = false, updatable = false)
+    private Long postId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "profile_post_id")
     private com.serenity.forum.profilepost.ProfilePost profilePost;
+
+    /** Identifier of the reported wall post; same reason as {@link #postId}. */
+    @Column(name = "profile_post_id", insertable = false, updatable = false)
+    private Long profilePostId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "reporter_id", nullable = false)
@@ -56,14 +75,19 @@ public class Report {
     @JoinColumn(name = "handled_by_id")
     private ForumUser handledBy;
 
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
-
     @Column
     private Instant handledAt;
 
     public Long getId() {
         return id;
+    }
+
+    public Long getPostId() {
+        return postId;
+    }
+
+    public Long getProfilePostId() {
+        return profilePostId;
     }
 
     public Post getPost() {
@@ -74,12 +98,20 @@ public class Report {
         return profilePost;
     }
 
+    /**
+     * Keeps the read-only identifier in step with the association: it is
+     * filled from the column on load, not on save, so a report rendered right
+     * after being filed used to come back as «content deleted».
+     */
     public void setProfilePost(com.serenity.forum.profilepost.ProfilePost profilePost) {
         this.profilePost = profilePost;
+        this.profilePostId = profilePost == null ? null : profilePost.getId();
     }
 
+    /** Same rule as {@link #setProfilePost}. */
     public void setPost(Post post) {
         this.post = post;
+        this.postId = post == null ? null : post.getId();
     }
 
     public ForumUser getReporter() {
@@ -128,14 +160,6 @@ public class Report {
 
     public void setHandledBy(ForumUser handledBy) {
         this.handledBy = handledBy;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public Instant getHandledAt() {

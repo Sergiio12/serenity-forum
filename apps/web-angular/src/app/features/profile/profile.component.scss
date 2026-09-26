@@ -54,6 +54,14 @@
   bottom: 18px;
 }
 
+/* Perfil sin género, cumpleaños ni ubicación: una línea en vez de tres rayas. */
+.side-empty {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .side-stats {
   margin: 0;
   display: grid;
@@ -91,6 +99,44 @@
   }
 }
 
+.trophy-block {
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    h3.side-title { margin-bottom: 6px; }
+  }
+}
+
+.trophy-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--text);
+
+    app-icon { color: var(--warn); flex: none; }
+  }
+
+  .trophy-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .trophy-points {
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+
+    &::after { content: ' pts'; }
+  }
+}
+
 .show-all {
   border: none;
   background: transparent;
@@ -100,6 +146,7 @@
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 6px;
+  text-decoration: none;
 
   &:hover {
     background: var(--panel-raised);
@@ -243,12 +290,18 @@
   margin-top: 6px;
 }
 
+/* One row of pills anchored to the bottom-right corner of the cover; it
+   wraps into a second right-aligned row when there are many, instead of a
+   ragged column of buttons with different widths. */
 .cover-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  align-self: flex-end;
   gap: 8px;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  max-width: 60%;
 }
 
 .badges {
@@ -318,15 +371,19 @@
 
 
 .follow-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .follow-note {
   font-size: 11.5px;
-  color: rgb(242 245 243 / 62%);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgb(242 245 243 / 78%);
+  border: 1px solid rgb(242 245 243 / 28%);
+  border-radius: 999px;
+  padding: 2px 8px;
 }
 
 .menu-anchor {
@@ -471,8 +528,20 @@
   }
 
   .action {
-    font-weight: 700;
-    color: var(--brand);
+    flex-shrink: 0;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-sm);
+    background: rgb(140 150 165 / 0.14);
+    color: var(--text-soft);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    // Mismos tonos que el registro de moderación (shared/moderation-actions.ts).
+    &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
+    &.tone-warn { background: var(--warn-soft); color: var(--warn); }
+    &.tone-calm { background: var(--brand-soft); color: var(--brand); }
+    &.tone-info { background: var(--accent-soft); color: var(--accent); }
   }
 
   .meta {
@@ -492,6 +561,18 @@
   border-radius: 10px 10px 0 0;
   padding: 4px 4px 0;
   overflow-x: auto;
+  scrollbar-width: thin;
+
+  // On narrow screens the strip scrolls; the fade on the right edge is the
+  // cue that there are more sections than the ones in view.
+  @media (max-width: 600px) {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+    scroll-snap-type: x proximity;
+
+    button {
+      scroll-snap-align: start;
+    }
+  }
 
   button {
     border: none;
@@ -866,9 +947,9 @@
   }
 
   .cover-actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
+    max-width: none;
+    align-self: stretch;
+    justify-content: flex-start;
 
     .btn { flex: 0 1 auto; }
   }
@@ -951,7 +1032,7 @@
   }
 
   &.danger:hover {
-    color: var(--danger);
+    color: var(--danger-text);
   }
 }
 
@@ -983,6 +1064,29 @@
   color: var(--orange);
   font-weight: 700;
 }
+
+/* Puntos del aviso y duración de la suspensión: una fila de opciones, no un
+   campo numérico libre (misma escalera que la consola de administración). */
+.choice-chip {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-soft);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.22rem 0.7rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+
+  &:hover { border-color: var(--accent); color: var(--text); }
+
+  &.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-bright); }
+}
+
+.ban-dialog .warn-points { flex-wrap: wrap; }
+
+.ban-hint { margin: 0.4rem 0 0; font-size: 0.8rem; }
 
 /* ---- Diálogo de denuncia de una publicación del muro ---- */
 .report-dialog {

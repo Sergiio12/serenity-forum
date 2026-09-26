@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { AuthStore } from '../../core/auth-store';
+import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
-import { Page, Tag, ThreadListItem } from '../../core/models/api.models';
+import { problemStatus } from '../../core/problem-detail';
+import { Page, Tag, TagWatchState, ThreadListItem } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
@@ -27,11 +30,21 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 export class TagThreadsComponent implements OnInit {
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly toast = inject(FeedbackService);
+  readonly auth = inject(AuthStore);
 
   readonly slug = signal('');
   readonly tag = signal<Tag | null>(null);
+  /** Watch state of the tag for the viewer; null until it arrives. */
+  readonly watch = signal<TagWatchState | null>(null);
+  readonly watchBusy = signal(false);
   readonly page = signal<Page<ThreadListItem> | null>(null);
   readonly loading = signal(true);
+  readonly failed = signal(false);
+  /** The slug names no tag: a 404 from the API, not a network hiccup. */
+  readonly notFound = signal(false);
+  readonly currentPage = signal(0);
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
@@ -42,23 +55,90 @@ export class TagThreadsComponent implements OnInit {
   }
 
   goToPage(page: number): void {
+    // Cambiar de página devuelve al principio del listado, como una recarga de foro.
+    window.scrollTo({ top: 0, behavior: 'auto' });
     this.load(page);
   }
 
-  private load(page: number): void {
+  load(page: number): void {
+    this.failed.set(false);
+    this.notFound.set(false);
+    this.currentPage.set(page);
     this.loading.set(true);
-    this.api.tagBySlug(this.slug()).subscribe({
-      next: (tag) => this.tag.set(tag),
-      error: () => this.tag.set(null),
-    });
+    // The card only needs fetching once per tag; paging reuses it.
+    if (this.tag()?.slug !== this.slug()) {
+      this.tag.set(null);
+      this.watch.set(null);
+      this.api.tagWatchState(this.slug()).subscribe({
+        next: (state) => this.watch.set(state),
+        // The button is a convenience: without the state the page still lists.
+        error: () => undefined,
+      });
+      this.api.tagBySlug(this.slug()).subscribe({
+        next: (tag) => this.tag.set(tag),
+        // The card is only the title: without it the page still works with
+        // «#slug»; a 404, though, means there is nothing to list.
+        error: (error) => {
+          if (problemStatus(error) === 404) {
+            this.fail(error);
+          }
+        },
+      });
+    }
     this.api.threadsByTag(this.slug(), page).subscribe({
       next: (result) => {
+        // Past the last page the API answers an empty page: step back to the
+        // real last one instead of claiming the tag is unused.
+        if (result.items.length === 0 && page > 0 && result.totalPages > 0) {
+          this.load(result.totalPages - 1);
+          return;
+        }
         this.page.set(result);
         this.loading.set(false);
       },
+      error: (error) => this.fail(error),
+    });
+  }
+
+  /**
+   * Watch/unwatch with an optimistic flip; visitors are sent to the login.
+   * New threads wearing the tag ring the bell of whoever watches it.
+   */
+  toggleWatch(): void {
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+      return;
+    }
+    const current = this.watch();
+    if (!current || this.watchBusy()) {
+      return;
+    }
+    const watching = !current.watching;
+    this.watch.set({ watching, watchers: Math.max(0, current.watchers + (watching ? 1 : -1)) });
+    this.watchBusy.set(true);
+    const request = watching ? this.api.watchTag(this.slug()) : this.api.unwatchTag(this.slug());
+    request.subscribe({
+      next: (state) => {
+        this.watch.set(state);
+        this.watchBusy.set(false);
+        this.toast.success(watching
+          ? 'Vigilas esta etiqueta: te avisaremos de los hilos nuevos que la lleven.'
+          : 'Ya no vigilas esta etiqueta.');
+      },
       error: () => {
-        this.loading.set(false);
+        this.watch.set(current);
+        this.watchBusy.set(false);
+        this.toast.error('No se pudo cambiar la vigilancia de la etiqueta.');
       },
     });
+  }
+
+  private fail(error: unknown): void {
+    this.loading.set(false);
+    if (problemStatus(error) === 404) {
+      this.notFound.set(true);
+    } else {
+      this.failed.set(true);
+    }
   }
 }

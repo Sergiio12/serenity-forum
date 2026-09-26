@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { forkJoin } from 'rxjs';
 import { RouterLink } from '@angular/router';
 
 
@@ -19,28 +18,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
-
-/** Flat icon per board, shown in the square chips of the index. */
-const BOARD_ICONS: Record<string, string> = {
-  news: 'megaphone',
-  changes: 'gear',
-  ansiedad: 'heart',
-  animo: 'heart',
-  autoestima: 'heart',
-  habitos: 'heart',
-  desahogo: 'heart',
-  relaciones: 'heart',
-  estudios: 'book',
-  presentaciones: 'users',
-  'off-topic': 'message',
-  juegos: 'message',
-  creatividad: 'message',
-  guias: 'book',
-  sugerencias: 'star',
-  normas: 'shield',
-};
-
-/** Section navigation shown in the left sidebar of the index. */
+import { boardIcon } from '../../core/board-icons';
 
 /**
  * Forum index with the XenForo structure: slim welcome notice, header panel
@@ -65,12 +43,17 @@ export class HomeComponent {
   readonly groups = signal<CategoryGroup[]>([]);
   readonly stats = signal<SiteStats | null>(null);
   readonly online = signal<MemberCard[]>([]);
+  /** Everybody online as the server counted them, listed or not. */
+  readonly onlineTotal = signal(0);
   readonly trending = signal<ThreadListItem[]>([]);
   readonly tagCloud = signal<Tag[]>([]);
   readonly birthdays = signal<BirthdayEntry[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly collapsed = signal<Record<string, boolean>>({});
   readonly markingRead = signal(false);
+  /** Boards whose individual mark-read is in flight (one entry per row). */
+  readonly markingBoards = signal<ReadonlySet<string>>(new Set());
 
   /** Private mood journal of the viewer (only when signed in). */
   readonly mood = signal<MoodSummary | null>(null);
@@ -86,18 +69,42 @@ export class HomeComponent {
   ];
 
   constructor() {
-    this.api.categories().subscribe((groups) => {
-      this.groups.set(groups);
-      this.loading.set(false);
+    this.loadCategories();
+    // The rail widgets are decoration around the index: when one of them
+    // fails it simply stays empty, without a console error or a toast.
+    const quiet = { error: () => undefined };
+    this.api.stats().subscribe({ next: (stats) => this.stats.set(stats), ...quiet });
+    // Same summary as the «Conectados» page, so the widget's count and the
+    // page's headline can never disagree (staff first, then the community).
+    this.api.presenceOnline(60).subscribe({
+      next: (summary) => {
+        this.online.set(summary.members.map((entry) => entry.card));
+        this.onlineTotal.set(summary.total);
+      },
+      ...quiet,
     });
-    this.api.stats().subscribe((stats) => this.stats.set(stats));
-    this.api.membersOnline().subscribe((members) => this.online.set(members));
-    this.api.trending().subscribe((threads) => this.trending.set(threads));
-    this.tagService.cloud(14).subscribe((tags) => this.tagCloud.set(tags));
-    this.api.birthdays(7).subscribe((entries) => this.birthdays.set(entries));
+    this.api.trending().subscribe({ next: (threads) => this.trending.set(threads), ...quiet });
+    this.tagService.cloud(14).subscribe({ next: (tags) => this.tagCloud.set(tags), ...quiet });
+    this.api.birthdays(7).subscribe({ next: (entries) => this.birthdays.set(entries), ...quiet });
     if (this.auth.isAuthenticated()) {
-      this.api.moodSummary().subscribe((summary) => this.applyMood(summary));
+      this.api.moodSummary().subscribe({ next: (summary) => this.applyMood(summary), ...quiet });
     }
+  }
+
+  /** Fetches the forum index, with an error path on the main fetch. */
+  loadCategories(): void {
+    this.loading.set(true);
+    this.failed.set(false);
+    this.api.categories().subscribe({
+      next: (groups) => {
+        this.groups.set(groups);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.failed.set(true);
+      },
+    });
   }
 
   /** Applies a journal snapshot and pre-fills today's check-in. */
@@ -136,7 +143,7 @@ export class HomeComponent {
 
   /** Glyph of a board, with a calm speech-bubble fallback. */
   iconOf(slug: string): string {
-    return BOARD_ICONS[slug] ?? 'heart';
+    return boardIcon(slug);
   }
 
   /** Whether any board shows the unread dot for the viewer. */
@@ -144,22 +151,53 @@ export class HomeComponent {
     return this.groups().some((group) => group.forums.some((forum) => forum.unread === true));
   }
 
-  /** Marks every board (and their children) as read, classic XenForo action. */
+  /** Marks every board as read with one API call, classic XenForo action. */
   markAllRead(): void {
     if (!this.auth.isAuthenticated() || this.markingRead()) {
       return;
     }
-    const slugs = this.groups().map((group) => group.slug);
-    if (slugs.length === 0) {
-      return;
-    }
     this.markingRead.set(true);
-    forkJoin(slugs.map((slug) => this.api.markForumRead(slug))).subscribe({
+    this.api.markAllForumsRead().subscribe({
       next: () => {
         this.markingRead.set(false);
-        this.api.categories().subscribe((groups) => this.groups.set(groups));
+        this.loadCategories();
       },
       error: () => this.markingRead.set(false),
+    });
+  }
+
+  /**
+   * Marks ONE board as read from its index row: the per-foro companion of the
+   * global action, without reloading the whole tree afterwards.
+   */
+  markBoardRead(slug: string): void {
+    if (!this.auth.isAuthenticated() || this.markingBoards().has(slug)) {
+      return;
+    }
+    this.setBoardMarking(slug, true);
+    this.api.markForumRead(slug).subscribe({
+      next: () => {
+        this.setBoardMarking(slug, false);
+        this.groups.update((groups) => groups.map((group) => ({
+          ...group,
+          forums: group.forums.map((forum) => forum.slug === slug
+            ? { ...forum, unread: false, newThreads: 0 }
+            : forum),
+        })));
+      },
+      error: () => this.setBoardMarking(slug, false),
+    });
+  }
+
+  private setBoardMarking(slug: string, active: boolean): void {
+    this.markingBoards.update((current) => {
+      const next = new Set(current);
+      if (active) {
+        next.add(slug);
+      } else {
+        next.delete(slug);
+      }
+      return next;
     });
   }
 
@@ -176,6 +214,11 @@ export class HomeComponent {
   /** Members online excluding the team. */
   membersOnlineOnly(): MemberCard[] {
     return this.online().filter((member) => !member.staff);
+  }
+
+  /** Members online excluding the team, counted by the server (the list is capped). */
+  communityOnlineCount(): number {
+    return Math.max(this.membersOnlineOnly().length, this.onlineTotal() - this.teamOnline().length);
   }
 
 }

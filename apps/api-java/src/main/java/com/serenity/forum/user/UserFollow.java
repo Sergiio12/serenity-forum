@@ -1,6 +1,6 @@
 package com.serenity.forum.user;
 
-import jakarta.persistence.Column;
+import com.serenity.forum.audit.AuditableEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -11,15 +11,13 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
-import java.time.Instant;
-
 /**
  * Edge of the social graph: one member following another's activity,
  * exactly like XenForo's follower system.
  */
 @Entity
 @Table(name = "user_follows", uniqueConstraints = @UniqueConstraint(columnNames = {"follower_id", "followed_id"}))
-public class UserFollow {
+public class UserFollow extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -32,9 +30,6 @@ public class UserFollow {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "followed_id")
     private ForumUser followed;
-
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
 
     public Long getId() {
         return id;
@@ -56,7 +51,4 @@ public class UserFollow {
         this.followed = followed;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
 }

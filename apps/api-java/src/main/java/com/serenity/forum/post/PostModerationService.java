@@ -6,6 +6,7 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.moderation.QuarantinedPostDto;
 
 import java.util.List;
+import java.util.Map;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.PermissionCatalog;
@@ -14,6 +15,7 @@ import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.thread.ForumThreadRepository;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,9 @@ import java.time.Instant;
 @Service
 public class PostModerationService {
 
+    /** Target type of every audited action about a message, shared with the spam flag. */
+    private static final String TARGET_POST = "MENSAJE";
+
     private final PostRepository postRepository;
     private final ForumThreadRepository threadRepository;
     private final UserRepository userRepository;
@@ -35,10 +40,15 @@ public class PostModerationService {
     private final ModerationService moderationService;
     private final NotificationService notificationService;
     private final com.serenity.forum.user.UserMapper userMapper;
+    private final PostService postService;
+    private final com.serenity.forum.thread.ReplyPublisher publisher;
 
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public PostModerationService(PostRepository postRepository, ForumThreadRepository threadRepository,
             UserRepository userRepository, PermissionService permissionService, ModerationService moderationService,
-            NotificationService notificationService, com.serenity.forum.user.UserMapper userMapper) {
+            NotificationService notificationService, com.serenity.forum.user.UserMapper userMapper,
+            PostService postService, com.serenity.forum.thread.ReplyPublisher publisher) {
+        this.publisher = publisher;
         this.postRepository = postRepository;
         this.threadRepository = threadRepository;
         this.userRepository = userRepository;
@@ -46,6 +56,7 @@ public class PostModerationService {
         this.moderationService = moderationService;
         this.notificationService = notificationService;
         this.userMapper = userMapper;
+        this.postService = postService;
     }
 
     /**
@@ -60,7 +71,7 @@ public class PostModerationService {
         post.setPinned(pinned);
         post.setPinnedAt(pinned ? Instant.now() : null);
         postRepository.save(post);
-        moderationService.log(moderatorUsername, ModAction.PIN_POST, "MENSAJE", "Mensaje #" + postId,
+        moderationService.log(moderatorUsername, ModAction.PIN_POST, TARGET_POST, "Mensaje #" + postId,
                 (pinned ? "Fijado" : "Dejado de fijar") + " en «" + post.getThread().getTitle() + "»");
         return new PinResultDto(postId, pinned);
     }
@@ -85,7 +96,7 @@ public class PostModerationService {
                 "Solución marcada: mensaje #" + postId);
         if (!post.getAuthor().getId().equals(actor.getId())) {
             notificationService.notify(post.getAuthor(), actor, NotificationType.SOLUTION, thread.getId(),
-                    thread.getTitle(),
+                    post.getId(), thread.getTitle(),
                     "Tu mensaje fue marcado como solución en «" + thread.getTitle() + "».");
         }
         return new com.serenity.forum.thread.BestAnswerDto(thread.getId(), postId);
@@ -134,12 +145,19 @@ public class PostModerationService {
      */
     @Transactional(readOnly = true)
     public List<QuarantinedPostDto> quarantineQueue() {
-        return postRepository.findByQuarantinedTrueOrderByCreatedAtAsc().stream()
-                .map(this::toQuarantineDto)
+        List<Post> held = postRepository.findByQuarantinedTrueOrderByCreatedAtAsc();
+        // The author cards of the whole queue come from one read of their
+        // settings: the queue used to cost one statement per held message.
+        Map<Long, MemberCardDto> authors = userMapper.toCards(held.stream().map(Post::getAuthor).toList());
+        return held.stream()
+                .map(post -> toQuarantineDto(post, authors.get(post.getAuthor().getId())))
                 .toList();
     }
 
-    /** Approves a quarantined message: it becomes visible to the community. */
+    /**
+     * Approves a quarantined message: it becomes visible to the community and
+     * the author learns it, with a link to the message now everybody can see.
+     */
     @Transactional
     public void approveQuarantined(long postId, String moderatorUsername) {
         Post post = requirePost(postId);
@@ -148,13 +166,23 @@ public class PostModerationService {
         }
         post.setQuarantined(false);
         postRepository.save(post);
-        moderationService.log(moderatorUsername, ModAction.POST_APPROVED, "post",
-                "Mensaje #" + postId + " aprobado desde la cuarentena", null);
+        // Now that it can be read, the message counts: thread and author
+        // counters, activity stamp, watchers and mentions, all deferred until now.
+        publisher.release(post);
+        moderationService.log(moderatorUsername, ModAction.POST_APPROVED, TARGET_POST,
+                "Mensaje #" + postId + " de " + post.getAuthor().getUsername(),
+                "Aprobado desde la cuarentena · en «" + post.getThread().getTitle() + "»");
+        notificationService.notify(post.getAuthor(), requireUser(moderatorUsername),
+                NotificationType.THREAD_MODERATED, post.getThread().getId(), post.getId(),
+                post.getThread().getTitle(),
+                "Tu mensaje en «" + post.getThread().getTitle() + "» ya es visible para todo el foro.");
     }
 
     /**
      * Rejects a quarantined message: it is removed and the author is warned
-     * through the safety notice channel.
+     * through the safety notice channel. The removal goes through the ordinary
+     * message deletion so the counters of the author and of the thread stay
+     * straight and an opening message takes its thread with it.
      */
     @Transactional
     public void rejectQuarantined(long postId, String moderatorUsername) {
@@ -162,18 +190,23 @@ public class PostModerationService {
         if (!post.isQuarantined()) {
             return;
         }
-        notificationService.notify(post.getAuthor(), post.getAuthor(),
-                com.serenity.forum.notification.NotificationType.THREAD_MODERATED,
-                post.getThread().getId(), post.getThread().getTitle(),
-                "Tu primer mensaje no superó la revisión del equipo y fue retirado.");
-        postRepository.delete(post);
-        moderationService.log(moderatorUsername, ModAction.POST_REJECTED, "post",
-                "Mensaje #" + postId + " rechazado desde la cuarentena", null);
+        // The moderator is the actor: with the author in both seats the
+        // notification counted as self-addressed and was silently dropped, so
+        // the notice the quarantine promises never reached anybody. No message
+        // id here —the message is about to go and the thread may go with it.
+        notificationService.notify(post.getAuthor(), requireUser(moderatorUsername),
+                NotificationType.THREAD_MODERATED, post.getThread().getId(), post.getThread().getTitle(),
+                "Tu mensaje en «" + post.getThread().getTitle()
+                        + "» no superó la revisión del equipo y fue retirado.");
+        postService.remove(post);
+        moderationService.log(moderatorUsername, ModAction.POST_REJECTED, TARGET_POST,
+                "Mensaje #" + postId + " de " + post.getAuthor().getUsername(),
+                "Rechazado desde la cuarentena · en «" + post.getThread().getTitle() + "»");
     }
 
-    private QuarantinedPostDto toQuarantineDto(Post post) {
-        return new QuarantinedPostDto(post.getId(), post.getThread().getId(),
-                post.getThread().getTitle(), userMapper.toCard(post.getAuthor()),
-                post.getContent(), post.getCreatedAt());
+    private QuarantinedPostDto toQuarantineDto(Post post, MemberCardDto author) {
+        return new QuarantinedPostDto(post.getId(), post.getPublicKey(), post.getThread().getId(),
+                post.getThread().getPublicKey(), post.getThread().getTitle(), author,
+                post.getContent(), post.getCreatedAt(), post.isSensitiveContent());
     }
 }

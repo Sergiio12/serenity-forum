@@ -4,13 +4,13 @@ import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.post.PostService;
+import com.serenity.forum.tag.TagWatchService;
 import com.serenity.forum.trophy.TrophyService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.watch.WatchService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 
 /**
  * Publishes a message with all its side effects: counters, trophies, watch
@@ -24,27 +24,30 @@ public class ReplyPublisher {
     private final TrophyService trophies;
     private final WatchService watches;
     private final MentionService mentions;
+    private final TagWatchService tagWatches;
 
-    public ReplyPublisher(PostService posts, TrophyService trophies, WatchService watches, MentionService mentions) {
+    public ReplyPublisher(PostService posts, TrophyService trophies, WatchService watches, MentionService mentions,
+            TagWatchService tagWatches) {
         this.posts = posts;
         this.trophies = trophies;
         this.watches = watches;
         this.mentions = mentions;
+        this.tagWatches = tagWatches;
     }
 
     /**
-     * Publishes a reply updating thread and author counters, trophies and
-     * notifications.
+     * Publishes a reply. A message the community can read moves every counter
+     * and notification at once; a message held in the quarantine moves none of
+     * them —the thread keeps its place, the board does not light up as unread,
+     * the watchers are not told about a reply they cannot open— and gets all of
+     * it in {@link #release(Post)} when the staff approves it.
      */
     @Transactional
     public PostDto publishReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
         Post post = posts.createReply(thread, author, content, sensitiveContent, true);
-        thread.setReplyCount(thread.getReplyCount() + 1);
-        thread.setLastPostAt(Instant.now());
-        author.setPostCount(author.getPostCount() + 1);
-        trophies.awardNewTrophies(author);
-        watches.notifyActivity(thread, author);
-        mentions.notifyMentions(content, author, thread.getId(), thread.getTitle());
+        if (!post.isQuarantined()) {
+            countReply(thread, post, author);
+        }
         return posts.toDto(post, author);
     }
 
@@ -57,15 +60,56 @@ public class ReplyPublisher {
         publishFirstPost(thread, author, content, sensitiveContent, true);
     }
 
-    /** Opening message with an explicit quarantine decision (demo seed). */
+    /**
+     * Opening message with an explicit quarantine decision (demo seed). While
+     * the opening waits for the staff the thread waits with it: unlisted, and
+     * open to its author and the staff only.
+     */
     @Transactional
     public void publishFirstPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
             boolean quarantine) {
         Post post = posts.createStarterPost(thread, author, content, sensitiveContent, quarantine);
-        thread.setLastPostAt(java.time.Instant.now());
+        thread.setLastPostAt(post.getCreatedAt());
+        thread.setAwaitingReview(post.isQuarantined());
+        if (!post.isQuarantined()) {
+            countAuthored(author, post);
+        }
+    }
+
+    /**
+     * Gives a message just approved from the quarantine everything it was
+     * denied on arrival: the thread counter (or the thread itself, when the
+     * message opened it), the author counter and trophies, and the
+     * notifications of the watchers and of the members it mentions.
+     */
+    @Transactional
+    public void release(Post post) {
+        ForumThread thread = post.getThread();
+        ForumUser author = post.getAuthor();
+        if (thread.isAwaitingReview()) {
+            thread.setAwaitingReview(false);
+            countAuthored(author, post);
+            tagWatches.notifyTaggedThread(thread, author);
+            return;
+        }
+        countReply(thread, post, author);
+    }
+
+    private void countReply(ForumThread thread, Post post, ForumUser author) {
+        thread.setReplyCount(thread.getReplyCount() + 1);
+        // An approval may come after newer replies: the stamp never moves back.
+        if (post.getCreatedAt().isAfter(thread.getLastPostAt())) {
+            thread.setLastPostAt(post.getCreatedAt());
+        }
+        countAuthored(author, post);
+        watches.notifyActivity(thread, author, post.getId());
+    }
+
+    private void countAuthored(ForumUser author, Post post) {
         author.setPostCount(author.getPostCount() + 1);
         trophies.awardNewTrophies(author);
-        mentions.notifyMentions(content, author, thread.getId(), thread.getTitle());
+        mentions.notifyMentions(post.getContent(), author, post.getThread().getId(), post.getId(),
+                post.getThread().getTitle());
     }
 
     /**
@@ -74,12 +118,7 @@ public class ReplyPublisher {
     @Transactional
     public PostDto publishSeedReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
         Post post = posts.createReply(thread, author, content, sensitiveContent, false);
-        thread.setReplyCount(thread.getReplyCount() + 1);
-        thread.setLastPostAt(java.time.Instant.now());
-        author.setPostCount(author.getPostCount() + 1);
-        trophies.awardNewTrophies(author);
-        watches.notifyActivity(thread, author);
-        mentions.notifyMentions(content, author, thread.getId(), thread.getTitle());
+        countReply(thread, post, author);
         return posts.toDto(post, author);
     }
 }

@@ -1,25 +1,28 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import {
+  AuditActionCount,
   AuditEntry,
   Category,
   CategoryGroup,
   InviteCode,
+  LogEntry,
   MemberCard,
   PermissionInfo,
   PermissionOverride,
   SiteConfig,
-  SystemLog,
-  SystemLogStats,
   UserPermissions,
   WordFilter,
   WordFilterAction,
+  RecordAudit,
+  RecordEntityOption,
+  RecordRevision,
 } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -27,24 +30,42 @@ import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { saveTextFile } from '../../shared/download';
+import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
+import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './admin-audit';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
   username: string;
-  type: 'ban' | 'mute';
+  type: 'ban' | 'mute' | 'warn';
 }
+
+/**
+ * Lists the console loads on their own. Each one remembers whether its last
+ * load failed, so the panel says so and offers a retry instead of posing as
+ * empty: an empty member table and a member table that never arrived are
+ * different things for the administrator.
+ */
+export type AdminSection = 'members' | 'structure' | 'filters' | 'invites' | 'audit' | 'records';
+
+const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
+  members: false, structure: false, filters: false, invites: false, audit: false, records: false,
+};
 
 /**
  * Tabs of the console. Declared outside the class so tests can check every
  * icon against the icon set without instantiating the component.
  */
+/** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
 export const ADMIN_TABS = [
-  { id: 'users', label: 'Miembros', icon: 'users' },
-  { id: 'forums', label: 'Estructura del foro', icon: 'list' },
-  { id: 'automod', label: 'Automoderación', icon: 'warn' },
-  { id: 'security', label: 'Acceso y seguridad', icon: 'lock' },
-  { id: 'settings', label: 'Configuración', icon: 'gear' },
-  { id: 'logs', label: 'Registros del sistema', icon: 'shield' },
+  { id: 'users', slug: 'miembros', label: 'Miembros', icon: 'users' },
+  { id: 'forums', slug: 'estructura', label: 'Estructura del foro', icon: 'list' },
+  { id: 'automod', slug: 'automoderacion', label: 'Automoderación', icon: 'warn' },
+  { id: 'security', slug: 'seguridad', label: 'Acceso y seguridad', icon: 'lock' },
+  { id: 'settings', slug: 'configuracion', label: 'Configuración', icon: 'gear' },
+  { id: 'records', slug: 'registros', label: 'Auditoría de registros', icon: 'search' },
 ] as const;
 
 /**
@@ -54,7 +75,7 @@ export const ADMIN_TABS = [
   selector: 'app-admin',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent, RelativeTimePipe],
+    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
@@ -62,6 +83,7 @@ export const ADMIN_TABS = [
 export class AdminComponent {
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
+  private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
 
@@ -69,6 +91,9 @@ export class AdminComponent {
   readonly permissionCatalog = signal<PermissionInfo[]>([]);
   readonly permissionDraft = signal<Record<string, boolean>>({});
   readonly savingPermissions = signal(false);
+
+  /** Which console loads failed last time; see {@link AdminSection}. */
+  readonly failed = signal<Readonly<Record<AdminSection, boolean>>>(NOTHING_FAILED);
 
   /** Each tab carries its own icon, so the template stays free of conditionals. */
   readonly tabs = ADMIN_TABS;
@@ -80,7 +105,17 @@ export class AdminComponent {
   readonly draft = signal<SanctionDraft | null>(null);
   readonly draftReason = signal('');
   readonly draftHours = signal(24);
+  /** Suspension length in seconds; `null` is permanent. */
+  readonly draftBanSeconds = signal<number | null>(BAN_DURATIONS[1].seconds);
+  readonly draftPoints = signal(1);
+  readonly banDurations = BAN_DURATIONS;
   readonly saving = signal(false);
+  /** Member whose moderation history is unfolded under its row, and the entries. */
+  readonly historyOpen = signal('');
+  readonly historyEntries = signal<LogEntry[]>([]);
+  readonly historyLoading = signal(false);
+  readonly actionLabel = actionLabel;
+  readonly actionTone = actionTone;
 
   readonly groups = signal<CategoryGroup[]>([]);
   readonly editing = signal<Category | null>(null);
@@ -109,18 +144,31 @@ export class AdminComponent {
   readonly lastMintedCode = signal('');
   readonly auditEntries = signal<AuditEntry[]>([]);
   readonly auditLoading = signal(false);
+  readonly auditPage = signal(0);
+  readonly auditTotalPages = signal(0);
+  readonly auditTotal = signal(0);
+  readonly auditActor = signal('');
+  readonly auditAction = signal('');
+  /** How many times each action was recorded, as the API counted it. */
+  readonly auditActionCounts = signal<AuditActionCount[]>([]);
+  /** Whether the NDJSON download is in flight. */
+  readonly auditExporting = signal(false);
+  /** The options of the event filter, built from the counts; see `auditActionOptions`. */
+  readonly auditActions = computed(() => auditActionOptions(this.auditActionCounts()));
 
-  readonly systemLogs = signal<SystemLog[]>([]);
-  readonly systemLogStats = signal<SystemLogStats | null>(null);
-  readonly systemLogLoading = signal(false);
-  readonly systemLogTotal = signal(0);
-  readonly systemLogPage = signal(0);
-  readonly systemLogLevel = signal('');
-  readonly systemLogSource = signal('');
-  readonly systemLogOpenOnly = signal(false);
-  readonly systemLogExpanded = signal<number | null>(null);
-  readonly systemLogBusy = signal(false);
-  private readonly systemLogSize = 20;
+  readonly recordEntities = signal<RecordEntityOption[]>([]);
+  readonly recordEntity = signal('');
+  readonly recordMode = signal<'deleted' | 'changes'>('deleted');
+  readonly recordRows = signal<RecordAudit[]>([]);
+  readonly recordTotal = signal(0);
+  readonly recordPage = signal(0);
+  readonly recordLoading = signal(false);
+  readonly recordActor = signal('');
+  readonly recordSince = signal('');
+  readonly recordDetail = signal<RecordAudit | null>(null);
+  readonly recordDetailLoading = signal(false);
+  readonly recordHistory = signal<RecordRevision[]>([]);
+  private readonly recordSize = 20;
 
   readonly wordFilters = signal<WordFilter[]>([]);
   readonly wordFilterLoading = signal(false);
@@ -134,11 +182,32 @@ export class AdminComponent {
     void this.searchMembers();
     void this.loadGroups();
     void this.loadSiteConfig();
+    // `/admin?pestana=seguridad` opens that tab: a refresh or a pasted link
+    // lands where the administrator was, not on the member list.
+    const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('pestana');
+    const tab = ADMIN_TABS.find((entry) => entry.slug === requested);
+    if (tab && tab.id !== 'users') {
+      this.selectTab(tab.id);
+    }
+  }
+
+  /** Remembers whether one load of the console failed, for its panel to say so. */
+  private markFailed(section: AdminSection, failed: boolean): void {
+    if (this.failed()[section] !== failed) {
+      this.failed.update((current) => ({ ...current, [section]: failed }));
+    }
   }
 
   /** Loads the invite codes and the security trail of the board. */
   loadSecurity(): void {
+    this.loadInvites();
+    this.loadAudit();
+  }
+
+  /** Every invite code, newest first. */
+  loadInvites(): void {
     this.invitesLoading.set(true);
+    this.markFailed('invites', false);
     this.api.invites().subscribe({
       next: (list) => {
         this.invites.set(list);
@@ -146,20 +215,89 @@ export class AdminComponent {
       },
       error: () => {
         this.invitesLoading.set(false);
+        this.markFailed('invites', true);
         this.toast.error('No se pudieron cargar las invitaciones.');
       },
     });
+  }
+
+  /**
+   * One page of the security trail with the current filters, and the count of
+   * each event so the filter shows what the trail actually holds. The counts
+   * are a convenience: if they fail the page still shows and the filter keeps
+   * its labelled events.
+   */
+  loadAudit(): void {
     this.auditLoading.set(true);
-    this.api.auditLog(0, 25).subscribe({
+    this.markFailed('audit', false);
+    const actor = this.auditActor().trim() || undefined;
+    const action = this.auditAction() || undefined;
+    this.api.auditLog(this.auditPage(), 25, actor, action).subscribe({
       next: (page) => {
         this.auditEntries.set(page.items);
+        this.auditTotalPages.set(page.totalPages);
+        this.auditTotal.set(page.totalElements);
         this.auditLoading.set(false);
       },
       error: () => {
         this.auditLoading.set(false);
+        this.markFailed('audit', true);
         this.toast.error('No se pudo cargar el registro de seguridad.');
       },
     });
+    this.api.auditActionCounts().subscribe({
+      next: (counts) => this.auditActionCounts.set(counts),
+      error: () => undefined,
+    });
+  }
+
+  /**
+   * Downloads the trail that matches the current filters as an NDJSON file,
+   * the format external audit tooling reads offline. The session travels in
+   * the request header, so the file is fetched and then handed to the browser
+   * as a download rather than linked.
+   */
+  exportAudit(): void {
+    if (this.auditExporting()) {
+      return;
+    }
+    this.auditExporting.set(true);
+    const actor = this.auditActor().trim() || undefined;
+    const action = this.auditAction() || undefined;
+    this.api.exportAudit(actor, action).subscribe({
+      next: (ndjson) => {
+        this.auditExporting.set(false);
+        const rows = ndjson === '' ? 0 : ndjson.trimEnd().split('\n').length;
+        saveTextFile('serenity-audit-' + new Date().toISOString().slice(0, 10) + '.ndjson', ndjson,
+          'application/x-ndjson;charset=UTF-8');
+        this.toast.success(rows === 1 ? 'Exportado 1 evento.' : 'Exportados ' + rows + ' eventos.');
+      },
+      error: () => {
+        this.auditExporting.set(false);
+        this.toast.error('No se pudo exportar el registro de seguridad.');
+      },
+    });
+  }
+
+  applyAuditFilters(): void {
+    this.auditPage.set(0);
+    this.loadAudit();
+  }
+
+  clearAuditFilters(): void {
+    this.auditActor.set('');
+    this.auditAction.set('');
+    this.applyAuditFilters();
+  }
+
+  goToAuditPage(page: number): void {
+    this.auditPage.set(page);
+    this.loadAudit();
+  }
+
+  /** Whether the event is a rejection worth a red badge. */
+  isAuditAlert(action: string): boolean {
+    return AUDIT_ALERT_ACTIONS.has(action);
   }
 
   /** Mints a single-use invite code and shows it ready to copy. */
@@ -202,6 +340,14 @@ export class AdminComponent {
   }
 
   /** The human state of an invite code for the table. */
+  /** Human label for the audited events; unknown actions render as-is. */
+  readonly auditActionLabel = auditActionLabel;
+
+  /** Whether the audited event belongs to a request without a session. */
+  isAnonymousActor(actor: string): boolean {
+    return actor === 'anónimo';
+  }
+
   inviteState(invite: InviteCode): string {
     if (invite.revoked) {
       return 'Retirada';
@@ -290,14 +436,20 @@ export class AdminComponent {
 
   selectTab(tab: (typeof this.tabs)[number]['id']): void {
     this.activeTab.set(tab);
+    const slug = ADMIN_TABS.find((entry) => entry.id === tab)?.slug ?? null;
+    void this.router.navigate([], {
+      queryParams: { pestana: tab === 'users' ? null : slug },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
       void this.loadSecurity();
     }
-    if (tab === 'logs' && this.systemLogStats() === null) {
-      void this.loadSystemLogs();
-    }
     if (tab === 'automod' && !this.wordFilterLoaded()) {
       void this.loadWordFilters();
+    }
+    if (tab === 'records' && this.recordEntities().length === 0) {
+      void this.loadRecordEntities();
     }
   }
 
@@ -306,6 +458,7 @@ export class AdminComponent {
   /** Loads the automoderation ruleset with how often each rule has fired. */
   loadWordFilters(): void {
     this.wordFilterLoading.set(true);
+    this.markFailed('filters', false);
     this.api.wordFilters().subscribe({
       next: (list) => {
         this.wordFilters.set(list);
@@ -314,6 +467,7 @@ export class AdminComponent {
       },
       error: () => {
         this.wordFilterLoading.set(false);
+        this.markFailed('filters', true);
         this.toast.error('No se pudo cargar la automoderación.');
       },
     });
@@ -384,109 +538,12 @@ export class AdminComponent {
     return action === 'BLOCK' ? 'Rechazar el mensaje' : 'Retener para el equipo';
   }
 
-  // ---- System log ----
-
-  /** Loads the incident dashboard and the filtered page of incidents. */
-  loadSystemLogs(page = 0): void {
-    this.systemLogLoading.set(true);
-    this.systemLogPage.set(page);
-    this.api.systemLogStats().subscribe({
-      next: (stats) => this.systemLogStats.set(stats),
-      error: () => this.toast.error('No se pudo cargar el resumen de incidentes.'),
-    });
-    this.api.systemLogs(page, this.systemLogSize, this.systemLogLevel() || undefined,
-      this.systemLogSource() || undefined, this.systemLogOpenOnly()).subscribe({
-      next: (result) => {
-        this.systemLogs.set(result.items);
-        this.systemLogTotal.set(result.totalElements);
-        this.systemLogLoading.set(false);
-      },
-      error: () => {
-        this.toast.error('No se pudo cargar el registro del sistema.');
-        this.systemLogLoading.set(false);
-      },
-    });
-  }
-
-  /** Applies a filter change from page zero. */
-  filterSystemLogs(): void {
-    this.systemLogExpanded.set(null);
-    this.loadSystemLogs(0);
-  }
-
-  /** Flips the open-only checkbox and reloads. */
-  toggleSystemLogOpenOnly(): void {
-    this.systemLogOpenOnly.set(!this.systemLogOpenOnly());
-    this.filterSystemLogs();
-  }
-
-  /** Expands or collapses the technical detail of one incident. */
-  toggleSystemLogDetail(id: number): void {
-    this.systemLogExpanded.set(this.systemLogExpanded() === id ? null : id);
-  }
-
-  /** Older or newer pages. */
-  moveSystemLogPage(delta: number): void {
-    const next = this.systemLogPage() + delta;
-    if (next < 0 || next * this.systemLogSize >= this.systemLogTotal()) {
-      return;
-    }
-    this.systemLogExpanded.set(null);
-    this.loadSystemLogs(next);
-  }
-
-  /** Marks one incident as reviewed. */
-  resolveSystemLog(id: number): void {
-    this.systemLogBusy.set(true);
-    this.api.resolveSystemLog(id).subscribe({
-      next: () => {
-        this.systemLogBusy.set(false);
-        this.loadSystemLogs(this.systemLogPage());
-      },
-      error: () => {
-        this.systemLogBusy.set(false);
-        this.toast.error('No se pudo cerrar el incidente.');
-      },
-    });
-  }
-
-  /** Closes every open incident after explicit confirmation. */
-  async resolveAllSystemLogs(): Promise<void> {
-    const open = this.systemLogStats()?.open ?? 0;
-    if (open === 0) {
-      return;
-    }
-    const confirmed = await this.confirm.confirm({
-      title: 'Cerrar incidentes abiertos',
-      message: 'Se marcarán como revisados los ' + open + ' incidentes abiertos. Esta acción no se puede deshacer.',
-      confirmLabel: 'Cerrar todos',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.systemLogBusy.set(true);
-    this.api.resolveAllSystemLogs().subscribe({
-      next: () => {
-        this.systemLogBusy.set(false);
-        this.loadSystemLogs(0);
-      },
-      error: () => {
-        this.systemLogBusy.set(false);
-        this.toast.error('No se pudieron cerrar los incidentes.');
-      },
-    });
-  }
-
-  /** Total pages for the pager hint. */
-  systemLogPageCount(): number {
-    return Math.max(1, Math.ceil(this.systemLogTotal() / this.systemLogSize));
-  }
-
   // ---- Members ----
 
   searchMembers(): void {
     const term = this.query().trim();
     this.loading.set(true);
+    this.markFailed('members', false);
     const onDone = {
       next: (members: MemberCard[]) => {
         this.members.set(members);
@@ -495,6 +552,7 @@ export class AdminComponent {
       error: () => {
         this.toast.error('No se pudo cargar la lista de miembros.');
         this.loading.set(false);
+        this.markFailed('members', true);
       },
     };
     if (term.length >= 2) {
@@ -504,10 +562,33 @@ export class AdminComponent {
     }
   }
 
-  startSanction(username: string, type: 'ban' | 'mute'): void {
+  startSanction(username: string, type: 'ban' | 'mute' | 'warn'): void {
     this.draft.set({ username, type });
     this.draftReason.set('');
     this.draftHours.set(24);
+    this.draftBanSeconds.set(BAN_DURATIONS[1].seconds);
+    this.draftPoints.set(1);
+  }
+
+  /** Unfolds (or folds) the moderation history of a member under its row. */
+  toggleHistory(username: string): void {
+    if (this.historyOpen() === username) {
+      this.historyOpen.set('');
+      return;
+    }
+    this.historyOpen.set(username);
+    this.historyEntries.set([]);
+    this.historyLoading.set(true);
+    this.api.moderationHistory(username).subscribe({
+      next: (entries) => {
+        this.historyEntries.set(entries);
+        this.historyLoading.set(false);
+      },
+      error: () => {
+        this.historyLoading.set(false);
+        this.toast.error('No se pudo cargar el historial de ' + username + '.');
+      },
+    });
   }
 
   cancelSanction(): void {
@@ -538,6 +619,17 @@ export class AdminComponent {
 
   closePermissions(): void {
     this.permissionDialog.set(null);
+  }
+
+  /**
+   * A click on the shade around the dialog closes it; a click inside the
+   * card does not, because it bubbles up to the same element. Escape closes
+   * it too, from wherever the focus is inside the dialog.
+   */
+  dismissPermissions(event: Event): void {
+    if (event.target === event.currentTarget) {
+      this.closePermissions();
+    }
   }
 
   togglePermission(key: string, allowed: boolean): void {
@@ -577,14 +669,30 @@ export class AdminComponent {
     if (!pending) {
       return;
     }
-    const confirmed = await this.confirm.confirm({
-      title: pending.type === 'ban' ? 'Suspender miembro' : 'Silenciar miembro',
-      message: pending.type === 'ban'
-        ? 'El acceso de ' + pending.username + ' quedará bloqueado según la duración indicada.'
-        : pending.username + ' no podrá escribir durante ' + this.draftHours() + ' horas.',
-      confirmLabel: pending.type === 'ban' ? 'Suspender' : 'Silenciar',
-      danger: true,
-    });
+    const reason = this.draftReason().trim();
+    if (pending.type === 'warn' && !reason) {
+      this.toast.error('Un aviso necesita un motivo: el miembro lo leerá.');
+      return;
+    }
+    const banLabel = banDurationLabel(this.draftBanSeconds());
+    const prompts = {
+      ban: {
+        title: 'Suspender miembro',
+        message: `El acceso de ${pending.username} quedará bloqueado (${banLabel.toLowerCase()}).`,
+        confirmLabel: 'Suspender',
+      },
+      mute: {
+        title: 'Silenciar miembro',
+        message: `${pending.username} no podrá escribir durante ${this.draftHours()} horas.`,
+        confirmLabel: 'Silenciar',
+      },
+      warn: {
+        title: 'Advertir al miembro',
+        message: `${pending.username} recibirá un aviso de ${this.draftPoints()} punto(s) con el motivo indicado.`,
+        confirmLabel: 'Advertir',
+      },
+    };
+    const confirmed = await this.confirm.confirm({ ...prompts[pending.type], danger: pending.type !== 'warn' });
     if (!confirmed) {
       return;
     }
@@ -600,11 +708,19 @@ export class AdminComponent {
       this.toast.error('No se pudo aplicar la sanción.');
     };
     if (pending.type === 'ban') {
-      this.api.banUser(pending.username, this.draftReason().trim() || 'Sin motivo indicado', null)
+      this.api.banUser(pending.username, reason || 'Sin motivo indicado', this.draftBanSeconds())
+        .subscribe({ next: onDone, error: onError });
+    } else if (pending.type === 'mute') {
+      this.api.muteUser(pending.username, this.draftHours(), reason || 'Sin motivo indicado')
         .subscribe({ next: onDone, error: onError });
     } else {
-      this.api.muteUser(pending.username, this.draftHours(), this.draftReason().trim() || 'Sin motivo indicado')
-        .subscribe({ next: onDone, error: onError });
+      this.api.warnUser(pending.username, reason, this.draftPoints()).subscribe({
+        next: () => {
+          onDone();
+          this.toast.info('Aviso registrado y notificado a ' + pending.username + '.');
+        },
+        error: onError,
+      });
     }
   }
 
@@ -627,7 +743,11 @@ export class AdminComponent {
   }
 
   async changeRole(member: MemberCard, event: Event): Promise<void> {
-    const role = (event.target as HTMLSelectElement).value as MemberCard['role'];
+    const select = event.target as HTMLSelectElement;
+    const role = select.value as MemberCard['role'];
+    if (role === member.role) {
+      return;
+    }
     const confirmed = await this.confirm.confirm({
       title: 'Cambiar rol',
       message: `¿Convertir a ${member.username} en ${role.toLowerCase()}? Se aplicará en su próximo inicio de sesión.`,
@@ -635,6 +755,8 @@ export class AdminComponent {
       danger: role === 'MEMBER',
     });
     if (!confirmed) {
+      // The select already shows the new value: put the real role back.
+      select.value = member.role;
       return;
     }
     this.api.changeRole(member.username, role).subscribe({
@@ -650,8 +772,15 @@ export class AdminComponent {
 
   // ---- Board structure ----
 
-  private loadGroups(): void {
-    this.api.categories().subscribe((tree) => this.groups.set(tree));
+  loadGroups(): void {
+    this.markFailed('structure', false);
+    this.api.categories().subscribe({
+      next: (tree) => this.groups.set(tree),
+      error: () => {
+        this.markFailed('structure', true);
+        this.toast.error('No se pudo cargar la estructura del foro.');
+      },
+    });
   }
 
   startEdit(forum: Category): void {
@@ -709,5 +838,157 @@ export class AdminComponent {
       },
       error: () => this.toast.error('No se pudo crear la categoría.'),
     });
+  }
+
+  // ---- Auditoría de registros ----
+
+  /** Loads the selector of what can be inspected, then its first page. */
+  loadRecordEntities(): void {
+    this.markFailed('records', false);
+    this.api.recordEntities().subscribe({
+      next: (entities) => {
+        this.recordEntities.set(entities);
+        if (!this.recordEntity() && entities.length > 0) {
+          this.recordEntity.set(entities[0].entity);
+        }
+        this.loadRecords(0);
+      },
+      error: () => {
+        this.markFailed('records', true);
+        this.toast.error('No se pudo cargar qué se puede auditar.');
+      },
+    });
+  }
+
+  /** Retries the records tab from wherever it stopped: the catalogue or the rows. */
+  retryRecords(): void {
+    if (this.recordEntities().length === 0) {
+      this.loadRecordEntities();
+    } else {
+      this.loadRecords(this.recordPage());
+    }
+  }
+
+  /**
+   * Loads the rows of the selected entity: the deleted ones, or the ones modified
+   * inside a window. Both are reads —there is nothing to restore or purge here—.
+   */
+  loadRecords(page = 0): void {
+    const entity = this.recordEntity();
+    if (!entity) {
+      return;
+    }
+    this.recordLoading.set(true);
+    this.recordPage.set(page);
+    this.markFailed('records', false);
+    const since = this.recordSinceIso();
+    if (this.recordMode() === 'changes') {
+      this.api.recordChanges(entity, since, this.recordSize).subscribe({
+        next: (rows) => {
+          this.recordRows.set(rows);
+          this.recordTotal.set(rows.length);
+          this.recordLoading.set(false);
+        },
+        error: () => {
+          this.recordLoading.set(false);
+          this.markFailed('records', true);
+          this.toast.error('No se pudo cargar la ventana de cambios.');
+        },
+      });
+      return;
+    }
+    this.api.deletedRecords(entity, page, this.recordSize, this.recordActor().trim() || undefined, since)
+      .subscribe({
+        next: (result) => {
+          this.recordRows.set(result.items);
+          this.recordTotal.set(result.totalElements);
+          this.recordLoading.set(false);
+        },
+        error: () => {
+          this.recordLoading.set(false);
+          this.markFailed('records', true);
+          this.toast.error('No se pudo cargar el contenido borrado.');
+        },
+      });
+  }
+
+  /** Applies a filter change from page zero. */
+  filterRecords(): void {
+    this.recordDetail.set(null);
+    this.loadRecords(0);
+  }
+
+  /** Switches between the deleted rows and the window of changes. */
+  selectRecordMode(mode: 'deleted' | 'changes'): void {
+    if (this.recordMode() === mode) {
+      return;
+    }
+    this.recordMode.set(mode);
+    this.filterRecords();
+  }
+
+  /** Changes the entity being inspected. */
+  selectRecordEntity(entity: string): void {
+    this.recordEntity.set(entity);
+    this.filterRecords();
+  }
+
+  /** Older or newer pages. The window of changes is a single page. */
+  moveRecordPage(delta: number): void {
+    if (this.recordMode() === 'changes') {
+      return;
+    }
+    const next = this.recordPage() + delta;
+    if (next < 0 || next * this.recordSize >= this.recordTotal()) {
+      return;
+    }
+    this.recordDetail.set(null);
+    this.loadRecords(next);
+  }
+
+  /**
+   * Opens the complete audit card of one row, with every version of it: the columns
+   * remember the last hand and the revisions remember all of them.
+   */
+  openRecord(row: RecordAudit): void {
+    this.recordDetailLoading.set(true);
+    this.recordHistory.set([]);
+    this.api.recordHistory(row.entity, row.id).subscribe({
+      next: (revisions) => this.recordHistory.set(revisions),
+      error: () => this.toast.error('No se pudo cargar el historial de revisiones.'),
+    });
+    this.api.recordCard(row.entity, row.id).subscribe({
+      next: (card) => {
+        this.recordDetail.set(card);
+        this.recordDetailLoading.set(false);
+      },
+      error: () => {
+        this.recordDetailLoading.set(false);
+        this.toast.error('No se pudo abrir la ficha del registro.');
+      },
+    });
+  }
+
+  /** Closes the audit card. */
+  closeRecordDetail(): void {
+    this.recordDetail.set(null);
+    this.recordHistory.set([]);
+  }
+
+  /** How many pages the current filter has. */
+  recordPageCount(): number {
+    return Math.max(1, Math.ceil(this.recordTotal() / this.recordSize));
+  }
+
+  /** Title of the entity being inspected, for the empty states. */
+  recordEntityTitle(): string {
+    const entity = this.recordEntity();
+    return this.recordEntities().find((option) => option.entity === entity)?.title ?? entity;
+  }
+
+  /** The date filter as the instant the API expects, or undefined for «always». */
+  private recordSinceIso(): string | undefined {
+    const date = this.recordSince();
+    return date ? `${date}T00:00:00Z` : undefined;
   }
 }

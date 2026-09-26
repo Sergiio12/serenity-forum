@@ -1,0 +1,70 @@
+# Despliegue de referencia de Serenity: dos contenedores y un volumen.
+#
+#   cp deploy/.env.example deploy/.env      # y rellenar SERENITY_JWT_SECRET
+#   docker compose -f deploy/compose.yml up --build -d
+#   docker compose -f deploy/compose.yml logs -f api
+#
+# El foro queda en http://localhost:${SERENITY_HTTP_PORT:-8080}/ . La primera
+# cuenta que se registre en un foro vacío es la administradora (AuthService):
+# hazlo tú antes de anunciar la dirección.
+#
+# Lo que hay dentro:
+#
+#   web   nginx con la SPA compilada; hace de proxy inverso de /api hacia `api`,
+#         así que el navegador ve un solo origen y no hay CORS. Es el único
+#         contenedor con un puerto publicado.
+#   api   Spring Boot con el perfil `prod` (application-prod.yml): sin secreto
+#         literal, sin datos de demostración, sin mensajes de error internos.
+#         La base de datos es H2 en fichero dentro del volumen `serenity-data`;
+#         no escucha fuera de la red interna de compose.
+#
+# H2 en volumen es el mismo motor que en desarrollo, lo que hace que este
+# fichero no necesite nada más para funcionar. Para PostgreSQL (hoja de ruta
+# F5) bastará declarar SERENITY_DB_URL/USERNAME/PASSWORD y añadir el servicio.
+
+name: serenity
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    image: serenity-api:${SERENITY_VERSION:-local}
+    restart: unless-stopped
+    environment:
+      # Obligatorias (sin ellas la API no arranca, a propósito).
+      SERENITY_JWT_SECRET: ${SERENITY_JWT_SECRET:?Define SERENITY_JWT_SECRET en deploy/.env (64 caracteres aleatorios)}
+      SERENITY_PUBLIC_BASE_URL: ${SERENITY_PUBLIC_BASE_URL:-http://localhost:8080}
+      # nginx es un salto de proxy de confianza: con 1, la API lee la dirección
+      # del cliente del último X-Forwarded-For (límites de intentos, pista de
+      # seguridad, cuentas relacionadas). Detrás de otro proxy o CDN: 2.
+      SERENITY_SECURITY_TRUSTEDPROXYHOPS: ${SERENITY_TRUSTED_PROXY_HOPS:-1}
+      # Zona horaria de los cumpleaños y de los sellos legibles.
+      TZ: ${TZ:-Europe/Madrid}
+    volumes:
+      - serenity-data:/app/data
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    image: serenity-web:${SERENITY_VERSION:-local}
+    restart: unless-stopped
+    environment:
+      SERENITY_API_UPSTREAM: api:8080
+    ports:
+      - "${SERENITY_HTTP_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  serenity-data:

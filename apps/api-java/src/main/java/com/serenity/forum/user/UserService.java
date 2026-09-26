@@ -1,6 +1,8 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.thread.ForumThread;
@@ -14,11 +16,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Member directory: listings, public profiles and profile edition.
@@ -28,6 +30,10 @@ public class UserService {
 
     private static final int RECENT_ACTIVITY_SIZE = 5;
     private static final int EXCERPT_LENGTH = 140;
+    /** Discussions and messages listed under «actividad reciente» of a profile. */
+    private static final int RECENT_ITEMS = 5;
+    /** Longest username filter the directory bothers with (usernames are 20 characters at most). */
+    private static final int MAX_QUERY_LENGTH = 40;
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
@@ -51,13 +57,33 @@ public class UserService {
 
     /**
      * Lists members sorted by the given criterion: posts, likes, points or newest.
+     * A non-blank {@code query} narrows the directory to usernames containing it
+     * (case insensitive), keeping the sort; the search page and the admin
+     * console used to go through the global search for this, which also ran
+     * the thread and message queries and capped the members at ten.
+     *
+     * @throws BadRequestException on a sort the directory does not know, like
+     *                             the moderation log does with an unknown
+     *                             action: a typo must not silently become
+     *                             "by points"
      */
     @Transactional(readOnly = true)
-    public PageResponse<MemberCardDto> listMembers(int page, int size, String sort) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, sortProperty(sort)));
-        Page<MemberCardDto> cards = userRepository.findAllActive(pageable).map(userMapper::toCard);
-        return new PageResponse<>(cards.getContent(), cards.getNumber(), cards.getSize(), cards.getTotalElements(),
-                cards.getTotalPages());
+    public PageResponse<MemberCardDto> listMembers(int page, int size, String sort, String query) {
+        // Ties are broken by arrival (smaller id first), the same rule `rankOf`
+        // uses, so the directory never disagrees with the announced position.
+        Pageable pageable = Pagination.limited(page, size,
+                Sort.by(Sort.Direction.DESC, sortProperty(sort)).and(Sort.by(Sort.Direction.ASC, "id")));
+        String term = query == null ? "" : query.trim();
+        Page<ForumUser> users = term.isEmpty()
+                ? userRepository.findAllActive(pageable)
+                : userRepository.findByUsernameContainingIgnoreCase(truncate(term, MAX_QUERY_LENGTH), pageable);
+        Map<Long, MemberCardDto> cards = userMapper.toCards(users.getContent());
+        return new PageResponse<>(users.map(user -> cards.get(user.getId())).getContent(), users.getNumber(),
+                users.getSize(), users.getTotalElements(), users.getTotalPages());
+    }
+
+    private static String truncate(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max);
     }
 
     /**
@@ -76,17 +102,9 @@ public class UserService {
         return userMapper.toCard(user);
     }
 
-    /**
-     * Lists the members seen inside the online window, capped for the home widget.
-     */
-    @Transactional(readOnly = true)
-    public List<MemberCardDto> listOnline() {
-        Instant threshold = Instant.now().minus(Duration.ofMinutes(15));
-        return userRepository.findByLastSeenAtAfterOrderByLastSeenAtDesc(threshold, PageRequest.of(0, 50))
-                .stream()
-                .filter(settingsService::isOnlineVisible)
-                .map(userMapper::toCard)
-                .toList();
+    /** The cards of a listing, keyed by member id, with one settings query for all. */
+    public Map<Long, MemberCardDto> toCards(Collection<ForumUser> users) {
+        return userMapper.toCards(users);
     }
 
     /**
@@ -97,22 +115,34 @@ public class UserService {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         List<UserTrophyDto> trophies = trophyService.listEarnedByUser(user);
-        boolean selfView = viewerUsername == null || viewerUsername.equals(username);
+        boolean ownProfile = viewerUsername != null && viewerUsername.equals(username);
+        boolean selfView = viewerUsername == null || ownProfile;
         ForumUser viewer = selfView ? null : userRepository.findByUsername(viewerUsername).orElse(null);
-        boolean viewerFollows = !selfView && followService.isFollowing(viewerUsername, username);
-        boolean followsYou = !selfView && followService.isFollowing(username, viewerUsername);
+        // The viewer's row is read once; every social check below reuses it
+        // instead of looking both usernames up again per question.
+        boolean viewerFollows = viewer != null && followService.isFollowing(viewer, user);
+        boolean followsYou = viewer != null && followService.isFollowing(user, viewer);
         // Authority rules of the community: the team can neither be ignored
         // nor reported, and the staff ignores nobody.
         boolean viewerCanIgnore = viewer != null && !viewer.isStaff() && !user.isStaff();
         boolean viewerCanReport = viewer != null && !user.isStaff();
+        // Warnings are moderation data, like the sanctions of the card: the
+        // member reads their own tally, the staff reads everybody's, and the
+        // rest of the forum —anonymous readers included— reads nothing.
+        boolean dossierVisible = ownProfile || (viewer != null && viewer.isStaff());
+        Long warningPoints = dossierVisible ? warningRepository.sumPointsByUsername(username) : null;
+        // The member's settings answer three questions of this page (presence,
+        // card, cover): one read, shared by the three.
+        UserSettings settings = settingsService.read(user);
+        // "Viewing …" is presence: whoever browses privately hides it with the rest.
+        String lastSection = SettingsService.isOnlineVisible(settings) ? user.getLastSection() : null;
         Integer age = ageOf(user);
         MemberProfileDto.StatusDto status = latestStatus(user);
-        return new MemberProfileDto(userMapper.toCard(user), user.getBio(), user.getLocation(),
+        return new MemberProfileDto(userMapper.toCard(user, settings), user.getBio(), user.getLocation(),
                 user.getBirthDate(), user.getGender(), age, status, trophies, recentThreads(user),
-                recentPosts(user), followService.followerCount(username), followService.followingCount(username),
-                viewerFollows, followsYou, false, false, user.getLastSection(),
-                settingsService.coverStyleOf(user), viewerCanIgnore, viewerCanReport,
-                warningRepository.sumPointsByUsername(username));
+                recentPosts(user), followService.followerCount(user), followService.followingCount(user),
+                viewerFollows, followsYou, false, false, lastSection,
+                SettingsService.coverStyleOf(settings), viewerCanIgnore, viewerCanReport, warningPoints);
     }
 
     /** Age in whole years from the public birth date, or null when undisclosed. */
@@ -121,10 +151,11 @@ public class UserService {
         return birth == null ? null : Period.between(birth, LocalDate.now()).getYears();
     }
 
-    /** The latest post on the member's own wall, shown as their status. */
+    /** The latest post the member wrote on their own wall, shown as their status. */
     private MemberProfileDto.StatusDto latestStatus(ForumUser user) {
-        return stores.wall().findByOwnerUsernameOrderByCreatedAtDescIdDesc(user.getUsername(),
-                PageRequest.of(0, 1)).getContent().stream()
+        // A List, not a Page: the page would add a count of the whole wall
+        // that nothing on the profile shows.
+        return stores.wall().findLatestOwnStatus(user.getId(), PageRequest.of(0, 1)).stream()
                 .findFirst()
                 .map(post -> new MemberProfileDto.StatusDto(post.getBody(), post.getCreatedAt()))
                 .orElse(null);
@@ -138,7 +169,7 @@ public class UserService {
     public RankDto rankOf(String username) {
         ForumUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
-        long position = userRepository.countByTrophyPointsGreaterThan(user.getTrophyPoints()) + 1;
+        long position = userRepository.countRankedAbove(user.getTrophyPoints(), user.getId()) + 1;
         MemberTitle current = MemberTitle.resolve(user.getTrophyPoints());
         MemberTitle next = nextTitle(current);
         int pointsToNext = next == null ? 0 : next.getRequiredPoints() - user.getTrophyPoints();
@@ -177,26 +208,27 @@ public class UserService {
     }
 
     private List<MemberProfileDto.RecentThreadDto> recentThreads(ForumUser user) {
-        return stores.threads().findTop5ByAuthorIdAndDeletedFalseOrderByCreatedAtDesc(user.getId()).stream()
+        return stores.threads().findRecentByAuthorWithCategory(user.getId(), PageRequest.of(0, RECENT_ITEMS)).stream()
                 .map(this::toRecentThread)
                 .toList();
     }
 
     private MemberProfileDto.RecentThreadDto toRecentThread(ForumThread thread) {
-        return new MemberProfileDto.RecentThreadDto(thread.getId(), thread.getTitle(),
+        return new MemberProfileDto.RecentThreadDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.getCategory().getSlug(), thread.getCategory().getName(), thread.getReplyCount(),
                 thread.getCreatedAt());
     }
 
     private List<MemberProfileDto.RecentPostDto> recentPosts(ForumUser user) {
-        return stores.posts().findTop5ByAuthorIdAndThreadDeletedFalseOrderByCreatedAtDesc(user.getId()).stream()
+        return stores.posts().findRecentByAuthorWithThread(user.getId(), PageRequest.of(0, RECENT_ITEMS)).stream()
                 .map(this::toRecentPost)
                 .toList();
     }
 
     private MemberProfileDto.RecentPostDto toRecentPost(Post post) {
         return new MemberProfileDto.RecentPostDto(post.getId(), post.getThread().getId(),
-                post.getThread().getTitle(), excerpt(post.getContent()), post.getCreatedAt());
+                post.getThread().getPublicKey(), post.getThread().getTitle(), excerpt(post.getContent()),
+                post.getCreatedAt());
     }
 
     private String excerpt(String content) {
@@ -206,11 +238,13 @@ public class UserService {
     }
 
     private String sortProperty(String sort) {
-        return switch (sort == null ? "points" : sort) {
+        return switch (sort == null || sort.isBlank() ? "points" : sort) {
+            case "points" -> "trophyPoints";
             case "posts" -> "postCount";
             case "likes" -> "likesReceived";
             case "newest" -> "createdAt";
-            default -> "trophyPoints";
+            default -> throw new BadRequestException(
+                    "Orden desconocido: " + truncate(sort, MAX_QUERY_LENGTH) + ". Usa points, posts, likes o newest.");
         };
     }
 }

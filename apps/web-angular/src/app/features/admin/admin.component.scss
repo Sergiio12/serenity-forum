@@ -34,13 +34,35 @@
   background: var(--panel);
   border: 1px solid rgb(194 46 50 / 0.4);
   border-left: 3px solid var(--danger);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 1rem 1.2rem;
   margin-bottom: 1rem;
 
   &.mute {
     border-color: rgb(93 156 236 / 0.4);
     border-left-color: #5d9cec;
+  }
+
+  /* Un aviso no es una sanción: ámbar, no rojo. */
+  &.warn {
+    border-color: var(--warn-soft);
+    border-left-color: var(--warn);
+  }
+
+  .draft-field { margin-bottom: 0.7rem; }
+
+  .draft-label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .draft-hint {
+    display: block;
+    margin-top: 0.35rem;
+    color: var(--text-faint);
+    font-size: 0.78rem;
   }
 
   h3 {
@@ -73,6 +95,109 @@
   margin-top: 0.4rem;
 }
 
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.85rem;
+  font: inherit;
+  font-size: 0.83rem;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+
+  &:hover { border-color: var(--line-strong); color: var(--text); }
+
+  &.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+/* ---------- Historial plegable bajo la fila ---------- */
+
+.history-row-wrap > td {
+  padding: 0 0.75rem 0.75rem;
+  background: var(--panel-raised);
+}
+
+.member-history {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.55rem;
+    font-size: 0.88rem;
+    color: var(--text-strong);
+  }
+
+  .history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.6rem;
+      padding: 0.35rem 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 0.85rem;
+
+      &:last-child { border-bottom: none; }
+    }
+  }
+
+  .history-detail { flex: 1; min-width: 12rem; color: var(--text); }
+
+  .history-meta { color: var(--text-faint); font-size: 0.78rem; white-space: nowrap; }
+
+  .history-link {
+    display: inline-block;
+    margin-top: 0.55rem;
+    font-size: 0.82rem;
+    color: var(--accent);
+  }
+}
+
+/* Misma insignia que el registro de moderación. */
+.action-badge {
+  display: inline-block;
+  background: rgb(140 150 165 / 0.14);
+  color: var(--text-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.16rem 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
+  &.tone-warn { background: var(--warn-soft); color: var(--warn); }
+  &.tone-calm { background: var(--brand-soft); color: var(--brand); }
+  &.tone-info { background: var(--accent-soft); color: var(--accent); }
+}
+
+.skeleton-table {
+  display: grid;
+  gap: 0.5rem;
+
+  .skeleton-block { height: 2.6rem; }
+}
+
 /* ---------- Tabla de miembros / foros (base en styles/console) ---------- */
 
 .console-table {
@@ -100,12 +225,51 @@
 }
 
 .role-select {
-  background: var(--panel-raised);
+  background-color: var(--panel-raised);
+  background-position: right 0.4rem center;
   border: 1px solid var(--line);
   color: var(--text);
   border-radius: var(--radius-sm);
-  padding: 0.25rem 0.45rem;
+  padding: 0.25rem 1.7rem 0.25rem 0.45rem;
   font: inherit;
+  font-size: 0.84rem;
+
+  /* El rol se lee sin abrir el desplegable. */
+  &.role-admin { border-color: var(--danger); color: var(--danger-text); font-weight: 600; }
+  &.role-staff { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+.audit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  input[type='text'] {
+    flex: 1;
+    min-width: 12rem;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 0.3rem 0.6rem;
+    font: inherit;
+    font-size: 0.85rem;
+
+    &:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+  }
+
+  .spacer { flex: 1; }
+  .audit-count { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+}
+
+.audit-detail {
+  max-width: 34rem;
+  overflow-wrap: anywhere;
+  color: var(--text-soft);
   font-size: 0.84rem;
 }
 
@@ -130,7 +294,7 @@
 
   &.banned {
     background: var(--danger-soft);
-    color: var(--danger);
+    color: var(--danger-text);
     border-color: rgb(194 46 50 / 0.3);
   }
 
@@ -161,7 +325,7 @@
 .tool-card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 1rem 1.2rem;
 
   h3 {
@@ -337,7 +501,8 @@
     gap: 0.45rem;
     margin: 0 0 0.3rem;
 
-    app-icon { color: var(--accent); }
+    /* Icono informativo heredado del texto: el acento se reserva a estados y acciones. */
+    app-icon { color: var(--text-faint); }
   }
 
   .panel-hint {
@@ -348,7 +513,7 @@
 
   .config-block {
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
     padding: 0.9rem 1.1rem;
     margin-bottom: 0.9rem;
     background: var(--panel);
@@ -458,56 +623,8 @@
   }
 }
 
-// ---- System log console ----
-
-.syslog-panel {
-  .syslog-stats {
-    display: flex;
-    align-items: stretch;
-    gap: 10px;
-    margin: 14px 0;
-    flex-wrap: wrap;
-  }
-
-  .syslog-stat {
-    flex: 0 0 auto;
-    min-width: 120px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 16px;
-    border: 1px solid var(--border, #2a3038);
-    border-radius: 6px;
-    background: var(--panel-soft, rgba(255, 255, 255, 0.02));
-
-    .syslog-stat-value {
-      font-size: 22px;
-      font-weight: 700;
-      line-height: 1.1;
-    }
-
-    .syslog-stat-label {
-      font-size: 11px;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      opacity: 0.65;
-    }
-
-    &.alarm {
-      border-color: var(--danger, #b04a4a);
-
-      .syslog-stat-value {
-        color: var(--danger, #d46a6a);
-      }
-    }
-  }
-
-  .syslog-refresh {
-    margin-left: auto;
-    align-self: center;
-  }
-
-  .syslog-filters {
+.records-panel {
+  .records-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -517,174 +634,100 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--panel-soft, rgba(255, 255, 255, 0.02));
-
-    .syslog-filter {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12.5px;
-
-      > span {
-        opacity: 0.75;
-      }
-
-      select {
-        padding: 6px 10px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        background: var(--panel-raised, rgba(0, 0, 0, 0.25));
-        color: var(--text);
-        font-size: 0.84rem;
-      }
-
-      input[type='checkbox'] {
-        accent-color: var(--accent, #57a773);
-      }
-    }
-
-    .syslog-close-all {
-      margin-left: auto;
-    }
   }
 
-  .syslog-close-all {
-    margin-left: auto;
-  }
-
-  .syslog-table {
-    .col-level {
-      width: 92px;
-    }
-
-    .col-source {
-      width: 92px;
-    }
-
-    .col-actions {
-      width: 90px;
-      text-align: right;
-    }
-
-    tr.is-error .syslog-message {
-      color: var(--danger, #d46a6a);
-    }
-
-    tr.is-resolved {
-      opacity: 0.62;
-    }
-  }
-
-  .syslog-badge {
-    display: inline-flex;
+  .records-filter {
+    display: flex;
     align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
+    gap: 7px;
+    font-size: 12.5px;
+
+    > span {
+      opacity: 0.75;
+    }
+
+    select,
+    input {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-raised, rgba(0, 0, 0, 0.25));
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    input[type='date'] {
+      color-scheme: dark;
+    }
+  }
+
+  .records-mode {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--border);
     border-radius: 10px;
+
+    .btn.is-active {
+      background: var(--accent, #57a773);
+      color: #101613;
+      border-color: transparent;
+    }
+  }
+
+  .records-refresh {
+    margin-left: auto;
+    align-self: center;
+  }
+
+  .records-empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 4px;
+  }
+
+  .records-label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 46ch;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .records-id {
     font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-
-    &.error {
-      background: rgba(200, 70, 70, 0.16);
-      color: var(--danger, #d46a6a);
-    }
-
-    &.warn {
-      background: rgba(200, 160, 60, 0.14);
-      color: var(--warning, #d0a446);
-    }
-
-    &.info {
-      background: rgba(90, 140, 200, 0.14);
-      color: var(--info, #7aa2ce);
-    }
+    opacity: 0.7;
   }
 
-  .syslog-message {
-    max-width: 460px;
-
-    .syslog-msg-btn {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: inherit;
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-
-      span {
-        flex: 1;
-        overflow-wrap: anywhere;
-      }
-    }
-
-    .syslog-detail {
-      margin-top: 8px;
-      padding: 10px 12px;
-      border-left: 2px solid var(--border, #2a3038);
-      background: rgba(0, 0, 0, 0.18);
-      border-radius: 0 6px 6px 0;
-
-      pre {
-        margin: 0 0 8px;
-        max-height: 220px;
-        overflow: auto;
-        font-size: 11px;
-        line-height: 1.45;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-        opacity: 0.8;
-      }
-
-      p {
-        margin: 4px 0 0;
-        font-size: 12px;
-        opacity: 0.85;
-      }
-    }
+  .records-muted {
+    opacity: 0.55;
+    font-size: 12px;
   }
 
-  .syslog-request {
-    code {
-      font-size: 11px;
+  .col-actor {
+    span {
+      display: block;
+      font-size: 0.84rem;
     }
 
     small {
       display: block;
-      opacity: 0.6;
-      margin-top: 2px;
-    }
-  }
-
-  .syslog-muted {
-    opacity: 0.4;
-  }
-
-  .syslog-state {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 12px;
-
-    &.resolved {
       opacity: 0.7;
-    }
-
-    &.open {
-      color: var(--warning, #d0a446);
+      font-size: 11px;
     }
   }
 
-  .syslog-resolve {
-    padding: 4px 10px;
-    font-size: 12px;
+  tr.is-deleted .records-label span {
+    opacity: 0.8;
   }
 
-  .syslog-pager {
+  .records-pager {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -694,10 +737,109 @@
     opacity: 0.85;
   }
 
-  .syslog-empty {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 14px 4px;
+  .records-detail {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel-soft, rgba(255, 255, 255, 0.02));
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+
+      h3 {
+        margin: 0;
+        font-size: 0.95rem;
+      }
+    }
   }
+
+  .records-detail-label {
+    margin: 0 0 12px;
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+  }
+
+  .records-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px 16px;
+    margin: 0 0 12px;
+
+    dt {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      opacity: 0.65;
+    }
+
+    dd {
+      margin: 2px 0 0;
+      font-size: 0.86rem;
+
+      small {
+        display: block;
+        opacity: 0.7;
+        font-size: 11px;
+      }
+    }
+  }
+
+  .records-history-title {
+    margin: 4px 0 8px;
+    font-size: 0.86rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+  }
+
+  .records-history {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    li {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    small {
+      margin-left: auto;
+      opacity: 0.7;
+      font-size: 11px;
+    }
+  }
+
+  .records-history-type {
+    padding: 1px 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+
+    &.is-deletion {
+      border-color: var(--danger, #b04a4a);
+      color: var(--danger, #d46a6a);
+    }
+  }
+
+  .records-history-who {
+    font-weight: 600;
+  }
+}
+
+/* Eventos del registro de seguridad sin sesión: el actor es la etiqueta
+   «anónimo» porque la dirección viaja en el detalle. */
+.audit-anon {
+  color: var(--text-faint);
+  font-style: italic;
 }

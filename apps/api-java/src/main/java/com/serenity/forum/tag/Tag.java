@@ -1,5 +1,6 @@
 package com.serenity.forum.tag;
 
+import com.serenity.forum.audit.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -12,7 +13,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "tags")
-public class Tag {
+public class Tag extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,6 +27,10 @@ public class Tag {
 
     @Column(name = "use_count", nullable = false)
     private long useCount = 0;
+
+    public Long getId() {
+        return id;
+    }
 
     public String getSlug() {
         return slug;

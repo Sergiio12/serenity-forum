@@ -1,8 +1,8 @@
 package com.serenity.forum.bookmark;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -22,7 +22,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "bookmarks", uniqueConstraints = @UniqueConstraint(name = "uq_bookmark_user_thread",
         columnNames = {"user_id", "thread_id"}))
-public class Bookmark {
+public class Bookmark extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,9 +36,6 @@ public class Bookmark {
     @JoinColumn(name = "thread_id", nullable = false)
     private ForumThread thread;
 
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
-
     public Bookmark() {
         // JPA constructor.
     }
@@ -46,7 +43,7 @@ public class Bookmark {
     public Bookmark(ForumUser user, ForumThread thread, Instant createdAt) {
         this.user = user;
         this.thread = thread;
-        this.createdAt = createdAt;
+        setCreatedAt(createdAt);
     }
 
     public Long getId() {
@@ -61,7 +58,4 @@ public class Bookmark {
         return thread;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
 }

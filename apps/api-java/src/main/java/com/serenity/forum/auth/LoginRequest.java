@@ -12,6 +12,8 @@ import jakarta.validation.constraints.NotBlank;
  */
 public record LoginRequest(
         @NotBlank
+        @jakarta.validation.constraints.Size(max = 120,
+                message = "el identificador no puede superar los 120 caracteres")
         String identifier,
 
         @NotBlank

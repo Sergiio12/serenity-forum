@@ -3,6 +3,8 @@ package com.serenity.forum.moderation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -12,13 +14,20 @@ import java.util.List;
 public interface ReportRepository extends JpaRepository<Report, Long> {
 
     /**
-     * Lists reports by lifecycle status, newest first.
+     * Lists reports by lifecycle status, newest first, with the reporter and
+     * the handling moderator fetched: the queue renders both on every row.
      */
-    Page<Report> findByStatusOrderByCreatedAtDesc(ReportStatus status, Pageable pageable);
+    @Query(value = "select r from Report r join fetch r.reporter left join fetch r.handledBy "
+            + "where r.status = :status order by r.createdAt desc, r.id desc",
+            countQuery = "select count(r) from Report r where r.status = :status")
+    Page<Report> findByStatusOrderByCreatedAtDesc(@Param("status") ReportStatus status, Pageable pageable);
 
     /**
-     * Lists reports of every status, newest first.
+     * Lists reports of every status, newest first; same fetches as above.
      */
+    @Query(value = "select r from Report r join fetch r.reporter left join fetch r.handledBy "
+            + "order by r.createdAt desc, r.id desc",
+            countQuery = "select count(r) from Report r")
     Page<Report> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     /**

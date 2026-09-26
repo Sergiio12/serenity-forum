@@ -1,8 +1,12 @@
 package com.serenity.forum.profilepost;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.access.AuditService;
+import com.serenity.forum.audit.AuditActors;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.IsolationService;
@@ -13,12 +17,18 @@ import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserService;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * Profile wall: members write short public posts on each other's profile,
@@ -39,10 +49,12 @@ public class ProfilePostService {
     private final IsolationService isolationService;
     private final MentionService mentionService;
     private final com.serenity.forum.user.SettingsService settingsService;
+    private final AuditService audit;
 
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ProfilePostService(WallStores stores, UserService userService, NotificationService notificationService,
             ModerationService moderationService, IsolationService isolationService, MentionService mentionService,
-            com.serenity.forum.user.SettingsService settingsService) {
+            com.serenity.forum.user.SettingsService settingsService, AuditService audit) {
         this.stores = stores;
         this.userService = userService;
         this.notificationService = notificationService;
@@ -50,6 +62,7 @@ public class ProfilePostService {
         this.isolationService = isolationService;
         this.mentionService = mentionService;
         this.settingsService = settingsService;
+        this.audit = audit;
     }
 
     /**
@@ -58,24 +71,23 @@ public class ProfilePostService {
     @Transactional(readOnly = true)
     public PageResponse<ProfilePostDto> list(String ownerUsername, String viewerUsername, int page, int size) {
         userService.requireUser(ownerUsername);
-        Page<ProfilePostDto> rows = stores.posts()
-                .findByOwnerUsernameOrderByCreatedAtDescIdDesc(ownerUsername, PageRequest.of(page, size))
-                .map(post -> toDto(post, viewer(viewerUsername)));
-        return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
+        // The viewer is read once for the whole page, not once per message.
+        Long viewerId = viewerUsername == null ? null : userService.requireUser(viewerUsername).getId();
+        Page<ProfilePost> rows = stores.posts()
+                .findWallOf(ownerUsername, Pagination.limited(page, size));
+        return new PageResponse<>(render(rows.getContent(), viewerId), rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());
     }
 
     /**
-     * Writes on a member's wall. Silenced members cannot write and the owner
-     * gets a notification unless the post is their own.
+     * Writes on a member's wall. Suspended or silenced members cannot write and
+     * the owner gets a notification unless the post is their own.
      */
     @Transactional
     public ProfilePostDto write(String ownerUsername, String authorUsername, CreateProfilePostRequest request) {
         ForumUser owner = userService.requireUser(ownerUsername);
         ForumUser author = userService.requireUser(authorUsername);
-        if (author.isMuted()) {
-            throw new ForbiddenException("Estás silenciado y no puedes escribir en los muros.");
-        }
+        WriteAccess.requireWritable(author);
         if (!owner.getId().equals(author.getId()) && isolationService.blocks(author, owner)) {
             throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de "
                     + owner.getUsername() + ".");
@@ -112,16 +124,15 @@ public class ProfilePostService {
     }
 
     /**
-     * Comments on a wall post. Silenced or isolated members cannot comment
-     * and the post author is notified (unless the commenter is the author).
+     * Comments on a wall post. Suspended, silenced or isolated members cannot
+     * comment and the post author is notified (unless the commenter is the
+     * author).
      */
     @Transactional
     public ProfilePostDto comment(long postId, String commenterUsername, CreateProfileCommentRequest request) {
         ProfilePost post = requirePost(postId);
         ForumUser commenter = userService.requireUser(commenterUsername);
-        if (commenter.isMuted()) {
-            throw new ForbiddenException("Estás silenciado y no puedes comentar en los muros.");
-        }
+        WriteAccess.requireWritable(commenter);
         ForumUser postAuthor = post.getAuthor();
         if (!postAuthor.getId().equals(commenter.getId())
                 && isolationService.blocks(commenter, postAuthor)) {
@@ -195,20 +206,24 @@ public class ProfilePostService {
         if (!isAuthor && !requester.isStaff()) {
             throw new ForbiddenException("Solo el autor o el equipo pueden eliminar esta publicación.");
         }
-        stores.likes().deleteByPostId(postId);
+        // Content is flagged, not removed: the post and its comments hide at one
+        // shared instant, and the reports that pointed here render as deleted
+        // content instead of disappearing from the queue. The likes do go away —
+        // they are preferences, not content (ADR 0006)— and leaving them would
+        // keep rows whose eagerly loaded comment is hidden.
+        Instant moment = Instant.now();
+        Long actor = AuditActors.currentOrNull();
+        post.markDeleted(actor, moment);
         for (ProfilePostComment comment : stores.comments().findByPostIdOrderByCreatedAtAscIdAsc(postId)) {
             stores.commentLikes().deleteByCommentId(comment.getId());
+            comment.markDeleted(actor, moment);
         }
-        stores.comments().deleteByPostId(postId);
-        stores.posts().delete(post);
+        stores.likes().deleteByPostId(postId);
         if (!isAuthor) {
             moderationService.log(requesterUsername, ModAction.DELETE_PROFILE_POST, "MURO",
                     post.getOwner().getUsername(), "Publicación de " + post.getAuthor().getUsername());
         }
-    }
-
-    private ForumUser viewer(String viewerUsername) {
-        return viewerUsername == null ? null : userService.requireUser(viewerUsername);
+        audit.record(requesterUsername, "record_deleted", "Publicación de muro " + postId + " borrada");
     }
 
     private ProfilePost requirePost(long postId) {
@@ -217,33 +232,99 @@ public class ProfilePostService {
     }
 
     private ProfilePostDto toDto(ProfilePost post, ForumUser viewer) {
-        boolean likedByMe = viewer != null
-                && stores.likes().findByPostIdAndUserId(post.getId(), viewer.getId()).isPresent();
-        MemberCardDto author = userService.toCard(post.getAuthor());
-        List<ProfilePostCommentDto> comments = stores.comments()
-                .findByPostIdOrderByCreatedAtAscIdAsc(post.getId()).stream()
-                .map(comment -> toCommentDto(comment, viewer))
-                .toList();
-        return new ProfilePostDto(post.getId(), author, post.getBody(), post.getLikeCount(), likedByMe,
-                likerUsernames(post.getId()), comments, post.getCreatedAt());
-    }
-
-    /** Usernames that liked a post, oldest first, capped for the summary strip. */
-    private List<String> likerUsernames(long postId) {
-        return stores.likes().findLikerUsernames(postId).stream()
-                .limit(LIKER_NAMES_SHOWN)
-                .toList();
+        return render(List.of(post), viewer == null ? null : viewer.getId()).get(0);
     }
 
     private ProfilePostCommentDto toCommentDto(ProfilePostComment comment, ForumUser viewer) {
-        boolean likedByMe = viewer != null
-                && stores.commentLikes().findByCommentIdAndUserId(comment.getId(), viewer.getId()).isPresent();
-        return new ProfilePostCommentDto(comment.getId(), userService.toCard(comment.getAuthor()),
-                comment.getBody(), comment.getLikeCount(), likedByMe,
-                stores.commentLikes().findLikerUsernames(comment.getId()).stream()
-                        .limit(LIKER_NAMES_SHOWN)
-                        .toList(),
-                comment.getCreatedAt());
+        Map<Long, MemberCardDto> cards = userService.toCards(List.of(comment.getAuthor()));
+        return renderComments(List.of(comment), viewer == null ? null : viewer.getId(), cards).get(0);
+    }
+
+    /**
+     * Renders a page of wall posts in a fixed number of statements, whatever
+     * its size: the comments of every post, the likes of every post, the likes
+     * of every comment and the settings behind every author card are each read
+     * in one query. Before, each post cost its comments, its likers, the
+     * viewer's like and one settings row per card —and each comment the same
+     * again—, so a wall of ten posts ran past fifty statements.
+     */
+    private List<ProfilePostDto> render(List<ProfilePost> posts, Long viewerId) {
+        if (posts.isEmpty()) {
+            return List.of();
+        }
+        List<Long> postIds = posts.stream().map(ProfilePost::getId).toList();
+        List<ProfilePostComment> comments = stores.comments().findByPostIds(postIds);
+        Map<Long, MemberCardDto> cards = userService.toCards(Stream.concat(
+                posts.stream().map(ProfilePost::getAuthor),
+                comments.stream().map(ProfilePostComment::getAuthor)).toList());
+        Map<Long, LikeSummary> likes = summarize(stores.likes().findByPostIds(postIds),
+                like -> like.getPost().getId(), ProfilePostLike::getUser, viewerId);
+        // renderComments keeps the order given, so the i-th rendering belongs
+        // to the i-th entity and can be grouped under its post.
+        List<ProfilePostCommentDto> renderedComments = renderComments(comments, viewerId, cards);
+        Map<Long, List<ProfilePostCommentDto>> commentsByPost = new HashMap<>();
+        for (int i = 0; i < comments.size(); i++) {
+            commentsByPost.computeIfAbsent(comments.get(i).getPost().getId(), id -> new ArrayList<>())
+                    .add(renderedComments.get(i));
+        }
+        List<ProfilePostDto> rendered = new ArrayList<>(posts.size());
+        for (ProfilePost post : posts) {
+            LikeSummary summary = likes.getOrDefault(post.getId(), LikeSummary.NONE);
+            rendered.add(new ProfilePostDto(post.getId(), post.getPublicKey(), cards.get(post.getAuthor().getId()),
+                    post.getBody(), post.getLikeCount(), summary.likedByViewer(), summary.usernames(),
+                    commentsByPost.getOrDefault(post.getId(), List.of()), post.getCreatedAt()));
+        }
+        return rendered;
+    }
+
+    /** The comments given, in the order given, with their likes read in one query. */
+    private List<ProfilePostCommentDto> renderComments(List<ProfilePostComment> comments, Long viewerId,
+            Map<Long, MemberCardDto> cards) {
+        if (comments.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, LikeSummary> likes = summarize(
+                stores.commentLikes().findByCommentIds(comments.stream().map(ProfilePostComment::getId).toList()),
+                like -> like.getComment().getId(), ProfilePostCommentLike::getUser, viewerId);
+        List<ProfilePostCommentDto> rendered = new ArrayList<>(comments.size());
+        for (ProfilePostComment comment : comments) {
+            LikeSummary summary = likes.getOrDefault(comment.getId(), LikeSummary.NONE);
+            rendered.add(new ProfilePostCommentDto(comment.getId(), comment.getPublicKey(),
+                    cards.get(comment.getAuthor().getId()), comment.getBody(), comment.getLikeCount(),
+                    summary.likedByViewer(), summary.usernames(), comment.getCreatedAt()));
+        }
+        return rendered;
+    }
+
+    /**
+     * Folds the likes of many targets, oldest first, into one summary per
+     * target: whether the viewer is among them and the first usernames the
+     * "… likes this." strip shows.
+     */
+    private static <L> Map<Long, LikeSummary> summarize(List<L> likes, Function<L, Long> targetOf,
+            Function<L, ForumUser> userOf, Long viewerId) {
+        Map<Long, List<String>> names = new HashMap<>();
+        Set<Long> liked = new HashSet<>();
+        for (L like : likes) {
+            Long target = targetOf.apply(like);
+            ForumUser user = userOf.apply(like);
+            List<String> shown = names.computeIfAbsent(target, id -> new ArrayList<>());
+            if (shown.size() < LIKER_NAMES_SHOWN) {
+                shown.add(user.getUsername());
+            }
+            if (viewerId != null && viewerId.equals(user.getId())) {
+                liked.add(target);
+            }
+        }
+        Map<Long, LikeSummary> summaries = new HashMap<>();
+        names.forEach((target, shown) -> summaries.put(target,
+                new LikeSummary(liked.contains(target), List.copyOf(shown))));
+        return summaries;
+    }
+
+    /** What a post or comment shows about its likes besides the count it already stores. */
+    private record LikeSummary(boolean likedByViewer, List<String> usernames) {
+        static final LikeSummary NONE = new LikeSummary(false, List.of());
     }
 
     private String excerpt(String text) {

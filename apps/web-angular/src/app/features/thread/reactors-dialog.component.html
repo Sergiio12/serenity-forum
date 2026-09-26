@@ -1,0 +1,64 @@
+<div class="modal-backdrop" role="presentation" (click)="close()">
+  <div class="modal-card reactors-card" role="dialog" appFocusOnShow aria-modal="true" aria-label="Quién reaccionó"
+       (click)="$event.stopPropagation()" (keydown.escape)="close()">
+    <header class="reactors-head">
+      <h3><app-icon name="heart" [size]="15" /> Quién reaccionó</h3>
+      <button class="reactors-close" type="button" aria-label="Cerrar" (click)="close()">
+        <app-icon name="close" [size]="16" />
+      </button>
+    </header>
+
+    @if (reactors(); as data) {
+      @if (data.total === 0) {
+        <p class="reactors-empty">Nadie ha reaccionado todavía a este mensaje.</p>
+      } @else {
+        <div class="reactors-tabs" role="tablist" aria-label="Filtrar por reacción">
+          <button type="button" class="reactors-tab" role="tab"
+                  [class.active]="tab() === 'ALL'" [attr.aria-selected]="tab() === 'ALL'"
+                  (click)="select('ALL')">
+            Todas <span class="reactors-count">{{ data.total }}</span>
+          </button>
+          @for (group of data.groups; track group.type) {
+            <button type="button" class="reactors-tab" role="tab"
+                    [class]="'reactors-tab r-' + group.type"
+                    [class.active]="tab() === group.type" [attr.aria-selected]="tab() === group.type"
+                    [attr.aria-label]="group.label + ': ' + group.count"
+                    (click)="select(group.type)">
+              <app-icon [name]="iconOf(group.type)" [size]="14" />
+              <span class="reactors-tab-label">{{ group.label }}</span>
+              <span class="reactors-count">{{ group.count }}</span>
+            </button>
+          }
+        </div>
+
+        <ul class="reactors-list">
+          @for (row of rows(); track row.type + row.username) {
+            <li class="reactor">
+              <app-avatar [username]="row.username" [size]="36" [appMemberCard]="row.member" />
+              <div class="reactor-body">
+                <a class="reactor-name" [routerLink]="['/miembros', row.username]"
+                   [appMemberCard]="row.member">{{ row.username }}</a>
+                <span class="reactor-title">{{ row.member.title }}</span>
+              </div>
+              <span class="reactor-when">{{ row.reactedAt | timeAgo }}</span>
+              <span class="reactor-kind" [class]="'reactor-kind r-' + row.type" aria-hidden="true">
+                <app-icon [name]="iconOf(row.type)" [size]="14" />
+              </span>
+            </li>
+          }
+        </ul>
+        @if (unlisted() > 0) {
+          <p class="reactors-more">Y {{ unlisted() }} más.</p>
+        }
+      }
+    } @else if (failed()) {
+      <p class="reactors-empty">No se ha podido cargar la lista. Inténtalo de nuevo en un momento.</p>
+    } @else {
+      <ul class="reactors-list reactors-skeleton" aria-busy="true" aria-label="Cargando">
+        @for (i of [1, 2, 3]; track i) {
+          <li class="reactor"><span class="sk sk-avatar"></span><span class="sk sk-line"></span></li>
+        }
+      </ul>
+    }
+  </div>
+</div>

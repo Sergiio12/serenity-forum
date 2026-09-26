@@ -1,10 +1,11 @@
 package com.serenity.forum.thread;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
-import com.serenity.forum.forum.Category;
+import com.serenity.forum.category.Category;
 import com.serenity.forum.poll.PollDto;
 import com.serenity.forum.poll.PollService;
 import com.serenity.forum.post.Post;
@@ -14,6 +15,7 @@ import com.serenity.forum.prefix.PrefixDto;
 import com.serenity.forum.tag.TagDto;
 import com.serenity.forum.tag.ThreadTag;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserService;
 import com.serenity.forum.watch.WatchService;
 import com.serenity.forum.common.WriteAccess;
@@ -24,8 +26,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Thread use cases: board listings, thread creation and rendering, replies and moderation.
@@ -62,16 +67,21 @@ public class ThreadService {
     @Transactional(readOnly = true)
     public PageResponse<ThreadListItemDto> listByCategory(String slug, int page, int size, String sort,
             String prefixKey) {
+        // Un foro que no existe es un 404, igual que su ficha: sin esta
+        // comprobación la consulta devolvía una página vacía y el cliente no
+        // podía distinguir «foro sin hilos» de «foro inexistente».
+        if (!stores.categories().existsBySlug(slug)) {
+            throw new NotFoundException("Foro", slug);
+        }
         Page<ForumThread> threads;
         if (prefixKey == null || prefixKey.isBlank()) {
-            threads = stores.threads().findByCategorySlug(slug, PageRequest.of(page, size, sortOf(sort)));
+            threads = stores.threads().findByCategorySlug(slug, Pagination.limited(page, size, sortOf(sort)));
         } else {
             var prefix = metadata.resolvePrefix(prefixKey);
             threads = stores.threads().findByCategorySlugAndPrefixKey(slug, prefix.getPrefixKey(),
-                    PageRequest.of(page, size, sortOf(sort)));
+                    Pagination.limited(page, size, sortOf(sort)));
         }
-        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
-        Page<ThreadListItemDto> items = threads.map(thread -> toListItem(thread, tags.get(thread.getId())));
+        Page<ThreadListItemDto> items = toListItems(threads);
         return new PageResponse<>(items.getContent(), items.getNumber(), items.getSize(),
                 items.getTotalElements(), items.getTotalPages());
     }
@@ -96,8 +106,7 @@ public class ThreadService {
     public List<ThreadListItemDto> trending(int limit) {
         List<ForumThread> threads = stores.threads().findTrending(
                 Instant.now().minus(java.time.Duration.ofDays(7)), PageRequest.of(0, limit));
-        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads);
-        return threads.stream().map(thread -> toListItem(thread, tags.get(thread.getId()))).toList();
+        return toListItems(threads);
     }
 
     /**
@@ -125,8 +134,10 @@ public class ThreadService {
         thread.setTitle(request.title());
         thread.setPrefix(metadata.resolvePrefix(request.prefix()));
         stores.threads().save(thread);
-        metadata.attachTags(thread, request.tags());
+        // The opening message decides whether the thread is public yet, and
+        // the tag watchers are only told about public threads: publish first.
         publisher.publishFirstPost(thread, author, request.content(), request.sensitiveContent(), quarantine);
+        metadata.attachTags(thread, request.tags(), author);
         if (request.poll() != null) {
             pollService.create(thread, request.poll());
         }
@@ -134,24 +145,81 @@ public class ThreadService {
     }
 
     /**
-     * Renders a thread: metadata, unread state and one page of messages.
+     * Renders a thread for a reader arriving at it and counts the view when
+     * the caller says so (the controller asks {@link ThreadViewCounter}).
+     */
+    @Transactional
+    public ThreadDetailDto open(Long threadId, String viewerUsername, int page, int size, boolean countView) {
+        ForumUser viewer = viewerOf(viewerUsername);
+        ForumThread thread = visibleThread(threadId, viewer);
+        long views = thread.getViewCount();
+        if (countView) {
+            // One atomic increment in the database. Bumping the entity and
+            // letting the flush write it re-saved the whole row: it stamped
+            // the reader as the last editor and opened an audit revision of
+            // the thread on every first visit. The loaded entity is left as
+            // it is; the response carries the figure the reader produced.
+            stores.threads().countView(thread.getId());
+            views++;
+        }
+        return render(thread, viewer, page, size, views);
+    }
+
+    /**
+     * Renders a thread: metadata, unread state and one page of messages. Does
+     * not count a view: this is the read after a moderation action or from an
+     * internal caller, not a reader arriving.
      */
     @Transactional
     public ThreadDetailDto get(Long threadId, String viewerUsername, int page, int size) {
+        ForumUser viewer = viewerOf(viewerUsername);
+        return render(viewer, visibleThread(threadId, viewer), page, size);
+    }
+
+    /**
+     * The reader as an entity, {@code null} for a visitor. Resolved once per
+     * read and handed down: the page of messages, the watch, the poll, the
+     * bookmark and the visibility checks used to look the same row up again
+     * each, five statements for one reader.
+     */
+    ForumUser viewerOf(String viewerUsername) {
+        return viewerUsername == null ? null : userService.requireUser(viewerUsername);
+    }
+
+    /** The thread as the viewer may see it, or the same 404 the thread page gives. */
+    ForumThread visibleThread(Long threadId, ForumUser viewer) {
         ForumThread thread = requireThread(threadId);
-        if (thread.isDeleted() && !isStaff(viewerUsername)) {
+        if (thread.isDeleted() && !isStaff(viewer)) {
             throw new NotFoundException("Hilo", threadId);
         }
-        thread.setViewCount(thread.getViewCount() + 1);
-        Page<PostDto> posts = postService.pageOfThread(thread, page, size, viewerUsername);
-        boolean watching = isWatching(thread, viewerUsername);
-        markWatchedAsRead(thread, viewerUsername);
-        PollDto poll = pollService.getForThread(threadId, viewerUsername).orElse(null);
-        return new ThreadDetailDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
-                thread.getViewCount(), thread.getReplyCount(), thread.getCreatedAt(),
+        // A thread whose opening still waits in the quarantine is not public yet:
+        // its author follows the review from the thread itself, the staff reviews
+        // it in place, and for everybody else it does not exist.
+        if (thread.isAwaitingReview() && !isAuthorOrStaff(thread, viewer)) {
+            throw new NotFoundException("Hilo", threadId);
+        }
+        return thread;
+    }
+
+    private ThreadDetailDto render(ForumUser viewer, ForumThread thread, int page, int size) {
+        return render(thread, viewer, page, size, thread.getViewCount());
+    }
+
+    private ThreadDetailDto render(ForumThread thread, ForumUser viewer, int page, int size, long views) {
+        Long threadId = thread.getId();
+        Page<PostDto> posts = postService.pageOfThread(thread, page, size, viewer);
+        // The watch row is read once: it says whether the reader follows the
+        // thread and, if so, it is what the read marks up to date.
+        boolean watching = viewer != null && watchService.markRead(thread, viewer);
+        boolean bookmarked = viewer != null
+                && stores.bookmarks().existsByThreadIdAndUserId(threadId, viewer.getId());
+        PollDto poll = pollService.getForThread(threadId, viewer).orElse(null);
+        return new ThreadDetailDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
+                thread.isSticky(), thread.isLocked(),
+                views, thread.getReplyCount(), thread.getCreatedAt(),
                 userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
-                thread.getCategory().getName(), watching, thread.isDeleted(), poll, false,
-                thread.getBestAnswerPostId(), metadata.prefixOf(thread), metadata.tagsOf(thread),
+                thread.getCategory().getName(), watching, thread.isDeleted(), thread.isAwaitingReview(), poll,
+                bookmarked, thread.getBestAnswerPostId(), metadata.prefixOf(thread), metadata.tagsOf(thread),
                 PageResponse.from(posts));
     }
 
@@ -162,7 +230,7 @@ public class ThreadService {
     public List<TagDto> setTags(Long threadId, String username, List<String> tags) {
         ForumThread thread = requireThread(threadId);
         requireAuthorOrStaff(thread, username);
-        return metadata.attachTags(thread, tags);
+        return metadata.attachTags(thread, tags, userService.requireUser(username));
     }
 
     /**
@@ -186,6 +254,11 @@ public class ThreadService {
         if (thread.isLocked()) {
             throw new BadRequestException("El hilo está cerrado y no admite respuestas.");
         }
+        // Nobody replies to a thread the community cannot read yet, its author
+        // included: a rejected opening must always be the last message left.
+        if (thread.isAwaitingReview()) {
+            throw new BadRequestException("El hilo está pendiente de revisión y todavía no admite respuestas.");
+        }
         ForumUser author = userService.requireUser(username);
         WriteAccess.requireWritable(author);
         return publisher.publishReply(thread, author, request.content(), request.sensitiveContent());
@@ -207,14 +280,24 @@ public class ThreadService {
     }
 
     /**
-     * Global feed of the latest messages across every board.
+     * Global feed of the latest messages across every board, as the viewer sees
+     * them: their own reaction, the authors they ignore flagged, and each entry
+     * saying whether the message opened its thread or answered in it.
      */
     @Transactional(readOnly = true)
-    public PageResponse<FeedItemDto> whatsNew(int page, int size) {
-        Page<FeedItemDto> feed = postService.findLatest(PageRequest.of(page, size))
-                .map(this::toFeedItem);
-        return new PageResponse<>(feed.getContent(), feed.getNumber(), feed.getSize(), feed.getTotalElements(),
-                feed.getTotalPages());
+    public PageResponse<FeedItemDto> whatsNew(int page, int size, String viewerUsername) {
+        Page<Post> latest = postService.findLatest(Pagination.limited(page, size));
+        Page<PostDto> dtos = postService.toPage(latest, viewerUsername);
+        Set<Long> openers = postService.openingPostIds(
+                latest.getContent().stream().map(post -> post.getThread().getId()).collect(Collectors.toSet()));
+        List<FeedItemDto> items = new ArrayList<>();
+        List<Post> posts = latest.getContent();
+        List<PostDto> mapped = dtos.getContent();
+        for (int i = 0; i < posts.size(); i++) {
+            items.add(toFeedItem(posts.get(i), mapped.get(i), openers.contains(posts.get(i).getId())));
+        }
+        return new PageResponse<>(items, latest.getNumber(), latest.getSize(), latest.getTotalElements(),
+                latest.getTotalPages());
     }
 
     /**
@@ -231,10 +314,9 @@ public class ThreadService {
      */
     @Transactional(readOnly = true)
     public PageResponse<ThreadListItemDto> listByTag(String slug, int page, int size) {
-        Page<ForumThread> threads = stores.threadTags().pageByTagSlug(slug, PageRequest.of(page, size))
+        Page<ForumThread> threads = stores.threadTags().pageByTagSlug(slug, Pagination.limited(page, size))
                 .map(ThreadTag::getThread);
-        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
-        Page<ThreadListItemDto> items = threads.map(thread -> toListItem(thread, tags.get(thread.getId())));
+        Page<ThreadListItemDto> items = toListItems(threads);
         return new PageResponse<>(items.getContent(), items.getNumber(), items.getSize(),
                 items.getTotalElements(), items.getTotalPages());
     }
@@ -263,30 +345,62 @@ public class ThreadService {
                     .limit(limit)
                     .toList();
         }
-        return related.stream().map(this::toListItem).toList();
+        return toListItems(related);
     }
 
     @Transactional(readOnly = true)
     public ThreadListItemDto toListItem(ForumThread thread) {
-        return toListItem(thread, metadata.tagsOf(thread));
+        return toListItem(thread, metadata.tagsOf(thread), metadata.latestVisibleOf(thread).orElse(null),
+                userService.toCard(thread.getAuthor()));
     }
 
     /**
-     * Renders the compact representation with a preloaded tag list.
+     * Renders the compact representation with a preloaded tag list, the
+     * latest visible message of the thread (null when nothing is visible) and
+     * the card of its author.
      */
-    public ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags) {
-        return new ThreadListItemDto(thread.getId(), thread.getTitle(), thread.isSticky(), thread.isLocked(),
+    private ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags, Post latestPost,
+            MemberCardDto author) {
+        return new ThreadListItemDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
+                thread.isSticky(), thread.isLocked(),
                 thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(), thread.getLastPostAt(),
-                userService.toCard(thread.getAuthor()), thread.getCategory().getSlug(),
+                author, thread.getCategory().getSlug(),
                 thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
-                metadata.prefixOf(thread), tags == null ? List.of() : tags);
+                metadata.prefixOf(thread), tags == null ? List.of() : tags,
+                latestPost == null ? null : latestPost.getAuthor().getUsername(),
+                latestPost == null ? null : latestPost.getPublicKey());
     }
 
-    private FeedItemDto toFeedItem(Post post) {
-        PostDto postDto = postService.toDto(post, null);
+    /**
+     * Renders a whole listing with three batched lookups —tags, latest visible
+     * message and author cards— instead of three queries per row.
+     */
+    @Transactional(readOnly = true)
+    public List<ThreadListItemDto> toListItems(List<ForumThread> threads) {
+        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads);
+        Map<Long, Post> latest = metadata.latestVisibleByThread(threads);
+        Map<Long, MemberCardDto> authors = userService.toCards(threads.stream().map(ForumThread::getAuthor).toList());
+        return threads.stream()
+                .map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId()),
+                        authors.get(thread.getAuthor().getId())))
+                .toList();
+    }
+
+    /** Same batching for a page. */
+    @Transactional(readOnly = true)
+    public Page<ThreadListItemDto> toListItems(Page<ForumThread> threads) {
+        Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
+        Map<Long, Post> latest = metadata.latestVisibleByThread(threads.getContent());
+        Map<Long, MemberCardDto> authors = userService.toCards(threads.map(ForumThread::getAuthor).getContent());
+        return threads.map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId()),
+                authors.get(thread.getAuthor().getId())));
+    }
+
+    private FeedItemDto toFeedItem(Post post, PostDto postDto, boolean openingPost) {
         ForumThread thread = post.getThread();
-        return new FeedItemDto(postDto, thread.getId(), thread.getTitle(), thread.getCategory().getSlug(),
-                thread.getCategory().getName());
+        return new FeedItemDto(postDto, thread.getId(), thread.getPublicKey(), thread.getTitle(),
+                thread.getCategory().getSlug(),
+                thread.getCategory().getName(), openingPost);
     }
 
     /**
@@ -300,24 +414,11 @@ public class ThreadService {
         }
     }
 
-    private boolean isWatching(ForumThread thread, String viewerUsername) {
-        if (viewerUsername == null) {
-            return false;
-        }
-        return watchService.isWatching(thread, userService.requireUser(viewerUsername));
+    private static boolean isStaff(ForumUser viewer) {
+        return viewer != null && viewer.isStaff();
     }
 
-    private void markWatchedAsRead(ForumThread thread, String viewerUsername) {
-        if (viewerUsername == null) {
-            return;
-        }
-        watchService.markRead(thread, userService.requireUser(viewerUsername));
-    }
-
-    private boolean isStaff(String username) {
-        if (username == null) {
-            return false;
-        }
-        return userService.requireUser(username).isStaff();
+    private static boolean isAuthorOrStaff(ForumThread thread, ForumUser viewer) {
+        return viewer != null && (viewer.isStaff() || thread.getAuthor().getId().equals(viewer.getId()));
     }
 }

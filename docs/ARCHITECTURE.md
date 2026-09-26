@@ -13,7 +13,7 @@ Spring Boot 3.5 (Tomcat embebido, :8080)
    │  Controladores REST → Servicios (@Transactional) → Repositorios (Spring Data JPA)
    │                                                    │
    │  Spring Security: filtro JWT + reglas por ruta     ▼
-   │  Flyway: migraciones V1–V14                H2 embebida (fichero)
+   │  Flyway: migraciones V1–V32                H2 embebida (fichero)
    ▼
 Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 ```
@@ -43,6 +43,9 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | — | Contadores globales | Las cifras del foro (hilos y mensajes) solo cuentan contenido visible: los hilos borrados blandamente y sus mensajes quedan fuera de `GET /stats`. |
 | — | Blindaje propio | Sesiones HS256 (codec manual, comparación de firma en tiempo constante), limitador de ventanas deslizantes en memoria, filtro de modo privado y cabeceras de endurecimiento: todo en `security/`, sin dependencias externas. El registro de seguridad (`audit_log`) se escribe en transacciones propias para sobrevivir a rollbacks. |
 | V14 | Cumpleaños con cálculo en memoria | `birth_date DATE` en `users`; `BirthdayService` calcula próximo aniversario (clamp 29-F→28-F) y ordena hoy primero. El RSS (`feed`) es solo lectura sobre datos existentes. |
+| V29 | Diario de eventos único | `event_journal` con canal, nivel, actor, IP y `correlation_id`. Retirada en V35: era un espejo de `audit_log` y `moderation_log` sin ningún lector. La correlación que aportaba viaja ahora en el detalle de `audit_log`. |
+| V30–V32 | Claves públicas antes que PK | Las URL de contenido nombran por `public_key` (UUID con backfill): hilos y conversaciones (V30), posts (V31) y muro de perfil (V32); los `*Refs` aceptan la referencia dual —clave desde el navegador, PK desde consolas staff— así la superficie pública no enumera ni adivina. |
+| — | Límites anti-abuso en la propia app | Además del muro de autenticación por IP, el sondeo de nombres (60/h/IP) y los canales de creación por cuenta (hilos 5/h, respuestas 60/h, muro 30/h, privados 120/h, reportes 10/h) cortan el spray de spam sino de que comprometida una cuenta; toda paginación pasa por `Pagination.limited` (techo 100). El SSE se abre con tickets de un uso ligados a la cuenta, nunca con el token en la URL. |
 | V18 | Monorepo `apps/` + `tools/` | Las aplicaciones desplegables viven en `apps/` y el software propio que no se despliega, en `tools/`. El nombre de cada aplicación dice primero el rol y después el lenguaje (`api-java`, `web-angular`): con varios lenguajes en el repositorio, el sufijo evita tener que abrir el directorio para saber con qué se compila. Las herramientas se llaman por lo que hacen, no por cómo están escritas. |
 
 ## Estructura del repositorio y nombres de directorio
@@ -50,11 +53,21 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 ```
 apps/api-java/        API REST: Spring Boot 3.5, Java 21, H2 + Flyway
 apps/web-angular/     SPA: Angular 19 standalone, signals, SCSS propio
+technical-audit-rs/   módulo EXTERNO de auditoría técnica (Rust, sin crates): otro proceso,
+                      otra base de datos (SQLite), otra autenticación. No es una aplicación
+                      del producto y por eso no vive en apps/: la administración funcional
+                      no puede leerlo ni verlo.
 tools/versioning/     versionado SemVer y CHANGELOG del proyecto (Python, sin dependencias)
 tools/audit-viewer/   visor de escritorio del registro de auditoría (Python + Tkinter)
 tools/deps-audit/     política de dependencias sobre `npm audit` (Python)
 tools/guard/          auditor estático del repositorio (Zig, binario único)
-scripts/              build/test/lint/run de la API + suite E2E en navegador
+tools/doctor/          diagnóstico integral del entorno: versiones, migraciones, config, artefactos, puertos y vida (Python)
+tools/schema-map/      mapa vivo del esquema a partir de las migraciones Flyway: resumen, docs y Mermaid (Python)
+tools/a11y-audit/      auditor de contraste WCAG AA de los tokens del tema, con política en .a11y-audit.json (Python)
+scripts/              PowerShell para Windows 10 (28 .ps1) + suite E2E en navegador
+scripts-agent-ai/     shell para Linux y macOS: build/test/lint/run + bootstraps
+deploy/               despliegue de referencia en contenedores: Dockerfile de la API (JRE 21)
+                      y de la SPA (nginx con proxy a /api), compose.yml con H2 en volumen
 docs/                 decisiones y contratos (ARCHITECTURE, API, BUNDLE-AUDIT, ROADMAP)
 .github/              CI, plantillas, políticas de contribución y seguridad
 ```
@@ -82,63 +95,50 @@ apareciera un tercer desplegable (móvil, BFF, trabajador en segundo plano),
 ## Herramientas propias (`tools/`)
 
 Software del proyecto que no se despliega: se ejecuta en la máquina de quien
-desarrolla y en la CI. Todo es **stdlib-only** (sin dependencias que descargar)
-y con pruebas propias, porque son las que vigilan el resto del repositorio.
+desarrolla y en la CI. Son nueve y el catálogo vive en
+[`tools/README.md`](../tools/README.md); aquí no se duplica. Llegó a haber tres
+copias manuales de este inventario y se desincronizaron —la de esta página listaba
+cuatro de las nueve y las llamaba «los tres»—, así que el inventario se mantiene
+en un solo sitio y desde los demás se enlaza.
 
-| Herramienta | Lenguaje | Qué hace | Pruebas |
-| ----------- | -------- | -------- | ------- |
-| `tools/versioning` | Python | Versión SemVer en los cinco sitios donde vive (pom, package.json, lockfile, CHANGELOG e insignia del README), notas de release y etiquetado. | `python3 -m unittest discover -s tools/versioning` |
-| `tools/audit-viewer` | Python + Tkinter | Lee el registro de auditoría exportado (`/api/admin/audit/export`), lo filtra, lo resume y lo redacta para compartirlo. GUI opcional. | `python3 -m unittest discover -s tools/audit-viewer` |
-| `tools/deps-audit` | Python | Convierte el informe de `npm audit` en un estado de la CI aplicando una política escrita: umbral, excepciones con motivo y fecha de revisión. | `python3 -m unittest discover -s tools/deps-audit` |
-| `tools/guard` | Zig | Auditor estático del repositorio: secretos, credenciales literales, migraciones destructivas, salida de depuración, pruebas enfocadas, deuda y tamaño de fichero. | `zig build test` + `tools/guard/tests/golden.sh` |
+Lo que sí es decisión de arquitectura:
 
-Los tres se ejecutan con `make` (ver `Makefile`) y en la CI; el detalle de
-cada uno está en su propio README.
+- **Ninguna tiene dependencias de ejecución.** Python y Zig solo con su biblioteca
+  estándar; el único ingrediente externo es el compilador de Zig, que
+  `scripts-agent-ai/bootstrap-tools.sh` trae como rueda de PyPI a un entorno aislado. El
+  porqué de estos lenguajes, en [`adr/0002`](adr/0002-lenguajes-de-las-herramientas.md).
+- **La política vive fuera del código** —`.guard`, `.deps-audit.json`,
+  `.a11y-audit.json`—: cambiar una regla es un cambio de datos revisable en el diff.
+- **Códigos de salida encadenables** (`0` correcto, `1` hallazgos, `2` uso
+  incorrecto), para que el `Makefile` y la CI las compongan.
 
 ## Paquetes del backend (`com.serenity.forum`)
 
-| Paquete        | Responsabilidad |
-| -------------- | --------------- |
-| `auth`         | Registro, login, JWT, cambio de contraseña, roles. |
-| `forum`        | Categorías y subforos con contadores. |
-| `thread`       | Hilos, prefijos, etiquetas de hilo, vigilados, novedades, tendencias, encuestas asociadas. |
-| `post`         | Mensajes, reacciones, citas, borrado con motivo. |
-| `edithistory`  | Revisiones de mensajes y restauración. |
-| `poll`         | Encuestas: opciones, votos, cierre. |
-| `user`         | Miembros, perfiles, ajustes, seguidores, **cumpleaños** (`BirthdayService`). |
-| `ignore`       | Miembros ignorados (afecta consultas de visibilidad). |
-| `profilepost`  | Muro del perfil y sus comentarios. |
-| `conversation` | Mensajería privada multi-participante. |
-| `mention`      | Menciones `@usuario`. |
-| `notification` | Notificaciones unificadas. |
-| `trophy`       | Trofeos automáticos, puntos, títulos por tier. |
-| `moderation`   | Denuncias, avisos, sanciones, baneos, aislamientos, permisos, registro. |
-| `automod`      | Filtros de palabras: reglas que retienen o rechazan mensajes antes de publicarse. |
-| `bookmark`     | Marcadores privados. |
-| `watch`        | Hilos vigilados con aviso de respuesta. |
-| `presence`     | Conectados ahora. |
-| `search`       | Búsqueda global. |
-| `stats`        | Estadísticas del sitio. |
-| `feed`         | RSS 2.0 (`RssFeedService`, `RssFeedController`). |
-| `siteconfig`   | Configuración pública del foro (`GET /api/site`) editable por la administración (`PUT /api/admin/site`). |
-| `prefix`, `tag`| Metadatos de clasificación de hilos. |
-| `common`       | Utilidades compartidas (paginación, slug, extraacción). |
-| `config`       | Seguridad, semilla de datos de demostración (`DataSeeder`). |
-| `health`       | Sondeo de estado. |
+**32 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
+repositorios y DTOs, así que un cambio de una funcionalidad toca un paquete. El
+inventario está en el `README`; la tabla que había aquí era otra copia y había
+perdido cuatro paquetes (`access`, `mood`, `security`, `tag`).
+
+De esos 32, dos son decisiones documentadas aparte y conviene no leerlos como un
+paquete más: **`moderation`** aplica el límite de roles del ADR 0007 (lo confidencial
+y la configuración, ADMIN; las consolas de trabajo, staff) y atraviesa hilos,
+mensajes, muro, conversaciones y usuarios; **`audit`** implementa el ADR 0006, con
+`/api/admin/records/**` consultando por **SQL nativo** las filas que el filtro de
+visibilidad ya no carga.
 
 ## Frontend (`apps/web-angular/src/app`)
 
-- **`core/`**: `ForumApi` (capa tipada sobre el REST), `AuthStore` (signals), modelos TS
-  espejo de los DTO, y servicios de dominio (tags, citas múltiples, tema, toasts…).
-- **`features/`**: una carpeta por pantalla: `home`, `category`, `thread`, `thread-editor`,
-  `profile`, `members`, `settings`, `conversations`, `notifications`, `search`, `whats-new`,
-  `watched`, `bookmarks`, `leaderboard`, `trophies`, `help`, `admin`, `moderation`, `sanction`,
-  `auth`, `not-found`, `tags`, `online`.
-- **`shared/`**: bloques reutilizables: `avatar`, `breadcrumbs`, `icon` (SVG), `confirm-outlet`
-  (confirmaciones modales), `member-hover` (tarjeta de miembro), `pagination`,
-  `post-editor` (editor con citas), `presence-dot`, `rank-badge`, `relative-time`,
-  `thread-icons`, `toast-outlet`, `tag-chip`, `prefix-badge`, `edit-history-dialog`.
-- Estilos: tokens SCSS/CSS compartidos; tema oscuro sereno; sin frameworks CSS ni de iconos.
+Tres capas y ninguna librería de estado ni de componentes: **`core/`** (`ForumApi`
+como capa tipada por la que pasa todo llamado HTTP, `AuthStore` con signals y sesión
+en `sessionStorage`, modelos espejo de los DTO), **`features/`** (una carpeta por
+pantalla, las 23 de carga perezosa) y **`shared/`** (bloques reutilizables; `icon`
+dibuja SVG propios y `icon-audit.spec.ts` exige que todo nombre referenciado exista
+en el catálogo). Estilos con tokens SCSS/CSS, tema oscuro sereno, sin frameworks CSS
+ni de iconos (V10, V11).
+
+El inventario pieza por pieza está en el `README`. Se quitó de aquí porque enumeraba
+un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
+`focus-on-show` y `reading-nudge`.
 
 ## Seguridad
 
@@ -163,27 +163,129 @@ cada uno está en su propio README.
 | V16     | Tabla `site_settings` clave/valor sembrada con la configuración inicial del foro. |
 | V17     | Página de miembro XenForo: `users.gender`, `users.last_section`, `profile_post_comments` y `profile_post_comment_likes`. |
 | V18–V21 | Control de acceso (invitaciones, modo privado, permisos finos), integridad de sesión, participación comunitaria e higiene de IPs. |
-| V22–V24 | Registro diario de ánimo (`mood_entries`), notas privadas del equipo (`member_notes`) y registros del sistema (`system_logs`). |
+| V22–V24 | Registro diario de ánimo (`mood_entries`), notas privadas del equipo (`member_notes`) y registros del sistema (`system_logs`, eliminada en V34). |
 | V25     | Reglas de automoderación (`word_filters`): expresión, acción, estado y contador de aciertos. |
+| V26     | Reglas de borrado del contenido: las denuncias sobreviven a su contenido (`reports.post_id`/`profile_post_id ON DELETE SET NULL`) y la encuesta, sus votos y los marcadores de un hilo se van con él (`ON DELETE CASCADE`). |
+| V27     | Pista de auditoría en las 43 tablas (ADR 0006): `created_at`/`created_by`, `updated_at`/`updated_by` y `deleted`/`deleted_at`/`deleted_by`, con relleno desde el autor natural de cada fila. `invite_codes.created_by` (nombre de usuario) pasa a `created_by_name` para que `created_by` signifique lo mismo en todo el esquema. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V26`.
+| V28     | Historia de revisiones de Envers (ADR 0006): `revinfo` con el autor de cada revisión y 22 tablas `_aud`, una por entidad de contenido y gobierno. El DDL es el que genera Hibernate con Envers activado, congelado en la migración porque `ddl-auto: validate` exige que coincidan. |
+| V29     | Diario de eventos unificado (ADR 0007): `event_journal` con canal, nivel CHECK, actor, IP y `correlation_id`; la primera migración que viaja acompañada de su propia retención. |
+| V34     | Retirada de la observabilidad técnica: fuera `system_logs` y fuera el canal `system` del diario. La aplicación emite los incidentes a `technical-audit-rs` en lugar de almacenarlos. |
+| —       | `src/ui/`: consola de terminal a pantalla completa para el módulo de auditoría. Sin dependencias, con el dibujo separado del volcado para poder probarlo celda a celda. |
+| V35     | Fuera `event_journal`. Era un espejo de `audit_log` y `moderation_log` que nada leía; su correlación se conserva en el detalle de `audit_log` como `rid=…`. |
+| V30     | Claves públicas (ADR 0007): `forum_threads.public_key` y `conversations.public_key` (UUID con backfill `RANDOM_UUID()`, `NOT NULL`, `UNIQUE`). |
+| V31     | Idem: `posts.public_key`. |
+| V32     | Idem: `profile_posts.public_key` y `profile_post_comments.public_key`. |
+
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V33`.
+
+## Borrado lógico y pista de auditoría
+
+Ningún registro sale de la base de datos (ADR 0006). Cada tabla lleva siete
+columnas —quién y cuándo la creó, quién y cuándo la modificó por última vez, y si
+está borrada, por quién y cuándo— declaradas una vez en `audit.AuditableEntity` y
+rellenas por callbacks de JPA: `@PrePersist` completa lo que falta sin pisar las
+fechas que un servicio fija a propósito (la semilla escalona las cuentas de
+demostración días atrás) y `@PreUpdate` sella quién modificó, de modo que
+`updated_at` queda en `NULL` hasta la primera escritura real: nacer no es
+modificarse. El actor sale del contexto de seguridad, donde
+`auth.AuthenticatedMember` ya lleva el identificador del miembro.
+
+El contenido borrado se marca y deja de cargarse: cada entidad de contenido
+declara `@SQLRestriction("deleted = false")`, que Hibernate aplica a toda consulta
+y a toda asociación perezosa. La invisibilidad no depende de que cada
+consulta del proyecto recuerde filtrar. Dos consecuencias que se resuelven a
+propósito:
+
+- Las rutas que **sí** deben ver lo borrado usan SQL nativo, la única puerta que el
+  filtro no cierra: restaurar un hilo (`ForumThreadRepository.findIncludingHidden`,
+  con los mensajes que se fueron con él y no los que su autor borró antes) y contar
+  los hilos ocultos del resumen de moderación (`countHiddenThreads`).
+- Una asociación a una fila oculta **falla** en lugar de devolver nada, así que
+  quien necesita tolerar contenido borrado lee el identificador y pregunta al
+  repositorio: las denuncias (`Report.postId`, `Report.profilePostId`) y las
+  revisiones (`PostEditHistory.postId`) llevan una columna de solo lectura sobre la
+  misma clave ajena para eso. Es lo que permite que una denuncia sobreviva a su
+  contenido y se renderice como «contenido eliminado».
+
+Los contadores desnormalizados (`post_count`, `likes_received`, `reply_count`)
+siguen a la visibilidad y se **recalculan** desde los mensajes que quedan al ocultar
+o restaurar un hilo, en vez de sumar y restar deltas: da igual por qué camino se
+ocultó el contenido y se repara cualquier descuadre anterior.
+
+Los vínculos y preferencias (reacciones, marcadores, vigilias, etiquetas de hilo)
+no se borran al ocultar su contenido: se esconden con él y vuelven si él vuelve, y
+sus listas juntan el hilo para no cargar una fila oculta. La excepción son los «me
+gusta» del muro, que sí se retiran: su comentario se carga de forma ansiosa y una
+fila viva no puede apuntar a contenido oculto.
+
+Las siete columnas recuerdan **la última mano**. La historia completa vive en las
+revisiones de Hibernate Envers (`V28`): cada transacción que toca contenido
+auditado escribe una fila en `revinfo` —con el instante y el autor, que
+`audit.AuditRevisionListener` lee del mismo contexto de seguridad— y una fila por
+registro afectado en su tabla `_aud`. Dos detalles que no son obvios:
+
+- `@Audited` va también en `AuditableEntity`. Sin él Envers no audita lo heredado
+  de un `@MappedSuperclass` y las tablas `_aud` nacen sin las siete columnas; con
+  él, cada versión guarda además el estado de borrado que tenía entonces. Anotar la
+  superclase **no** arrastra a las demás entidades: siguen siendo 22 las auditadas.
+- Borrar en lógico es una **modificación**, así que su revisión es `MODIFICADO` y
+  no `BORRADO`. Saber que esa versión fue la que ocultó la fila se lee en las
+  columnas auditadas de la revisión, que es justo lo que permite el punto anterior.
+
+Se auditan contenido y gobierno. Fuera quedan los interruptores y vínculos por la
+misma decisión que los dejó fuera del borrado lógico, las tablas que ya son una
+pista en sí mismas (`audit_log`, `moderation_log`,
+`post_edit_history`, `user_login_ips`), las preferencias (`tags`, `user_settings`)
+y, dentro de las auditadas, los contadores y la presencia: `view_count`,
+`like_count`, `hits`, `last_seen_at` y compañía cambiarían en cada visita o cada
+me gusta y llenarían la historia de ruido. La consecuencia aceptada es que la base
+de datos solo crece: no hay purga (ADR 0006, decisión 3).
+
+## Despliegue
+
+Un despliegue es **dos procesos y un volumen**: el jar de la API y un servidor
+de estáticos que sirve la SPA y hace de proxy inverso de `/api`, de modo que
+el navegador vea un solo origen (como el dev-server con `proxy.conf.json`) y
+no haya CORS que declarar. `deploy/` lo materializa con Docker: `api.Dockerfile`
+(Maven oficial → jar extraído por capas con `-Djarmode=tools` → JRE 21 de
+Temurin, usuario sin privilegios), `web.Dockerfile` (Node 22 → `ng build` →
+nginx 1.28, SSE sin búfer) y `compose.yml`. El perfil `prod` exige por entorno
+la clave de firma y la URL pública, no siembra datos y confía en un salto de
+proxy (`SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`) para leer la dirección real del
+cliente.
+
+Un foro sin semilla nace vacío y todo lo administrativo exige un
+administrador: **la primera cuenta que se registra lo es** (`AuthService`),
+y desde la segunda todas nacen miembros. Es la regla de Discourse, Ghost o
+Gitea en su primer arranque; la alternativa de una cuenta por variables de
+entorno se descartó porque deja una contraseña en la configuración del
+servidor. La pista de auditoría anota qué cuenta nació así.
 
 ## Estrategia anti-obsolescencia
 
 1. **Versiones exactas en todo**: Maven sin rangos, `package-lock.json` + `npm ci`, `engines`
    Node 22. El build de hoy debe ser idéntico al de dentro de dos años.
-2. **Bundle offline**: `scripts/bootstrap-deps.sh` restaura JARs y JDK desde la rama
+2. **Bundle offline**: `scripts-agent-ai/bootstrap-deps.sh` restaura JARs y JDK desde la rama
    `ci/deps-cache`; el proyecto compila incluso sin acceso a Maven Central.
 3. **Solo pilares estables**: Spring Boot LTS-aligned y Angular; nada de librerías de moda.
    Añadir una dependencia exige justificación en el commit.
 4. **Actualizaciones espaciadas y probadas**: subidas deliberadas (seguridad/bug) con la batería
    completa de tests antes de aceptar el cambio.
-5. **Scripts como contrato**: `scripts/api-build.sh`, `test-backend.sh`,
-   `checkstyle-backend.sh` y `run-backend.sh` funcionan con o sin Maven; la CI usa los mismos.
+5. **Scripts como contrato**: `scripts-agent-ai/api-build.sh`, `api-test.sh`,
+   `api-checkstyle.sh` y `api-run.sh` compilan contra el bundle offline sin necesidad de
+   Maven, y la CI ejecuta esos mismos ficheros. En Windows los equivalentes son
+   `scripts/*.ps1` y usan Maven; ver `scripts/README.md`.
 
 ## CI/CD
 
-- `ci.yml`: en cada push — backend (compilación, 122 tests, checkstyle) y frontend
-  (build sin warnings, 90 tests Jest, ESLint), con Node 22 y timeouts explícitos.
+> Desde 2026-09-22 los tres flujos solo se lanzan a mano (`workflow_dispatch`);
+> la puerta de calidad es `make check` en local. Motivo y condiciones de vuelta:
+> [ADR 0009](adr/0009-actions-desactivado-verificacion-local.md).
+
+- `ci.yml`: trece estados — backend (Checkstyle y 362 tests), frontend (503
+  tests Jest, build, ESLint), dependencias, versión, herramientas, módulo Rust,
+  aplicación de escritorio, matriz de Python y E2E; ver `README.md` §«Calidad y CI».
 - `deps-cache.yml`: mantiene el bundle de dependencias en la rama `ci/deps-cache`.
-- Cada versión publicada recibe etiqueta Git anotada (`v1.0.0`); ver `CHANGELOG.md`.
+- `release.yml`: etiqueta anotada, release con las notas del CHANGELOG y, en un
+  runner Windows, el instalador `.exe` de la aplicación de escritorio.

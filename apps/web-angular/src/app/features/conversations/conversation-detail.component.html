@@ -1,35 +1,48 @@
 @if (notFound()) {
-  <div class="empty-state">
-    <app-icon name="mail" [size]="26" aria-hidden="true" />
-    <h3>Conversación no encontrada</h3>
-    <p>Las conversaciones privadas solo pueden leerlas sus participantes.</p>
-    <button class="btn btn-ghost" type="button" (click)="back()">Volver a la bandeja</button>
-  </div>
+  <app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: 'No encontrada' }]" />
+  <section class="card">
+    <div class="empty-state">
+      <app-icon name="mail" [size]="26" aria-hidden="true" />
+      <h3>Conversación no encontrada</h3>
+      <p>Puede que el enlace esté mal copiado o que ya no seas participante: las conversaciones privadas
+        solo pueden leerlas quienes están en ellas.</p>
+      <button class="btn btn-ghost" type="button" (click)="back()">Volver a la bandeja</button>
+    </div>
+  </section>
+} @else if (loading() && !conversation()) {
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
 } @else {
   @if (conversation(); as c) {
-    <nav class="breadcrumbs">
-      <a routerLink="/mensajes">Mensajes privados</a> / <span>{{ c.title }}</span>
-    </nav>
+    <app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: c.title }]" />
+
+    <div class="page-head conversation-head">
+      <div class="who">
+        <h1><app-icon name="mail" [size]="18" /> {{ c.title }}</h1>
+        <div class="participants subtitle" aria-label="Participantes">
+          @for (participant of c.participants; track participant.username) {
+            <span class="participant" [class.me]="participant.username === auth.user()?.username">
+              <app-avatar [username]="participant.username" [size]="22" />
+              {{ participant.username }}
+            </span>
+          }
+        </div>
+      </div>
+      @if (!hasLeft) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="leave()">
+          <app-icon name="close" [size]="13" /> Abandonar
+        </button>
+      }
+    </div>
 
     <section class="card conversation-card">
-      <div class="card-header conversation-head">
-        <div class="who">
-          <h2>{{ c.title }}</h2>
-          <div class="participants">
-            @for (participant of c.participants; track participant.username) {
-              <app-avatar [username]="participant.username" [size]="26" />
-              <span class="participant" [class.me]="participant.username === auth.user()?.username">
-                {{ participant.username }}
-              </span>
-            }
-          </div>
-        </div>
-        @if (!hasLeft) {
-          <button class="btn btn-ghost btn-sm" type="button" (click)="leave()">Abandonar</button>
-        }
-      </div>
-
       <div class="thread">
+        @if (hiddenOlder > 0) {
+          <p class="older-note">
+            Se muestran los {{ c.messages.length }} mensajes más recientes de {{ c.messageCount }}.
+          </p>
+        }
         @for (message of c.messages; track message.id) {
           <article class="bubble-row" [class.mine]="message.author.username === auth.user()?.username">
             <app-avatar [username]="message.author.username" [size]="38" [appMemberCard]="message.author" />
@@ -39,7 +52,7 @@
                 <app-rank-badge [title]="message.author.title" [isStaff]="message.author.staff" [role]="message.author.role" />
                 <span class="when">{{ message.createdAt | timeAgo }}</span>
               </header>
-              <p class="body">{{ message.body }}</p>
+              <div class="body rich-text" [innerHTML]="render(message.body)"></div>
             </div>
           </article>
         }
@@ -54,9 +67,13 @@
           <app-post-editor [(value)]="replyBody" [rows]="3" (saveShortcut)="send()"
                            placeholder="Escribe un mensaje amable…" />
           <div class="composer-foot">
-            <span class="hint">Ctrl + Intro para enviar</span>
-            <button class="btn btn-primary" type="button" [disabled]="sending() || replyBody().trim().length === 0"
-                    (click)="send()">Enviar</button>
+            <span class="hint" [class.over]="overLimit" aria-live="polite">
+              Ctrl+Enter para enviar · {{ replyBody().length }}/{{ maxLength }}
+              @if (overLimit) { · demasiado largo }
+            </span>
+            <button class="btn btn-primary" type="button"
+                    [disabled]="sending() || overLimit || replyBody().trim().length === 0"
+                    (click)="send()">{{ sending() ? 'Enviando…' : 'Enviar' }}</button>
           </div>
         </div>
       }

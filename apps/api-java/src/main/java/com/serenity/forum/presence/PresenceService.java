@@ -1,9 +1,12 @@
 package com.serenity.forum.presence;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.SettingsService;
 import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
+import com.serenity.forum.user.UserSettings;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Who-is-online use cases. A member counts as online when seen inside the
@@ -39,10 +43,7 @@ public class PresenceService {
      */
     @Transactional(readOnly = true)
     public List<OnlineMemberDto> onlineMembers(int limit) {
-        return visibleOnlineUsers().stream()
-                .limit(limit)
-                .map(user -> new OnlineMemberDto(userMapper.toCard(user), user.isStaff()))
-                .toList();
+        return summary(limit).members();
     }
 
     /**
@@ -50,10 +51,14 @@ public class PresenceService {
      */
     @Transactional(readOnly = true)
     public PresenceSummaryDto summary(int limit) {
+        // A negative limit was an IllegalArgumentException out of the stream,
+        // and so a 500 for `?limit=-1`; the shown rows are capped like a page.
+        int rows = Pagination.pageSize(limit);
         List<ForumUser> visible = visibleOnlineUsers();
-        List<OnlineMemberDto> members = visible.stream()
-                .limit(limit)
-                .map(user -> new OnlineMemberDto(userMapper.toCard(user), user.isStaff()))
+        List<ForumUser> shown = visible.stream().limit(rows).toList();
+        Map<Long, MemberCardDto> cards = userMapper.toCards(shown);
+        List<OnlineMemberDto> members = shown.stream()
+                .map(user -> new OnlineMemberDto(cards.get(user.getId()), user.isStaff()))
                 .toList();
         long staff = visible.stream().filter(ForumUser::isStaff).count();
         return new PresenceSummaryDto(members, visible.size(), staff);
@@ -65,17 +70,17 @@ public class PresenceService {
      */
     @Transactional
     public void ping(String username, String section) {
-        users.findByUsername(username).ifPresent(user -> {
-            user.setLastSection(section.trim());
-            user.setLastSeenAt(Instant.now());
-            users.save(user);
-        });
+        // One update in place: a heartbeat is not an edit of the account, so
+        // it must not stamp the trail nor open a revision (see the repository).
+        users.recordSection(username, section.trim(), Instant.now());
     }
 
     private List<ForumUser> visibleOnlineUsers() {
         Instant threshold = Instant.now().minus(ONLINE_WINDOW);
-        return users.findByLastSeenAtAfterOrderByLastSeenAtDesc(threshold, PageRequest.of(0, 300)).stream()
-                .filter(settings::isOnlineVisible)
+        List<ForumUser> seen = users.findByLastSeenAtAfterOrderByLastSeenAtDesc(threshold, PageRequest.of(0, 300));
+        Map<Long, UserSettings> visibility = settings.readAll(seen);
+        return seen.stream()
+                .filter(user -> SettingsService.isOnlineVisible(visibility.get(user.getId())))
                 .sorted((left, right) -> {
                     if (left.isStaff() != right.isStaff()) {
                         return left.isStaff() ? -1 : 1;

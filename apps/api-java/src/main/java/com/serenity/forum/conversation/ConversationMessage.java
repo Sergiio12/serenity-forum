@@ -1,5 +1,6 @@
 package com.serenity.forum.conversation;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,15 +11,19 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
 
 import java.time.Instant;
 
 /**
  * One message written by a participant inside a conversation.
  */
+@Audited
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "conversation_messages")
-public class ConversationMessage {
+public class ConversationMessage extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,9 +40,6 @@ public class ConversationMessage {
     @Column(nullable = false, length = 5000)
     private String body;
 
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
-
     public ConversationMessage() {
         // JPA constructor.
     }
@@ -46,7 +48,7 @@ public class ConversationMessage {
         this.conversation = conversation;
         this.author = author;
         this.body = body;
-        this.createdAt = createdAt;
+        setCreatedAt(createdAt);
     }
 
     public Conversation getConversation() {
@@ -65,7 +67,4 @@ public class ConversationMessage {
         return body;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
 }

@@ -36,6 +36,14 @@
   &:hover {
     border-color: var(--accent);
   }
+
+  /* Ya está entre los destinatarios: se ve y no se pierde al añadir otro. */
+  &.added {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
 }
 
 .actions {

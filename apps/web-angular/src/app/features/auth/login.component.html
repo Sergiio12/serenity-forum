@@ -17,7 +17,7 @@
     } @else {
       <div class="auth-notice">
         Aquí nadie juzga — entra con tu apodo o correo. Si aún no formas parte
-        de la comunidad, <a routerLink="/register">únete en un minuto</a>.
+        de la comunidad, <a routerLink="/register" [queryParams]="registerParams()">únete en un minuto</a>.
       </div>
     }
 
@@ -53,7 +53,7 @@
       <div class="auth-row">
         <label class="check-mini">
           <input type="checkbox" [ngModel]="remember()" (ngModelChange)="remember.set($event)" name="remember" />
-          <span>Recuérdame</span>
+          <span title="Solo recuerda tu apodo; jamás tu contraseña">Recuérdame</span>
         </label>
         <a class="auth-forgot" routerLink="/ayuda">¿Olvidaste tu contraseña?</a>
       </div>
@@ -64,11 +64,11 @@
     </form>
     }
 
-    <p class="auth-switch muted">¿Nuevo por aquí? <a routerLink="/register">Crear cuenta</a></p>
+    <p class="auth-switch muted">¿Nuevo por aquí? <a routerLink="/register" [queryParams]="registerParams()">Crear cuenta</a></p>
   </section>
 
   <p class="auth-crisis">
-    ¿Necesitas ayuda urgente? Llama al <strong>024</strong> (24 h, gratuita) ·
+    ¿Necesitas ayuda urgente? Llama al <strong><a href="tel:024">024</a></strong> (24 h, gratuita) ·
     <a routerLink="/ayuda">recursos de ayuda</a>
   </p>
 </div>

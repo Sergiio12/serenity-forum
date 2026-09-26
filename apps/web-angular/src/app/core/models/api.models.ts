@@ -28,6 +28,8 @@ export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | '
 /** A comment under a profile wall post, likeable on its own. */
 export interface ProfilePostComment {
   id: number;
+  /** Random public identifier; the actions travel with it. */
+  publicKey?: string;
   author: MemberCard;
   body: string;
   likeCount: number;
@@ -38,6 +40,8 @@ export interface ProfilePostComment {
 
 export interface ProfilePost {
   id: number;
+  /** Random public identifier; the actions travel with it. */
+  publicKey?: string;
   author: MemberCard;
   body: string;
   likeCount: number;
@@ -73,6 +77,10 @@ export interface AppNotification {
   actorUsername: string | null;
   type: NotificationType;
   threadId: number | null;
+  threadKey: string | null;
+  /** Message the event happened on (reply, reaction, mention, solution), when it still exists. */
+  postId?: number | null;
+  postKey?: string | null;
   threadTitle: string | null;
   message: string;
   read: boolean;
@@ -90,6 +98,7 @@ export interface ReportedContent {
 export interface Report {
   id: number;
   postId: number;
+  postKey?: string | null;
   threadId: number | null;
   threadTitle: string | null;
   reporterUsername: string;
@@ -100,8 +109,8 @@ export interface Report {
   handledByUsername: string | null;
   createdAt: string;
   handledAt: string | null;
-  /** Where the reported content lives: a thread or a member wall. */
-  contextType?: 'HILO' | 'MURO';
+  /** Where the reported content lives: a thread, a member wall, or nowhere once deleted. */
+  contextType?: 'HILO' | 'MURO' | 'ELIMINADO';
   contextLabel?: string | null;
   contextOwner?: string | null;
   /** The reported content itself, so the queue can be read in place. */
@@ -137,30 +146,6 @@ export interface MemberContext {
   isolationCount: number;
 }
 
-/** Private staff note about a member. */
-export interface SystemLog {
-  id: number;
-  level: 'INFO' | 'WARN' | 'ERROR';
-  source: string;
-  message: string;
-  detail: string | null;
-  username: string | null;
-  path: string | null;
-  httpMethod: string | null;
-  httpStatus: number | null;
-  resolved: boolean;
-  resolvedBy: string | null;
-  createdAt: string;
-}
-
-export interface SystemLogStats {
-  errors24h: number;
-  warnings24h: number;
-  total24h: number;
-  open: number;
-  sources: string[];
-}
-
 export interface MemberNote {
   id: number;
   authorUsername: string;
@@ -189,6 +174,10 @@ export interface ModerationOverview {
   openAppeals: number;
   isolations: number;
   warnings: number;
+  /** Messages held in the quarantine, waiting for a verdict. */
+  quarantined: number;
+  /** Everything waiting for a human verdict: open reports + open appeals + quarantined. */
+  pending: number;
 }
 
 export interface Ban {
@@ -288,9 +277,18 @@ export interface BirthdayEntry {
   turningAge: number;
 }
 
+/**
+ * Latest message the community can read in a board. `postId`/`postKey` open
+ * the thread on the page of that message; both are null when the only content
+ * of the thread is still held in the quarantine, and the preview then names
+ * the thread and its author.
+ */
 export interface LatestPost {
   threadId: number;
+  threadKey?: string | null;
   threadTitle: string;
+  postId?: number | null;
+  postKey?: string | null;
   authorUsername: string;
   at: string;
 }
@@ -346,8 +344,21 @@ export interface Tag {
   useCount: number;
 }
 
+/** Watch state of a tag for the viewer, plus how many members watch it. */
+export interface TagWatchState {
+  watching: boolean;
+  watchers: number;
+}
+
+/** A tag in the member's watch list. */
+export interface WatchedTag extends Tag {
+  since: string;
+}
+
 export interface ThreadListItem {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   sticky: boolean;
   locked: boolean;
@@ -361,6 +372,10 @@ export interface ThreadListItem {
   categoryName: string;
   prefix: ThreadPrefix | null;
   tags: Tag[];
+  /** Author of the newest visible message; null while nothing of the thread is visible. */
+  lastPostAuthorUsername?: string | null;
+  /** Public key of that message, to open the thread on its page. */
+  lastPostKey?: string | null;
 }
 
 export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';
@@ -372,6 +387,8 @@ export interface ReactionCount {
 
 export interface Post {
   id: number;
+  /** Random public identifier; actions over a post travel with it. */
+  publicKey?: string;
   content: string;
   createdAt: string;
   author: MemberCard;
@@ -387,6 +404,20 @@ export interface Post {
   sensitiveContent?: boolean;
   /** Anti-spam quarantine: visible only to its author and the staff. */
   quarantined?: boolean;
+}
+
+/** Answer of `GET /api/posts/{ref}/location`: the page a message sits on. */
+export interface PostLocation {
+  threadId: number;
+  threadKey: string | null;
+  postId: number;
+  postKey: string | null;
+  /** Zero-based page for `pageSize`, counted the way the thread page orders messages. */
+  page: number;
+  pageSize: number;
+  /** Zero-based position within the whole thread, for this viewer. */
+  position: number;
+  quarantined: boolean;
 }
 
 /** Live dropdown results of the header search. */
@@ -419,11 +450,15 @@ export interface TotpSetup {
 /** A message waiting in the anti-spam quarantine (staff queue). */
 export interface QuarantinedPost {
   postId: number;
+  postKey?: string;
   threadId: number;
+  threadKey?: string;
   threadTitle: string;
   author: MemberCard;
   content: string;
   createdAt: string;
+  /** The author marked it as sensitive: the queue covers it until the reviewer asks. */
+  sensitiveContent?: boolean;
 }
 
 /** What a word filter does with the message that trips it. */
@@ -468,6 +503,8 @@ export interface Page<T> {
 
 export interface ThreadDetail {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   sticky: boolean;
   locked: boolean;
@@ -479,6 +516,12 @@ export interface ThreadDetail {
   categoryName: string;
   watching: boolean;
   deleted: boolean;
+  /**
+   * The opening message still waits in the quarantine: only the author and
+   * the staff can open the thread, nobody can reply yet (absent in older
+   * payloads, read as false).
+   */
+  awaitingReview?: boolean;
   poll: Poll | null;
   bookmarked: boolean;
   bestAnswerPostId: number | null;
@@ -504,9 +547,12 @@ export interface MemberRank {
 export interface FeedItem {
   post: Post;
   threadId: number;
+  threadKey?: string;
   threadTitle: string;
   categorySlug: string;
   categoryName: string;
+  /** True when the message is the one that opened the thread (not a reply). */
+  openingPost?: boolean;
 }
 
 export interface WatchedThread {
@@ -531,8 +577,15 @@ export interface UserTrophy {
   awardedAt: string;
 }
 
+/** One step of the member-title ladder, as the server resolves it. */
+export interface MemberTitleStep {
+  title: string;
+  requiredPoints: number;
+}
+
 export interface RecentThread {
   id: number;
+  publicKey?: string;
   title: string;
   categorySlug: string;
   categoryName: string;
@@ -543,6 +596,7 @@ export interface RecentThread {
 export interface RecentPost {
   id: number;
   threadId: number;
+  threadKey?: string | null;
   threadTitle: string;
   excerpt: string;
   createdAt: string;
@@ -565,8 +619,11 @@ export interface MemberProfile {
   /** Server-authoritative: the team cannot be ignored nor reported. */
   viewerCanIgnore: boolean;
   viewerCanReport: boolean;
-  /** Sum of the formal warnings of this member (XF "warning points"). */
-  warningPoints?: number;
+  /**
+   * Sum of the formal warnings of this member (XF "warning points"); null for
+   * everybody except the member themselves and the staff.
+   */
+  warningPoints: number | null;
   /** Self-described gender: MALE, FEMALE, OTHER or null. */
   gender: string | null;
   /** Age in whole years, computed from the public birth date. */
@@ -575,7 +632,7 @@ export interface MemberProfile {
   status: { message: string; createdAt: string } | null;
   /** Whether this member follows the viewer ("te sigue"). */
   followsYou: boolean;
-  /** Section of the forum the member is viewing right now. */
+  /** Section of the forum the member is viewing right now; null when unknown or when presence is hidden. */
   lastSection: string | null;
 }
 
@@ -609,6 +666,47 @@ export interface AuditEntry {
   action: string;
   detail: string | null;
   createdAt: string;
+}
+
+/** One action code of the security trail and how many times it was recorded. */
+export interface AuditActionCount {
+  action: string;
+  count: number;
+}
+
+/**
+ * Audit card of one row (ADR 0006): who created it, who touched it last and, when
+ * it is gone, who deleted it. A null actor reads as «the system».
+ */
+export interface RecordAudit {
+  entity: string;
+  id: number;
+  label: string;
+  deleted: boolean;
+  createdAt: string | null;
+  createdBy: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  deletedAt: string | null;
+  deletedBy: string | null;
+}
+
+/** One entry of the selector of the audit sections: table name and its title. */
+export interface RecordEntityOption {
+  entity: string;
+  title: string;
+}
+
+/**
+ * One revision of a record: a version of the row with whoever wrote it. The audit
+ * columns remember the last hand; the revisions remember all of them.
+ */
+export interface RecordRevision {
+  rev: number;
+  type: string;
+  at: string;
+  memberId: number | null;
+  username: string;
 }
 
 export type CoverStyle = 'AURORA' | 'EMBER' | 'OCEAN' | 'FOREST' | 'SLATE';
@@ -652,6 +750,8 @@ export interface ConversationPreview {
 
 export interface ConversationSummary {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   createdBy: MemberCard;
   participants: MemberCard[];
@@ -662,10 +762,15 @@ export interface ConversationSummary {
 
 export interface ConversationDetail {
   id: number;
+  /** Random public identifier used in URLs instead of the internal PK. */
+  publicKey?: string;
   title: string;
   createdBy: MemberCard;
   participants: MemberCard[];
+  /** Newest window of the history (200 at most), oldest first. */
   messages: ConversationMessage[];
+  /** Whole size of the history; greater than `messages.length` when older ones are not sent. */
+  messageCount: number;
   createdAt: string;
 }
 
@@ -687,6 +792,56 @@ export interface SearchResults {
   threads: Page<ThreadListItem>;
   posts: Page<FeedItem>;
   members: Page<MemberCard>;
+}
+
+/** The «map» of a thread: who takes part, how big it is, which messages stood out. */
+export interface ThreadSummary {
+  replies: number;
+  participants: number;
+  views: number;
+  reactions: number;
+  createdAt: string;
+  lastPostAt: string;
+  topPosters: { member: MemberCard; posts: number }[];
+  popularPosts: {
+    postId: number;
+    postKey: string | null;
+    author: string;
+    excerpt: string;
+    reactions: number;
+    createdAt: string;
+  }[];
+}
+
+/** Who reacted to a message: the total and the members behind each kind, latest first. */
+export interface Reactors {
+  total: number;
+  groups: ReactorGroup[];
+}
+
+/** The members who chose one reaction kind. */
+export interface ReactorGroup {
+  type: ReactionKind;
+  label: string;
+  count: number;
+  members: { member: MemberCard; reactedAt: string }[];
+}
+
+/** Time windows the search accepts, as the API spells them. */
+export type SearchWindow = 'day' | 'week' | 'month' | 'year';
+
+/** Orderings of the search results. */
+export type SearchOrder = 'newest' | 'oldest' | 'replies';
+
+/**
+ * Optional narrowing of a keyword search: one forum, a time window, titles
+ * only and an ordering. Every field absent means «no filter».
+ */
+export interface SearchFilters {
+  category?: string;
+  since?: SearchWindow;
+  in?: 'all' | 'titles';
+  order?: SearchOrder;
 }
 
 export interface AuthResponse {

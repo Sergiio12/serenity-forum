@@ -15,17 +15,20 @@ import java.util.List;
  */
 public interface ThreadTagRepository extends JpaRepository<ThreadTag, Long> {
 
-    List<ThreadTag> findByThreadIdOrderByTagTitleAsc(Long threadId);
+    /** The tag links of one thread with their tags loaded, in title order. */
+    @Query("select tt from ThreadTag tt join fetch tt.tag g where tt.thread.id = :threadId order by g.title asc")
+    List<ThreadTag> findByThreadIdOrderByTagTitleAsc(@Param("threadId") Long threadId);
 
-    @Query("select tt from ThreadTag tt where tt.thread in :threads")
+    /** The tag links of a listing with their tags loaded: one query, not one per tag. */
+    @Query("select tt from ThreadTag tt join fetch tt.tag where tt.thread in :threads")
     List<ThreadTag> findByThreadIn(@Param("threads") Collection<ForumThread> threads);
 
     @Query("select tt from ThreadTag tt where tt.tag.slug = :slug and tt.thread.deleted = false "
-            + "order by tt.thread.lastPostAt desc")
+            + "and tt.thread.awaitingReview = false order by tt.thread.lastPostAt desc")
     Page<ThreadTag> pageByTagSlug(@Param("slug") String slug, Pageable pageable);
 
     @Query("select distinct tt.thread from ThreadTag tt where tt.tag.slug in :slugs "
-            + "and tt.thread.deleted = false and tt.thread.id <> :threadId "
+            + "and tt.thread.deleted = false and tt.thread.awaitingReview = false and tt.thread.id <> :threadId "
             + "order by tt.thread.replyCount desc")
     List<ForumThread> findThreadsWithTags(@Param("slugs") Collection<String> slugs,
             @Param("threadId") Long threadId, Pageable pageable);
@@ -35,6 +38,7 @@ public interface ThreadTagRepository extends JpaRepository<ThreadTag, Long> {
      * newest first. Lets keyword search reach tagged content.
      */
     @Query("select distinct tt.thread from ThreadTag tt where tt.thread.deleted = false "
+            + "and tt.thread.awaitingReview = false "
             + "and (lower(tt.tag.title) like lower(:pattern) or lower(tt.tag.slug) like lower(:pattern)) "
             + "order by tt.thread.lastPostAt desc")
     List<ForumThread> searchThreadsByTagPattern(@Param("pattern") String pattern, Pageable pageable);

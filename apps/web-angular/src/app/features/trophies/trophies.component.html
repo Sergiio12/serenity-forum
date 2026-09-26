@@ -1,41 +1,82 @@
-<div class="page-title">
-  <h1>Trofeos y títulos</h1>
+<app-breadcrumbs [items]="[{ label: 'Trofeos' }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="trophy" [size]="18" /> Trofeos y títulos</h1>
+    <p class="subtitle">
+      Se otorgan solos al alcanzar hitos en la comunidad. Sus puntos suman y desbloquean los títulos
+      que acompañan a tu nombre.
+    </p>
+  </div>
   <a class="btn btn-ghost btn-sm" routerLink="/clasificacion">Ver clasificación</a>
 </div>
 
-<p class="muted intro">
-  Los trofeos se otorgan automáticamente al alcanzar hitos en la comunidad. Sus puntos suman y
-  desbloquean nuevos títulos junto a tu nombre, igual que en los foros clásicos.
-</p>
+@if (myRank(); as rank) {
+  <section class="card my-standing">
+    <div class="card-body my-standing-body">
+      <div>
+        <strong>{{ rank.title }}</strong>
+        <span class="muted"> · {{ rank.points }} {{ rank.points === 1 ? 'punto' : 'puntos' }} ·
+          {{ earnedCount() }} de {{ trophies().length }} trofeos · puesto {{ rank.position }} de {{ rank.totalMembers }}</span>
+      </div>
+      @if (rank.nextTitle !== null) {
+        <span class="muted">Te faltan <strong>{{ rank.pointsToNext }}</strong> puntos para <strong>{{ rank.nextTitle }}</strong>.</span>
+      } @else {
+        <span class="legend-chip"><app-icon name="star" [size]="13" /> Has alcanzado la cima.</span>
+      }
+    </div>
+  </section>
+}
 
-<section class="ladder card">
-  <div class="card-header"><h2>Escalera de títulos</h2></div>
-  <div class="card-body ladder-row">
-    <span class="rank-chip">Nuevo miembro · 0</span>
-    <span class="rank-chip">Miembro activo · 15</span>
-    <span class="rank-chip">Miembro conocido · 45</span>
-    <span class="rank-chip">Veterano del foro · 90</span>
-    <span class="rank-chip">Experto del foro · 150</span>
-    <span class="rank-chip">Leyenda del foro · 250</span>
-  </div>
-</section>
+@if (ladder().length > 0) {
+  <section class="ladder card">
+    <div class="card-header"><h2>Escalera de títulos</h2></div>
+    <ol class="card-body ladder-row" aria-label="Títulos por puntos de trofeo">
+      @for (step of ladder(); track step.title) {
+        <li class="rank-chip" [class.reached]="isReached(step)" [class.current]="isCurrentTitle(step)"
+            [attr.aria-current]="isCurrentTitle(step) ? 'true' : null">
+          {{ step.title }} <span class="chip-points">· {{ step.requiredPoints }}</span>
+        </li>
+      }
+    </ol>
+  </section>
+}
 
 @if (loading()) {
-  <div class="loading">Cargando trofeos…</div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+  <div class="skeleton-block" aria-hidden="true"></div>
+} @else if (failed()) {
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>No pudimos cargar los trofeos</h3>
+    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+  </div>
 } @else {
-  <section class="card">
-    <div class="card-header"><h2>Catálogo de trofeos ({{ trophies().length }})</h2></div>
-    @for (trophy of trophies(); track trophy.code) {
-      <div class="trophy-row">
-        <span class="medal"><app-icon name="trophy" [size]="18" /></span>
-        <div class="trophy-main">
-          <strong>{{ trophy.title }}</strong>
-          <span class="muted">{{ trophy.description }}</span>
-        </div>
-        <div class="trophy-req muted">
-          {{ trophy.threshold }} {{ metricLabel(trophy.metric) }} · <strong class="pts">{{ trophy.points }} pts</strong>
-        </div>
+  @for (group of groups(); track group.key) {
+    <section class="card">
+      <div class="card-header">
+        <h2>{{ group.title }}</h2>
+        <span class="spacer"></span>
+        <span class="muted">{{ group.trophies.length }} {{ group.trophies.length === 1 ? 'trofeo' : 'trofeos' }}</span>
       </div>
-    }
-  </section>
+      @for (trophy of group.trophies; track trophy.code) {
+        <div class="trophy-row" [class.earned]="earned(trophy)">
+          <span class="medal" [attr.aria-label]="earned(trophy) ? 'Conseguido' : null">
+            <app-icon [name]="earned(trophy) ? 'check' : 'trophy'" [size]="18" />
+          </span>
+          <div class="trophy-main">
+            <strong>{{ trophy.title }}</strong>
+            <span class="muted">{{ trophy.description }}</span>
+            @if (earned(trophy); as award) {
+              <span class="earned-when">Conseguido {{ award.awardedAt | timeAgo }}</span>
+            }
+          </div>
+          <div class="trophy-req muted">
+            {{ trophy.threshold }} {{ metricLabel(trophy.metric) }} · <strong class="pts">{{ trophy.points }} pts</strong>
+          </div>
+        </div>
+      }
+    </section>
+  }
 }

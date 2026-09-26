@@ -18,6 +18,8 @@ export class NotificationStore {
   readonly unread = signal(0);
   /** Unread private conversations (the envelope badge). */
   readonly conversations = signal(0);
+  /** Items awaiting a staff verdict: reports, appeals and held messages (staff only). */
+  readonly moderationPending = signal(0);
   /** Newest page of notifications for the bell dropdown. */
   readonly recent = signal<AppNotification[]>([]);
   /** True while the initial load of the recent page is in flight. */
@@ -29,6 +31,8 @@ export class NotificationStore {
   readonly badge = computed(() => (this.unread() > 99 ? '99+' : this.unread() > 0 ? String(this.unread()) : ''));
   readonly conversationBadge = computed(() =>
     (this.conversations() > 99 ? '99+' : this.conversations() > 0 ? String(this.conversations()) : ''));
+  readonly moderationBadge = computed(() =>
+    (this.moderationPending() > 99 ? '99+' : this.moderationPending() > 0 ? String(this.moderationPending()) : ''));
 
   constructor(
     private readonly http: HttpClient,
@@ -56,6 +60,7 @@ export class NotificationStore {
       next: (page) => this.recent.set(page.items),
       error: () => undefined,
     });
+    this.refreshModeration();
   }
 
   /** Reloads the counters and the recent page (poll + navigation + after writes). */
@@ -63,6 +68,7 @@ export class NotificationStore {
     if (!this.auth.isAuthenticated()) {
       this.unread.set(0);
       this.conversations.set(0);
+      this.moderationPending.set(0);
       this.recent.set([]);
       this.failed.set(false);
       return;
@@ -74,6 +80,39 @@ export class NotificationStore {
     this.http.get<{ count: number }>('/api/conversations/unread-count').subscribe({
       next: (result) => this.conversations.set(result.count),
       error: () => this.conversations.set(0),
+    });
+    this.refreshModeration();
+  }
+
+  /**
+   * The staff queue badge. Only the staff asks (the endpoint is 403 for
+   * anybody else) and a failure leaves the badge as it was: it is a hint,
+   * the console itself is the source of truth.
+   */
+  private refreshModeration(): void {
+    if (!this.auth.isStaff()) {
+      this.moderationPending.set(0);
+      return;
+    }
+    this.http.get<{ count: number }>('/api/moderation/pending-count').subscribe({
+      next: (result) => this.moderationPending.set(result.count),
+      error: () => undefined,
+    });
+  }
+
+  /**
+   * Re-reads only the private-message counter. Called when a conversation
+   * has just been opened, so the «Mensajes» badge drops at once instead of
+   * waiting for the next poll.
+   */
+  refreshConversations(): void {
+    if (!this.auth.isAuthenticated()) {
+      this.conversations.set(0);
+      return;
+    }
+    this.http.get<{ count: number }>('/api/conversations/unread-count').subscribe({
+      next: (result) => this.conversations.set(result.count),
+      error: () => undefined,
     });
   }
 

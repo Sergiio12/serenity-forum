@@ -34,6 +34,11 @@ ignore.todo-budget = tools/guard/src/**
 # Los datos de ejemplo del auditor son un yacimiento de hallazgos a propósito.
 ignore = tools/guard/fixtures/**
 
+# La base de datos en tiempo de ejecución (H2) vive aquí cuando la API arranca en
+# local: es estado, no código, y Git ya la ignora. Se aparta de todas las reglas
+# para que un volcado binario no cuente como fichero grande ni como secreto.
+ignore = apps/api-java/data/**
+
 # ── Presupuestos ────────────────────────────────────────────────────────────
 # Techos actuales, no deseos: solo pueden bajar. Si un cambio los supera, o se
 # arregla o se sube el techo aquí a conciencia, en un diff que se lee.

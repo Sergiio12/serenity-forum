@@ -1,6 +1,7 @@
 package com.serenity.forum.thread;
 
-import com.serenity.forum.forum.CategoryRepository;
+import com.serenity.forum.bookmark.BookmarkRepository;
+import com.serenity.forum.category.CategoryRepository;
 import com.serenity.forum.tag.ThreadTagRepository;
 import org.springframework.stereotype.Component;
 
@@ -13,5 +14,5 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public record ThreadStores(ForumThreadRepository threads, CategoryRepository categories,
-        ThreadTagRepository threadTags) {
+        ThreadTagRepository threadTags, BookmarkRepository bookmarks) {
 }

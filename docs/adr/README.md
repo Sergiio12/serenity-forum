@@ -16,6 +16,10 @@ un ADR nuevo que la sustituye y se marca el anterior como reemplazado.
 | [0003](0003-licencia-agpl.md) | Licencia AGPL-3.0 | aceptada |
 | [0004](0004-estados-de-ci.md) | Estados de verificación de la CI y política de dependencias | aceptada |
 | [0005](0005-ci-cache-artefactos-y-gobierno.md) | Abaratar y ampliar la verificación: cachés, artefactos y gobierno (complementa 0004) | aceptada |
+| [0006](0006-auditoria-de-registros-y-borrado-logico.md) | Auditoría de registros y borrado lógico (43 tablas con pista, nada sale físicamente) | aceptada |
+| [0007](0007-identidad-externa-indescifrable-y-observabilidad.md) | Claves públicas en las URL, diario de eventos único con retención y franja de roles ADMIN/todo·STAFF/no-confidencial | aceptada |
+| [0008](0008-backend-mysql-opcional.md) | Backend MySQL opcional del módulo de auditoría, con el cliente del protocolo escrito en la propia crate | aceptada (cliente verificado; almacén pendiente) |
+| [0009](0009-actions-desactivado-verificacion-local.md) | GitHub Actions en pausa (solo `workflow_dispatch`); la puerta de calidad es `make check` en local hasta que se reactive | aceptada |
 
 Las decisiones de diseño de la aplicación que no cambian la estructura del repositorio
 (seguridad, modelo de datos, API) viven en `docs/ARCHITECTURE.md`.

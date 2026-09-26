@@ -35,6 +35,9 @@ class AccountDeletionFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isUnauthorized());
         getAs("/api/members/" + member, null).andExpect(status().isNotFound());
 
+        // The content search does not resurrect the tombstone either.
+        getAs("/api/search?author=" + member, null).andExpect(status().isNotFound());
+
         // The old token no longer authenticates anything.
         getAs("/api/auth/me", memberToken).andExpect(status().isUnauthorized());
 

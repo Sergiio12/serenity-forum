@@ -5,10 +5,8 @@
   <div class="skeleton-block" aria-hidden="true"></div>
 } @else {
   @if (thread(); as t) {
-    <nav class="breadcrumbs">
-      <a routerLink="/">Foros</a> / <a [routerLink]="['/c', t.categorySlug]">{{ t.categoryName }}</a> /
-      <span>{{ t.title }}</span>
-    </nav>
+    <app-breadcrumbs
+      [items]="[{ label: t.categoryName, link: ['/c', t.categorySlug] }, { label: t.title }]" />
 
     <div class="page-title">
       <app-thread-icons [sticky]="t.sticky" [locked]="t.locked" />
@@ -20,8 +18,9 @@
       <span class="muted">{{ t.replyCount }} {{ t.replyCount === 1 ? 'respuesta' : 'respuestas' }} ·
             {{ t.viewCount }} {{ t.viewCount === 1 ? 'vista' : 'vistas' }}</span>
       <span class="spacer"></span>
+      <div class="thread-actions">
       @if (auth.isAuthenticated()) {
-        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleBookmark()" [attr.aria-pressed]="t.bookmarked">
           @if (t.bookmarked) {
             <app-icon name="bookmark-filled" [size]="13" />
           } @else {
@@ -29,7 +28,7 @@
           }
           {{ t.bookmarked ? 'Guardado' : 'Guardar' }}
         </button>
-        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleWatch()">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="toggleWatch()" [attr.aria-pressed]="t.watching">
           <app-icon name="eye" [size]="13" />
           {{ t.watching ? 'Vigilando' : 'Vigilar hilo' }}
         </button>
@@ -40,22 +39,23 @@
           Prefijo y etiquetas
         </button>
       }
+      </div>
     </div>
 
     @if (auth.isStaff()) {
       <div class="mod-strip">
         <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> Moderación</span>
-        <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)">
+        <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)" [attr.aria-pressed]="t.sticky">
           <app-icon name="pin" [size]="13" /> {{ t.sticky ? 'Quitar fijado' : 'Fijar' }}
         </button>
-        <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)">
+        <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)" [attr.aria-pressed]="t.locked">
           @if (t.locked) {
             <app-icon name="unlock" [size]="13" /> Abrir
           } @else {
             <app-icon name="lock" [size]="13" /> Cerrar
           }
         </button>
-        <button class="mod-strip-btn" type="button" (click)="toggleStaffPanel()">
+        <button class="mod-strip-btn" type="button" (click)="toggleStaffPanel()" [attr.aria-expanded]="staffPanelOpen()">
           <app-icon name="gear" [size]="13" /> Gestionar
         </button>
         @if (t.deleted) {
@@ -124,8 +124,8 @@
     }
 
     <section class="posts">
-      @for (post of t.posts.items; track post.id) {
-        <article class="post card" [id]="'post-' + post.id">
+      @for (post of t.posts.items; track post.id; let index = $index) {
+        <article class="post card" [id]="'post-' + (post.publicKey || post.id)">
           <aside class="postbit">
             <app-avatar [username]="post.author.username" [size]="48" [appMemberCard]="post.author" />
             <a class="username" [routerLink]="['/miembros', post.author.username]"
@@ -145,8 +145,10 @@
               <app-presence-dot [online]="post.author.online" />
               @if (post.author.online) {
                 en línea ahora
-              } @else {
+              } @else if (post.author.lastSeenAt) {
                 visto {{ post.author.lastSeenAt | timeAgo }}
+              } @else {
+                presencia oculta
               }
             </span>
           </aside>
@@ -161,13 +163,24 @@
                 <span class="solved-badge"><app-icon name="check" [size]="12" /> Solución</span>
               }
               @if (post.editCount > 0) {
-                <button class="edit-note" type="button" (click)="openHistory(post)"
-                        [title]="post.editReason ? 'Motivo: ' + post.editReason : 'Ver historial de ediciones'">
-                  <app-icon name="edit" [size]="11" />
-                  Editado ({{ post.editCount }}) · ver historial
-                </button>
+                @if (canManage(post)) {
+                  <button class="edit-note" type="button" (click)="openHistory(post)"
+                          [title]="post.editReason ? 'Motivo: ' + post.editReason : 'Ver historial de ediciones'">
+                    <app-icon name="edit" [size]="11" />
+                    Editado ({{ post.editCount }}) · ver historial
+                  </button>
+                } @else {
+                  <span class="edit-note static"
+                        [title]="post.editReason ? 'Motivo: ' + post.editReason : 'Mensaje editado'">
+                    <app-icon name="edit" [size]="11" />
+                    Editado ({{ post.editCount }})
+                  </span>
+                }
               }
               <span class="spacer"></span>
+              <a class="post-number" [href]="'#post-' + (post.publicKey || post.id)"
+                 [attr.aria-label]="'Enlace al mensaje ' + (t.posts.page * t.posts.size + index + 1)"
+                 title="Enlace permanente a este mensaje">#{{ t.posts.page * t.posts.size + index + 1 }}</a>
               @if (canManage(post) && editingPostId() === post.id) {
                 <button class="btn btn-brand btn-sm" type="button" (click)="saveEdit()">Guardar</button>
                 <button class="btn btn-ghost btn-sm" type="button" (click)="cancelEdit()">Cancelar</button>
@@ -198,12 +211,16 @@
             @if (post.quarantined) {
               <div class="cw-quarantine-note">
                 <app-icon name="shield" [size]="13" />
-                Tu mensaje está en revisión del equipo antes de ser visible para el resto del foro.
+                @if (auth.user()?.username === post.author.username) {
+                  Tu mensaje está en revisión del equipo antes de ser visible para el resto del foro.
+                } @else {
+                  Mensaje en cuarentena: solo lo veis su autor y el equipo hasta que se revise.
+                }
               </div>
             }
 
             @if (post.authorSignature && editingPostId() !== post.id) {
-              <div class="signature">{{ post.authorSignature }}</div>
+              <div class="signature rich-text" [innerHTML]="renderRichText(post.authorSignature)"></div>
             }
 
             <div class="post-foot">
@@ -212,6 +229,9 @@
                   <button class="reaction-chip" type="button"
                           [class]="'reaction-chip r-' + reaction.type"
                           [class.mine]="post.myReaction === reaction.type"
+                          [attr.aria-label]="labelOf(reaction.type) + ': ' + reaction.count"
+                          [attr.aria-pressed]="post.myReaction === reaction.type"
+                          [title]="labelOf(reaction.type)"
                           (click)="react(post, reaction.type)">
                     <app-icon [name]="iconOf(reaction.type)" [size]="13" />
                     {{ reaction.count }}
@@ -219,6 +239,12 @@
                 }
                 <span class="score" [class.positive]="post.reactionScore > 0"
                       [class.negative]="post.reactionScore < 0">Puntuación: {{ post.reactionScore }}</span>
+                @if (post.reactions.length > 0) {
+                  <button class="reactors-btn" type="button" (click)="reactorsFor.set(post.id)"
+                          [attr.aria-haspopup]="'dialog'" title="Ver quién reaccionó a este mensaje">
+                    <app-icon name="users" [size]="13" /> Quién reaccionó
+                  </button>
+                }
                 @if (auth.isAuthenticated()) {
                   <span class="picker-anchor">
                     <button class="picker-btn" type="button" (click)="togglePicker(post)"
@@ -230,7 +256,9 @@
                       <span class="picker">
                         @for (kind of reactionKinds; track kind) {
                           <button type="button" class="picker-option"
-                                  [class.mine]="post.myReaction === kind" (click)="react(post, kind)">
+                                  [class.mine]="post.myReaction === kind"
+                                  [attr.aria-pressed]="post.myReaction === kind"
+                                  (click)="react(post, kind)">
                             <app-icon [name]="iconOf(kind)" [size]="14" />
                             <span>{{ labelOf(kind) }}</span>
                           </button>
@@ -268,7 +296,8 @@
                     <app-icon name="ellipsis" [size]="15" />
                   </button>
                   @if (menuFor() === post.id) {
-                    <span class="post-menu" role="menu">
+                    <span class="post-menu" role="menu" appFocusOnShow aria-label="Acciones del mensaje"
+                          (keydown)="onMenuKeydown($event)">
                       @if (canManage(post) && editingPostId() !== post.id) {
                         <button role="menuitem" type="button" (click)="startEdit(post); closePostMenu()">
                           <app-icon name="edit" [size]="14" /> Editar
@@ -311,6 +340,9 @@
             </div>
           </div>
         </article>
+        @if ($first && currentPage() === 0) {
+          <app-thread-map [threadRef]="t.publicKey || t.id" [replyCount]="t.replyCount" (jump)="jumpToPost($event)" />
+        }
       }
     </section>
 
@@ -320,7 +352,7 @@
         <ul>
           @for (item of similar(); track item.id) {
             <li>
-              <a routerLink="/t/{{ item.id }}">{{ item.title }}</a>
+              <a routerLink="/t/{{ item.publicKey || item.id }}">{{ item.title }}</a>
               <span class="similar-meta">
                 {{ item.categoryName }} · {{ item.replyCount }}
                 {{ item.replyCount === 1 ? 'respuesta' : 'respuestas' }}
@@ -331,12 +363,26 @@
       </section>
     }
 
-    <div class="pagination-bar">
-      <app-pagination [currentPage]="currentPage()" [totalPages]="t.posts.totalPages"
-                      (pageSelected)="goToPage($event)" />
-    </div>
+    @if (t.posts.totalPages > 1) {
+      <div class="pagination-bar">
+        <app-pagination [currentPage]="currentPage()" [totalPages]="t.posts.totalPages"
+                        (pageSelected)="goToPage($event)" />
+      </div>
+    }
 
-    @if (t.locked) {
+    @if (t.awaitingReview) {
+      <div class="card locked-note" role="status">
+        <div class="card-body locked-line"><app-icon name="shield" [size]="14" />
+          @if (auth.user()?.username === t.author.username) {
+            Tu hilo está en revisión del equipo: solo tú y el equipo podéis verlo y todavía no admite respuestas.
+            Te avisaremos cuando se publique.
+          } @else {
+            Hilo pendiente de revisión: solo lo veis su autor y el equipo hasta que se apruebe su primer mensaje,
+            y hasta entonces no admite respuestas.
+          }
+        </div>
+      </div>
+    } @else if (t.locked) {
       <div class="card locked-note">
         <div class="card-body locked-line"><app-icon name="lock" [size]="14" />
           Este hilo está cerrado y no admite nuevas respuestas.</div>
@@ -348,7 +394,7 @@
           @if (multiQuote.count() > 0) {
             <div class="quote-bar" role="status">
               <app-icon name="quote" [size]="14" />
-              <strong>{{ multiQuote.count() }}</strong> mensaje(s) seleccionados para citar.
+              <strong>{{ multiQuote.count() }}</strong> {{ multiQuote.count() === 1 ? 'mensaje seleccionado' : 'mensajes seleccionados' }} para citar.
               <span class="spacer"></span>
               <button class="btn btn-ghost btn-sm" type="button" (click)="multiQuote.clear()">Quitar selección</button>
               <button class="btn btn-primary btn-sm" type="button" (click)="insertQuotes()">
@@ -369,9 +415,12 @@
           </div>
           <div class="reply-actions">
             <span class="muted">Sé amable. Si alguien está en crisis, recomienda el 024.
-              Ctrl+Enter para publicar · {{ replyBox().length }}/20000</span>
+              Ctrl+Enter para publicar</span>
             <span class="spacer"></span>
-            <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim()"
+            <span class="char-count" [class.over]="replyTooLong()" aria-live="polite">
+              {{ replyBox().length }}/{{ replyMaxLength }}
+            </span>
+            <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim() || replyTooLong()"
                     [class.busy]="sending()" (click)="sendReply()">
               Publicar respuesta
             </button>
@@ -396,7 +445,7 @@
 
 @if (reportingPostId() !== null) {
   <div class="modal-backdrop" role="presentation" (click)="cancelReport()">
-    <div class="modal-card report-dialog" role="dialog" aria-modal="true" aria-label="Denunciar mensaje"
+    <div class="modal-card report-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Denunciar mensaje"
          (click)="$event.stopPropagation()">
       <h3><app-icon name="flag" [size]="15" /> Denunciar mensaje</h3>
       <p class="muted">
@@ -425,7 +474,7 @@
 
 @if (warningPost(); as warned) {
   <div class="modal-backdrop" role="presentation" (click)="cancelWarn()">
-    <div class="modal-card report-dialog" role="dialog" aria-modal="true" aria-label="Advertir miembro"
+    <div class="modal-card report-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Advertir miembro"
          (click)="$event.stopPropagation()">
       <h3><app-icon name="warn" [size]="15" /> Advertir a {{ warned.author.username }}</h3>
       <p class="muted">
@@ -450,16 +499,20 @@
   </div>
 }
 
+@if (reactorsFor(); as reactorsPostId) {
+  <app-reactors-dialog [postRef]="reactorsPostId" (closed)="reactorsFor.set(null)" />
+}
+
 @if (historyPostId() !== null) {
   <app-edit-history-dialog [postId]="historyPostId()!"
-                           [canRestore]="auth.isAuthenticated()"
+                           [canRestore]="historyCanRestore()"
                            (closed)="historyPostId.set(null)"
                            (restored)="onRevisionRestored($event)" />
 }
 
 @if (decorateOpen()) {
   <div class="modal-backdrop" role="presentation" (click)="decorateOpen.set(false)">
-    <div class="modal-card decorate-dialog" role="dialog" aria-modal="true" aria-label="Prefijo y etiquetas del hilo"
+    <div class="modal-card decorate-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Prefijo y etiquetas del hilo"
          (click)="$event.stopPropagation()">
       <h3><app-icon name="tag" [size]="15" /> Prefijo y etiquetas</h3>
       <p class="muted">Elige cómo se lee tu hilo en los listados del foro.</p>

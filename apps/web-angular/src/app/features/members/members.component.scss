@@ -1,3 +1,11 @@
+.directory-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 .sort-tabs {
   display: flex;
   gap: 0.3rem;
@@ -20,9 +28,66 @@
   }
 }
 
+.member-filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-faint);
+
+  app-icon {
+    position: absolute;
+    left: 0.6rem;
+    pointer-events: none;
+  }
+
+  input[type='search'] {
+    width: min(16rem, 60vw);
+    padding: 0.35rem 1.9rem 0.35rem 1.9rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel-raised);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.83rem;
+    transition: border-color 0.15s var(--ease-out, ease), box-shadow 0.15s var(--ease-out, ease);
+
+    &::-webkit-search-cancel-button { display: none; }
+
+    &:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+  }
+
+  .filter-clear {
+    position: absolute;
+    right: 0.35rem;
+    display: grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-faint);
+    cursor: pointer;
+
+    &:hover { background: var(--panel); color: var(--text); }
+  }
+}
+
+.member-skeleton {
+  padding: 0.8rem 1rem 0.2rem;
+
+  .skeleton-block { height: 3.4rem; }
+}
+
+.member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .member-row {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
+  grid-template-columns: 2rem 42px minmax(0, 1fr);
   gap: 0.35rem 0.85rem;
   padding: 0.8rem 1rem;
   border-top: 1px solid var(--line);
@@ -30,10 +95,23 @@
   transition: background-color 0.16s var(--ease-out, ease);
 
   @media (min-width: 700px) {
-    grid-template-columns: 42px minmax(0, 1fr) 240px;
+    grid-template-columns: 2rem 42px minmax(0, 1fr) auto;
   }
 
   &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
+
+  /* El podio se distingue por la cifra, no por fuegos artificiales. */
+  &.top-three .position { color: var(--accent-bright); font-weight: 700; }
+}
+
+.position {
+  display: grid;
+  place-items: center;
+  color: var(--text-faint);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+
+  &.new { color: var(--brand); }
 }
 
 .member-id {
@@ -56,11 +134,23 @@
   display: flex;
   justify-content: flex-end;
   gap: 1.1rem;
-  justify-content: flex-end;
+  grid-column: 2 / -1;
 
-  .stat { display: grid; text-align: center;
+  @media (min-width: 700px) {
+    grid-column: auto;
+  }
+
+  .stat {
+    display: grid;
+    text-align: center;
+    min-width: 3.5rem;
+
+    strong { font-variant-numeric: tabular-nums; }
     span { font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; }
   }
+
+  /* La cifra que ordena el listado va primero y en color. */
+  .lead strong { color: var(--accent-bright); }
 }
 
 .pagination-bar { display: flex; justify-content: center; padding: 0.8rem; border-top: 1px solid var(--line); }

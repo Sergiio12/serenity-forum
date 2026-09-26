@@ -10,8 +10,8 @@
 
 ## Verificación realizada
 
-- [ ] Backend: `scripts/api-test.sh` en verde y
-      `scripts/api-checkstyle.sh` sin avisos.
+- [ ] Backend: `scripts-agent-ai/api-test.sh` en verde y
+      `scripts-agent-ai/api-checkstyle.sh` sin avisos.
 - [ ] Frontend: `npx ng build` sin warnings, `npm test -- --watch=false`
       en verde y `npx ng lint` limpio.
 - [ ] Cambios de interfaz verificados en navegador con capturas

@@ -1,5 +1,6 @@
 package com.serenity.forum.edithistory;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
@@ -20,11 +21,19 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "post_edit_history")
-public class PostEditHistory {
+public class PostEditHistory extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /**
+     * Identifier of the revised message, readable on its own: checking that a
+     * revision belongs to a message must not load the message, which the
+     * visibility filter no longer returns once it is deleted.
+     */
+    @Column(name = "post_id", insertable = false, updatable = false)
+    private Long postId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "post_id")
@@ -45,6 +54,10 @@ public class PostEditHistory {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getPostId() {
+        return postId;
     }
 
     public Post getPost() {

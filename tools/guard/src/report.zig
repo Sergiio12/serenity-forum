@@ -80,9 +80,20 @@ pub fn write(
     }
 }
 
+/// La palabra que corresponde a una cantidad: «1 hallazgo», «9 hallazgos». El
+/// cero se escribe en plural, que es lo que el español pide, y el resumen del
+/// auditor se lee igual con un hallazgo que con veinte.
+pub fn counted(amount: usize, one: []const u8, many: []const u8) []const u8 {
+    return if (amount == 1) one else many;
+}
+
 fn writeText(writer: anytype, findings: []const Finding, summary: Summary, quiet: bool) !void {
     if (findings.len == 0) {
-        try writer.print("✔ guard: {d} ficheros auditados, sin hallazgos\n", .{summary.files});
+        try writer.print("✔ guard: {d} {s} {s}, sin hallazgos\n", .{
+            summary.files,
+            counted(summary.files, "fichero", "ficheros"),
+            counted(summary.files, "auditado", "auditados"),
+        });
         return;
     }
     var last_path: []const u8 = "";
@@ -98,8 +109,15 @@ fn writeText(writer: anytype, findings: []const Finding, summary: Summary, quiet
     }
     if (!quiet) {
         try writer.print(
-            "\n{d} hallazgos en {d} ficheros: {d} errores, {d} avisos, {d} notas ({d} ficheros saltados)\n",
-            .{ summary.findings, summary.files, summary.errors, summary.warnings, summary.infos, summary.skipped },
+            "\n{d} {s} en {d} {s}: {d} {s}, {d} {s}, {d} {s} ({d} {s} saltados)\n",
+            .{
+                summary.findings, counted(summary.findings, "hallazgo", "hallazgos"),
+                summary.files,    counted(summary.files, "fichero", "ficheros"),
+                summary.errors,   counted(summary.errors, "error", "errores"),
+                summary.warnings, counted(summary.warnings, "aviso", "avisos"),
+                summary.infos,    counted(summary.infos, "nota", "notas"),
+                summary.skipped,  counted(summary.skipped, "fichero", "ficheros"),
+            },
         );
     }
 }
@@ -137,11 +155,20 @@ fn writeGithub(writer: anytype, findings: []const Finding, summary: Summary) !vo
         });
     }
     if (findings.len == 0) {
-        try writer.print("::notice::guard: {d} ficheros auditados, sin hallazgos\n", .{summary.files});
+        try writer.print("::notice::guard: {d} {s} {s}, sin hallazgos\n", .{
+            summary.files,
+            counted(summary.files, "fichero", "ficheros"),
+            counted(summary.files, "auditado", "auditados"),
+        });
     } else {
         try writer.print(
-            "::notice::guard: {d} hallazgos ({d} errores, {d} avisos) en {d} ficheros\n",
-            .{ summary.findings, summary.errors, summary.warnings, summary.files },
+            "::notice::guard: {d} {s} ({d} {s}, {d} {s}) en {d} {s}\n",
+            .{
+                summary.findings, counted(summary.findings, "hallazgo", "hallazgos"),
+                summary.errors,   counted(summary.errors, "error", "errores"),
+                summary.warnings, counted(summary.warnings, "aviso", "avisos"),
+                summary.files,    counted(summary.files, "fichero", "ficheros"),
+            },
         );
     }
 }
@@ -215,4 +242,11 @@ test "el modo estricto también falla con avisos" {
     };
     try testing.expect(!Finding.hasErrors(&findings, false));
     try testing.expect(Finding.hasErrors(&findings, true));
+}
+
+test "la cantidad decide el número del sustantivo" {
+    try testing.expectEqualStrings("hallazgo", counted(1, "hallazgo", "hallazgos"));
+    try testing.expectEqualStrings("hallazgos", counted(0, "hallazgo", "hallazgos"));
+    try testing.expectEqualStrings("hallazgos", counted(9, "hallazgo", "hallazgos"));
+    try testing.expectEqualStrings("auditado", counted(1, "auditado", "auditados"));
 }

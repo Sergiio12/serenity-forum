@@ -19,8 +19,9 @@ class LoginRateGuardTest {
         AppProperties properties = new AppProperties(
                 new AppProperties.Jwt("clave-de-prueba-larga-suficiente-32", 60, 30),
                 new AppProperties.Cors(List.of()), true,
-                new AppProperties.Security(loginAttempts, 15, registerPerHour),
-                new AppProperties.Moderation(3));
+                new AppProperties.Security(loginAttempts, 15, registerPerHour, 3, 0),
+                new AppProperties.Moderation(3),
+                new AppProperties.Posting(10, 60, 30, 120, 10));
         return new LoginRateGuard(new RateLimiter(), properties);
     }
 
@@ -60,5 +61,19 @@ class LoginRateGuardTest {
         assertThatThrownBy(() -> guard.checkRegister("10.0.0.9"))
                 .isInstanceOf(LoginRateGuard.TooManyAttemptsException.class);
         assertThatCode(() -> guard.checkRegister("10.0.1.9")).doesNotThrowAnyException();
+    }
+
+
+    @Test
+    void usernameProbesAreThrottledPerAddressToo() {
+        LoginRateGuard guard = guard(5, 5);
+        assertThatCode(() -> {
+            guard.checkUsernameProbe("10.0.0.7");
+            guard.checkUsernameProbe("10.0.0.7");
+            guard.checkUsernameProbe("10.0.0.7");
+        }).doesNotThrowAnyException();
+        assertThatThrownBy(() -> guard.checkUsernameProbe("10.0.0.7"))
+                .isInstanceOf(LoginRateGuard.TooManyAttemptsException.class);
+        assertThatCode(() -> guard.checkUsernameProbe("10.0.0.8")).doesNotThrowAnyException();
     }
 }

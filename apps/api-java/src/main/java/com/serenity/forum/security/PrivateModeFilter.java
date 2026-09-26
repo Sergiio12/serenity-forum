@@ -1,5 +1,7 @@
 package com.serenity.forum.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.serenity.forum.common.ProblemResponses;
 import com.serenity.forum.siteconfig.SiteConfigService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,13 +26,22 @@ import java.util.Set;
 @Component
 public class PrivateModeFilter extends OncePerRequestFilter {
 
-    /** Bootstrap paths that stay reachable while the board is closed. */
-    private static final Set<String> OPEN_PATHS = Set.of("/api/auth/", "/api/site", "/api/health");
+    /** Bootstrap prefix that stays reachable while the board is closed. */
+    private static final Set<String> OPEN_PREFIXES = Set.of("/api/auth/");
+
+    /**
+     * Bootstrap endpoints, matched whole and not as a prefix: a path that merely
+     * starts like one of them —anything added later next to {@code /api/site}—
+     * must not inherit a door it was never given.
+     */
+    private static final Set<String> OPEN_PATHS = Set.of("/api/site", "/api/health");
 
     private final SiteConfigService siteConfig;
+    private final ObjectMapper objectMapper;
 
-    public PrivateModeFilter(SiteConfigService siteConfig) {
+    public PrivateModeFilter(SiteConfigService siteConfig, ObjectMapper objectMapper) {
         this.siteConfig = siteConfig;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -45,13 +56,13 @@ public class PrivateModeFilter extends OncePerRequestFilter {
         }
         String path = request.getRequestURI();
         boolean open = "OPTIONS".equals(request.getMethod())
-                || OPEN_PATHS.stream().anyMatch(prefix -> path.equals(prefix) || path.startsWith(prefix));
+                || OPEN_PATHS.contains(path)
+                || OPEN_PREFIXES.stream().anyMatch(path::startsWith);
         if (!open) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/problem+json");
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write("{\"title\":\"Foro privado\",\"status\":401,"
-                    + "\"detail\":\"Este foro es privado: inicia sesión para entrar.\"}");
+            // Mismo documento RFC 7807 que el resto de la API, con un título
+            // propio porque aquí el motivo no es la sesión sino el modo privado.
+            ProblemResponses.write(objectMapper, response, HttpServletResponse.SC_UNAUTHORIZED,
+                    "Foro privado", "Este foro es privado: inicia sesión para entrar.", path);
             return;
         }
         filterChain.doFilter(request, response);

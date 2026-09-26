@@ -4,6 +4,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { Poll } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { problemMessage } from '../../core/problem-detail';
 
 /**
  * Thread poll card: question, votable options with result bars, vote changes
@@ -60,8 +61,7 @@ export class PollBoxComponent {
       error: (error) => {
         this.override.set(previous);
         this.busy.set(false);
-        const detail = (error as { error?: { detail?: string } }).error?.detail;
-        this.toast.error(detail ?? 'No se pudo registrar el voto.');
+        this.toast.error(problemMessage(error, 'No se pudo registrar el voto.'));
       },
     });
   }

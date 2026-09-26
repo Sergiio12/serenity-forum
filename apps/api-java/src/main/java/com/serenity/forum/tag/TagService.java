@@ -1,17 +1,20 @@
 package com.serenity.forum.tag;
 
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -31,10 +34,15 @@ public class TagService {
 
     private final TagRepository tags;
     private final ThreadTagRepository threadTags;
+    private final AuditService audit;
+    private final TagWatchService tagWatches;
 
-    public TagService(TagRepository tags, ThreadTagRepository threadTags) {
+    public TagService(TagRepository tags, ThreadTagRepository threadTags, AuditService audit,
+            TagWatchService tagWatches) {
+        this.tagWatches = tagWatches;
         this.tags = tags;
         this.threadTags = threadTags;
+        this.audit = audit;
     }
 
     /**
@@ -42,6 +50,15 @@ public class TagService {
      */
     @Transactional
     public List<TagDto> attach(ForumThread thread, List<String> rawTags) {
+        return attach(thread, rawTags, null);
+    }
+
+    /**
+     * Same, naming who tagged the thread so the watchers of the tags added
+     * get their notification (none when {@code actor} is null: the seed).
+     */
+    @Transactional
+    public List<TagDto> attach(ForumThread thread, List<String> rawTags, ForumUser actor) {
         List<ParsedTag> parsed = parse(rawTags);
         List<ThreadTag> current = threadTags.findByThreadIdOrderByTagTitleAsc(thread.getId());
 
@@ -54,6 +71,7 @@ public class TagService {
         removed.forEach(threadTags::delete);
         threadTags.flush();
         removed.forEach(link -> releaseTag(link.getTag()));
+        List<Tag> added = new ArrayList<>();
         for (Tag tag : wanted.values()) {
             boolean alreadyLinked = kept.stream().anyMatch(link -> link.getTag().getSlug().equals(tag.getSlug()));
             if (!alreadyLinked) {
@@ -62,7 +80,13 @@ public class TagService {
                 link.setThread(thread);
                 link.setTag(tag);
                 threadTags.save(link);
+                added.add(tag);
             }
+        }
+        // A thread still held in the quarantine is not public yet: its tag
+        // watchers hear about it when the staff approves it (ReplyPublisher).
+        if (actor != null && !thread.isAwaitingReview()) {
+            tagWatches.notifyTaggedThread(thread, actor, added);
         }
         return tagsOf(thread);
     }
@@ -126,7 +150,7 @@ public class TagService {
      * Builds the URL slug of a tag from its display title.
      */
     static String slugOf(String title) {
-        return title.toLowerCase().replaceAll("[^\\p{L}\\d]+", "-").replaceAll("^-+|-+$", "");
+        return title.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\d]+", "-").replaceAll("^-+|-+$", "");
     }
 
     /**
@@ -157,7 +181,7 @@ public class TagService {
      */
     @Transactional(readOnly = true)
     public List<TagDto> cloud(int limit) {
-        return tags.findAllByOrderByUseCountDescTitleAsc(PageRequest.of(0, limit)).stream()
+        return tags.findAllByOrderByUseCountDescTitleAsc(Pagination.firstRows(limit)).stream()
                 .map(TagDto::from)
                 .toList();
     }
@@ -170,7 +194,7 @@ public class TagService {
         if (query == null || query.isBlank()) {
             return cloud(limit);
         }
-        return tags.findByTitleContainingIgnoreCaseOrderByUseCountDesc(query.trim(), PageRequest.of(0, limit))
+        return tags.findByTitleContainingIgnoreCaseOrderByUseCountDesc(query.trim(), Pagination.firstRows(limit))
                 .stream()
                 .map(TagDto::from)
                 .toList();
@@ -198,8 +222,12 @@ public class TagService {
         if (title.length() > MAX_TAG_LENGTH) {
             throw new BadRequestException("El título supera los " + MAX_TAG_LENGTH + " caracteres permitidos.");
         }
+        String previous = tag.getTitle();
         tag.setTitle(title);
-        return TagDto.from(tags.save(tag));
+        TagDto saved = TagDto.from(tags.save(tag));
+        audit.record(actor.getUsername(), "tag_renamed",
+                "«" + previous + "» → «" + title + "» (slug=" + slug + ")");
+        return saved;
     }
 
     /**

@@ -3,6 +3,11 @@ package com.serenity.forum.user;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
 /**
  * Member settings: defaults on first use, privacy checks for private
  * messages and walls, presence visibility and signature rendering.
@@ -30,6 +35,25 @@ public class SettingsService {
     @Transactional(readOnly = true)
     public UserSettings read(ForumUser user) {
         return settingsRepository.findByUserId(user.getId()).orElse(null);
+    }
+
+    /**
+     * The settings of every given member in one query, keyed by member id.
+     * Members who never customized anything are absent, as {@link #read}
+     * returns {@code null} for them. A page of messages or the member list
+     * used to ask one query per card.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, UserSettings> readAll(Collection<ForumUser> users) {
+        Map<Long, UserSettings> found = new HashMap<>();
+        if (users.isEmpty()) {
+            return found;
+        }
+        for (UserSettings settings : settingsRepository.findByUserIdIn(
+                users.stream().map(ForumUser::getId).filter(Objects::nonNull).distinct().toList())) {
+            found.put(settings.getUser().getId(), settings);
+        }
+        return found;
     }
 
     /**
@@ -101,7 +125,14 @@ public class SettingsService {
         if (user == null || user.getSignature() == null || user.getSignature().isBlank()) {
             return null;
         }
-        UserSettings settings = read(user);
+        return signatureOf(user, read(user));
+    }
+
+    /** Same rule with settings already loaded ({@code null} when the member has none). */
+    public static String signatureOf(ForumUser user, UserSettings settings) {
+        if (user == null || user.getSignature() == null || user.getSignature().isBlank()) {
+            return null;
+        }
         return settings == null || settings.isSignatureEnabled() ? user.getSignature() : null;
     }
 
@@ -110,7 +141,11 @@ public class SettingsService {
      */
     @Transactional(readOnly = true)
     public boolean isOnlineVisible(ForumUser user) {
-        UserSettings settings = read(user);
+        return isOnlineVisible(read(user));
+    }
+
+    /** Same rule with settings already loaded ({@code null} when the member has none). */
+    public static boolean isOnlineVisible(UserSettings settings) {
         return settings == null || settings.isShowOnline();
     }
 
@@ -119,7 +154,11 @@ public class SettingsService {
      */
     @Transactional(readOnly = true)
     public String coverStyleOf(ForumUser user) {
-        UserSettings settings = read(user);
+        return coverStyleOf(read(user));
+    }
+
+    /** Same rule with settings already loaded ({@code null} when the member has none). */
+    public static String coverStyleOf(UserSettings settings) {
         return settings == null ? DEFAULT_COVER : settings.getCoverStyle();
     }
 

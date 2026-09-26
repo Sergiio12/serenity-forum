@@ -1,8 +1,11 @@
 package com.serenity.forum.access;
 
+import com.serenity.forum.security.SecurityRejectionHandler;
 import com.serenity.forum.support.BaseIntegrationTest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -12,6 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * login, the brute-force guard of the login and the security audit trail.
  */
 class AccessFlowTest extends BaseIntegrationTest {
+
+    @Autowired
+    private SecurityRejectionHandler rejections;
 
     private static final String BODY_PUBLIC = "{\"siteName\":\"Serenity\","
             + "\"tagline\":\"Foro comunitario de salud mental\","
@@ -94,6 +100,36 @@ class AccessFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void theTrailFiltersByActorAndByAction() throws Exception {
+        String username = registerNamed("filtrada");
+        postAs("/api/auth/login", null,
+                "{\"identifier\":\"" + username + "\",\"password\":\"WrongPassword123\"}")
+                .andExpect(status().isUnauthorized());
+        String admin = login("admin", "Serenidad2026");
+        // something the admin did, so the actor filter has two actors to tell apart
+        postAs("/api/admin/invites", admin, "{\"note\":\"para el filtro\",\"validDays\":7}")
+                .andExpect(status().isCreated());
+
+        // the registration and the rejected login, nothing of anybody else
+        var byActor = jsonOf(getAs("/api/admin/audit?actor=" + username, admin));
+        assertThat(byActor.path("totalElements").asLong()).isEqualTo(2);
+        assertThat(byActor.path("items")).extracting(entry -> entry.path("action").asText())
+                .containsExactly("login_failed", "register");
+        assertThat(byActor.path("items")).allSatisfy(entry ->
+                assertThat(entry.path("actor").asText()).isEqualTo(username));
+
+        var byAction = jsonOf(getAs("/api/admin/audit?action=invite_created&size=5", admin));
+        assertThat(byAction.path("items")).isNotEmpty()
+                .allSatisfy(entry -> assertThat(entry.path("action").asText()).isEqualTo("invite_created"));
+
+        // both at once, and a blank filter means no filter
+        var both = jsonOf(getAs("/api/admin/audit?actor=" + username + "&action=invite_created", admin));
+        assertThat(both.path("totalElements").asLong()).isZero();
+        var unfiltered = jsonOf(getAs("/api/admin/audit?actor=&action=", admin));
+        assertThat(unfiltered.path("totalElements").asLong()).isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
     void failedLoginsLeaveAnAuditTrail() throws Exception {
         String username = registerNamed("tropezon");
         postAs("/api/auth/login", null,
@@ -109,5 +145,144 @@ class AccessFlowTest extends BaseIntegrationTest {
             }
         }
         assertThat(hasFailedLogin).isTrue();
+    }
+
+    @Test
+    void guestActionsLandInTheSecurityTrailWithTheirAddress() throws Exception {
+        postAs("/api/auth/2fa/setup", null, null).andExpect(status().isUnauthorized());
+
+        String admin = login("admin", "Serenidad2026");
+        var audit = jsonOf(getAs("/api/admin/audit?page=0&size=30", admin));
+        boolean anonymousAttempt = false;
+        for (var entry : audit.path("items")) {
+            if ("request_unauthenticated".equals(entry.path("action").asText())
+                    && "anónimo".equals(entry.path("actor").asText())
+                    && entry.path("detail").asText().contains("ip=")
+                    && entry.path("detail").asText().contains("/api/auth/2fa/setup")) {
+                anonymousAttempt = true;
+            }
+        }
+        assertThat(anonymousAttempt).isTrue();
+    }
+
+    @Test
+    void oneRejectedGuestRequestLeavesEntriesInEveryLaneCorrelated() throws Exception {
+        var result = postAs("/api/auth/2fa/setup", null, null)
+                .andExpect(status().isUnauthorized()).andReturn();
+        String rid = result.getResponse().getHeader("X-Request-Id");
+        assertThat(rid).isNotBlank();
+
+        // Carril funcional: el rastro de seguridad guarda el intento, con la
+        // correlación dentro del detalle.
+        boolean audited = auditTrail.findAll().stream()
+                .anyMatch(entry -> entry.getDetail() != null && entry.getDetail().contains("rid=" + rid));
+        assertThat(audited).as("el intento anónimo debe quedar en el rastro").isTrue();
+
+        // Carril técnico: el incidente sale hacia el servicio de auditoría con la
+        // MISMA correlación. Es lo que permite seguir una petición a través de los
+        // dos sistemas, que viven en procesos distintos y no comparten base.
+        techSignals.awaitCount("WARN", "security", 1);
+        assertThat(techSignals.all())
+                .anyMatch(signal -> rid.equals(signal.correlationId())
+                        && "security".equals(signal.source()));
+    }
+
+
+    /**
+     * A member without the moderation permission is refused, and that refusal
+     * is <em>not</em> a technical incident.
+     *
+     * <p>Worth stating because it is easy to get backwards: a missing permission
+     * is the forum working as designed, so it belongs in the audit trail, not in
+     * the incident feed. Sending it there would bury real faults under routine
+     * denials — the exact noise the split into two systems exists to avoid.
+     */
+    @Test
+    void aDomainPermissionRefusalIsNotATechnicalIncident() throws Exception {
+        String member = login(registerNamed("husmeador"), "Password123");
+        getAs("/api/admin/invites", member).andExpect(status().isForbidden());
+
+        settleTechSignals();
+        assertThat(techSignals.count("ERROR", "security"))
+                .as("que a alguien le falte un permiso no es un incidente")
+                .isZero();
+    }
+
+    /**
+     * A member refused by the granular permission layer leaves a trace.
+     *
+     * <p>It did not used to. Every administration route is guarded by
+     * {@code PermissionService} rather than by a role rule in the filter chain,
+     * which made the thrown 403 the only place the attempt could be witnessed —
+     * and it was thrown and forgotten. Probing the administration was invisible.
+     *
+     * <p>The window is what makes this safe to turn on: a console that renders
+     * several forbidden widgets at once would otherwise write one row per widget.
+     */
+    @Test
+    void aPermissionRefusalLeavesATraceNamingWhoAndWhat() throws Exception {
+        String memberName = registerNamed("sondeador");
+        String member = login(memberName, "Password123");
+        long before = auditTrail.findAll().stream()
+                .filter(entry -> "permission_denied".equals(entry.getAction())).count();
+
+        getAs("/api/admin/invites", member).andExpect(status().isForbidden());
+        getAs("/api/admin/invites", member).andExpect(status().isForbidden());
+
+        var denials = auditTrail.findAll().stream()
+                .filter(entry -> "permission_denied".equals(entry.getAction()))
+                .filter(entry -> memberName.equals(entry.getActor()))
+                .toList();
+        assertThat(denials).as("la negativa debe nombrar al miembro").isNotEmpty();
+        assertThat(denials.getFirst().getDetail()).contains("permiso denegado:");
+        // Dos peticiones, una fila: la ventana anti-ruido funciona.
+        assertThat(auditTrail.findAll().stream()
+                .filter(entry -> "permission_denied".equals(entry.getAction())).count())
+                .as("una negativa repetida es un hecho, no dos")
+                .isEqualTo(before + 1);
+    }
+
+    /**
+     * The filter-chain refusal lane still records who tried and reports the
+     * incident with the same correlation.
+     *
+     * <p>This drives the handler directly, and that is deliberate. Since the
+     * technical observability left, no URL rule denies by role any more, so no
+     * request reaches the access-denied handler through the chain. The lane is a
+     * safety net rather than a live route — but a safety net that silently rots
+     * is worse than none, because whoever adds the next role-based rule will
+     * trust it. Testing the net directly keeps that trust earned.
+     */
+    @Test
+    void theFilterChainRefusalLaneStillNamesTheActorAndCorrelates() throws Exception {
+        String memberName = registerNamed("husmeador2");
+        var request = new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/admin/probe");
+        request.setRemoteAddr("203.0.113.9");
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        var previous = org.springframework.security.core.context.SecurityContextHolder.getContext();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        memberName, null, java.util.List.of()));
+        try {
+            rejections.reject(request, response, HttpServletResponse.SC_FORBIDDEN,
+                    com.serenity.forum.security.SecurityRejectionHandler.FORBIDDEN,
+                    new org.springframework.security.access.AccessDeniedException("prueba"));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.setContext(previous);
+        }
+
+        assertThat(response.getStatus()).isEqualTo(HttpServletResponse.SC_FORBIDDEN);
+
+        boolean named = auditTrail.findAll().stream()
+                .anyMatch(entry -> "request_forbidden".equals(entry.getAction())
+                        && memberName.equals(entry.getActor())
+                        && entry.getDetail() != null && entry.getDetail().contains("203.0.113.9"));
+        assertThat(named).as("la negativa debe nombrar al actor y su dirección").isTrue();
+
+        settleTechSignals();
+        assertThat(techSignals.all()).anyMatch(signal -> "security".equals(signal.source())
+                && "WARN".equals(signal.normalizedLevel())
+                && "/api/admin/probe".equals(signal.path())
+                && signal.httpStatus() == 403);
     }
 }

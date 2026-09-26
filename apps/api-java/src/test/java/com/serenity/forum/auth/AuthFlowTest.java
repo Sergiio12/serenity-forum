@@ -101,9 +101,50 @@ class AuthFlowTest extends BaseIntegrationTest {
         String body = """
                 {"username":"a","email":"not-an-email","password":"123"}
                 """;
+                postAs("/api/auth/register", null, body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors").isNotEmpty());
+    }
+
+    @Test
+    void rejectsLongButWeakPasswords() throws Exception {
+        // Larga pero sin clases de caracteres: la política es la misma en la
+        // API que en la SPA; no depende de lo que pida el cliente.
+        String body = """
+                {"username":"debilsinclases","email":"debil@test.local","password":"solo-letras-aqui"}
+                """;
         postAs("/api/auth/register", null, body)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors").isNotEmpty());
+    }
+
+    @Test
+    void rejectsWeakPasswordChanges() throws Exception {
+        String token = register("cambiador");
+        String body = """
+                {"currentPassword":"Password123","newPassword":"solo-letras-aqui"}
+                """;
+        postAs("/api/auth/change-password", token, body)
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void revokesEverySessionOnDemand() throws Exception {
+        String account = "comprospecto";
+        String registration = """
+                {"username":"comprospecto","email":"comprospecto@test.local","password":"Password123"}
+                """;
+        postAs("/api/auth/register", null, registration).andExpect(status().isCreated());
+        String token = login(account, "Password123");
+
+        postAs("/api/auth/logout-sessions", token, null).andExpect(status().isNoContent());
+        getAs("/api/auth/me", token).andExpect(status().isUnauthorized()); // este también muere
+
+        // Solo murieron las sesiones: el mismo identificador vuelve a entrar sin problema.
+        String backIn = """
+                {"identifier":"comprospecto","password":"Password123"}
+                """;
+        postAs("/api/auth/login", null, backIn).andExpect(status().isOk());
     }
 
     @Test

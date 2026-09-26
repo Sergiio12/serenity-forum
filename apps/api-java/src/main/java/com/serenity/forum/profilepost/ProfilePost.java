@@ -1,5 +1,6 @@
 package com.serenity.forum.profilepost;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,16 +11,24 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.PrePersist;
 
 /**
  * A short public message a member leaves on another member's profile wall
  * (XenForo style profile post).
  */
+@Audited
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "profile_posts")
-public class ProfilePost {
+public class ProfilePost extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,11 +45,13 @@ public class ProfilePost {
     @Column(nullable = false, length = 1000)
     private String body;
 
+    @NotAudited
     @Column(nullable = false)
     private long likeCount = 0;
 
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
+    @NotAudited
+    @Column(name = "public_key", nullable = false, unique = true, length = 36)
+    private String publicKey;
 
     public ProfilePost() {
         // JPA constructor.
@@ -50,11 +61,26 @@ public class ProfilePost {
         this.owner = owner;
         this.author = author;
         this.body = body;
-        this.createdAt = createdAt;
+        setCreatedAt(createdAt);
     }
 
     public Long getId() {
         return id;
+    }
+
+    public String getPublicKey() {
+        return publicKey;
+    }
+
+    /**
+     * Generates the public identifier on first write; the V32 migration
+     * backfills the rows that already existed.
+     */
+    @PrePersist
+    void assignPublicKey() {
+        if (publicKey == null || publicKey.isBlank()) {
+            publicKey = UUID.randomUUID().toString();
+        }
     }
 
     public ForumUser getOwner() {
@@ -81,7 +107,4 @@ public class ProfilePost {
         this.likeCount = likeCount;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
 }

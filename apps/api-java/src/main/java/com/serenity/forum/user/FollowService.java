@@ -80,6 +80,16 @@ public class FollowService {
     }
 
     /**
+     * Same check with both members already resolved: the profile reads it
+     * twice (viewer → member and member → viewer) and had been looking both
+     * rows up by username again for each direction.
+     */
+    @Transactional(readOnly = true)
+    public boolean isFollowing(ForumUser viewer, ForumUser target) {
+        return followRepository.existsByFollowerIdAndFollowedId(viewer.getId(), target.getId());
+    }
+
+    /**
      * Members that follow the given member.
      */
     @Transactional(readOnly = true)
@@ -110,12 +120,24 @@ public class FollowService {
         return followRepository.countByFollowedId(user.getId());
     }
 
+    /** Number of followers of a member already resolved. */
+    @Transactional(readOnly = true)
+    public long followerCount(ForumUser user) {
+        return followRepository.countByFollowedId(user.getId());
+    }
+
     /**
      * Number of members the given member follows.
      */
     @Transactional(readOnly = true)
     public long followingCount(String username) {
         ForumUser user = requireUser(username);
+        return followRepository.countByFollowerId(user.getId());
+    }
+
+    /** Number of members a member already resolved follows. */
+    @Transactional(readOnly = true)
+    public long followingCount(ForumUser user) {
         return followRepository.countByFollowerId(user.getId());
     }
 

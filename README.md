@@ -1,7 +1,7 @@
 # Serenity Forum
 
-[![CI](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergiio12/serenity-forum/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/badge/version-2.16.0-blue)](CHANGELOG.md)
+[![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
+[![Versión](https://img.shields.io/badge/version-2.72.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -15,31 +15,76 @@ fijadas al detalle, instalación guiada paso a paso y cero pasos manuales oculto
 | Capa       | Tecnología                                                                     |
 | ---------- | ------------------------------------------------------------------------------ |
 | API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 |
-| Web        | Angular 19 (standalone + signals) · SCSS                                        |
-| Calidad    | JUnit 5 + MockMvc · Checkstyle · Jest · ESLint · Puppeteer · GitHub Actions      |
-| Herramientas | Python 3 (sin dependencias) · Zig (binario único) · sin `node_modules` ni instaladores |
+| Web        | Angular 19 (standalone + signals) · SCSS propio, sin frameworks CSS            |
+| Auditoría técnica | Rust 1.88 sin crates + `libsqlite3` por FFI — proceso, base y credenciales propios |
+| Calidad    | JUnit 5 + MockMvc (359) · Checkstyle · Jest (503) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
+| Herramientas | 9 propias: Python 3 sin dependencias (8) y Zig (1) · sin `node_modules` ni instaladores |
+
+El estado real del repositorio —inventario, dependencias entre módulos, ramas y deuda
+detectada— está auditado en [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md). Las
+decisiones de diseño, en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) y
+[`docs/adr/`](docs/adr/).
 
 ---
 
 ## Requisitos previos
 
-| Herramienta | Versión   | Comprobación           |
-| ----------- | --------- | ---------------------- |
-| Java (JDK)  | 21        | `java -version`        |
-| Node.js     | 22        | `node -v`              |
-| npm         | ≥ 10      | `npm -v`               |
-| Maven       | ≥ 3.9     | `mvn -v` (opcional *)  |
+| Herramienta | Versión   | Comprobación           | Para qué sirve |
+| ----------- | --------- | ---------------------- | -------------- |
+| Java (JDK)  | 21        | `java -version`        | Compilar y ejecutar la API |
+| Node.js     | 22        | `node -v`              | SPA y suite E2E |
+| npm         | ≥ 10      | `npm -v`               | Dependencias del frontend |
+| Python      | ≥ 3.10    | `python3 --version`    | Las ocho herramientas de `tools/` |
+| Maven       | ≥ 3.9     | `mvn -v` (opcional *)  | Vía alternativa de build de la API |
+| Rust        | 1.88.0    | `cargo --version` (opcional **) | Solo el módulo externo `technical-audit-rs` |
 
 \* Maven solo es necesario si no usas el *bundle offline* de dependencias (ver abajo). El frontend
 no necesita nada adicional: `npm ci` descarga todo desde el lockfile.
 
+\*\* Rust es opcional: `technical-audit-rs` es un servicio aparte que no forma parte del
+arranque del foro. Sin toolchain, `make check` se salta sus tres objetivos con un aviso
+explícito. Se instala con `scripts-agent-ai/bootstrap-rust.sh`, que lo trae del registro de npm
+(rustc, cargo, rust-std, rustfmt y clippy, sin red de crates.io).
+
+> **Nota sobre la cobertura de CI.** El comentario del `Makefile` anuncia que «con
+> `AUDIT_RS_STRICT=1` fallan, que es lo que hace la CI», pero **`ci.yml` no invoca ningún
+> objetivo `audit-rs`**: no hay ninguna referencia a `audit-rs`, `technical-audit-rs` ni
+> `bootstrap-rust` en `.github/`. El módulo —1.203 líneas de Rust— solo se verifica cuando
+> alguien ejecuta `make audit-rs-build|test|lint` a mano. Es una brecha abierta; ver
+> [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 9.
+
+Zig 0.14.1, Ruff y ShellCheck —necesarios para `make audit`, `make tools-lint` y
+`make lint-sh`— no se instalan a mano: `make tools-setup` los trae como ruedas de PyPI a un
+entorno aislado.
+
+`tools/doctor` comprueba todo lo anterior de una vez y dice qué falta:
+
+```bash
+PYTHONPATH=tools/doctor/src python3 -m serenity_doctor --repo .
+```
+
 ## Instalación y arranque
+
+> **¿Desarrollas en Windows?** Los ejemplos de esta sección son bash y solo sirven en Linux y
+> macOS. En Windows 10 los equivalentes son PowerShell y están en [`scripts/`](scripts/):
+> `api-run.ps1`, `web-start.ps1`, `check.ps1` y el resto del catálogo. Empieza por
+> [`scripts/README.md`](scripts/README.md) — la política de ejecución de Windows 10 bloquea los
+> `.ps1` por defecto y hay que permitirla una vez con
+> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+>
+> ```powershell
+> .\scripts\check-deps.ps1     # qué falta por instalar y cómo
+> .\scripts\selftest.ps1       # comprueba que la capa funciona en tu Windows
+> .\scripts\api-run.ps1        # API en http://localhost:8080
+> .\scripts\web-start.ps1      # SPA en http://localhost:4200
+> .\scripts\check.ps1          # verificación completa (equivalente a `make check`)
+> ```
 
 ### 1. Obtener el código
 
 ```bash
 git clone https://github.com/Sergiio12/serenity-forum.git
-cd ARENA-AI
+cd serenity-forum
 ```
 
 ### 2. Backend (Spring Boot, puerto 8080)
@@ -55,20 +100,24 @@ mvn spring-boot:run
 
 ```bash
 # Solo si ya dispones del bundle offline (~/.m2/serenity); lo restaura desde la rama ci/deps-cache
-scripts/bootstrap-deps.sh
+scripts-agent-ai/bootstrap-deps.sh
 
-scripts/api-build.sh        # compila a apps/api-java/target/classes
-scripts/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts/api-test.sh         # 122 tests de integración
-scripts/api-checkstyle.sh   # estilo de código
+scripts-agent-ai/api-build.sh        # compila a apps/api-java/target/classes
+scripts-agent-ai/api-run.sh 8080     # arranca la API en el puerto 8080
+scripts-agent-ai/api-test.sh         # 382 tests de integración
+scripts-agent-ai/api-checkstyle.sh   # estilo de código
+scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API en marcha vía HTTP
 ```
 
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 25 migraciones** de esquema automáticamente. Un seeder puebla
+primer arranque y **Flyway aplica las 39 migraciones** de esquema automáticamente (`V1`–`V39`).
+Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
-solo cuando la base está vacía.
+solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
+añade sobre esa semilla, usando solo la API pública, lo que el seeder no cubre: conversación, respuestas
+con reacciones, cuarentena aprobada, muro, seguimiento y una etiqueta vigilada con su hilo nuevo.
 
 ### 3. Frontend (Angular, puerto 4200)
 
@@ -82,14 +131,38 @@ Otras órdenes útiles: `npm run build` (build de producción), `npm test` (Jest
 
 ### 4. Cuentas de demostración
 
-| Usuario    | Contraseña      | Rol    | Notas                                   |
-| ---------- | --------------- | ------ | --------------------------------------- |
-| `admin`    | `Serenidad2026` | ADMIN  | Acceso al panel de administración       |
+Las seis las crea `config/DataSeeder.java` con la misma contraseña:
+
+| Usuario           | Contraseña      | Rol    | Notas                                   |
+| ----------------- | --------------- | ------ | --------------------------------------- |
+| `admin`           | `Serenidad2026` | ADMIN  | Acceso al panel de administración       |
 | `EquipoSerenidad` | `Serenidad2026` | STAFF  | Miembro del equipo, cola de moderación  |
 | `nube_tinta`      | `Serenidad2026` | MEMBER | Cumple años **hoy** (para el widget)    |
-| `apuntes_y_cafe`   | `Serenidad2026` | MEMBER | Cumple años dentro de 3 días            |
+| `apuntes_y_cafe`  | `Serenidad2026` | MEMBER | Cumple años dentro de 3 días            |
+| `piano_y_lluvia`  | `Serenidad2026` | MEMBER | Sin cumpleaños sembrado                 |
+| `paso_a_paso`     | `Serenidad2026` | MEMBER | Sin cumpleaños sembrado                 |
+
+> El sembrado está activo por defecto (`serenity.seed-demo-data: true`) y la contraseña es
+> literal en el código. Antes de exponer el foro hay que desactivarlo o cambiar esas
+> credenciales; ver [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 7.
 
 ---
+
+### 5. Despliegue en contenedores
+
+Para un servidor con Docker, [`deploy/`](deploy/README.md) trae dos imágenes
+(API sobre JRE 21 de Temurin, SPA sobre nginx con proxy a `/api`) y un
+`compose.yml` con la base H2 en un volumen:
+
+```bash
+cp deploy/.env.example deploy/.env       # rellenar SERENITY_JWT_SECRET y la URL pública
+docker compose -f deploy/compose.yml up --build -d
+```
+
+Un foro desplegado sin datos de demostración nace vacío: **la primera cuenta
+que se registra es la administradora**, y desde ella se crean los tableros y
+se ajusta el registro. Lo verificado y lo pendiente de verificar con Docker
+real está en el README de `deploy/`.
 
 ## Cómo funciona el foro (funcionalidades)
 
@@ -113,7 +186,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   nuevo que tu última visita (invitado: nunca encendido); entrar en el foro lo marca como
   leído (`POST /api/categories/{slug}/visit`), igual que el clásico «mark read» de XenForo.
 - **Contenido sensible (CW)**: al publicar un hilo o responder puedes marcar «Contenido
-  sensible»; el mensaje queda cubierto por un aviso hasta que el lector pulsa «Mostrar».
+  sensible»; el mensaje queda cubierto por un aviso hasta que el lector pulsa «Mostrar», también
+  en su extracto de Novedades y de la búsqueda (desde 2.38.0; antes esas dos pantallas lo
+  imprimían sin cubrir).
 - **Búsqueda rápida**: al escribir en el buscador de la cabecera cae un desplegable con hasta
   4 hilos y 4 miembros coincidentes, navegable con el teclado, más el salto a la búsqueda
   completa («Buscar «…» en todo el foro»).
@@ -138,8 +213,11 @@ Todo lo siguiente está operativo y verificado por los tests.
   contador y «Mostrar todos», y bloque de información (género, cumpleaños con edad, ubicación);
   cabecera-banner con degradado propio según el estilo del miembro, nombre grande, galones del
   equipo, **estado** (su última publicación del muro en cursiva), «Fue visto por última vez:
-  viendo …» (latido de presencia por navegación) y botón «Seguir» con la nota «Te sigue / No te
-  sigue»; la barra lateral incluye también los **puntos de advertencia** acumulados.
+  viendo …» (latido de presencia por navegación; quien oculta su presencia no muestra ni la
+  hora ni la sección) y botón «Seguir» con la nota «Te sigue / No te sigue»; la barra lateral
+  lista los **trofeos** conseguidos y, solo para el propio miembro y el staff, los **puntos de
+  advertencia** acumulados. El staff suspende desde el perfil con motivo y duración (nunca
+  permanente sin decirlo) y salta a la ficha del miembro en la consola.
   Pestañas: **Mensajes del perfil** (muro con publicaciones, **comentarios anidados** y cajas de
   «A X le gusta esto.» también en comentarios), **Actividad reciente** (hilos y mensajes
   mezclados por fecha), **Publicaciones** (hilos o mensajes, con enlace a todo su contenido) e
@@ -163,19 +241,34 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Tarjeta de miembro** al pasar el cursor: avatar, rango, estadísticas y accesos rápidos.
 - **Rachas de trofeos**: los trofeos se otorgan solos por hitos (mensajes, me gusta recibidos,
   tiempo de registro…), con escalera de títulos por puntos y página pública de trofeos.
-- **Lista de miembros** con búsqueda, ordenación, staff al principio y filtro de conectados.
+- **Directorio de miembros** (`/miembros`): ranking numerado por puntos de trofeo, mensajes,
+  me gusta o antigüedad, con filtro por nombre que espera a que dejes de teclear. Orden, filtro
+  y página viven en la URL (`/miembros?orden=posts&q=nube&pagina=2`), así que un ranking se
+  comparte y el botón atrás lo restaura. Quien oculta su presencia aparece como «presencia
+  oculta», nunca como «nunca conectado».
 - **Conectados ahora**: widget lateral y página con quién está en línea y el staff destacado.
 
 ### Comunicación
 
-- **Mensajería privada** (conversaciones entre varios participantes, con inicio/respuesta).
+- **Mensajería privada** (`/mensajes`): conversaciones de hasta seis participantes, con
+  bandeja paginada, quién participa en cada fila y contador de no leídos. La conversación
+  pinta los mensajes con el mismo formato que el editor (negrita, cursiva, código, citas), se
+  refresca sola cuando llega un aviso en vivo mientras la lees y, si la historia supera los 200
+  mensajes, muestra los más recientes y dice cuántos anteriores quedan fuera (`messageCount`).
+  El formulario de nueva conversación explica antes de enviar (tope de destinatarios, repetidos,
+  longitud) y, si la API rechaza, muestra su motivo exacto (buzón cerrado, aislamiento, nombre
+  desconocido) en lugar de una suposición.
 - **Menciones** `@usuario` con aviso y enlace al perfil.
 - **Notificaciones** en la campana y en su página (`/notificaciones`): cada aviso muestra un
   icono propio de su tipo (respuesta, me gusta, mención, seguidor, mensaje privado, aviso del
   staff), el **tiempo relativo** («ahora mismo», «hace 5 min», «hace 2 h»…) y las **no leídas
   destacadas** en negrita. Desde la campana se puede marcar todo como leído al instante y en la
   página cada fila se puede borrar por separado (`DELETE /api/notifications/{id}`); nada de esto
-  recarga la página.
+  recarga la página. Un aviso que ocurrió en un mensaje concreto (respuesta, reacción, mención,
+  solución) lo recuerda (`postId`/`postKey`, V36) y abre el hilo **en la página de ese mensaje**;
+  si el mensaje ya no existe, el aviso sigue ahí y abre el hilo desde el principio. La página
+  agrupa por día («Hoy», «Ayer», día de la semana, fecha), filtra **«Sin leer»**
+  (`?unread=true`) y, si falla la carga, ofrece reintentar en lugar de quedarse en blanco.
 - **Avisos del staff**: mensajes oficiales destacados para todo el foro.
 - **Avisos en vivo (SSE)**: la campana se actualiza al instante por un canal de eventos del
   servidor (`/api/notifications/stream`) que se abre con la sesión y se cierra al salir; los
@@ -192,9 +285,16 @@ Todo lo siguiente está operativo y verificado por los tests.
   Las acciones triviales exitosas (como dar un me gusta) no generan aviso: el propio estado del
   botón ya es la confirmación.
 - **Todo instantáneo, cero recargas**: votar encuestas, fijar o dejar de fijar un hilo, vigilar o
-  dejar de vigilar, marcar notificaciones como leídas, borrar una notificación o enviar un
-  mensaje privado actualizan la pantalla al momento con una actualización optimista que el
-  backend confirma (y revierte si rechaza). Ninguna interacción ordinaria recarga la página.
+  dejar de vigilar, marcar notificaciones como leídas, borrar una notificación, enviar un
+  mensaje privado o **borrar un mensaje de un hilo** (desaparece en sitio, con los contadores
+  que dependían de él; solo si era el último mensaje se va el hilo y se vuelve al foro)
+  actualizan la pantalla al momento con una actualización optimista que el backend confirma
+  (y revierte si rechaza). Ninguna interacción ordinaria recarga la página.
+- **Nuevas respuestas mientras lees**: el hilo abierto escucha el canal SSE de la sesión —una
+  notificación suele ser una respuesta ahí mismo— y comprueba al instante si hay mensajes que
+  la vista no muestra; un sondeo lento (cada minuto, nunca con la pestaña oculta) cubre a los
+  visitantes sin sesión y a las conexiones caídas. En ambos casos aparece el aviso «Nueva
+  respuesta disponible» y es el lector quien decide cuándo actualizar.
 - **Validaciones antes de la red**: los formularios (login, registro, nuevo hilo, encuestas…)
   comprueban en el cliente los mínimos de título, contenido y contraseña, así no se llama al
   backend en balde.
@@ -214,24 +314,54 @@ Todo lo siguiente está operativo y verificado por los tests.
   nunca se compila como expresión regular: un patrón no puede cambiar de
   significado ni colgar una petición. El equipo del foro no se filtra y
   cada regla cuenta cuántos mensajes ha detenido.
-- **Registros del sistema**: la administración ve en «Admin → Registros del
-  sistema» los errores y anomalías que la plataforma detecta y persiste
-  sola: errores inesperados de la API, inicios de sesión fallidos,
-  accesos rechazados por seguridad y límites de frecuencia alcanzados.
-  Cada incidente se revisa y se cierra (individual o en lote), con
-  filtros por severidad y origen, tarjetas de las últimas 24 horas y
-  traza técnica desplegable.
+- **Incidentes técnicos fuera de la aplicación**: los errores inesperados
+  de la API, los inicios de sesión fallidos, los accesos rechazados y los
+  límites de frecuencia alcanzados ya no se guardan ni se consultan en el
+  foro. La aplicación los emite a un servicio de observabilidad propio
+  (`technical-audit-rs`) y se olvida de ellos. Se consultan en la consola de
+  ese módulo, no en el foro: `make audit-rs-serve TOKEN=…` levanta el servicio
+  y sirve en `http://127.0.0.1:8790/` una consola web de exploración al estilo
+  de Kibana (consulta, histograma, facetas, correlación, vistas guardadas);
+  `make audit-desktop-run` abre la **aplicación gráfica de escritorio** (Java 21
+  + Swing, sin dependencias) contra el mismo servicio —y para Windows hay un
+  **instalador `.exe` con el runtime Java dentro**, adjunto a cada release y
+  generado con `jpackage` por `scripts\audit-desktop-installer.ps1`—;
+  `make audit-rs-dashboard` abre el cuadro de mando de terminal en vivo y
+  `make audit-rs-demo` dibuja una composición de ejemplo sin servicio ni puerto.
+  El recorrido completo está en `technical-audit-rs/README.md`. No
+  hay pestaña que los
+  muestre porque no hay nada que mostrar: un administrador de la comunidad
+  modera el foro, y la traza interna del backend no es material de
+  moderación. Lo que sí queda en la consola son los registros funcionales —
+  quién moderó qué, a quién se le negó la entrada—, que son otra cosa.
+- **Rastro de seguridad en la consola**: la pestaña «Admin → Acceso y
+  seguridad» muestra las invitaciones emitidas y el registro de auditoría
+  (`/api/admin/audit`, filtrable por actor y por evento, paginado): altas y bajas,
+  inicios de sesión fallidos, accesos anónimos rechazados, **negativas por permiso**
+  y cambios de configuración, con actor, dirección y momento; los rechazos van en rojo. Cada entrada lleva la
+  huella de correlación de la petición (`rid=…`), que es lo que permite
+  reconstruir una cadena completa. Los actos de moderación tienen su propio
+  registro (`moderation_log`).
+  El diario de eventos unificado (`event_journal`) dejó de existir en 2.23.0:
+  era un espejo de esas dos tablas que nadie leía, y un duplicado que nadie
+  consulta es un duplicado que deja de ser verdad en silencio.
 - **Notas del equipo**: el staff deja notas privadas sobre un miembro en
   su perfil (contexto, patrones, acuerdos); el miembro nunca las ve y
   cada alta o borrado queda en el registro de auditoría.
 - **Consola de moderación** con lenguaje de centro de control: cabecera con contador en vivo
-  (denuncias, sanciones, apelaciones), pestañas con icono y conteo, tarjetas de resumen
-  navegables, filas de miembros con avatar y estados codificados por color.
+  (denuncias, cuarentena, sanciones, apelaciones), pestañas con icono y conteo, tarjetas de resumen
+  navegables (las de silenciados, hilos eliminados y acciones abren el registro ya filtrado),
+  filas de miembros con avatar y estados codificados por color. El **registro de moderación**
+  etiqueta en español las 38 acciones auditables (un spec lo contrasta con el enumerado de la
+  API), las colorea por naturaleza (sanción, aviso, restitución, estructura), antepone el tipo
+  de objetivo y enlaza al perfil cuando el objetivo es un miembro; se filtra por acción y por
+  moderador.
 - **Denuncias** de hilos, mensajes y muros con motivo; cola de revisión para el staff con
   confirmación en cada acción.
 - **Cola de denuncias legible en el sitio**: cada tarjeta muestra el contenido denunciado
   (extracto de hasta 320 caracteres con los saltos de línea aplanados), quién lo escribió y
-  cuándo, con aviso de contenido sensible y enlace directo al mensaje (`#post-{id}`). Un botón
+  cuándo, con aviso de contenido sensible y enlace directo al mensaje (`#post-{clave}`; la
+  pantalla del hilo pregunta al servidor en qué página cae y la abre). Un botón
   despliega la **ficha del autor** sin salir de la cola: puntos y avisos acumulados, notas del
   equipo, cuántas veces se ha denunciado su contenido y cuántas denuncias ha presentado, junto a
   sus sanciones y aislamientos activos.
@@ -240,17 +370,37 @@ Todo lo siguiente está operativo y verificado por los tests.
   máximo 50 por lote). Las ya revisadas o inexistentes se omiten sin romper el lote, y cada
   veredicto queda auditado por separado.
 - **Cuarentena anti-spam**: los primeros mensajes de una cuenta nueva quedan retenidos hasta
-  que el staff los revisa (pestaña «Cuarentena»: aprobar publica, rechazar elimina y avisa al
-  autor; todo auditado). Umbral configurable (`app.moderation.quarantine-first-posts`, 3 por
-  defecto; el contenido semilla de demostración nunca se cuarentena).
+  que el staff los revisa (pestaña «Cuarentena» con contador en el resumen y en la cabecera;
+  cada tarjeta enlaza al mensaje exacto y cubre el texto marcado como sensible hasta que quien
+  revisa lo pide; aprobar publica y avisa al autor con enlace al mensaje, rechazar elimina y
+  avisa; todo auditado). Mientras tanto solo los ven su autor y el staff: ni los demás
+  miembros, ni los visitantes sin sesión, ni el RSS. El umbral se mide sobre **mensajes
+  aprobados**, no sobre intentos: una cuenta sigue en revisión hasta que el equipo le ha dejado
+  pasar ese número de mensajes, y un mensaje retenido **no cuenta** en ningún contador que la
+  comunidad vea (`replyCount` del hilo, `postCount` del perfil, trofeos) ni avisa a los
+  vigilantes ni a los mencionados: todo eso ocurre al aprobarlo. Un hilo cuyo **mensaje de
+  apertura** está retenido no existe aún para la comunidad (`awaitingReview`): no sale en su
+  foro, en «tendencias», en la portada, en la búsqueda, en el perfil ni en el RSS; solo su
+  autor y el equipo pueden abrirlo, nadie puede responder en él hasta que se apruebe, y
+  rechazar la apertura elimina el hilo. Umbral configurable
+  (`serenity.moderation.quarantine-first-posts`, 3 por defecto; el equipo y el contenido
+  semilla de demostración nunca se cuarentenan).
 - **Sanciones**: avisos con puntos, suspensión temporal (presets de 1 h a 30 días o duración
-  exacta) y permanente, con levantado anotado y registro visible.
+  exacta) y permanente, con levantado anotado y registro visible. La tabla de miembros de
+  «Admin» las aplica todas desde la fila —advertir, silenciar, suspender con duración,
+  levantar, cambiar rol con confirmación, permisos finos, eliminar— y despliega bajo la fila
+  el historial de moderación del miembro.
 - **Edición y borrado** de contenido con motivos; cierre y fijado de hilos.
 - **Barra de acciones uniforme por mensaje, estilo XenForo**: reaccionar, citar, compartir y un
   menú «…» con icono en la misma fila — tanto para miembros como para el staff, cuyas
   herramientas quedan alineadas con las de cualquier usuario (sin botones fuera de la fila).
   El menú «…» integra Editar, Eliminar, Copiar enlace y Anclar/Quitar fijado, cada entrada con
   su icono y las destructivas marcadas en rojo; abrirlo no desplaza el contenido.
+- **Enlaces permanentes que abren la página correcta**: «Copiar enlace» produce
+  `/t/{hilo}?page=N#post-{clave}`; cambiar de página deja `?page=N` en la barra (sin ancla ni
+  entrada de historial), y un enlace antiguo o una notificación que solo lleve el ancla
+  pregunta a `GET /api/posts/{ref}/location` en qué página cae el mensaje para quien mira y
+  abre esa. Si el mensaje no existe o no es visible, el hilo se abre desde el principio.
 - **Cuentas posiblemente relacionadas (staff)**: herramienta de investigación que, a partir del
   historial de IPs con las que cada cuenta inició sesión, avisa al staff de qué cuentas podrían
   ser la misma persona y **cuántas direcciones comparten** (`sharedAccesses`). Nunca muestra
@@ -274,7 +424,11 @@ Todo lo siguiente está operativo y verificado por los tests.
   **búsqueda de todo el contenido de un miembro** (`/busqueda?author=usuario`,
   estilo «Find all content» de XenForo): lista sus discusiones y mensajes más
   recientes, con acceso desde el menú «Contenido» de cualquier perfil.
-- **Novedades**: todo lo nuevo desde tu última visita; **hilos vigilados** con aviso de respuesta.
+- **Novedades**: los últimos mensajes de todo el foro, cada fila con quién «abrió el hilo» o
+  «respondió en», extracto en texto plano (sin marcadores de formato ni citas ajenas), enlace
+  que aterriza en el mensaje concreto y las mismas cubiertas que el hilo (contenido sensible y
+  miembros ignorados). La lista de mensajes de la búsqueda funciona igual. **Hilos vigilados**
+  con aviso de respuesta.
 - **Marcadores de lectura**: los foros sin leer llevan punto naranja y
   contador «N nuevos»; la portada ofrece «Marcar leído» para limpiarlos de
   una vez (clásico «Mark Forums Read» de XenForo).
@@ -291,7 +445,12 @@ Todo lo siguiente está operativo y verificado por los tests.
   unirse y a «Qué hay de nuevo») sobre el **árbol de categorías**, donde cada nodo muestra su
   icono, título, descripción, contadores de hilos y mensajes y su **último mensaje** con autor
   y hora; la barra lateral de la portada desaparece porque todas las secciones viven en la
-  **tira de pestañas** bajo la cabecera.
+  **tira de pestañas** bajo la cabecera. La «última respuesta» es el **último mensaje que la
+  comunidad puede leer** —ni borrado ni en cuarentena— y se acredita a quien lo escribió, no a
+  quien abrió el hilo; su enlace abre el hilo **en la página de ese mensaje**
+  (`postId`/`postKey`), y la fila de cada tablón muestra lo mismo (`lastPostAuthorUsername`,
+  `lastPostKey`). El sello de actividad `lastPostAt` sigue esa misma regla: retrocede si se
+  borra la última respuesta y una respuesta retenida no lo mueve hasta que el staff la aprueba.
 - **Marcadores** (bookmarks) privados con página propia.
 - **Tabla de líderes**: top de miembros por puntos de trofeo y mensajes.
 - **RSS**: `GET /api/feed/rss.xml` expone los 20 últimos hilos activos en formato RSS 2.0
@@ -308,16 +467,24 @@ Todo lo siguiente está operativo y verificado por los tests.
   y un interceptor HTTP la da de baja en cuanto la API responde 401 — con un aviso que ofrece
   «Iniciar sesión» sin perder el contexto. Cerrar sesión en una pestaña cierra la sesión en las
   demás (evento `storage`).
-- **«Recuérdame» = solo autocompletar**: si marcas la casilla, el siguiente visitado de la
-  pantalla de entrada rellena tu usuario y tu contraseña (guardadas ofuscadas, nunca en texto
-  claro); la sesión caduca igualmente y el navegador no conserva ninguna sesión.
+- **«Recuérdame» = solo autocompletar el usuario**: si marcas la casilla, la siguiente visita a
+  la pantalla de entrada rellena tu usuario o correo; **la contraseña nunca se guarda** (una
+  entrada antigua que la llevara ofuscada se purga al leerla), la sesión caduca igualmente y el
+  navegador no conserva ninguna sesión.
+- **Volver a donde ibas**: cuando una ruta privada, una sesión caducada o una acción de invitado
+  te mandan a entrar, la dirección lleva `returnUrl` y, al entrar (también tras el segundo
+  factor) o al registrarte desde ahí, vuelves a esa página en vez de a la portada. Solo se
+  aceptan rutas internas del foro (`/…`; nunca `//host`, esquemas ni las propias páginas de
+  acceso), así que un enlace manipulado no puede convertir la entrada en una redirección
+  abierta. Quien ya tiene sesión y abre `/login` sigue al destino sin ver el formulario.
 - **Cierre de sesión = limpieza total**: al salir se borran sesión, credenciales recordadas,
   borradores, contadores y cualquier dato privado del navegador, sin dejar rastro en el
   dispositivo.
 - **Integridad de sesión multi-dispositivo**: cambiar la contraseña incrementa la versión del
   token (`token_version`) y **revoca al instante todas las sesiones emitidas**, mientras el
   dispositivo actual recibe una sesión nueva y continúa donde estaba. El login guarda la última
-  IP de la cuenta, base de la herramienta de cuentas relacionadas del staff.
+  IP de la cuenta, base de la herramienta de cuentas relacionadas **reservada a la
+  administración** — el moderador trabaja siempre fuera de los datos confidenciales—.
 - **Modo de acceso privado**: un interruptor de administración cierra el foro entero detrás del
   login — un visitante sin cuenta solo ve la pantalla de entrada, la API devuelve 401 a todo lo
   demás (backend y frontend lo aplican) y el registro exige un **código de invitación**.
@@ -326,6 +493,22 @@ Todo lo siguiente está operativo y verificado por los tests.
   retirada instantánea; solo pueden canjearse una vez.
 - **Muro antifuerza bruta**: límite de intentos por IP y por cuenta en el login (429 al
   superarlo) y de registros por IP; ventanas deslizantes en memoria, sin dependencias.
+- **Sin oráculo de nombres**: la comprobación en vivo de disponibilidad de usuario tiene su
+  propio techo (60/h por IP), así que no sirve para enumerar miembros registrados.
+- **Techos anti-flood por cuenta**: hilos 5/h, respuestas 60/h, acciones de muro 30/h, privados
+  120/h y reportes 10/h; una cuenta dañada no puede ahogar el foro y cada 429 explica el canal.
+- **URL con claves públicas**: hilos, posts, conversaciones y muro se nombran por `publicKey`
+  en la barra y en los enlaces; no hay PK numérico que enumerar ni adivinar, y los guards del
+  servidor aceptan la clave o el ID interno del staff indistintamente. Las pantallas de hilo y
+  de conversación pasan la referencia de la URL a la API sin convertirla (desde 2.37.2: antes la
+  forzaban a número y un enlace por clave abría la pantalla vacía).
+- **Canal en vivo sin token en la URL**: la campana abre su SSE comprando primero un ticket
+  efímero de un solo uso ligado a la cuenta; el token jamás aparece en un enlace ni en un log.
+- **Listados con techo duro**: todo `?size=` queda acotado a 100 filas en el servidor y la
+  página nunca es negativa — un knob menos para martillear la base.
+- **Franja de roles contractual**: el administrador lo ve todo; el moderador, solo lo no
+  confidencial (nada de credenciales, datos de acceso ni configuración del sitio). El límite
+  está marcado en código y en sus tests.
 - **Contraseñas exigentes**: mínimo 10 caracteres con mayúsculas, minúsculas y números,
   comprobadas en el formulario y reforzadas en el servidor en registro y cambio de clave.
 - **Verificación en dos pasos (TOTP propio, RFC 6238)**: desde Ajustes → Seguridad generas tu
@@ -340,6 +523,10 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Cabeceras de endurecimiento** en cada respuesta de la API: `X-Content-Type-Options`,
   `X-Frame-Options: DENY`, `Content-Security-Policy`, `Referrer-Policy`, `Permissions-Policy` y
   `Cache-Control: no-store` en los extremos de sesión.
+- **Transferencia medida, no supuesta**: las respuestas viajan comprimidas (un listado de
+  categorías pasa de 5,2 KB a 1,7 KB) y las lecturas públicas llevan `ETag`: cuando nada ha
+  cambiado, el navegador recibe un `304` sin cuerpo. Solo las rutas anónimas; las privadas
+  (notificaciones, conversaciones, ajustes) no se etiquetan a propósito.
 - **Menú de cuenta estilo XenForo**: al pulsar tu nombre (arriba a la derecha) se despliega una
   ficha con tu identidad — avatar, título y «Miembro desde: …» — tus contadores en columnas
   (mensajes, puntos, me gusta) y accesos directos con icono: tu página de perfil, tu contenido,
@@ -379,49 +566,86 @@ Todo lo siguiente está operativo y verificado por los tests.
 ## Estructura del repositorio
 
 ```
-apps/api-java/
-  src/main/java/com/serenity/forum/
-    auth/          login, registro, JWT, roles
-    forum/         categorías y foros
-    thread/        hilos, prefijos, etiquetas de hilo, vigilados
-    post/          mensajes, citas, historial de ediciones, reacciones
-    poll/          encuestas
-    user/          miembros, perfiles, seguidores, ignorados, cumpleaños
-    conversation/  mensajería privada
-    notification/  notificaciones
-    mention/       menciones
-    trophy/        trofeos y títulos
-    moderation/    denuncias y sanciones
-    bookmark/      marcadores
-    watch/         hilos vigilados
-    presence/      conectados ahora
-    search/        buscador
-    stats/         estadísticas del sitio
-    feed/          RSS 2.0
-    profilepost/   muro del perfil
-    edithistory/   revisiones de mensajes
-    ignore/        miembros ignorados
-    prefix/        prefijos de hilo
-    tag/           etiquetas
-    common/        utilidades compartidas
-    config/        seguridad, semilla de datos, configuración
-  src/main/resources/db/migration/   V1–V25 (Flyway)
-  src/test/java/                     125 tests de integración (MockMvc)
-apps/web-angular/
-  src/app/core/        servicios de dominio (API, auth, estado) + modelos tipados
-  src/app/features/    una carpeta por pantalla (home, thread, profile, settings…)
-  src/app/shared/      componentes reutilizables (avatar, iconos SVG, diálogos…)
-tools/
-  versioning/          versionado SemVer y CHANGELOG (Python, sin dependencias)
-  audit-viewer/        consola del registro de auditoría, con redacción de datos (Python)
+apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
+  checkstyle/checkstyle.xml          reglas de estilo (Sun checks adaptadas, 120 cols)
+  src/main/java/com/serenity/forum/  32 paquetes por dominio, 346 clases
+    access/          control de acceso del staff, invitaciones, registro de auditoría
+    audit/           pista de auditoría por entidad (Envers) y borrado lógico
+    auth/            login, registro, JWT HS256, TOTP, roles
+    automod/         filtros de palabras y sus acciones
+    bookmark/        marcadores
+    common/          excepciones de dominio, RFC 7807, paginación, referencias públicas
+    config/          SecurityConfig, propiedades, semilla de datos
+    conversation/    mensajería privada
+    edithistory/     revisiones de mensajes
+    feed/            RSS 2.0
+    category/        categorías y subforos, visitas y marcados como leídos
+    health/          GET /api/health
+    ignore/          miembros ignorados
+    mention/         menciones
+    moderation/      denuncias, avisos, bans, apelaciones, aislamientos, permisos (61 clases)
+    mood/            diario de ánimo
+    notification/    avisos y canal SSE
+    observability/   incidentes y métricas técnicas hacia el servicio de auditoría
+                     y contexto de petición (correlación e IP)
+    poll/            encuestas
+    post/            mensajes, citas, reacciones
+    presence/        conectados ahora
+    prefix/          prefijos de hilo
+    profilepost/     muro del perfil
+    search/          buscador
+    security/        filtros de endurecimiento, limitadores, TOTP, IP de confianza
+    siteconfig/      configuración del sitio en tabla clave/valor
+    stats/           estadísticas del sitio
+    tag/             etiquetas
+    thread/          hilos y vigilados
+    trophy/          trofeos y títulos
+    user/            miembros, perfiles, seguidores, cumpleaños, ajustes, bajas
+    watch/           hilos vigilados
+  src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
+  src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
+  src/main/resources/db/migration/      V1–V37 (Flyway, inmutables)
+  src/test/java/                        suite de integración (MockMvc + contexto real + H2)
+apps/web-angular/                    SPA — Angular 19 standalone + signals
+  src/app/core/        26 servicios y utilidades + 24 specs; models/api.models.ts
+  src/app/features/    23 pantallas, todas de carga perezosa
+  src/app/shared/      17 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación)
+  src/styles/          styles.scss (tokens y base) + _console.scss
+technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rust, sin crates)
+  src/console/         consola web de exploración embebida en el binario (HTML, CSS, JS)
+  src/query.rs         lenguaje de consulta de la consola, analizado en el servidor
+  src/ui/              consola de terminal a pantalla completa (lienzo, ANSI, gráficas)
+  src/mysql.rs         cliente del protocolo MySQL, opcional (ADR 0008)
+  examples/demo.rs     cuadro de mando de ejemplo: `make audit-rs-demo`
+  desktop/             aplicación gráfica de escritorio (Java 21 + Swing, solo JDK): `make audit-desktop-run`
+  desktop/packaging/   icono del instalador de Windows (.exe por jpackage: `scripts\audit-desktop-installer.ps1`)
+tools/                               9 herramientas propias (8 en Python, 1 en Zig)
+  a11y-audit/          contraste WCAG AA de los tokens del tema
+  api-surface-map/     cruza las llamadas del frontend con las rutas del backend
+  audit-viewer/        consola del registro de auditoría, con redacción de datos
+  deps-audit/          política sobre npm audit
+  doctor/              diagnóstico del entorno (versiones, migraciones, config, puertos)
   guard/               auditor estático del repositorio (Zig, binario único)
-scripts/               build/test/checkstyle/run de la API; e2e/ suite Puppeteer
-docs/                  ARCHITECTURE.md, API.md, BUNDLE-AUDIT.md, ROADMAP.md y adr/
-.github/               CI (api, web, herramientas y E2E), plantillas, CONTRIBUTING y SECURITY
-Makefile               atajos de desarrollo (`make help`)
+  schema-map/          mapa del esquema a partir de las migraciones; genera docs/SCHEMA.md
+  versioning/          versión SemVer en los cinco sitios, CHANGELOG y etiqueta
+scripts/               PowerShell para Windows 10 (28 .ps1) + e2e/ (Puppeteer, multiplataforma)
+scripts-agent-ai/      shell para Linux y macOS: build/test/checkstyle/run + bootstraps
+docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROADMAP.md,
+                       TECHNICAL-AUDIT.md y adr/ (7 decisiones)
+.github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
+                       ISSUE_TEMPLATE/, CODEOWNERS, SECURITY.md, dependabot.yml
+deploy/                Dockerfile de la API y de la SPA, plantilla de nginx y compose.yml
+Makefile               33 objetivos de desarrollo (`make help`)
+.guard                 política del auditor estático (clave = valor)
+.deps-audit.json       política de dependencias (umbral, excepciones con caducidad)
+.a11y-audit.json       política de contraste
 LICENSE                GNU AGPL-3.0
-CHANGELOG.md           historial de versiones
+CHANGELOG.md           historial de versiones (Keep a Changelog)
+CONTRIBUTING.md        flujo de trabajo y calidad exigida
 ```
+
+El inventario completo, con el recuento verificado de cada capa, está en
+[`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md).
 
 Los nombres de directorio dicen el **rol y el lenguaje** de cada pieza (y por qué, en
 [`docs/adr/0001`](docs/adr/0001-estructura-del-monorepo.md)). Un directorio nuevo entra
@@ -430,26 +654,35 @@ con su README, sus pruebas y su trabajo en la CI en el mismo commit.
 ## Herramientas del proyecto
 
 Software propio que no se despliega: ayuda a mantener el repositorio en orden y se
-ejecuta en la máquina de quien desarrolla y en la CI. Todo es de biblioteca estándar
-(Python) o un binario único (Zig), sin dependencias que arrastren `node_modules` ni
-instaladores. El detalle de cada una está en su README y en
-[`docs/adr/0002`](docs/adr/0002-lenguajes-de-las-herramientas.md).
+ejecuta en la máquina de quien desarrolla y en la CI. Son nueve. Todo es de biblioteca estándar (Python) o un binario único (Zig), sin
+dependencias que arrastren `node_modules` ni instaladores. El detalle de cada una está en su
+propio README; el catálogo con las reglas de la casa, en [`tools/README.md`](tools/README.md),
+y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-las-herramientas.md).
 
-| Herramienta | Qué resuelve | Comando |
-| ----------- | ------------ | ------- |
-| [`tools/versioning`](tools/versioning/README.md) | Que la versión sea la misma en `pom.xml`, `package.json`, el lockfile, el CHANGELOG y la insignia; cálculo de la siguiente y notas de release. | `make version-show` · `make version-check` |
-| [`tools/audit-viewer`](tools/audit-viewer/README.md) | Leer el registro de auditoría (altas, accesos fallidos, invitaciones, configuración), filtrarlo, resumirlo y **exportarlo redactado** para compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
-| [`tools/deps-audit`](tools/deps-audit/README.md) | Convierte `npm audit` en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
-| [`tools/guard`](tools/guard/README.md) | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
+| Herramienta | Lenguaje | Qué resuelve | Comando |
+| ----------- | -------- | ------------ | ------- |
+| [`tools/versioning`](tools/versioning/README.md) | Python | Que la versión sea la misma en `pom.xml`, `package.json`, el lockfile, el CHANGELOG y la insignia; cálculo de la siguiente y notas de release. | `make version-check` |
+| [`tools/guard`](tools/guard/README.md) | Zig | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
+| [`tools/api-surface-map`](tools/api-surface-map/README.md) | Python | Cruza cada llamada del frontend con la ruta del backend que la sirve; una llamada rota hace fallar la comprobación. | `make api-surface` |
+| [`tools/deps-audit`](tools/deps-audit/README.md) | Python | Convierte `npm audit` en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
+| [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid. | `python3 -m serenity_schema_map check` |
+| [`tools/doctor`](tools/doctor/README.md) | Python | Diagnóstico del entorno: versiones, secuencia de migraciones, configuración, artefactos y servicios vivos, con la reparación junto a cada hallazgo. | `python3 -m serenity_doctor --repo .` |
+| [`tools/a11y-audit`](tools/a11y-audit/README.md) | Python | Contraste WCAG AA de los tokens del tema (claro, oscuro y modo calma), con política en `.a11y-audit.json`. | `python3 -m serenity_a11y_audit check` |
+| [`tools/audit-viewer`](tools/audit-viewer/README.md) | Python + Tkinter | Lee el registro de auditoría (API o volcado), lo filtra, lo resume, lo exporta y lo redacta para poder compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
 
 ```bash
-bash scripts/bootstrap-tools.sh   # compilador de Zig y Ruff, en un entorno aislado
-make help                         # catálogo de atajos
+make tools-setup            # Zig, Ruff y ShellCheck, en un entorno aislado
+make help                   # catálogo de los 33 objetivos
+make tools-test             # 241 pruebas de las herramientas de Python
 ```
 
 ## API REST
 
-Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familias:
+Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). La superficie real, contada
+sobre el código, son **29 controladores y 157 endpoints** (72 `GET`, 60 `POST`, 14 `PUT`,
+11 `DELETE`); son cifras que mueven cada cambio, así que la referencia es la herramienta
+que las mide y no este párrafo. `make api-surface` comprueba en cada push que cada llamada
+del frontend tiene su ruta en el backend; hoy no hay ninguna rota. Resumen de familias:
 
 | Área            | Endpoints (base `/api`)                                        |
 | --------------- | -------------------------------------------------------------- |
@@ -471,21 +704,40 @@ Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). Resumen de familia
 
 ## Calidad y CI
 
-**Cada push, en cualquier rama**, publica un estado por verificación: la rama se
-pone verde cuando pasan todos. El reparto y el porqué están en
-[`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
+> **GitHub Actions está desactivado (2026-09-22).** Los tres flujos de
+> `.github/workflows/` conservan sus trabajos intactos pero solo se lanzan a mano
+> (`workflow_dispatch`): la cuenta tiene la facturación de Actions bloqueada y cada
+> push dejaba una ejecución roja al nacer que no decía nada del código. **La puerta
+> de calidad es `make check`** (Linux/macOS) o `scripts\check.ps1` (Windows), que
+> ejecutan los mismos pasos en la máquina de quien desarrolla; el resultado se anota
+> en el CHANGELOG de cada versión. Para reactivar la CI basta con restaurar los
+> disparadores comentados en la cabecera de cada workflow.
+
+Cuando está activa, **cada push, en cualquier rama**, publica un estado por
+verificación: la rama se pone verde cuando pasan todos. El reparto y el porqué
+están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 
 | Estado | Qué comprueba |
 | ------ | ------------- |
-| `mvn build` | Compila la API; Checkstyle (Sun checks, sin avisos) va incluido |
-| `Tests Java (JUnit + MockMvc)` | 125 pruebas de integración sobre el contexto real con H2 |
-| `Tests Web (Jest)` | 90 pruebas de la SPA |
+| `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
+| `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
+| `Tests Java (JUnit + MockMvc)` | 362 pruebas de integración sobre el contexto real con H2 |
+| `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
+| `Tests Web (Jest)` | 503 pruebas de la SPA en 77 suites |
 | `Build web (Angular)` | Build de producción sin warnings |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
-| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, auditoría estática (`tools/guard`) y versión coherente en los cinco sitios |
-| `E2E navegable (Puppeteer)` | Flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, tema y cierre de sesión) contra un entorno real |
-| `Resumen de la verificación` | Los ocho anteriores en un solo estado |
+| `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
+| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`), superficie API cruzada, esquema reproducido y contraste WCAG AA |
+| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 310 pruebas del módulo (303 de librería y 7 de integración), con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
+| `Aplicación de escritorio de la auditoría (Java 21 + Swing)` | Checkstyle con las reglas de la API y 28 pruebas JUnit en modo headless; las capturas PNG que pintan se publican como artefacto. Después, la parte portátil del instalador: JAR + runtime `jlink` + imagen `jpackage` (`make audit-desktop-package`) |
+| `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |
+| `E2E navegable (Puppeteer)` | 11 flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, automoderación, tablas de administración, tema y cierre de sesión) contra un entorno real |
+| `Resumen de la verificación` | Los anteriores en un solo estado |
+
+> **El módulo Rust ya tiene puerta propia.** El trabajo `Módulo de auditoría técnica (Rust)`
+> pasa Clippy con `-D warnings`, `rustfmt` y las 244 pruebas, con `AUDIT_RS_STRICT=1` para
+> que un toolchain ausente falle en vez de saltarse en silencio.
 
 En local, `make check` ejecuta lo mismo sin navegador y `make check-all` añade
 la suite E2E (con una API y una SPA arrancadas). Todo lo que la CI publica se
@@ -501,6 +753,37 @@ Detalles: la suite E2E vive en `scripts/e2e` (cada fallo deja un pantallazo en
 `scripts/e2e/artifacts/`; ver su README) y el tamaño del build de producción
 está auditado en `docs/BUNDLE-AUDIT.md`. Las dependencias de Maven se cachean en
 la rama `ci/deps-cache` (`deps-cache.yml`) para poder compilar sin Maven Central.
+
+## Organización de las ramas
+
+El flujo es **rama de trabajo → `desarrollo` → `main`**, y las etiquetas salen solas al
+llegar a `main` (`release.yml`; su segundo trabajo, `instalador-windows`, construye en un
+runner Windows el `.exe` de la aplicación de escritorio y lo adjunta a la release). Estado
+comprobado sobre el remoto el 2026-09-20:
+
+| Rama | Commits | Versión | Último commit | Papel |
+| ---- | ------- | ------- | ------------- | ----- |
+| `desarrollo` | 212 | 2.21.0 | 2026-09-20 | **Rama de integración activa.** Todas las rondas de trabajo se fusionan aquí. |
+| `main` | 38 | 2.16.0 | 2026-09-13 | Rama por defecto del repositorio y disparador del release. **Va cinco versiones por detrás de `desarrollo`.** |
+| `arena/*` | — | 2.21.0 | 2026-09-20 | Ramas de trabajo de una ronda. Se abren contra `desarrollo`, nunca contra `main`. |
+| `ci/deps-cache` | 1 | — | 2026-09-13 | Artefacto de máquina: el bundle de JARs y el JDK portátil que consume `scripts-agent-ai/bootstrap-deps.sh`. No es código y la CI la ignora (`branches-ignore`). |
+| `dependabot/*` (8) | 39 | — | 2026-09-13 | Propuestas de Dependabot. Todas salen del mismo punto de `main`. |
+
+**Sobre las ramas `dependabot/*`.** `dependabot.yml` no declara `target-branch`, así que
+Dependabot apunta a la rama por defecto (`main`). Las ocho propuestas abiertas —entre ellas
+dos saltos mayores, Spring Boot `3.5.4 → 4.1.1` y Angular `19.2 → 22.1`— están calculadas
+sobre `main` 2.16.0, no sobre `desarrollo` 2.21.0. Antes de fusionarlas hay que
+rebasesarlas o regenerarlas; el análisis está en
+[`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 6.
+
+**Etiquetas.** Hay 24, de `v1.0.0` a `v2.16.0`. Faltan `v2.17.0`–`v2.21.0`: `release.yml`
+solo etiqueta al llegar a `main`, y esas cinco rondas todavía viven en `desarrollo`. El
+propio workflow lo reconoce en su comentario de cabecera («las últimas versiones se
+quedaron sin ella»).
+
+**Ramas que ya no existen.** El historial de `main` conserva fusiones desde una rama
+`integracion` que ya no está en el remoto: era un paso intermedio del flujo antiguo. No
+queda ninguna rama huérfana ni abandonada en el remoto.
 
 ## Políticas del proyecto
 
@@ -524,7 +807,7 @@ la rama `ci/deps-cache` (`deps-cache.yml`) para poder compilar sin Maven Central
   de build.
 - **Actualizaciones deliberadas**: se suben versiones cuando hay motivo (seguridad, bug),
   nunca por rutina; cada salto se prueba con la batería completa antes de aceptarse.
-- **Bundle offline**: `scripts/bootstrap-deps.sh` puede reconstruir el entorno de dependencias
+- **Bundle offline**: `scripts-agent-ai/bootstrap-deps.sh` puede reconstruir el entorno de dependencias
   desde la rama `ci/deps-cache`, de modo que el proyecto compila incluso sin Maven Central.
 - **Tecnologías longevas**: Java LTS 21, Angular en su línea LTS de soporte, H2 como base
   embebida sin servidores externos. Nada de frameworks de moda: dos pilares (Spring, Angular).
@@ -540,13 +823,19 @@ la rama `ci/deps-cache` (`deps-cache.yml`) para poder compilar sin Maven Central
 
 | Problema | Solución |
 | -------- | -------- |
-| `mvn` no disponible o sin red | Usa los scripts (`scripts/api-build.sh` + `scripts/api-run.sh`) tras `scripts/bootstrap-deps.sh`. |
-| Puerto 8080 ocupado | `scripts/api-run.sh 9090` (y ajusta el proxy en `apps/web-angular/proxy.conf.json`). |
+| `mvn` no disponible o sin red | Usa los scripts (`scripts-agent-ai/api-build.sh` + `scripts-agent-ai/api-run.sh`) tras `scripts-agent-ai/bootstrap-deps.sh`. |
+| `java: command not found` pero el bundle está restaurado | El JDK portátil vive en `~/tools/jdk21`, fuera del PATH: `export PATH="$HOME/tools/jdk21/bin:$PATH"`. Los `scripts-agent-ai/api-*.sh` ya lo buscan ahí solos. |
+| Puerto 8080 ocupado | `scripts-agent-ai/api-run.sh 9090` (y ajusta el proxy en `apps/web-angular/proxy.conf.json`). |
 | El frontend no llega a la API | Arranca la API primero; `npm start` proxifica `/api` a `http://localhost:8080`. |
-| Base de datos en estado raro | Borra `apps/api-java/data/serenity.mv.db` y arranca: se recrea y siembra sola. |
+| `Schema-validation: missing table [event_journal]` | Ejecuta `mvn clean spring-boot:run` en `apps/api-java`: pueden quedar entidades antiguas en `target/classes`. **No borres la base de datos**. Véase [diagnóstico de arranque](docs/API-STARTUP.md). |
+| Otros errores de esquema o Flyway | Conserva una copia de seguridad de `data/` con la API detenida y revisa la causa concreta y las migraciones. No uses `ddl-auto: update`, `flyway repair` ni borres datos como solución genérica. |
 | `npm ci` falla por Node antiguo | Instala Node 22 (`engines` del proyecto). |
-| `make audit` dice que falta el compilador | `bash scripts/bootstrap-tools.sh` instala Zig (y Ruff) en un entorno aislado. |
+| `make audit` dice que falta el compilador | `make tools-setup` instala Zig, Ruff y ShellCheck en un entorno aislado. |
+| Los objetivos `audit-rs-*` se saltan con un aviso | Falta el toolchain de Rust: `make audit-rs-setup` (o `scripts-agent-ai/bootstrap-rust.sh`). |
 | La consola de auditoría no abre ventana | Falta Tkinter (`python3-tk` en Debian/Ubuntu): `stats`, `export` y `pii` no lo necesitan. |
+| No sabes qué falta en el entorno | `PYTHONPATH=tools/doctor/src python3 -m serenity_doctor --repo .` lo diagnostica todo y dice cómo arreglarlo. En Windows: `.\scripts\check-deps.ps1`. |
+| En Windows, los `.ps1` no se ejecutan | La política de ejecución está en `Restricted`. Una vez: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. |
+| En Windows falta Zig o ShellCheck | No se pueden instalar desde este proyecto: sus bootstraps solo reparten binarios de Linux y macOS. Esas dos puertas se ejecutan en la CI; `check.ps1` las lista como «NO COMPROBADO». |
 
 ## Licencia
 

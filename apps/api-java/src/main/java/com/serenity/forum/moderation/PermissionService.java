@@ -23,12 +23,15 @@ public class PermissionService {
     private final UserPermissionRepository permissionRepository;
     private final UserRepository userRepository;
     private final ModerationService moderationService;
+    private final com.serenity.forum.security.AuthRejectionAuditor rejections;
 
     public PermissionService(UserPermissionRepository permissionRepository, UserRepository userRepository,
-            ModerationService moderationService) {
+            ModerationService moderationService,
+            com.serenity.forum.security.AuthRejectionAuditor rejections) {
         this.permissionRepository = permissionRepository;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
+        this.rejections = rejections;
     }
 
     /**
@@ -47,11 +50,22 @@ public class PermissionService {
     }
 
     /**
-     * Requires the permission or fails with a 403.
+     * Requires the permission or fails with a 403, recording the refusal.
+     *
+     * <p>The recording is not decoration. Every administration route is guarded
+     * here rather than by a role rule in the filter chain —granular permissions
+     * are the better model, since a moderator holds some of these and not others—
+     * which makes this the only place a refused attempt can be witnessed. Before
+     * 2.22.0 it was thrown and forgotten.
+     *
+     * <p>The audit write happens before the throw and outside this transaction's
+     * fate: {@link com.serenity.forum.access.AuditService} opens its own, so a
+     * refusal still leaves its row when the caller's transaction rolls back.
      */
     @Transactional(readOnly = true)
     public void require(ForumUser user, String key) {
         if (!has(user, key)) {
+            rejections.recordPermissionDenied(user.getUsername(), key);
             throw new ForbiddenException("No tienes el permiso necesario: " + key);
         }
     }

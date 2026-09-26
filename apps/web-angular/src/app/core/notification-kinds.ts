@@ -1,0 +1,63 @@
+/**
+ * Icon, label and colour family of every notification type the API emits
+ * (`NotificationType` in the Java tree). Shared by the bell dropdown and the
+ * notifications page so both read the same words; a spec checks the table
+ * against the enum read from the source tree, so a new type cannot ship with a
+ * generic bell and the label «Aviso».
+ */
+export type NotificationTone =
+  'tone-like' | 'tone-reply' | 'tone-message' | 'tone-mod' | 'tone-ok' | 'tone-social' | 'tone-neutral';
+
+export interface NotificationKind {
+  icon: string;
+  label: string;
+  tone: NotificationTone;
+}
+
+export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
+  REPLY: { icon: 'reply', label: 'Respuesta', tone: 'tone-reply' },
+  LIKE: { icon: 'heart', label: 'Reacción', tone: 'tone-like' },
+  MESSAGE: { icon: 'mail', label: 'Mensaje privado', tone: 'tone-message' },
+  PROFILE_POST: { icon: 'message', label: 'Tu perfil', tone: 'tone-reply' },
+  PROFILE_REPLY: { icon: 'reply', label: 'Comentario en tu perfil', tone: 'tone-reply' },
+  MENTION: { icon: 'at', label: 'Mención', tone: 'tone-reply' },
+  SOLUTION: { icon: 'check', label: 'Solución', tone: 'tone-ok' },
+  THREAD_MODERATED: { icon: 'shield', label: 'Moderación', tone: 'tone-mod' },
+  SANCTION: { icon: 'lock', label: 'Sanción', tone: 'tone-mod' },
+  SANCTION_LIFTED: { icon: 'unlock', label: 'Sanción levantada', tone: 'tone-ok' },
+  WARNING: { icon: 'warn', label: 'Aviso', tone: 'tone-mod' },
+  ROLE_CHANGE: { icon: 'medal', label: 'Rol', tone: 'tone-social' },
+  FOLLOW: { icon: 'users', label: 'Seguidor', tone: 'tone-social' },
+  TAG_THREAD: { icon: 'tag', label: 'Etiqueta vigilada', tone: 'tone-social' },
+  REPORT_CLOSED: { icon: 'flag', label: 'Denuncia', tone: 'tone-ok' },
+  APPEAL_FILED: { icon: 'restore', label: 'Apelación', tone: 'tone-mod' },
+  APPEAL_RESOLVED: { icon: 'check', label: 'Apelación resuelta', tone: 'tone-ok' },
+};
+
+const UNKNOWN_KIND: NotificationKind = { icon: 'bell', label: 'Aviso', tone: 'tone-neutral' };
+
+/** Presentation of a notification type; an unknown code degrades to a bell. */
+export function notificationKind(type: string): NotificationKind {
+  return NOTIFICATION_KINDS[type] ?? UNKNOWN_KIND;
+}
+
+/** A notification message split into the member who caused it and the rest. */
+export interface NotificationMessageParts {
+  /** Actor's username when the message opens with it; `null` otherwise. */
+  actor: string | null;
+  /** Remainder of the message (the whole message when there is no actor). */
+  rest: string;
+}
+
+/**
+ * Every message the API writes for a member action opens with the actor's
+ * username («ana te ha escrito: …»). Splitting it lets the page set the
+ * name in bold and drop the redundant «por ana» from the meta line, while
+ * system messages without an actor stay untouched.
+ */
+export function splitActor(message: string, actor: string | null | undefined): NotificationMessageParts {
+  if (actor && message.startsWith(actor + ' ')) {
+    return { actor, rest: message.slice(actor.length) };
+  }
+  return { actor: null, rest: message };
+}

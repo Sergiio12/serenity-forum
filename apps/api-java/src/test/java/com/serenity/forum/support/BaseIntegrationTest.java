@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@org.springframework.context.annotation.Import(TestObservabilityConfig.class)
 public abstract class BaseIntegrationTest {
 
     private static final AtomicInteger SEQUENCE = new AtomicInteger();
@@ -37,6 +38,56 @@ public abstract class BaseIntegrationTest {
 
     @Autowired
     protected ObjectMapper objectMapper;
+
+    /**
+     * What the application tried to send to the external audit service.
+     *
+     * <p>The technical incidents are no longer readable over HTTP — that is the
+     * whole point of moving them out — so tests observe the emission instead. It
+     * is also the more honest observation: it tests the decision the application
+     * makes, not the storage that now belongs to somebody else.
+     */
+    @Autowired
+    protected TechSignalRecorder techSignals;
+
+    /**
+     * The security trail, for tests that assert on what was recorded.
+     *
+     * <p>The event journal used to be this window, and it is gone: it was a mirror
+     * of this table and of {@code moderation_log} that nothing read. {@code audit_log}
+     * is the canonical copy, so it is what a test should be looking at —asserting
+     * against a duplicate proves the duplicate was written, not that the fact was
+     * recorded.
+     *
+     * <p>The correlation identifier of a request is not a column here. It travels
+     * in the detail as {@code rid=…}, which is why the assertions below search the
+     * text rather than a field.
+     */
+    @Autowired
+    protected com.serenity.forum.access.AuditEntryRepository auditTrail;
+
+    @Autowired
+    protected com.serenity.forum.observability.TechSignalEmitter techSignalEmitter;
+
+    /**
+     * Waits for the emission queue to drain.
+     *
+     * <p>Necessary before asserting that something was <em>not</em> reported.
+     * {@code emit} puts the signal on the queue synchronously, but the worker
+     * delivers it on its own thread: reading the recorder straight after the
+     * request would miss a signal still in flight and the assertion would pass
+     * for the wrong reason.
+     */
+    protected void settleTechSignals() throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5_000;
+        while (techSignalEmitter.pendingCount() > 0) {
+            if (System.currentTimeMillis() > deadline) {
+                throw new AssertionError("la cola de señales técnicas no se vació: quedan "
+                        + techSignalEmitter.pendingCount());
+            }
+            Thread.sleep(10);
+        }
+    }
 
     /**
      * Registers a fresh member with a unique username and returns their bearer token.
@@ -55,9 +106,6 @@ public abstract class BaseIntegrationTest {
     }
 
     /**
-     * Registers a fresh member and returns the generated username.
-     */
-    /**
      * Posts a raw registration body and returns the raw result, for tests of
      * the registration rules themselves (invites, passwords, rate limits).
      */
@@ -68,6 +116,9 @@ public abstract class BaseIntegrationTest {
                 .andReturn();
     }
 
+    /**
+     * Registers a fresh member and returns the generated username.
+     */
     protected String registerNamed(String prefix) throws Exception {
         String username = prefix + SEQUENCE.incrementAndGet();
         String body = """
@@ -145,7 +196,12 @@ public abstract class BaseIntegrationTest {
         return response.path("id").asLong();
     }
 
-    private MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder request, String token) {
+    /**
+     * Attaches the bearer token to a request built by the test itself, for the
+     * cases the helpers above do not cover (a custom {@code Accept}, a verb the
+     * helpers do not expose).
+     */
+    protected MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder request, String token) {
         return request.header("Authorization", "Bearer " + token);
     }
 }

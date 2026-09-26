@@ -2,11 +2,9 @@
 
 <div class="page-head console-head">
   <div class="console-title">
-    <span class="console-glyph" aria-hidden="true"><app-icon name="gear" [size]="22" /></span>
-    <div>
-      <h1>Administración</h1>
-      <p class="subtitle">Gestión de miembros, sanciones, estructura del foro, configuración global y registros del sistema.</p>
-    </div>
+    <p class="eyebrow">Consola de administración</p>
+    <h1>Administración</h1>
+    <p class="subtitle">Gestión de miembros, sanciones, estructura del foro, configuración global y registros del sistema.</p>
   </div>
 </div>
 
@@ -23,20 +21,23 @@
 @if (activeTab() === 'users') {
   <div class="search-row">
     <span class="search-icon"><app-icon name="search" [size]="15" /></span>
-    <input type="search" placeholder="Buscar miembro por nombre de usuario…" [value]="query()"
+    <input type="search" placeholder="Buscar miembro por nombre de usuario…" aria-label="Buscar miembro por nombre de usuario" [value]="query()"
            (input)="query.set($any($event.target).value)" (keyup.enter)="searchMembers()" />
     <button class="btn btn-primary" type="button" (click)="searchMembers()">Buscar</button>
   </div>
 
   @if (draft(); as pending) {
-    <div class="draft-panel" [class.mute]="pending.type === 'mute'">
+    <div class="draft-panel" [class.mute]="pending.type === 'mute'" [class.warn]="pending.type === 'warn'"
+         role="region" [attr.aria-label]="'Sanción en preparación para ' + pending.username">
       <h3>
-        <app-icon [name]="pending.type === 'ban' ? 'lock' : 'eye-off'" [size]="15" />
-        {{ pending.type === 'ban' ? 'Suspender a' : 'Silenciar a' }} {{ pending.username }}
+        <app-icon [name]="pending.type === 'ban' ? 'lock' : pending.type === 'mute' ? 'eye-off' : 'warn'" [size]="15" />
+        {{ pending.type === 'ban' ? 'Suspender a' : pending.type === 'mute' ? 'Silenciar a' : 'Advertir a' }}
+        {{ pending.username }}
       </h3>
       <label>
-        Motivo (visible para el equipo)
-        <input type="text" maxlength="400" placeholder="Motivo de la sanción"
+        {{ pending.type === 'warn' ? 'Motivo (el miembro lo leerá)' : 'Motivo (visible para el equipo y el sancionado)' }}
+        <input type="text" [attr.maxlength]="pending.type === 'warn' ? 300 : 400" appFocusOnShow
+               [placeholder]="pending.type === 'warn' ? 'Qué norma se incumplió y qué se espera' : 'Motivo de la sanción'"
                [value]="draftReason()" (input)="draftReason.set($any($event.target).value)" />
       </label>
       @if (pending.type === 'mute') {
@@ -46,23 +47,67 @@
                  (input)="draftHours.set($any($event.target).valueAsNumber || 24)" />
         </label>
       }
+      @if (pending.type === 'ban') {
+        <div class="draft-field">
+          <span class="draft-label">Duración de la suspensión</span>
+          <div class="chip-row" role="radiogroup" aria-label="Duración de la suspensión">
+            @for (option of banDurations; track option.label) {
+              <button type="button" class="chip" role="radio"
+                      [class.active]="draftBanSeconds() === option.seconds"
+                      [attr.aria-checked]="draftBanSeconds() === option.seconds"
+                      (click)="draftBanSeconds.set(option.seconds)">{{ option.label }}</button>
+            }
+          </div>
+          @if (draftBanSeconds() === null) {
+            <small class="draft-hint">Una suspensión permanente solo se levanta a mano. El miembro podrá apelar.</small>
+          }
+        </div>
+      }
+      @if (pending.type === 'warn') {
+        <div class="draft-field">
+          <span class="draft-label">Puntos del aviso</span>
+          <div class="chip-row" role="radiogroup" aria-label="Puntos del aviso">
+            @for (points of [1, 2, 3, 5]; track points) {
+              <button type="button" class="chip" role="radio" [class.active]="draftPoints() === points"
+                      [attr.aria-checked]="draftPoints() === points"
+                      (click)="draftPoints.set(points)">{{ points }} {{ points === 1 ? 'punto' : 'puntos' }}</button>
+            }
+          </div>
+          <small class="draft-hint">Los puntos se acumulan en la ficha del miembro; el aviso llega como notificación.</small>
+        </div>
+      }
       <div class="draft-actions">
         <button class="btn btn-ghost" type="button" (click)="cancelSanction()">Cancelar</button>
-        <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="applySanction()">
-          <app-icon [name]="pending.type === 'ban' ? 'lock' : 'eye-off'" [size]="13" />
-          {{ pending.type === 'ban' ? 'Suspender cuenta' : 'Aplicar silencio' }}
+        <button class="btn" [class.btn-danger]="pending.type !== 'warn'" [class.btn-primary]="pending.type === 'warn'"
+                type="button" [disabled]="saving()" (click)="applySanction()">
+          <app-icon [name]="pending.type === 'ban' ? 'lock' : pending.type === 'mute' ? 'eye-off' : 'warn'" [size]="13" />
+          {{ pending.type === 'ban' ? 'Suspender cuenta' : pending.type === 'mute' ? 'Aplicar silencio' : 'Enviar aviso' }}
         </button>
       </div>
     </div>
   }
 
-  @if (loading()) {
-    <div class="skeleton-block" aria-hidden="true"></div>
+  @if (failed().members) {
+    <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar los miembros</strong>
+        <p>La lista no llegó; no significa que no haya coincidencias. Comprueba la conexión y vuelve a intentarlo.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="searchMembers()">Reintentar</button>
+    </div>
+  } @else if (loading()) {
+    <div class="skeleton-table" aria-hidden="true">
+      <div class="skeleton-block"></div>
+      <div class="skeleton-block"></div>
+      <div class="skeleton-block"></div>
+    </div>
   } @else if (members().length === 0) {
     <div class="empty-line muted">
       Ningún miembro coincide con «{{ query() }}». Prueba con el nombre de usuario exacto.
     </div>
   } @else {
+    <div class="table-wrap">
     <table class="console-table">
       <thead>
         <tr><th>Miembro</th><th>Rango</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr>
@@ -81,8 +126,10 @@
             </td>
             <td><app-rank-badge [title]="member.title" [isStaff]="member.staff" /></td>
             <td>
-              <select class="role-select" [value]="member.role"
+              <select class="role-select" [class]="'role-select role-' + member.role.toLowerCase()" [value]="member.role"
+                      [attr.aria-label]="'Rol de ' + member.username"
                       [disabled]="member.username === auth.user()?.username"
+                      [title]="member.username === auth.user()?.username ? 'No puedes cambiar tu propio rol' : 'Cambiar el rol (pide confirmación)'"
                       (change)="changeRole(member, $event)">
                 <option value="MEMBER">Miembro</option>
                 <option value="STAFF">Staff</option>
@@ -99,48 +146,93 @@
               }
             </td>
             <td class="actions">
-              <button class="btn btn-sm btn-ghost" type="button"
-                      (click)="openPermissions(member)">
-                <app-icon name="shield" [size]="12" /> Permisos
-              </button>
-              @if (member.banned) {
-                <button class="btn btn-sm btn-ghost" type="button"
-                        (click)="liftSanction(member.username, 'ban')">
-                  <app-icon name="unlock" [size]="12" /> Levantar suspensión
+              <span class="row-actions">
+                <button class="row-action" type="button" (click)="openPermissions(member)">
+                  <app-icon name="shield" [size]="12" /> Permisos
                 </button>
-              } @else {
-                <button class="btn btn-sm btn-danger" type="button"
-                        (click)="startSanction(member.username, 'ban')">
-                  <app-icon name="lock" [size]="12" /> Suspender
+                @if (member.banned) {
+                  <button class="row-action" type="button" (click)="liftSanction(member.username, 'ban')">
+                    <app-icon name="unlock" [size]="12" /> Levantar suspensión
+                  </button>
+                } @else {
+                  <button class="row-action danger" type="button" (click)="startSanction(member.username, 'ban')">
+                    <app-icon name="lock" [size]="12" /> Suspender…
+                  </button>
+                }
+                @if (member.mutedUntil) {
+                  <button class="row-action" type="button" (click)="liftSanction(member.username, 'mute')">
+                    <app-icon name="restore" [size]="12" /> Levantar silencio
+                  </button>
+                } @else {
+                  <button class="row-action" type="button" (click)="startSanction(member.username, 'mute')">
+                    <app-icon name="eye-off" [size]="12" /> Silenciar…
+                  </button>
+                }
+                @if (!member.staff) {
+                  <button class="row-action" type="button" (click)="startSanction(member.username, 'warn')">
+                    <app-icon name="warn" [size]="12" /> Advertir…
+                  </button>
+                }
+                <span class="row-sep" aria-hidden="true"></span>
+                <button class="row-action" type="button" [attr.aria-expanded]="historyOpen() === member.username"
+                        (click)="toggleHistory(member.username)">
+                  <app-icon [name]="historyOpen() === member.username ? 'close' : 'clock'" [size]="12" />
+                  {{ historyOpen() === member.username ? 'Ocultar historial' : 'Historial' }}
                 </button>
-              }
-              @if (member.mutedUntil) {
-                <button class="btn btn-sm btn-ghost" type="button"
-                        (click)="liftSanction(member.username, 'mute')">
-                  <app-icon name="restore" [size]="12" /> Levantar silencio
-                </button>
-              } @else {
-                <button class="btn btn-sm" type="button"
-                        (click)="startSanction(member.username, 'mute')">
-                  <app-icon name="eye-off" [size]="12" /> Silenciar…
-                </button>
-              }
-              @if (!member.staff) {
-                <button class="btn btn-sm btn-danger" type="button" title="Eliminar cuenta"
-                        [disabled]="deleting() === member.username"
-                        (click)="deleteAccount(member)">
-                  <app-icon name="trash" [size]="12" /> Eliminar
-                </button>
-              }
+                @if (!member.staff) {
+                  <span class="row-sep" aria-hidden="true"></span>
+                  <button class="row-action danger" type="button" title="Eliminar cuenta"
+                          [disabled]="deleting() === member.username"
+                          (click)="deleteAccount(member)">
+                    <app-icon name="trash" [size]="12" /> Eliminar
+                  </button>
+                }
+              </span>
             </td>
           </tr>
+          @if (historyOpen() === member.username) {
+            <tr class="history-row-wrap">
+              <td colspan="5">
+                <div class="member-history" aria-live="polite">
+                  <h4><app-icon name="clock" [size]="13" /> Historial de moderación de {{ member.username }}</h4>
+                  @if (historyLoading()) {
+                    <div class="skeleton-block" aria-hidden="true"></div>
+                  } @else if (historyEntries().length === 0) {
+                    <p class="muted">Sin actuaciones registradas sobre este miembro.</p>
+                  } @else {
+                    <ul class="history-list">
+                      @for (entry of historyEntries(); track entry.id) {
+                        <li>
+                          <span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) }}</span>
+                          <span class="history-detail">{{ entry.detail || '—' }}</span>
+                          <span class="history-meta">por {{ entry.moderatorUsername }} · {{ entry.createdAt | timeAgo }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  <a class="history-link" routerLink="/miembros/{{ member.username }}">Abrir la ficha completa</a>
+                </div>
+              </td>
+            </tr>
+          }
         }
       </tbody>
     </table>
+    </div>
   }
 }
 
 @if (activeTab() === 'forums') {
+  @if (failed().structure) {
+    <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar la estructura del foro</strong>
+        <p>Las categorías y subforos no llegaron; hasta que carguen no conviene crear ni editar nada.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="loadGroups()">Reintentar</button>
+    </div>
+  }
   <div class="forum-tools">
     <div class="tool-card">
       <h3><app-icon name="plus" [size]="14" /> Crear subforo</h3>
@@ -190,6 +282,7 @@
   @for (group of groups(); track group.slug) {
     <section class="board-group">
       <h2>{{ group.name }}</h2>
+      <div class="table-wrap">
       <table class="console-table">
         <thead>
           <tr><th>Foro</th><th>Descripción</th><th>Hilos</th><th>Mensajes</th><th></th></tr>
@@ -205,7 +298,7 @@
               <td class="num">{{ forum.threadsCount }}</td>
               <td class="num">{{ forum.messagesCount }}</td>
               <td>
-                <button class="btn btn-sm" type="button" (click)="startEdit(forum)">
+                <button class="row-action" type="button" (click)="startEdit(forum)">
                   <app-icon name="edit" [size]="12" /> Editar
                 </button>
               </td>
@@ -237,14 +330,16 @@
           }
         </tbody>
       </table>
+      </div>
     </section>
   }
 }
 
 @if (permissionDialog(); as dialog) {
-  <div class="modal-backdrop" role="presentation" (click)="closePermissions()">
+  <div class="modal-backdrop" role="presentation" (click)="dismissPermissions($event)"
+       (keydown.escape)="closePermissions()">
     <div class="modal-card permissions-dialog" role="dialog" aria-modal="true"
-         [attr.aria-label]="'Permisos de ' + dialog.username" (click)="$event.stopPropagation()">
+         [attr.aria-label]="'Permisos de ' + dialog.username" appFocusOnShow>
       <header class="dialog-head">
         <span class="dialog-glyph"><app-icon name="shield" [size]="16" /></span>
         <div>
@@ -320,7 +415,16 @@
 
     <div class="config-block">
       <h3>Reglas activas</h3>
-      @if (wordFilterLoading()) {
+      @if (failed().filters) {
+        <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar las reglas</strong>
+        <p>Las reglas siguen aplicándose en el servidor; solo falló mostrarlas aquí.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="loadWordFilters()">Reintentar</button>
+    </div>
+      } @else if (wordFilterLoading()) {
         <div class="skeleton-block" aria-hidden="true"></div>
       } @else if (wordFilters().length === 0) {
         <div class="empty-line muted">
@@ -350,16 +454,18 @@
                     {{ filter.createdAt | timeAgo }}
                     @if (filter.createdByUsername) { · {{ filter.createdByUsername }} }
                   </td>
-                  <td class="row-actions">
-                    <button class="btn btn-ghost btn-sm" type="button"
+                  <td><span class="row-actions">
+                    <button class="row-action" type="button"
                             [disabled]="busyFilterId() === filter.id" (click)="toggleWordFilter(filter)">
-                      {{ filter.enabled ? 'Pausar' : 'Reactivar' }}
+                      <app-icon [name]="filter.enabled ? 'eye-off' : 'eye'" [size]="12" /> {{ filter.enabled ? 'Pausar' : 'Reactivar' }}
                     </button>
-                    <button class="btn btn-ghost btn-sm" type="button"
-                            [disabled]="busyFilterId() === filter.id" (click)="removeWordFilter(filter)">
-                      <app-icon name="trash" [size]="12" />
+                    <span class="row-sep" aria-hidden="true"></span>
+                    <button class="row-action danger" type="button" aria-label="Eliminar filtro"
+                            [disabled]="busyFilterId() === filter.id" (click)="removeWordFilter(filter)"
+                            title="Eliminar filtro">
+                      <app-icon name="trash" [size]="12" /> Eliminar
                     </button>
-                  </td>
+                  </span></td>
                 </tr>
               }
             </tbody>
@@ -423,7 +529,16 @@
           Código creado: <code>{{ lastMintedCode() }}</code> — cópialo ahora, es de un solo uso.
         </div>
       }
-      @if (invitesLoading()) {
+      @if (failed().invites) {
+        <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar las invitaciones</strong>
+        <p>Los códigos ya creados siguen valiendo; solo falló mostrarlos aquí.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="loadInvites()">Reintentar</button>
+    </div>
+      } @else if (invitesLoading()) {
         <div class="loading">Cargando invitaciones…</div>
       } @else if (invites().length === 0) {
         <div class="empty-line muted">Todavía no hay invitaciones creadas.</div>
@@ -450,7 +565,7 @@
                   <td>@if (invite.expiresAt) { {{ invite.expiresAt | timeAgo }} } @else { — }</td>
                   <td>
                     @if (!invite.revoked && !invite.usedBy) {
-                      <button class="btn btn-ghost btn-sm" type="button" (click)="revokeInvite(invite.code)">
+                      <button class="row-action danger" type="button" (click)="revokeInvite(invite.code)">
                         <app-icon name="close" [size]="12" /> Retirar
                       </button>
                     }
@@ -466,10 +581,57 @@
     <div class="config-block">
       <h3>Registro de seguridad</h3>
       <p class="panel-hint">Accesos rechazados, invitaciones usadas y cambios de configuración, lo más reciente primero.</p>
-      @if (auditLoading()) {
-        <div class="loading">Cargando registro…</div>
+      <div class="toolbar audit-toolbar">
+        <select class="role-select" [value]="auditAction()" (change)="auditAction.set($any($event.target).value); applyAuditFilters()"
+                aria-label="Filtrar por tipo de evento">
+          @for (option of auditActions(); track option.value) {
+            <option [value]="option.value">{{ option.label }}{{ option.count > 0 ? ' (' + option.count + ')' : '' }}</option>
+          }
+        </select>
+        <input type="text" placeholder="Filtrar por actor (usuario exacto)…" maxlength="60"
+               aria-label="Filtrar el registro de seguridad por actor"
+               [value]="auditActor()" (input)="auditActor.set($any($event.target).value)"
+               (keyup.enter)="applyAuditFilters()" />
+        <button class="btn btn-ghost btn-sm" type="button" (click)="applyAuditFilters()">
+          <app-icon name="search" [size]="13" /> Filtrar
+        </button>
+        @if (auditAction() || auditActor().trim()) {
+          <button class="btn btn-ghost btn-sm" type="button" (click)="clearAuditFilters()">
+            <app-icon name="close" [size]="13" /> Quitar filtros
+          </button>
+        }
+        <span class="spacer"></span>
+        @if (!auditLoading()) {
+          <span class="muted audit-count">{{ auditTotal() }} {{ auditTotal() === 1 ? 'evento' : 'eventos' }}</span>
+        }
+        <button class="btn btn-ghost btn-sm" type="button" (click)="exportAudit()"
+                [disabled]="auditExporting() || auditLoading() || auditTotal() === 0"
+                title="Descarga hasta 1000 eventos con los filtros actuales, uno por línea (NDJSON)">
+          <app-icon name="download" [size]="13" /> {{ auditExporting() ? 'Exportando…' : 'Exportar' }}
+        </button>
+      </div>
+      @if (failed().audit) {
+        <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos cargar el registro de seguridad</strong>
+        <p>El rastro sigue escribiéndose en el servidor; solo falló leerlo.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="loadAudit()">Reintentar</button>
+    </div>
+      } @else if (auditLoading()) {
+        <div class="skeleton-table" aria-hidden="true">
+          <div class="skeleton-block"></div>
+          <div class="skeleton-block"></div>
+        </div>
       } @else if (auditEntries().length === 0) {
-        <div class="empty-line muted">Sin eventos registrados todavía.</div>
+        <div class="empty-line muted">
+          @if (auditAction() || auditActor().trim()) {
+            Ningún evento coincide con los filtros.
+          } @else {
+            Sin eventos registrados todavía.
+          }
+        </div>
       } @else {
         <div class="table-wrap">
           <table class="console-table">
@@ -485,14 +647,26 @@
               @for (entry of auditEntries(); track entry.id) {
                 <tr>
                   <td>{{ entry.createdAt | timeAgo }}</td>
-                  <td>{{ entry.actor }}</td>
-                  <td><code>{{ entry.action }}</code></td>
-                  <td>{{ entry.detail || '—' }}</td>
+                  <td [class.audit-anon]="isAnonymousActor(entry.actor)">
+                    @if (isAnonymousActor(entry.actor)) {
+                      {{ entry.actor }}
+                    } @else {
+                      <a routerLink="/miembros/{{ entry.actor }}">{{ entry.actor }}</a>
+                    }
+                  </td>
+                  <td>
+                    <span class="action-badge" [class.tone-danger]="isAuditAlert(entry.action)">{{ auditActionLabel(entry.action) }}</span>
+                  </td>
+                  <td class="audit-detail">{{ entry.detail || '—' }}</td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+        @if (auditTotalPages() > 1) {
+          <app-pagination [currentPage]="auditPage()" [totalPages]="auditTotalPages()"
+                          (pageSelected)="goToAuditPage($event)" />
+        }
       }
     </div>
   </section>
@@ -550,156 +724,202 @@
   </section>
 }
 
-@if (activeTab() === 'logs') {
-  <section class="panel syslog-panel">
-    <h2 class="panel-title"><app-icon name="shield" [size]="15" /> Registros del sistema</h2>
-    <p class="panel-hint">Errores y anomalías detectados por la plataforma: peticiones fallidas, rechazos de seguridad y límites alcanzados. Cierra cada incidente cuando lo revises.</p>
+@if (activeTab() === 'records') {
+  <section class="panel records-panel">
+    <h2 class="panel-title"><app-icon name="search" [size]="15" /> Auditoría de registros</h2>
+    <p class="panel-hint">
+      Qué se borró, quién lo borró y cuándo, y qué se ha modificado en una ventana de tiempo.
+      Es una sección de lectura: desde aquí no se restaura ni se purga nada —la restauración de un
+      hilo sigue en Moderación— y solo la ven los administradores.
+    </p>
 
-    <div class="syslog-stats">
-      <div class="syslog-stat" [class.alarm]="(systemLogStats()?.errors24h ?? 0) > 0">
-        <span class="syslog-stat-value">{{ systemLogStats()?.errors24h ?? 0 }}</span>
-        <span class="syslog-stat-label">Errores (24 h)</span>
+    <div class="records-toolbar">
+      <label class="records-filter">
+        <span>Registro</span>
+        <select [ngModel]="recordEntity()" (ngModelChange)="selectRecordEntity($event)">
+          @for (option of recordEntities(); track option.entity) {
+            <option [value]="option.entity">{{ option.title }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="records-mode" role="group" aria-label="Qué mostrar de este registro">
+        <button type="button" class="btn btn-ghost" [class.is-active]="recordMode() === 'deleted'"
+                (click)="selectRecordMode('deleted')">Borrados</button>
+        <button type="button" class="btn btn-ghost" [class.is-active]="recordMode() === 'changes'"
+                (click)="selectRecordMode('changes')">Cambios</button>
       </div>
-      <div class="syslog-stat">
-        <span class="syslog-stat-value">{{ systemLogStats()?.warnings24h ?? 0 }}</span>
-        <span class="syslog-stat-label">Avisos (24 h)</span>
-      </div>
-      <div class="syslog-stat">
-        <span class="syslog-stat-value">{{ systemLogStats()?.total24h ?? 0 }}</span>
-        <span class="syslog-stat-label">Total (24 h)</span>
-      </div>
-      <div class="syslog-stat" [class.alarm]="(systemLogStats()?.open ?? 0) > 0">
-        <span class="syslog-stat-value">{{ systemLogStats()?.open ?? 0 }}</span>
-        <span class="syslog-stat-label">Abiertos</span>
-      </div>
-      <button type="button" class="btn btn-ghost syslog-refresh" (click)="loadSystemLogs(0)" [disabled]="systemLogLoading()">
+
+      @if (recordMode() === 'deleted') {
+        <label class="records-filter">
+          <span>Quién borró</span>
+          <input type="text" [ngModel]="recordActor()" (ngModelChange)="recordActor.set($event)"
+                 (keyup.enter)="filterRecords()" placeholder="nombre de miembro" />
+        </label>
+      }
+      <label class="records-filter">
+        <span>Desde</span>
+        <input type="date" [ngModel]="recordSince()" (ngModelChange)="recordSince.set($event); filterRecords()" />
+      </label>
+      <button type="button" class="btn btn-ghost records-refresh" (click)="loadRecords(0)"
+              [disabled]="recordLoading()">
         <app-icon name="rss" [size]="13" />
         Actualizar
       </button>
     </div>
 
-    <div class="syslog-filters">
-      <label class="syslog-filter">
-        <span>Severidad</span>
-        <select [ngModel]="systemLogLevel()" (ngModelChange)="systemLogLevel.set($event); filterSystemLogs()">
-          <option value="">Todas</option>
-          <option value="ERROR">Errores</option>
-          <option value="WARN">Avisos</option>
-          <option value="INFO">Información</option>
-        </select>
-      </label>
-      <label class="syslog-filter">
-        <span>Origen</span>
-        <select [ngModel]="systemLogSource()" (ngModelChange)="systemLogSource.set($event); filterSystemLogs()">
-          <option value="">Todos</option>
-          @for (source of systemLogStats()?.sources ?? []; track source) {
-            <option [value]="source">{{ source }}</option>
-          }
-        </select>
-      </label>
-      <label class="syslog-filter syslog-filter-check">
-        <input type="checkbox" [checked]="systemLogOpenOnly()" (change)="toggleSystemLogOpenOnly()" />
-        <span>Solo abiertos</span>
-      </label>
-      @if ((systemLogStats()?.open ?? 0) > 0) {
-        <button type="button" class="btn btn-ghost syslog-close-all" (click)="resolveAllSystemLogs()" [disabled]="systemLogBusy()">
-          <app-icon name="check" [size]="13" />
-          Cerrar abiertos
-        </button>
-      }
+    @if (failed().records) {
+      <div class="console-failed" role="alert">
+      <app-icon name="warn" [size]="22" aria-hidden="true" />
+      <div>
+        <strong>No pudimos consultar la pista de registros</strong>
+        <p>Nada se ha perdido: la pista se escribe en el servidor y solo falló leerla.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="retryRecords()">Reintentar</button>
     </div>
-
-    @if (systemLogLoading()) {
-      <div class="loading">Consultando el registro…</div>
-    } @else if (systemLogs().length === 0) {
-      <div class="empty-line muted syslog-empty">
+    } @else if (recordLoading()) {
+      <div class="loading">Consultando la pista de registros…</div>
+    } @else if (recordRows().length === 0) {
+      <div class="empty-line muted records-empty">
         <app-icon name="check" [size]="14" />
-        No hay incidentes con estos filtros. El sistema funciona con normalidad.
+        @if (recordMode() === 'deleted') {
+          Ningún registro de «{{ recordEntityTitle() }}» está borrado con estos filtros.
+        } @else {
+          Nada de «{{ recordEntityTitle() }}» se ha modificado en esta ventana.
+        }
       </div>
     } @else {
       <div class="table-wrap">
-        <table class="console-table syslog-table">
+        <table class="console-table records-table">
           <thead>
             <tr>
-              <th class="col-level">Nivel</th>
-              <th class="col-source">Origen</th>
-              <th>Incidente</th>
-              <th>Miembro</th>
-              <th>Petición</th>
-              <th>Estado</th>
+              <th>Registro</th>
+              <th class="col-actor">Creado</th>
+              <th class="col-actor">Última modificación</th>
+              @if (recordMode() === 'deleted') {
+                <th class="col-actor">Borrado</th>
+              }
               <th class="col-actions"></th>
             </tr>
           </thead>
           <tbody>
-            @for (entry of systemLogs(); track entry.id) {
-              <tr [class.is-error]="entry.level === 'ERROR'" [class.is-resolved]="entry.resolved">
-                <td class="col-level">
-                  <span [class]="'syslog-badge ' + entry.level.toLowerCase()">
-                    <app-icon [name]="entry.level === 'ERROR' ? 'warn' : entry.level === 'WARN' ? 'bell' : 'book'" [size]="12" />
-                    {{ entry.level === 'ERROR' ? 'Error' : entry.level === 'WARN' ? 'Aviso' : 'Info' }}
-                  </span>
+            @for (row of recordRows(); track row.id) {
+              <tr [class.is-deleted]="row.deleted">
+                <td class="records-label">
+                  <code class="records-id">{{ row.entity }} #{{ row.id }}</code>
+                  <span>{{ row.label }}</span>
                 </td>
-                <td class="col-source"><code>{{ entry.source }}</code></td>
-                <td class="syslog-message">
-                  <button type="button" class="syslog-msg-btn" (click)="toggleSystemLogDetail(entry.id)">
-                    <span>{{ entry.message }}</span>
-                    <app-icon [name]="systemLogExpanded() === entry.id ? 'chevron-down' : 'chevron-right'" [size]="12" />
-                  </button>
-                  @if (systemLogExpanded() === entry.id) {
-                    <div class="syslog-detail">
-                      @if (entry.detail) {<pre>{{ entry.detail }}</pre>}
-                      @if (entry.path) {<p><strong>Ruta:</strong> {{ entry.httpMethod }} {{ entry.path }}</p>}
-                      @if (entry.resolved) {<p><strong>Revisado por:</strong> {{ entry.resolvedBy }}</p>}
-                    </div>
+                <td class="col-actor">
+                  <span>{{ row.createdBy ?? 'sistema' }}</span>
+                  @if (row.createdAt) {
+                    <small>{{ row.createdAt | timeAgo }}</small>
                   }
                 </td>
-                <td>
-                  @if (entry.username) {
-                    <span>{{ entry.username }}</span>
+                <td class="col-actor">
+                  @if (row.updatedAt) {
+                    <span>{{ row.updatedBy ?? 'sistema' }}</span>
+                    <small>{{ row.updatedAt | timeAgo }}</small>
                   } @else {
-                    <span class="syslog-muted">—</span>
+                    <span class="records-muted">sin modificar</span>
                   }
                 </td>
-                <td class="syslog-request">
-                  @if (entry.httpStatus) {
-                    <code>{{ entry.httpMethod }} {{ entry.httpStatus }}</code>
-                  } @else {
-                    <span class="syslog-muted">—</span>
-                  }
-                  <small>{{ entry.createdAt | timeAgo }}</small>
-                </td>
-                <td>
-                  @if (entry.resolved) {
-                    <span class="syslog-state resolved"><app-icon name="check" [size]="11" /> Cerrado</span>
-                  } @else {
-                    <span class="syslog-state open"><app-icon name="warn" [size]="11" /> Abierto</span>
-                  }
-                </td>
+                @if (recordMode() === 'deleted') {
+                  <td class="col-actor">
+                    <span>{{ row.deletedBy ?? 'sistema' }}</span>
+                    @if (row.deletedAt) {
+                      <small>{{ row.deletedAt | timeAgo }}</small>
+                    } @else {
+                      <small class="records-muted">anterior a la pista</small>
+                    }
+                  </td>
+                }
                 <td class="col-actions">
-                  @if (!entry.resolved) {
-                    <button type="button" class="btn btn-ghost syslog-resolve" title="Marcar como revisado"
-                            [disabled]="systemLogBusy()" (click)="resolveSystemLog(entry.id)">
-                      <app-icon name="check" [size]="13" />
-                      Cerrar
-                    </button>
-                  }
+                  <button type="button" class="row-action" (click)="openRecord(row)">
+                    <app-icon name="eye" [size]="13" />
+                    Ficha
+                  </button>
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      <div class="syslog-pager">
-        <button type="button" class="btn btn-ghost" [disabled]="systemLogPage() === 0" (click)="moveSystemLogPage(-1)">
-          Anteriores
-        </button>
-        <span>Página {{ systemLogPage() + 1 }} de {{ systemLogPageCount() }}</span>
-        <button type="button" class="btn btn-ghost"
-                [disabled]="(systemLogPage() + 1) * 20 >= systemLogTotal()" (click)="moveSystemLogPage(1)">
-          Siguientes
-          <app-icon name="chevron-right" [size]="13" />
-        </button>
-      </div>
+
+      @if (recordMode() === 'deleted') {
+        <div class="records-pager">
+          <button type="button" class="btn btn-ghost" [disabled]="recordPage() === 0" (click)="moveRecordPage(-1)">
+            Anteriores
+          </button>
+          <span>Página {{ recordPage() + 1 }} de {{ recordPageCount() }} · {{ recordTotal() }} filas</span>
+          <button type="button" class="btn btn-ghost"
+                  [disabled]="(recordPage() + 1) * 20 >= recordTotal()" (click)="moveRecordPage(1)">
+            Siguientes
+            <app-icon name="chevron-right" [size]="13" />
+          </button>
+        </div>
+      }
+    }
+
+    @if (recordDetailLoading()) {
+      <div class="loading">Abriendo la ficha…</div>
+    }
+    @if (recordDetail(); as card) {
+      <aside class="records-detail">
+        <header>
+          <h3>Ficha de {{ card.entity }} #{{ card.id }}</h3>
+          <button type="button" class="btn btn-ghost" (click)="closeRecordDetail()">
+            <app-icon name="close" [size]="13" />
+            Cerrar
+          </button>
+        </header>
+        <p class="records-detail-label">{{ card.label }}</p>
+        <dl class="records-detail-grid">
+          <div><dt>Estado</dt><dd>{{ card.deleted ? 'Borrado' : 'Visible' }}</dd></div>
+          <div><dt>Creado</dt><dd>{{ card.createdBy ?? 'sistema' }}<small>{{ card.createdAt ?? '—' }}</small></dd></div>
+          <div>
+            <dt>Modificado</dt>
+            <dd>
+              @if (card.updatedAt) {
+                {{ card.updatedBy ?? 'sistema' }}<small>{{ card.updatedAt }}</small>
+              } @else {
+                <span class="records-muted">nunca</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Borrado</dt>
+            <dd>
+              @if (card.deletedAt) {
+                {{ card.deletedBy ?? 'sistema' }}<small>{{ card.deletedAt }}</small>
+              } @else {
+                <span class="records-muted">—</span>
+              }
+            </dd>
+          </div>
+        </dl>
+        <h4 class="records-history-title">Historial de revisiones</h4>
+        @if (recordHistory().length === 0) {
+          <p class="records-muted">Esta fila no tiene revisiones registradas.</p>
+        } @else {
+          <ol class="records-history">
+            @for (revision of recordHistory(); track revision.rev) {
+              <li>
+                <span class="records-history-type" [class.is-deletion]="revision.type === 'BORRADO'">
+                  {{ revision.type }}
+                </span>
+                <span class="records-history-who">{{ revision.username }}</span>
+                <small>revisión {{ revision.rev }} · {{ revision.at | timeAgo }}</small>
+              </li>
+            }
+          </ol>
+        }
+        <p class="panel-hint">
+          Un actor vacío significa «el sistema»: la semilla de demostración, una tarea de
+          mantenimiento o un backfill. Borrar contenido es una modificación de la fila, así
+          que su revisión dice quién la ocultó y cuándo. Las filas borradas antes de que
+          existiera la pista no tienen fecha de borrado y la migración no se la inventa.
+        </p>
+      </aside>
     }
   </section>
 }

@@ -20,6 +20,12 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     Page<Notification> findByRecipientUsernameOrderByCreatedAtDesc(String username, Pageable pageable);
 
     /**
+     * Lists only the notifications a member has not read yet, newest first.
+     */
+    Page<Notification> findByRecipientUsernameAndReadAtIsNullOrderByCreatedAtDesc(String username,
+            Pageable pageable);
+
+    /**
      * Counts the unread notifications of a member.
      */
     long countByRecipientUsernameAndReadAtIsNull(String username);

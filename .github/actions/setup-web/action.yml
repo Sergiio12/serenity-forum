@@ -22,6 +22,13 @@ inputs:
       (defensa contra un paquete comprometido; ver docs/adr/0005)
     required: false
     default: "true"
+  install-dependencies:
+    description: >-
+      Instala las dependencias de la SPA desde el lockfile. Ponlo a "false" en
+      los trabajos que solo necesitan el binario de npm —el toolchain de Rust se
+      descarga del registro de npm— para no instalar la web donde no se usa.
+    required: false
+    default: "true"
 
 runs:
   using: composite
@@ -35,6 +42,7 @@ runs:
         cache-dependency-path: ${{ inputs.cache-dependency-path }}
 
     - name: Dependencias desde el lockfile
+      if: inputs.install-dependencies == 'true'
       shell: bash
       working-directory: apps/web-angular
       run: |

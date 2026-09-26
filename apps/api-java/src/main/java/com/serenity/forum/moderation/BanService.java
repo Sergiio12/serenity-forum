@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.ForbiddenException;
@@ -10,7 +11,6 @@ import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,16 +38,19 @@ public class BanService {
     private final UserRepository userRepository;
     private final ModerationService moderationService;
     private final NotificationService notificationService;
+    private final PermissionService permissions;
 
     public BanService(BanRepository banRepository, AppealRepository appealRepository,
             UserIsolationRepository isolationRepository, UserRepository userRepository,
-            ModerationService moderationService, NotificationService notificationService) {
+            ModerationService moderationService, NotificationService notificationService,
+            PermissionService permissions) {
         this.banRepository = banRepository;
         this.appealRepository = appealRepository;
         this.isolationRepository = isolationRepository;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
         this.notificationService = notificationService;
+        this.permissions = permissions;
     }
 
     /**
@@ -85,6 +88,9 @@ public class BanService {
      */
     @Transactional
     public BanDto lift(long banId, String moderatorUsername, String note) {
+        // The third door out of a suspension —by identifier, the one an accepted
+        // appeal uses— asks the same question the other two do.
+        permissions.require(moderatorUsername, PermissionCatalog.BANS);
         Ban ban = banRepository.findById(banId)
                 .orElseThrow(() -> new NotFoundException("Sanción", banId));
         if (ban.getLiftedAt() != null) {
@@ -154,10 +160,10 @@ public class BanService {
     public PageResponse<BanDto> list(String filter, int page, int size) {
         Page<BanDto> bans;
         if ("active".equalsIgnoreCase(filter)) {
-            bans = banRepository.findByLiftedAtIsNullOrderByCreatedAtDesc(PageRequest.of(page, size))
+            bans = banRepository.findByLiftedAtIsNullOrderByCreatedAtDesc(Pagination.limited(page, size))
                     .map(ban -> toDto(ban, Instant.now()));
         } else {
-            bans = banRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size))
+            bans = banRepository.findAllByOrderByCreatedAtDesc(Pagination.limited(page, size))
                     .map(ban -> toDto(ban, Instant.now()));
         }
         return new PageResponse<>(bans.getContent(), bans.getNumber(), bans.getSize(),
@@ -224,7 +230,14 @@ public class BanService {
         }
     }
 
+    /**
+     * May this moderator sanction, and may they sanction this member. The
+     * permission belongs to the gate and not only to the endpoint that happens to
+     * call it: an internal caller —an accepted appeal, a scheduled lift— inherits
+     * the same question instead of having to remember it.
+     */
     private ForumUser requireManageable(String targetUsername, String moderatorUsername) {
+        permissions.require(moderatorUsername, PermissionCatalog.BANS);
         if (targetUsername.equals(moderatorUsername)) {
             throw new BadRequestException("No puedes aplicar acciones de moderación sobre ti mismo.");
         }

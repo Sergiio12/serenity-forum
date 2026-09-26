@@ -12,8 +12,11 @@ public record SearchResultsDto(String query, PageResponse<ThreadListItemDto> thr
         PageResponse<PostWithThreadDto> posts, PageResponse<MemberCardDto> members) {
 
     /**
-     * A message result enriched with the context of its thread.
+     * A message result enriched with the context of its thread and forum,
+     * the same shape as an item of the «what's new» feed so the client can
+     * render both with one template.
      */
-    public record PostWithThreadDto(PostDto post, Long threadId, String threadTitle) {
+    public record PostWithThreadDto(PostDto post, Long threadId, String threadKey, String threadTitle,
+            String categorySlug, String categoryName) {
     }
 }

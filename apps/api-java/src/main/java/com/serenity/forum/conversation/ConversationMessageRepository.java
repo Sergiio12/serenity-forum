@@ -20,6 +20,16 @@ public interface ConversationMessageRepository extends JpaRepository<Conversatio
     List<ConversationMessage> findByConversationIdOrderByIdAsc(Long conversationId, Pageable pageable);
 
     /**
+     * Newest messages first: the window a long conversation opens on.
+     */
+    List<ConversationMessage> findByConversationIdOrderByIdDesc(Long conversationId, Pageable pageable);
+
+    /**
+     * Size of the whole history, so a capped window can say how much it hides.
+     */
+    long countByConversationId(Long conversationId);
+
+    /**
      * Returns the newest message of a conversation, for inbox previews.
      */
     Optional<ConversationMessage> findFirstByConversationIdOrderByIdDesc(Long conversationId);

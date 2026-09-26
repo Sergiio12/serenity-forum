@@ -1,5 +1,6 @@
 package com.serenity.forum.trophy;
 
+import com.serenity.forum.audit.AuditableEntity;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,7 +20,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "user_trophies", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "definition_id"}))
-public class UserTrophy {
+public class UserTrophy extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

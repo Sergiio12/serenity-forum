@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>audit-rs · consola de auditoría técnica</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M7 22 L13 12 L18 19 L22 15 L26 22' fill='none' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/console.css">
+</head>
+<body>
+
+<!-- ───────────────────────── acceso ───────────────────────── -->
+<section id="login" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <div class="brand brand-lg">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">audit-rs</span>
+    </div>
+    <p class="login-lead">Consola de auditoría técnica. Credenciales de operador, no del foro.</p>
+    <label class="field">
+      <span>Operador</span>
+      <input id="login-user" name="username" autocomplete="username" required spellcheck="false">
+    </label>
+    <label class="field">
+      <span>Contraseña</span>
+      <input id="login-pass" name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <p id="login-error" class="login-error" role="alert" hidden></p>
+    <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+    <p class="login-hint">Las credenciales iniciales están en <code>data/audit-rs-credentials.txt</code> del servicio.</p>
+  </form>
+</section>
+
+<!-- ───────────────────────── aplicación ───────────────────────── -->
+<div id="app" class="app" hidden>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">audit-rs</span>
+    </div>
+
+    <nav class="tabs" aria-label="Secciones">
+      <button type="button" class="tab is-active" data-tab="explore">Explorar</button>
+      <button type="button" class="tab" data-tab="metrics">Métricas</button>
+    </nav>
+
+    <div class="topbar-spacer"></div>
+
+    <div class="live" id="live">
+      <span class="live-dot" aria-hidden="true"></span>
+      <select id="refresh-every" aria-label="Actualización automática">
+        <option value="0">Sin refresco</option>
+        <option value="5">Cada 5 s</option>
+        <option value="15" selected>Cada 15 s</option>
+        <option value="60">Cada 60 s</option>
+      </select>
+    </div>
+
+    <div class="who">
+      <span id="who-name" class="who-name"></span>
+      <button type="button" id="logout" class="btn btn-ghost btn-sm" title="Cerrar sesión">Salir</button>
+    </div>
+  </header>
+
+  <!-- ─────────── barra de consulta ─────────── -->
+  <section class="querybar" id="querybar">
+    <form id="search-form" class="search" role="search">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="q" class="search-input" type="text" autocomplete="off" spellcheck="false"
+             placeholder="level:ERROR source:api status:5xx -actor:admin &quot;tiempo agotado&quot;   ( / para enfocar )"
+             aria-label="Consulta">
+      <button type="button" id="help-toggle" class="search-help-btn" title="Sintaxis de la consulta" aria-expanded="false">?</button>
+      <button type="submit" class="btn btn-primary">Buscar</button>
+    </form>
+
+    <div class="range" id="range">
+      <button type="button" id="range-button" class="range-button" aria-haspopup="true" aria-expanded="false">
+        <span class="range-icon" aria-hidden="true">◷</span>
+        <span id="range-label">Última hora</span>
+      </button>
+      <div id="range-menu" class="range-menu" hidden>
+        <div class="range-quick">
+          <button type="button" data-range="15m">15 min</button>
+          <button type="button" data-range="1h">1 h</button>
+          <button type="button" data-range="6h">6 h</button>
+          <button type="button" data-range="24h">24 h</button>
+          <button type="button" data-range="7d">7 días</button>
+          <button type="button" data-range="30d">30 días</button>
+        </div>
+        <form id="range-form" class="range-abs">
+          <label>Desde <input id="range-from" type="datetime-local" step="1" required></label>
+          <label>Hasta <input id="range-to" type="datetime-local" step="1" required></label>
+          <button type="submit" class="btn btn-sm">Aplicar</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="help" class="help" hidden>
+    <div class="help-grid">
+      <div><code>level:ERROR,WARN</code><span>nivel, varios valores con coma</span></div>
+      <div><code>source:api</code> <code>host:api-1</code><span>componente e instancia</span></div>
+      <div><code>status:5xx</code> <code>status:&gt;=400</code> <code>status:500..504</code><span>estado HTTP</span></div>
+      <div><code>path:/api/threads*</code><span>comodín <code>*</code> en cualquier campo</span></div>
+      <div><code>-actor:admin</code><span>negación con <code>-</code></span></div>
+      <div><code>is:open</code> <code>is:resolved</code><span>estado de resolución</span></div>
+      <div><code>corr:abc123</code> <code>id:42</code><span>correlación e identificador</span></div>
+      <div><code>"tiempo agotado"</code><span>texto libre en mensaje, detalle, ruta y actor</span></div>
+      <div><code>method:POST</code> <code>message:Fallo*</code><span>método y mensaje</span></div>
+    </div>
+  </section>
+
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <!-- ─────────── explorar ─────────── -->
+  <main id="tab-explore" class="explore">
+
+    <aside class="sidebar">
+      <section class="panel">
+        <header class="panel-head">
+          <h2>Vistas guardadas</h2>
+          <button type="button" id="save-view" class="btn btn-ghost btn-xs" title="Guardar la consulta y el intervalo actuales">+ guardar</button>
+        </header>
+        <ul id="views" class="views"></ul>
+        <p id="views-empty" class="muted small">Ninguna todavía. Guarda una consulta que quieras volver a abrir.</p>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head"><h2>Campos</h2></header>
+        <div id="facets" class="facets"></div>
+        <p class="muted small">Clic añade el filtro · Alt+clic lo niega</p>
+      </section>
+    </aside>
+
+    <section class="results">
+
+      <div class="summary" id="summary">
+        <div class="stat"><span class="stat-value" id="stat-total">–</span><span class="stat-label">incidentes</span></div>
+        <div class="stat"><span class="stat-value" id="stat-open">–</span><span class="stat-label">abiertos</span></div>
+        <div class="stat stat-level lvl-ERROR"><span class="stat-value" id="stat-ERROR">–</span><span class="stat-label">error</span></div>
+        <div class="stat stat-level lvl-WARN"><span class="stat-value" id="stat-WARN">–</span><span class="stat-label">warn</span></div>
+        <div class="stat stat-level lvl-INFO"><span class="stat-value" id="stat-INFO">–</span><span class="stat-label">info</span></div>
+        <div class="stat stat-level lvl-DEBUG"><span class="stat-value" id="stat-DEBUG">–</span><span class="stat-label">debug</span></div>
+        <div class="summary-spacer"></div>
+        <span class="muted small" id="bucket-label"></span>
+      </div>
+
+      <div class="chart-wrap">
+        <svg id="chart" class="chart" role="img" aria-label="Incidentes por intervalo y nivel" preserveAspectRatio="none"></svg>
+        <div id="chart-tip" class="chart-tip" hidden></div>
+        <div id="chart-empty" class="chart-empty" hidden>Sin incidentes en este intervalo</div>
+      </div>
+
+      <div class="pills-row">
+        <div id="pills" class="pills"></div>
+        <div class="actions">
+          <button type="button" id="export" class="btn btn-ghost btn-sm" title="Descargar lo filtrado en CSV (hasta 1 000 filas)">Exportar CSV</button>
+          <button type="button" id="resolve-matching" class="btn btn-ghost btn-sm" title="Resolver todos los abiertos que cumplen el filtro">Resolver lo filtrado</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th class="col-time">Hora</th>
+              <th class="col-level">Nivel</th>
+              <th class="col-source">Fuente</th>
+              <th class="col-http">HTTP</th>
+              <th class="col-message">Mensaje</th>
+              <th class="col-actor">Actor</th>
+              <th class="col-host">Host</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="rows-empty" class="empty" hidden>Nada que enseñar con este filtro y este intervalo.</p>
+      </div>
+
+      <footer class="pager">
+        <span id="pager-label" class="muted small"></span>
+        <div class="pager-spacer"></div>
+        <label class="muted small">Filas
+          <select id="page-size">
+            <option>25</option><option selected>50</option><option>100</option><option>250</option>
+          </select>
+        </label>
+        <button type="button" id="prev" class="btn btn-ghost btn-sm">‹ Anterior</button>
+        <button type="button" id="next" class="btn btn-ghost btn-sm">Siguiente ›</button>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ─────────── métricas ─────────── -->
+  <main id="tab-metrics" class="metrics" hidden>
+    <div class="metrics-grid" id="metric-cards"></div>
+    <p id="metrics-empty" class="empty" hidden>Todavía no ha llegado ninguna métrica. La API las envía cada pocos segundos cuando <code>SERENITY_AUDIT_ENDPOINT</code> apunta aquí.</p>
+    <section class="metric-detail" id="metric-detail" hidden>
+      <header class="panel-head">
+        <h2 id="metric-title"></h2>
+        <span id="metric-sub" class="muted small"></span>
+      </header>
+      <svg id="metric-chart" class="metric-chart" role="img" aria-label="Serie de la métrica" preserveAspectRatio="none"></svg>
+    </section>
+  </main>
+
+  <!-- ─────────── detalle ─────────── -->
+  <aside id="flyout" class="flyout" hidden aria-label="Detalle del incidente">
+    <header class="flyout-head">
+      <span id="fly-level" class="badge"></span>
+      <h2 id="fly-title" class="flyout-title"></h2>
+      <button type="button" id="fly-close" class="btn btn-ghost btn-sm" aria-label="Cerrar">✕</button>
+    </header>
+    <div class="flyout-actions">
+      <button type="button" id="fly-resolve" class="btn btn-primary btn-sm">Marcar resuelto</button>
+      <button type="button" id="fly-corr" class="btn btn-ghost btn-sm" hidden>Seguir la petición</button>
+      <button type="button" id="fly-copy" class="btn btn-ghost btn-sm">Copiar JSON</button>
+    </div>
+    <nav class="subtabs">
+      <button type="button" class="subtab is-active" data-sub="fields">Campos</button>
+      <button type="button" class="subtab" data-sub="related">Relacionados</button>
+      <button type="button" class="subtab" data-sub="json">JSON</button>
+    </nav>
+    <section id="fly-fields" class="fly-section"></section>
+    <section id="fly-related" class="fly-section" hidden></section>
+    <section id="fly-json" class="fly-section" hidden><pre id="fly-json-pre"></pre></section>
+  </aside>
+  <div id="backdrop" class="backdrop" hidden></div>
+
+  <dialog id="dialog" class="dialog">
+    <form method="dialog" id="dialog-form">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-text"></p>
+      <label id="dialog-field" class="field" hidden><span id="dialog-label"></span><input id="dialog-input" maxlength="80"></label>
+      <div class="dialog-actions">
+        <button type="button" id="dialog-cancel" class="btn btn-ghost">Cancelar</button>
+        <button type="submit" id="dialog-ok" class="btn btn-primary">Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</div>
+
+<script src="/console.js"></script>
+</body>
+</html>

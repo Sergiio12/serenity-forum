@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
+import { passwordProblem } from '../../core/password-policy';
 import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FeedbackService } from '../../core/feedback.service';
+import { safeReturnUrl } from '../../core/return-url';
+import { problemMessage } from '../../core/problem-detail';
 
 /**
  * Registration page. The username is the member's one public identity: it is
@@ -24,12 +27,24 @@ export class RegisterComponent {
   private readonly auth = inject(AuthStore);
   private readonly api = inject(ForumApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(FeedbackService);
+
+  /**
+   * Where the visitor was going when asked to sign in, if anywhere: a new
+   * member who tried to reply comes back to that thread instead of the
+   * introductions board.
+   */
+  readonly returnUrl = signal<string | null>(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
+
+  /** Query parameters that carry the destination back to the login page. */
+  loginParams(): { returnUrl: string } | null {
+    const target = this.returnUrl();
+    return target ? { returnUrl: target } : null;
+  }
 
   /** Same shape the API validates for new usernames. */
   private static readonly USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
-  /** The same rule the backend enforces: length plus three character classes. */
-  private static readonly PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{10,72}$/;
 
   readonly username = signal('');
   readonly email = signal('');
@@ -46,6 +61,8 @@ export class RegisterComponent {
 
   readonly usernameInvalid = signal(false);
   readonly passwordInvalid = signal(false);
+  /** Why the password was refused, in the same words the API would answer. */
+  readonly passwordMessage = signal('');
   readonly usernameStatus = signal<'idle' | 'checking' | 'free' | 'taken' | 'invalid'>('idle');
   readonly usernameMessage = signal('');
   private availabilityTimer: ReturnType<typeof setTimeout> | null = null;
@@ -96,7 +113,10 @@ export class RegisterComponent {
   submit(): void {
     const candidate = this.username().trim();
     this.usernameInvalid.set(!RegisterComponent.USERNAME_PATTERN.test(candidate));
-    this.passwordInvalid.set(!RegisterComponent.PASSWORD_PATTERN.test(this.password()));
+    const passwordReason = passwordProblem(this.password(),
+      { username: candidate, email: this.email().trim() });
+    this.passwordMessage.set(passwordReason ?? '');
+    this.passwordInvalid.set(passwordReason !== null);
     if (this.usernameInvalid() || this.passwordInvalid() || this.usernameStatus() === 'taken'
         || !this.acceptsRules() || this.sending()) {
       return;
@@ -111,12 +131,11 @@ export class RegisterComponent {
       this.inviteCode().trim() || undefined).subscribe({
       next: () => {
         this.sending.set(false);
-        void this.router.navigate(['/c/presentaciones']);
+        void this.router.navigateByUrl(this.returnUrl() ?? '/c/presentaciones');
       },
       error: (err) => {
         this.sending.set(false);
-        const detail = (err as { error?: { detail?: string } }).error?.detail;
-        this.error.set(detail ?? 'No se pudo crear la cuenta.');
+        this.error.set(problemMessage(err, 'No se pudo crear la cuenta.'));
       },
     });
   }

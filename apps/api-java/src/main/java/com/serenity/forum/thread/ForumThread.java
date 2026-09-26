@@ -1,6 +1,7 @@
 package com.serenity.forum.thread;
 
-import com.serenity.forum.forum.Category;
+import com.serenity.forum.audit.AuditableEntity;
+import com.serenity.forum.category.Category;
 import com.serenity.forum.prefix.ThreadPrefix;
 import com.serenity.forum.user.ForumUser;
 import jakarta.persistence.Column;
@@ -12,16 +13,24 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.PrePersist;
 
 /**
  * A conversation thread inside a board. Named {@code ForumThread} to avoid clashing with
  * {@link java.lang.Thread}.
  */
+@Audited
 @Entity
+@SQLRestriction("deleted = false")
 @Table(name = "forum_threads")
-public class ForumThread {
+public class ForumThread extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -44,20 +53,27 @@ public class ForumThread {
     @Column(nullable = false)
     private boolean locked = false;
 
+    @NotAudited
+    @Column(name = "public_key", nullable = false, unique = true, length = 36)
+    private String publicKey;
+
+    @NotAudited
     @Column(nullable = false)
     private long viewCount = 0;
 
+    @NotAudited
     @Column(nullable = false)
     private long replyCount = 0;
 
-    @Column(nullable = false)
-    private Instant createdAt = Instant.now();
+    /**
+     * True while the opening message waits in the quarantine: the thread is
+     * not listed anywhere and only its author and the staff can open it.
+     */
+    @Column(name = "awaiting_review", nullable = false)
+    private boolean awaitingReview = false;
 
     @Column(nullable = false)
     private Instant lastPostAt = Instant.now();
-
-    @Column(nullable = false)
-    private boolean deleted = false;
 
     @Column(name = "best_answer_post_id")
     private Long bestAnswerPostId;
@@ -68,6 +84,21 @@ public class ForumThread {
 
     public Long getId() {
         return id;
+    }
+
+    public String getPublicKey() {
+        return publicKey;
+    }
+
+    /**
+     * Generates the public identifier on first write; the V30 migration
+     * backfills the threads that already existed.
+     */
+    @PrePersist
+    void assignPublicKey() {
+        if (publicKey == null || publicKey.isBlank()) {
+            publicKey = UUID.randomUUID().toString();
+        }
     }
 
     public Long getBestAnswerPostId() {
@@ -142,12 +173,12 @@ public class ForumThread {
         this.replyCount = replyCount;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
+    public boolean isAwaitingReview() {
+        return awaitingReview;
     }
 
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
+    public void setAwaitingReview(boolean awaitingReview) {
+        this.awaitingReview = awaitingReview;
     }
 
     public Instant getLastPostAt() {
@@ -158,11 +189,4 @@ public class ForumThread {
         this.lastPostAt = lastPostAt;
     }
 
-    public boolean isDeleted() {
-        return deleted;
-    }
-
-    public void setDeleted(boolean deleted) {
-        this.deleted = deleted;
-    }
 }

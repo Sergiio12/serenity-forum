@@ -35,6 +35,15 @@ public class MentionService {
      */
     @Transactional
     public void notifyMentions(String content, ForumUser author, Long threadId, String threadTitle) {
+        notifyMentions(content, author, threadId, null, threadTitle);
+    }
+
+    /**
+     * Same, for a mention written in one message of a thread: the notification
+     * points at that message.
+     */
+    @Transactional
+    public void notifyMentions(String content, ForumUser author, Long threadId, Long postId, String threadTitle) {
         if (content == null || content.isBlank() || author == null) {
             return;
         }
@@ -51,7 +60,7 @@ public class MentionService {
             if (user.getId().equals(author.getId())) {
                 continue;
             }
-            notificationService.notify(user, author, NotificationType.MENTION, threadId, threadTitle,
+            notificationService.notify(user, author, NotificationType.MENTION, threadId, postId, threadTitle,
                     author.getUsername() + " te ha mencionado"
                             + (threadTitle == null ? "." : " en «" + threadTitle + "»."));
         }

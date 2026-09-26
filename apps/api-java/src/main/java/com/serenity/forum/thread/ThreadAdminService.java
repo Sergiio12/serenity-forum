@@ -2,16 +2,22 @@ package com.serenity.forum.thread;
 
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
-import com.serenity.forum.forum.Category;
-import com.serenity.forum.forum.CategoryRepository;
+import com.serenity.forum.category.Category;
+import com.serenity.forum.category.CategoryRepository;
+import com.serenity.forum.access.AuditService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.post.Post;
+import com.serenity.forum.post.PostRepository;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
 
 /**
  * Staff-only thread management: fixing, closing, renaming, moving and soft deletion.
@@ -23,21 +29,27 @@ public class ThreadAdminService {
     private static final String TARGET_THREAD = "HILO";
 
     private final ForumThreadRepository threadRepository;
+    private final PostRepository postRepository;
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final ModerationService moderationService;
     private final NotificationService notificationService;
     private final ThreadService threadService;
+    private final AuditService audit;
 
-    public ThreadAdminService(ForumThreadRepository threadRepository, CategoryRepository categoryRepository,
-            UserRepository userRepository, ModerationService moderationService,
-            NotificationService notificationService, ThreadService threadService) {
+    @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
+    public ThreadAdminService(ForumThreadRepository threadRepository, PostRepository postRepository,
+            CategoryRepository categoryRepository, UserRepository userRepository,
+            ModerationService moderationService, NotificationService notificationService,
+            ThreadService threadService, AuditService audit) {
         this.threadRepository = threadRepository;
+        this.postRepository = postRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
         this.notificationService = notificationService;
         this.threadService = threadService;
+        this.audit = audit;
     }
 
     /**
@@ -88,29 +100,77 @@ public class ThreadAdminService {
     }
 
     /**
-     * Soft deletes a thread: hidden for members, recoverable by staff.
+     * Hides a thread from the community: recoverable by staff, and nothing leaves
+     * the database.
+     *
+     * <p>The messages go with the thread, at one shared instant. Two reasons: a
+     * live message of a hidden thread could still be reached by identifier, and
+     * the moderation queue renders a report by reading the thread of the reported
+     * message —a thread the visibility filter no longer loads—. And the shared
+     * instant is the mark that tells a restore which messages came with the thread
+     * and which ones their authors had deleted before: only the first come back.</p>
+     *
+     * <p>The counters of the authors follow the visibility, recalculated from the
+     * messages that remain instead of adjusting deltas: same rule as deleting a
+     * message one by one.</p>
      */
     @Transactional
     public ThreadListItemDto softDelete(Long threadId, String username, String reason) {
         ForumThread thread = requireThread(threadId);
-        requireStaff(username);
-        thread.setDeleted(true);
+        ForumUser staff = requireStaff(username);
+        Instant moment = Instant.now();
+        List<Post> messages = postRepository.findByThreadId(threadId);
+        thread.markDeleted(staff.getId(), moment);
+        messages.forEach(message -> message.markDeleted(staff.getId(), moment));
+        recount(messages.stream().map(message -> message.getAuthor().getId()).distinct().toList());
         moderationService.log(username, ModAction.DELETE_THREAD, TARGET_THREAD, thread.getTitle(), reason);
+        audit.record(username, "record_deleted", "Hilo " + threadId + " borrado por la moderación");
         notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
                 "Tu hilo «" + thread.getTitle() + "» ha sido eliminado por la moderación.");
         return threadService.toListItem(thread);
     }
 
     /**
-     * Restores a previously soft deleted thread.
+     * Brings a hidden thread back, with the messages that left with it and the
+     * counters of their authors recalculated. Messages deleted on their own —by
+     * their author, or by the moderation queue— stay deleted.
      */
     @Transactional
     public ThreadListItemDto restore(Long threadId, String username) {
-        ForumThread thread = requireThread(threadId);
+        // The thread is hidden, so the ordinary load does not see it: this is one
+        // of the two doors the visibility filter leaves open for the staff.
+        ForumThread thread = threadRepository.findIncludingHidden(threadId)
+                .orElseThrow(() -> new NotFoundException("Hilo", threadId));
         requireStaff(username);
-        thread.setDeleted(false);
+        Instant moment = thread.getDeletedAt();
+        if (moment != null) {
+            List<Post> messages = postRepository.findDeletedWithThreadAt(threadId, moment);
+            // The authors are collected before restoring anything: once the
+            // messages are visible again, the query that looks for the ones hidden
+            // at this instant no longer finds them.
+            List<Long> authorIds = postRepository.findAuthorIdsDeletedWithThreadAt(threadId, moment);
+            messages.forEach(Post::markRestored);
+            recount(authorIds);
+        }
+        thread.markRestored();
         moderationService.log(username, ModAction.RESTORE_THREAD, TARGET_THREAD, thread.getTitle(), null);
+        audit.record(username, "record_restored", "Hilo " + threadId + " restaurado");
         return threadService.toListItem(thread);
+    }
+
+    /**
+     * Recalculates the profile counters of a set of authors from the messages that
+     * are still visible. Recalculating instead of adding and subtracting keeps the
+     * counters right whichever path hid the content, and repairs any drift left
+     * behind by the ones that came before.
+     */
+    private void recount(List<Long> authorIds) {
+        for (Long authorId : authorIds) {
+            userRepository.findById(authorId).ifPresent(author -> {
+                author.setPostCount(postRepository.countByAuthorIdAndQuarantinedFalse(authorId));
+                author.setLikesReceived(postRepository.sumLikeCountByAuthorId(authorId));
+            });
+        }
     }
 
     private void notifyAuthor(ForumThread thread, String moderatorUsername, NotificationType type,
@@ -124,11 +184,12 @@ public class ThreadAdminService {
                 .orElseThrow(() -> new NotFoundException("Hilo", threadId));
     }
 
-    private void requireStaff(String username) {
+    private ForumUser requireStaff(String username) {
         ForumUser staff = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         if (!staff.isStaff()) {
             throw new ForbiddenException("Solo el equipo de moderación puede moderar hilos.");
         }
+        return staff;
     }
 }

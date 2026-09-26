@@ -21,15 +21,18 @@ const item = (id: number, read: boolean): AppNotification => ({
 describe('NotificationStore', () => {
   const feedback = { warning: jest.fn(), info: jest.fn(), error: jest.fn() };
 
+  let staff = false;
+
   const buildStore = (http: Record<string, jest.Mock>) =>
     TestBed.runInInjectionContext(() => new NotificationStore(
       http as unknown as HttpClient,
-      { isAuthenticated: () => true } as unknown as AuthStore,
+      { isAuthenticated: () => true, isStaff: () => staff } as unknown as AuthStore,
       feedback as unknown as FeedbackService,
     ));
 
   beforeEach(() => {
     jest.clearAllMocks();
+    staff = false;
   });
 
   it('refreshes both counters only while authenticated', () => {
@@ -45,6 +48,31 @@ describe('NotificationStore', () => {
     expect(store.unread()).toBe(3);
     expect(store.conversations()).toBe(1);
     expect(store.badge()).toBe('3');
+    // A member never asks for the staff queue.
+    expect(http.get).toHaveBeenCalledTimes(2);
+    expect(store.moderationBadge()).toBe('');
+  });
+
+  it('the staff also refreshes the moderation queue, and a failure keeps the last value', () => {
+    staff = true;
+    const http = {
+      get: jest.fn()
+        .mockReturnValueOnce(of({ count: 0 }))
+        .mockReturnValueOnce(of({ count: 0 }))
+        .mockReturnValueOnce(of({ count: 7 }))
+        .mockReturnValueOnce(of({ count: 0 }))
+        .mockReturnValueOnce(of({ count: 0 }))
+        .mockReturnValueOnce(throwError(() => new Error('down'))),
+    };
+    const store = buildStore(http);
+
+    store.refresh();
+    expect(http.get).toHaveBeenLastCalledWith('/api/moderation/pending-count');
+    expect(store.moderationPending()).toBe(7);
+    expect(store.moderationBadge()).toBe('7');
+
+    store.refresh();
+    expect(store.moderationPending()).toBe(7);
   });
 
   it('caps the badge label at 99+', () => {

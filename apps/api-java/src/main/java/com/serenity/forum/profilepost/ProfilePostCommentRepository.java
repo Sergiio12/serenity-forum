@@ -1,18 +1,33 @@
 package com.serenity.forum.profilepost;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /**
  * Persistence access for {@link ProfilePostComment} rows.
  */
 public interface ProfilePostCommentRepository extends JpaRepository<ProfilePostComment, Long> {
 
+    /** Lookup by the public identifier shown in URLs. */
+    Optional<ProfilePostComment> findByPublicKey(String publicKey);
+
     /**
      * The threaded comments of a wall post, oldest first (conversation order).
      */
     List<ProfilePostComment> findByPostIdOrderByCreatedAtAscIdAsc(Long postId);
+
+    /**
+     * The comments of a page of wall posts, oldest first, read in one query
+     * so the wall does not pay one per post.
+     */
+    @Query("select c from ProfilePostComment c join fetch c.author where c.post.id in :postIds"
+            + " order by c.createdAt asc, c.id asc")
+    List<ProfilePostComment> findByPostIds(@Param("postIds") Collection<Long> postIds);
 
     /**
      * Removes every comment of a post, used before deleting the post itself.

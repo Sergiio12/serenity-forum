@@ -1,0 +1,155 @@
+/* Mapa del hilo: una tira bajo el primer mensaje que se despliega en dos columnas. */
+.thread-map {
+  margin: -0.25rem 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.map-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border: none;
+  background: var(--panel-raised);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover .map-toggle { color: var(--accent); }
+}
+
+.map-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0;
+
+  div { display: flex; flex-direction: column; }
+
+  dt {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .map-when dd { font-weight: 600; font-size: 0.86rem; }
+}
+
+.map-faces {
+  display: inline-flex;
+  margin-inline-start: auto;
+
+  app-avatar {
+    margin-inline-start: -7px;
+    border: 2px solid var(--panel-raised);
+    border-radius: 50%;
+    &:first-child { margin-inline-start: 0; }
+  }
+}
+
+.map-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-faint);
+
+  app-icon { transition: transform 0.2s var(--ease-out, ease); }
+}
+
+.thread-map.open .map-toggle app-icon { transform: rotate(180deg); }
+
+.map-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 1rem 1.5rem;
+  padding: 0.85rem 1rem 1rem;
+  border-top: 1px solid var(--line);
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+
+    app-icon { color: var(--accent); }
+  }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+}
+
+.map-people li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0;
+
+  a { color: var(--text); font-weight: 600; text-decoration: none; &:hover { color: var(--accent); } }
+}
+
+.map-count {
+  margin-inline-start: auto;
+  font-size: 0.78rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-more, .map-since, .map-empty { margin: 0.4rem 0 0; font-size: 0.8rem; }
+.map-since { display: flex; align-items: center; gap: 0.3rem; }
+
+.map-popular li + li { border-top: 1px solid var(--line); }
+
+.map-jump {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.5rem 0.55rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover { background: var(--accent-soft); }
+}
+
+.map-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.map-meta { font-size: 0.76rem; strong { color: var(--accent); } }
+
+@media (max-width: 720px) {
+  .map-body { grid-template-columns: 1fr; }
+  .map-faces { margin-inline-start: 0; }
+  .map-toggle { margin-inline-start: auto; }
+}

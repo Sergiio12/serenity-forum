@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { RelativeTimePipe } from '../relative-time/relative-time.pipe';
 import { AppIconComponent } from '../icon/icon.component';
 import { AvatarComponent } from '../avatar/avatar.component';
+import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
 
 import { EditRevision, Post } from '../../core/models/api.models';
 import { EditHistoryService } from '../../core/edit-history.service';
@@ -16,7 +17,7 @@ import { renderRichText } from '../rich-text';
 @Component({
   selector: 'app-edit-history-dialog',
   standalone: true,
-  imports: [AppIconComponent, AvatarComponent, RelativeTimePipe],
+  imports: [AppIconComponent, AvatarComponent, RelativeTimePipe, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './edit-history-dialog.component.html',
   styles: `

@@ -3,7 +3,9 @@ package com.serenity.forum.thread;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -11,43 +13,84 @@ import java.util.Optional;
 /**
  * Persistence access for {@link ForumThread} entities plus the board aggregate queries.
  */
-public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> {
+public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
+        JpaSpecificationExecutor<ForumThread> {
 
     /** Visible discussions only: soft-deleted threads stay out of the site totals. */
-    long countByDeletedFalse();
+    long countByDeletedFalseAndAwaitingReviewFalse();
+
+    /**
+     * Hidden threads of the moderation overview. Native because the visibility
+     * filter of the entity excludes exactly the rows this has to count.
+     */
+    @Query(value = "select count(*) from forum_threads where deleted = true", nativeQuery = true)
+    long countHiddenThreads();
+
+    /**
+     * Loads a thread whether it is hidden or not: the staff restore needs the row
+     * the filter hides from everybody else.
+     */
+    @Query(value = "select * from forum_threads where id = :id", nativeQuery = true)
+    Optional<ForumThread> findIncludingHidden(@Param("id") Long id);
+
+    /** Lookup by the public identifier shown in URLs. */
+    Optional<ForumThread> findByPublicKey(String publicKey);
+
+    // Every public listing skips the threads whose opening message is still in
+    // the quarantine (`awaitingReview`): for the community they do not exist yet.
 
     /**
      * Lists the threads of a board, fixed threads first, then by latest activity.
      */
-    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false")
+    @Query(value = "select t from ForumThread t join fetch t.author where t.category.slug = :slug "
+            + "and t.deleted = false and t.awaitingReview = false",
+            countQuery = "select count(t.id) from ForumThread t where t.category.slug = :slug "
+                    + "and t.deleted = false and t.awaitingReview = false")
     Page<ForumThread> findByCategorySlug(String slug, Pageable pageable);
 
     /**
      * Lists the threads of a board wearing a prefix, same ordering contract.
      */
-    @Query("select t from ForumThread t where t.category.slug = :slug and t.deleted = false "
-            + "and t.prefix.prefixKey = :prefixKey")
+    @Query(value = "select t from ForumThread t join fetch t.author where t.category.slug = :slug "
+            + "and t.deleted = false and t.awaitingReview = false and t.prefix.prefixKey = :prefixKey",
+            countQuery = "select count(t.id) from ForumThread t where t.category.slug = :slug "
+                    + "and t.deleted = false and t.awaitingReview = false and t.prefix.prefixKey = :prefixKey")
     Page<ForumThread> findByCategorySlugAndPrefixKey(String slug, String prefixKey, Pageable pageable);
 
     /**
      * The most active threads of the last week, for the trending widget.
      */
-    @Query("select t from ForumThread t where t.deleted = false and t.lastPostAt > :since "
-            + "order by t.replyCount desc, t.lastPostAt desc")
+    @Query("select t from ForumThread t where t.deleted = false and t.awaitingReview = false "
+            + "and t.lastPostAt > :since order by t.replyCount desc, t.lastPostAt desc")
     java.util.List<ForumThread> findTrending(@org.springframework.data.repository.query.Param("since")
             java.time.Instant since, Pageable limit);
 
     /**
-     * Finds the latest active thread of a board, used for the "latest post" preview.
+     * Counts one more view without loading and re-saving the row: a reader is
+     * not an edit, so it must not stamp {@code updated_by}, must not open an
+     * audit revision of the thread and must not lose increments between two
+     * concurrent readers.
      */
-    Optional<ForumThread> findFirstByCategoryIdAndDeletedFalseOrderByLastPostAtDesc(Long categoryId);
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update ForumThread t set t.viewCount = t.viewCount + 1 where t.id = :id")
+    void countView(@Param("id") Long id);
+
+    /**
+     * The newest active thread of every board, in one query: the forum index
+     * used to ask one per board. Ties on {@code lastPostAt} return both rows;
+     * the caller keeps one.
+     */
+    @Query("select t from ForumThread t join fetch t.author where t.deleted = false and t.awaitingReview = false "
+            + "and t.lastPostAt = (select max(o.lastPostAt) from ForumThread o where o.category = t.category "
+            + "and o.deleted = false and o.awaitingReview = false)")
+    List<ForumThread> findLatestPerCategory();
 
     /**
      * Aggregated thread and message totals per board for the forum index.
      */
     @Query("select t.category.id as categoryId, count(t.id) as threadCount, "
             + "coalesce(sum(t.replyCount), 0) + count(t.id) as messageCount "
-            + "from ForumThread t where t.deleted = false group by t.category.id")
+            + "from ForumThread t where t.deleted = false and t.awaitingReview = false group by t.category.id")
     List<CategoryTotals> totalsPerCategory();
 
     /**
@@ -65,22 +108,44 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
     /**
      * Finds the threads created by a member, most recent first.
      */
-    List<ForumThread> findTop5ByAuthorIdAndDeletedFalseOrderByCreatedAtDesc(Long authorId);
+    List<ForumThread> findTop5ByAuthorIdAndDeletedFalseAndAwaitingReviewFalseOrderByCreatedAtDesc(Long authorId);
+
+    /**
+     * The latest discussions of a member with their board already loaded: the
+     * profile prints the board of each one, and reading it lazily costs one
+     * statement per distinct board.
+     */
+    @Query("select t from ForumThread t join fetch t.category where t.author.id = :authorId "
+            + "and t.deleted = false and t.awaitingReview = false order by t.createdAt desc")
+    List<ForumThread> findRecentByAuthorWithCategory(@Param("authorId") Long authorId, Pageable pageable);
 
     /** Paged history of one author's discussions, for the member content search. */
-    Page<ForumThread> findByAuthorIdAndDeletedFalseOrderByLastPostAtDesc(Long authorId, Pageable pageable);
+    Page<ForumThread> findByAuthorIdAndDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc(Long authorId,
+            Pageable pageable);
 
     /**
      * Searches threads by title, case insensitive.
      */
-    @Query("select t from ForumThread t where t.deleted = false and lower(t.title) like lower(:pattern)")
+    @Query(value = "select t from ForumThread t join fetch t.author where t.deleted = false "
+            + "and t.awaitingReview = false and lower(t.title) like lower(:pattern)",
+            countQuery = "select count(t.id) from ForumThread t where t.deleted = false "
+                    + "and t.awaitingReview = false and lower(t.title) like lower(:pattern)")
     Page<ForumThread> searchByTitle(String pattern, Pageable pageable);
+
+    /**
+     * Searches threads by title restricted to one author: the keyword search
+     * scoped to the content of a member.
+     */
+    @Query("select t from ForumThread t where t.deleted = false and t.awaitingReview = false "
+            + "and t.author.id = :authorId and lower(t.title) like lower(:pattern)")
+    Page<ForumThread> searchByTitleAndAuthor(String pattern, Long authorId, Pageable pageable);
 
     /**
      * Searches threads by the name of the forum they live in, so looking up
      * a board like "ansiedad" surfaces its discussions too.
      */
-    @Query("select t from ForumThread t where t.deleted = false and lower(t.category.name) like lower(:pattern)")
+    @Query("select t from ForumThread t where t.deleted = false and t.awaitingReview = false "
+            + "and lower(t.category.name) like lower(:pattern)")
     Page<ForumThread> searchByCategoryName(String pattern, Pageable pageable);
 
     /**
@@ -92,10 +157,11 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long> 
      * Threads of one board with activity after the given instant: the "new"
      * counter of the forum index for a member whose last visit is that mark.
      */
-    long countByCategoryIdAndDeletedFalseAndLastPostAtAfter(Long categoryId, java.time.Instant since);
+    long countByCategoryIdAndDeletedFalseAndAwaitingReviewFalseAndLastPostAtAfter(Long categoryId,
+            java.time.Instant since);
 
     /**
      * The threads with the latest activity, for the public RSS feed.
      */
-    java.util.List<ForumThread> findTop20ByDeletedFalseOrderByLastPostAtDesc();
+    java.util.List<ForumThread> findTop20ByDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc();
 }

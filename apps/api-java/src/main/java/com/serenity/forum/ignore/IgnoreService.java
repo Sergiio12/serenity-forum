@@ -83,6 +83,16 @@ public class IgnoreService {
     }
 
     /**
+     * Whether the viewer, already identified by the request, ignores the
+     * member behind a username: one lookup instead of two.
+     */
+    @Transactional(readOnly = true)
+    public boolean isIgnoring(Long viewerId, String targetUsername) {
+        Long targetId = users.findByUsername(targetUsername).map(ForumUser::getId).orElse(null);
+        return viewerId != null && targetId != null && ignores.existsByIgnorerIdAndIgnoredId(viewerId, targetId);
+    }
+
+    /**
      * Whether the member behind a username ignores the target member,
      * resolving both internally so callers do not need the repository.
      */

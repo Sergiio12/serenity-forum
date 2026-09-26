@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -25,5 +26,13 @@ public class TrophyController {
     @GetMapping
     public List<TrophyDto> catalogue() {
         return trophyService.listDefinitions();
+    }
+
+    /**
+     * The ladder of member titles in ascending order of required points.
+     */
+    @GetMapping("/titles")
+    public List<MemberTitleDto> titles() {
+        return Arrays.stream(MemberTitle.values()).map(MemberTitleDto::from).toList();
     }
 }

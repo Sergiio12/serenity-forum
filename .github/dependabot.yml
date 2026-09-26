@@ -103,7 +103,7 @@ updates:
   # Nota sobre Python: las tres herramientas del repositorio solo usan la
   # librería estándar, así que no hay dependencias de ejecución que vigilar. Las
   # versiones que sí envejecen (ziglang, ruff y shellcheck-py) están fijadas en
-  # scripts/bootstrap-tools.sh, que no es un manifiesto que Dependabot entienda;
+  # scripts-agent-ai/bootstrap-tools.sh, que no es un manifiesto que Dependabot entienda;
   # se suben a mano cuando toca, y la caché del flujo se rehace con el hash de
   # ese script. Las extras `lint` de los pyproject (ruff, mypy) son solo para
   # quien las instale en su propio entorno.

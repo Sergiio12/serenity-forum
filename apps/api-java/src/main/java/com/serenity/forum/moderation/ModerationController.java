@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Moderation command center: report queue, timed bans, appeals, profile
@@ -37,16 +38,19 @@ public class ModerationController {
     private final PostModerationService postModerationService;
     private final MemberContextService memberContextService;
     private final StaffTools staff;
+    private final com.serenity.forum.security.PostingRateGuard flood;
 
     public ModerationController(ModerationService moderationService, UserAdminService userAdminService,
             PermissionService permissionService, PostModerationService postModerationService,
-            MemberContextService memberContextService, StaffTools staff) {
+            MemberContextService memberContextService, StaffTools staff,
+            com.serenity.forum.security.PostingRateGuard flood) {
         this.moderationService = moderationService;
         this.userAdminService = userAdminService;
         this.permissionService = permissionService;
         this.postModerationService = postModerationService;
         this.memberContextService = memberContextService;
         this.staff = staff;
+        this.flood = flood;
     }
 
     /**
@@ -82,6 +86,7 @@ public class ModerationController {
     @ResponseStatus(HttpStatus.CREATED)
     public ReportDto createReport(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateReportRequest request) {
+        flood.checkReport(principal.getUsername());
         return moderationService.create(principal.getUsername(), request);
     }
 
@@ -128,9 +133,6 @@ public class ModerationController {
         return moderationService.bulkClose(request, principal.getUsername());
     }
 
-    /**
-     * Lists the moderation history of one member. Requires the audit permission.
-     */
     /**
      * Issues a formal warning with escalation points. Requires the warnings permission.
      */
@@ -220,6 +222,16 @@ public class ModerationController {
     public void removeMemberNote(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
         permissionService.require(principal.getUsername(), PermissionCatalog.WARNINGS);
         moderationService.removeMemberNote(principal.getUsername(), id);
+    }
+
+    /**
+     * Number of items awaiting a verdict, for the badge of the staff
+     * navigation. Same permission as the dashboard.
+     */
+    @GetMapping("/moderation/pending-count")
+    public Map<String, Long> pendingCount(@AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.AUDIT);
+        return Map.of("count", moderationService.pendingCount());
     }
 
     /**
@@ -362,21 +374,24 @@ public class ModerationController {
     }
 
     /**
-     * Silences a member for a bounded period. Staff only, hierarchy rules apply.
+     * Silences a member for a bounded period. Requires the sanctions permission,
+     * like the suspension next to it, and the hierarchy rules apply.
      */
     @PostMapping("/moderation/users/{username}/mute")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void mute(@PathVariable String username, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody MuteRequest request) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
         userAdminService.mute(username, principal.getUsername(), request.hours(), request.reason());
     }
 
     /**
-     * Lifts a silence. Staff only, hierarchy rules apply.
+     * Lifts a silence. Requires the sanctions permission and the hierarchy rules.
      */
     @PostMapping("/moderation/users/{username}/unmute")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unmute(@PathVariable String username, @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.BANS);
         userAdminService.unmute(username, principal.getUsername());
     }
 
@@ -440,9 +455,11 @@ public class ModerationController {
 
     /**
      * Staff quick action: flags a message as spam into the review queue.
+     * Requires the posts permission, like the pin toggle next to it.
      */
     @PostMapping("/posts/{id}/spam")
     public ReportDto flagSpam(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
+        permissionService.require(principal.getUsername(), PermissionCatalog.POSTS);
         return moderationService.flagSpam(id, principal.getUsername());
     }
 }

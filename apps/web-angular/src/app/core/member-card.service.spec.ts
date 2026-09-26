@@ -1,158 +1,277 @@
-import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { of, throwError, Subject } from 'rxjs';
 
-import { MemberCardService } from './member-card.service';
+import { ForumApi } from './forum-api.service';
 import { MemberCard, MemberProfile } from './models/api.models';
+import { MemberCardService } from './member-card.service';
 
-function cardOf(username: string): MemberCard {
+function card(username: string): MemberCard {
   return {
     username,
     role: 'MEMBER',
-    title: 'Nuevo miembro',
-    trophyPoints: 5,
-    postCount: 2,
-    likesReceived: 0,
+    title: 'Voz amable',
+    trophyPoints: 12,
+    postCount: 34,
+    likesReceived: 5,
     staff: false,
-    online: true,
-    createdAt: '2026-01-01T00:00:00Z',
+    online: false,
+    createdAt: '2024-01-01T00:00:00Z',
     banned: false,
-    mutedUntil: null,
-    lastSeenAt: '2026-01-01T00:00:00Z',
   };
 }
 
-function profileOf(username: string): MemberProfile {
-  return { member: cardOf(username), bio: 'Respiro despacio', location: 'Madrid', trophies: [],
-    recentThreads: [], recentPosts: [], followersCount: 3, followingCount: 1, viewerFollows: false,
-    coverStyle: 'AURORA' };
+function profile(username: string, over: Partial<MemberProfile> = {}): MemberProfile {
+  return {
+    member: card(username),
+    bio: null,
+    location: null,
+    trophies: [],
+    recentThreads: [],
+    recentPosts: [],
+    followersCount: 2,
+    followingCount: 1,
+    viewerFollows: false,
+    viewerIgnores: false,
+    birthdayToday: false,
+    birthDate: null,
+    coverStyle: 'AURORA',
+    viewerCanIgnore: false,
+    viewerCanReport: true,
+    ...over,
+  } as MemberProfile;
 }
 
-describe('MemberCardService', () => {
+/** Anchor fija a 100px from the left, 200 from the top, 40×20 px grande. */
+function anchor(rect: Partial<DOMRect> = {}): HTMLElement {
+  const el = document.createElement('a');
+  el.getBoundingClientRect = () =>
+    ({
+      left: 100,
+      top: 200,
+      right: 140,
+      bottom: 220,
+      width: 40,
+      height: 20,
+      ...rect,
+    }) as DOMRect;
+  return el;
+}
+
+describe('MemberCardService — tarjeta emergente de miembros', () => {
   let service: MemberCardService;
-  let http: HttpTestingController;
-  let anchor: HTMLElement;
+  let profileCalls: string[];
+  let profileFail: boolean;
+  let followCalls: string[];
+  let unfollowCalls: string[];
+
+  const bootService = (): void => {
+    service = TestBed.inject(MemberCardService);
+  };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
-    service = TestBed.inject(MemberCardService);
-    http = TestBed.inject(HttpTestingController);
-    anchor = document.createElement('div');
-    jest.useFakeTimers();
+    profileCalls = [];
+    profileFail = false;
+    followCalls = [];
+    unfollowCalls = [];
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: ForumApi,
+          useValue: {
+            member: (username: string) => {
+              profileCalls.push(username);
+              return profileFail
+                ? throwError(() => new Error('404'))
+                : of(profile(username));
+            },
+            followUser: (username: string) => {
+              followCalls.push(username);
+              return of({});
+            },
+            unfollowUser: (username: string) => {
+              unfollowCalls.push(username);
+              return of({});
+            },
+          },
+        },
+      ],
+    });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1024 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 800 });
+    bootService();
   });
 
   afterEach(() => {
     service.hideNow();
-    jest.useRealTimers();
-    http.verify();
+    jest.restoreAllMocks();
   });
 
-  it('opens after the hover delay, enriches with the profile and closes on leave', () => {
-    service.enter(cardOf('nube_tinta'), anchor);
-    expect(service.popup()).toBeNull();
+  it('la tarjeta aparece tras 180 ms y procede al perfil del backend', fakeAsync(() => {
+    service.enter(card('nube_tinta'), anchor());
 
-    jest.advanceTimersByTime(200);
-    const popup = service.popup();
-    expect(popup?.username).toBe('nube_tinta');
-    expect(popup?.card?.title).toBe('Nuevo miembro');
-    expect(popup?.loading).toBe(true);
+    expect(service.popup()).toBeNull(); // aún no
+    tick(180);
 
-    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
-    expect(service.popup()?.loading).toBe(false);
-    expect(service.popup()?.profile?.bio).toBe('Respiro despacio');
+    const state = service.popup()!;
+    expect(state.username).toBe('nube_tinta');
+    expect(state.pinned).toBe(false);
+    expect(state.card!.username).toBe('nube_tinta');
+    expect(profileCalls).toEqual(['nube_tinta']);
+    // observable síncrono: el perfil llega en el mismo ciclo y libera el spinner
+    expect(service.popup()!.loading).toBe(false);
+    expect(service.popup()!.profile!.followersCount).toBe(2);
+  }));
 
-    service.leave();
+  it('mientras el perfil no responde la tarjeta enseña el estado de carga', fakeAsync(() => {
+    TestBed.resetTestingModule();
+    const pendiente = new Subject<MemberProfile>();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: ForumApi,
+          useValue: {
+            member: (username: string) => {
+              profileCalls.push(username);
+              return pendiente.asObservable();
+            },
+          },
+        },
+      ],
+    });
+    service = TestBed.inject(MemberCardService);
+    service.enter('paciente', anchor());
+    tick(180);
+
+    expect(service.popup()!.loading).toBe(true);
+    expect(service.popup()!.profile).toBeNull();
+
+    pendiente.next(profile('paciente'));
+    expect(service.popup()!.loading).toBe(false);
+    expect(service.popup()!.profile!.member.username).toBe('paciente');
+  }));
+
+  it('volar al segundo usuario mientras esperaba el primero cancela al primero', fakeAsync(() => {
+    service.enter('primero', anchor());
+    tick(100);
+    service.enter('segundo', anchor());
+    tick(180);
+
+    expect(service.popup()!.username).toBe('segundo');
+    expect(profileCalls).toEqual(['segundo']); // jamás se cargó "primero"
+  }));
+
+  it('se cierra con retardo al salir y NO si el puntero llega a la tarjeta', fakeAsync(() => {
+    service.enter('nube_tinta', anchor());
+    tick(180);
     expect(service.popup()).not.toBeNull();
-    jest.advanceTimersByTime(250);
-    expect(service.popup()).toBeNull();
-  });
-
-  it('keeps the popup open while hovering the card and reuses cached profiles', () => {
-    service.enter('apuntes_y_cafe', anchor);
-    jest.advanceTimersByTime(200);
-    http.expectOne('/api/members/apuntes_y_cafe').flush(profileOf('apuntes_y_cafe'));
 
     service.leave();
-    jest.advanceTimersByTime(100);
-    service.keep();
-    jest.advanceTimersByTime(500);
-    expect(service.popup()?.username).toBe('apuntes_y_cafe');
+    tick(100);
+    service.keep(); // puntero sobre la tarjeta antes del retardo
+    tick(220);
+    expect(service.popup()).not.toBeNull();
 
+    service.leave();
+    tick(220);
+    expect(service.popup()).toBeNull();
+  }));
+
+  it('usa la caché del perfil en la segunda visita sin rellamar a la API', fakeAsync(() => {
+    service.enter('nube_tinta', anchor());
+    tick(180);
+    tick(0);
     service.hideNow();
-    service.enter('apuntes_y_cafe', anchor);
-    jest.advanceTimersByTime(200);
-    expect(service.popup()?.profile?.member.username).toBe('apuntes_y_cafe');
-    expect(service.popup()?.loading).toBe(false);
-    expect(service.popup()?.profile?.location).toBe('Madrid');
+
+    service.enter('nube_tinta', anchor());
+    tick(180); // segundo pase
+    expect(profileCalls).toEqual(['nube_tinta']); // una sola llamada
+    expect(service.popup()!.loading).toBe(false);
+    expect(service.popup()!.profile!.followersCount).toBe(2); // directo de caché
+  }));
+
+  it('un perfil inexistente libera el spinner y muestra la tarjeta mínima', fakeAsync(() => {
+    profileFail = true;
+    service.enter('fantasma', anchor());
+    tick(180);
+    tick(0);
+
+    expect(service.popup()!.profile).toBeNull();
+    expect(service.popup()!.loading).toBe(false);
+  }));
+
+  it('el perfil tardío de otra tarjeta no pisa la tarjeta ya abierta', fakeAsync(() => {
+    // Abre y NO cierra: la usuaria va por "antigua" en caché…
+    service.enter('antigua', anchor());
+    tick(180);
+    service.hideNow(); // se cierra el popup pero la petición sigue su camino
+    service.enter('reciente', anchor());
+    tick(180);
+    tick(0); // ambas responden
+    expect(service.popup()!.username).toBe('reciente');
+    expect(service.popup()!.profile!.member.username).toBe('reciente');
+  }));
+
+  it('la colocación cae abajo si hay espacio, arriba si no, y nunca sale de la ventana', fakeAsync(() => {
+    service.enter('debajo', anchor({ top: 200, bottom: 220 }));
+    tick(180);
+    let state = service.popup()!;
+    expect(state.placement).toBe('below');
+    expect(state.top).toBe(230); // rect.bottom + 10
+    // centrado: 100+40/2 - 340/2 = -50 → clamp a 10
+    expect(state.left).toBe(10);
+    service.hideNow();
+
+    service.enter('arriba', anchor({ top: 760, bottom: 780 }));
+    tick(180);
+    state = service.popup()!;
+    expect(state.placement).toBe('above');
+    expect(state.top).toBeNull();
+    expect(state.bottom).toBeGreaterThan(0);
+  }));
+
+  it('el segundo clic en el mismo nombre fijado cierra (alterna)', () => {
+    const el = anchor();
+    service.togglePinned('nube_tinta', el);
+    expect(service.popup()!.pinned).toBe(true);
+
+    service.togglePinned('nube_tinta', el);
+    expect(service.popup()).toBeNull();
   });
 
-  it('positions the card inside the viewport', () => {
-    service.enter(cardOf('nube_tinta'), anchor);
-    jest.advanceTimersByTime(200);
-    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
-    const popup = service.popup();
-    expect(popup?.placement).toBe('below');
-    expect(popup!.left).toBeGreaterThanOrEqual(10);
-    expect(popup!.top).toBeGreaterThanOrEqual(10);
-  });
-
-  it('pins the card open on click and keeps it open on hover-out', () => {
-    service.openPinned('nube_tinta', anchor);
-    const popup = service.popup();
-    expect(popup?.pinned).toBe(true);
-    expect(popup?.username).toBe('nube_tinta');
-    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
-
-    jest.advanceTimersByTime(500);
-    expect(service.popup()?.username).toBe('nube_tinta');
+  it('la tarjeta fijada no se cierra por salir el puntero ni por clic dentro', fakeAsync(() => {
+    service.openPinned('nube_tinta', anchor());
+    expect(service.popup()!.pinned).toBe(true);
 
     service.leave();
-    jest.advanceTimersByTime(500);
-    expect(service.popup()?.username).toBe('nube_tinta');
-  });
+    tick(500); // fijada: hover-out no manda aun paseando el tiempo
+    expect(service.popup()).not.toBeNull();
 
-  it('toggles the pinned card off when clicking the same member again', () => {
-    service.togglePinned('nube_tinta', anchor);
-    expect(service.popup()?.pinned).toBe(true);
-    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
+    // y un clic dentro de la tarjeta tampoco la tumba
+    const capa = document.createElement('div');
+    capa.className = 'hover-layer';
+    const dentro = document.createElement('span');
+    capa.appendChild(dentro);
+    service.closeIfOutside(dentro);
+    expect(service.popup()).not.toBeNull();
 
-    service.togglePinned('nube_tinta', anchor);
+    // un clic en otro lugar sí: la tarjeta fijada se va
+    service.closeIfOutside(document.createElement('p'));
     expect(service.popup()).toBeNull();
-  });
+  }));
 
-  it('closes a pinned card on outside clicks but not on card clicks', () => {
-    service.openPinned('nube_tinta', anchor);
-    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
-
-    const inside = document.createElement('button');
-    document.body.appendChild(inside);
-    const layer = document.createElement('div');
-    layer.className = 'hover-layer';
-    layer.appendChild(inside);
-    document.body.appendChild(layer);
-    service.closeIfOutside(inside);
-    expect(service.popup()?.username).toBe('nube_tinta');
-
-    service.closeIfOutside(document.body);
-    expect(service.popup()).toBeNull();
-    layer.remove();
-  });
-
-  it('follows and unfollows from the card keeping the cache in sync', () => {
-    service.openPinned('nube_tinta', anchor);
-    http.expectOne('/api/members/nube_tinta').flush(profileOf('nube_tinta'));
+  it('seguir suma seguidores, actualiza la tarjeta visible y deja la caché lista', () => {
+    service.openPinned('nube_tinta', anchor());
+    expect(service.popup()!.profile!.followersCount).toBe(2);
 
     service.toggleFollow();
-    const follow = http.expectOne('/api/members/nube_tinta/follow');
-    expect(follow.request.method).toBe('POST');
-    follow.flush(null);
-    expect(service.popup()?.profile?.viewerFollows).toBe(true);
-    expect(service.popup()?.profile?.followersCount).toBe(4);
+    expect(followCalls).toEqual(['nube_tinta']);
+    expect(service.popup()!.profile!.viewerFollows).toBe(true);
+    expect(service.popup()!.profile!.followersCount).toBe(3);
 
+    // y el camino inverso llama a unfollow y resta
     service.toggleFollow();
-    const unfollow = http.expectOne('/api/members/nube_tinta/follow');
-    expect(unfollow.request.method).toBe('DELETE');
-    unfollow.flush(null);
-    expect(service.popup()?.profile?.viewerFollows).toBe(false);
-    expect(service.popup()?.profile?.followersCount).toBe(3);
+    expect(unfollowCalls).toEqual(['nube_tinta']);
+    expect(service.popup()!.profile!.viewerFollows).toBe(false);
+    expect(service.popup()!.profile!.followersCount).toBe(2);
   });
 });

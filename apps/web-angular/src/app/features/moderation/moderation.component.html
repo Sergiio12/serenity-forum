@@ -2,17 +2,25 @@
 
 <div class="page-head console-head">
   <div class="console-title">
-    <span class="console-glyph" aria-hidden="true"><app-icon name="shield" [size]="22" /></span>
-    <div>
-      <h1>Centro de moderación</h1>
-      <p class="subtitle">Denuncias, sanciones con apelación, aislamientos y auditoría del equipo.</p>
-    </div>
+    <p class="eyebrow">Equipo del foro</p>
+    <h1>Centro de moderación</h1>
+    <p class="subtitle">Denuncias, sanciones con apelación, aislamientos y auditoría del equipo.</p>
   </div>
   @if (overview(); as snapshot) {
-    <div class="console-pills">
-      <span class="pill danger"><strong>{{ snapshot.openReports }}</strong> denuncias abiertas</span>
-      <span class="pill"><strong>{{ snapshot.activeBans }}</strong> sanciones activas</span>
-      <span class="pill"><strong>{{ snapshot.openAppeals }}</strong> apelaciones</span>
+    <div class="console-stats" aria-label="Estado de la cola">
+      <span class="stat" [class.attention]="snapshot.openReports > 0">
+        <strong>{{ snapshot.openReports }}</strong> denuncias abiertas
+      </span>
+      <span class="stat" [class.attention]="snapshot.quarantined > 0">
+        <strong>{{ snapshot.quarantined }}</strong> en cuarentena
+      </span>
+      <span class="stat"><strong>{{ snapshot.activeBans }}</strong> sanciones activas</span>
+      <span class="stat"><strong>{{ snapshot.openAppeals }}</strong> apelaciones</span>
+      <button type="button" class="btn btn-ghost btn-sm refresh-overview" (click)="loadOverview()"
+              [disabled]="overviewLoading()" [title]="overviewAt() ? 'Actualizado ' + (overviewAt() | timeAgo) : 'Actualizar'">
+        <app-icon name="restore" [size]="13" aria-hidden="true" />
+        {{ overviewLoading() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
     </div>
   }
 </div>
@@ -31,61 +39,96 @@
       @if (tab.id === 'reports' && overview()?.openReports) {
         <span class="tab-badge">{{ overview()!.openReports }}</span>
       }
+      @if (tab.id === 'quarantine' && overview()?.quarantined) {
+        <span class="tab-badge">{{ overview()!.quarantined }}</span>
+      }
       {{ tab.label }}
     </button>
   }
 </nav>
 
 @if (activeTab() === 'overview') {
+  @if (overviewFailed()) {
+    <div class="empty-state overview-failed" role="alert">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar el resumen</h3>
+      <p>Las colas siguen disponibles en sus pestañas; comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="loadOverview()" [disabled]="overviewLoading()">Reintentar</button>
+    </div>
+  } @else if (!overview()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  }
   @if (overview(); as snapshot) {
     <div class="overview-grid">
-      <button type="button" class="stat-card attention" (click)="selectTab('reports')">
-        <span class="card-icon"><app-icon name="flag" [size]="17" /></span>
+      <button type="button" class="stat-card" [class.attention]="snapshot.quarantined > 0" (click)="selectTab('quarantine')">
+        <span class="value">{{ snapshot.quarantined }}</span>
+        <span class="label">En cuarentena</span>
+      </button>
+      <button type="button" class="stat-card" [class.attention]="snapshot.openReports > 0" (click)="selectTab('reports')">
         <span class="value">{{ snapshot.openReports }}</span>
         <span class="label">Denuncias abiertas</span>
       </button>
       <div class="stat-card">
-        <span class="card-icon"><app-icon name="check" [size]="17" /></span>
         <span class="value">{{ snapshot.resolvedReports }}</span>
         <span class="label">Denuncias resueltas</span>
       </div>
-      <button type="button" class="stat-card danger" (click)="selectTab('bans')">
-        <span class="card-icon"><app-icon name="lock" [size]="17" /></span>
+      <button type="button" class="stat-card" (click)="selectTab('bans')">
         <span class="value">{{ snapshot.activeBans }}</span>
         <span class="label">Sanciones activas</span>
       </button>
-      <button type="button" class="stat-card warning" (click)="selectTab('appeals')">
-        <span class="card-icon"><app-icon name="reply" [size]="17" /></span>
+      <button type="button" class="stat-card" [class.attention]="snapshot.openAppeals > 0" (click)="selectTab('appeals')">
         <span class="value">{{ snapshot.openAppeals }}</span>
         <span class="label">Apelaciones pendientes</span>
       </button>
       <button type="button" class="stat-card" (click)="selectTab('isolations')">
-        <span class="card-icon"><app-icon name="users" [size]="17" /></span>
         <span class="value">{{ snapshot.isolations }}</span>
         <span class="label">Aislamientos</span>
       </button>
       <button type="button" class="stat-card warning" (click)="selectTab('bans')">
-        <span class="card-icon"><app-icon name="warn" [size]="17" /></span>
         <span class="value">{{ snapshot.warnings }}</span>
         <span class="label">Avisos emitidos</span>
       </button>
-      <div class="stat-card warning">
-        <span class="card-icon"><app-icon name="eye-off" [size]="17" /></span>
+      <button type="button" class="stat-card warning" (click)="openLogFor('MUTE')">
         <span class="value">{{ snapshot.mutedUsers }}</span>
         <span class="label">Miembros silenciados</span>
-      </div>
-      <div class="stat-card">
-        <span class="card-icon"><app-icon name="trash" [size]="17" /></span>
+      </button>
+      <button type="button" class="stat-card" (click)="openLogFor('DELETE_THREAD')">
         <span class="value">{{ snapshot.deletedThreads }}</span>
         <span class="label">Hilos eliminados</span>
-      </div>
-      <div class="stat-card">
-        <span class="card-icon"><app-icon name="list" [size]="17" /></span>
+      </button>
+      <button type="button" class="stat-card" (click)="openLogFor('')">
         <span class="value">{{ snapshot.logEntries }}</span>
         <span class="label">Acciones registradas</span>
-      </div>
+      </button>
     </div>
   }
+
+  <section class="inspector-panel" aria-labelledby="inspector-title">
+    <header class="section-head">
+      <h2 id="inspector-title"><app-icon name="search" [size]="16" /> Inspector de miembros</h2>
+    </header>
+    <form class="inspector-form" (ngSubmit)="inspectMember()">
+      <input type="text" maxlength="30" placeholder="Nombre de usuario"
+             aria-label="Inspeccionar el estado de un miembro"
+             [value]="inspectorQuery()" (input)="inspectorQuery.set($any($event.target).value)" />
+      <button type="submit" class="btn btn-primary btn-sm"
+              [disabled]="inspectorLoading() || !inspectorQuery().trim()">
+        {{ inspectorLoading() ? 'Buscando…' : 'Inspeccionar' }}
+      </button>
+    </form>
+    @if (inspectorFailed()) {
+      <p class="inspector-error" role="alert">
+        No se encontró a «{{ inspectorQuery().trim() }}» o no se pudo cargar su ficha.
+      </p>
+    }
+    @if (inspector(); as inspected) {
+      <ng-container *ngTemplateOutlet="dossierTpl; context: {
+        $implicit: contexts()[inspected],
+        loading: inspectorLoading()
+      }"></ng-container>
+    }
+  </section>
 }
 
 @if (activeTab() === 'quarantine') {
@@ -102,8 +145,12 @@
       <article class="report-card quarantine-card">
         <header class="report-head">
           <span class="status-badge pending">EN REVISIÓN</span>
+          @if (item.sensitiveContent) {
+            <span class="status-badge sensitive">CONTENIDO SENSIBLE</span>
+          }
           <span class="meta">{{ item.createdAt | timeAgo }} · en
-            <a routerLink="/t/{{ item.threadId }}">{{ item.threadTitle }}</a></span>
+            <a [routerLink]="['/t', item.threadKey ?? item.threadId]"
+               [fragment]="item.postKey ? 'post-' + item.postKey : undefined">{{ item.threadTitle }}</a></span>
         </header>
         <div class="quarantine-author">
           <app-avatar [username]="item.author.username" [size]="34" [appMemberCard]="item.author" />
@@ -112,12 +159,37 @@
             <span class="meta"> · {{ item.author.postCount }} mensajes · {{ item.author.trophyPoints }} puntos</span>
           </div>
         </div>
-        <p class="quarantine-content">{{ item.content }}</p>
-        <footer class="report-actions">
-          <button type="button" class="btn btn-brand btn-sm" (click)="approveQuarantine(item.postId)">
-            Aprobar y publicar
+        @if (isQuarantineCovered(item)) {
+          <div class="quarantine-cover">
+            <p>El autor marcó este mensaje como sensible. Se muestra solo cuando lo pidas.</p>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="revealQuarantine(item)">
+              <app-icon name="eye" [size]="13" /> Mostrar el texto
+            </button>
+          </div>
+        } @else {
+          <p class="quarantine-content">{{ item.content }}</p>
+        }
+        <button type="button" class="context-toggle"
+                [attr.aria-expanded]="openContext() === item.author.username"
+                (click)="toggleContext(item.author.username)">
+          <app-icon [name]="openContext() === item.author.username ? 'close' : 'users'" [size]="12" />
+          {{ openContext() === item.author.username ? 'Ocultar ficha del autor'
+            : 'Ficha de ' + item.author.username }}
+        </button>
+        @if (openContext() === item.author.username) {
+          <ng-container *ngTemplateOutlet="dossierTpl; context: {
+            $implicit: contexts()[item.author.username],
+            loading: contextLoading() === item.author.username
+          }"></ng-container>
+        }
+        <footer class="report-actions row-actions">
+          <button type="button" class="row-action" (click)="approveQuarantine(item.postId)">
+            <app-icon name="check" [size]="13" /> Aprobar y publicar
           </button>
-          <button type="button" class="btn btn-danger btn-sm" (click)="rejectQuarantine(item.postId)">Rechazar</button>
+          <span class="row-sep" aria-hidden="true"></span>
+          <button type="button" class="row-action danger" (click)="rejectQuarantine(item.postId)">
+            <app-icon name="close" [size]="13" /> Rechazar
+          </button>
         </footer>
       </article>
     }
@@ -127,7 +199,8 @@
 @if (activeTab() === 'reports') {
   <div class="filter-row">
     @for (option of filters; track option) {
-      <button type="button" class="chip" [class.active]="filter() === option" (click)="setFilter(option)">
+      <button type="button" class="chip" [class.active]="filter() === option" (click)="setFilter(option)"
+              [attr.aria-pressed]="filter() === option">
         {{ filterLabels[option] }}
       </button>
     }
@@ -148,6 +221,7 @@
         {{ selected().size === 1 ? 'denuncia seleccionada' : 'denuncias seleccionadas' }}
       </span>
       <input type="text" class="bulk-note" maxlength="400"
+             aria-label="Nota común para el lote (opcional)"
              placeholder="Nota común para el lote (opcional)"
              [value]="bulkNote()" (input)="bulkNote.set($any($event.target).value)" />
       <button class="btn btn-primary btn-sm" type="button" [disabled]="bulkBusy()"
@@ -210,11 +284,13 @@
           Denunciado por <strong>{{ report.reporterUsername }}</strong> en
           @if (report.contextType === 'MURO') {
             <a [routerLink]="['/miembros', report.contextOwner]">{{ report.contextLabel }}</a>
-          } @else {
-            <a [routerLink]="['/t', report.threadId]" [fragment]="'post-' + report.postId">{{ report.threadTitle }}</a>
-            <a class="jump" [routerLink]="['/t', report.threadId]" [fragment]="'post-' + report.postId">
+          } @else if (report.contextType === 'HILO') {
+            <a [routerLink]="['/t', report.threadId]" [fragment]="'post-' + (report.postKey || report.postId)">{{ report.threadTitle }}</a>
+            <a class="jump" [routerLink]="['/t', report.threadId]" [fragment]="'post-' + (report.postKey || report.postId)">
               <app-icon name="reply" [size]="11" /> Ver mensaje
             </a>
+          } @else {
+            <span class="meta">{{ report.contextLabel ?? 'contenido eliminado' }}</span>
           }
         </p>
 
@@ -227,53 +303,39 @@
               : 'Ficha de ' + report.content.authorUsername }}
           </button>
           @if (openContext() === report.content.authorUsername) {
-            <div class="member-context">
-              @if (contextLoading() === report.content.authorUsername) {
-                <p class="muted">Cargando la ficha…</p>
-              }
-              @if (contexts()[report.content.authorUsername]; as dossier) {
-                <dl>
-                  <div><dt>Rol</dt>
-                    <dd>{{ dossier.staff ? 'Equipo del foro' : 'Miembro' }} · desde
-                      {{ dossier.joinedAt | timeAgo }}</dd></div>
-                  <div [class.alert]="dossier.warningPoints > 0"><dt>Puntos de aviso</dt>
-                    <dd>{{ dossier.warningPoints }} en {{ dossier.warningCount }}
-                      {{ dossier.warningCount === 1 ? 'aviso' : 'avisos' }}</dd></div>
-                  <div [class.alert]="dossier.openContentReports > 0"><dt>Contenido denunciado</dt>
-                    <dd>{{ dossier.openContentReports }} abiertas de {{ dossier.contentReports }}</dd></div>
-                  <div><dt>Denuncias presentadas</dt><dd>{{ dossier.reportsFiled }}</dd></div>
-                  <div><dt>Notas del equipo</dt><dd>{{ dossier.noteCount }}</dd></div>
-                  <div><dt>Aislamientos</dt><dd>{{ dossier.isolationCount }}</dd></div>
-                </dl>
-                <p class="context-flags">
-                  @if (dossier.banned) {
-                    <span class="flag danger"><app-icon name="lock" [size]="11" />
-                      Sancionado{{ dossier.bannedUntil ? ' hasta ' + (dossier.bannedUntil | timeAgo) : ' de forma permanente' }}
-                    </span>
-                  }
-                  @if (dossier.muted) {
-                    <span class="flag warning"><app-icon name="eye-off" [size]="11" /> Silenciado</span>
-                  }
-                  @if (!dossier.banned && !dossier.muted) {
-                    <span class="flag calm"><app-icon name="check" [size]="11" /> Sin sanciones activas</span>
-                  }
-                  <a class="flag link" [routerLink]="['/miembros', dossier.username]">Abrir perfil</a>
-                </p>
-              }
-            </div>
+            <ng-container *ngTemplateOutlet="dossierTpl; context: {
+              $implicit: contexts()[report.content.authorUsername],
+              loading: contextLoading() === report.content.authorUsername
+            }"></ng-container>
           }
         }
 
         @if (report.status === 'OPEN') {
           <div class="resolution">
             <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"
+                   [attr.aria-label]="'Nota de resolución para el reporte #' + report.id"
                    [value]="note(report.id)" (input)="writeNote(report.id, $any($event.target).value)" />
             <button class="btn btn-primary btn-sm" type="button" (click)="resolve(report)">
               <app-icon name="check" [size]="13" /> Resolver
             </button>
-            <button class="btn btn-ghost btn-sm" type="button" (click)="dismiss(report)">
+            <button class="row-action" type="button" (click)="dismiss(report)">
               <app-icon name="close" [size]="13" /> Descartar
             </button>
+            @if (report.content; as content) {
+              <span class="row-sep" aria-hidden="true"></span>
+              <button class="row-action" type="button" (click)="openBanDialog(content.authorUsername)">
+                <app-icon name="lock" [size]="13" /> Sancionar autor
+              </button>
+            }
+            @if (report.postId) {
+              <span class="row-sep" aria-hidden="true"></span>
+              <button class="row-action danger" type="button"
+                      [disabled]="destroying() === report.id"
+                      (click)="deleteReported(report)">
+                <app-icon name="trash" [size]="13" />
+                {{ destroying() === report.id ? 'Eliminando…' : 'Eliminar mensaje' }}
+              </button>
+            }
           </div>
         } @else {
           <p class="handled">
@@ -302,8 +364,10 @@
   <div class="toolbar">
     <div class="filter-row">
       <button type="button" class="chip" [class.active]="banFilter() === 'active'"
+              [attr.aria-pressed]="banFilter() === 'active'"
               (click)="setBanFilter('active')">Activas</button>
       <button type="button" class="chip" [class.active]="banFilter() === 'history'"
+              [attr.aria-pressed]="banFilter() === 'history'"
               (click)="setBanFilter('history')">Historial</button>
     </div>
     <span class="spacer"></span>
@@ -337,7 +401,7 @@
               </td>
               <td class="detail">{{ ban.reason }}</td>
               <td>{{ ban.issuedByUsername }}</td>
-              <td class="remaining">{{ remainingLabel(ban) }}</td>
+              <td class="remaining" [attr.title]="liveSeconds(ban) > 0 ? durationText(liveSeconds(ban)) : null">{{ remainingLabel(ban) }}</td>
               <td>
                 @if (ban.liftedAt) {
                   <span class="state-badge lifted">Levantada</span>
@@ -347,14 +411,16 @@
                   <span class="state-badge active">En curso</span>
                 }
               </td>
-              <td>
+              <td><span class="row-actions">
+                <button class="row-action" type="button" (click)="openBanDetail(ban)">
+                  <app-icon name="eye" [size]="13" /> Ficha
+                </button>
                 @if (!ban.liftedAt && ban.remainingSeconds !== 0) {
-                  <button class="btn btn-ghost btn-sm" type="button"
-                          (click)="liftBan(ban)">
+                  <button class="row-action" type="button" (click)="liftBan(ban)">
                     <app-icon name="unlock" [size]="13" /> Levantar
                   </button>
                 }
-              </td>
+              </span></td>
             </tr>
           }
         </tbody>
@@ -400,6 +466,7 @@
   <div class="filter-row">
     @for (option of appealFilters; track option) {
       <button type="button" class="chip" [class.active]="appealFilter() === option"
+              [attr.aria-pressed]="appealFilter() === option"
               (click)="setAppealFilter(option)">
         {{ option === 'PENDING' ? 'Pendientes' : option === 'ACCEPTED' ? 'Aceptadas'
           : option === 'REJECTED' ? 'Rechazadas' : 'Todas' }}
@@ -429,8 +496,8 @@
           </header>
           <p class="reason">«{{ appeal.message }}»</p>
           <p class="target">
-            Sanción de <strong>{{ appeal.banReason }}</strong> · emitida por
-            <strong>{{ appeal.banExpiresAt === null ? 'permanente' : 'temporal' }}</strong>
+            Sanción <strong>{{ appeal.banExpiresAt === null ? 'permanente' : 'temporal' }}</strong>
+            por <strong>{{ appeal.banReason }}</strong>
           </p>
           <p class="target">Asignada a:
             @if (appeal.assignedToUsername) {
@@ -439,19 +506,36 @@
               <span class="muted">sin asignar</span>
             }
           </p>
+          <button type="button" class="context-toggle"
+                  [attr.aria-expanded]="openContext() === appeal.username"
+                  (click)="toggleContext(appeal.username)">
+            <app-icon [name]="openContext() === appeal.username ? 'close' : 'users'" [size]="12" />
+            {{ openContext() === appeal.username ? 'Ocultar ficha del apelante'
+              : 'Ficha de ' + appeal.username }}
+          </button>
+          @if (openContext() === appeal.username) {
+            <ng-container *ngTemplateOutlet="dossierTpl; context: {
+              $implicit: contexts()[appeal.username],
+              loading: contextLoading() === appeal.username
+            }"></ng-container>
+          }
           @if (appeal.status === 'PENDING') {
             <div class="resolution">
               <input type="text" maxlength="30" placeholder="Reasignar a… (vacío = yo)"
+                     aria-label="Reasignar la apelación a otro moderador; vacío te la asigna a ti"
                      [value]="assignee(appeal.id)" (input)="writeAssignee(appeal.id, $any($event.target).value)" />
-              <button class="btn btn-ghost btn-sm" type="button" (click)="assignToMe(appeal)">
+              <button class="row-action" type="button" (click)="assignToMe(appeal)">
                 <app-icon name="at" [size]="13" /> Asignármela
               </button>
               @if (assignee(appeal.id).trim()) {
-                <button class="btn btn-ghost btn-sm" type="button" (click)="assignToWritten(appeal)">Asignar</button>
+                <button class="row-action" type="button" (click)="assignToWritten(appeal)">
+                  <app-icon name="users" [size]="13" /> Asignar
+                </button>
               }
             </div>
             <div class="resolution">
               <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"
+                     [attr.aria-label]="'Nota de resolución para la apelación #' + appeal.id"
                      [value]="appealNote(appeal.id)"
                      (input)="writeAppealNote(appeal.id, $any($event.target).value)" />
               <button class="btn btn-primary btn-sm" type="button" (click)="resolveAppeal(appeal, true)">
@@ -482,14 +566,15 @@
       <p class="muted">El miembro aislado no podrá reaccionar a los mensajes del perfil objetivo, escribir
         en su muro ni escribirle por mensaje privado, hasta que se retire.</p>
       <div class="isolation-fields">
-        <input type="text" maxlength="30" placeholder="Miembro aislado"
+        <input type="text" maxlength="30" placeholder="Miembro aislado" aria-label="Miembro aislado"
                [ngModel]="isolationUser()" (ngModelChange)="isolationUser.set($event)" />
         <span class="muted">no puede interactuar con</span>
-        <input type="text" maxlength="30" placeholder="Perfil objetivo"
+        <input type="text" maxlength="30" placeholder="Perfil objetivo" aria-label="Perfil objetivo de la restricción"
                [ngModel]="isolationTarget()" (ngModelChange)="isolationTarget.set($event)" />
       </div>
       <div class="resolution">
         <input type="text" maxlength="400" placeholder="Motivo (opcional, queda en el registro)"
+               aria-label="Motivo de la restricción (opcional; queda en el registro)"
                [ngModel]="isolationReason()" (ngModelChange)="isolationReason.set($event)" />
         <button class="btn btn-primary" type="button" (click)="createIsolation()">
           <app-icon name="eye-off" [size]="13" /> Aislar
@@ -525,7 +610,7 @@
               <td class="detail">{{ iso.reason || '—' }}</td>
               <td>{{ iso.issuedByUsername }}</td>
               <td>
-                <button class="btn btn-ghost btn-sm" type="button" (click)="removeIsolation(iso)">
+                <button class="row-action" type="button" (click)="removeIsolation(iso)">
                   <app-icon name="restore" [size]="13" /> Retirar
                 </button>
               </td>
@@ -553,8 +638,9 @@
           }
         </select>
         <input type="text" placeholder="Filtrar por moderador…" maxlength="30"
+               aria-label="Filtrar el registro por moderador"
                [value]="logModerator()" (input)="logModerator.set($any($event.target).value)"
-               (keyup.enter)="applyLogFilters()" aria-label="Filtrar por moderador" />
+               (keyup.enter)="applyLogFilters()" />
         <button class="btn btn-ghost btn-sm" type="button" (click)="applyLogFilters()">
           <app-icon name="search" [size]="13" /> Filtrar
         </button>
@@ -571,8 +657,17 @@
         <tbody>
           @for (entry of page.items; track entry.id) {
             <tr>
-              <td><span class="action-badge">{{ actionLabel(entry.action) }}</span></td>
-              <td>{{ entry.targetLabel }}</td>
+              <td><span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) }}</span></td>
+              <td>
+                @if (entry.targetType) {
+                  <span class="target-type">{{ entry.targetType | lowercase }}</span>
+                }
+                @if (entry.targetType === 'USUARIO') {
+                  <a [routerLink]="['/miembros', entry.targetLabel]" [appMemberCard]="entry.targetLabel">{{ entry.targetLabel }}</a>
+                } @else {
+                  {{ entry.targetLabel }}
+                }
+              </td>
               <td class="detail">{{ entry.detail || '—' }}</td>
               <td><a [routerLink]="['/miembros', entry.moderatorUsername]"
                      [appMemberCard]="entry.moderatorUsername">{{ entry.moderatorUsername }}</a></td>
@@ -593,7 +688,7 @@
 @if (banDialogOpen()) {
   <div class="modal-backdrop" role="presentation" (click)="closeBanDialog()">
     <div class="modal-card ban-dialog" role="dialog" aria-modal="true" aria-label="Nueva sanción"
-         (click)="$event.stopPropagation()">
+         appFocusOnShow (click)="$event.stopPropagation()">
       <header class="dialog-head danger">
         <app-icon name="lock" [size]="16" />
         <div>
@@ -602,13 +697,13 @@
         </div>
       </header>
       <div class="form-field">
-        <label>Usuario a sancionar</label>
-        <input type="text" maxlength="30" placeholder="nombre de usuario"
+        <label for="ban-target">Usuario a sancionar</label>
+        <input id="ban-target" type="text" maxlength="30" placeholder="nombre de usuario"
                [ngModel]="banTarget()" (ngModelChange)="banTarget.set($event)" />
       </div>
       <div class="form-field">
-        <label>Motivo (lo verá el sancionado)</label>
-        <textarea rows="3" maxlength="400" placeholder="Describe con precisión qué norma se incumplió…"
+        <label for="ban-reason">Motivo (lo verá el sancionado)</label>
+        <textarea id="ban-reason" rows="3" maxlength="400" placeholder="Describe con precisión qué norma se incumplió…"
                   [ngModel]="banReason()" (ngModelChange)="banReason.set($event)"></textarea>
       </div>
       <div class="form-field">
@@ -647,3 +742,140 @@
     </div>
   </div>
 }
+
+@if (banDetail(); as detail) {
+  <div class="modal-backdrop" role="presentation" (click)="closeBanDetail()">
+    <div class="modal-card ban-detail-dialog" role="dialog" aria-modal="true"
+         [attr.aria-label]="'Detalle de la sanción ' + detail.id"
+         appFocusOnShow (click)="$event.stopPropagation()">
+      <header class="dialog-head neutral">
+        <app-icon name="lock" [size]="16" />
+        <div>
+          <h3>Sanción #{{ detail.id }} · {{ detail.username }}</h3>
+          <p class="muted">
+            @if (detail.liftedAt) { Levantada }
+            @else if (detail.remainingSeconds === 0) { Cumplida }
+            @else { En curso }
+            · emitida el {{ longDateTime(detail.createdAt) }}
+          </p>
+        </div>
+      </header>
+
+      @if (detail.liftedAt) {
+        <p class="ban-state-line">
+          <app-icon name="unlock" [size]="13" />
+          Levantada el {{ longDateTime(detail.liftedAt) }}
+          {{ detail.liftedByUsername ? ' por @' + detail.liftedByUsername : '' }}.
+          @if (detail.liftNote) { Nota: «{{ detail.liftNote }}» }
+        </p>
+      }
+      @if (detail.remainingSeconds < 0) {
+        <p class="ban-state-line permanent">
+          <app-icon name="lock" [size]="13" /> Sanción permanente: sin caducidad propia.
+        </p>
+      }
+      @if (!detail.liftedAt && detail.remainingSeconds > 0) {
+        <section class="ban-timer" aria-label="Tiempo restante de la sanción">
+          <div class="bt-head">
+            <span class="bt-label"><app-icon name="clock" [size]="13" /> Tiempo restante</span>
+            <span class="bt-value">{{ durationText(liveSeconds(detail)) }}</span>
+          </div>
+          <div class="bt-track" role="progressbar" aria-label="Parte de la sanción ya cumplida"
+               [attr.aria-valuenow]="banProgress(detail)" aria-valuemin="0" aria-valuemax="100">
+            <span class="bt-fill" [style.width.%]="banProgress(detail)"></span>
+          </div>
+          <p class="bt-ends">Caduca el <strong>{{ longDateTime(detail.expiresAt) }}</strong>
+            · duración original {{ originalDuration(detail) }}</p>
+        </section>
+      }
+
+      <dl class="detail-facts">
+        <div class="fact-wide"><dt>Motivo</dt><dd>{{ detail.reason }}</dd></div>
+        <div><dt>Miembro</dt>
+          <dd><a [routerLink]="['/miembros', detail.username]" [appMemberCard]="detail.username">{{ detail.username }}</a></dd>
+        </div>
+        <div><dt>Emitida por</dt><dd>{{ detail.issuedByUsername }}</dd></div>
+        <div><dt>Emitida el</dt><dd>{{ longDateTime(detail.createdAt) }}</dd></div>
+        <div><dt>Caduca</dt><dd>{{ longDateTime(detail.expiresAt) }}</dd></div>
+      </dl>
+
+      <div class="ban-actions">
+        @if (!detail.liftedAt && detail.remainingSeconds !== 0) {
+          <button class="row-action" type="button" (click)="liftBan(detail); closeBanDetail()">
+            <app-icon name="unlock" [size]="13" /> Levantar sanción
+          </button>
+        }
+        <button class="btn btn-ghost" type="button" (click)="closeBanDetail()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}
+
+<ng-template #dossierTpl let-dossier let-loading="loading">
+  <div class="member-context">
+    @if (loading) {
+      <p class="muted">Cargando la ficha…</p>
+    }
+    @if (dossier) {
+      <dl>
+        <div><dt>Rol</dt>
+          <dd>{{ dossier.staff ? 'Equipo del foro' : 'Miembro' }} · desde
+            {{ dossier.joinedAt | timeAgo }}</dd></div>
+        <div [class.alert]="dossier.warningPoints > 0"><dt>Puntos de aviso</dt>
+          <dd>{{ dossier.warningPoints }} en {{ dossier.warningCount }}
+            {{ dossier.warningCount === 1 ? 'aviso' : 'avisos' }}</dd></div>
+        <div [class.alert]="dossier.openContentReports > 0"><dt>Contenido denunciado</dt>
+          <dd>{{ dossier.openContentReports }} abiertas de {{ dossier.contentReports }}</dd></div>
+        <div><dt>Denuncias presentadas</dt><dd>{{ dossier.reportsFiled }}</dd></div>
+        <div><dt>Notas del equipo</dt><dd>{{ dossier.noteCount }}</dd></div>
+        <div><dt>Aislamientos</dt><dd>{{ dossier.isolationCount }}</dd></div>
+      </dl>
+      <p class="context-flags">
+        @if (dossier.banned) {
+          <span class="flag danger"><app-icon name="lock" [size]="11" />
+            Sancionado{{ dossier.bannedUntil ? ' hasta ' + (dossier.bannedUntil | timeAgo) : ' de forma permanente' }}
+          </span>
+        }
+        @if (dossier.muted) {
+          <span class="flag warning"><app-icon name="eye-off" [size]="11" /> Silenciado</span>
+        }
+        @if (!dossier.banned && !dossier.muted) {
+          <span class="flag calm"><app-icon name="check" [size]="11" /> Sin sanciones activas</span>
+        }
+        <a class="flag link" [routerLink]="['/miembros', dossier.username]">Abrir perfil</a>
+        @if (!dossier.banned) {
+          <button type="button" class="row-action dossier-ban" (click)="openBanDialog(dossier.username)">
+            <app-icon name="lock" [size]="12" /> Sancionar a {{ dossier.username }}
+          </button>
+        }
+      </p>
+      @if (isAdmin()) {
+        <div class="related-block">
+          @if (related()[dossier.username]; as found) {
+          @if (found.length === 0) {
+            <p class="muted">Sin cuentas relacionadas conocidas.</p>
+          } @else {
+            <p class="related-title"><app-icon name="users" [size]="12" /> Cuentas relacionadas</p>
+            <ul class="related-list">
+              @for (candidate of found; track candidate.member.username) {
+                <li>
+                  <a [routerLink]="['/miembros', candidate.member.username]"
+                     [appMemberCard]="candidate.member.username">{{ candidate.member.username }}</a>
+                  <span class="related-hint">{{ relatedHint(candidate) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <button type="button" class="row-action"
+                  [disabled]="relatedLoading() === dossier.username"
+                    (click)="loadRelated(dossier.username)">
+              <app-icon name="users" [size]="12" />
+              {{ relatedLoading() === dossier.username ? 'Comprobando…' : 'Comprobar cuentas relacionadas' }}
+            </button>
+          }
+        </div>
+      }
+    }
+  </div>
+</ng-template>

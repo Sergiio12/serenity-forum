@@ -1,0 +1,123 @@
+# Despliegue en contenedores
+
+Lo que hace falta para poner Serenity en un servidor con Docker: dos imágenes,
+un fichero de compose y una decena de variables.
+
+```
+deploy/
+  api.Dockerfile                 API (Maven → jar por capas → JRE 21 de Temurin)
+  web.Dockerfile                 SPA (Node 22 → build de producción → nginx)
+  nginx/default.conf.template    SPA + proxy inverso de /api (SSE incluido)
+  compose.yml                    api + web + volumen de datos
+  .env.example                   variables; copiar a deploy/.env
+```
+
+## Arranque
+
+```bash
+cp deploy/.env.example deploy/.env
+# Rellenar SERENITY_JWT_SECRET (p. ej. `openssl rand -base64 48`) y
+# SERENITY_PUBLIC_BASE_URL con la URL que verá la gente.
+docker compose -f deploy/compose.yml up --build -d
+docker compose -f deploy/compose.yml logs -f api      # «Started ForumApplication»
+```
+
+El foro responde en `http://localhost:8080/` (o el puerto de
+`SERENITY_HTTP_PORT`). **La primera cuenta que se registre en un foro vacío es
+la administradora**; a partir de la segunda todas nacen como miembros y los
+roles solo cambian desde la administración. Regístrate tú antes de compartir
+la dirección: con la cuenta creas los grupos y tableros, cierras el registro o
+lo pones en modo privado con invitaciones, y promocionas al equipo.
+
+## Qué contiene cada imagen
+
+**`api.Dockerfile`.** Tres etapas. La primera resuelve las dependencias de
+Maven a partir del `pom.xml` solo, para que un cambio en el código no vuelva a
+descargarlas. La segunda compila (Checkstyle corre en la fase `validate` del
+pom), empaqueta el jar y lo extrae por capas con `java -Djarmode=tools … extract
+--layers`, la herramienta del propio Spring Boot: dependencias, cargador,
+dependencias *snapshot* y aplicación acaban en capas de imagen separadas, y
+un despliegue nuevo solo transfiere la última. La imagen final es
+`eclipse-temurin:21-jre-noble` con un usuario sin privilegios, el volumen
+`/app/data` para la base H2 y `SPRING_PROFILES_ACTIVE=prod`.
+
+Las pruebas no se ejecutan dentro de la imagen: la puerta de calidad es
+`make check` antes de cada push ([ADR 0009](../docs/adr/0009-actions-desactivado-verificacion-local.md)).
+La construcción necesita Maven Central; no usa el bundle offline de
+`scripts-agent-ai/`, que existe para los entornos sin red.
+
+**`web.Dockerfile`.** Node 22 hace `npm ci` y `npm run build` (los presupuestos
+de tamaño de `angular.json` siguen siendo puerta) y nginx 1.28 sirve
+`dist/web/browser`. La misma imagen es el proxy inverso de `/api` hacia el
+contenedor de la API: el navegador ve un solo origen, igual que con
+`proxy.conf.json` en desarrollo, y no hay CORS que declarar.
+
+La configuración de nginx es una plantilla que la imagen oficial rellena al
+arrancar con `envsubst`; la única variable es `SERENITY_API_UPSTREAM`
+(`api:8080` por defecto). Tres decisiones que no son de adorno:
+
+- `proxy_buffering off` y `proxy_read_timeout 1h` en `/api/`: las
+  notificaciones en directo son un flujo SSE (`GET /api/notifications/stream`)
+  y con los valores por defecto nginx retendría los eventos y cortaría la
+  conexión al minuto.
+- `resolver 127.0.0.11` con el *upstream* en una variable: nginx resuelve el
+  nombre del servicio en cada petición y arranca aunque la API aún no tenga
+  dirección (con un `proxy_pass` literal, un nombre sin resolver impide
+  arrancar).
+- Los bundles con hash en el nombre se cachean un año como inmutables;
+  `index.html` nunca, o la SPA seguiría cargando la versión anterior tras un
+  despliegue.
+
+**`compose.yml`.** `api` no publica puertos: solo `web` escucha fuera. `web`
+espera a que la sonda de `api` (`GET /api/health`) esté en verde. El volumen
+`serenity-data` guarda la base H2; borrarlo es borrar el foro.
+
+## Variables
+
+| Variable | Obligatoria | Qué es |
+|---|---|---|
+| `SERENITY_JWT_SECRET` | sí | Clave de firma de las sesiones (≥ 32 bytes; 64 caracteres aleatorios). Cambiarla cierra todas las sesiones. |
+| `SERENITY_PUBLIC_BASE_URL` | sí | URL pública del foro; con ella se construyen los enlaces del RSS. |
+| `SERENITY_HTTP_PORT` | no (8080) | Puerto del anfitrión en el que escucha nginx. |
+| `SERENITY_TRUSTED_PROXY_HOPS` | no (1) | Saltos de proxy de confianza delante de la API. nginx es uno; con un proxy o CDN delante, 2. Se traduce a `serenity.security.trusted-proxy-hops`. |
+| `SERENITY_VERSION` | no (`local`) | Etiqueta de las imágenes. |
+| `TZ` | no (`Europe/Madrid`) | Zona horaria de la API (cumpleaños, sellos legibles). |
+
+Para otra base de datos, `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
+`SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`); el perfil
+PostgreSQL de la hoja de ruta añadirá el servicio a este compose.
+
+## Detrás de otro proxy (TLS)
+
+Este compose sirve HTTP. Lo habitual es poner delante el proxy del servidor
+(Caddy, Traefik, otro nginx) que termine TLS y pase a `web` por el puerto
+publicado. En ese caso: `SERENITY_TRUSTED_PROXY_HOPS=2`,
+`SERENITY_PUBLIC_BASE_URL=https://…` y, si el proxy exterior reescribe
+cabeceras, que conserve `X-Forwarded-For` y `X-Forwarded-Proto`.
+
+## Lo que se ha verificado y lo que no
+
+Sin Docker en el entorno donde se escribió esto, se ha comprobado lo que se
+podía sin él, con los mismos valores que reciben los contenedores:
+
+- La API arranca con el perfil `prod` y **solo variables de entorno**
+  (`SPRING_PROFILES_ACTIVE`, `SERENITY_JWT_SECRET`, `SERENITY_PUBLIC_BASE_URL`,
+  `SERENITY_DB_URL` a una ruta absoluta, `SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`,
+  `TZ`): 37 migraciones aplicadas sobre un esquema vacío, `/api/health` en
+  200, ninguna cuenta sembrada. La primera cuenta registrada nace `ADMIN` y
+  crea un grupo (201); la segunda nace `MEMBER`. Con un salto de confianza,
+  dos registros con la misma `X-Forwarded-For` aparecen como cuentas
+  relacionadas, es decir, la API lee la dirección del cliente a través del
+  proxy.
+- El build de producción de la SPA deja `dist/web/browser` con `index.html`,
+  los bundles con hash y `assets/`, que es lo que copia `web.Dockerfile`.
+- La plantilla de nginx, rellenada como lo hace la imagen, es sintácticamente
+  válida (`crossplane`); los dos Dockerfile y el compose se analizan sin
+  errores.
+- Las etiquetas `maven:3.9-eclipse-temurin-21`, `eclipse-temurin:21-jre-noble`,
+  `node:22-alpine` y `nginx:1.28-alpine` existen en Docker Hub a fecha de hoy.
+
+**No verificado**: `docker build` y `docker compose up` reales, el
+`HEALTHCHECK` dentro de las imágenes y el comportamiento del proxy con tráfico
+SSE. Es lo primero que hay que hacer en una máquina con Docker, y el
+resultado debe anotarse en el CHANGELOG.

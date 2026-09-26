@@ -1,5 +1,16 @@
-<div class="page-title inbox-head">
-  <h1>Mensajes privados</h1>
+<app-breadcrumbs [items]="[{ label: 'Mensajes privados' }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="mail" [size]="18" /> Mensajes privados</h1>
+    <p class="subtitle">
+      @if (unreadRows() > 0) {
+        {{ unreadRows() === 1 ? 'Una conversación con mensajes nuevos.' : unreadRows() + ' conversaciones con mensajes nuevos.' }}
+      } @else {
+        Intercambios tranquilos entre miembros: nadie más puede leerlos.
+      }
+    </p>
+  </div>
   <a class="btn btn-primary" routerLink="/mensajes/nueva"><app-icon name="plus" [size]="13" /> Nuevo mensaje</a>
 </div>
 
@@ -7,16 +18,27 @@
   <div class="card-header"><h2>Bandeja de entrada</h2></div>
 
   @if (loading()) {
-    <div class="loading">Cargando conversaciones…</div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar tus conversaciones</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+    </div>
   } @else if (conversations().length === 0) {
     <div class="empty-state">
+      <app-icon name="mail" [size]="26" aria-hidden="true" />
       <h3>Aún no tienes conversaciones</h3>
       <p>Los mensajes privados son intercambios tranquilos entre miembros: nadie más puede leerlos.</p>
       <a class="btn btn-ghost" routerLink="/miembros">Buscar a alguien con quien hablar</a>
     </div>
   } @else {
     @for (conversation of conversations(); track conversation.id) {
-      <a class="conversation-row" [class.unread]="conversation.unread > 0" [routerLink]="['/mensajes', conversation.id]">
+      <a class="conversation-row" [class.unread]="conversation.unread > 0" [routerLink]="['/mensajes', conversation.publicKey || conversation.id]"
+         [attr.aria-label]="conversation.title + (conversation.unread > 0 ? ', ' + conversation.unread + ' sin leer' : '')">
         @for (other of othersOf(conversation); track other.username) {
           <app-avatar [username]="other.username" [size]="44" />
         }
@@ -25,7 +47,14 @@
         }
         <div class="conversation-main">
           <span class="conversation-title">{{ conversation.title }}</span>
-          <app-rank-badge [title]="conversation.createdBy.title" [isStaff]="conversation.createdBy.staff" [role]="conversation.createdBy.role" />
+          <span class="with">
+            @for (other of othersOf(conversation); track other.username; let last = $last) {
+              {{ other.username }}{{ last ? '' : ', ' }}
+            }
+            @if (othersOf(conversation).length === 0) {
+              Solo tú
+            }
+          </span>
           <span class="preview">{{ previewOf(conversation) }}</span>
         </div>
         <div class="conversation-side">
@@ -33,10 +62,17 @@
             <span class="when">{{ conversation.lastMessage.at | timeAgo }}</span>
           }
           @if (conversation.unread > 0) {
-            <span class="unread-badge">{{ conversation.unread }}</span>
+            <span class="unread-badge" [attr.aria-label]="conversation.unread + ' sin leer'">{{ conversation.unread }}</span>
           }
         </div>
       </a>
     }
   }
 </section>
+
+@if (page(); as current) {
+  @if (current.totalPages > 1) {
+    <app-pagination [currentPage]="currentPage()" [totalPages]="current.totalPages"
+                    (pageSelected)="goToPage($event)" />
+  }
+}

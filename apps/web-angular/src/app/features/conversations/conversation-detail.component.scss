@@ -1,32 +1,33 @@
+/* La cabecera de la conversación es la cabecera de página: título con su
+   ficha de icono y, debajo, quién participa con su cara. */
 .conversation-head {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+
+  h1 {
+    font-size: 1.45rem;
+    overflow-wrap: anywhere;
+  }
 }
 
 .who {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-
-  h2 {
-    margin: 0;
-    font-size: 1.1rem;
-  }
+  min-width: 0;
 }
 
 .participants {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.35rem 0.8rem;
   flex-wrap: wrap;
 
   .participant {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     color: var(--text-muted);
-    font-size: 0.85rem;
-    margin-right: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
 
     &.me {
       color: var(--brand);
@@ -63,6 +64,7 @@
 
 .bubble {
   max-width: 72%;
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 10px 14px;
@@ -71,19 +73,38 @@
   header {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+
+    strong { overflow-wrap: anywhere; }
 
     .when {
       color: var(--text-faint);
       font-size: 0.78rem;
+      white-space: nowrap;
     }
+  }
+
+  /* En pantallas estrechas la burbuja ocupa casi todo y el rango sobra:
+     nombre y hora en una línea, nada partido en tres. */
+  @media (max-width: 560px) {
+    max-width: 88%;
+    padding: 9px 12px;
+
+    header app-rank-badge { display: none; }
   }
 
   .body {
     margin: 6px 0 0;
-    white-space: pre-wrap;
     word-break: break-word;
   }
+}
+
+.older-note {
+  margin: 0 0 4px;
+  text-align: center;
+  color: var(--text-faint);
+  font-size: 0.78rem;
 }
 
 .left-note {
@@ -111,5 +132,7 @@
   .hint {
     color: var(--text-faint);
     font-size: 0.8rem;
+
+    &.over { color: var(--danger-text); font-weight: 600; }
   }
 }

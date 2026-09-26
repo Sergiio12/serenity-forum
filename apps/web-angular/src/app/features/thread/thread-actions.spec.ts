@@ -1,0 +1,297 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+
+import { MemberCard, Page, Post, ThreadDetail } from '../../core/models/api.models';
+import { ThreadComponent } from './thread.component';
+import { AuthStore } from '../../core/auth-store';
+import { FeedbackService } from '../../core/feedback.service';
+
+/** Thread map answered to the `/summary` request the first post triggers. */
+const MAP_SUMMARY = {
+  replies: 2, participants: 1, views: 0, reactions: 0,
+  createdAt: '2026-09-01T10:00:00Z', lastPostAt: '2026-09-02T10:00:00Z', topPosters: [], popularPosts: [],
+};
+
+const AUTHOR: MemberCard = {
+  username: 'nube_tinta',
+  role: 'MEMBER',
+  title: 'Voz amable',
+  trophyPoints: 12,
+  postCount: 34,
+  likesReceived: 5,
+  staff: false,
+  online: false,
+  createdAt: '2026-01-01T00:00:00Z',
+  banned: false,
+};
+
+function post(id: number, content: string, extra: Partial<Post> = {}): Post {
+  return {
+    id,
+    content,
+    createdAt: '2026-09-01T10:00:00Z',
+    author: AUTHOR,
+    authorSignature: null,
+    reactionScore: 0,
+    myReaction: null,
+    reactions: [],
+    pinned: false,
+    editCount: 0,
+    editReason: null,
+    ignoredByViewer: false,
+    ...extra,
+  };
+}
+
+function detail(): ThreadDetail {
+  const posts: Page<Post> = {
+    items: [post(5, 'Primera línea.'), post(6, 'Respuesta amable.')],
+    page: 0,
+    size: 15,
+    totalElements: 2,
+    totalPages: 1,
+  };
+  return {
+    id: 7,
+    title: 'Cómo gestiono la ansiedad antes de dormir',
+    sticky: false,
+    locked: false,
+    viewCount: 40,
+    replyCount: 2,
+    createdAt: '2026-09-01T09:00:00Z',
+    author: AUTHOR,
+    categorySlug: 'apoyo',
+    categoryName: 'Apoyo mutuo',
+    watching: false,
+    deleted: false,
+    poll: null,
+    bookmarked: false,
+    bestAnswerPostId: null,
+    prefix: null,
+    tags: [],
+    posts,
+  };
+}
+
+describe('ThreadComponent — reacciones y respuesta', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<ThreadComponent>;
+  let authed: boolean;
+  let toasts: string[];
+
+  beforeEach(() => {
+    authed = true;
+    toasts = [];
+    TestBed.configureTestingModule({
+      imports: [ThreadComponent, HttpClientTestingModule],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: of(convertToParamMap({ id: '7' })),
+            snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({}) },
+          },
+        },
+        {
+          provide: AuthStore,
+          useValue: {
+            isAuthenticated: () => authed,
+            isStaff: () => false,
+            isAdmin: () => false,
+            user: () => (authed ? AUTHOR : null),
+          },
+        },
+        {
+          provide: FeedbackService,
+          useValue: { error: (message: string) => toasts.push('error: ' + message) },
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const create = (): ThreadComponent => {
+    fixture = TestBed.createComponent(ThreadComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/threads/7?page=0&size=15').flush(detail());
+    http.expectOne('/api/threads/7/similar?limit=5').flush([]);
+    fixture.detectChanges();
+    http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
+    http.expectOne('/api/prefixes').flush([]);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  };
+
+  const postOf = (component: ThreadComponent, id: number) =>
+    component.thread()!.posts.items.find((item) => item.id === id)!;
+
+  it('sin sesión lleva al login y no dispara ninguna petición', () => {
+    authed = false;
+    const component = create();
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    component.react(postOf(component, 5), 'LIKE');
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('primera reacción: contador al aire, selector cerrado y confirmación del servidor', () => {
+    const component = create();
+    component.reactionPickerFor.set(5);
+    component.react(postOf(component, 5), 'LOVE');
+
+    const optimistic = postOf(component, 5);
+    expect(optimistic.myReaction).toBe('LOVE');
+    expect(optimistic.reactions).toEqual([{ type: 'LOVE', count: 1 }]);
+    expect(optimistic.reactionScore).toBe(1);
+    expect(component.reactionPickerFor()).toBeNull();
+
+    const request = http.expectOne('/api/posts/5/react');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ type: 'LOVE' });
+    request.flush({ reactionScore: 3, myReaction: 'LOVE', reactions: [{ type: 'LOVE', count: 4 }] });
+
+    expect(postOf(component, 5).reactionScore).toBe(3);
+    expect(postOf(component, 5).reactions).toEqual([{ type: 'LOVE', count: 4 }]);
+  });
+
+  it('repetir la misma reacción la retira y poda el contador a cero', () => {
+    const component = create();
+    // Estado inicial: ya había reaccionado con LIKE.
+    component.thread.set({
+      ...component.thread()!,
+      posts: {
+        ...component.thread()!.posts,
+        items: [
+          post(5, 'Primera línea.', { myReaction: 'LIKE', reactionScore: 1, reactions: [{ type: 'LIKE', count: 1 }] }),
+          post(6, 'Respuesta amable.'),
+        ],
+      },
+    });
+
+    component.react(postOf(component, 5), 'LIKE');
+
+    const toggled = postOf(component, 5);
+    expect(toggled.myReaction).toBeNull();
+    expect(toggled.reactions).toEqual([]); // podado al tocar cero
+    expect(toggled.reactionScore).toBe(0);
+
+    http.expectOne('/api/posts/5/react').flush({ reactionScore: 0, myReaction: null, reactions: [] });
+    expect(postOf(component, 5).reactionScore).toBe(0);
+  });
+
+  it('cambiar de reacción traslada el voto sin inflar el total y ordena mayor a menor', () => {
+    const component = create();
+    component.thread.set({
+      ...component.thread()!,
+      posts: {
+        ...component.thread()!.posts,
+        items: [
+          post(5, 'Primera línea.', {
+            myReaction: 'SAD',
+            reactionScore: 4,
+            reactions: [{ type: 'SAD', count: 2 }, { type: 'WOW', count: 3 }],
+          }),
+          post(6, 'Respuesta amable.'),
+        ],
+      },
+    });
+
+    component.react(postOf(component, 5), 'WOW');
+
+    const switched = postOf(component, 5);
+    expect(switched.myReaction).toBe('WOW');
+    expect(switched.reactions).toEqual([{ type: 'WOW', count: 4 }, { type: 'SAD', count: 1 }]);
+    expect(switched.reactionScore).toBe(4); // delta cero al mover el voto
+
+    http.expectOne('/api/posts/5/react').flush({
+      reactionScore: 5, myReaction: 'WOW', reactions: [{ type: 'WOW', count: 4 }, { type: 'SAD', count: 1 }],
+    });
+    expect(postOf(component, 5).reactionScore).toBe(5);
+  });
+
+  it('«Quién reaccionó» solo aparece en mensajes con reacciones y abre el diálogo con su lista', () => {
+    const component = create();
+    const buttons = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.reactors-btn');
+    expect(buttons().length).toBe(0);
+
+    component.thread.set({
+      ...component.thread()!,
+      posts: {
+        ...component.thread()!.posts,
+        items: [
+          post(5, 'Primera línea.', { reactionScore: 1, reactions: [{ type: 'LIKE', count: 1 }] }),
+          post(6, 'Respuesta amable.'),
+        ],
+      },
+    });
+    fixture.detectChanges();
+    expect(buttons().length).toBe(1);
+
+    (buttons()[0] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.reactorsFor()).toBe(5);
+    http.expectOne('/api/posts/5/reactions').flush({ total: 1, groups: [{ type: 'LIKE', label: 'Me gusta', count: 1,
+      members: [{ member: AUTHOR, reactedAt: '2026-09-24T10:00:00Z' }] }] });
+    fixture.detectChanges();
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('app-reactors-dialog') as HTMLElement;
+    expect(dialog.textContent).toContain('Quién reaccionó');
+    expect(dialog.textContent).toContain(AUTHOR.username);
+
+    component.onEscape();
+    fixture.detectChanges();
+    expect(component.reactorsFor()).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-reactors-dialog')).toBeNull();
+  });
+
+  it('un fallo deja el mensaje EXACTAMENTE como estaba y avisa', () => {
+    const component = create();
+    const before = { ...postOf(component, 5), reactions: [...postOf(component, 5).reactions] };
+
+    component.react(postOf(component, 5), 'LIKE');
+    http.expectOne('/api/posts/5/react').flush('fallo', { status: 500, statusText: 'Server Error' });
+
+    expect(postOf(component, 5)).toEqual(before);
+    expect(toasts).toEqual(['error: No se pudo registrar la reacción.']);
+  });
+
+  it('publicar: limpia redactor y borrador, inserta en la última página y desbloquea', () => {
+    localStorage.setItem('serenity.draft.reply.7', 'borrador');
+    const component = create();
+    component.replyBox.set('  Una respuesta sincera  ');
+    component.replySensitive.set(true);
+
+    component.sendReply();
+
+    const request = http.expectOne('/api/threads/7/posts');
+    expect(request.request.body).toEqual({ content: 'Una respuesta sincera', sensitiveContent: true });
+    request.flush(post(9, 'Una respuesta sincera'));
+
+    expect(component.replyBox()).toBe('');
+    expect(component.replySensitive()).toBe(false);
+    expect(component.sending()).toBe(false);
+    expect(localStorage.getItem('serenity.draft.reply.7')).toBeNull();
+    expect(component.thread()!.posts.items.map((item) => item.id)).toEqual([5, 6, 9]);
+
+    localStorage.removeItem('serenity.draft.reply.7');
+  });
+
+  it('publicar vacío no llama nada; el error desbloquea y avisa', () => {
+    const component = create();
+    component.replyBox.set('   ');
+    component.sendReply();
+    http.expectNone('/api/threads/7/posts');
+
+    component.replyBox.set('Algo válido y con carne');
+    component.sendReply();
+    http.expectOne('/api/threads/7/posts')
+      .flush({ detail: 'El mensaje quedó retenido.' }, { status: 400, statusText: 'Bad Request' });
+
+    expect(component.sending()).toBe(false);
+    expect(toasts.some((message) => message.includes('retenido'))).toBe(true);
+  });
+});

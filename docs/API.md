@@ -6,7 +6,19 @@ Salvo que se indique lo contrario, los `GET` de lectura pública son anónimos; 
 Errores en formato RFC 7807 (`application/problem+json`) con `title`, `detail` y, en validaciones,
 `errors[]`.
 
-Esquema de base: migraciones Flyway `V1`–`V17` (ver `ARCHITECTURE.md`).
+Notas transversales desde la 2.19.0:
+
+- **Referencias externas**: toda `{id}` de una URL de contenido acepta en realidad una referencia
+  dual —la **clave pública** del recurso (lo que el navegador ve) y, desde las consolas del staff,
+  su PK numérico. Los DTO de hilos, posts, conversaciones y muro exponen su `publicKey`.
+- **Paginación**: todo listado acepta `page` (≥0) y `size`, acotado en servidor al techo duro de
+  **100** filas (`size=9999` → 100).
+- **429 anti-abuso**: login/registro por IP; sondeo de nombres 60/h e IP; y por cuenta autenticada
+  los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
+  por hora). El `detail` del error indica siempre qué canal se agotó.
+
+Esquema de base: migraciones Flyway `V1`–`V35` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+que se genera desde las propias migraciones).
 
 ---
 
@@ -26,21 +38,25 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                          | Descripción                                    |
 | ------ | ----------------------------- | ---------------------------------------------- |
-| GET    | `/categories`                 | Árbol con contadores y último mensaje          |
+| GET    | `/categories`                 | Árbol con contadores y último mensaje visible: `latestPost{threadId, threadKey, threadTitle, postId, postKey, authorUsername, at}` (autor del **mensaje**, no del hilo; `postId`/`postKey` nulos si lo único del hilo sigue en cuarentena) |
 | GET    | `/categories/{slug}`          | Un foro con sus subforos                       |
 | POST   | `/categories/{parentSlug}/forums` | Crear subforo (STAFF) `{name, description}` |
 | PUT    | `/categories/{slug}`          | Editar/reordenar (STAFF)                       |
+| POST   | `/categories/{slug}/visit`    | Marcar el nodo leído (marcador de visita)      |
+| POST   | `/categories/{slug}/read`     | Marcar leído el foro y sus subforos            |
+| POST   | `/categories/read-all`        | Marcar leídos todos los foros en una llamada; responde `{boards}` |
 
 ## Hilos — `/threads` (rutas bajo `/api`)
 
 | Método | Ruta                                | Descripción                                    |
 | ------ | ----------------------------------- | ---------------------------------------------- |
-| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`     |
+| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername` y `lastPostKey` (último mensaje visible; nulos si no hay ninguno). 404 si el foro no existe (igual que su ficha) |
 | POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}` |
 | GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
-| GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos  |
+| GET    | `/threads/{id}/summary`           | Mapa del hilo: `{replies, participants, views, reactions, createdAt, lastPostAt, topPosters[{member, posts}] (6 más activos), popularPosts[{postId, postKey, author, excerpt, reactions, createdAt}] (3 más reaccionados)}`; misma visibilidad y 404 que el hilo |
+| GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos; `awaitingReview` cuando su apertura sigue en cuarentena (404 para quien no sea su autor ni staff; ningún listado lo nombra). `viewCount` cuenta una vista por lector (cuenta o, si no hay sesión, dirección) cada 30 min, no por petición |
 | GET    | `/threads/trending`                 | Tendencias por actividad reciente               |
-| POST   | `/threads/{id}/posts`               | Responder (con `quotes[]` opcional)             |
+| POST   | `/threads/{id}/posts`               | Responder `{content 2..20000, sensitiveContent}`; 400 si el hilo está cerrado o pendiente de revisión. Una respuesta retenida (`quarantined`) no mueve `replyCount`, `postCount`, `lastPostAt` ni avisa a nadie hasta que el staff la aprueba |
 | PUT    | `/threads/{id}/tags`                | Etiquetas `{tags: []}` (autor/STAFF, máx. 5)    |
 | PUT    | `/threads/{id}/prefix`              | Prefijo `{prefix}`                              |
 | POST   | `/threads/{id}/best-answer/{postId}` | Marcar mejor respuesta (autor)                 |
@@ -58,19 +74,21 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | Método | Ruta                        | Descripción                                       |
 | ------ | --------------------------- | ------------------------------------------------- |
 | POST   | `/posts/{id}/react`         | Me gusta / quitar                                 |
+| GET    | `/posts/{id}/reactions`     | Quién reaccionó: `{total, groups[{type, label, count, members[{member, reactedAt}]}]}`, tipos en orden fijo y miembros del más reciente al más antiguo (hasta 200); público; 404 si no vería el mensaje |
 | PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión       |
 | DELETE | `/posts/{id}`               | Borrar con motivo                                 |
 | POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |
-| GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}`                        |
-| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión           |
+| GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}` (autor o STAFF)        |
+| GET    | `/posts/{id}/location?size=15` | Página del mensaje en su hilo para quien pregunta: `{threadId, threadKey, postId, postKey, page, pageSize, position, quarantined}`; 404 si no lo vería (público) |
+| POST   | `/posts/{id}/edit-history/{revisionId}/restore` | Restaurar revisión (autor o STAFF) |
 
 ## Miembros — `/members`
 
 | Método | Ruta                              | Descripción                                     |
 | ------ | --------------------------------- | ----------------------------------------------- |
-| GET    | `/members?query&page&sort`        | Directorio (staff primero)                      |
-| GET    | `/members/online`                 | Conectados ahora (staff destacado)              |
-| GET    | `/members/{username}`             | Perfil completo: birthDate, birthdayToday, **gender**, **age**, **status** (última publicación del propio muro), **followsYou** y **lastSection** («viendo …») |
+| GET    | `/members?q&sort&page&size`       | Directorio público. `sort` ∈ `points` (por defecto) · `posts` · `likes` · `newest`; otro valor ⇒ **400** con los aceptados. `q` filtra por nombre de usuario (contiene, sin distinguir mayúsculas; se acota a 40 caracteres). `size` tope 100. Nunca lista cuentas eliminadas |
+| GET    | `/members/online`                 | Conectados ahora como fichas planas (equipo primero, hasta 60). Misma fuente que `/presence/online`; la SPA usa esta última |
+| GET    | `/members/{username}`             | Perfil completo: birthDate, birthdayToday, **gender**, **age**, **status** (última publicación del propio muro), **followsYou**, **lastSection** («viendo …»; `null` si el miembro oculta su presencia) y **warningPoints** (`null` salvo para el propio miembro y el staff) |
 | GET    | `/members/birthdays?windowDays=7` | **Widget de cumpleaños** (público): `[{card, birthDate, birthdayToday, daysUntilBirthday, turningAge}]` — hoy primero, orden por días y nombre; 29-F se celebra el 28 en años no bisiestos |
 | PUT    | `/members/me`                     | Actualizar perfil `{bio, location, signature, birthDate}` — `birthDate` `yyyy-MM-dd` o `""`/`null` para quitar; rechaza fechas futuras o anteriores a 1900 |
 | GET/PUT| `/members/me/settings`            | Preferencias del miembro                        |
@@ -86,18 +104,19 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | ------ | ----------------------------------- | ---------------------------------- |
 | GET    | `/members/{username}/wall`          | Publicaciones con **comentarios anidados** y `likesUsernames` (para «A X le gusta esto.») |
 | POST   | `/members/{username}/wall`          | Publicar en el muro                |
-| POST   | `/profile-posts/{id}/comments`      | Comentar una publicación del muro  |
-| POST   | `/profile-posts/comments/{id}/like` | Me gusta en un comentario          |
-| POST   | `/profile-posts/{id}/like`          | Me gusta                           |
-| DELETE | `/profile-posts/{id}`               | Borrar (autor/STAFF)               |
+| POST   | `/profile-posts/{ref}/comments`     | Comentar una publicación del muro  |
+| POST   | `/profile-posts/comments/{ref}/like` | Me gusta en un comentario         |
+| POST   | `/profile-posts/{ref}/like`         | Me gusta                           |
+| PUT    | `/profile-posts/{ref}`              | Editar cuerpo (autor/STAFF)        |
+| DELETE | `/profile-posts/{ref}`              | Borrar (autor/STAFF)               |
 
 ## Mensajería privada — `/conversations`
 
 | Método | Ruta                       | Descripción                                 |
 | ------ | -------------------------- | ------------------------------------------- |
-| GET    | `/conversations`           | Bandeja con no leídos                       |
+| GET    | `/conversations?page&size` | Bandeja paginada (20 por defecto) con no leídos |
 | GET    | `/conversations/unread-count` | Contador para la campana                 |
-| GET    | `/conversations/{id}`      | Mensajes de la conversación                 |
+| GET    | `/conversations/{id}`      | Conversación con sus 200 mensajes más recientes (`messages`, de más antiguo a más nuevo) y el tamaño total (`messageCount`) |
 | POST   | `/conversations`           | Iniciar `{participants[], title, message}`  |
 | POST   | `/conversations/{id}/messages` | Responder                               |
 | POST   | `/conversations/{id}/read` | Marcar leída                                |
@@ -107,20 +126,25 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                                   | Descripción                       |
 | ------ | -------------------------------------- | --------------------------------- |
-| GET    | `/notifications`, `…/unread-count`     | Campana                           |
+| GET    | `/notifications?page&size&unread`, `…/unread-count` | Campana; `unread=true` lista solo las no leídas. Cada aviso lleva `threadKey` y, si ocurrió en un mensaje que aún existe, `postId`/`postKey` para abrir su página |
 | POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
-| GET    | `/search?q=&type=`                     | Hilos, mensajes, miembros         |
+| POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |
+| GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica |
+| GET    | `/search?q=`                           | Hilos (por título, etiqueta o nombre del foro), mensajes y miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`) |
+| GET    | `/search?q=&category=&since=&in=&order=` | La misma búsqueda con filtros: `category` (slug del foro; 404 si no existe), `since` (`day`, `week`, `month`, `year`), `in` (`all`, `titles`: solo títulos, sin mensajes ni miembros), `order` (`newest`, `oldest`, `replies`). Un valor desconocido es 400; con foro elegido no hay sección de miembros |
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
-| GET    | `/whats-new`                           | Novedades desde la última visita  |
-| GET    | `/watched`                             | Hilos vigilados                   |
-| GET    | `/bookmarks`                           | Marcadores                        |
+| GET    | `/search?q=&author=`                   | La clave solo en el contenido de ese miembro |
+| GET    | `/whats-new`                           | Últimos mensajes de todo el foro; cada ítem lleva `openingPost` (abrió el hilo / respondió) y el mensaje tal como lo ve quien pregunta |
+| GET    | `/watched`                             | Hilos vigilados, actividad más reciente primero; `?page&size` (15 por defecto). Cada fila: `{thread (ThreadListItem, con lastPostAuthorUsername y lastPostKey), hasNewActivity, watchingSince}` |
+| GET    | `/bookmarks`                           | Marcadores sobre hilos visibles, más reciente primero; `?page&size` (15 por defecto). Cada fila: `{savedAt, thread (ThreadListItem)}` |
 
 ## Trofeos y estadísticas
 
 | Método | Ruta                  | Descripción                                        |
 | ------ | --------------------- | -------------------------------------------------- |
-| GET    | `/trophies`           | Catálogo con tiers (bronce/plata/oro/diamante) y progresos |
+| GET    | `/trophies`           | Catálogo de trofeos (código, título, puntos, métrica y umbral) |
+| GET    | `/trophies/titles`    | Escalera de títulos de miembro en orden ascendente `{title, requiredPoints}` |
 | GET    | `/leaderboard`        | Top por puntos de trofeo y mensajes                |
 | GET    | `/stats`              | Estadísticas del sitio (miembros, hilos, mensajes, conectados) |
 
@@ -129,17 +153,21 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | Método | Ruta                                    | Descripción                         |
 | ------ | --------------------------------------- | ----------------------------------- |
 | GET    | `/prefixes`                             | Prefijos por foro (para filtros)    |
-| GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas |
+| GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas; ficha y listado responden 404 a un slug desconocido |
 | PUT    | `/tags/{slug}`                          | Renombrar/describir (STAFF)         |
-| GET    | `/presence/online?limit=`               | Sesiones activas                    |
+| GET    | `/tags/watched`                         | Etiquetas que vigila el miembro: `[{slug, title, useCount, since}]` (401 sin sesión) |
+| GET    | `/tags/{slug}/watch`                    | `{watching, watchers}`: si el miembro actual la vigila (falso sin sesión) y cuántos la vigilan; 404 si la etiqueta no existe |
+| POST   | `/tags/{slug}/watch`                    | Vigilar la etiqueta (idempotente): cada hilo nuevo que la lleve avisa con una notificación `TAG_THREAD`; los hilos retenidos en cuarentena avisan al aprobarse |
+| DELETE | `/tags/{slug}/watch`                    | Dejar de vigilarla (idempotente)    |
+| GET    | `/presence/online?limit=`               | Conectados en los últimos 15 min: `{members:[{card,staff}], total, staff}`, equipo primero y luego por nombre; `limit` se acota a 1–100 (`total` cuenta a todos, listados o no). Respeta «mostrar mi presencia» |
 | POST   | `/presence/ping` `{section}`            | Latido autenticado: marca la sección que está viendo el miembro (aparece en su perfil como «viendo …») |
 
 ## Moderación y administración
 
 | Método | Ruta                                            | Descripción                        |
 | ------ | ----------------------------------------------- | ---------------------------------- |
-| POST   | `/reports`                                      | Denunciar hilo/mensaje/muro        |
-| GET    | `/reports`                                      | Cola del staff                     |
+| POST   | `/reports`                                      | Denunciar un mensaje (`postId`) o una publicación de muro (`profilePostId`), exactamente uno; 201 con la denuncia ya resuelta a su contenido (`contextType` HILO/MURO, título o dueño, `content` con autor y extracto); 409 si ya hay una abierta del mismo denunciante |
+| GET    | `/reports`                                      | Cola del staff; `?status=OPEN|RESOLVED|DISMISSED&page&size`. `contextType: ELIMINADO` cuando el contenido ya no existe |
 | POST   | `/reports/{id}/resolve`, `/dismiss`             | Resolver/descartar                 |
 | POST   | `/reports/bulk` `{ids, action, note}`           | Cierre por lotes (`action` = `RESOLVE`/`DISMISS`, hasta 50 ids; las revisadas o inexistentes se omiten y el resultado devuelve `requested`/`processed`/`skipped`) |
 | GET    | `/moderation/users/{u}/context`                 | Ficha del miembro para el staff: puntos y avisos, notas, denuncias sobre su contenido y presentadas, sanciones, silencios y aislamientos (permiso de auditoría) |
@@ -156,8 +184,11 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN)                |
 | GET    | `/me/sanction`                                  | Sanción activa del espectador      |
 | POST   | `/appeals`, `GET /moderation/appeals`, `POST …/{id}/assign|resolve` | Recursos de sanción |
-| GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (staff; pistas, sin IP cruda; auditado) |
-| GET    | `/moderation/log`, `/moderation/overview`       | Registro y panel                   |
+| GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; auditado) |
+| GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN` |
+| GET    | `/moderation/overview`                          | Contadores del panel: denuncias, sanciones, apelaciones, aislamientos, avisos, `quarantined` y `pending` (todo lo que espera veredicto) |
+| GET    | `/moderation/pending-count`                     | `{count}`: solo el `pending` del panel, para el distintivo del enlace «Moderación» que la SPA sondea con los contadores de la campana |
+| GET    | `/moderation/quarantine`, `POST …/{id}/approve|reject` | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) y veredicto |
 | GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (ADMIN)        |
 
 ## Configuración del foro y administración de cuentas
@@ -170,7 +201,9 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (ADMIN)             |
 | GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (ADMIN)      |
 | DELETE | `/admin/invites/{code}`     | Retira un código sin usar (ADMIN)                               |
-| GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (ADMIN)    |
+| GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (ADMIN); `?actor=` y `?action=` filtran por coincidencia exacta (vacío = sin filtro) |
+| GET    | `/admin/audit/actions`      | Códigos de evento presentes en el registro con su recuento, de más a menos frecuente (ADMIN); alimenta el filtro de la consola |
+| GET    | `/admin/audit/export?actor=&action=&since=&until=&limit=` | Descarga el registro filtrado como NDJSON (`application/x-ndjson`, un objeto por línea con los campos de `/admin/audit`), `limit` (1000 por defecto) acotado a 20 000 (ADMIN) |
 
 Modo de acceso: `accessMode: PUBLIC` (lectura abierta) o `PRIVATE` — en privado toda la API
 exige sesión salvo el arranque (login, registro, `/site`, `/health`), el registro exige un
@@ -180,6 +213,58 @@ Reglas de autoridad: los miembros del equipo (STAFF/ADMIN) no pueden ser ignorad
 (`PUT /members/{u}/ignore` → 400) ni denunciados (`POST /reports` sobre sus mensajes → 400), y el
 equipo no puede ignorar a nadie. El perfil expone `viewerCanIgnore` y `viewerCanReport` para que
 la interfaz refleje siempre la decisión del servidor.
+
+## Observabilidad — `/system` (solo ADMIN)
+
+| Método | Ruta                                       | Descripción                                      |
+| ------ | ------------------------------------------ | ------------------------------------------------ |
+| GET    | `/system/events`                           | Diario unificado (auditores, seguridad, moderación, sistema): `?level&channel&actor&ip&correlation&term`, paginado |
+| GET    | `/system/logs`                             | Registro de incidencias `?level&source&openOnly` |
+| GET    | `/system/logs/stats`                       | Cuadro de las últimas 24 horas                   |
+| POST   | `/system/logs/{id}/resolve`                | Cerrar una incidencia (audita `systemlog_resolved`) |
+| POST   | `/system/logs/resolve-all`                 | Cerrar todas las abiertas (`systemlog_resolved_all`) |
+
+Retención pactada: el diario conserva 180 días y los registros de sistema, 60; el barrido horario
+deja recibo propio en el diario (`observability_purged`).
+
+## Auditoría de registros (ADMIN)
+
+Las cuatro rutas son de lectura y exigen el rol ADMIN: el equipo conserva la cola de
+moderación y la restauración de hilos, pero no ve la pista de quién borró qué (ADR 0006).
+Leen con SQL nativo las filas que la aplicación ya no carga, y no hay escritura en ellas:
+ni restaurar ni purgar.
+
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| GET    | `/admin/records/entities` | Qué se puede inspeccionar: `{entity, title}` por tabla |
+| GET    | `/admin/records/deleted?entity=&actor=&since=&page=&size=` | Filas borradas, la más reciente primero, filtrables por quién borró y desde cuándo |
+| GET    | `/admin/records/changes?entity=&since=&limit=` | Filas modificadas en una ventana, vivas o borradas, y quién las tocó |
+| GET    | `/admin/records/{entity}/{id}` | La ficha de una fila: creación, última modificación y borrado, exista o no |
+| GET    | `/admin/records/{entity}/{id}/history?limit=` | Todas las versiones de esa fila con su autor y su instante, la más reciente primero |
+
+`entity` es el nombre de la tabla y solo se aceptan los que devuelve `/entities`
+(mensajes, hilos, publicaciones y comentarios de muro, mensajes privados,
+notificaciones, filtros de palabras, notas del equipo y cuentas); cualquier otro da 404
+antes de tocar la base de datos, que es lo que impide que un parámetro acabe dentro del
+SQL. `actor` es un nombre de miembro, y uno que no existe devuelve una lista vacía en vez
+de un error. `since` es ISO-8601 (`2026-09-01T00:00:00Z`). Las filas borradas antes de
+que existiera la pista conservan `deletedAt` nulo —la migración no inventa fechas—, así
+que aparecen sin filtrar y quedan fuera de cualquier ventana.
+
+Cada fila lleva un `label`: un resumen corto que deja fuera las columnas sensibles por
+construcción —ni direcciones, ni credenciales, ni segundo factor, ni el cuerpo de un
+mensaje privado, ni el texto de una notificación—. Los tres actores (`createdBy`,
+`updatedBy`, `deletedBy`) son nombres de miembro resueltos en una sola consulta por
+página; `null` significa «el sistema»: la semilla de demostración, una tarea de
+mantenimiento o un backfill.
+
+Las siete columnas recuerdan la última mano; `/history` devuelve todas. Cada revisión
+lleva `{rev, type, at, memberId, username}`, con `type` en `CREADO`, `MODIFICADO` o
+`BORRADO` y `username` tal y como era entonces —una revisión es un dato histórico, no
+una referencia viva a la tabla de miembros—. Borrar contenido es una modificación de
+la fila, así que su revisión dice `MODIFICADO` y lo que la distingue es el estado de
+borrado guardado en esa versión. Las revisiones solo existen desde `V28`: el
+contenido anterior a esa migración no tiene historia, y no se inventa.
 
 ## Salud y sindicación
 

@@ -1,7 +1,11 @@
 package com.serenity.forum.profilepost;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -20,10 +24,11 @@ public interface ProfilePostLikeRepository extends JpaRepository<ProfilePostLike
     void deleteByPostId(Long postId);
 
     /**
-     * The usernames that liked a post, oldest like first; the wall shows the
-     * first ones in its "… likes this" summary.
+     * The likes of a page of wall posts with their members, oldest like first:
+     * the wall derives from one read both the "… likes this" summary of every
+     * post and whether the viewer is among them.
      */
-    @org.springframework.data.jpa.repository.Query(
-            "select u.username from ProfilePostLike l join l.user u where l.post.id = ?1 order by l.createdAt asc")
-    java.util.List<String> findLikerUsernames(Long postId);
+    @Query("select l from ProfilePostLike l join fetch l.user where l.post.id in :postIds"
+            + " order by l.createdAt asc, l.id asc")
+    List<ProfilePostLike> findByPostIds(@Param("postIds") Collection<Long> postIds);
 }

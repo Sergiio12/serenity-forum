@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { problemMessage, problemStatus } from '../../core/problem-detail';
 import { FeedbackService } from '../../core/feedback.service';
 import { TagService } from '../../core/tag.service';
 import { Category, NewPoll, Tag, ThreadListItem, ThreadPrefix } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { BreadcrumbsComponent, Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { DraftStore } from '../../core/draft-store';
 
 /**
@@ -16,7 +18,7 @@ import { DraftStore } from '../../core/draft-store';
 @Component({
   selector: 'app-new-thread',
   standalone: true,
-  imports: [AppIconComponent, FormsModule, RouterLink, PostEditorComponent],
+  imports: [AppIconComponent, FormsModule, RouterLink, PostEditorComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-thread.component.html',
   styleUrl: './new-thread.component.scss',
@@ -29,8 +31,25 @@ export class NewThreadComponent implements OnInit {
   private readonly tagService = inject(TagService);
 
   readonly board = signal<Category | null>(null);
+  /** The slug names no board: the editor has nowhere to publish. */
+  readonly notFound = signal(false);
+
+  /** Breadcrumb trail: home » board » Nuevo hilo (board fills in when loaded). */
+  crumbs(): Crumb[] {
+    const board = this.board();
+    return board
+      ? [{ label: board.name, link: ['/c', board.slug] }, { label: 'Nuevo hilo' }]
+      : [{ label: 'Nuevo hilo' }];
+  }
   readonly title = signal('');
-  readonly content = model('');
+  /**
+   * A plain signal on purpose: the application routes with
+   * `withComponentInputBinding()`, which assigns every input of a routed
+   * component from the URL parameters —`undefined` when there is none—, and a
+   * `model()` is an input. The editor below is bound with `[value]` and
+   * `(valueChange)`, which needs no model here.
+   */
+  readonly content = signal('');
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
   readonly pollEnabled = signal(false);
@@ -112,9 +131,14 @@ export class NewThreadComponent implements OnInit {
     this.onTagInput(parts.join(', ') + ', ');
   }
 
-  /** True when the typed tags exceed the per-thread limit. */
+  /** Distinct tags typed so far (the parser already trims, dedupes and caps). */
+  get tagCount(): number {
+    return this.tagService.parse(this.tagBox()).length;
+  }
+
+  /** True when the input names more tags than a thread admits: the extra ones are dropped. */
   get tooManyTags(): boolean {
-    return this.tagService.parse(this.tagBox()).length >= this.tagService.maxTagsPerThread;
+    return this.tagBox().split(',').filter((piece) => piece.trim().length > 0).length > this.tagService.maxTagsPerThread;
   }
 
   writePollOption(index: number, value: string): void {
@@ -142,6 +166,13 @@ export class NewThreadComponent implements OnInit {
           this.title.set(draftTitle);
           this.content.set(draftBody);
           this.toast.info('Hemos recuperado el borrador de tu hilo.');
+        }
+      },
+      error: (error) => {
+        if (problemStatus(error) === 404) {
+          this.notFound.set(true);
+        } else {
+          this.error.set('No pudimos cargar el foro. Comprueba tu conexión y recarga la página.');
         }
       },
     });
@@ -205,12 +236,13 @@ export class NewThreadComponent implements OnInit {
         this.drafts.save('new.' + board.slug + '.title', '');
         this.drafts.save('new.' + board.slug + '.body', '');
         this.sending.set(false);
-        void this.router.navigate(['/t', thread.id]);
+        void this.router.navigate(['/t', thread.publicKey || thread.id]);
       },
       error: (err) => {
         this.sending.set(false);
-        const detail = (err as { error?: { detail?: string } }).error?.detail;
-        this.error.set(detail ?? 'No se pudo publicar el hilo.');
+        // Validation answers list what is wrong per field; the helper surfaces
+        // that line instead of the generic «campos inválidos».
+        this.error.set(problemMessage(err, 'No se pudo publicar el hilo.'));
       },
     });
   }

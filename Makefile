@@ -1,19 +1,26 @@
 # Atajos de desarrollo del foro Serenity.
 #
 # Un único punto de entrada para lo que se hace a diario. Cada objetivo llama a
-# las mismas herramientas que usa la CI (`scripts/` y `tools/`), así que no hay
-# dos formas distintas de comprobar lo mismo.
+# las mismas herramientas que usa la CI (`scripts-agent-ai/` y `tools/`), así que
+# no hay dos formas distintas de comprobar lo mismo.
+#
+# Este Makefile es para Linux y macOS. En Windows 10 los equivalentes son
+# PowerShell y están en `scripts/*.ps1`: `scripts\check.ps1` es el equivalente de
+# `make check` y `scripts\help.ps1` el de `make help`. Ver `scripts/README.md`.
 #
 #   make help          lista este catálogo
 #   make check         todo lo verificable sin navegador (API, web, dependencias, herramientas y auditoría)
 #   make audit         auditor estático del repositorio (tools/guard)
 #   make api-run       arranca la API en el puerto 8080
-#   make web-start     arranca la SPA en el puerto 4200
+#   make web-start     arranca la SPA en el puerto 4200 (WEB_HOST=0.0.0.0 dentro
+#                      de un contenedor; WEB_ALLOWED_HOSTS si el proxy usa otro nombre)
 #
 # Requisitos por objetivo:
-#   api-*    JDK 21 y el bundle offline de dependencias (scripts/bootstrap-deps.sh)
+#   api-*    JDK 21 y el bundle offline de dependencias (scripts-agent-ai/bootstrap-deps.sh)
 #   web-*    Node 22 y `npm ci` dentro de apps/web-angular
-#   tools-*  Python 3.10+; el auditor necesita Zig (scripts/bootstrap-tools.sh)
+#   tools-*  Python 3.10+; el auditor necesita Zig (scripts-agent-ai/bootstrap-tools.sh)
+#   audit-rs-*  Rust 1.88 y libsqlite3 del sistema (scripts-agent-ai/bootstrap-rust.sh)
+#   audit-desktop-*  JDK 21 y el bundle offline (scripts-agent-ai/bootstrap-deps.sh); sin dependencias propias
 #   e2e      API y SPA arrancadas, y `npm ci` dentro de scripts/e2e
 
 SHELL := /bin/bash
@@ -22,23 +29,38 @@ NPM ?= npm
 API_DIR := apps/api-java
 WEB_DIR := apps/web-angular
 PORT ?= 8080
+WEB_PORT ?= 4200
+# La SPA escucha en localhost, que es lo que quiere quien desarrolla en su
+# máquina. Dentro de un contenedor —o detrás de un proxy de vistas previas— tiene
+# que escuchar fuera del bucle local: `make web-start WEB_HOST=0.0.0.0`. Si además
+# el nombre público del host no está entre los que el servidor de desarrollo
+# acepta, se añaden aquí separados por espacios (un punto delante permite el
+# dominio y sus subdominios): `WEB_ALLOWED_HOSTS=.ejemplo.app`.
+WEB_HOST ?= localhost
+WEB_ALLOWED_HOSTS ?=
 BUMP ?= patch
+AUDIT_RS_RELEASE ?=
 
 .DEFAULT_GOAL := help
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
-        web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh \
-        guard-build guard-test audit version-show version-check version-next e2e clean
+        web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
+        guard-build guard-test audit version-show version-check version-next e2e clean \
+        audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
+        audit-rs-serve audit-rs-demo audit-rs-dashboard \
+        audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
 
 # ── Ayuda ────────────────────────────────────────────────────────────────────
 help: ## Muestra este catálogo de objetivos
 	@echo "Objetivos disponibles:"
-	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 	@echo
-	@echo "Variables: PORT=$(PORT) (api-run, web-start) · BUMP=$(BUMP) (version-next)"
+	@echo "Variables: PORT=$(PORT) (api-run, web-start, audit-rs-serve) · TOKEN= (audit-rs-serve, obligatoria) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: api-test web-test web-lint deps-check tools-test tools-lint lint-sh audit ## Verifica API, web, dependencias, herramientas y auditoría
+check: version-check api-checkstyle api-test web-test web-lint deps-check tools-test tools-lint \
+       lint-sh api-surface schema-check a11y-check audit audit-rs-lint audit-rs-test \
+       audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
 # La misma verificación que la CI, con el navegador incluido (necesita una API y
@@ -48,16 +70,16 @@ check-all: check e2e ## Verificación completa, con la suite E2E incluida
 
 # ── API (Java) ───────────────────────────────────────────────────────────────
 api-build: ## Compila la API (apps/api-java/target/classes)
-	bash scripts/api-build.sh
+	bash scripts-agent-ai/api-build.sh
 
 api-test: ## Ejecuta la suite de integración de la API
-	bash scripts/api-test.sh
+	bash scripts-agent-ai/api-test.sh
 
 api-checkstyle: ## Comprueba el estilo del código Java
-	bash scripts/api-checkstyle.sh
+	bash scripts-agent-ai/api-checkstyle.sh
 
 api-run: ## Arranca la API en el puerto PORT (por defecto 8080)
-	bash scripts/api-run.sh $(PORT)
+	bash scripts-agent-ai/api-run.sh $(PORT)
 
 # ── Web (Angular) ────────────────────────────────────────────────────────────
 web-install: ## Instala las dependencias de la SPA desde el lockfile
@@ -72,8 +94,50 @@ web-test: ## Ejecuta los tests de la SPA (Jest)
 web-lint: ## Pasa ESLint a la SPA
 	cd $(WEB_DIR) && $(NPM) run lint
 
-web-start: ## Arranca la SPA en el puerto 4200 (proxificando /api a la API)
-	cd $(WEB_DIR) && $(NPM) start
+web-start: ## Arranca la SPA en el puerto $(WEB_PORT) (proxificando /api a la API)
+	cd $(WEB_DIR) && $(NPM) start -- --port $(WEB_PORT) --host $(WEB_HOST) \
+		$(if $(WEB_ALLOWED_HOSTS),--allowed-hosts $(WEB_ALLOWED_HOSTS),)
+
+# ── Auditoría técnica (módulo externo, Rust) ─────────────────────────────────
+# No forma parte de la aplicación y por eso no vive en apps/: otro proceso, otra
+# base de datos, otra autenticación, otro lenguaje. Sin toolchain de Rust estos objetivos se saltan con un aviso;
+# con AUDIT_RS_STRICT=1 fallan, que es lo que hace la CI.
+audit-rs-setup: ## Instala el toolchain de Rust fijado por el proyecto
+	bash scripts-agent-ai/bootstrap-rust.sh
+
+audit-rs-build: ## Compila el módulo de auditoría técnica (AUDIT_RS_RELEASE=1 para release)
+	bash scripts-agent-ai/audit-rs-build.sh $(if $(AUDIT_RS_RELEASE),--release)
+
+audit-rs-test: ## Ejecuta la suite del módulo de auditoría técnica
+	bash scripts-agent-ai/audit-rs-test.sh
+
+audit-rs-lint: ## Pasa Clippy (-D warnings) y rustfmt al módulo de auditoría técnica
+	bash scripts-agent-ai/audit-rs-lint.sh
+
+audit-rs-serve: ## Arranca el servicio de auditoría técnica (TOKEN=… obligatorio; PORT=8790)
+	bash scripts-agent-ai/audit-rs-serve.sh $(if $(PORT),--port $(PORT)) $(if $(TOKEN),--token $(TOKEN))
+
+audit-rs-demo: ## Dibuja el cuadro de mando de ejemplo (ANSI=1 para verlo con color)
+	bash scripts-agent-ai/audit-rs-demo.sh $(if $(ANSI),--ansi)
+
+audit-rs-dashboard: ## Abre el cuadro de mando en vivo contra un servicio en marcha
+	bash scripts-agent-ai/audit-rs-dashboard.sh $(if $(ANSI),--ansi)
+
+# ── Aplicación de escritorio de la auditoría (Java 21 + Swing) ──────────────
+audit-desktop-build: ## Compila la aplicación de escritorio de la auditoría técnica
+	bash scripts-agent-ai/audit-desktop-build.sh
+
+audit-desktop-test: ## Pruebas de la aplicación de escritorio (headless; capturas en desktop/target/screenshots)
+	bash scripts-agent-ai/audit-desktop-test.sh
+
+audit-desktop-lint: ## Checkstyle sobre la aplicación de escritorio (mismas reglas que la API)
+	bash scripts-agent-ai/audit-desktop-lint.sh
+
+audit-desktop-run: ## Abre la aplicación de escritorio (URL=http://…:8790 OPERATOR=operador)
+	bash scripts-agent-ai/audit-desktop-run.sh $(if $(URL),--url $(URL)) $(if $(OPERATOR),--user $(OPERATOR))
+
+audit-desktop-package: ## Paquete portátil: JAR + runtime jlink + lanzadores (necesita un JDK 21 completo); el .exe lo hace scripts/audit-desktop-installer.ps1 en Windows
+	bash scripts-agent-ai/audit-desktop-package.sh
 
 # ── Dependencias ─────────────────────────────────────────────────────────────
 deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
@@ -83,29 +147,50 @@ deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe
 
 # ── Herramientas propias (tools/) ────────────────────────────────────────────
 tools-setup: ## Prepara el entorno de las herramientas (Zig, Ruff y ShellCheck)
-	bash scripts/bootstrap-tools.sh
+	bash scripts-agent-ai/bootstrap-tools.sh
 
 tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/versioning -t tools/versioning
 	$(PYTHON) -m unittest discover -s tools/audit-viewer -t tools/audit-viewer
 	$(PYTHON) -m unittest discover -s tools/deps-audit -t tools/deps-audit
+	$(PYTHON) -m unittest discover -s tools/doctor -t tools/doctor
+	$(PYTHON) -m unittest discover -s tools/schema-map -t tools/schema-map
+	$(PYTHON) -m unittest discover -s tools/a11y-audit -t tools/a11y-audit
+	$(PYTHON) -m unittest discover -s tools/api-surface-map -t tools/api-surface-map
+
+api-surface: ## Cruza las llamadas del frontend con las rutas del backend (rotas = fallo)
+	PYTHONPATH=tools/api-surface-map/src $(PYTHON) -m serenity_api_surface_map --root .
+	@echo "Superficie API cruzada: ninguna llamada rota."
+
+# Las dos herramientas siguientes ya existían y ya se documentaban en el README,
+# pero solo se podían invocar a mano: sin objetivo no entraban en `make check` ni
+# en la CI, y una comprobación que depende de que alguien se acuerde no comprueba
+# nada. Reproducen el esquema y el contraste sobre el código real, así que un
+# cambio que los rompa se ve aquí y no en producción.
+schema-check: ## Reproduce las migraciones Flyway y comprueba el esquema resultante
+	PYTHONPATH=tools/schema-map/src $(PYTHON) -m serenity_schema_map check
+	@echo "Esquema sin anomalías estructurales."
+
+a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
+	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check
+	@echo "Contraste del tema dentro de la política WCAG AA."
 
 tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
-	bash -c 'source scripts/lib.sh && ruff_check'
+	bash -c 'source scripts-agent-ai/lib.sh && ruff_check'
 
 lint-sh: ## Pasa ShellCheck a los scripts de shell (si el entorno está preparado)
-	bash -c 'source scripts/lib.sh && shellcheck_check'
+	bash -c 'source scripts-agent-ai/lib.sh && shellcheck_check'
 
 # ── Auditoría estática ───────────────────────────────────────────────────────
 guard-build: ## Compila el auditor (tools/guard)
-	cd tools/guard && bash -c 'source ../../scripts/lib.sh && zig build'
+	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build'
 
 guard-test: ## Ejecuta las pruebas del auditor (unitarias y de oro)
-	cd tools/guard && bash -c 'source ../../scripts/lib.sh && zig build test'
+	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build test'
 	bash tools/guard/tests/golden.sh
 
 audit: ## Audita el repositorio con la política de .guard
-	cd tools/guard && bash -c 'source ../../scripts/lib.sh && zig build'
+	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build'
 	tools/guard/zig-out/bin/guard --root .
 	@echo "Auditoría sin hallazgos."
 
@@ -125,7 +210,7 @@ e2e: ## Ejecuta la suite E2E contra una API y una SPA ya arrancadas
 
 # ── Limpieza ─────────────────────────────────────────────────────────────────
 clean: ## Borra artefactos de build (no toca node_modules ni el bundle de dependencias)
-	rm -rf $(API_DIR)/target $(WEB_DIR)/dist $(WEB_DIR)/coverage
+	rm -rf $(API_DIR)/target $(WEB_DIR)/dist $(WEB_DIR)/coverage technical-audit-rs/target technical-audit-rs/desktop/target
 	rm -rf tools/guard/zig-out tools/guard/.zig-cache
 	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
 	@echo "Árbol limpio."

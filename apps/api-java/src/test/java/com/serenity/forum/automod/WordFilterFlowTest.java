@@ -174,6 +174,78 @@ class WordFilterFlowTest extends BaseIntegrationTest {
         assertThat(rendered).contains("zarandajaauditoria");
     }
 
+    @Test
+    void rejectingAQuarantinedOpeningMessageRemovesTheWholeThread() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("rechazo");
+        String memberToken = login(member, "Password123");
+        createFilter(admin, "zarandajarechazo", "QUARANTINE");
+
+        // the opening message is held, so the thread exists but stays invisible
+        long threadId = jsonOf(postAs("/api/categories/habitos/threads", memberToken,
+                "{\"title\":\"Hilo retenido por el filtro\",\"content\":\"Mensaje inicial con zarandajarechazo\"}"))
+                .path("id").asLong();
+        long postId = quarantinedPostOf(jsonOf(getAs("/api/moderation/quarantine", admin)), threadId);
+        assertThat(postId).isGreaterThan(0);
+
+        postAs("/api/moderation/quarantine/" + postId + "/reject", admin, null)
+                .andExpect(status().isNoContent());
+
+        // the thread had no other message, so it goes with the rejected one and
+        // the counter of the author stops counting a message that is not there
+        getAs("/api/threads/" + threadId, null).andExpect(status().isNotFound());
+        assertThat(jsonOf(getAs("/api/members/" + member, null)).path("member").path("postCount").asLong())
+                .isZero();
+    }
+
+    private long quarantinedPostOf(JsonNode queue, long threadId) {
+        for (JsonNode item : queue) {
+            if (item.path("threadId").asLong() == threadId) {
+                return item.path("postId").asLong();
+            }
+        }
+        return 0L;
+    }
+
+    @Test
+    void bothQuarantineVerdictsReachTheAuthor() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("veredicto");
+        String memberToken = login(member, "Password123");
+        createFilter(admin, "zarandajaveredicto", "QUARANTINE");
+        long threadId = createThread(memberToken, "desahogo", "Hilo de los dos veredictos",
+                "Mensaje inicial sin la palabra filtrada");
+
+        JsonNode approved = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Primera con zarandajaveredicto dentro\"}"));
+        JsonNode rejected = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Segunda con zarandajaveredicto dentro\"}"));
+        assertThat(unreadOf(memberToken)).isZero();
+
+        postAs("/api/moderation/quarantine/" + approved.path("id").asLong() + "/approve", admin, null)
+                .andExpect(status().isNoContent());
+        // the approval names the message, now visible: the bell opens its page
+        JsonNode ok = jsonOf(getAs("/api/notifications", memberToken)).path("items").get(0);
+        assertThat(ok.path("type").asText()).isEqualTo("THREAD_MODERATED");
+        assertThat(ok.path("actorUsername").asText()).isEqualTo("admin");
+        assertThat(ok.path("message").asText()).contains("ya es visible");
+        assertThat(ok.path("postKey").asText()).isEqualTo(approved.path("publicKey").asText());
+
+        postAs("/api/moderation/quarantine/" + rejected.path("id").asLong() + "/reject", admin, null)
+                .andExpect(status().isNoContent());
+        // the rejection used to be signed by the author and dropped as self-addressed
+        JsonNode ko = jsonOf(getAs("/api/notifications", memberToken)).path("items").get(0);
+        assertThat(ko.path("type").asText()).isEqualTo("THREAD_MODERATED");
+        assertThat(ko.path("message").asText()).contains("fue retirado");
+        assertThat(ko.path("threadId").asLong()).isEqualTo(threadId);
+        assertThat(ko.path("postId").isNull()).isTrue();
+        assertThat(unreadOf(memberToken)).isEqualTo(2);
+    }
+
+    private long unreadOf(String token) throws Exception {
+        return jsonOf(getAs("/api/notifications/unread-count", token)).path("count").asLong();
+    }
+
     private long createFilter(String admin, String pattern, String action) throws Exception {
         JsonNode created = jsonOf(postAs("/api/admin/word-filters", admin,
                 "{\"pattern\":\"" + pattern + "\",\"action\":\"" + action + "\"}"));
@@ -181,6 +253,8 @@ class WordFilterFlowTest extends BaseIntegrationTest {
         assertThat(created.path("pattern").asText()).isEqualTo(WordMatcher.normalize(pattern));
         assertThat(created.path("action").asText()).isEqualTo(action);
         assertThat(created.path("enabled").asBoolean()).isTrue();
+        // the row just created already answers with its author, like the list will
+        assertThat(created.path("createdByUsername").asText()).isEqualTo("admin");
         return created.path("id").asLong();
     }
 

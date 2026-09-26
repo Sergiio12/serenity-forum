@@ -12,7 +12,10 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
-      withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
+      // 'enabled' = comportamiento de foro real: volver atrás desde un hilo te
+      // devuelve al punto exacto de la lista que estabas leyendo; navegar hacia
+      // adelante sigue empezando arriba. Los anchors internos siguen activos.
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
     provideHttpClient(withInterceptors([authInterceptor, apiErrorInterceptor])),
   ],

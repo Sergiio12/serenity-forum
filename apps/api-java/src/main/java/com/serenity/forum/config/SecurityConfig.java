@@ -1,12 +1,12 @@
 package com.serenity.forum.config;
 
 import com.serenity.forum.auth.JwtAuthenticationFilter;
-import com.serenity.forum.observability.SystemLogService;
+import com.serenity.forum.observability.CorrelationIdFilter;
 import com.serenity.forum.security.PrivateModeFilter;
+import com.serenity.forum.security.PublicReadEtagFilter;
+import com.serenity.forum.security.SecurityRejectionHandler;
 import com.serenity.forum.security.SecurityHeadersFilter;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,17 +36,22 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final SecurityHeadersFilter securityHeadersFilter;
     private final PrivateModeFilter privateModeFilter;
+    private final PublicReadEtagFilter publicReadEtagFilter;
     private final AppProperties properties;
-    private final SystemLogService systemLogService;
+    private final CorrelationIdFilter correlationIdFilter;
+    private final SecurityRejectionHandler rejections;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
             SecurityHeadersFilter securityHeadersFilter, PrivateModeFilter privateModeFilter,
-            AppProperties properties, SystemLogService systemLogService) {
+            AppProperties properties, CorrelationIdFilter correlationIdFilter,
+            SecurityRejectionHandler rejections, PublicReadEtagFilter publicReadEtagFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.securityHeadersFilter = securityHeadersFilter;
         this.privateModeFilter = privateModeFilter;
+        this.publicReadEtagFilter = publicReadEtagFilter;
         this.properties = properties;
-        this.systemLogService = systemLogService;
+        this.correlationIdFilter = correlationIdFilter;
+        this.rejections = rejections;
     }
 
     /**
@@ -58,24 +63,50 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // The member prefix is public, but the routes about *me*
+                        // are not: they read the signed-in account, so an
+                        // anonymous request has to be refused here, by the entry
+                        // point, instead of reaching a controller that
+                        // dereferences a principal that does not exist (a 500
+                        // caused by the caller, and a leak of which routes exist).
+                        // Order matters: this must come before the permitAll below.
+                        .requestMatchers("/api/members/me", "/api/members/me/**", "/api/tags/watched")
+                        .authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/threads/**", "/api/members/**",
                                 "/api/search", "/api/whats-new", "/api/trophies/**", "/api/stats", "/api/health",
-                                "/api/prefixes", "/api/tags/**", "/api/presence/**", "/api/feed/**", "/api/site")
+                                "/api/prefixes", "/api/tags/**", "/api/presence/**", "/api/feed/**", "/api/site",
+                                // A permalink is followed, and the reactions of a message
+                                // read, by anyone the thread is public to; both answers
+                                // apply the same visibility as the thread.
+                                "/api/posts/*/location", "/api/posts/*/reactions")
                         .permitAll()
                         .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/login/verify",
                                 "/api/auth/username-available", "/api/notifications/stream",
                                 "/api/search/quick")
                         .permitAll()
+                        // There is no /api/system/** any more. Technical observability
+                        // moved to the external audit service, which has its own
+                        // operators and does not share credentials with this
+                        // application: an administrator here is not an operator there.
+                        // Those paths now fall through to the 404 every unknown route
+                        // gets, which is what "the endpoint no longer exists" should
+                        // look like from the outside.
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint(
-                                (request, response, ex) -> reject(request, response, 401, "No autenticado.", ex))
-                        .accessDeniedHandler(
-                                (request, response, ex) -> reject(request, response, 403, "No tienes permisos.", ex)))
+                        .authenticationEntryPoint((request, response, ex) -> rejections.reject(request, response,
+                                HttpServletResponse.SC_UNAUTHORIZED, SecurityRejectionHandler.UNAUTHENTICATED, ex))
+                        .accessDeniedHandler((request, response, ex) -> rejections.reject(request, response,
+                                HttpServletResponse.SC_FORBIDDEN, SecurityRejectionHandler.FORBIDDEN, ex)))
+                .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(privateModeFilter, JwtAuthenticationFilter.class)
-                .addFilterBefore(securityHeadersFilter, PrivateModeFilter.class);
+                .addFilterBefore(securityHeadersFilter, PrivateModeFilter.class)
+                // After the private-mode gate: a board that answers 403 to guests
+                // must not hand them a tag first. It wraps the response from here
+                // on, so everything downstream —authorization included— is what
+                // gets hashed.
+                .addFilterAfter(publicReadEtagFilter, PrivateModeFilter.class);
         return http.build();
     }
 
@@ -108,6 +139,20 @@ public class SecurityConfig {
         return registration;
     }
 
+    @Bean
+    public FilterRegistrationBean<CorrelationIdFilter> correlationIdRegistration(CorrelationIdFilter filter) {
+        FilterRegistrationBean<CorrelationIdFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<PublicReadEtagFilter> publicReadEtagRegistration(PublicReadEtagFilter filter) {
+        FilterRegistrationBean<PublicReadEtagFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
     private CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOriginPatterns(properties.cors().allowedOrigins());
@@ -118,21 +163,5 @@ public class SecurityConfig {
         return source;
     }
 
-    /**
-     * Records the rejection and writes the problem body.
-     */
-    private void reject(HttpServletRequest request, HttpServletResponse response, int status,
-            String detail, Exception ex) throws IOException {
-        systemLogService.captureFilterReject(status, request.getRequestURI(), request.getMethod(),
-                ex);
-        writeProblem(response, status, detail);
-    }
 
-    private static void writeProblem(HttpServletResponse response, int status, String detail) throws IOException {
-        response.setStatus(status);
-        response.setContentType("application/problem+json");
-        response.setCharacterEncoding("UTF-8");
-        response.getWriter().write("{\"title\":\"" + status + "\",\"status\":" + status
-                + ",\"detail\":\"" + detail + "\"}");
-    }
 }

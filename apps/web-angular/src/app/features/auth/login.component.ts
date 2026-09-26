@@ -1,14 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
+import { afterLoginUrl, safeReturnUrl } from '../../core/return-url';
+import { problemMessage } from '../../core/problem-detail';
 
 /**
  * Login page in the style of a dedicated sign-in portal: brand hero,
- * centered card and a real "remember me" choice.
+ * centered card and a real "remember me" choice. It honours the `returnUrl`
+ * the guard, an expired session or a guest action left in the address, so
+ * signing in continues what the member was doing; a member who is already
+ * signed in is sent there straight away instead of seeing the form.
  */
 @Component({
   selector: 'app-login',
@@ -22,10 +27,14 @@ export class LoginComponent {
   private readonly auth = inject(AuthStore);
   private readonly api = inject(ForumApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(FeedbackService);
 
   /** While the board is private the login becomes the front door for everyone. */
   readonly privateBoard = signal(false);
+
+  /** In-app path to continue at after signing in; null means the home page. */
+  readonly returnUrl = signal<string | null>(null);
 
   readonly identifier = signal('');
   readonly password = signal('');
@@ -35,12 +44,19 @@ export class LoginComponent {
   readonly sending = signal(false);
 
   constructor() {
+    this.returnUrl.set(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
+    if (this.auth.isAuthenticated()) {
+      // Nothing to sign into: an already signed-in member following an old
+      // link (or the back button) continues where the link pointed.
+      void this.router.navigateByUrl(this.destination());
+      return;
+    }
     this.api.site().subscribe({ next: (config) => this.privateBoard.set(config.accessMode === 'PRIVATE') });
-    // "Recuérdame" prefills the form of the next visit; it never signs in.
-    const saved = this.auth.rememberedCredentials();
+    // "Recuérdame" prefills the identifier of the next visit; it never signs
+    // in and never restores the password (that secret never persists).
+    const saved = this.auth.rememberedId();
     if (saved) {
       this.identifier.set(saved.identifier);
-      this.password.set(saved.password);
       this.remember.set(true);
     }
   }
@@ -59,12 +75,11 @@ export class LoginComponent {
             this.challengeToken.set(response.challengeToken ?? null);
             return;
           }
-          void this.router.navigate(['/']);
+          void this.router.navigateByUrl(this.destination());
         },
         error: (error) => {
           this.sending.set(false);
-          const detail = (error as { error?: { detail?: string } }).error?.detail;
-          this.toast.error(detail ?? 'No se pudo iniciar sesión.');
+          this.toast.error(problemMessage(error, 'No se pudo iniciar sesión.'));
         },
       });
   }
@@ -80,12 +95,22 @@ export class LoginComponent {
     this.auth.verifyLogin(challenge, code).subscribe({
       next: () => {
         this.sending.set(false);
-        void this.router.navigate(['/']);
+        void this.router.navigateByUrl(this.destination());
       },
       error: () => {
         this.sending.set(false);
         this.toast.error('Código incorrecto o caducado. Inténtalo de nuevo.');
       },
     });
+  }
+
+  /** Query parameters that carry the destination over to the register page. */
+  registerParams(): { returnUrl: string } | null {
+    const target = this.returnUrl();
+    return target ? { returnUrl: target } : null;
+  }
+
+  private destination(): string {
+    return afterLoginUrl(this.returnUrl());
   }
 }

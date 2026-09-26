@@ -10,7 +10,7 @@
     <form class="header-search" role="search" (submit)="submitSearch(searchDesk.value); $event.preventDefault()">
       <app-icon name="search" [size]="14" />
       <input #searchDesk type="search" placeholder="Buscar hilos, mensajes y miembros…"
-             aria-label="Buscar en el foro" aria-expanded="false"
+             aria-label="Buscar en el foro"
              autocomplete="off" spellcheck="false" role="combobox" aria-haspopup="listbox"
              [attr.aria-expanded]="quick() !== null"
              (input)="onSearchInput(searchDesk.value)"
@@ -58,7 +58,8 @@
 
       @if (auth.isAuthenticated()) {
         <div class="bell-menu">
-          <button class="icon-btn bell-btn" type="button" (click)="toggleBell()" aria-label="Notificaciones">
+          <button class="icon-btn bell-btn" type="button" (click)="toggleBell()" aria-label="Notificaciones"
+                  aria-haspopup="dialog" [attr.aria-expanded]="bellOpen()">
             <app-icon name="bell" [size]="17" />
             @if (notifications.badge()) {
               <span class="bell-badge">{{ notifications.badge() }}</span>
@@ -87,8 +88,8 @@
                 @for (notification of notifications.recent(); track notification.id) {
                   <button type="button" class="bell-item" [class.unread]="!notification.read"
                           (click)="openNotification(notification)">
-                    <span class="bell-item-icon" [class]="notificationTone(notification.type)" aria-hidden="true">
-                      <app-icon [name]="notificationIcon(notification.type)" [size]="14" />
+                    <span class="bell-item-icon" [class]="notificationKind(notification.type).tone" aria-hidden="true">
+                      <app-icon [name]="notificationKind(notification.type).icon" [size]="14" />
                     </span>
                     <span class="bell-item-body">
                       <span class="bell-item-message">{{ notification.message }}</span>
@@ -105,24 +106,26 @@
         </div>
       }
 
-      <button class="icon-btn search-toggle" type="button" (click)="toggleSearch()" aria-label="Buscar">
+      <button class="icon-btn search-toggle" type="button" (click)="toggleSearch()" aria-label="Buscar"
+              [attr.aria-expanded]="searchOpen()">
         <app-icon name="search" [size]="17" />
       </button>
 
-      <button class="icon-btn nav-toggle" type="button" (click)="toggleMenu()" aria-label="Menú">
+      <button class="icon-btn nav-toggle" type="button" (click)="toggleMenu()" aria-label="Menú"
+              aria-haspopup="dialog" [attr.aria-expanded]="menuOpen()">
         <app-icon name="menu" [size]="17" />
       </button>
 
       @if (auth.isAuthenticated()) {
         <div class="user-menu">
-          <button class="user-btn" type="button" (click)="toggleMenu()" aria-haspopup="menu"
+          <button class="user-btn" type="button" (click)="toggleMenu()" aria-haspopup="dialog" aria-label="Menú de la cuenta"
                   [attr.aria-expanded]="menuOpen()">
             <app-avatar [username]="auth.user()!.username" [size]="30" />
             <span class="user-name">{{ auth.user()!.username }}</span>
             <app-icon name="chevron-down" [size]="12" />
           </button>
           @if (menuOpen()) {
-            <div class="dropdown account-menu" role="menu">
+            <div class="dropdown account-menu" role="dialog" aria-label="Cuenta">
               <div class="account-head">
                 <app-avatar [username]="auth.user()!.username" [size]="46" />
                 <div class="account-identity">
@@ -160,7 +163,7 @@
                   <app-icon name="mail" [size]="14" /> Mensajes privados
                 </a>
                 <a routerLink="/vigilados" (click)="menuOpen.set(false)">
-                  <app-icon name="eye" [size]="14" /> Hilos vigilados
+                  <app-icon name="eye" [size]="14" /> Vigilados
                 </a>
               </div>
               <div class="account-links account-links-secondary">
@@ -191,13 +194,24 @@
 
   <nav class="main-nav" [class.open]="menuOpen()" aria-label="Navegación principal">
     @for (link of visibleLinks(); track link.path) {
-      <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }"
-         [class.nav-optional]="link.optional" (click)="menuOpen.set(false)">{{ link.label }}</a>
+      <a [routerLink]="link.path" routerLinkActive="active" #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: link.exact }"
+         [queryParams]="link.path === '/moderacion' && notifications.moderationPending() > 0 ? { pestana: 'denuncias' } : null"
+         [attr.aria-current]="rla.isActive ? 'page' : null"
+         [class.nav-optional]="link.optional" [class.mail-link]="link.path === '/moderacion'"
+         (click)="menuOpen.set(false)">
+        {{ link.label }}
+        @if (link.path === '/moderacion' && notifications.moderationBadge()) {
+          <span class="mail-badge" [attr.aria-label]="notifications.moderationPending() + ' pendientes de revisar'">{{ notifications.moderationBadge() }}</span>
+        }
+      </a>
     }
     @if (auth.isAuthenticated()) {
-      <a routerLink="/vigilados" routerLinkActive="active" (click)="menuOpen.set(false)">Vigilados</a>
-      <a routerLink="/marcadores" routerLinkActive="active" (click)="menuOpen.set(false)">Marcadores</a>
-      <a routerLink="/mensajes" routerLinkActive="active" (click)="menuOpen.set(false)" class="mail-link">
+      <a routerLink="/vigilados" routerLinkActive="active" #rlVig="routerLinkActive"
+         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="menuOpen.set(false)">Vigilados</a>
+      <a routerLink="/marcadores" routerLinkActive="active" #rlMar="routerLinkActive"
+         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="menuOpen.set(false)">Marcadores</a>
+      <a routerLink="/mensajes" routerLinkActive="active" #rlMen="routerLinkActive"
+         [attr.aria-current]="rlMen.isActive ? 'page' : null" (click)="menuOpen.set(false)" class="mail-link">
         Mensajes
         @if (notifications.conversationBadge()) {
           <span class="mail-badge">{{ notifications.conversationBadge() }}</span>
@@ -208,7 +222,7 @@
 
   @if (searchOpen()) {
     <div class="search-bar">
-      <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…"
+      <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…" aria-label="Buscar en el foro"
              (keyup.enter)="submitSearch(searchBox.value)" autofocus />
       <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)">Buscar</button>
     </div>
@@ -254,15 +268,22 @@
     <div>
       <h4>Tu cuenta</h4>
       <ul>
-        <li><a routerLink="/login">Iniciar sesión</a></li>
-        <li><a routerLink="/register">Crear cuenta</a></li>
-        <li><a routerLink="/notificaciones">Notificaciones</a></li>
+        @if (auth.isAuthenticated()) {
+          <li><a [routerLink]="['/miembros', auth.user()?.username]">Tu perfil</a></li>
+          <li><a routerLink="/ajustes">Ajustes</a></li>
+          <li><a routerLink="/notificaciones">Notificaciones</a></li>
+          <li><a routerLink="/mensajes">Mensajes privados</a></li>
+        } @else {
+          <li><a routerLink="/login">Iniciar sesión</a></li>
+          <li><a routerLink="/register">Crear cuenta</a></li>
+          <li><a routerLink="/ayuda">¿Problemas para entrar?</a></li>
+        }
       </ul>
     </div>
   </div>
   <div class="footer-inner">
-    <p class="crisis">¿Necesitas ayuda urgente? Llama al <strong>024</strong> (conducta suicida, 24h) o al
-      <strong>112</strong>.</p>
+    <p class="crisis">¿Necesitas ayuda urgente? Llama al <strong><a href="tel:024">024</a></strong> (conducta suicida, 24h) o al
+      <strong><a href="tel:112">112</a></strong>.</p>
     <p class="copy">© {{ year }} Serenity — Comunidad amable, sin juicios.</p>
   </div>
 </footer>
@@ -274,6 +295,7 @@
 <app-feedback-outlet />
 <app-confirm-outlet />
 <app-member-hover-outlet />
+<app-reading-nudge />
 
 <button class="back-to-top" type="button" [class.visible]="showBackToTop()"
         (click)="scrollTop()" aria-label="Volver arriba">

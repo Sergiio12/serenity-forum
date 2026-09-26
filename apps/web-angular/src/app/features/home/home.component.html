@@ -30,7 +30,19 @@
     </section>
 
     @if (loading()) {
-      <div class="loading">Cargando el foro…</div>
+      <div class="loading" role="status" aria-label="Cargando el foro">
+        <div class="skeleton-block" aria-hidden="true"></div>
+        <div class="skeleton-block" aria-hidden="true"></div>
+        <div class="skeleton-block" aria-hidden="true"></div>
+        <div class="skeleton-block" aria-hidden="true"></div>
+      </div>
+    } @else if (failed()) {
+      <div class="empty-state">
+        <app-icon name="warn" [size]="26" aria-hidden="true" />
+        <h3>No pudimos cargar el índice del foro</h3>
+        <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+        <button class="btn btn-ghost" type="button" (click)="loadCategories()">Reintentar</button>
+      </div>
     } @else {
       @for (group of groups(); track group.slug) {
         <section class="card group-card">
@@ -53,7 +65,7 @@
                 <div class="board-main">
                   <a class="board-name" [routerLink]="['/c', forum.slug]">{{ forum.name }}</a>
                   @if ((forum.newThreads ?? 0) > 0) {
-                    <span class="new-count" [title]="forum.newThreads + ' hilo(s) sin leer'">
+                    <span class="new-count" [title]="forum.newThreads + (forum.newThreads === 1 ? ' hilo sin leer' : ' hilos sin leer')">
                       {{ forum.newThreads }} nuevo{{ forum.newThreads === 1 ? '' : 's' }}
                     </span>
                   }
@@ -62,6 +74,14 @@
                     <a [routerLink]="['/c', forum.slug]">Ver hilos</a>
                     <span class="dot-sep" aria-hidden="true">·</span>
                     <a [routerLink]="['/c', forum.slug, 'nuevo']">Publicar</a>
+                    @if (forum.unread === true && auth.isAuthenticated()) {
+                      <span class="dot-sep" aria-hidden="true">·</span>
+                      <button class="btn-link btn-mark-read" type="button" (click)="markBoardRead(forum.slug)"
+                              [disabled]="markingBoards().has(forum.slug)"
+                              [attr.aria-label]="'Marcar ' + forum.name + ' como leído'">
+                        Marcar leído
+                      </button>
+                    }
                   </div>
                 </div>
 
@@ -75,7 +95,9 @@
                     <app-avatar [username]="latest.authorUsername" [size]="34"
                                [appMemberCard]="latest.authorUsername" />
                     <div class="latest-text">
-                      <a [routerLink]="['/t', latest.threadId]" class="latest-title">{{ latest.threadTitle }}</a>
+                      <a [routerLink]="['/t', latest.threadKey || latest.threadId]"
+                         [fragment]="latest.postKey ? 'post-' + latest.postKey : undefined"
+                         class="latest-title" [title]="latest.postKey ? 'Ir al último mensaje' : latest.threadTitle">{{ latest.threadTitle }}</a>
                       <span class="muted"><a class="username-link" [routerLink]="['/miembros', latest.authorUsername]"
                          [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
                     </div>
@@ -100,7 +122,7 @@
           @if (mood(); as m) {
             @if (m.streak > 0) {
               <span class="spacer"></span>
-              <span class="mood-streak" [title]="'Mejor racha: ' + m.longest + ' día(s)'">
+              <span class="mood-streak" [title]="'Mejor racha: ' + m.longest + (m.longest === 1 ? ' día' : ' días')">
                 <app-icon name="check" [size]="12" /> {{ m.streak }} día{{ m.streak === 1 ? '' : 's' }}
               </span>
             }
@@ -116,6 +138,7 @@
                       [title]="option.label">{{ option.value }}</button>
             }
           </div>
+          <div class="mood-ends" aria-hidden="true"><span>Muy bajo</span><span>Genial</span></div>
           <p class="mood-label">{{ moodLabel() }}</p>
           @if (pickedMood() !== null) {
             <input class="mood-note" type="text" maxlength="500" autocomplete="off"
@@ -137,14 +160,24 @@
       </section>
     }
 
-    <section class="promo-talk">
-      <h3>¿Te apetece hablar?</h3>
-      <p>Alguien del foro está conectado ahora mismo.</p>
-      @if (auth.isAuthenticated()) {
-        <a class="promo-btn" routerLink="/mensajes/nueva">Escribir un mensaje</a>
-      } @else {
-        <a class="promo-btn" routerLink="/register">Únete y participa</a>
-      }
+    <section class="card promo-talk" aria-labelledby="promo-talk-title">
+      <div class="card-header">
+        <h2 id="promo-talk-title"><app-icon name="message" [size]="15" /> ¿Te apetece hablar?</h2>
+      </div>
+      <div class="card-body">
+        <p>
+          @if (onlineTotal() > 1) {
+            Hay {{ onlineTotal() - (auth.isAuthenticated() ? 1 : 0) }} personas conectadas ahora mismo; siempre hay alguien que escucha.
+          } @else {
+            Escribe cuando lo necesites: el foro se lee a cualquier hora y alguien te responderá.
+          }
+        </p>
+        @if (auth.isAuthenticated()) {
+          <a class="btn btn-primary btn-sm" routerLink="/mensajes/nueva"><app-icon name="edit" [size]="13" /> Escribir un mensaje</a>
+        } @else {
+          <a class="btn btn-primary btn-sm" routerLink="/register">Únete y participa</a>
+        }
+      </div>
     </section>
 
     @if (trending().length > 0) {
@@ -159,14 +192,13 @@
             <li>
               <span class="trend-rank">{{ i + 1 }}</span>
               <div class="trend-main">
-                <a [routerLink]="['/t', thread.id]">{{ thread.title }}</a>
-                <span class="muted">
+                <a class="trend-title" [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
+                <div class="trend-meta">
                   <a [routerLink]="['/miembros', thread.author.username]" [appMemberCard]="thread.author">{{ thread.author.username }}</a>
-                  · {{ thread.lastPostAt | timeAgo }}</span>
-              </div>
-              <div class="trend-stats">
-                <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span>
-                <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span>
+                  <span>{{ thread.lastPostAt | timeAgo }}</span>
+                  <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span>
+                  <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span>
+                </div>
               </div>
             </li>
           }
@@ -196,7 +228,7 @@
     <section class="card resources-card">
       <div class="resources-body">
         <h3>¿Necesitas ayuda urgente?</h3>
-        <p>Llama al <strong>024</strong> (24 h, gratuita) o al <strong>112</strong>.</p>
+        <p>Llama al <strong><a href="tel:024">024</a></strong> (24 h, gratuita) o al <strong><a href="tel:112">112</a></strong>.</p>
         <a class="promo-btn promo-btn--light" routerLink="/ayuda">Ver recursos</a>
       </div>
     </section>
@@ -231,7 +263,7 @@
                 <span class="birthday-flag">¡CUMPLE {{ entry.turningAge }} AÑOS HOY!</span>
               } @else {
                 <span class="muted">cumple {{ entry.turningAge }} años en
-                  {{ entry.daysUntilBirthday }} día(s)</span>
+                  {{ entry.daysUntilBirthday }} {{ entry.daysUntilBirthday === 1 ? 'día' : 'días' }}</span>
               }
             </li>
           }
@@ -261,7 +293,7 @@
         <a class="muted widget-link" routerLink="/conectados">Ver todos</a>
       </div>
       <div class="card-body online-widget">
-        <span class="count">{{ membersOnlineOnly().length }} miembro(s) conectados</span>
+        <span class="count">{{ communityOnlineCount() }} {{ communityOnlineCount() === 1 ? 'miembro conectado' : 'miembros conectados' }}</span>
         <div class="online-avatars">
           @for (member of membersOnlineOnly().slice(0, 12); track member.username) {
             <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"
