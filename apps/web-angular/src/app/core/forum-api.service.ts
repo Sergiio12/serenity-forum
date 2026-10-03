@@ -11,6 +11,7 @@ import {
   InviteCode,
   PresenceSummary,
   Tag,
+  ManagedTag,
   TagWatchState,
   ThreadPrefix,
   CategoryGroup,
@@ -131,6 +132,30 @@ export class ForumApi {
   /** One page of the threads wearing a tag. */
   threadsByTag(slug: string, page = 0, size = 15): Observable<Page<ThreadListItem>> {
     return this.http.get<Page<ThreadListItem>>(`/api/tags/${slug}/threads`, { params: pageParams(page, size) });
+  }
+
+  /** Staff catalogue of canonical tags and their aliases. */
+  managedTags(query = ''): Observable<ManagedTag[]> {
+    let params = new HttpParams();
+    if (query.trim()) {
+      params = params.set('q', query.trim());
+    }
+    return this.http.get<ManagedTag[]>('/api/admin/tags', { params });
+  }
+
+  /** Adds a normalized alias to one canonical tag. */
+  addTagAlias(slug: string, alias: string): Observable<ManagedTag> {
+    return this.http.post<ManagedTag>(`/api/admin/tags/${encodeURIComponent(slug)}/aliases`, { alias });
+  }
+
+  /** Removes one alias without removing the canonical tag. */
+  removeTagAlias(slug: string, alias: string): Observable<ManagedTag> {
+    return this.http.delete<ManagedTag>(`/api/admin/tags/${encodeURIComponent(slug)}/aliases/${encodeURIComponent(alias)}`);
+  }
+
+  /** Merges the source into the target and keeps the source slug as an alias. */
+  mergeTags(source: string, target: string): Observable<ManagedTag> {
+    return this.http.post<ManagedTag>(`/api/admin/tags/${encodeURIComponent(source)}/merge`, { target });
   }
 
   trending(): Observable<ThreadListItem[]> {

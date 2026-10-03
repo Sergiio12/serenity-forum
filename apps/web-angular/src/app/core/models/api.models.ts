@@ -344,6 +344,11 @@ export interface Tag {
   useCount: number;
 }
 
+/** Staff catalogue entry for canonical tags, aliases and merge actions. */
+export interface ManagedTag extends Tag {
+  aliases: string[];
+}
+
 /** Watch state of a tag for the viewer, plus how many members watch it. */
 export interface TagWatchState {
   watching: boolean;

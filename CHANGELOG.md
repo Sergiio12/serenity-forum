@@ -4,6 +4,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.75.0] — 2026-10-03
+
+Sinónimos y fusiones de etiquetas
+
+### Añadido
+
+- **Vocabulario controlado para etiquetas.** El equipo puede asociar sinónimos
+  normalizados a una etiqueta canónica. Las altas de hilos, las páginas, las
+  búsquedas por URL y las vigilancias resuelven el alias sin duplicar contadores.
+- **Fusiones seguras desde Administración.** Una fusión mueve enlaces de hilos y
+  vigilancias, colapsa duplicados y conserva el slug antiguo como alias. La
+  operación queda registrada en la auditoría de seguridad y solo está disponible
+  para el equipo.
+- **Consola de etiquetas.** Administración incorpora catálogo filtrable, alta y
+  retirada de sinónimos y una confirmación explícita antes de fusionar etiquetas.
+
+### Verificación
+
+- La API añade V41 sin modificar migraciones históricas, y la prueba de flujo
+  cubre alias, autorización, rutas antiguas, vigilancia y fusión con enlaces
+  duplicados.
+- La SPA mantiene 83 suites y 570 pruebas; el build queda sin warnings de
+  presupuesto y la pestaña nueva usa
+  la misma política de iconos y confirmaciones que el resto de la consola.
+
 ## [2.74.0] — 2026-10-03
 
 Web Push y shell offline resistente

@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**40 migraciones (última V40) · 45 tablas de aplicación (+23 sombra `_aud`) · 568 columnas · 63 claves foráneas · 36 índices**
+**41 migraciones (última V41) · 46 tablas de aplicación (+23 sombra `_aud`) · 578 columnas · 64 claves foráneas · 37 índices**
 
 ## `appeals` — 15 columnas
 
@@ -658,6 +658,27 @@ Relaciones:
 | `deleted` | BOOLEAN | no | por defecto `FALSE` |
 | `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `deleted_by` | BIGINT | sí | — |
+
+## `tag_aliases` — 10 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `slug` | VARCHAR(60) | no | UNICA |
+| `tag_id` | BIGINT | no | — |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | por defecto `CURRENT_TIMESTAMP` |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `tag_id` → `tags` (`id`), al borrar: CASCADE
+
+Índices:
+- idx_tag_aliases_tag ON (tag_id)
 
 ## `tag_watches` — 10 columnas
 

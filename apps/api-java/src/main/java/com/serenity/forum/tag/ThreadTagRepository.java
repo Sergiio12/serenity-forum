@@ -39,9 +39,20 @@ public interface ThreadTagRepository extends JpaRepository<ThreadTag, Long> {
      */
     @Query("select distinct tt.thread from ThreadTag tt where tt.thread.deleted = false "
             + "and tt.thread.awaitingReview = false "
-            + "and (lower(tt.tag.title) like lower(:pattern) or lower(tt.tag.slug) like lower(:pattern)) "
+            + "and (lower(tt.tag.title) like lower(:pattern) or lower(tt.tag.slug) like lower(:pattern) "
+            + "or exists (select a.id from TagAlias a where a.tag = tt.tag "
+            + "and lower(a.slug) like lower(:pattern))) "
             + "order by tt.thread.lastPostAt desc")
     List<ForumThread> searchThreadsByTagPattern(@Param("pattern") String pattern, Pageable pageable);
+
+    /** Links currently using one canonical tag, for staff merges. */
+    List<ThreadTag> findByTagId(Long tagId);
+
+    /** Avoids creating a duplicate link when two tags are merged. */
+    boolean existsByThreadIdAndTagId(Long threadId, Long tagId);
+
+    /** Recomputes the aggregate after a merge instead of trusting old counters. */
+    long countByTagId(Long tagId);
 
     void deleteByThreadId(Long threadId);
 }

@@ -5,6 +5,7 @@ import com.serenity.forum.thread.ThreadListItemDto;
 import com.serenity.forum.thread.ThreadService;
 import com.serenity.forum.user.UserService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -78,8 +80,8 @@ public class TagController {
     public PageResponse<ThreadListItemDto> threadsByTag(@PathVariable String slug,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
-        tagService.bySlug(slug);
-        return threadService.listByTag(slug, page, size);
+        String canonicalSlug = tagService.canonicalSlug(slug);
+        return threadService.listByTag(canonicalSlug, page, size);
     }
 
     /**
@@ -122,5 +124,34 @@ public class TagController {
     public TagDto rename(@PathVariable String slug, @Valid @RequestBody RenameTagRequest request,
             @AuthenticationPrincipal UserDetails principal) {
         return tagService.rename(slug, request.title(), users.requireUser(principal.getUsername()));
+    }
+
+    /** Staff catalogue of canonical tags and their aliases. */
+    @GetMapping("/admin/tags")
+    public List<TagManagementDto> managed(@RequestParam(required = false) String q,
+            @AuthenticationPrincipal UserDetails principal) {
+        return tagService.managed(q, users.requireUser(principal.getUsername()));
+    }
+
+    /** Adds a synonym; its slug is normalized server-side. */
+    @PostMapping("/admin/tags/{slug}/aliases")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TagManagementDto addAlias(@PathVariable String slug, @Valid @RequestBody AddTagAliasRequest request,
+            @AuthenticationPrincipal UserDetails principal) {
+        return tagService.addAlias(slug, request.alias(), users.requireUser(principal.getUsername()));
+    }
+
+    /** Removes a synonym without altering the canonical tag. */
+    @DeleteMapping("/admin/tags/{slug}/aliases/{aliasSlug}")
+    public TagManagementDto removeAlias(@PathVariable String slug, @PathVariable String aliasSlug,
+            @AuthenticationPrincipal UserDetails principal) {
+        return tagService.removeAlias(slug, aliasSlug, users.requireUser(principal.getUsername()));
+    }
+
+    /** Merges one canonical tag into another while preserving the old slug. */
+    @PostMapping("/admin/tags/{slug}/merge")
+    public TagManagementDto merge(@PathVariable String slug, @Valid @RequestBody MergeTagRequest request,
+            @AuthenticationPrincipal UserDetails principal) {
+        return tagService.merge(slug, request.target(), users.requireUser(principal.getUsername()));
     }
 }

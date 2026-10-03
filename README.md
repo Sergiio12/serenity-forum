@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.74.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.75.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -112,7 +112,7 @@ scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 40 migraciones** de esquema automáticamente (`V1`–`V40`).
+primer arranque y **Flyway aplica las 41 migraciones** de esquema automáticamente (`V1`–`V41`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
@@ -541,6 +541,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   con `aes128gcm` y lo entrega con VAPID solo cuando `SERENITY_PUSH_*` está configurado; los
   endpoints autenticados y los avisos privados nunca entran en la caché pública. Si el navegador
   no lo soporta, la campana SSE sigue funcionando.
+- **Vocabulario de etiquetas administrable**: el equipo puede crear sinónimos, retirar alias y
+  fusionar etiquetas desde la nueva pestaña «Admin → Etiquetas». Los alias se resuelven al
+  guardar, navegar, buscar y vigilar; una fusión mueve sus hilos y vigilancias, elimina enlaces
+  duplicados y conserva la URL de origen.
 - **Menú de cuenta estilo XenForo**: al pulsar tu nombre (arriba a la derecha) se despliega una
   ficha con tu identidad — avatar, título y «Miembro desde: …» — tus contadores en columnas
   (mensajes, puntos, me gusta) y accesos directos con icono: tu página de perfil, tu contenido,
@@ -618,7 +622,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
-  src/main/resources/db/migration/      V1–V37 (Flyway, inmutables)
+  src/main/resources/db/migration/      V1–V41 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 19 standalone + signals
   src/app/core/        26 servicios y utilidades + 24 specs; models/api.models.ts

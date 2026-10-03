@@ -13,7 +13,7 @@ Spring Boot 3.5 (Tomcat embebido, :8080)
    │  Controladores REST → Servicios (@Transactional) → Repositorios (Spring Data JPA)
    │                                                    │
    │  Spring Security: filtro JWT + reglas por ruta     ▼
-   │  Flyway: migraciones V1–V32                H2 embebida (fichero)
+   │  Flyway: migraciones V1–V41                H2 embebida (fichero)
    ▼
 Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 ```
@@ -176,8 +176,16 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V30     | Claves públicas (ADR 0007): `forum_threads.public_key` y `conversations.public_key` (UUID con backfill `RANDOM_UUID()`, `NOT NULL`, `UNIQUE`). |
 | V31     | Idem: `posts.public_key`. |
 | V32     | Idem: `profile_posts.public_key` y `profile_post_comments.public_key`. |
+| V33     | Ensancha el actor de auditoría para conservar nombres de usuario largos. |
+| V34–V35 | Retira tablas de observabilidad que ya no tienen lector (`system_logs` y `event_journal`). |
+| V36     | Conserva la referencia pública del mensaje en notificaciones. |
+| V37     | Añade la cuarentena de apertura de hilos (`awaiting_review`). |
+| V38     | Vigilancia de etiquetas (`tag_watches`) e índices para sus notificaciones. |
+| V39     | Ensancha el tipo de notificación para el catálogo de eventos actuales. |
+| V40     | Suscripciones Web Push (`push_subscriptions`) y su sombra de auditoría. |
+| V41     | Sinónimos y fusiones de etiquetas (`tag_aliases`): slug único, destino canónico, auditoría e índice por etiqueta. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V33`.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V42`. Después de cada migración se regenera `docs/SCHEMA.md`.
 
 ## Borrado lógico y pista de auditoría
 

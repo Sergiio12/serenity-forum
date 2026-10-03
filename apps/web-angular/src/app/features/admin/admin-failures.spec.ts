@@ -60,6 +60,7 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
             auditLog: () => answer('auditLog', EMPTY_PAGE),
             auditActionCounts: () => answer('auditActionCounts', []),
             wordFilters: () => answer('wordFilters', []),
+            managedTags: () => answer('managedTags', []),
             recordEntities: () => answer('recordEntities', [{ entity: 'posts', title: 'Mensajes' }]),
             deletedRecords: () => answer('deletedRecords', { ...EMPTY_PAGE, size: 20 }),
             recordChanges: () => answer('recordChanges', []),
@@ -85,7 +86,7 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
 
   it('arranca sin ningún fallo marcado', () => {
     const component = boot();
-    const sections: AdminSection[] = ['members', 'structure', 'filters', 'invites', 'audit', 'records'];
+    const sections: AdminSection[] = ['members', 'structure', 'tags', 'filters', 'invites', 'audit', 'records'];
     for (const section of sections) {
       expect(component.failed()[section]).toBe(false);
     }
@@ -125,6 +126,22 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
     component.loadGroups();
     fixture.detectChanges();
     expect(component.failed().structure).toBe(false);
+  });
+
+  it('el catálogo de etiquetas que no llega ofrece reintento y no muestra un vacío falso', () => {
+    failing.add('managedTags');
+    const component = boot();
+    component.selectTab('tags');
+    fixture.detectChanges();
+
+    expect(component.failed().tags).toBe(true);
+    expect(failedText()).toContain('No pudimos cargar las etiquetas');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('No hay etiquetas que coincidan');
+
+    failing.delete('managedTags');
+    component.loadManagedTags();
+    fixture.detectChanges();
+    expect(component.failed().tags).toBe(false);
   });
 
   it('las reglas de automoderación que no llegan no se presentan como «no hay reglas»', () => {

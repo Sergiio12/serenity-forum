@@ -17,7 +17,7 @@ Notas transversales desde la 2.19.0:
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
   por hora). El `detail` del error indica siempre qué canal se agotó.
 
-Esquema de base: migraciones Flyway `V1`–`V35` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V41` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -153,8 +153,12 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | Método | Ruta                                    | Descripción                         |
 | ------ | --------------------------------------- | ----------------------------------- |
 | GET    | `/prefixes`                             | Prefijos por foro (para filtros)    |
-| GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas; ficha y listado responden 404 a un slug desconocido |
-| PUT    | `/tags/{slug}`                          | Renombrar/describir (STAFF)         |
+| GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas; ficha y listado resuelven sinónimos y responden 404 a un slug desconocido |
+| PUT    | `/tags/{slug}`                          | Renombrar/describir (STAFF; también acepta un sinónimo) |
+| GET    | `/admin/tags?q=`                        | Catálogo canónico con sinónimos (STAFF) |
+| POST   | `/admin/tags/{slug}/aliases`             | Añadir `{alias}` idempotentemente (STAFF) |
+| DELETE | `/admin/tags/{slug}/aliases/{aliasSlug}` | Retirar un sinónimo (STAFF) |
+| POST   | `/admin/tags/{slug}/merge`               | Fusionar con `{target}`; mueve enlaces/vigilancias, elimina duplicados y conserva el origen como sinónimo (STAFF) |
 | GET    | `/tags/watched`                         | Etiquetas que vigila el miembro: `[{slug, title, useCount, since}]` (401 sin sesión) |
 | GET    | `/tags/{slug}/watch`                    | `{watching, watchers}`: si el miembro actual la vigila (falso sin sesión) y cuántos la vigilan; 404 si la etiqueta no existe |
 | POST   | `/tags/{slug}/watch`                    | Vigilar la etiqueta (idempotente): cada hilo nuevo que la lleve avisa con una notificación `TAG_THREAD`; los hilos retenidos en cuarentena avisan al aprobarse |

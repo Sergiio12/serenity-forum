@@ -20,6 +20,12 @@ public interface TagWatchRepository extends JpaRepository<TagWatch, Long> {
     @Query("select w from TagWatch w join fetch w.tag t where w.user.id = :userId order by t.title asc")
     List<TagWatch> findByUserId(Long userId);
 
+    /** The watches of one canonical tag, for staff merges. */
+    List<TagWatch> findByTagId(Long tagId);
+
+    /** Whether a member already watches the merge destination. */
+    Optional<TagWatch> findByTagIdAndUserId(Long tagId, Long userId);
+
     /** How many members watch a tag. */
     long countByTagId(Long tagId);
 

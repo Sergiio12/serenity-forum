@@ -2,6 +2,7 @@ package com.serenity.forum.search;
 
 import com.serenity.forum.category.Category;
 import com.serenity.forum.post.Post;
+import com.serenity.forum.tag.TagAlias;
 import com.serenity.forum.tag.ThreadTag;
 import com.serenity.forum.thread.ForumThread;
 import jakarta.persistence.criteria.Fetch;
@@ -48,8 +49,16 @@ final class SearchSpecifications {
                     cb.equal(threadTag.get("thread"), root),
                     cb.or(cb.like(cb.lower(threadTag.get("tag").get("title")), pattern),
                             cb.like(cb.lower(threadTag.get("tag").get("slug")), pattern)));
+            Subquery<Long> aliased = query.subquery(Long.class);
+            Root<TagAlias> alias = aliased.from(TagAlias.class);
+            Root<ThreadTag> aliasLink = aliased.from(ThreadTag.class);
+            aliased.select(alias.get("id")).where(
+                    cb.equal(aliasLink.get("thread"), root),
+                    cb.equal(aliasLink.get("tag"), alias.get("tag")),
+                    cb.like(cb.lower(alias.get("slug")), pattern));
             where.add(cb.or(cb.like(cb.lower(root.get("title")), pattern),
                     cb.exists(tagged),
+                    cb.exists(aliased),
                     cb.like(cb.lower(category.get("name")), pattern)));
             if (categoryId != null) {
                 where.add(cb.equal(category.get("id"), categoryId));

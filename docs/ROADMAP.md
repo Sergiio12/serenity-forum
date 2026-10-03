@@ -27,7 +27,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Búsqueda combinada: palabra clave dentro del contenido de un miembro (`?q=&author=`) | ✅ |
 | «Marcar foro como leído» (desde la fila de la portada) y «marcar todo» en una llamada única (clásico XenForo) | ✅ |
 | Contador «Nuevos» por foro en la portada (no solo punto leído/no leído) | ✅ v2.8.0 |
-| Sinónimos de etiquetas y fusión de etiquetas desde moderación | ⏳ |
+| Sinónimos de etiquetas y fusión de etiquetas desde moderación | ✅ v2.75.0: alias resolubles, migración de enlaces/vigilancias, deduplicación y consola de Administración |
 | Filtro por foro dentro de resultados de búsqueda | ✅ ya existente: `category` en `/api/search`, selector agrupado por categorías y combinación con fecha/ámbito/orden |
 | Índice de buscador propio (H2 + tabla invertida ligera, sin dependencias) | 💡 |
 
