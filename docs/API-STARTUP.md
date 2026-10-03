@@ -31,6 +31,12 @@ a usar `event_journal`. El arranque con todas las entidades actuales y
 `ddl-auto: validate` pasa tanto desde cero como al actualizar un fichero H2 V35
 a V39 y volver a abrirlo. Por tanto, no falta una migración para esa tabla.
 
+Desde la versión 2.74, V40 añade `push_subscriptions` y su sombra de Envers
+para Web Push. La tabla conserva los endpoints activos y la auditoría de
+propiedad/ciclo de vida, pero no copia las claves del navegador a la sombra.
+Una instalación actual debe aplicar V40 antes de arrancar con `ddl-auto:
+validate`; no se debe editar ni repetir la migración histórica.
+
 No se ha inspeccionado el `target/` de la máquina del reporte: la presencia de
 una entidad residual es el diagnóstico respaldado por la reproducción local,
 no una observación directa de ese disco.

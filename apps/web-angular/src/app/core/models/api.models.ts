@@ -742,6 +742,11 @@ export interface PushSubscriptionRequest {
   };
 }
 
+/** Exact-device membership response, never a list of the account's endpoints. */
+export interface PushSubscriptionStatus {
+  subscribed: boolean;
+}
+
 export interface Warning {
   id: number;
   username: string;

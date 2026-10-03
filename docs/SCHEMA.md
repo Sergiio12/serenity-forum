@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**39 migraciones (última V39) · 44 tablas de aplicación (+22 sombra `_aud`) · 556 columnas · 62 claves foráneas · 35 índices**
+**40 migraciones (última V40) · 45 tablas de aplicación (+23 sombra `_aud`) · 568 columnas · 63 claves foráneas · 36 índices**
 
 ## `appeals` — 15 columnas
 
@@ -579,6 +579,29 @@ Relaciones:
 Índices:
 - idx_profile_posts_owner ON (owner_id, id)
 - idx_profile_posts_deleted ON (deleted, deleted_at)
+
+## `push_subscriptions` — 12 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `user_id` | BIGINT | no | — |
+| `endpoint` | VARCHAR(2048) | no | UNICA |
+| `p256dh` | VARCHAR(200) | no | — |
+| `auth` | VARCHAR(100) | no | — |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `user_id` → `users` (`id`)
+
+Índices:
+- idx_push_subscriptions_user ON (user_id, deleted)
 
 ## `reports` — 17 columnas
 

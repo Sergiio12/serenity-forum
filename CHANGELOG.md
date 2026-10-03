@@ -23,12 +23,15 @@ Web Push y shell offline resistente
   no convierta la entrega en SSRF.
 - **Activación desde Ajustes.** El navegador solo pide permiso después de una
   acción explícita, convierte la suscripción Push API al DTO validado y ofrece
-  desactivar el dispositivo. SSE y la campana siguen siendo el canal de
-  respaldo cuando Push no está configurado o el navegador no lo admite.
+  desactivar el dispositivo. El estado se comprueba contra el endpoint exacto
+  del navegador, no contra un contador de otros dispositivos. SSE y la campana
+  siguen siendo el canal de respaldo cuando Push no está configurado o el
+  navegador no lo admite.
 - **Service worker con avisos fuera de la pestaña.** Los eventos `push` y
   `notificationclick` muestran el aviso con destino same-origin y enfocan una
   pestaña existente o abren una nueva, sin ampliar la caché ni almacenar
-  respuestas autenticadas.
+  respuestas autenticadas. Si el navegador rota el endpoint, el worker lo
+  reenvía al cliente autenticado para actualizarlo sin pedir permiso otra vez.
 
 ### Cambiado
 
@@ -41,7 +44,7 @@ Web Push y shell offline resistente
 
 ### Verificación
 
-- `npm run build`, `npm test -- --runInBand` (82 suites, 566 pruebas) y
+- `npm run build`, `npm test -- --runInBand` (82 suites, 567 pruebas) y
   `npm run lint` pasan en la SPA.
 - La migración Flyway V40, los DTOs y las validaciones mantienen el endpoint,
   las claves P-256 y el secreto de autenticación fuera de cualquier ruta

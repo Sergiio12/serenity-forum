@@ -27,6 +27,7 @@ import { RelativeTimePipe } from './shared/relative-time/relative-time.pipe';
 import { sectionLabel } from './core/presence-sections';
 import { mentionNavigation } from './shared/rich-text';
 import { PwaService } from './core/pwa.service';
+import { PushNotificationService } from './core/push-notification.service';
 
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
@@ -158,6 +159,9 @@ export class AppComponent implements OnDestroy {
   readonly theme = inject(ThemeService);
   /** Network, installation and update state of the optional PWA shell. */
   readonly pwa = inject(PwaService);
+  // Construct the root push coordinator so endpoint rotations are reconciled
+  // from any open tab, while its handler still checks the current session.
+  private readonly push = inject(PushNotificationService);
   readonly year = new Date().getFullYear();
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);

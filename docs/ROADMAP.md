@@ -28,7 +28,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | «Marcar foro como leído» (desde la fila de la portada) y «marcar todo» en una llamada única (clásico XenForo) | ✅ |
 | Contador «Nuevos» por foro en la portada (no solo punto leído/no leído) | ✅ v2.8.0 |
 | Sinónimos de etiquetas y fusión de etiquetas desde moderación | ⏳ |
-| Filtro por foro dentro de resultados de búsqueda | ⏳ |
+| Filtro por foro dentro de resultados de búsqueda | ✅ ya existente: `category` en `/api/search`, selector agrupado por categorías y combinación con fecha/ámbito/orden |
 | Índice de buscador propio (H2 + tabla invertida ligera, sin dependencias) | 💡 |
 
 ## F2 — Comunidad y participación

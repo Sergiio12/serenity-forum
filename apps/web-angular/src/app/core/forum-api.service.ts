@@ -56,6 +56,7 @@ import {
   UserSettings,
   PushConfig,
   PushSubscriptionRequest,
+  PushSubscriptionStatus,
   Warning,
   SearchFilters,
   SearchResults,
@@ -558,6 +559,11 @@ export class ForumApi {
   /** Registers the current browser endpoint after the member grants permission. */
   subscribePush(request: PushSubscriptionRequest): Observable<PushConfig> {
     return this.http.put<PushConfig>('/api/notifications/push/subscription', request);
+  }
+
+  /** Checks only whether this exact browser endpoint belongs to the member. */
+  pushSubscriptionStatus(endpoint: string): Observable<PushSubscriptionStatus> {
+    return this.http.post<PushSubscriptionStatus>('/api/notifications/push/subscription/status', { endpoint });
   }
 
   /** Revokes one browser endpoint. */

@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { AuthStore } from './auth-store';
 import { ForumApi } from './forum-api.service';
 import { PushConfig, PushSubscriptionRequest } from './models/api.models';
 
@@ -14,6 +15,14 @@ import { PushConfig, PushSubscriptionRequest } from './models/api.models';
 @Injectable({ providedIn: 'root' })
 export class PushNotificationService {
   private readonly api = inject(ForumApi);
+  private readonly auth = inject(AuthStore, { optional: true });
+  private workerMessageListening = false;
+
+  constructor() {
+    // Keep rotation recovery alive for every open tab, not only while Settings
+    // happens to be mounted. AuthStore gates the actual account write below.
+    this.listenForWorkerChanges();
+  }
 
   readonly supported = signal(this.detectSupport());
   readonly configured = signal(false);
@@ -27,6 +36,7 @@ export class PushNotificationService {
     if (!this.supported()) {
       return;
     }
+    this.listenForWorkerChanges();
     // Do not memoize this: the root service survives logout/login and the next
     // member must never inherit the previous account's subscription state.
     this.refresh();
@@ -38,9 +48,57 @@ export class PushNotificationService {
       return;
     }
     this.api.pushConfig().subscribe({
-      next: (config) => this.applyConfig(config),
+      next: (config) => void this.reconcileCurrentDevice(config),
       error: () => this.error.set('No se pudo consultar el estado de las notificaciones push.'),
     });
+  }
+
+  /**
+   * The account response counts devices, while the switch represents this
+   * browser. Ask the API about the exact endpoint so another device or account
+   * can never make this control look enabled by accident.
+   */
+  private async reconcileCurrentDevice(config: PushConfig): Promise<void> {
+    this.applyConfig(config);
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        this.subscribed.set(false);
+        return;
+      }
+      const status = await firstValueFrom(this.api.pushSubscriptionStatus(subscription.endpoint));
+      this.subscribed.set(status.subscribed);
+    } catch {
+      // A transient status failure must not make the UI claim that this device
+      // is registered. Activation remains idempotent and can repair it.
+      this.subscribed.set(false);
+    }
+  }
+
+  /** Installs the one worker listener owned by this root service. */
+  private listenForWorkerChanges(): void {
+    if (this.workerMessageListening || typeof navigator === 'undefined' || !navigator.serviceWorker) {
+      return;
+    }
+    this.workerMessageListening = true;
+    navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
+      if (event.data?.type !== 'PUSH_SUBSCRIPTION_CHANGED' || !event.data.subscription
+          || !this.auth?.isAuthenticated()) {
+        return;
+      }
+      void this.saveRotatedSubscription(event.data.subscription as PushSubscriptionRequest);
+    });
+  }
+
+  /** Persists a worker-rotated endpoint without opening a permission prompt. */
+  private async saveRotatedSubscription(subscription: PushSubscriptionRequest): Promise<void> {
+    try {
+      const result = await firstValueFrom(this.api.subscribePush(subscription));
+      this.applyConfig(result);
+    } catch {
+      this.error.set('No se pudo actualizar la suscripción de notificaciones en este dispositivo.');
+    }
   }
 
   /** Requests permission and registers the current browser endpoint. */

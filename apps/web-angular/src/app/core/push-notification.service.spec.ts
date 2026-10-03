@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
+import { AuthStore } from './auth-store';
 import { ForumApi } from './forum-api.service';
 import { PushNotificationService } from './push-notification.service';
 import { PushConfig } from './models/api.models';
@@ -15,6 +16,7 @@ describe('PushNotificationService', () => {
   let api: {
     pushConfig: jest.Mock;
     subscribePush: jest.Mock;
+    pushSubscriptionStatus: jest.Mock;
     unsubscribePush: jest.Mock;
   };
   let pushManager: {
@@ -34,6 +36,7 @@ describe('PushNotificationService', () => {
     api = {
       pushConfig: jest.fn().mockReturnValue(of(CONFIG)),
       subscribePush: jest.fn().mockReturnValue(of({ ...CONFIG, subscribed: true })),
+      pushSubscriptionStatus: jest.fn().mockReturnValue(of({ subscribed: true })),
       unsubscribePush: jest.fn().mockReturnValue(of(void 0)),
     };
     subscription = {
@@ -52,7 +55,7 @@ describe('PushNotificationService', () => {
     oldNotification = Object.getOwnPropertyDescriptor(globalThis, 'Notification');
     Object.defineProperty(navigator, 'serviceWorker', {
       configurable: true,
-      value: { ready: Promise.resolve({ pushManager }) },
+      value: { ready: Promise.resolve({ pushManager }), addEventListener: jest.fn() },
     });
     Object.defineProperty(window, 'PushManager', { configurable: true, value: class PushManager {} });
     Object.defineProperty(globalThis, 'Notification', {
@@ -63,6 +66,7 @@ describe('PushNotificationService', () => {
     TestBed.configureTestingModule({
       providers: [
         PushNotificationService,
+        { provide: AuthStore, useValue: { isAuthenticated: () => true } },
         { provide: ForumApi, useValue: api },
       ],
     });
@@ -96,6 +100,18 @@ describe('PushNotificationService', () => {
     expect((globalThis.Notification as unknown as { requestPermission: jest.Mock }).requestPermission)
       .not.toHaveBeenCalled();
     expect(api.pushConfig).toHaveBeenCalledTimes(1);
+  });
+
+  it('consulta el estado del endpoint exacto y no confunde otro dispositivo', async () => {
+    pushManager.getSubscription.mockResolvedValue(subscription);
+    api.pushSubscriptionStatus.mockReturnValue(of({ subscribed: false }));
+    const service = TestBed.inject(PushNotificationService);
+
+    service.initialize();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(api.pushSubscriptionStatus).toHaveBeenCalledWith(subscription.endpoint);
+    expect(service.subscribed()).toBe(false);
   });
 
   it('convierte las claves del navegador y registra el endpoint al activar', async () => {

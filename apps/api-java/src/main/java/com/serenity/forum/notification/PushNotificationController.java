@@ -6,6 +6,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,6 +39,17 @@ public class PushNotificationController {
     public PushConfigDto subscribe(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody PushSubscriptionRequest request) {
         return subscriptions.subscribe(principal.getUsername(), request);
+    }
+
+    /**
+     * Checks the exact endpoint held by this browser, without disclosing other
+     * devices or other members' subscriptions.
+     */
+    @PostMapping("/subscription/status")
+    public PushSubscriptionStatusDto status(@AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody PushSubscriptionStatusRequest request) {
+        return new PushSubscriptionStatusDto(
+                subscriptions.isSubscribed(principal.getUsername(), request.endpoint()));
     }
 
     /** Revokes the endpoint on this browser. */

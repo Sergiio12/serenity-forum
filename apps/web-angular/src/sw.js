@@ -46,6 +46,51 @@ self.addEventListener('message', (event) => {
 });
 
 /**
+ * Browsers can rotate an endpoint or its keys without an explicit settings
+ * action. While a Serenity tab is open, forward the new public subscription to
+ * the authenticated Angular client; the client still performs the API write.
+ */
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const subscription = event.newSubscription;
+  if (!subscription) {
+    return;
+  }
+  const details = serializePushSubscription(subscription);
+  if (!details) {
+    return;
+  }
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      clients.forEach((client) => client.postMessage({
+        type: 'PUSH_SUBSCRIPTION_CHANGED',
+        subscription: details,
+      }));
+    }),
+  );
+});
+
+function serializePushSubscription(subscription) {
+  const p256dh = subscription.getKey('p256dh');
+  const auth = subscription.getKey('auth');
+  if (!p256dh || !auth) {
+    return null;
+  }
+  return {
+    endpoint: subscription.endpoint,
+    keys: {
+      p256dh: base64Url(new Uint8Array(p256dh)),
+      auth: base64Url(new Uint8Array(auth)),
+    },
+  };
+}
+
+function base64Url(bytes) {
+  let binary = '';
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+/**
  * Push payloads contain no member data beyond the short notification text and
  * a same-origin navigation target. The service worker owns the permissioned
  * surface, so this also works when every Serenity tab is closed.

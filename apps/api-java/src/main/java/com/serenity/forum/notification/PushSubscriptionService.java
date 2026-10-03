@@ -59,7 +59,8 @@ public class PushSubscriptionService {
         validateKey("auth", request.keys().auth(), AUTH_BYTES);
         ForumUser user = requireUser(username);
 
-        PushSubscription subscription = subscriptions.findIncludingDeletedByEndpoint(request.endpoint())
+        String endpoint = request.endpoint().trim();
+        PushSubscription subscription = subscriptions.findIncludingDeletedByEndpoint(endpoint)
                 .orElseGet(PushSubscription::new);
         if (subscription.getId() != null && !subscription.isDeleted()
                 && !subscription.getUser().getId().equals(user.getId())
@@ -67,7 +68,7 @@ public class PushSubscriptionService {
             throw new ConflictException("Ese dispositivo ya está vinculado a otra cuenta.");
         }
         subscription.setUser(user);
-        subscription.setEndpoint(request.endpoint().trim());
+        subscription.setEndpoint(endpoint);
         subscription.setP256dh(request.keys().p256dh().trim());
         subscription.setAuth(request.keys().auth().trim());
         if (subscription.isDeleted()) {
@@ -75,6 +76,19 @@ public class PushSubscriptionService {
         }
         subscriptions.save(subscription);
         return config(username);
+    }
+
+    /**
+     * Answers for one exact browser endpoint without exposing which other
+     * account may own it.
+     */
+    @Transactional(readOnly = true)
+    public boolean isSubscribed(String username, String endpoint) {
+        if (endpoint == null || endpoint.isBlank()) {
+            return false;
+        }
+        PushSubscription subscription = subscriptions.findByEndpoint(endpoint.trim()).orElse(null);
+        return subscription != null && subscription.getUser().getUsername().equals(username);
     }
 
     /** Revokes one endpoint without exposing whether another member owns it. */
