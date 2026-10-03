@@ -726,6 +726,22 @@ export interface UserSettings {
   coverStyle: CoverStyle;
 }
 
+/** Public Web Push capability and this account's current browser state. */
+export interface PushConfig {
+  enabled: boolean;
+  publicKey: string | null;
+  subscribed: boolean;
+}
+
+/** The browser PushSubscription shape accepted by the authenticated API. */
+export interface PushSubscriptionRequest {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+}
+
 export interface Warning {
   id: number;
   username: string;

@@ -57,8 +57,8 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Item | Estado |
 |---|---|
 | Meta tags SEO por página (description + Open Graph + twitter card, `og:type` article/profile y `og:url`) | ✅ |
-| PWA instalable con lectura sin conexión de lo ya visitado | ✅ v2.73.0: manifiesto, iconos, service worker con caché pública network-first, fallback del shell y franja de estado/actualización |
-| Notificaciones push web (además de SSE) | ⏳ |
+| PWA instalable con lectura sin conexión de lo ya visitado | ✅ v2.73.0: manifiesto, iconos, service worker con caché pública network-first, fallback del shell y franja de estado/actualización; v2.74.0 conserva la última configuración pública y falla cerrado si nunca estuvo disponible |
+| Notificaciones push web (además de SSE) | ✅ v2.74.0: endpoints autenticados, VAPID configurable, cifrado aes128gcm RFC 8291, cola posterior al commit, UI de activación y eventos push del service worker |
 | Accesibilidad AA auditada: contraste **e indicador de foco** sellados por `tools/a11y-audit`; skip-link y Escape en modales ya vivían en la app ✅ (rama arena/01a…) | ✅ |
 | Internacionalización (español primero, inglés después) | 💡 |
 | Email resumen semanal opcional | 💡 |

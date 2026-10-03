@@ -7,6 +7,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { ContactPolicy, CoverStyle, UserSettings, TotpSetup } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
+import { PushNotificationService } from '../../core/push-notification.service';
 import { IgnoreService } from '../../core/ignore.service';
 import { CalmService } from '../../core/calm.service';
 import { ThemeService } from '../../core/theme.service';
@@ -59,6 +60,7 @@ export class SettingsComponent implements OnInit {
   readonly auth = inject(AuthStore);
   readonly theme = inject(ThemeService);
   readonly calm = inject(CalmService);
+  readonly push = inject(PushNotificationService);
 
   readonly tab = signal<SettingsTab>('cuenta');
   readonly settings = signal<UserSettings | null>(null);
@@ -130,6 +132,7 @@ export class SettingsComponent implements OnInit {
       this.tab.set(requested);
     }
     this.reloadIgnored();
+    this.push.initialize();
     this.api.mySettings().subscribe({
       next: (settings) => {
         this.settings.set(settings);
@@ -330,6 +333,20 @@ export class SettingsComponent implements OnInit {
         this.toast.error(problemMessage(error, 'No se pudieron cerrar las sesiones. Inténtalo otra vez.'));
       },
     });
+  }
+
+  async enablePush(): Promise<void> {
+    await this.push.enable();
+    if (this.push.subscribed()) {
+      this.toast.success('Notificaciones activadas en este dispositivo.');
+    }
+  }
+
+  async disablePush(): Promise<void> {
+    await this.push.disable();
+    if (!this.push.subscribed() && !this.push.error()) {
+      this.toast.info('Notificaciones desactivadas en este dispositivo.');
+    }
   }
 
   setTheme(name: 'dark' | 'light'): void {

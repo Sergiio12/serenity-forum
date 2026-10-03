@@ -59,3 +59,13 @@ serenity:
   # El foro no arranca sembrado con cuentas de demostración y contraseñas que
   # están escritas en el código.
   seed-demo-data: false
+
+  # Web Push permanece desactivado hasta que el despliegue aporta un par VAPID.
+  # Las tres variables son secretos/configuración de infraestructura, no datos
+  # que deban entrar en Git.
+  push:
+    enabled: ${SERENITY_PUSH_ENABLED:false}
+    public-key: ${SERENITY_PUSH_VAPID_PUBLIC_KEY:}
+    private-key: ${SERENITY_PUSH_VAPID_PRIVATE_KEY:}
+    subject: ${SERENITY_PUSH_VAPID_SUBJECT:mailto:admin@example.invalid}
+    ttl-seconds: ${SERENITY_PUSH_TTL_SECONDS:60}

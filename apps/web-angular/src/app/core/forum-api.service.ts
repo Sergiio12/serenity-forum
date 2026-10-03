@@ -54,6 +54,8 @@ import {
   ReportCategory,
   ReportStatus,
   UserSettings,
+  PushConfig,
+  PushSubscriptionRequest,
   Warning,
   SearchFilters,
   SearchResults,
@@ -546,6 +548,21 @@ export class ForumApi {
 
   updateSettings(changes: Partial<UserSettings>): Observable<UserSettings> {
     return this.http.put<UserSettings>('/api/members/me/settings', changes);
+  }
+
+  /** Reads the authenticated Web Push capability without touching public caches. */
+  pushConfig(): Observable<PushConfig> {
+    return this.http.get<PushConfig>('/api/notifications/push/config');
+  }
+
+  /** Registers the current browser endpoint after the member grants permission. */
+  subscribePush(request: PushSubscriptionRequest): Observable<PushConfig> {
+    return this.http.put<PushConfig>('/api/notifications/push/subscription', request);
+  }
+
+  /** Revokes one browser endpoint. */
+  unsubscribePush(endpoint: string): Observable<void> {
+    return this.http.delete<void>('/api/notifications/push/subscription', { params: { endpoint } });
   }
 
   /**

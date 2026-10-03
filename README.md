@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.73.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.74.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -533,7 +533,14 @@ Todo lo siguiente está operativo y verificado por los tests.
   hay, vuelven al último JSON público guardado; las peticiones con `Authorization` nunca entran
   en la caché, de modo que cerrar sesión no expone mensajes, notificaciones ni preferencias a
   otra cuenta del mismo dispositivo. Una franja accesible informa de la desconexión y de las
-  nuevas versiones; `ng serve` no registra el worker para no contaminar el desarrollo.
+  nuevas versiones; `ng serve` no registra el worker para no contaminar el desarrollo. Si
+  `/api/site` no estaba cacheado, el shell conserva la última configuración pública conocida y,
+  en una primera visita desconocida, falla cerrado sin dejar la pantalla en blanco.
+- **Web Push opcional además de SSE**: desde Ajustes puedes activar las notificaciones del
+  dispositivo con permiso explícito. La API guarda la suscripción por cuenta, cifra el cuerpo
+  con `aes128gcm` y lo entrega con VAPID solo cuando `SERENITY_PUSH_*` está configurado; los
+  endpoints autenticados y los avisos privados nunca entran en la caché pública. Si el navegador
+  no lo soporta, la campana SSE sigue funcionando.
 - **Menú de cuenta estilo XenForo**: al pulsar tu nombre (arriba a la derecha) se despliega una
   ficha con tu identidad — avatar, título y «Miembro desde: …» — tus contadores en columnas
   (mensajes, puntos, me gusta) y accesos directos con icono: tu página de perfil, tu contenido,

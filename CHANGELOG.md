@@ -4,6 +4,50 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.74.0] — 2026-10-03
+
+Web Push y shell offline resistente
+
+### Añadido
+
+- **Web Push opt-in y privado.** La API guarda endpoints por cuenta en
+  `push_subscriptions`, con borrado lógico, índices de entrega y una sombra
+  Envers que audita propiedad y ciclo de vida sin retener las claves del
+  navegador en la historia. Los endpoints autenticados de configuración,
+  alta/rotación y baja no se mezclan con la caché pública.
+- **Entrega estándar sin SDK externo.** VAPID ES256 y cifrado `aes128gcm`
+  RFC 8291 se implementan con la criptografía del JDK. La entrega ocurre en
+  una cola acotada después del commit de la notificación; un endpoint 404/410
+  se revoca y un proveedor caído nunca hace fallar una respuesta del foro. La
+  salida bloquea loopback y redes privadas para que una suscripción maliciosa
+  no convierta la entrega en SSRF.
+- **Activación desde Ajustes.** El navegador solo pide permiso después de una
+  acción explícita, convierte la suscripción Push API al DTO validado y ofrece
+  desactivar el dispositivo. SSE y la campana siguen siendo el canal de
+  respaldo cuando Push no está configurado o el navegador no lo admite.
+- **Service worker con avisos fuera de la pestaña.** Los eventos `push` y
+  `notificationclick` muestran el aviso con destino same-origin y enfocan una
+  pestaña existente o abren una nueva, sin ampliar la caché ni almacenar
+  respuestas autenticadas.
+
+### Cambiado
+
+- El arranque de la SPA conserva la última configuración pública conocida si
+  `/api/site` no responde sin conexión; en una primera visita desconocida
+  falla cerrado a modo privado y muestra el shell informativo en vez de dejar
+  una pantalla vacía. La configuración se persiste solo como metadato público.
+- Las variables de despliegue `SERENITY_PUSH_*` permiten habilitar VAPID sin
+  escribir claves en Git; sin ellas Web Push permanece desactivado.
+
+### Verificación
+
+- `npm run build`, `npm test -- --runInBand` (82 suites, 566 pruebas) y
+  `npm run lint` pasan en la SPA.
+- La migración Flyway V40, los DTOs y las validaciones mantienen el endpoint,
+  las claves P-256 y el secreto de autenticación fuera de cualquier ruta
+  pública. La compilación Java queda pendiente de ejecutar en un entorno con
+  JDK 21/Maven, ausente en este sandbox.
+
 ## [2.73.0] — 2026-10-03
 
 PWA instalable y lectura pública sin conexión
@@ -5227,54 +5271,3 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -83,6 +83,14 @@ serenity:
     wall-actions-per-hour: 30
     messages-per-hour: 120
     reports-per-hour: 10
+  # Web Push es opt-in. El navegador solo recibe la clave pública; la privada
+  # debe llegar por secreto del entorno y nunca se escribe en el repositorio.
+  push:
+    enabled: ${SERENITY_PUSH_ENABLED:false}
+    public-key: ${SERENITY_PUSH_VAPID_PUBLIC_KEY:}
+    private-key: ${SERENITY_PUSH_VAPID_PRIVATE_KEY:}
+    subject: ${SERENITY_PUSH_VAPID_SUBJECT:mailto:admin@example.invalid}
+    ttl-seconds: ${SERENITY_PUSH_TTL_SECONDS:60}
   # Servicio externo de auditoría técnica (technical-audit-rs). La aplicación ya
   # no guarda incidentes técnicos: los emite aquí y se olvida. Sin endpoint o sin
   # token la emisión queda desactivada, que es lo correcto cuando el servicio no

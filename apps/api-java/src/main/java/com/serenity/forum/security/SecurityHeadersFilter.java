@@ -31,7 +31,11 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
         if (overTls(request)) {
             response.setHeader("Strict-Transport-Security", STRICT_TRANSPORT_SECURITY);
         }
-        if (request.getRequestURI().startsWith("/api/auth/")) {
+        if (request.getRequestURI().startsWith("/api/auth/")
+                || request.getHeader("Authorization") != null) {
+            // Stateless member reads/writes carry the bearer in this header.
+            // Never let a browser or intermediary retain a response that may
+            // depend on the account, including an apparently public route.
             response.setHeader("Cache-Control", "no-store");
         }
         filterChain.doFilter(request, response);

@@ -7,7 +7,7 @@
  * keep and are enough to make forums already visited readable on a train or
  * during a short network outage.
  */
-const VERSION = '2.73.0';
+const VERSION = '2.74.0';
 const SHELL_CACHE = `serenity-shell-${VERSION}`;
 const API_CACHE = `serenity-public-api-${VERSION}`;
 const OFFLINE_URL = '/index.html';
@@ -43,6 +43,55 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+});
+
+/**
+ * Push payloads contain no member data beyond the short notification text and
+ * a same-origin navigation target. The service worker owns the permissioned
+ * surface, so this also works when every Serenity tab is closed.
+ */
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data?.json() ?? {};
+  } catch {
+    payload = { body: event.data?.text() ?? '' };
+  }
+  const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Serenity';
+  const body = typeof payload.body === 'string' && payload.body
+    ? payload.body
+    : 'Tienes una notificación nueva.';
+  const rawUrl = typeof payload.url === 'string' ? payload.url : '/notificaciones';
+  const url = rawUrl.startsWith('/') && !rawUrl.startsWith('//') ? rawUrl : '/notificaciones';
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: '/assets/icons/icon-192.png',
+    badge: '/assets/icons/icon-192.png',
+    tag: typeof payload.tag === 'string' ? payload.tag : 'serenity-notification',
+    renotify: true,
+    data: { url },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const requested = event.notification.data?.url;
+  const path = typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//')
+    ? requested : '/notificaciones';
+  const target = new URL(path, self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
+      const existing = clients.find((client) => 'focus' in client);
+      if (existing) {
+        await existing.focus();
+        if ('navigate' in existing && existing.url !== target) {
+          await existing.navigate(target);
+        }
+        return;
+      }
+      await self.clients.openWindow(target);
+    }),
+  );
 });
 
 self.addEventListener('fetch', (event) => {

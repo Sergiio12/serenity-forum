@@ -168,6 +168,34 @@
                 </button>
               </div>
             }
+            <div class="settings-block push-settings">
+              <h3><app-icon name="bell" [size]="13" /> Notificaciones en este dispositivo</h3>
+              @if (!push.supported()) {
+                <p class="muted">Este navegador no permite notificaciones push. La campana del foro seguirá funcionando cuando tengas la pestaña abierta.</p>
+              } @else if (!push.configured()) {
+                <p class="muted">El servidor no ha configurado todavía Web Push. Mientras tanto, puedes recibir avisos en tiempo real dentro del foro.</p>
+              } @else {
+                <p class="muted">Recibe avisos aunque Serenity esté cerrado. El permiso se pide solo al pulsar activar y puedes retirarlo cuando quieras.</p>
+                <div class="push-action-row">
+                  <span class="push-state" [class.active]="push.subscribed()">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    {{ push.subscribed() ? 'Activo en este dispositivo' : 'Desactivado en este dispositivo' }}
+                  </span>
+                  @if (push.subscribed()) {
+                    <button class="btn btn-ghost" type="button" [disabled]="push.loading()" (click)="disablePush()">
+                      {{ push.loading() ? 'Desactivando…' : 'Desactivar' }}
+                    </button>
+                  } @else {
+                    <button class="btn btn-primary" type="button" [disabled]="push.loading()" (click)="enablePush()">
+                      {{ push.loading() ? 'Activando…' : 'Activar notificaciones' }}
+                    </button>
+                  }
+                </div>
+                @if (push.error(); as pushError) {
+                  <p class="form-error" role="alert">{{ pushError }}</p>
+                }
+              }
+            </div>
           }
 
           @case ('privacidad') {

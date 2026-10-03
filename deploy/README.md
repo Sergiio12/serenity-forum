@@ -87,6 +87,36 @@ espera a que la sonda de `api` (`GET /api/health`) esté en verde. El volumen
 | `SERENITY_TRUSTED_PROXY_HOPS` | no (1) | Saltos de proxy de confianza delante de la API. nginx es uno; con un proxy o CDN delante, 2. Se traduce a `serenity.security.trusted-proxy-hops`. |
 | `SERENITY_VERSION` | no (`local`) | Etiqueta de las imágenes. |
 | `TZ` | no (`Europe/Madrid`) | Zona horaria de la API (cumpleaños, sellos legibles). |
+| `SERENITY_PUSH_ENABLED` | no (`false`) | Activa Web Push solo con un par VAPID completo. Sin él se mantiene SSE. |
+| `SERENITY_PUSH_VAPID_PUBLIC_KEY` | no | Clave pública P-256 VAPID en base64url, también enviada al navegador. |
+| `SERENITY_PUSH_VAPID_PRIVATE_KEY` | no | Escalar privada P-256 VAPID en base64url; secreto, nunca Git ni logs. |
+| `SERENITY_PUSH_VAPID_SUBJECT` | no (`mailto:admin@example.org`) | Contacto del operador incluido en el JWT VAPID. |
+| `SERENITY_PUSH_TTL_SECONDS` | no (`60`) | Tiempo que el proveedor puede retener un aviso pendiente. |
+
+### Generar el par VAPID
+
+El contenedor no genera claves al arrancar: así un redeploy no invalida las
+suscripciones de todos los navegadores. Node 22 (la misma versión del build de
+la SPA) puede generar el par y expresarlo directamente en el formato que pide
+el `.env`:
+
+```bash
+node <<'NODE'
+const { generateKeyPairSync } = require('node:crypto');
+const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const pub = publicKey.export({ format: 'jwk' });
+const priv = privateKey.export({ format: 'jwk' });
+const join = (a, b) => Buffer.concat([Buffer.from([4]), Buffer.from(a, 'base64url'), Buffer.from(b, 'base64url')]).toString('base64url');
+console.log('SERENITY_PUSH_VAPID_PUBLIC_KEY=' + join(pub.x, pub.y));
+console.log('SERENITY_PUSH_VAPID_PRIVATE_KEY=' + priv.d);
+NODE
+```
+
+Copia esas dos líneas a `deploy/.env`, añade un `mailto:` real en
+`SERENITY_PUSH_VAPID_SUBJECT` y establece `SERENITY_PUSH_ENABLED=true`. Mantén
+la clave privada solo en el secreto del despliegue. El protocolo descarta
+endpoints que respondan 404/410; una caída temporal del proveedor no hace
+fallar publicaciones ni borra el aviso in-app.
 
 Para otra base de datos, `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
 `SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`); el perfil
@@ -108,7 +138,7 @@ podía sin él, con los mismos valores que reciben los contenedores:
 - La API arranca con el perfil `prod` y **solo variables de entorno**
   (`SPRING_PROFILES_ACTIVE`, `SERENITY_JWT_SECRET`, `SERENITY_PUBLIC_BASE_URL`,
   `SERENITY_DB_URL` a una ruta absoluta, `SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`,
-  `TZ`): 37 migraciones aplicadas sobre un esquema vacío, `/api/health` en
+  `TZ`): 40 migraciones aplicadas sobre un esquema vacío, `/api/health` en
   200, ninguna cuenta sembrada. La primera cuenta registrada nace `ADMIN` y
   crea un grupo (201); la segunda nace `MEMBER`. Con un salto de confianza,
   dos registros con la misma `X-Forwarded-For` aparecen como cuentas

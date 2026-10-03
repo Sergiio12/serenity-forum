@@ -266,6 +266,12 @@
       <span class="brand-dot" aria-hidden="true"></span>
       <span>Serenity</span>
     </div>
+  } @else if (siteUnavailable()) {
+    <div class="boot-splash offline-boot" role="status">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <strong>No se pudo cargar la configuración del foro.</strong>
+      <span>Vuelve a conectarte para continuar. Tu sesión y tus datos siguen protegidos.</span>
+    </div>
   }
 </main>
 

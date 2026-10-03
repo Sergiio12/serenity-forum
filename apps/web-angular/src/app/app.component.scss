@@ -797,6 +797,19 @@
     border-radius: var(--radius-sm);
     background: var(--accent-bright);
   }
+
+  &.offline-boot {
+    flex-direction: column;
+    max-width: 32rem;
+    margin: 0 auto;
+    padding: 2rem;
+    text-align: center;
+    font-weight: 400;
+
+    strong {
+      color: var(--text);
+    }
+  }
 }
 
 
