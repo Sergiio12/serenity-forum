@@ -102,6 +102,18 @@ describe('PushNotificationService', () => {
     expect(api.pushConfig).toHaveBeenCalledTimes(1);
   });
 
+  it('no hereda el estado de otro dispositivo si el permiso se rechaza', async () => {
+    api.pushConfig.mockReturnValue(of({ ...CONFIG, subscribed: true }));
+    (globalThis.Notification as unknown as { requestPermission: jest.Mock }).requestPermission
+      .mockResolvedValue('denied');
+    const service = TestBed.inject(PushNotificationService);
+
+    await service.enable();
+
+    expect(service.subscribed()).toBe(false);
+    expect(pushManager.subscribe).not.toHaveBeenCalled();
+  });
+
   it('consulta el estado del endpoint exacto y no confunde otro dispositivo', async () => {
     pushManager.getSubscription.mockResolvedValue(subscription);
     api.pushSubscriptionStatus.mockReturnValue(of({ subscribed: false }));

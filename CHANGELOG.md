@@ -25,7 +25,7 @@ Sinónimos y fusiones de etiquetas
 - La API añade V41 sin modificar migraciones históricas, y la prueba de flujo
   cubre alias, autorización, rutas antiguas, vigilancia y fusión con enlaces
   duplicados.
-- La SPA mantiene 83 suites y 570 pruebas; el build queda sin warnings de
+- La SPA mantiene 83 suites y 571 pruebas; el build queda sin warnings de
   presupuesto y la pestaña nueva usa
   la misma política de iconos y confirmaciones que el resto de la consola.
 

@@ -226,9 +226,14 @@ function isPublicCacheableApi(request, url) {
       || url.pathname === '/api/prefixes' || url.pathname === '/api/stats') {
     return true;
   }
-  // Do not cache arbitrary search terms: unlike a visited thread, a search
-  // query can create an unbounded number of cache entries and is cheap to
-  // repeat when the network returns.
+  // Do not cache arbitrary search terms or member lookups: unlike a visited
+  // thread, they can create an unbounded number of entries and are cheap to
+  // repeat when the network returns. Pagination of a known public page remains
+  // cacheable, so an offline reader can continue through what they visited.
+  if (url.search && (url.pathname === '/api/tags/search' || url.pathname === '/api/members'
+      || url.pathname === '/api/search' || url.pathname === '/api/search/quick')) {
+    return false;
+  }
   return /^\/api\/(categories|threads|members|tags|trophies|feed)(\/|$)/.test(url.pathname);
 }
 

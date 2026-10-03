@@ -111,6 +111,10 @@ export class PushNotificationService {
     try {
       const config = await firstValueFrom(this.api.pushConfig());
       this.applyConfig(config);
+      // The API reports whether any device is subscribed. The switch represents
+      // this browser, so never leave it on if permission is denied before we
+      // can inspect or register the local endpoint.
+      this.subscribed.set(false);
       if (!config.enabled || !config.publicKey) {
         throw new Error('push-not-configured');
       }

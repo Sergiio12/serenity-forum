@@ -1,0 +1,133 @@
+package com.serenity.forum.notification;
+
+import com.serenity.forum.support.BaseIntegrationTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
+
+import java.util.Base64;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * The authenticated Web Push lifecycle: one endpoint belongs to one member,
+ * can be rotated, revoked and queried without revealing another account's
+ * devices. No provider is contacted by these tests; delivery is covered by
+ * the protocol unit tests and is deliberately asynchronous after commit.
+ */
+@TestPropertySource(properties = {
+        "serenity.push.enabled=true",
+        "serenity.push.public-key=BAQ7RMSewWWkBBs067cDmIIpT8uhnkx0qMuHpvpSV96pkChps3hO3b3U2YZTUfk-"
+                + "0BDzhW2dOXvKv1lVhaPO22U",
+        "serenity.push.private-key=g_wsLaTKRGDRDY-DSpGlLvrcuomCLzQ2Ng_9-SyOH3E",
+        "serenity.push.subject=mailto:test@example.invalid",
+        "serenity.push.ttl-seconds=60"
+})
+class WebPushFlowTest extends BaseIntegrationTest {
+
+    private static final String P256DH = encoded(new byte[] {
+            4, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+            25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
+            48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64
+    });
+    private static final String AUTH = encoded(new byte[] {
+            65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80
+    });
+
+    @Test
+    void registersAndRevokesOnlyTheCurrentMembersEndpoint() throws Exception {
+        String member = registerNamed("pushmember");
+        String token = login(member, "Password123");
+        String outsider = registerNamed("pushoutsider");
+        String outsiderToken = login(outsider, "Password123");
+        String endpoint = endpoint();
+
+        getAs("/api/notifications/push/config", token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.publicKey").value(
+                        "BAQ7RMSewWWkBBs067cDmIIpT8uhnkx0qMuHpvpSV96pkChps3hO3b3U2YZTUfk-"
+                                + "0BDzhW2dOXvKv1lVhaPO22U"))
+                .andExpect(jsonPath("$.subscribed").value(false));
+
+        putAs("/api/notifications/push/subscription", token, subscriptionJson(endpoint, P256DH, AUTH))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.subscribed").value(true));
+        postAs("/api/notifications/push/subscription/status", token,
+                "{\"endpoint\":\"" + endpoint + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subscribed").value(true));
+
+        // The endpoint exists, but its ownership is not disclosed to another account.
+        postAs("/api/notifications/push/subscription/status", outsiderToken,
+                "{\"endpoint\":\"" + endpoint + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subscribed").value(false));
+
+        mockMvc.perform(delete("/api/notifications/push/subscription")
+                        .param("endpoint", endpoint)
+                        .header("Authorization", "Bearer " + outsiderToken))
+                .andExpect(status().isNoContent());
+        getAs("/api/notifications/push/config", token)
+                .andExpect(jsonPath("$.subscribed").value(true));
+
+        mockMvc.perform(delete("/api/notifications/push/subscription")
+                        .param("endpoint", endpoint)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+        getAs("/api/notifications/push/config", token)
+                .andExpect(jsonPath("$.subscribed").value(false));
+        postAs("/api/notifications/push/subscription/status", token,
+                "{\"endpoint\":\"" + endpoint + "\"}")
+                .andExpect(jsonPath("$.subscribed").value(false));
+    }
+
+    @Test
+    void rejectsMalformedCredentialsBeforeWritingAnything() throws Exception {
+        String token = login(registerNamed("pushinvalid"), "Password123");
+
+        putAs("/api/notifications/push/subscription", token,
+                subscriptionJson("http://push.example.test/not-https", P256DH, AUTH))
+                .andExpect(status().isBadRequest());
+        putAs("/api/notifications/push/subscription", token,
+                subscriptionJson(endpoint(), encoded(new byte[64]), AUTH))
+                .andExpect(status().isBadRequest());
+        putAs("/api/notifications/push/subscription", token,
+                subscriptionJson(endpoint(), P256DH, encoded(new byte[15])))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsAConflictingActiveEndpoint() throws Exception {
+        String firstToken = login(registerNamed("pushowner"), "Password123");
+        String secondToken = login(registerNamed("pushclaim"), "Password123");
+        String endpoint = endpoint();
+
+        putAs("/api/notifications/push/subscription", firstToken, subscriptionJson(endpoint, P256DH, AUTH))
+                .andExpect(status().isCreated());
+        putAs("/api/notifications/push/subscription", secondToken,
+                subscriptionJson(endpoint, differentP256dh(), AUTH))
+                .andExpect(status().isConflict());
+    }
+
+    private static String endpoint() {
+        return "https://push.example.test/subscription/" + System.nanoTime();
+    }
+
+    private static String differentP256dh() {
+        byte[] bytes = new byte[65];
+        bytes[0] = 4;
+        bytes[1] = 99;
+        return encoded(bytes);
+    }
+
+    private static String subscriptionJson(String endpoint, String p256dh, String auth) {
+        return "{\"endpoint\":\"" + endpoint + "\",\"keys\":{\"p256dh\":\""
+                + p256dh + "\",\"auth\":\"" + auth + "\"}}";
+    }
+
+    private static String encoded(byte[] bytes) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+}
