@@ -54,7 +54,12 @@ contenedor de la API: el navegador ve un solo origen, igual que con
 
 La configuración de nginx es una plantilla que la imagen oficial rellena al
 arrancar con `envsubst`; la única variable es `SERENITY_API_UPSTREAM`
-(`api:8080` por defecto). Tres decisiones que no son de adorno:
+(`api:8080` por defecto). La SPA se puede instalar como PWA: el manifiesto y
+los iconos se sirven desde la raíz, `sw.js` se comprueba sin caché entre
+releases y el worker conserva solo lecturas públicas anónimas. La caché nunca
+recibe peticiones con `Authorization`, por lo que no convierte un navegador
+compartido en una fuga de mensajes privados. Tres decisiones que no son de
+adorno:
 
 - `proxy_buffering off` y `proxy_read_timeout 1h` en `/api/`: las
   notificaciones en directo son un flujo SSE (`GET /api/notifications/stream`)

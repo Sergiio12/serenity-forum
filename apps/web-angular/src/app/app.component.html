@@ -229,6 +229,35 @@
   }
 </header>
 
+@if (!pwa.online() || pwa.updateAvailable() || pwa.installable()) {
+  <aside class="pwa-status" [class.offline]="!pwa.online()" [class.update]="pwa.updateAvailable()"
+         aria-live="polite">
+    <div class="pwa-status-copy">
+      <app-icon [name]="!pwa.online() ? 'cloud-off' : pwa.updateAvailable() ? 'restore' : 'download'" [size]="16"
+                aria-hidden="true" />
+      @if (!pwa.online()) {
+        <span><strong>Sin conexión.</strong> Puedes seguir leyendo lo que ya visitaste; las acciones se reactivarán al volver la red.</span>
+      } @else if (pwa.updateAvailable()) {
+        <span><strong>Hay una versión nueva de Serenity.</strong> Recarga para aplicar las mejoras.</span>
+      } @else {
+        <span><strong>Instala Serenity</strong> para abrir el foro más rápido y consultar tus visitas sin conexión.</span>
+      }
+    </div>
+    <div class="pwa-status-actions">
+      @if (pwa.installable() && pwa.online()) {
+        <button class="btn btn-primary btn-sm" type="button" (click)="pwa.install()">
+          <app-icon name="download" [size]="13" aria-hidden="true" /> Instalar
+        </button>
+      }
+      @if (pwa.updateAvailable() && pwa.online()) {
+        <button class="btn btn-primary btn-sm" type="button" (click)="pwa.refresh()">
+          <app-icon name="restore" [size]="13" aria-hidden="true" /> Recargar
+        </button>
+      }
+    </div>
+  </aside>
+}
+
 <main class="site-main" id="main-content" tabindex="-1">
   @if (outletAllowed()) {
     <router-outlet />

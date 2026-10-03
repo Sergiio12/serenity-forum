@@ -4,6 +4,40 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.73.0] — 2026-10-03
+
+PWA instalable y lectura pública sin conexión
+
+### Añadido
+
+- **Aplicación instalable.** La SPA publica un manifiesto completo, iconos
+  PNG en tamaños de 192 y 512 píxeles, metadatos para iOS/Android y una
+  franja de instalación que usa el prompt nativo del navegador sin añadir
+  dependencias al bundle.
+- **Lectura sin conexión.** Un service worker versionado conserva el shell,
+  los bundles y las lecturas públicas que ya se visitaron. Las navegaciones
+  y los JSON públicos usan estrategia network-first para que lo fresco gane
+  siempre y vuelven a la última respuesta disponible cuando no hay red.
+- **Privacidad de la caché.** Las peticiones con `Authorization` y las rutas
+  privadas nunca entran en Cache Storage; notificaciones, conversaciones,
+  ajustes y datos de sesión no pueden reaparecer para otra cuenta del mismo
+  dispositivo. `ng serve` tampoco registra el worker para no contaminar el
+  desarrollo.
+- **Estado operativo visible.** La cabecera informa de desconexión, ofrece
+  seguir leyendo lo ya visitado y avisa cuando hay una versión nueva lista
+  para recargar. El estado de red es accesible con `aria-live` y funciona
+  también en navegadores que no soportan PWA.
+
+### Verificación
+
+- `node --check src/sw.js` y validación JSON del manifiesto y de `angular.json`
+  en verde.
+- Pruebas Jest añadidas para la instalación nativa y las transiciones
+  online/offline; el catálogo de iconos sigue cubriendo todas las referencias
+  de las plantillas.
+- Nginx sirve `sw.js` y el manifiesto con `Cache-Control: no-cache`, mientras
+  los bundles con hash conservan caché inmutable.
+
 ## [2.72.0] — 2026-09-26
 
 Recorrido estético por pantallas: conversaciones, podio, pie del mensaje, tablas de consola y móvil

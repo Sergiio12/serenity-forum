@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.72.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.73.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -527,6 +527,13 @@ Todo lo siguiente está operativo y verificado por los tests.
   categorías pasa de 5,2 KB a 1,7 KB) y las lecturas públicas llevan `ETag`: cuando nada ha
   cambiado, el navegador recibe un `304` sin cuerpo. Solo las rutas anónimas; las privadas
   (notificaciones, conversaciones, ajustes) no se etiquetan a propósito.
+- **PWA instalable y resiliente**: la web ofrece manifiesto e iconos para instalar Serenity como
+  aplicación, registra un service worker en producción y conserva el shell, los bundles y las
+  lecturas **públicas** ya visitadas. Las páginas intentan actualizarse desde la red y, si no la
+  hay, vuelven al último JSON público guardado; las peticiones con `Authorization` nunca entran
+  en la caché, de modo que cerrar sesión no expone mensajes, notificaciones ni preferencias a
+  otra cuenta del mismo dispositivo. Una franja accesible informa de la desconexión y de las
+  nuevas versiones; `ng serve` no registra el worker para no contaminar el desarrollo.
 - **Menú de cuenta estilo XenForo**: al pulsar tu nombre (arriba a la derecha) se despliega una
   ficha con tu identidad — avatar, título y «Miembro desde: …» — tus contadores en columnas
   (mensajes, puntos, me gusta) y accesos directos con icono: tu página de perfil, tu contenido,
