@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**43 migraciones (última V43) · 47 tablas de aplicación (+23 sombra `_aud`) · 590 columnas · 66 claves foráneas · 38 índices**
+**44 migraciones (última V44) · 48 tablas de aplicación (+24 sombra `_aud`) · 607 columnas · 67 claves foráneas · 40 índices**
 
 ## `appeals` — 15 columnas
 
@@ -124,6 +124,35 @@ Relaciones:
 
 Relaciones:
 - `parent_id` → `categories` (`id`)
+
+## `community_events` — 17 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `public_key` | VARCHAR(36) | no | UNICA |
+| `organizer_id` | BIGINT | no | — |
+| `title` | VARCHAR(150) | no | — |
+| `description` | VARCHAR(4000) | no | — |
+| `starts_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `ends_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `location` | VARCHAR(200) | sí | — |
+| `meeting_url` | VARCHAR(500) | sí | — |
+| `cancelled` | BOOLEAN | no | por defecto `FALSE` |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `organizer_id` → `users` (`id`)
+
+Índices:
+- idx_community_events_dates ON (starts_at, ends_at, deleted)
+- idx_community_events_organizer ON (organizer_id)
 
 ## `conversation_messages` — 11 columnas
 

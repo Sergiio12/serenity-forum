@@ -10,6 +10,7 @@ export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent), title: 'Entrar — Serenity' },
   { path: 'register', loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent), title: 'Registro — Serenity' },
   { path: 'novedades', loadComponent: () => import('./features/whats-new/whats-new.component').then((m) => m.WhatsNewComponent), title: 'Novedades — Serenity' },
+  { path: 'calendario', loadComponent: () => import('./features/events/events.component').then((m) => m.EventsComponent), title: 'Calendario — Serenity' },
   { path: 'miembros', loadComponent: () => import('./features/members/members.component').then((m) => m.MembersComponent), title: 'Miembros — Serenity' },
   { path: 'miembros/:username', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent), title: 'Perfil — Serenity' },
   { path: 'trofeos', loadComponent: () => import('./features/trophies/trophies.component').then((m) => m.TrophiesComponent), title: 'Trofeos — Serenity' },

@@ -4,6 +4,44 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.80.0] — 2026-10-04
+
+Calendario de eventos de la comunidad
+
+### Añadido
+
+- **Agenda pública mensual.** `GET /api/events?year=&month=` lista quedadas y
+  charlas por mes, con hora local en la pantalla, descripción, lugar, enlace de
+  reunión y ficha pública de quien organiza. Los eventos que atraviesan el mes
+  también aparecen para que nadie pierda una actividad en curso.
+- **Gestión para el equipo.** STAFF y ADMIN pueden publicar, editar, marcar como
+  cancelado y retirar eventos con `POST`, `PUT` y `DELETE /api/events/{ref}`.
+  La referencia pública es aleatoria y la retirada es un borrado lógico
+  auditable.
+- **Pantalla serena y adaptable.** La nueva ruta `/calendario` ofrece navegación
+  mensual, estado vacío/error con reintento, agenda de eventos y editor de
+  personal sin dependencias CSS nuevas. Se integra en la navegación opcional y
+  conserva la accesibilidad de teclado y los enlaces a organizadores.
+- **Persistencia y contrato.** Flyway V44 crea `community_events` y su historial
+  Envers, con fechas `TIMESTAMP WITH TIME ZONE`, índices de consulta y relación
+  con la cuenta organizadora. La API valida el orden de las horas y solo acepta
+  enlaces `http` o `https`.
+
+### Seguridad
+
+- La lectura es pública cuando el foro lo permite; cualquier alta, edición o
+  retirada exige una cuenta STAFF o ADMIN en el servidor, no solo en la UI.
+- El contenido retirado queda fuera de las consultas públicas mediante la
+  restricción de borrado lógico y conserva su pista de auditoría.
+
+### Verificación
+
+- `CommunityEventFlowTest` cubre lectura por visitantes, permisos, edición,
+  cancelación, validación de fechas/enlaces y retirada lógica.
+- `EventsComponent` y `ForumApi` cubren carga, estado de error, visibilidad de
+  los controles del equipo y el contrato HTTP tipado; `build` y `lint` se
+  ejecutan junto al resto de la SPA.
+
 ## [2.79.0] — 2026-10-04
 
 Agradecimientos independientes de las reacciones

@@ -197,6 +197,7 @@ export class AppComponent implements OnDestroy {
   readonly navLinks = [
     { path: '/', label: 'Foros', exact: true },
     { path: '/novedades', label: 'Novedades', exact: false },
+    { path: '/calendario', label: 'Calendario', exact: false, optional: true },
     { path: '/miembros', label: 'Miembros', exact: false },
     { path: '/conectados', label: 'Conectados', exact: false, optional: true },
     { path: '/etiquetas', label: 'Etiquetas', exact: false, optional: true },

@@ -16,6 +16,8 @@ import {
   ThreadPrefix,
   CategoryGroup,
   Category,
+  CommunityEvent,
+  CommunityEventPayload,
   ConversationDetail,
   ConversationMessage,
   EditRevision,
@@ -94,6 +96,29 @@ export class ForumApi {
   // ---- Auth ----
 
   // ---- Boards ----
+
+  // ---- Community calendar ----
+
+  communityEvents(year: number, month: number, page = 0, size = 50): Observable<Page<CommunityEvent>> {
+    const params = pageParams(page, size).set('year', year).set('month', month);
+    return this.http.get<Page<CommunityEvent>>('/api/events', { params });
+  }
+
+  communityEvent(ref: string): Observable<CommunityEvent> {
+    return this.http.get<CommunityEvent>(`/api/events/${encodeURIComponent(ref)}`);
+  }
+
+  createCommunityEvent(payload: CommunityEventPayload): Observable<CommunityEvent> {
+    return this.http.post<CommunityEvent>('/api/events', payload);
+  }
+
+  updateCommunityEvent(ref: string, payload: CommunityEventPayload): Observable<CommunityEvent> {
+    return this.http.put<CommunityEvent>(`/api/events/${encodeURIComponent(ref)}`, payload);
+  }
+
+  deleteCommunityEvent(ref: string): Observable<void> {
+    return this.http.delete<void>(`/api/events/${encodeURIComponent(ref)}`);
+  }
 
   categories(): Observable<CategoryGroup[]> {
     return this.http.get<CategoryGroup[]>('/api/categories');

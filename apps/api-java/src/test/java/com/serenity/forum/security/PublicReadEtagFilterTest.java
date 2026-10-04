@@ -25,8 +25,8 @@ class PublicReadEtagFilterTest {
     void tagsThePublicReads() {
         assertThat(List.of("/api/categories", "/api/categories/general/threads", "/api/threads/8",
                 "/api/threads/trending", "/api/whats-new", "/api/tags", "/api/trophies", "/api/stats",
-                "/api/site", "/api/prefixes", "/api/presence/online", "/api/feed/rss.xml", "/api/health",
-                "/api/members", "/api/members/alice", "/api/search"))
+                "/api/site", "/api/events", "/api/events/abc", "/api/prefixes", "/api/presence/online",
+                "/api/feed/rss.xml", "/api/health", "/api/members", "/api/members/alice", "/api/search"))
                 .allSatisfy(path -> assertThat(PublicReadEtagFilter.isPublicRead("GET", path))
                         .as(path).isTrue());
     }
@@ -100,6 +100,6 @@ class PublicReadEtagFilterTest {
         assertThat(PublicReadEtagFilter.PUBLIC_READ_PREFIXES).containsExactlyInAnyOrder(
                 "/api/categories", "/api/threads", "/api/members", "/api/search", "/api/whats-new",
                 "/api/trophies", "/api/stats", "/api/health", "/api/prefixes", "/api/tags", "/api/presence",
-                "/api/feed", "/api/site");
+                "/api/feed", "/api/events", "/api/site");
     }
 }

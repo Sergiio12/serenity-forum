@@ -96,6 +96,7 @@ const ICONS: Record<string, string> = {
   chart: 'M4 20V10h3v10H4zm6.5 0V4h3v16h-3zM17 20v-7h3v7h-3z',
   crown: 'M3 8l4 4 5-6 5 6 4-4v9H3V8z',
   clock: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm1 3v5.2l4 2.4-.8 1.4L11 13V7h2z',
+  calendar: 'M5 3h2v2h10V3h2v2h2a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2V3zm-1 7v10h16V10H4zm3 3h3v3H7v-3zm5 0h3v3h-3v-3z',
   book: 'M6 2h13a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 16v2h12v-2H6zm2-12h8v2H8V6zm0 4h8v2H8v-2z',
   megaphone: 'M3 9v6h4l6 5V4L7 9H3zm14.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM17 3.2a9 9 0 0 1 0 17.6v-2.1a7 7 0 0 0 0-13.4V3.2z',
 };

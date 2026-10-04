@@ -17,7 +17,7 @@ Notas transversales desde la 2.19.0:
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
   por hora). El `detail` del error indica siempre qué canal se agotó.
 
-Esquema de base: migraciones Flyway `V1`–`V43` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V44` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -45,6 +45,20 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | POST   | `/categories/{slug}/visit`    | Marcar el nodo leído (marcador de visita)      |
 | POST   | `/categories/{slug}/read`     | Marcar leído el foro y sus subforos            |
 | POST   | `/categories/read-all`        | Marcar leídos todos los foros en una llamada; responde `{boards}` |
+
+## Calendario de la comunidad — `/events`
+
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| GET | `/events?year=&month=&page=&size=` | Agenda del mes UTC (por defecto, el mes actual), ordenada por inicio; incluye eventos que atraviesan el mes y responde `PageResponse<CommunityEventDto>` |
+| GET | `/events/{ref}` | Ficha pública de un evento por `publicKey` (o PK numérico desde herramientas de staff) |
+| POST | `/events` | Publicar `{title, description, startsAt, endsAt?, location?, meetingUrl?, cancelled?}`; solo STAFF/ADMIN, `201` |
+| PUT | `/events/{ref}` | Editar los mismos campos; solo STAFF/ADMIN |
+| DELETE | `/events/{ref}` | Retirada lógica auditable; solo STAFF/ADMIN, `204` |
+
+`startsAt` y `endsAt` son instantes ISO-8601. `endsAt`, si existe, debe ser posterior
+a `startsAt`; los enlaces opcionales solo aceptan `http://` o `https://`. El DTO devuelve
+`{publicKey, title, description, startsAt, endsAt, location, meetingUrl, cancelled, organizer}`.
 
 ## Hilos — `/threads` (rutas bajo `/api`)
 

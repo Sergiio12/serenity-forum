@@ -513,6 +513,30 @@ export interface EditRevision {
   editReason: string | null;
 }
 
+/** Public calendar entry, with a stable reference instead of the database id. */
+export interface CommunityEvent {
+  publicKey: string;
+  title: string;
+  description: string;
+  startsAt: string;
+  endsAt: string | null;
+  location: string | null;
+  meetingUrl: string | null;
+  cancelled: boolean;
+  organizer: MemberCard;
+}
+
+/** Payload shared by the staff create and update forms. */
+export interface CommunityEventPayload {
+  title: string;
+  description: string;
+  startsAt: string;
+  endsAt: string | null;
+  location: string | null;
+  meetingUrl: string | null;
+  cancelled: boolean;
+}
+
 export interface Page<T> {
   items: T[];
   page: number;
