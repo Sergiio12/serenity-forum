@@ -4,6 +4,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.83.0] — 2026-10-04
+
+Suscripción iCalendar del calendario comunitario
+
+### Añadido
+
+- **Feed RFC 5545.** `GET /api/events/calendar.ics` permite suscribir el
+  calendario de Serenity desde clientes compatibles. Incluye los eventos en
+  curso y los próximos doce meses, con horas UTC, lugar, enlace de reunión y
+  estado de cancelación.
+- **Cancelaciones sincronizables.** Los eventos cancelados siguen presentes en
+  el horizonte del feed con `STATUS:CANCELLED`, para que una aplicación de
+  calendario pueda retirar o actualizar la cita en la siguiente sincronización.
+- **Acceso desde la agenda.** La pantalla `/calendario` ofrece el enlace «Añadir
+  a mi calendario» y mantiene la lectura pública sin introducir dependencias.
+
+### Seguridad y límites
+
+- El feed solo expone eventos que ya son públicos y queda acotado a 500 entradas
+  y a un año de horizonte; no hay endpoint autenticado ni datos privados.
+- Los textos iCalendar escapan comas, punto y coma, saltos de línea y barras
+  invertidas, y las líneas largas se pliegan respetando los límites UTF-8 de
+  RFC 5545.
+
+### Verificación
+
+- `CommunityEventFlowTest` cubre el `Content-Type`, el formato iCalendar, el
+  escape de texto y el estado confirmado.
+- La prueba del calendario web comprueba que la agenda ofrece el enlace de
+  suscripción.
+
 ## [2.82.0] — 2026-10-04
 
 Perfil PostgreSQL opcional

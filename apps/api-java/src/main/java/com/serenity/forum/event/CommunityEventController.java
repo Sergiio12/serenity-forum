@@ -5,6 +5,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,9 +28,23 @@ public class CommunityEventController {
     private static final String DEFAULT_SIZE = "50";
 
     private final CommunityEventService eventService;
+    private final CommunityEventIcsService icsService;
 
-    public CommunityEventController(CommunityEventService eventService) {
+    public CommunityEventController(CommunityEventService eventService, CommunityEventIcsService icsService) {
         this.eventService = eventService;
+        this.icsService = icsService;
+    }
+
+    /**
+     * Subscription feed for calendar clients. It is public like the monthly
+     * agenda and intentionally has a more specific path than {@code /{ref}}.
+     */
+    @GetMapping(value = "/calendar.ics", produces = "text/calendar;charset=UTF-8")
+    public ResponseEntity<String> ics() {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("text/calendar;charset=UTF-8"))
+                .header("Content-Disposition", "inline; filename=serenity-community-calendar.ics")
+                .body(icsService.render());
     }
 
     /** Lists the selected UTC month; guests may read it. */

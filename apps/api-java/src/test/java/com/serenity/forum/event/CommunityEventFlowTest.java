@@ -2,6 +2,8 @@ package com.serenity.forum.event;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.serenity.forum.support.BaseIntegrationTest;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -92,6 +94,34 @@ class CommunityEventFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isNoContent());
         getAs("/api/events/" + key, null).andExpect(status().isNotFound());
         assertThat(jsonOf(getAs("/api/events?year=2030&month=7", null)).path("items")).isEmpty();
+    }
+
+    @Test
+    void publishesAnIcalendarSubscriptionWithEscapedText() throws Exception {
+        String staff = demoToken("EquipoSerenidad");
+        Instant start = Instant.now().plus(30, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        Instant end = start.plus(90, ChronoUnit.MINUTES);
+        String body = """
+                {"title":"Encuentro, calma; edición","description":"Un espacio tranquilo.",
+                 "startsAt":"%s","endsAt":"%s","location":"Sala, norte",
+                 "meetingUrl":"https://meet.example.org/serenity"}
+                """.formatted(start, end);
+        postAs("/api/events", staff, body).andExpect(status().isCreated());
+        postAs("/api/events", staff, body.replace("Encuentro, calma; edición", "Evento cancelado")
+                .replace("\"meetingUrl\"", "\"cancelled\":true,\"meetingUrl\""))
+                .andExpect(status().isCreated());
+
+        MvcResult feed = getAs("/api/events/calendar.ics", null)
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().contentTypeCompatibleWith("text/calendar"))
+                .andReturn();
+        String ical = feed.getResponse().getContentAsString();
+        assertThat(ical).contains("BEGIN:VCALENDAR", "VERSION:2.0", "END:VCALENDAR")
+                .contains("SUMMARY:Encuentro\\, calma\\; edición")
+                .contains("LOCATION:Sala\\, norte")
+                .contains("Enlace de reunión: https://meet.example.org/serenity")
+                .contains("STATUS:CONFIRMED", "STATUS:CANCELLED");
     }
 
     private String demoToken(String username) throws Exception {

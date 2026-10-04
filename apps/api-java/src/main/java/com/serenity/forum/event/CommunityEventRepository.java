@@ -1,6 +1,7 @@
 package com.serenity.forum.event;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +25,19 @@ public interface CommunityEventRepository extends JpaRepository<CommunityEvent, 
                     + "where e.deleted = false and e.startsAt < :until "
                     + "and (e.endsAt >= :from or (e.endsAt is null and e.startsAt >= :from))")
     Page<CommunityEvent> findVisibleBetween(@Param("from") Instant from, @Param("until") Instant until,
+            Pageable pageable);
+
+    /**
+     * Events for the subscription feed. The one-day look-behind lets a client
+     * still see an event in progress; the caller bounds the future window and
+     * the page size so a forgotten calendar subscription cannot turn into an
+     * unbounded response.
+     */
+    @Query("select e from CommunityEvent e join fetch e.organizer "
+            + "where e.deleted = false and e.startsAt < :until "
+            + "and (e.endsAt is null and e.startsAt >= :from or e.endsAt >= :from) "
+            + "order by e.startsAt asc, e.id asc")
+    List<CommunityEvent> findForCalendar(@Param("from") Instant from, @Param("until") Instant until,
             Pageable pageable);
 
     /** Looks up the stable public reference used by the calendar links. */

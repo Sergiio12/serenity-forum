@@ -65,6 +65,7 @@ categoryName, title, summary, body, externalUrl, author, createdAt, updatedAt}`.
 | Método | Ruta | Descripción |
 | ------ | ---- | ----------- |
 | GET | `/events?year=&month=&page=&size=` | Agenda del mes UTC (por defecto, el mes actual), ordenada por inicio; incluye eventos que atraviesan el mes y responde `PageResponse<CommunityEventDto>` |
+| GET | `/events/calendar.ics` | Suscripción pública iCalendar (RFC 5545), con eventos en curso y de los próximos 12 meses; mantiene las cancelaciones para que los clientes las retiren |
 | GET | `/events/{ref}` | Ficha pública de un evento por `publicKey` (o PK numérico desde herramientas de staff) |
 | POST | `/events` | Publicar `{title, description, startsAt, endsAt?, location?, meetingUrl?, cancelled?}`; solo STAFF/ADMIN, `201` |
 | PUT | `/events/{ref}` | Editar los mismos campos; solo STAFF/ADMIN |
@@ -73,6 +74,8 @@ categoryName, title, summary, body, externalUrl, author, createdAt, updatedAt}`.
 `startsAt` y `endsAt` son instantes ISO-8601. `endsAt`, si existe, debe ser posterior
 a `startsAt`; los enlaces opcionales solo aceptan `http://` o `https://`. El DTO devuelve
 `{publicKey, title, description, startsAt, endsAt, location, meetingUrl, cancelled, organizer}`.
+El feed iCalendar usa UTC, limita el horizonte a 12 meses, conserva eventos cancelados y no requiere
+sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualquier cliente RFC 5545.
 
 ## Hilos — `/threads` (rutas bajo `/api`)
 

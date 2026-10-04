@@ -22,6 +22,10 @@
       <app-icon name="chevron-right" [size]="16" />
     </button>
     <button class="btn btn-ghost btn-sm today-button" type="button" (click)="goToToday()">Hoy</button>
+    <a class="btn btn-ghost btn-sm calendar-subscribe" href="/api/events/calendar.ics"
+       target="_blank" rel="noopener" aria-label="Añadir el calendario a otra aplicación">
+      <app-icon name="calendar" [size]="13" /> Añadir a mi calendario
+    </a>
   </div>
 
   @if (formOpen()) {

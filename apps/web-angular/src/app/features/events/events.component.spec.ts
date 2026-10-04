@@ -79,6 +79,7 @@ describe('EventsComponent — calendario de la comunidad', () => {
     expect(el.textContent).toContain('Entrar en la reunión');
     expect(el.querySelector('button[aria-label="Editar Charla abierta"]')).not.toBeNull();
     expect(el.textContent).toContain('Nuevo evento');
+    expect(el.querySelector('a[href="/api/events/calendar.ics"]')).not.toBeNull();
   });
 
   it('un visitante conserva la lectura pero no ve los controles de edición', () => {
