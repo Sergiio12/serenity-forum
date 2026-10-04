@@ -10,6 +10,7 @@ deploy/
   nginx/default.conf.template    SPA + proxy inverso de /api (SSE incluido)
   compose.yml                    api + web + volumen de datos H2
   compose.postgres.yml           override opcional con PostgreSQL 16
+  postgres-backup.sh             dump verificado de PostgreSQL
   .env.example                   variables; copiar a deploy/.env
 ```
 
@@ -105,6 +106,8 @@ respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 | `POSTGRES_USER` | no (`serenity`) | Usuario del servicio PostgreSQL del override. |
 | `POSTGRES_PASSWORD` | solo con el override | Contraseña del servicio PostgreSQL; obligatoria y solo en `deploy/.env`. |
 | `SPRING_PROFILES_ACTIVE` | no (`prod` en H2) | Usa `prod,postgres` con `compose.postgres.yml` o una base externa. |
+| `SERENITY_BACKUP_DIR` | no (`./backups`) | Directorio del dump creado por `postgres-backup.sh`; debe estar fuera de Git. |
+| `SERENITY_BACKUP_RETENTION_DAYS` | no (`14`) | Días de retención local del script de backup. |
 
 ### Generar el par VAPID
 
@@ -155,6 +158,42 @@ servicio `postgres` y declarar `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
 
 Para otra base de datos, `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
 `SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`).
+
+### Backup y restauración de PostgreSQL
+
+Con el stack PostgreSQL en marcha, `deploy/postgres-backup.sh` genera un dump
+lógico en formato custom, verifica que `pg_restore` puede leer su catálogo y
+escribe un checksum SHA-256:
+
+```bash
+SERENITY_BACKUP_DIR=/srv/serenity/backups \\
+SERENITY_BACKUP_RETENTION_DAYS=14 \\
+deploy/postgres-backup.sh
+```
+
+La contraseña se lee dentro del contenedor y no se añade a los argumentos del
+proceso del anfitrión. Los dumps deben quedar fuera de Git y con permisos
+privados. El script respalda la base PostgreSQL; los avatares están en el
+volumen `serenity-data` y requieren además una instantánea o copia de ese
+volumen.
+
+Para restaurar, detén primero la API y la SPA para que ninguna transacción
+compita con la operación, y conserva una copia del dump actual:
+
+```bash
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \\
+  --profile postgres stop api web
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \\
+  --profile postgres exec -T postgres sh -c \\
+  'pg_restore --clean --if-exists --no-owner --no-acl --exit-on-error --dbname="$POSTGRES_DB" -' \\
+  < /srv/serenity/backups/serenity-postgres-YYYYMMDDTHHMMSSZ.dump
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \\
+  --profile postgres start api web
+```
+
+Después de restaurar, la API vuelve a ejecutar la validación Flyway/JPA durante
+el arranque. La restauración debe probarse periódicamente en una base aislada,
+no solo conservar los ficheros.
 
 ## Detrás de otro proxy (TLS)
 
