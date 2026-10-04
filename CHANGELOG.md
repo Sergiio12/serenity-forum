@@ -4,6 +4,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.77.0] — 2026-10-04
+
+Miembros destacados del mes
+
+### Añadido
+
+- **Reconocimiento mensual transparente.** `GET /api/members/highlights` calcula
+  los miembros con actividad visible del mes UTC actual sin contadores que haya
+  que reiniciar ni tareas de mantenimiento. Un mensaje vale tres puntos y cada
+  reacción recibida durante el periodo suma uno.
+- **Protección de la lectura pública.** El agregado excluye mensajes borrados,
+  hilos ocultos, cuarentenas y cuentas eliminadas; el límite solicitado se
+  acota a doce resultados y un mes sin actividad devuelve una lista vacía.
+- **Lectura en la clasificación.** La SPA muestra los destacados junto al
+  ranking histórico de trofeos, con sus mensajes y reacciones separados para
+  que la actividad reciente no se confunda con la reputación acumulada.
+
+### Verificación
+
+- La prueba de flujo crea actividad del mes, comprueba el desglose y verifica
+  que un límite excesivo no puede ampliar la agregación pública.
+- La suite de la clasificación cubre el contrato del widget, el periodo UTC y
+  el estado independiente del ranking vitalicio.
+
 ## [2.76.0] — 2026-10-04
 
 Salud operativa con versión de build

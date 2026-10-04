@@ -209,6 +209,19 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     List<Post> findRecentByAuthorWithThread(@Param("authorId") Long authorId, Pageable pageable);
 
     /**
+     * Visible monthly messages grouped by author. The staff can delete or
+     * quarantine a message later, so this is deliberately derived from the
+     * source rows instead of a resettable member counter.
+     */
+    @Query("select p.author.id, count(p.id) from Post p "
+            + "where p.createdAt >= :from and p.createdAt < :until "
+            + "and p.deleted = false and p.quarantined = false and p.thread.deleted = false "
+            + "and p.author.deletedAt is null "
+            + "group by p.author.id order by count(p.id) desc")
+    List<Object[]> findMonthlyAuthorActivity(@Param("from") Instant from, @Param("until") Instant until,
+            Pageable pageable);
+
+    /**
      * Counts the messages of a thread.
      */
     long countByThreadId(Long threadId);

@@ -36,7 +36,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Item | Estado |
 |---|---|
 | Reacciones, menciones, citas multi, mejores respuestas, trofeos, seguimientos | ✅ |
-| Miembros del mes / destacados por foro | ⏳ |
+| Miembros del mes / destacados por foro | 🔜 v2.77.0: destacados globales del mes UTC en `/members/highlights`; la vista por foro queda como siguiente extensión |
 | Agradecimientos («gracias» distintos del like, con contador propio) | 💡 |
 | Calendario de eventos de la comunidad (quedadas, charlas abiertas) | 💡 |
 | Wiki ligera de recursos fijados por foro | 💡 |

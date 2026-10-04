@@ -23,6 +23,7 @@ import {
   Bookmark,
   FeedItem,
   MemberRank,
+  MonthlyHighlight,
   MemberTitleStep,
   NewConversation,
   NewPoll,
@@ -290,6 +291,11 @@ export class ForumApi {
 
   member(username: string): Observable<MemberProfile> {
     return this.http.get<MemberProfile>(`/api/members/${encodeURIComponent(username)}`);
+  }
+
+  /** Public recognition list for the current UTC calendar month. */
+  memberHighlights(limit = 3): Observable<MonthlyHighlight[]> {
+    return this.http.get<MonthlyHighlight[]>('/api/members/highlights', { params: { limit } });
   }
 
   followUser(username: string): Observable<void> {

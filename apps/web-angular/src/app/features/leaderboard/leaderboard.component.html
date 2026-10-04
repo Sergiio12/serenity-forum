@@ -8,6 +8,38 @@
   <a class="btn btn-ghost btn-sm" routerLink="/trofeos">Cómo se ganan los puntos</a>
 </div>
 
+@if (highlights().length > 0) {
+  <section class="card monthly-highlights" aria-labelledby="monthly-highlights-title">
+    <header class="card-header highlights-header">
+      <div>
+        <h2 id="monthly-highlights-title"><app-icon name="star" [size]="16" /> Destacados de
+          {{ periodLabel(highlights()[0].period) }}</h2>
+        <p class="muted">Personas que están haciendo de Serenity un lugar más útil este mes.</p>
+      </div>
+      <span class="period-chip">{{ highlights()[0].period }}</span>
+    </header>
+    <div class="highlight-grid">
+      @for (entry of highlights(); track entry.member.username) {
+        <article class="highlight-card">
+          <span class="highlight-place" [attr.aria-label]="'Puesto ' + ($index + 1)">{{ $index + 1 }}</span>
+          <app-avatar [username]="entry.member.username" [size]="48" [appMemberCard]="entry.member" />
+          <div class="highlight-who">
+            <a [routerLink]="['/miembros', entry.member.username]" [appMemberCard]="entry.member">
+              {{ entry.member.username }}
+            </a>
+            <app-rank-badge [title]="entry.member.title" [isStaff]="entry.member.staff"
+                            [role]="entry.member.role" />
+          </div>
+          <div class="highlight-metrics">
+            <span><strong>{{ entry.posts }}</strong> mensajes</span>
+            <span><strong>{{ entry.reactions }}</strong> reacciones recibidas</span>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+}
+
 @if (auth.isAuthenticated() && myRank(); as rank) {
   <section class="card my-rank">
     <div class="card-body my-rank-body">

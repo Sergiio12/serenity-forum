@@ -5,7 +5,7 @@ import { of, throwError } from 'rxjs';
 import { LeaderboardComponent } from './leaderboard.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
-import { MemberCard } from '../../core/models/api.models';
+import { MemberCard, MonthlyHighlight } from '../../core/models/api.models';
 
 const buildCard = (position: number, over: Partial<MemberCard> = {}): MemberCard => ({
   username: 'miembro' + position,
@@ -26,6 +26,8 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
   let listFails: boolean;
   let rankCalls: string[];
   let membersCalls: Array<{ page: number; size: number; sort: string }>;
+  let highlightCalls: number[];
+  let highlightResult: MonthlyHighlight[];
   let me: MemberCard | null;
 
   const setup = () => {
@@ -47,6 +49,10 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
               rankCalls.push(username);
               return of({ position: 7, totalMembers: 42, points: 31, title: 'Habitual', nextTitle: 'Veterano', pointsToNext: 9 });
             },
+            memberHighlights: (limit: number) => {
+              highlightCalls.push(limit);
+              return of(highlightResult);
+            },
           },
         },
       ],
@@ -60,6 +66,8 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
     listFails = false;
     rankCalls = [];
     membersCalls = [];
+    highlightCalls = [];
+    highlightResult = [];
     me = null;
   });
 
@@ -69,10 +77,28 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
     const el: HTMLElement = fixture.nativeElement;
 
     expect(membersCalls).toEqual([{ page: 0, size: 25, sort: 'points' }]);
+    expect(highlightCalls).toEqual([3]);
     expect(component.podium().map((member) => member.username)).toEqual(['miembro1', 'miembro2', 'miembro3']);
     expect(component.rest().map((member) => member.username)).toEqual(['miembro4', 'miembro5']);
     expect(el.querySelectorAll('.podium-card')).toHaveLength(3);
     expect(el.querySelectorAll('.podium-card')[0].classList.contains('gold')).toBe(true);
+  });
+
+  it('muestra el reconocimiento del mes sin mezclarlo con el ranking vitalicio', () => {
+    highlightResult = [{
+      period: '2026-10',
+      member: buildCard(0, { username: 'ayuda_serena' }),
+      posts: 8,
+      reactions: 5,
+      score: 29,
+    }];
+    const component = setup();
+    fixture.detectChanges();
+
+    expect(component.periodLabel('2026-10')).toContain('2026');
+    expect(component.highlights()[0].member.username).toBe('ayuda_serena');
+    expect(fixture.nativeElement.querySelectorAll('.highlight-card')).toHaveLength(1);
+    expect(fixture.nativeElement.textContent).toContain('8');
   });
 
   it('con sesión pide tu posición y la enseña; sin sesión no llama ni pinta', () => {

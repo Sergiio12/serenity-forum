@@ -549,6 +549,15 @@ export interface MemberRank {
   pointsToNext: number;
 }
 
+/** One public recognition entry for the current UTC month. */
+export interface MonthlyHighlight {
+  period: string;
+  member: MemberCard;
+  posts: number;
+  reactions: number;
+  score: number;
+}
+
 export interface FeedItem {
   post: Post;
   threadId: number;

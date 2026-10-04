@@ -38,15 +38,18 @@ public class MembersController {
     private final IgnoreService ignoreService;
     private final BirthdayService birthdays;
     private final PresenceService presence;
+    private final MemberHighlightsService highlightService;
 
     public MembersController(UserService userService, FollowService followService, SettingsService settingsService,
-            IgnoreService ignoreService, BirthdayService birthdays, PresenceService presence) {
+            IgnoreService ignoreService, BirthdayService birthdays, PresenceService presence,
+            MemberHighlightsService highlights) {
         this.userService = userService;
         this.followService = followService;
         this.settingsService = settingsService;
         this.ignoreService = ignoreService;
         this.birthdays = birthdays;
         this.presence = presence;
+        this.highlightService = highlights;
     }
 
     /**
@@ -58,6 +61,17 @@ public class MembersController {
             @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) String sort,
             @RequestParam(required = false) String q) {
         return userService.listMembers(page, size, sort, q);
+    }
+
+    /**
+     * Highlights the members whose visible contributions shaped the current
+     * UTC month. The endpoint is public and returns an empty list for a quiet
+     * new month rather than manufacturing a winner from lifetime counters.
+     */
+    @GetMapping("/highlights")
+    public List<MonthlyHighlightDto> highlights(
+            @RequestParam(defaultValue = "3") int limit) {
+        return highlightService.current(limit);
     }
 
     /**

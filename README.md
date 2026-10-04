@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.76.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.77.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -247,6 +247,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   comparte y el botón atrás lo restaura. Quien oculta su presencia aparece como «presencia
   oculta», nunca como «nunca conectado».
 - **Conectados ahora**: widget lateral y página con quién está en línea y el staff destacado.
+- **Destacados del mes**: la clasificación separa la reputación histórica de un reconocimiento
+  UTC mensual basado en mensajes visibles y reacciones recibidas; la puntuación y el desglose
+  son públicos en `/api/members/highlights` y el widget no falla si el periodo está vacío.
 
 ### Comunicación
 
@@ -452,7 +455,8 @@ Todo lo siguiente está operativo y verificado por los tests.
   `lastPostKey`). El sello de actividad `lastPostAt` sigue esa misma regla: retrocede si se
   borra la última respuesta y una respuesta retenida no lo mueve hasta que el staff la aprueba.
 - **Marcadores** (bookmarks) privados con página propia.
-- **Tabla de líderes**: top de miembros por puntos de trofeo y mensajes.
+- **Tabla de líderes**: top de miembros por puntos de trofeo y mensajes, con los destacados
+  del mes UTC en una sección independiente para no mezclar actividad reciente y reputación.
 - **RSS**: `GET /api/feed/rss.xml` expone los 20 últimos hilos activos en formato RSS 2.0
   (enlace «RSS del foro» en el pie de página) para seguir la actividad desde
   cualquier lector.

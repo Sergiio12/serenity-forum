@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
-import { MemberCard, MemberRank } from '../../core/models/api.models';
+import { MemberCard, MemberRank, MonthlyHighlight } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
@@ -36,10 +36,18 @@ export class LeaderboardComponent implements OnInit {
   readonly rest = computed(() => this.members().slice(3));
 
   readonly myRank = signal<MemberRank | null>(null);
+  readonly highlights = signal<MonthlyHighlight[]>([]);
   readonly myPositionLabel = computed(() => {
     const rank = this.myRank();
     return rank === null ? '' : `#${rank.position}`;
   });
+
+  /** Renders the server's UTC period in the language of the interface. */
+  periodLabel(period: string): string {
+    const [year, month] = period.split('-').map(Number);
+    return new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(Date.UTC(year, month - 1, 1)));
+  }
 
   /** Whether a row is the reader's own, to highlight it in the table. */
   isMe(member: MemberCard): boolean {
@@ -48,6 +56,12 @@ export class LeaderboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.api.memberHighlights(3).subscribe({
+      next: (entries) => this.highlights.set(entries),
+      // Recognition is a companion widget: a transient failure must not hide
+      // the lifetime ranking that is the main page content.
+      error: () => this.highlights.set([]),
+    });
     const me = this.auth.user()?.username;
     if (me) {
       this.api.memberRank(me).subscribe((rank) => this.myRank.set(rank));
