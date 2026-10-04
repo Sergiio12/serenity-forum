@@ -8,12 +8,32 @@
   <a class="btn btn-ghost btn-sm" routerLink="/trofeos">Cómo se ganan los puntos</a>
 </div>
 
+<section class="card highlight-toolbar" aria-label="Ámbito de los destacados">
+  <div>
+    <strong>Reconocimiento mensual</strong>
+    <span class="muted">Actividad visible de {{ highlightForumLabel() }}.</span>
+  </div>
+  <label>
+    <span class="muted">Foro</span>
+    <select [value]="highlightForum()" (change)="selectHighlightForum($any($event.target).value)">
+      <option value="">Todo el foro</option>
+      @for (group of highlightGroups(); track group.slug) {
+        <optgroup [label]="group.name">
+          @for (forum of group.forums; track forum.slug) {
+            <option [value]="forum.slug">{{ forum.name }}</option>
+          }
+        </optgroup>
+      }
+    </select>
+  </label>
+</section>
+
 @if (highlights().length > 0) {
   <section class="card monthly-highlights" aria-labelledby="monthly-highlights-title">
     <header class="card-header highlights-header">
       <div>
         <h2 id="monthly-highlights-title"><app-icon name="star" [size]="16" /> Destacados de
-          {{ periodLabel(highlights()[0].period) }}</h2>
+          {{ periodLabel(highlights()[0].period) }} en {{ highlightForumLabel() }}</h2>
         <p class="muted">Personas que están haciendo de Serenity un lugar más útil este mes.</p>
       </div>
       <span class="period-chip">{{ highlights()[0].period }}</span>

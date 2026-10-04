@@ -293,9 +293,13 @@ export class ForumApi {
     return this.http.get<MemberProfile>(`/api/members/${encodeURIComponent(username)}`);
   }
 
-  /** Public recognition list for the current UTC calendar month. */
-  memberHighlights(limit = 3): Observable<MonthlyHighlight[]> {
-    return this.http.get<MonthlyHighlight[]>('/api/members/highlights', { params: { limit } });
+  /** Public recognition list for the current UTC calendar month, globally or by forum. */
+  memberHighlights(limit = 3, category?: string): Observable<MonthlyHighlight[]> {
+    let params = new HttpParams().set('limit', limit);
+    if (category) {
+      params = params.set('category', category);
+    }
+    return this.http.get<MonthlyHighlight[]>('/api/members/highlights', { params });
   }
 
   followUser(username: string): Observable<void> {

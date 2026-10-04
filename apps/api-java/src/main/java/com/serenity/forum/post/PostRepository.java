@@ -221,6 +221,15 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     List<Object[]> findMonthlyAuthorActivity(@Param("from") Instant from, @Param("until") Instant until,
             Pageable pageable);
 
+    /** The same aggregation restricted to one published child forum. */
+    @Query("select p.author.id, count(p.id) from Post p "
+            + "where p.createdAt >= :from and p.createdAt < :until "
+            + "and p.deleted = false and p.quarantined = false and p.thread.deleted = false "
+            + "and p.thread.category.slug = :categorySlug and p.author.deletedAt is null "
+            + "group by p.author.id order by count(p.id) desc")
+    List<Object[]> findMonthlyAuthorActivityInCategory(@Param("from") Instant from, @Param("until") Instant until,
+            @Param("categorySlug") String categorySlug, Pageable pageable);
+
     /**
      * Counts the messages of a thread.
      */

@@ -4,6 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.77.1] — 2026-10-04
+
+Destacados por foro
+
+### Añadido
+
+- **Ámbito por foro hijo.** `GET /api/members/highlights` acepta `category=`
+  para recalcular el mismo reconocimiento sobre un foro concreto; los grupos
+  de navegación y los slugs inexistentes se rechazan explícitamente.
+- **Selector en la clasificación.** La SPA carga el árbol de foros y permite
+  cambiar entre todo Serenity y cada foro hijo sin mezclar el filtro con el
+  ranking histórico de trofeos.
+
+### Verificación
+
+- La prueba de flujo cubre el cálculo global, el cálculo por foro, grupos no
+  publicables, slugs inexistentes y el límite máximo.
+- La suite de la clasificación cubre la selección del foro y mantiene el
+  ranking principal independiente si el widget falla.
+
 ## [2.77.0] — 2026-10-04
 
 Miembros destacados del mes

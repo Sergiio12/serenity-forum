@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.77.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.77.1-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -249,7 +249,8 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Conectados ahora**: widget lateral y página con quién está en línea y el staff destacado.
 - **Destacados del mes**: la clasificación separa la reputación histórica de un reconocimiento
   UTC mensual basado en mensajes visibles y reacciones recibidas; la puntuación y el desglose
-  son públicos en `/api/members/highlights` y el widget no falla si el periodo está vacío.
+  son públicos en `/api/members/highlights`; se pueden restringir a un foro hijo con `category=`
+  y el widget no falla si el periodo está vacío.
 
 ### Comunicación
 

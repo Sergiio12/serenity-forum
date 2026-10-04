@@ -5,7 +5,7 @@ import { of, throwError } from 'rxjs';
 import { LeaderboardComponent } from './leaderboard.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
-import { MemberCard, MonthlyHighlight } from '../../core/models/api.models';
+import { CategoryGroup, MemberCard, MonthlyHighlight } from '../../core/models/api.models';
 
 const buildCard = (position: number, over: Partial<MemberCard> = {}): MemberCard => ({
   username: 'miembro' + position,
@@ -27,7 +27,9 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
   let rankCalls: string[];
   let membersCalls: Array<{ page: number; size: number; sort: string }>;
   let highlightCalls: number[];
+  let highlightScopes: Array<string | undefined>;
   let highlightResult: MonthlyHighlight[];
+  let categoryResult: CategoryGroup[];
   let me: MemberCard | null;
 
   const setup = () => {
@@ -39,6 +41,7 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
         {
           provide: ForumApi,
           useValue: {
+            categories: () => of(categoryResult),
             members: (page: number, size: number, sort: string) => {
               membersCalls.push({ page, size, sort });
               return listFails
@@ -49,8 +52,9 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
               rankCalls.push(username);
               return of({ position: 7, totalMembers: 42, points: 31, title: 'Habitual', nextTitle: 'Veterano', pointsToNext: 9 });
             },
-            memberHighlights: (limit: number) => {
+            memberHighlights: (limit: number, category?: string) => {
               highlightCalls.push(limit);
+              highlightScopes.push(category);
               return of(highlightResult);
             },
           },
@@ -67,7 +71,9 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
     rankCalls = [];
     membersCalls = [];
     highlightCalls = [];
+    highlightScopes = [];
     highlightResult = [];
+    categoryResult = [];
     me = null;
   });
 
@@ -78,6 +84,7 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
 
     expect(membersCalls).toEqual([{ page: 0, size: 25, sort: 'points' }]);
     expect(highlightCalls).toEqual([3]);
+    expect(highlightScopes).toEqual([undefined]);
     expect(component.podium().map((member) => member.username)).toEqual(['miembro1', 'miembro2', 'miembro3']);
     expect(component.rest().map((member) => member.username)).toEqual(['miembro4', 'miembro5']);
     expect(el.querySelectorAll('.podium-card')).toHaveLength(3);
@@ -99,6 +106,28 @@ describe('LeaderboardComponent — clasificación por puntos', () => {
     expect(component.highlights()[0].member.username).toBe('ayuda_serena');
     expect(fixture.nativeElement.querySelectorAll('.highlight-card')).toHaveLength(1);
     expect(fixture.nativeElement.textContent).toContain('8');
+  });
+
+  it('permite cambiar el ámbito de los destacados a un foro hijo', () => {
+    categoryResult = [{
+      slug: 'comunidad',
+      name: 'Comunidad',
+      description: null,
+      forums: [{
+        slug: 'desahogo',
+        name: 'Desahogo',
+        description: null,
+        threadsCount: 0,
+        messagesCount: 0,
+        latestPost: null,
+      }],
+    }];
+    const component = setup();
+
+    component.selectHighlightForum('desahogo');
+
+    expect(highlightScopes).toEqual([undefined, 'desahogo']);
+    expect(component.highlightForumLabel()).toBe('Desahogo');
   });
 
   it('con sesión pide tu posición y la enseña; sin sesión no llama ni pinta', () => {

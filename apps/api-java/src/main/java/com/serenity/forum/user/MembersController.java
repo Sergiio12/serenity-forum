@@ -69,9 +69,9 @@ public class MembersController {
      * new month rather than manufacturing a winner from lifetime counters.
      */
     @GetMapping("/highlights")
-    public List<MonthlyHighlightDto> highlights(
-            @RequestParam(defaultValue = "3") int limit) {
-        return highlightService.current(limit);
+    public List<MonthlyHighlightDto> highlights(@RequestParam(defaultValue = "3") int limit,
+            @RequestParam(required = false) String category) {
+        return highlightService.current(limit, category);
     }
 
     /**

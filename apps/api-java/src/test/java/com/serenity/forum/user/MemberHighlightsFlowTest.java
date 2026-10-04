@@ -47,6 +47,15 @@ class MemberHighlightsFlowTest extends BaseIntegrationTest {
         assertThat(highlight.path("period").asText()).isEqualTo(YearMonth.now(ZoneOffset.UTC).toString());
 
         assertThat(response.size()).isLessThanOrEqualTo(12);
+
+        JsonNode scoped = jsonOf(mockMvc.perform(get("/api/members/highlights")
+                .param("limit", "12").param("category", "desahogo")));
+        assertThat(scoped.findValues("username")).extracting(JsonNode::asText).contains(author);
+        mockMvc.perform(get("/api/members/highlights").param("category", "apoyo"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/members/highlights").param("category", "no-existe"))
+                .andExpect(status().isNotFound());
+
         JsonNode bounded = jsonOf(mockMvc.perform(get("/api/members/highlights").param("limit", "9999")));
         assertThat(bounded.size()).isLessThanOrEqualTo(12);
     }
