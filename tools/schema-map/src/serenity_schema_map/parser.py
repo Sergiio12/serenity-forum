@@ -96,11 +96,18 @@ def parse_columndef(fragment: str) -> Column | None:
 
 
 def _extract_type(tail: str) -> str:
-    """El tipo literal, con paréntesis: `VARCHAR(36)`, `TIMESTAMP WITH TIME ZONE`…"""
+    """El tipo literal, incluidos tipos de dos palabras y precisión temporal."""
     head = tail.strip()
-    upper = head.upper()
-    if upper.startswith("TIMESTAMP WITH TIME ZONE"):
-        return "TIMESTAMP WITH TIME ZONE"
+    timestamp = re.match(r"TIMESTAMP(?:\(([^)]*)\))?\s+WITH\s+TIME\s+ZONE", head, re.I)
+    if timestamp:
+        precision = timestamp.group(1)
+        return f"TIMESTAMP({precision}) WITH TIME ZONE" if precision else "TIMESTAMP WITH TIME ZONE"
+    for type_name in ("CHARACTER VARYING", "DOUBLE PRECISION"):
+        two_word = re.match(rf"{type_name}(?:\s*\(([^)]*)\))?", head, re.I)
+        if two_word:
+            precision = two_word.group(1)
+            suffix = f"({precision})" if precision else ""
+            return f"{type_name}{suffix}"
     paren = re.match(r"([A-Za-z]+)\s*\(([^)]*)\)", head)
     if paren:
         return f"{paren.group(1).upper()}({paren.group(2)})"

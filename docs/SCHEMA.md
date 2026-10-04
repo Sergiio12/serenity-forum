@@ -724,7 +724,7 @@ Relaciones:
 | `rev` | BIGINT | no | por defecto `IDENTITY` |
 | `member_id` | BIGINT | sí | — |
 | `revtimestamp` | BIGINT | no | — |
-| `username` | CHARACTER | no | — |
+| `username` | CHARACTER VARYING(20) | no | — |
 
 ## `site_settings` — 9 columnas
 
