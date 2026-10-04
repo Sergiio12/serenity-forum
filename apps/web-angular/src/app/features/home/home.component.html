@@ -92,7 +92,7 @@
 
                 <div class="board-latest">
                   @if (forum.latestPost; as latest) {
-                    <app-avatar [username]="latest.authorUsername" [size]="34"
+                    <app-avatar [username]="latest.authorUsername" [avatarUrl]="latest.authorAvatarUrl" [size]="34"
                                [appMemberCard]="latest.authorUsername" />
                     <div class="latest-text">
                       <a [routerLink]="['/t', latest.threadKey || latest.threadId]"
@@ -213,7 +213,7 @@
       }
       @for (member of teamOnline(); track member.username) {
         <div class="team-row">
-          <app-avatar [username]="member.username" [size]="38" [appMemberCard]="member" />
+          <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="38" [appMemberCard]="member" />
           <div>
             <a class="team-name" [class.admin]="member.role === 'ADMIN'" [routerLink]="['/miembros', member.username]"
                [appMemberCard]="member">{{ member.username }}</a>
@@ -298,7 +298,7 @@
           @for (member of membersOnlineOnly().slice(0, 12); track member.username) {
             <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"
                class="online-avatar">
-              <app-avatar [username]="member.username" [size]="34" />
+              <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="34" />
             </a>
           }
         </div>

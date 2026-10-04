@@ -487,6 +487,16 @@ export class ForumApi {
     return this.http.put<SelfUser>('/api/members/me', { bio, location, signature, birthDate, gender });
   }
 
+  uploadAvatar(file: File): Observable<{ avatarUrl: string }> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.put<{ avatarUrl: string }>('/api/members/me/avatar', body);
+  }
+
+  deleteAvatar(): Observable<void> {
+    return this.http.delete<void>('/api/members/me/avatar');
+  }
+
   moderationHistory(username: string): Observable<LogEntry[]> {
     return this.http.get<LogEntry[]>(`/api/moderation/users/${encodeURIComponent(username)}/history`);
   }

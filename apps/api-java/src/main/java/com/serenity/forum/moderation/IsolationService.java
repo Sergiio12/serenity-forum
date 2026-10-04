@@ -6,6 +6,7 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -136,6 +137,7 @@ public class IsolationService {
     private IsolationDto toDto(UserIsolation isolation) {
         return new IsolationDto(isolation.getId(), isolation.getUser().getUsername(),
                 isolation.getTarget().getUsername(), isolation.getReason(),
-                isolation.getIssuedBy().getUsername(), isolation.getCreatedAt());
+                isolation.getIssuedBy().getUsername(), isolation.getCreatedAt(),
+                UserMapper.avatarUrl(isolation.getUser()));
     }
 }

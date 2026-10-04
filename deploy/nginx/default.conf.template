@@ -18,8 +18,8 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    # El cuerpo más largo que acepta la API es un mensaje; nada de subidas.
-    client_max_body_size 1m;
+    # El API limita el archivo de avatar a 1 MiB; dejamos margen para los límites multipart.
+    client_max_body_size 2m;
 
     # Cabeceras de la SPA. La API pone las suyas (SecurityHeadersFilter) sobre
     # las respuestas JSON; estas cubren los ficheros estáticos.

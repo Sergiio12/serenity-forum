@@ -79,7 +79,7 @@
           } @else {
             <span class="position new" aria-hidden="true"><app-icon name="leaf" [size]="13" /></span>
           }
-          <app-avatar [username]="member.username" [size]="42" />
+          <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="42" />
           <div class="member-id">
             <a class="username" [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
             <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />

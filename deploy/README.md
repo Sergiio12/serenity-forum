@@ -76,7 +76,8 @@ adorno:
 **`compose.yml`.** `api` no publica puertos: solo `web` escucha fuera. `web`
 espera a que la sonda de `api` (`GET /api/health/ready`) confirme liveness y
 conexión de base de datos. El volumen
-`serenity-data` guarda la base H2; borrarlo es borrar el foro.
+`serenity-data` guarda la base H2 y los avatares en `/app/data/avatars`;
+respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 
 ## Variables
 
@@ -93,6 +94,10 @@ conexión de base de datos. El volumen
 | `SERENITY_PUSH_VAPID_PRIVATE_KEY` | no | Escalar privada P-256 VAPID en base64url; secreto, nunca Git ni logs. |
 | `SERENITY_PUSH_VAPID_SUBJECT` | no (`mailto:admin@example.org`) | Contacto del operador incluido en el JWT VAPID. |
 | `SERENITY_PUSH_TTL_SECONDS` | no (`60`) | Tiempo que el proveedor puede retener un aviso pendiente. |
+| `SERENITY_AVATAR_DIRECTORY` | no (`/app/data/avatars`) | Directorio persistente de los JPEG normalizados; debe estar dentro de un volumen respaldado. |
+| `SERENITY_AVATAR_MAX_BYTES` | no (`1048576`) | Límite por archivo; la UI muestra 1 MiB y nginx deja margen para multipart. |
+| `SERENITY_AVATAR_MAX_PIXELS` | no (`4194304`) | Presupuesto de píxeles antes de decodificar la imagen. |
+| `SERENITY_AVATAR_MAX_DIMENSION` | no (`512`) | Dimensión máxima que se conserva al normalizar. |
 
 ### Generar el par VAPID
 

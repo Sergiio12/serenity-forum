@@ -16,6 +16,8 @@ export interface MemberCard {
   banned: boolean;
   mutedUntil: string | null;
   lastSeenAt: string | null;
+  /** Relative public endpoint; null when the member has no uploaded avatar. */
+  avatarUrl?: string | null;
 }
 
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
@@ -192,6 +194,7 @@ export interface Ban {
   liftedAt: string | null;
   liftedByUsername: string | null;
   liftNote: string | null;
+  avatarUrl?: string | null;
 }
 
 export interface Appeal {
@@ -216,6 +219,7 @@ export interface Isolation {
   reason: string | null;
   issuedByUsername: string;
   createdAt: string;
+  avatarUrl?: string | null;
 }
 
 export interface SanctionAppeal {
@@ -291,6 +295,7 @@ export interface LatestPost {
   postKey?: string | null;
   authorUsername: string;
   at: string;
+  authorAvatarUrl?: string | null;
 }
 
 export interface Category {
@@ -381,6 +386,8 @@ export interface ThreadListItem {
   lastPostAuthorUsername?: string | null;
   /** Public key of that message, to open the thread on its page. */
   lastPostKey?: string | null;
+  /** Relative public avatar URL of that newest visible message author. */
+  lastPostAvatarUrl?: string | null;
 }
 
 export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';
@@ -768,6 +775,7 @@ export interface Warning {
   reason: string;
   points: number;
   createdAt: string;
+  avatarUrl?: string | null;
 }
 
 export interface ConversationMessage {

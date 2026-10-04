@@ -17,7 +17,7 @@ Notas transversales desde la 2.19.0:
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
   por hora). El `detail` del error indica siempre qué canal se agotó.
 
-Esquema de base: migraciones Flyway `V1`–`V41` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V42` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -29,7 +29,7 @@ que se genera desde las propias migraciones).
 | GET    | `/auth/username-available?username=` | Comprobación en vivo de unicidad: `{available, reason}`; rechaza duplicados y nombres reservados |
 | POST   | `/auth/register`   | `{username, email, password}`           | `201 SelfUser` + token                 |
 | POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser}`       |
-| GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**) |
+| GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**, `avatarUrl`) |
 | POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`                                  |
 
 Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
@@ -38,7 +38,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                          | Descripción                                    |
 | ------ | ----------------------------- | ---------------------------------------------- |
-| GET    | `/categories`                 | Árbol con contadores y último mensaje visible: `latestPost{threadId, threadKey, threadTitle, postId, postKey, authorUsername, at}` (autor del **mensaje**, no del hilo; `postId`/`postKey` nulos si lo único del hilo sigue en cuarentena) |
+| GET    | `/categories`                 | Árbol con contadores y último mensaje visible: `latestPost{threadId, threadKey, threadTitle, postId, postKey, authorUsername, at, authorAvatarUrl}` (autor del **mensaje**, no del hilo; `postId`/`postKey` nulos si lo único del hilo sigue en cuarentena) |
 | GET    | `/categories/{slug}`          | Un foro con sus subforos                       |
 | POST   | `/categories/{parentSlug}/forums` | Crear subforo (STAFF) `{name, description}` |
 | PUT    | `/categories/{slug}`          | Editar/reordenar (STAFF)                       |
@@ -50,7 +50,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                                | Descripción                                    |
 | ------ | ----------------------------------- | ---------------------------------------------- |
-| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername` y `lastPostKey` (último mensaje visible; nulos si no hay ninguno). 404 si el foro no existe (igual que su ficha) |
+| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername`, `lastPostKey` y `lastPostAvatarUrl` (último mensaje visible; nulos si no hay ninguno). 404 si el foro no existe (igual que su ficha) |
 | POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}` |
 | GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
 | GET    | `/threads/{id}/summary`           | Mapa del hilo: `{replies, participants, views, reactions, createdAt, lastPostAt, topPosters[{member, posts}] (6 más activos), popularPosts[{postId, postKey, author, excerpt, reactions, createdAt}] (3 más reaccionados)}`; misma visibilidad y 404 que el hilo |
@@ -86,12 +86,15 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                              | Descripción                                     |
 | ------ | --------------------------------- | ----------------------------------------------- |
-| GET    | `/members?q&sort&page&size`       | Directorio público. `sort` ∈ `points` (por defecto) · `posts` · `likes` · `newest`; otro valor ⇒ **400** con los aceptados. `q` filtra por nombre de usuario (contiene, sin distinguir mayúsculas; se acota a 40 caracteres). `size` tope 100. Nunca lista cuentas eliminadas |
+| GET    | `/members?q&sort&page&size`       | Directorio público. `sort` ∈ `points` (por defecto) · `posts` · `likes` · `newest`; otro valor ⇒ **400** con los aceptados. `q` filtra por nombre de usuario (contiene, sin distinguir mayúsculas; se acota a 40 caracteres). `size` tope 100. Nunca lista cuentas eliminadas; cada `MemberCard` incluye `avatarUrl` nulo o relativo |
 | GET    | `/members/highlights?limit=3&category=` | Destacados del mes UTC: `{period, member, posts, reactions, score}`; `category` restringe al slug de un foro hijo, actividad visible, `score = posts * 3 + reactions`, límite público 12; grupo desconocido o de navegación ⇒ error |
 | GET    | `/members/online`                 | Conectados ahora como fichas planas (equipo primero, hasta 60). Misma fuente que `/presence/online`; la SPA usa esta última |
 | GET    | `/members/{username}`             | Perfil completo: birthDate, birthdayToday, **gender**, **age**, **status** (última publicación del propio muro), **followsYou**, **lastSection** («viendo …»; `null` si el miembro oculta su presencia) y **warningPoints** (`null` salvo para el propio miembro y el staff) |
 | GET    | `/members/birthdays?windowDays=7` | **Widget de cumpleaños** (público): `[{card, birthDate, birthdayToday, daysUntilBirthday, turningAge}]` — hoy primero, orden por días y nombre; 29-F se celebra el 28 en años no bisiestos |
 | PUT    | `/members/me`                     | Actualizar perfil `{bio, location, signature, birthDate}` — `birthDate` `yyyy-MM-dd` o `""`/`null` para quitar; rechaza fechas futuras o anteriores a 1900 |
+| PUT    | `/members/me/avatar`               | Multipart autenticado con la parte `file`; PNG/JPEG/GIF, hasta 1 MiB y 4.194.304 píxeles; se normaliza a JPEG y responde `{avatarUrl}` |
+| DELETE | `/members/me/avatar`               | Elimina el avatar actual; idempotente, `204` |
+| GET    | `/members/{username}/avatar`       | JPEG normalizado público, `404` si no existe; la clave de almacenamiento nunca aparece en el JSON |
 | GET/PUT| `/members/me/settings`            | Preferencias del miembro                        |
 | POST/DELETE | `/members/{username}/follow` | Seguir / dejar de seguir                        |
 | GET    | `/members/{username}/followers`, `/following` | Grafos sociales                      |

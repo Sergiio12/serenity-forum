@@ -117,7 +117,7 @@
           <tr>
             <td>
               <a class="member-cell" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
-                <app-avatar [username]="member.username" [size]="30" />
+                <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="30" />
                 <span>{{ member.username }}</span>
                 @if (member.online) {
                   <span class="online-dot" title="Conectado ahora"></span>

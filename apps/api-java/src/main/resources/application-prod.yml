@@ -69,3 +69,9 @@ serenity:
     private-key: ${SERENITY_PUSH_VAPID_PRIVATE_KEY:}
     subject: ${SERENITY_PUSH_VAPID_SUBJECT:mailto:admin@example.invalid}
     ttl-seconds: ${SERENITY_PUSH_TTL_SECONDS:60}
+
+  storage:
+    avatar-directory: ${SERENITY_AVATAR_DIRECTORY:/app/data/avatars}
+    max-avatar-bytes: ${SERENITY_AVATAR_MAX_BYTES:1048576}
+    max-avatar-pixels: ${SERENITY_AVATAR_MAX_PIXELS:4194304}
+    max-avatar-dimension: ${SERENITY_AVATAR_MAX_DIMENSION:512}

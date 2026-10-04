@@ -34,7 +34,7 @@
         <ul class="reactors-list">
           @for (row of rows(); track row.type + row.username) {
             <li class="reactor">
-              <app-avatar [username]="row.username" [size]="36" [appMemberCard]="row.member" />
+              <app-avatar [username]="row.username" [avatarUrl]="row.member.avatarUrl" [size]="36" [appMemberCard]="row.member" />
               <div class="reactor-body">
                 <a class="reactor-name" [routerLink]="['/miembros', row.username]"
                    [appMemberCard]="row.member">{{ row.username }}</a>

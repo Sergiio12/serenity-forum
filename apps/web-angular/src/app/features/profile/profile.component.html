@@ -10,7 +10,7 @@
   <div class="member-page">
     <aside class="member-side">
       <div class="side-block avatar-block">
-        <app-avatar [username]="p.member.username" [size]="168" />
+        <app-avatar [username]="p.member.username" [avatarUrl]="p.member.avatarUrl" [size]="168" />
         <span class="avatar-presence"><app-presence-dot [online]="p.member.online" /></span>
       </div>
 
@@ -39,7 +39,7 @@
         @if (followersPreview().length > 0) {
           <div class="avatar-grid">
             @for (member of followersPreview(); track member.username) {
-              <app-avatar [username]="member.username" [size]="48" [appMemberCard]="member" />
+              <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="48" [appMemberCard]="member" />
             }
           </div>
           <button class="show-all wide" type="button" (click)="openSocial('followers')">Mostrar todos</button>
@@ -403,7 +403,7 @@
           <section class="card wall-card">
             @if (auth.isAuthenticated()) {
               <div class="wall-composer">
-                <app-avatar [username]="auth.user()!.username" [size]="44" />
+                <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="44" />
                 <app-post-editor [(value)]="composer" [rows]="2"
                                  [placeholder]="'Escribe algo en el perfil de ' + p.member.username + '…'" />
                 <button class="btn btn-primary btn-sm" type="button"
@@ -417,7 +417,7 @@
 
             @for (post of wallPosts(); track post.id) {
               <article class="wall-post">
-                <app-avatar [username]="post.author.username" [size]="44" [appMemberCard]="post.author" />
+                <app-avatar [username]="post.author.username" [avatarUrl]="post.author.avatarUrl" [size]="44" [appMemberCard]="post.author" />
                 <div class="wall-main">
                   <header>
                     <a class="wall-author" [routerLink]="['/miembros', post.author.username]"
@@ -480,7 +480,7 @@
                     <ul class="comment-list">
                       @for (comment of visibleComments(post); track comment.id) {
                         <li>
-                          <app-avatar [username]="comment.author.username" [size]="28" [appMemberCard]="comment.author" />
+                          <app-avatar [username]="comment.author.username" [avatarUrl]="comment.author.avatarUrl" [size]="28" [appMemberCard]="comment.author" />
                           <div class="comment-main">
                             <header>
                               <a class="comment-author" [routerLink]="['/miembros', comment.author.username]"
@@ -506,7 +506,7 @@
                   @if (commentingOn() === post.id) {
                     <div class="comment-composer">
                       @if (auth.user(); as viewer) {
-                        <app-avatar [username]="viewer.username" [size]="28" />
+                        <app-avatar [username]="viewer.username" [avatarUrl]="viewer.avatarUrl" [size]="28" />
                       }
                       <input type="text" maxlength="500" placeholder="Escribe un comentario…"
                              [(ngModel)]="commentDraft" (keyup.enter)="submitComment(post)" />
@@ -707,7 +707,7 @@
       <ul class="social-list">
         @for (member of socialMembers(); track member.username) {
           <li>
-            <app-avatar [username]="member.username" [size]="30" />
+            <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="30" />
             <div class="social-member">
               <a routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">{{ member.username }}</a>
               <span class="muted">{{ member.title }}</span>

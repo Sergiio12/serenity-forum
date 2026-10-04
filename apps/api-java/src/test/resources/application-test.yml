@@ -39,6 +39,11 @@ serenity:
     private-key:
     subject: mailto:test@example.invalid
     ttl-seconds: 60
+  storage:
+    avatar-directory: ${java.io.tmpdir}/serenity-forum-test-avatars
+    max-avatar-bytes: 1048576
+    max-avatar-pixels: 4194304
+    max-avatar-dimension: 512
 
 logging:
   level:

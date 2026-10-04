@@ -40,10 +40,10 @@
       <a class="conversation-row" [class.unread]="conversation.unread > 0" [routerLink]="['/mensajes', conversation.publicKey || conversation.id]"
          [attr.aria-label]="conversation.title + (conversation.unread > 0 ? ', ' + conversation.unread + ' sin leer' : '')">
         @for (other of othersOf(conversation); track other.username) {
-          <app-avatar [username]="other.username" [size]="44" />
+          <app-avatar [username]="other.username" [avatarUrl]="other.avatarUrl" [size]="44" />
         }
         @if (othersOf(conversation).length === 0) {
-          <app-avatar [username]="conversation.createdBy.username" [size]="44" />
+          <app-avatar [username]="conversation.createdBy.username" [avatarUrl]="conversation.createdBy.avatarUrl" [size]="44" />
         }
         <div class="conversation-main">
           <span class="conversation-title">{{ conversation.title }}</span>

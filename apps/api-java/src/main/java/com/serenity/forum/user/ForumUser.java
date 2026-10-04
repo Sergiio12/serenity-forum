@@ -52,6 +52,11 @@ public class ForumUser extends AuditableEntity {
     @Column(length = 500)
     private String bio;
 
+    /** Random storage key of the sanitized profile avatar, never a client path. */
+    @NotAudited
+    @Column(name = "avatar_key", length = 80)
+    private String avatarKey;
+
     @Column(length = 100)
     private String location;
 
@@ -151,6 +156,14 @@ public class ForumUser extends AuditableEntity {
 
     public void setBio(String bio) {
         this.bio = bio;
+    }
+
+    public String getAvatarKey() {
+        return avatarKey;
+    }
+
+    public void setAvatarKey(String avatarKey) {
+        this.avatarKey = avatarKey;
     }
 
     /**

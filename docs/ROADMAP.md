@@ -73,7 +73,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Primer administrador de un foro vacío: la primera cuenta registrada nace `ADMIN` | ✅ 2.56.0 |
 | Perfil Postgres opcional (H2 por defecto, cero infraestructura) | ⏳ |
 | Cache HTTP con ETag en listados públicos | ✅ 2.34.0: `ETag` débil + `304` en las lecturas anónimas (`PublicReadEtagFilter`), sobre la compresión de 2.33.0 |
-| Subida de imágenes (almacen local con límites, luego S3 compatible) | ⏳ |
+| Avatares de perfil (almacenamiento local normalizado, límites de tamaño/píxeles y gestión en Ajustes; S3 compatible queda como evolución) | ✅ v2.78.0 |
 | Especificación OpenAPI generada del controlador REST | 💡 |
 | Endpoint de salud/versión para monitorización externa | ✅ v2.76.0: `/api/health` aporta liveness/versión y `/api/health/ready` comprueba conexión de base de datos sin filtrar detalles |
 

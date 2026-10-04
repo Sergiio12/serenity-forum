@@ -42,7 +42,7 @@
       @for (entry of highlights(); track entry.member.username) {
         <article class="highlight-card">
           <span class="highlight-place" [attr.aria-label]="'Puesto ' + ($index + 1)">{{ $index + 1 }}</span>
-          <app-avatar [username]="entry.member.username" [size]="48" [appMemberCard]="entry.member" />
+          <app-avatar [username]="entry.member.username" [avatarUrl]="entry.member.avatarUrl" [size]="48" [appMemberCard]="entry.member" />
           <div class="highlight-who">
             <a [routerLink]="['/miembros', entry.member.username]" [appMemberCard]="entry.member">
               {{ entry.member.username }}
@@ -100,7 +100,7 @@
       <article class="podium-card" [class.gold]="$index === 0" [class.silver]="$index === 1"
                [class.bronze]="$index === 2" [class.mine]="isMe(member)">
         <span class="medal" [attr.aria-label]="'Puesto ' + ($index + 1)">{{ $index + 1 }}</span>
-        <app-avatar [username]="member.username" [size]="$index === 0 ? 72 : 60" [appMemberCard]="member" />
+        <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="$index === 0 ? 72 : 60" [appMemberCard]="member" />
         <a class="podium-name" [class.admin]="member.role === 'ADMIN'"
            [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
         <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
@@ -114,7 +114,7 @@
     @for (member of rest(); track member.username) {
       <div class="rank-row" [class.mine]="isMe(member)" [attr.aria-current]="isMe(member) ? 'true' : null">
         <span class="position">{{ $index + 4 }}</span>
-        <app-avatar [username]="member.username" [size]="38" [appMemberCard]="member" />
+        <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="38" [appMemberCard]="member" />
         <div class="who">
           <a class="name" [class.admin]="member.role === 'ADMIN'"
              [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>

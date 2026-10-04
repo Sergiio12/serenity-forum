@@ -8,6 +8,7 @@ import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.post.LatestPostFinder;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ForumThreadRepository;
@@ -338,10 +339,11 @@ public class CategoryService {
     private LatestPostDto toLatestPost(ForumThread thread, Post latest) {
         if (latest == null) {
             return new LatestPostDto(thread.getId(), thread.getPublicKey(), thread.getTitle(), null, null,
-                    thread.getAuthor().getUsername(), thread.getLastPostAt());
+                    thread.getAuthor().getUsername(), thread.getLastPostAt(), UserMapper.avatarUrl(thread.getAuthor()));
         }
         return new LatestPostDto(thread.getId(), thread.getPublicKey(), thread.getTitle(), latest.getId(),
-                latest.getPublicKey(), latest.getAuthor().getUsername(), thread.getLastPostAt());
+                latest.getPublicKey(), latest.getAuthor().getUsername(), thread.getLastPostAt(),
+                UserMapper.avatarUrl(latest.getAuthor()));
     }
 
     private Map<Long, CategoryTotals> totalsByCategory() {

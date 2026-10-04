@@ -147,7 +147,8 @@ public class WatchService {
                     thread.getPrefix() == null ? null : PrefixDto.from(thread.getPrefix()),
                     tags.getOrDefault(thread.getId(), List.of()),
                     latestPost == null ? null : latestPost.getAuthor().getUsername(),
-                    latestPost == null ? null : latestPost.getPublicKey());
+                    latestPost == null ? null : latestPost.getPublicKey(),
+                    latestPost == null ? null : UserMapper.avatarUrl(latestPost.getAuthor()));
             boolean hasNew = thread.getLastPostAt().isAfter(watch.getLastReadAt());
             items.add(new WatchedThreadDto(item, hasNew, watch.getCreatedAt()));
         }

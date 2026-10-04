@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**41 migraciones (última V41) · 46 tablas de aplicación (+23 sombra `_aud`) · 578 columnas · 64 claves foráneas · 37 índices**
+**42 migraciones (última V42) · 46 tablas de aplicación (+23 sombra `_aud`) · 579 columnas · 64 claves foráneas · 37 índices**
 
 ## `appeals` — 15 columnas
 
@@ -967,7 +967,7 @@ Relaciones:
 Índices:
 - idx_warnings_user ON (user_id)
 
-## `users` — 30 columnas
+## `users` — 31 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
@@ -1001,6 +1001,7 @@ Relaciones:
 | `updated_by` | BIGINT | sí | — |
 | `deleted` | BOOLEAN | no | por defecto `FALSE` |
 | `deleted_by` | BIGINT | sí | — |
+| `avatar_key` | VARCHAR(80) | sí | — |
 
 Índices:
 - idx_users_deleted ON (deleted, deleted_at)

@@ -42,7 +42,7 @@ public class UserMapper {
                 user.getPostCount(), user.getLikesReceived(), user.isStaff(),
                 presenceVisible && FormatUtils.isOnline(user.getLastSeenAt()), user.getCreatedAt(),
                 sanctionsVisible && user.isBanned(), sanctionsVisible ? user.getMutedUntil() : null,
-                presenceVisible ? user.getLastSeenAt() : null);
+                presenceVisible ? user.getLastSeenAt() : null, avatarUrl(user));
     }
 
     /**
@@ -109,6 +109,11 @@ public class UserMapper {
         return new SelfDto(user.getId(), user.getUsername(), user.getEmail(), user.getRole().name(),
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getBio(), user.getTrophyPoints(),
                 user.getPostCount(), user.getLikesReceived(), user.getCreatedAt(), user.getLocation(),
-                user.getSignature(), user.getBirthDate(), user.getGender(), user.isTotpEnabled());
+                user.getSignature(), user.getBirthDate(), user.getGender(), user.isTotpEnabled(), avatarUrl(user));
+    }
+
+    /** Stable public URL: the storage key stays private and never enters JSON. */
+    public static String avatarUrl(ForumUser user) {
+        return user.getAvatarKey() == null ? null : "/api/members/" + user.getUsername() + "/avatar";
     }
 }

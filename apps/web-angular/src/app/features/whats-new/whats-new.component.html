@@ -28,7 +28,7 @@
   } @else {
     @for (item of feed().items; track item.post.id) {
       <article class="feed-row" [class.collapsed]="isIgnored(item)">
-        <app-avatar [username]="item.post.author.username" [size]="38" />
+        <app-avatar [username]="item.post.author.username" [avatarUrl]="item.post.author.avatarUrl" [size]="38" />
         <div class="feed-main">
           <div class="feed-line">
             <a [routerLink]="['/miembros', item.post.author.username]" [appMemberCard]="item.post.author"><strong>{{ item.post.author.username }}</strong></a>

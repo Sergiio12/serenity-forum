@@ -4,6 +4,42 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.78.0] — 2026-10-04
+
+Avatares de perfil
+
+### Añadido
+
+- **Almacenamiento seguro de avatares.** `PUT /api/members/me/avatar` acepta
+  imágenes de hasta 1 MiB, inspecciona sus dimensiones con ImageIO, elimina el
+  formato original al re-encodear a JPEG y guarda el resultado con una clave
+  aleatoria fuera del classpath. `DELETE /api/members/me/avatar` lo retira de
+  forma idempotente.
+- **Lectura pública con control de acceso separado.**
+  `GET /api/members/{username}/avatar` sirve únicamente el JPEG normalizado;
+  las lecturas son públicas como los perfiles, pero la subida y el borrado
+  requieren sesión. `MemberCard` y `SelfUser` exponen solo la URL pública, nunca
+  la clave interna.
+- **Gestión en Ajustes.** El perfil permite seleccionar, reemplazar y eliminar
+  la imagen, mientras todos los avatares que ya reciben una ficha de miembro
+  muestran la imagen y vuelven a las iniciales si falta o falla el recurso.
+
+### Seguridad y operación
+
+- La imagen se limita a 4,194,304 píxeles y 512 px en su dimensión mayor; el
+  API y nginx reservan 2 MiB para el multipart sin ampliar el límite de imagen.
+- Los archivos viven bajo el volumen persistente `/app/data/avatars` en Docker.
+  La migración Flyway V42 añade únicamente `users.avatar_key`, no copia bytes a
+  la base ni modifica el historial de Envers.
+
+### Verificación
+
+- Tests unitarios cubren la inspección de formato real, el presupuesto de
+  píxeles, la re-encoding y la eliminación; el flujo HTTP cubre 401, 404,
+  subida pública, respuesta JPEG y borrado.
+- La suite Angular conserva los DTO compatibles con respuestas antiguas y el
+  componente tiene fallback visual para imágenes ausentes o corruptas.
+
 ## [2.77.1] — 2026-10-04
 
 Destacados por foro

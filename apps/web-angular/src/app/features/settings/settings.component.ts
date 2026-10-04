@@ -116,6 +116,7 @@ export class SettingsComponent implements OnInit {
   readonly repeatedPassword = signal('');
   readonly savingPassword = signal(false);
   readonly savingProfile = signal(false);
+  readonly avatarSaving = signal(false);
   /** Upper bound of the birth-date picker: the API refuses future dates. */
   readonly today = new Date().toISOString().slice(0, 10);
 
@@ -193,8 +194,13 @@ export class SettingsComponent implements OnInit {
       next: (self) => {
         this.savingProfile.set(false);
         // The badge, the popup and the signature under new posts read the
-        // store: keep it in step with what was just saved.
-        this.auth.updateUser(self);
+        // store: keep it in step with what was just saved. Preserve the
+        // short cache-buster of a just-uploaded avatar when the profile save
+        // response carries its stable server URL again.
+        const previousAvatar = this.auth.user()?.avatarUrl;
+        const saved = previousAvatar && self.avatarUrl && previousAvatar.startsWith(self.avatarUrl)
+          ? { ...self, avatarUrl: previousAvatar } : self;
+        this.auth.updateUser(saved);
         this.toast.info('Perfil público actualizado.');
       },
       error: (error) => {
@@ -202,6 +208,58 @@ export class SettingsComponent implements OnInit {
         // The API names the field («la biografía no puede superar los 500
         // caracteres», «la fecha de nacimiento no puede estar en el futuro»).
         this.toast.error(problemMessage(error, 'No se pudo guardar el perfil.'));
+      },
+    });
+  }
+
+  selectAvatar(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.avatarSaving()) {
+      return;
+    }
+    if (file.size > 1_048_576) {
+      this.toast.error('El avatar no puede superar 1 MB.');
+      return;
+    }
+    this.avatarSaving.set(true);
+    this.api.uploadAvatar(file).subscribe({
+      next: (response) => {
+        this.avatarSaving.set(false);
+        const current = this.auth.user();
+        if (current) {
+          // The public URL is stable by design. A short client-side version
+          // makes the newly uploaded image win over the browser's old cache in
+          // the current session without exposing the storage key.
+          this.auth.updateUser({ ...current, avatarUrl: `${response.avatarUrl}?v=${Date.now()}` });
+        }
+        this.toast.info('Avatar actualizado.');
+      },
+      error: (error) => {
+        this.avatarSaving.set(false);
+        this.toast.error(problemMessage(error, 'No se pudo subir el avatar.'));
+      },
+    });
+  }
+
+  deleteAvatar(): void {
+    if (this.avatarSaving() || !this.auth.user()?.avatarUrl) {
+      return;
+    }
+    this.avatarSaving.set(true);
+    this.api.deleteAvatar().subscribe({
+      next: () => {
+        this.avatarSaving.set(false);
+        const current = this.auth.user();
+        if (current) {
+          this.auth.updateUser({ ...current, avatarUrl: null });
+        }
+        this.toast.info('Avatar eliminado.');
+      },
+      error: (error) => {
+        this.avatarSaving.set(false);
+        this.toast.error(problemMessage(error, 'No se pudo eliminar el avatar.'));
       },
     });
   }

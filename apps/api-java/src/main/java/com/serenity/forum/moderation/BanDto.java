@@ -7,5 +7,6 @@ import java.time.Instant;
  * for permanent bans and 0 for ones already elapsed.
  */
 public record BanDto(long id, String username, String issuedByUsername, String reason, Instant createdAt,
-        Instant expiresAt, long remainingSeconds, Instant liftedAt, String liftedByUsername, String liftNote) {
+        Instant expiresAt, long remainingSeconds, Instant liftedAt, String liftedByUsername, String liftNote,
+        String avatarUrl) {
 }

@@ -20,6 +20,7 @@ un ADR nuevo que la sustituye y se marca el anterior como reemplazado.
 | [0007](0007-identidad-externa-indescifrable-y-observabilidad.md) | Claves públicas en las URL, diario de eventos único con retención y franja de roles ADMIN/todo·STAFF/no-confidencial | aceptada |
 | [0008](0008-backend-mysql-opcional.md) | Backend MySQL opcional del módulo de auditoría, con el cliente del protocolo escrito en la propia crate | aceptada (cliente verificado; almacén pendiente) |
 | [0009](0009-actions-desactivado-verificacion-local.md) | GitHub Actions en pausa (solo `workflow_dispatch`); la puerta de calidad es `make check` en local hasta que se reactive | aceptada |
+| [0010](0010-avatares-normalizados-en-almacen-local.md) | Avatares normalizados a JPEG en almacenamiento local, con clave opaca en la base y evolución futura a S3 | aceptada |
 
 Las decisiones de diseño de la aplicación que no cambian la estructura del repositorio
 (seguridad, modelo de datos, API) viven en `docs/ARCHITECTURE.md`.

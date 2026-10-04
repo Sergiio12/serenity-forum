@@ -93,6 +93,28 @@
           @case ('perfil') {
             <h2>Perfil público y firma</h2>
             <p class="muted">Esto es lo que ven los demás en tu perfil y bajo tus mensajes.</p>
+            <div class="settings-block avatar-settings">
+              <h3><app-icon name="user" [size]="13" /> Avatar</h3>
+              <div class="avatar-editor">
+                <app-avatar [username]="auth.user()?.username ?? ''" [avatarUrl]="auth.user()?.avatarUrl"
+                            [size]="72" />
+                <div>
+                  <p class="muted">Una imagen cuadrada y clara ayuda a reconocerte en el foro. Se convierte a JPEG y no supera 1 MB.</p>
+                  <div class="btn-row">
+                    <input #avatarFile class="visually-hidden" type="file" accept="image/png,image/jpeg,image/gif"
+                           (change)="selectAvatar($event)" />
+                    <button class="btn btn-primary" type="button" [disabled]="avatarSaving()"
+                            (click)="avatarFile.click()">
+                      {{ avatarSaving() ? 'Guardando…' : 'Elegir imagen' }}
+                    </button>
+                    @if (auth.user()?.avatarUrl) {
+                      <button class="btn btn-ghost" type="button" [disabled]="avatarSaving()"
+                              (click)="deleteAvatar()">Eliminar</button>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
             <div class="settings-block">
               <h3><app-icon name="edit" [size]="13" /> Presentación</h3>
               <label class="field">
@@ -209,7 +231,7 @@
               }
               @for (member of ignoredMembers(); track member.username) {
                 <div class="ignored-row">
-                  <app-avatar [username]="member.username" [size]="30" />
+                  <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="30" />
                   <strong>{{ member.username }}</strong>
                   <span class="spacer"></span>
                   <button class="btn btn-ghost btn-sm" type="button" (click)="unignore(member.username)">
