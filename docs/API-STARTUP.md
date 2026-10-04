@@ -35,9 +35,11 @@ Desde la versión 2.74, V40 añade `push_subscriptions` y su sombra de Envers
 para Web Push. La tabla conserva los endpoints activos y la auditoría de
 propiedad/ciclo de vida, pero no copia las claves del navegador a la sombra.
 Desde la versión 2.75, V41 añade `tag_aliases`, que conserva sinónimos y slugs
-antiguos sin duplicar las etiquetas canónicas. Una instalación actual debe
-aplicar V40 y V41 antes de arrancar con `ddl-auto: validate`; no se debe editar
-ni repetir ninguna migración histórica.
+antiguos sin duplicar las etiquetas canónicas. V42 añade la referencia opaca de
+los avatares en `users`, V43 los agradecimientos independientes por mensaje,
+V44 el calendario de eventos y V45 la wiki de recursos de texto plano por foro.
+Una instalación actual debe aplicar V40–V45 antes de arrancar con
+`ddl-auto: validate`; no se debe editar ni repetir ninguna migración histórica.
 
 No se ha inspeccionado el `target/` de la máquina del reporte: la presencia de
 una entidad residual es el diagnóstico respaldado por la reproducción local,
@@ -106,7 +108,7 @@ se modifican versiones arbitrariamente para ocultarla.
   arranque local; migración inicial hasta V35, entrada de auditoría preexistente,
   arranque real de Spring/Tomcat que aplica V36–V39, cierre y segundo arranque.
   Ambos validan las entidades, mantienen los datos y no recrean tablas retiradas.
-- Suite Java completa: **385 pruebas superadas, ninguna omitida ni fallida**.
+- Suite Java completa: **418 pruebas superadas, ninguna omitida ni fallida**.
   Checkstyle sin infracciones. Ejecución mediante el bundle offline del proyecto.
 
 Para comprobar específicamente la limpieza del ciclo Maven en una máquina con

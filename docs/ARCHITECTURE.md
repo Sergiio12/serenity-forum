@@ -13,7 +13,7 @@ Spring Boot 3.5 (Tomcat embebido, :8080)
    │  Controladores REST → Servicios (@Transactional) → Repositorios (Spring Data JPA)
    │                                                    │
    │  Spring Security: filtro JWT + reglas por ruta     ▼
-   │  Flyway: migraciones V1–V41                H2 embebida (fichero)
+   │  Flyway: migraciones V1–V45                H2 embebida (fichero)
    ▼
 Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 ```
@@ -186,8 +186,10 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V41     | Sinónimos y fusiones de etiquetas (`tag_aliases`): slug único, destino canónico, auditoría e índice por etiqueta. |
 | V42     | Avatares de perfil (`users.avatar_key`), con almacenamiento opaco fuera de la base y sin entrada en Envers. |
 | V43     | Agradecimientos independientes: `posts.thanks_count` más `post_thanks`, una fila por miembro y mensaje; conviven con las reacciones y conservan la pista de auditoría de la acción. |
+| V44     | Calendario de la comunidad: `community_events` con fechas zonificadas, cancelación, fuentes externas, borrado lógico y auditoría Envers. |
+| V45     | Wiki ligera por foro: `forum_resources` con páginas de texto plano, UUID público, posición de publicación, enlaces externos opcionales y retirada auditable. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V44`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V46`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
 ## Borrado lógico y pista de auditoría
 

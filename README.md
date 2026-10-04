@@ -17,7 +17,7 @@ fijadas al detalle, instalación guiada paso a paso y cero pasos manuales oculto
 | API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 |
 | Web        | Angular 19 (standalone + signals) · SCSS propio, sin frameworks CSS            |
 | Auditoría técnica | Rust 1.88 sin crates + `libsqlite3` por FFI — proceso, base y credenciales propios |
-| Calidad    | JUnit 5 + MockMvc (393) · Checkstyle · Jest (571) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
+| Calidad    | JUnit 5 + MockMvc (418) · Checkstyle · Jest (586) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
 | Herramientas | 9 propias: Python 3 sin dependencias (8) y Zig (1) · sin `node_modules` ni instaladores |
 
 El estado real del repositorio —inventario, dependencias entre módulos, ramas y deuda
@@ -104,7 +104,7 @@ scripts-agent-ai/bootstrap-deps.sh
 
 scripts-agent-ai/api-build.sh        # compila a apps/api-java/target/classes
 scripts-agent-ai/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts-agent-ai/api-test.sh         # 382 tests de integración
+scripts-agent-ai/api-test.sh         # 418 tests de integración
 scripts-agent-ai/api-checkstyle.sh   # estilo de código
 scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API en marcha vía HTTP
 ```
@@ -748,9 +748,9 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | ------ | ------------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
-| `Tests Java (JUnit + MockMvc)` | 393 pruebas de integración sobre el contexto real con H2 |
+| `Tests Java (JUnit + MockMvc)` | 418 pruebas de integración sobre el contexto real con H2 |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
-| `Tests Web (Jest)` | 571 pruebas de la SPA en 83 suites |
+| `Tests Web (Jest)` | 586 pruebas de la SPA en 85 suites |
 | `Build web (Angular)` | Build de producción sin warnings |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
