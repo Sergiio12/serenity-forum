@@ -18,6 +18,8 @@ import {
   Category,
   CommunityEvent,
   CommunityEventPayload,
+  ForumResource,
+  ForumResourcePayload,
   ConversationDetail,
   ConversationMessage,
   EditRevision,
@@ -96,6 +98,40 @@ export class ForumApi {
   // ---- Auth ----
 
   // ---- Boards ----
+
+  // ---- Forum resources ----
+
+  forumResources(categorySlug: string, page = 0, size = 20): Observable<Page<ForumResource>> {
+    return this.http.get<Page<ForumResource>>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources`,
+      { params: pageParams(page, size) },
+    );
+  }
+
+  forumResource(categorySlug: string, ref: string): Observable<ForumResource> {
+    return this.http.get<ForumResource>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources/${encodeURIComponent(ref)}`,
+    );
+  }
+
+  createForumResource(categorySlug: string, payload: ForumResourcePayload): Observable<ForumResource> {
+    return this.http.post<ForumResource>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources`, payload,
+    );
+  }
+
+  updateForumResource(categorySlug: string, ref: string, payload: ForumResourcePayload): Observable<ForumResource> {
+    return this.http.put<ForumResource>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources/${encodeURIComponent(ref)}`,
+      payload,
+    );
+  }
+
+  deleteForumResource(categorySlug: string, ref: string): Observable<void> {
+    return this.http.delete<void>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources/${encodeURIComponent(ref)}`,
+    );
+  }
 
   // ---- Community calendar ----
 

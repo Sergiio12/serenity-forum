@@ -47,6 +47,39 @@ describe('ForumApi birthdays', () => {
     remove.flush(null);
   });
 
+  it('reads and manages resources pinned to a forum', () => {
+    let page: unknown;
+    api.forumResources('guias').subscribe((value) => (page = value));
+    const list = http.expectOne('/api/categories/guias/resources?page=0&size=20');
+    expect(list.request.method).toBe('GET');
+    list.flush({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+    expect(page).toBeTruthy();
+
+    const payload = {
+      title: 'Respirar', summary: 'Una guía breve.', body: 'Contenido en texto plano.', externalUrl: null,
+    };
+    api.createForumResource('guias', payload).subscribe();
+    const create = http.expectOne('/api/categories/guias/resources');
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual(payload);
+    create.flush({ publicKey: 'resource-key' });
+
+    api.forumResource('guias', 'resource-key').subscribe();
+    const detail = http.expectOne('/api/categories/guias/resources/resource-key');
+    expect(detail.request.method).toBe('GET');
+    detail.flush({ publicKey: 'resource-key' });
+
+    api.updateForumResource('guias', 'resource-key', payload).subscribe();
+    const update = http.expectOne('/api/categories/guias/resources/resource-key');
+    expect(update.request.method).toBe('PUT');
+    update.flush({ publicKey: 'resource-key' });
+
+    api.deleteForumResource('guias', 'resource-key').subscribe();
+    const remove = http.expectOne('/api/categories/guias/resources/resource-key');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null);
+  });
+
   it('requests the upcoming birthdays inside the window', () => {
     const entries = [{
       card: { id: 3, username: 'nube_tinta', displayName: 'nube_tinta', avatarUrl: null, primaryRole: 'MEMBER', online: false, lastSeenAt: 'now' },

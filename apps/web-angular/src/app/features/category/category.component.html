@@ -16,8 +16,13 @@
       <p class="subtitle">{{ description }}</p>
     }
   </div>
-  @if (auth.isAuthenticated() && board(); as current) {
-    <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">+ Nuevo hilo</a>
+  @if (board(); as current) {
+    <a class="btn btn-ghost btn-sm" [routerLink]="['/c', current.slug, 'recursos']">
+      <app-icon name="book" [size]="14" /> Recursos
+    </a>
+    @if (auth.isAuthenticated()) {
+      <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">+ Nuevo hilo</a>
+    }
   }
 </div>
 

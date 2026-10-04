@@ -29,6 +29,8 @@ export const routes: Routes = [
   { path: 'etiquetas/:slug', loadComponent: () => import('./features/tags/tag-threads.component').then((m) => m.TagThreadsComponent), title: 'Etiqueta — Serenity' },
   { path: 'conectados', loadComponent: () => import('./features/online/online.component').then((m) => m.OnlineComponent), title: 'Conectados — Serenity' },
   { path: 'vigilados', canActivate: [authGuard], loadComponent: () => import('./features/watched/watched.component').then((m) => m.WatchedComponent), title: 'Vigilados — Serenity' },
+  { path: 'c/:slug/recursos/:id', loadComponent: () => import('./features/resources/resources.component').then((m) => m.ResourcesComponent), title: 'Recurso — Serenity' },
+  { path: 'c/:slug/recursos', loadComponent: () => import('./features/resources/resources.component').then((m) => m.ResourcesComponent), title: 'Recursos del foro — Serenity' },
   { path: 'c/:slug/nuevo', canActivate: [authGuard], loadComponent: () => import('./features/thread-editor/new-thread.component').then((m) => m.NewThreadComponent), title: 'Nuevo hilo — Serenity' },
   { path: 'c/:slug', loadComponent: () => import('./features/category/category.component').then((m) => m.CategoryComponent), title: 'Foro — Serenity' },
   { path: 't/:id', loadComponent: () => import('./features/thread/thread.component').then((m) => m.ThreadComponent), title: 'Hilo — Serenity' },

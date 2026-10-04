@@ -513,6 +513,28 @@ export interface EditRevision {
   editReason: string | null;
 }
 
+/** A plain-text wiki page attached to one forum board. */
+export interface ForumResource {
+  publicKey: string;
+  categorySlug: string;
+  categoryName: string;
+  title: string;
+  summary: string;
+  body: string;
+  externalUrl: string | null;
+  author: MemberCard;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+/** Payload for creating or updating a forum resource. */
+export interface ForumResourcePayload {
+  title: string;
+  summary: string;
+  body: string;
+  externalUrl: string | null;
+}
+
 /** Public calendar entry, with a stable reference instead of the database id. */
 export interface CommunityEvent {
   publicKey: string;

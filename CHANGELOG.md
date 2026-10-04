@@ -4,6 +4,41 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.81.0] — 2026-10-04
+
+Wiki ligera de recursos por foro
+
+### Añadido
+
+- **Páginas de recursos fijadas a cada foro.** `GET /api/categories/{slug}/resources`
+  ofrece una lista paginada de guías, referencias y fuentes mantenidas por la
+  comunidad del foro. Cada página tiene título, resumen, contenido de texto
+  plano, fuente externa opcional y referencia pública estable.
+- **Edición para el equipo.** STAFF y ADMIN pueden publicar, editar y retirar
+  recursos con `POST`, `PUT` y `DELETE` bajo el foro correspondiente. El orden
+  de publicación se conserva y las páginas se pueden abrir con un enlace propio.
+- **Pantalla integrada.** La ruta `/c/:slug/recursos` añade una biblioteca
+  serena al lado de los hilos, con detalle individual en
+  `/c/:slug/recursos/:id`, editor inline, paginación, estados de carga/error y
+  enlaces al autor y a fuentes externas.
+- **Persistencia y auditoría.** Flyway V45 crea `forum_resources` y su historial
+  Envers, con relación al foro y a la cuenta que publica. El borrado es lógico
+  y el contenido no admite HTML, reduciendo la superficie de edición.
+
+### Seguridad
+
+- La lectura respeta el acceso público/privado del foro; crear, editar y retirar
+  exige STAFF o ADMIN en el servidor, aunque se oculte el editor en la interfaz.
+- Los enlaces externos solo aceptan `http://` y `https://`, y un recurso solo
+  puede modificarse desde el foro al que pertenece.
+
+### Verificación
+
+- `ForumResourceFlowTest` cubre lectura pública, permisos, edición, aislamiento
+  entre foros, validación de enlaces y retirada lógica.
+- `ResourcesComponent` y `ForumApi` cubren carga, estado de error, formulario,
+  visibilidad de controles y contrato HTTP; el build y lint de Angular pasan.
+
 ## [2.80.0] — 2026-10-04
 
 Calendario de eventos de la comunidad

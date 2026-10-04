@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.80.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.81.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -112,7 +112,7 @@ scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 41 migraciones** de esquema automáticamente (`V1`–`V41`).
+primer arranque y **Flyway aplica las 45 migraciones** de esquema automáticamente (`V1`–`V45`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
@@ -182,6 +182,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   `prefers-reduced-motion`.
 - **Categorías y subforos** con contadores de hilos/mensajes y último mensaje al estilo XenForo.
   Los staff pueden crear y reordenar categorías desde el panel.
+- **Wiki ligera de recursos por foro**: `/c/:slug/recursos` ofrece páginas públicas de texto plano,
+  enlaces externos opcionales y detalle compartible; STAFF/ADMIN publican, editan y retiran
+  recursos desde un editor inline. La API mantiene el orden de publicación, valida los enlaces
+  `http(s)` y conserva la retirada en la auditoría.
 - **Nodos leídos/no leídos**: cada nodo enciende un punto ámbar cuando tiene contenido más
   nuevo que tu última visita (invitado: nunca encendido); entrar en el foro lo marca como
   leído (`POST /api/categories/{slug}/visit`), igual que el clásico «mark read» de XenForo.
@@ -627,7 +631,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
-  src/main/resources/db/migration/      V1–V41 (Flyway, inmutables)
+  src/main/resources/db/migration/      V1–V45 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 19 standalone + signals
   src/app/core/        26 servicios y utilidades + 24 specs; models/api.models.ts

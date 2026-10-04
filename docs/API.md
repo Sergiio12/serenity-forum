@@ -17,7 +17,7 @@ Notas transversales desde la 2.19.0:
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
   por hora). El `detail` del error indica siempre qué canal se agotó.
 
-Esquema de base: migraciones Flyway `V1`–`V44` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V45` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -45,6 +45,20 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | POST   | `/categories/{slug}/visit`    | Marcar el nodo leído (marcador de visita)      |
 | POST   | `/categories/{slug}/read`     | Marcar leído el foro y sus subforos            |
 | POST   | `/categories/read-all`        | Marcar leídos todos los foros en una llamada; responde `{boards}` |
+
+## Recursos del foro — `/categories/{slug}/resources`
+
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| GET | `/categories/{slug}/resources?page=&size=` | Listado paginado y público de recursos visibles del foro, ordenado por posición de publicación |
+| GET | `/categories/{slug}/resources/{ref}` | Ficha pública de un recurso por `publicKey`; el recurso debe pertenecer al foro de la URL |
+| POST | `/categories/{slug}/resources` | Publicar `{title, summary, body, externalUrl?}`; solo STAFF/ADMIN, `201` |
+| PUT | `/categories/{slug}/resources/{ref}` | Editar los campos del recurso; solo STAFF/ADMIN y sin moverlo de foro |
+| DELETE | `/categories/{slug}/resources/{ref}` | Retirada lógica auditable; solo STAFF/ADMIN, `204` |
+
+El `body` es texto plano (`12000` caracteres como máximo), no HTML. `externalUrl`, si se
+incluye, solo acepta `http://` o `https://`. La respuesta lleva `{publicKey, categorySlug,
+categoryName, title, summary, body, externalUrl, author, createdAt, updatedAt}`.
 
 ## Calendario de la comunidad — `/events`
 

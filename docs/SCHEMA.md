@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**44 migraciones (última V44) · 48 tablas de aplicación (+24 sombra `_aud`) · 607 columnas · 67 claves foráneas · 40 índices**
+**45 migraciones (última V45) · 49 tablas de aplicación (+25 sombra `_aud`) · 623 columnas · 69 claves foráneas · 42 índices**
 
 ## `appeals` — 15 columnas
 
@@ -222,6 +222,35 @@ Relaciones:
 
 Relaciones:
 - `created_by_id` → `users` (`id`)
+
+## `forum_resources` — 16 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `public_key` | VARCHAR(36) | no | UNICA |
+| `category_id` | BIGINT | no | — |
+| `author_id` | BIGINT | no | — |
+| `title` | VARCHAR(150) | no | — |
+| `summary` | VARCHAR(400) | no | — |
+| `body` | VARCHAR(12000) | no | — |
+| `external_url` | VARCHAR(500) | sí | — |
+| `position` | INTEGER | no | por defecto `0` |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `category_id` → `categories` (`id`)
+- `author_id` → `users` (`id`)
+
+Índices:
+- idx_forum_resources_category_order ON (category_id, position, updated_at, deleted)
+- idx_forum_resources_author ON (author_id)
 
 ## `forum_threads` — 20 columnas
 
