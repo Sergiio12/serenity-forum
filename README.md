@@ -598,7 +598,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     edithistory/     revisiones de mensajes
     feed/            RSS 2.0
     category/        categorías y subforos, visitas y marcados como leídos
-    health/          GET /api/health
+    health/          GET /api/health y /api/health/ready
     ignore/          miembros ignorados
     mention/         menciones
     moderation/      denuncias, avisos, bans, apelaciones, aislamientos, permisos (61 clases)

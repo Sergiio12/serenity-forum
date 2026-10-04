@@ -14,15 +14,22 @@ Salud operativa con versión de build
   liveness público y ahora devuelve también la versión empaquetada mediante
   `build-info`. En IDE y tests sin artefacto empaquetado responde `dev`, sin
   inventar una versión de despliegue.
+- **Readiness real para el despliegue.** `GET /api/health/ready` comprueba una
+  conexión de base de datos con respuesta `READY` o `DOWN`, sin exponer URLs,
+  mensajes del driver ni credenciales. Compose y la imagen Docker esperan esta
+  sonda antes de poner nginx delante de la API.
 - **Contrato explícito y prueba de fallback.** La respuesta deja de ser un
   `Map` implícito y pasa a un DTO estable (`status`, `version`), con cobertura
-  tanto del jar versionado como del classpath de desarrollo.
+  tanto del jar versionado como del classpath de desarrollo y de los dos estados
+  de readiness.
 
 ### Cambiado
 
 - Maven genera `META-INF/build-info.properties` durante el empaquetado para
   que los monitores puedan distinguir qué release está viva después de un
   despliegue gradual.
+- Las dos sondas llevan `Cache-Control: no-store`, evitando que un proxy
+  convierta una respuesta de readiness antigua en una falsa señal de salud.
 
 ### Verificación
 

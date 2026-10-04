@@ -32,6 +32,8 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
             response.setHeader("Strict-Transport-Security", STRICT_TRANSPORT_SECURITY);
         }
         if (request.getRequestURI().startsWith("/api/auth/")
+                || "/api/health".equals(request.getRequestURI())
+                || request.getRequestURI().startsWith("/api/health/")
                 || request.getHeader("Authorization") != null) {
             // Stateless member reads/writes carry the bearer in this header.
             // Never let a browser or intermediary retain a response that may

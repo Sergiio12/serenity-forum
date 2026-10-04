@@ -46,6 +46,7 @@ class PrivateModeFilterTest {
         assertThat(run(anonymous(), "POST", "/api/auth/login").getStatus()).isEqualTo(200);
         assertThat(run(anonymous(), "GET", "/api/site").getStatus()).isEqualTo(200);
         assertThat(run(anonymous(), "GET", "/api/health").getStatus()).isEqualTo(200);
+        assertThat(run(anonymous(), "GET", "/api/health/ready").getStatus()).isEqualTo(200);
         assertThat(run(anonymous(), "GET", "/api/threads/1").getStatus()).isEqualTo(401);
     }
 

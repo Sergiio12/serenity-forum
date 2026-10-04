@@ -81,10 +81,11 @@ ENV SPRING_PROFILES_ACTIVE=prod \
 VOLUME ["/app/data"]
 EXPOSE 8080
 
-# `/api/health` es público y no toca la base de datos. La imagen de Temurin
-# trae `curl` (su Dockerfile lo instala junto a los certificados), así que la
-# sonda no añade nada. `start-period` cubre el arranque de Spring y Flyway.
+# `/api/health/ready` comprueba que la API puede obtener una conexión de base
+# de datos. La imagen de Temurin trae `curl` (su Dockerfile lo instala junto a
+# los certificados), así que la sonda no añade nada. `start-period` cubre el
+# arranque de Spring y Flyway.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-    CMD curl -fsS http://localhost:8080/api/health || exit 1
+    CMD curl -fsS http://localhost:8080/api/health/ready || exit 1
 
 ENTRYPOINT ["java", "-jar", "application.jar"]

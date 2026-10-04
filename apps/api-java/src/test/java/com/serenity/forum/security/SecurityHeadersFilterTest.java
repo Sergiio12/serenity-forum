@@ -41,6 +41,14 @@ class SecurityHeadersFilterTest {
     }
 
     @Test
+    void healthProbesAreNeverStoredByAnIntermediary() throws Exception {
+        assertThat(run(new MockHttpServletRequest("GET", "/api/health")).getHeader("Cache-Control"))
+                .isEqualTo("no-store");
+        assertThat(run(new MockHttpServletRequest("GET", "/api/health/ready")).getHeader("Cache-Control"))
+                .isEqualTo("no-store");
+    }
+
+    @Test
     void aBearerResponseIsNeverStoredEvenOnAnOtherwisePublicPath() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/site");
         request.addHeader("Authorization", "Bearer token");

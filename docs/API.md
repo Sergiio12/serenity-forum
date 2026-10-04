@@ -214,7 +214,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/admin/audit/export?actor=&action=&since=&until=&limit=` | Descarga el registro filtrado como NDJSON (`application/x-ndjson`, un objeto por línea con los campos de `/admin/audit`), `limit` (1000 por defecto) acotado a 20 000 (ADMIN) |
 
 Modo de acceso: `accessMode: PUBLIC` (lectura abierta) o `PRIVATE` — en privado toda la API
-exige sesión salvo el arranque (login, registro, `/site`, `/health`), el registro exige un
+exige sesión salvo el arranque (login, registro, `/site`, `/health`, `/health/ready`), el registro exige un
 código de invitación vivo y un visitante solo ve la pantalla de entrada.
 
 Reglas de autoridad: los miembros del equipo (STAFF/ADMIN) no pueden ser ignorados
@@ -278,5 +278,6 @@ contenido anterior a esa migración no tiene historia, y no se inventa.
 
 | Método | Ruta                   | Descripción                                                     |
 | ------ | ---------------------- | --------------------------------------------------------------- |
-| GET    | `/health`              | Estado de liveness y versión ejecutada (`{"status":"UP","version":"…"}`); no consulta la base de datos |
+| GET    | `/health`              | Liveness y versión ejecutada (`{"status":"UP","version":"…"}`); no consulta la base de datos |
+| GET    | `/health/ready`        | Readiness (`200 {"status":"READY",…}` o `503 {"status":"DOWN",…}`); comprueba una conexión sin revelar detalles del driver |
 | GET    | `/feed/rss.xml`        | **RSS 2.0** (público, `application/rss+xml`): 20 últimos hilos por actividad; `title/link/guid/pubDate (RFC 822 GMT)/description` con extracto de 280 caracteres del primer mensaje. El host público se configura con `serenity.public-base-url` |

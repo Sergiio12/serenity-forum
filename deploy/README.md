@@ -74,7 +74,8 @@ adorno:
   despliegue.
 
 **`compose.yml`.** `api` no publica puertos: solo `web` escucha fuera. `web`
-espera a que la sonda de `api` (`GET /api/health`) esté en verde. El volumen
+espera a que la sonda de `api` (`GET /api/health/ready`) confirme liveness y
+conexión de base de datos. El volumen
 `serenity-data` guarda la base H2; borrarlo es borrar el foro.
 
 ## Variables
@@ -139,7 +140,8 @@ podía sin él, con los mismos valores que reciben los contenedores:
   (`SPRING_PROFILES_ACTIVE`, `SERENITY_JWT_SECRET`, `SERENITY_PUBLIC_BASE_URL`,
   `SERENITY_DB_URL` a una ruta absoluta, `SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`,
   `TZ`): 41 migraciones aplicadas sobre un esquema vacío, `/api/health` en
-  200, ninguna cuenta sembrada. La primera cuenta registrada nace `ADMIN` y
+  200 y `/api/health/ready` en 200, ninguna cuenta sembrada. La primera cuenta
+  registrada nace `ADMIN` y
   crea un grupo (201); la segunda nace `MEMBER`. Con un salto de confianza,
   dos registros con la misma `X-Forwarded-For` aparecen como cuentas
   relacionadas, es decir, la API lee la dirección del cliente a través del
