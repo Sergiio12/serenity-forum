@@ -23,6 +23,7 @@ public class PushSubscriptionService {
 
     private static final int P256DH_BYTES = 65;
     private static final int AUTH_BYTES = 16;
+    private static final int MAX_ENDPOINT_LENGTH = 2048;
 
     private final PushSubscriptionRepository subscriptions;
     private final UserRepository users;
@@ -54,12 +55,13 @@ public class PushSubscriptionService {
         if (!push.enabled() || !hasVapidKeys(push)) {
             throw new BadRequestException("Las notificaciones push no están configuradas en este foro.");
         }
-        validateEndpoint(request.endpoint());
+        if (request == null || request.keys() == null) {
+            throw new BadRequestException("Faltan las credenciales del dispositivo.");
+        }
+        String endpoint = normalizedEndpoint(request.endpoint());
         validateKey("p256dh", request.keys().p256dh(), P256DH_BYTES);
         validateKey("auth", request.keys().auth(), AUTH_BYTES);
         ForumUser user = requireUser(username);
-
-        String endpoint = request.endpoint().trim();
         PushSubscription subscription = subscriptions.findIncludingDeletedByEndpoint(endpoint)
                 .orElseGet(PushSubscription::new);
         if (subscription.getId() != null && !subscription.isDeleted()
@@ -121,17 +123,32 @@ public class PushSubscriptionService {
     }
 
     private static boolean sameBrowserKeys(PushSubscription subscription, PushSubscriptionRequest request) {
-        byte[] storedP256dh = Base64.getUrlDecoder().decode(subscription.getP256dh());
-        byte[] submittedP256dh = Base64.getUrlDecoder().decode(request.keys().p256dh().trim());
-        byte[] storedAuth = Base64.getUrlDecoder().decode(subscription.getAuth());
-        byte[] submittedAuth = Base64.getUrlDecoder().decode(request.keys().auth().trim());
-        return MessageDigest.isEqual(storedP256dh, submittedP256dh)
-                && MessageDigest.isEqual(storedAuth, submittedAuth);
+        try {
+            byte[] storedP256dh = Base64.getUrlDecoder().decode(subscription.getP256dh());
+            byte[] submittedP256dh = Base64.getUrlDecoder().decode(request.keys().p256dh().trim());
+            byte[] storedAuth = Base64.getUrlDecoder().decode(subscription.getAuth());
+            byte[] submittedAuth = Base64.getUrlDecoder().decode(request.keys().auth().trim());
+            return MessageDigest.isEqual(storedP256dh, submittedP256dh)
+                    && MessageDigest.isEqual(storedAuth, submittedAuth);
+        } catch (IllegalArgumentException malformedStoredCredentials) {
+            // A legacy/corrupt row must not turn a new registration into a 500.
+            // Treat it as owned by the other account until an operator removes it.
+            return false;
+        }
+    }
+
+    private static String normalizedEndpoint(String raw) {
+        if (raw == null || raw.isBlank() || raw.trim().length() > MAX_ENDPOINT_LENGTH) {
+            throw new BadRequestException("El endpoint push supera los 2048 caracteres o está vacío.");
+        }
+        String endpoint = raw.trim();
+        validateEndpoint(endpoint);
+        return endpoint;
     }
 
     private static void validateEndpoint(String raw) {
         try {
-            URI endpoint = URI.create(raw.trim());
+            URI endpoint = URI.create(raw);
             if (!"https".equalsIgnoreCase(endpoint.getScheme()) || endpoint.getHost() == null
                     || endpoint.getUserInfo() != null
                     || (endpoint.getPort() != -1 && endpoint.getPort() != 443)) {
@@ -144,6 +161,9 @@ public class PushSubscriptionService {
 
     private static void validateKey(String label, String raw, int expectedBytes) {
         try {
+            if (raw == null || raw.isBlank()) {
+                throw new IllegalArgumentException();
+            }
             byte[] decoded = Base64.getUrlDecoder().decode(raw.trim());
             if (decoded.length != expectedBytes) {
                 throw new IllegalArgumentException();

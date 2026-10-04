@@ -28,6 +28,10 @@ Sinónimos y fusiones de etiquetas
 - La SPA mantiene 83 suites y 571 pruebas; el build queda sin warnings de
   presupuesto y la pestaña nueva usa
   la misma política de iconos y confirmaciones que el resto de la consola.
+- La validación de Web Push comprueba que la clave pública VAPID corresponde
+  realmente al escalar privado y limita endpoints antes de tocar la base; la
+  política de dependencias se actualizó para los avisos publicados desde la
+  revisión anterior sin ocultar el estado de las herramientas de build.
 
 ## [2.74.0] — 2026-10-03
 

@@ -6,8 +6,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
+import java.security.interfaces.ECPrivateKey;
 import java.security.spec.ECGenParameterSpec;
 import java.util.Arrays;
+import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,6 +41,21 @@ class WebPushCryptoTest {
     }
 
     @Test
+    void acceptsOnlyAVapidPublicKeyThatMatchesItsPrivateScalar() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
+        generator.initialize(new ECGenParameterSpec("secp256r1"));
+        KeyPair valid = generator.generateKeyPair();
+        KeyPair other = generator.generateKeyPair();
+
+        String validPublic = encoded(WebPushCrypto.publicKeyBytes(valid));
+        String validPrivate = encoded(fixed(((ECPrivateKey) valid.getPrivate()).getS()));
+        String otherPublic = encoded(WebPushCrypto.publicKeyBytes(other));
+
+        assertThat(WebPushCrypto.isValidVapid(validPublic, validPrivate)).isTrue();
+        assertThat(WebPushCrypto.isValidVapid(otherPublic, validPrivate)).isFalse();
+    }
+
+    @Test
     void rejectsACompressedOrMalformedSubscriberPoint() {
         byte[] compressed = new byte[33];
         compressed[0] = 2;
@@ -46,5 +63,18 @@ class WebPushCryptoTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> WebPushCrypto.encrypt(
                 new byte[]{1}, compressed, new byte[16], new SecureRandom()))
                 .isInstanceOf(java.security.GeneralSecurityException.class);
+    }
+
+    private static byte[] fixed(java.math.BigInteger value) {
+        byte[] source = value.toByteArray();
+        int sourceOffset = source.length > 32 ? source.length - 32 : 0;
+        byte[] result = new byte[32];
+        System.arraycopy(source, sourceOffset, result, 32 - (source.length - sourceOffset),
+                source.length - sourceOffset);
+        return result;
+    }
+
+    private static String encoded(byte[] value) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(value);
     }
 }

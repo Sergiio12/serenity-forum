@@ -8,20 +8,14 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.math.BigInteger;
 import java.net.InetAddress;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.security.Signature;
-import java.security.spec.ECGenParameterSpec;
-import java.security.spec.ECPrivateKeySpec;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
@@ -160,17 +154,7 @@ public class WebPushSender {
     }
 
     private PrivateKey vapidPrivateKey() throws Exception {
-        byte[] scalar = decode(properties.privateKey().trim());
-        if (scalar.length != 32) {
-            throw new IllegalArgumentException("La clave privada VAPID no es P-256");
-        }
-        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
-        generator.initialize(new ECGenParameterSpec("secp256r1"));
-        KeyPair parameters = generator.generateKeyPair();
-        java.security.interfaces.ECPrivateKey template =
-                (java.security.interfaces.ECPrivateKey) parameters.getPrivate();
-        return KeyFactory.getInstance("EC").generatePrivate(new ECPrivateKeySpec(new BigInteger(1, scalar),
-                template.getParams()));
+        return WebPushCrypto.privateKey(decode(properties.privateKey().trim()));
     }
 
     private static byte[] decode(String value) {

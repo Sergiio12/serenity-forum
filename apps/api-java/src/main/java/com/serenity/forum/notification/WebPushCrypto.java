@@ -14,8 +14,11 @@ import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.Signature;
 import java.security.spec.ECGenParameterSpec;
+import java.security.spec.ECPrivateKeySpec;
 import java.security.spec.ECParameterSpec;
 import java.security.spec.ECPublicKeySpec;
 import java.security.spec.ECPoint;
@@ -40,12 +43,28 @@ final class WebPushCrypto {
     private WebPushCrypto() {
     }
 
-    /** Returns whether the configured VAPID material is a P-256 public/private pair shape. */
+    /**
+     * Returns whether the configured VAPID material is a matching P-256 pair.
+     * Checking only the lengths would let a copied public key pass startup and
+     * make every provider request fail later with an opaque authentication error.
+     */
     static boolean isValidVapid(String publicKey, String privateKey) {
         try {
             byte[] publicBytes = Base64.getUrlDecoder().decode(publicKey.trim());
             byte[] privateBytes = Base64.getUrlDecoder().decode(privateKey.trim());
-            return privateBytes.length == P256_BYTES && publicKey(publicBytes) != null;
+            if (privateBytes.length != P256_BYTES) {
+                return false;
+            }
+            PublicKey configuredPublic = publicKey(publicBytes);
+            PrivateKey configuredPrivate = privateKey(privateBytes);
+            byte[] challenge = "serenity-vapid-configuration".getBytes(StandardCharsets.US_ASCII);
+            Signature signature = Signature.getInstance("SHA256withECDSA");
+            signature.initSign(configuredPrivate);
+            signature.update(challenge);
+            byte[] proof = signature.sign();
+            signature.initVerify(configuredPublic);
+            signature.update(challenge);
+            return signature.verify(proof);
         } catch (Exception invalid) {
             return false;
         }
@@ -99,6 +118,19 @@ final class WebPushCrypto {
         return KeyFactory.getInstance("EC").generatePublic(new ECPublicKeySpec(
                 new ECPoint(new BigInteger(1, Arrays.copyOfRange(bytes, 1, 33)),
                         new BigInteger(1, Arrays.copyOfRange(bytes, 33, 65))), curve()));
+    }
+
+    /** Builds the JDK private-key object from a raw P-256 scalar. */
+    static PrivateKey privateKey(byte[] scalar) throws GeneralSecurityException {
+        if (scalar.length != P256_BYTES) {
+            throw new GeneralSecurityException("La clave privada no es P-256");
+        }
+        ECParameterSpec parameters = curve();
+        BigInteger value = new BigInteger(1, scalar);
+        if (value.signum() == 0 || value.compareTo(parameters.getOrder()) >= 0) {
+            throw new GeneralSecurityException("El escalar privado P-256 está fuera de rango");
+        }
+        return KeyFactory.getInstance("EC").generatePrivate(new ECPrivateKeySpec(value, parameters));
     }
 
     /** Returns an uncompressed 65-byte P-256 public point. */
