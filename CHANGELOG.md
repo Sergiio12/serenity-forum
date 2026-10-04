@@ -31,12 +31,16 @@ Perfil PostgreSQL opcional
 
 ### Verificación
 
-- La suite Java queda en 421 pruebas y la suite web mantiene 85 suites y 586
-  pruebas, con build y lint correctos.
+- La suite Java H2 queda en 421 pruebas y la suite web mantiene 85 suites y
+  586 pruebas, con build y lint correctos; el smoke PostgreSQL se ejecuta aparte.
 - `PostgresMigrationProfileTest` comprueba que las 45 migraciones paralelas
-  conservan versiones y orden, y que no arrastran sintaxis H2 conocida.
+  conservan versiones y orden, que no arrastran sintaxis H2 conocida y que la
+  configuración H2 permanece intacta.
+- `PostgresSmokeTest` y `.github/workflows/postgres-smoke.yml` dejan preparada
+  una validación real del contexto Spring, Flyway y `ddl-auto: validate` contra
+  PostgreSQL 16; el workflow es manual mientras Actions siga desactivado.
 - El esquema H2 por defecto continúa reproduciendo 49 tablas y 69 relaciones;
-  la validación real contra PostgreSQL requiere un servidor/JDK disponible.
+  la ejecución real del smoke test requiere JDK, Maven y PostgreSQL disponibles.
 
 ## [2.81.0] — 2026-10-04
 
