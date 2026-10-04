@@ -41,6 +41,11 @@ V44 el calendario de eventos y V45 la wiki de recursos de texto plano por foro.
 Una instalación actual debe aplicar V40–V45 antes de arrancar con
 `ddl-auto: validate`; no se debe editar ni repetir ninguna migración histórica.
 
+El perfil opcional `postgres` no intenta ejecutar estas sentencias H2 sobre un
+servidor PostgreSQL: selecciona `db/migration-postgres`, que conserva las mismas
+versiones y adapta solo la sintaxis incompatible. H2 sigue siendo el perfil por
+defecto; en producción se combina `prod,postgres` con credenciales de entorno.
+
 No se ha inspeccionado el `target/` de la máquina del reporte: la presencia de
 una entidad residual es el diagnóstico respaldado por la reproducción local,
 no una observación directa de ese disco.
@@ -108,7 +113,7 @@ se modifican versiones arbitrariamente para ocultarla.
   arranque local; migración inicial hasta V35, entrada de auditoría preexistente,
   arranque real de Spring/Tomcat que aplica V36–V39, cierre y segundo arranque.
   Ambos validan las entidades, mantienen los datos y no recrean tablas retiradas.
-- Suite Java completa: **418 pruebas superadas, ninguna omitida ni fallida**.
+- Suite Java completa: **421 pruebas superadas, ninguna omitida ni fallida**.
   Checkstyle sin infracciones. Ejecución mediante el bundle offline del proyecto.
 
 Para comprobar específicamente la limpieza del ciclo Maven en una máquina con

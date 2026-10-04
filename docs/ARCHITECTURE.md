@@ -191,6 +191,17 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 
 Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V46`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
+### Perfil PostgreSQL opcional
+
+H2 sigue siendo el perfil por defecto y conserva la ruta de desarrollo sin
+infraestructura. `spring.profiles.active=postgres` cambia el driver JDBC, el
+Dialect de Hibernate y la ubicación de Flyway a `db/migration-postgres`. Esa
+carpeta mantiene las versiones V1–V45 en paralelo, con las adaptaciones mínimas
+que PostgreSQL necesita (`SMALLINT`, `VARCHAR`, intervalos, UUID y `DROP NOT
+NULL`); las migraciones H2 ya publicadas no se modifican. Para un despliegue
+seguro se combina `prod,postgres`, con credenciales aportadas por entorno y
+`ddl-auto: validate` en ambos motores.
+
 ## Borrado lógico y pista de auditoría
 
 Ningún registro sale de la base de datos (ADR 0006). Cada tabla lleva siete

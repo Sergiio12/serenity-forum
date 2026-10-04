@@ -8,7 +8,8 @@ deploy/
   api.Dockerfile                 API (Maven → jar por capas → JRE 21 de Temurin)
   web.Dockerfile                 SPA (Node 22 → build de producción → nginx)
   nginx/default.conf.template    SPA + proxy inverso de /api (SSE incluido)
-  compose.yml                    api + web + volumen de datos
+  compose.yml                    api + web + volumen de datos H2
+  compose.postgres.yml           override opcional con PostgreSQL 16
   .env.example                   variables; copiar a deploy/.env
 ```
 
@@ -39,7 +40,9 @@ pom), empaqueta el jar y lo extrae por capas con `java -Djarmode=tools … extra
 dependencias *snapshot* y aplicación acaban en capas de imagen separadas, y
 un despliegue nuevo solo transfiere la última. La imagen final es
 `eclipse-temurin:21-jre-noble` con un usuario sin privilegios, el volumen
-`/app/data` para la base H2 y `SPRING_PROFILES_ACTIVE=prod`.
+`/app/data` para la base H2 y `SPRING_PROFILES_ACTIVE=prod`. El override
+`compose.postgres.yml` sustituye este perfil por `prod,postgres` y conserva el
+mismo volumen para los avatares.
 
 Las pruebas no se ejecutan dentro de la imagen: la puerta de calidad es
 `make check` antes de cada push ([ADR 0009](../docs/adr/0009-actions-desactivado-verificacion-local.md)).
@@ -98,6 +101,10 @@ respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 | `SERENITY_AVATAR_MAX_BYTES` | no (`1048576`) | Límite por archivo; la UI muestra 1 MiB y nginx deja margen para multipart. |
 | `SERENITY_AVATAR_MAX_PIXELS` | no (`4194304`) | Presupuesto de píxeles antes de decodificar la imagen. |
 | `SERENITY_AVATAR_MAX_DIMENSION` | no (`512`) | Dimensión máxima que se conserva al normalizar. |
+| `POSTGRES_DB` | no (`serenity`) | Base del servicio PostgreSQL del override. |
+| `POSTGRES_USER` | no (`serenity`) | Usuario del servicio PostgreSQL del override. |
+| `POSTGRES_PASSWORD` | solo con el override | Contraseña del servicio PostgreSQL; obligatoria y solo en `deploy/.env`. |
+| `SPRING_PROFILES_ACTIVE` | no (`prod` en H2) | Usa `prod,postgres` con `compose.postgres.yml` o una base externa. |
 
 ### Generar el par VAPID
 
@@ -124,9 +131,30 @@ la clave privada solo en el secreto del despliegue. El protocolo descarta
 endpoints que respondan 404/410; una caída temporal del proveedor no hace
 fallar publicaciones ni borra el aviso in-app.
 
+### PostgreSQL opcional
+
+H2 continúa siendo el despliegue por defecto. Para usar PostgreSQL 16 en el
+mismo compose, copia las variables de `deploy/.env.example`, define
+`POSTGRES_PASSWORD` y arranca con el override:
+
+```bash
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \
+  --profile postgres up --build -d
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \
+  --profile postgres logs -f api
+```
+
+El override crea el volumen `serenity-postgres`, espera a `pg_isready` y activa
+`SPRING_PROFILES_ACTIVE=prod,postgres`. El perfil del API usa el driver JDBC de
+PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 45 migraciones
+Flyway en `db/migration-postgres`; las migraciones H2 por defecto no se editan.
+Las credenciales se pasan solo por variables (`POSTGRES_DB`, `POSTGRES_USER`,
+`POSTGRES_PASSWORD`). Para una base PostgreSQL externa se puede omitir el
+servicio `postgres` y declarar `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
+`SERENITY_DB_PASSWORD` junto con `SPRING_PROFILES_ACTIVE=prod,postgres`.
+
 Para otra base de datos, `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
-`SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`); el perfil
-PostgreSQL de la hoja de ruta añadirá el servicio a este compose.
+`SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`).
 
 ## Detrás de otro proxy (TLS)
 

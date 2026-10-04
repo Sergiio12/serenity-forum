@@ -4,6 +4,40 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.82.0] — 2026-10-04
+
+Perfil PostgreSQL opcional
+
+### Añadido
+
+- **Base de datos PostgreSQL opcional.** H2 sigue siendo la configuración por
+  defecto para desarrollo y despliegues sencillos; el perfil `postgres` usa el
+  driver oficial, el módulo de base de datos de Flyway y `ddl-auto: validate`.
+- **Historial Flyway para PostgreSQL.** `db/migration-postgres` conserva las
+  versiones V1–V45 y adapta únicamente el dialecto incompatible: intervalos,
+  UUID, tipos de auditoría y eliminación de `NOT NULL`. Las migraciones H2
+  originales permanecen inmutables.
+- **Despliegue documentado.** `deploy/compose.postgres.yml` añade PostgreSQL 16
+  como override opt-in, espera a `pg_isready` y conserva el volumen separado de
+  avatares y datos del foro.
+
+### Operación y seguridad
+
+- Las credenciales PostgreSQL llegan por `SERENITY_DB_URL`,
+  `SERENITY_DB_USERNAME` y `SERENITY_DB_PASSWORD`; no hay credenciales en Git.
+- La combinación recomendada para producción es `SPRING_PROFILES_ACTIVE=prod,postgres`:
+  desactiva la semilla de demostración y mantiene los secretos obligatorios del
+  perfil de producción.
+
+### Verificación
+
+- La suite Java queda en 421 pruebas y la suite web mantiene 85 suites y 586
+  pruebas, con build y lint correctos.
+- `PostgresMigrationProfileTest` comprueba que las 45 migraciones paralelas
+  conservan versiones y orden, y que no arrastran sintaxis H2 conocida.
+- El esquema H2 por defecto continúa reproduciendo 49 tablas y 69 relaciones;
+  la validación real contra PostgreSQL requiere un servidor/JDK disponible.
+
 ## [2.81.0] — 2026-10-04
 
 Wiki ligera de recursos por foro

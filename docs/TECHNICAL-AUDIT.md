@@ -35,6 +35,7 @@ porque describe el estado que se midió.
 | — | **Nuevo:** eliminado `poll/PollOptionRepository.java`, repositorio Spring Data que nadie inyectaba y cuyo único método (`findByPollIdOrderByPositionAsc`) no se llamaba; las opciones de encuesta ya se cargan por `@OneToMany(cascade = ALL, orphanRemoval = true)` con `@OrderBy("position asc")`. |
 | — | **Nuevo:** eliminada `describeHttpError` de `core/api-error.interceptor.ts` —27 líneas exportadas sin ninguna llamada, ni siquiera de su propio spec. |
 | — | **Nuevo:** eliminados los iconos `home` y `send` del catálogo de `IconComponent`; cero referencias en plantillas y componentes. |
+| Perfil PostgreSQL opcional (F5) | **Entregado en 2.82.0.** H2 sigue por defecto; el perfil `prod,postgres`, las 45 migraciones paralelas y el override Docker están documentados en `docs/ARCHITECTURE.md` y `deploy/README.md`. La mención pendiente de §4.4 y §9.12 pertenece a la fotografía original. |
 
 **Sigue abierto:** §9.0 (la CI no se ejecuta por facturación), §9.1 (`audit-rs` sin
 cobertura de CI), §9.2 (Dependabot contra `main`), §9.3 (`main` cinco versiones por

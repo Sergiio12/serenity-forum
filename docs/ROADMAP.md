@@ -71,7 +71,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Auditoría de bundle documentada (`docs/BUNDLE-AUDIT.md`) | ✅ |
 | Despliegue en contenedores: Dockerfile de API y SPA, nginx con proxy a `/api` y `compose.yml` con H2 en volumen (`deploy/`) | ✅ 2.56.0 (pendiente de `docker build` real) |
 | Primer administrador de un foro vacío: la primera cuenta registrada nace `ADMIN` | ✅ 2.56.0 |
-| Perfil Postgres opcional (H2 por defecto, cero infraestructura) | ⏳ |
+| Perfil Postgres opcional (H2 por defecto, cero infraestructura) | ✅ v2.82.0: perfil `postgres`, migraciones V1–V45 adaptadas y override Docker con PostgreSQL 16 |
 | Cache HTTP con ETag en listados públicos | ✅ 2.34.0: `ETag` débil + `304` en las lecturas anónimas (`PublicReadEtagFilter`), sobre la compresión de 2.33.0 |
 | Avatares de perfil (almacenamiento local normalizado, límites de tamaño/píxeles y gestión en Ajustes; S3 compatible queda como evolución) | ✅ v2.78.0 |
 | Especificación OpenAPI generada del controlador REST | 💡 |
