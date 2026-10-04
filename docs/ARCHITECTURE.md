@@ -184,8 +184,10 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V39     | Ensancha el tipo de notificación para el catálogo de eventos actuales. |
 | V40     | Suscripciones Web Push (`push_subscriptions`) y su sombra de auditoría. |
 | V41     | Sinónimos y fusiones de etiquetas (`tag_aliases`): slug único, destino canónico, auditoría e índice por etiqueta. |
+| V42     | Avatares de perfil (`users.avatar_key`), con almacenamiento opaco fuera de la base y sin entrada en Envers. |
+| V43     | Agradecimientos independientes: `posts.thanks_count` más `post_thanks`, una fila por miembro y mensaje; conviven con las reacciones y conservan la pista de auditoría de la acción. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V42`. Después de cada migración se regenera `docs/SCHEMA.md`.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V44`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
 ## Borrado lógico y pista de auditoría
 

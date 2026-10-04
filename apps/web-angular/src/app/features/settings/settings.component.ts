@@ -92,7 +92,7 @@ export class SettingsComponent implements OnInit {
   readonly notificationToggles: ReadonlyArray<ToggleOption> = [
     { key: 'notifyReplies', label: 'Respuestas', hint: 'Cuando alguien responde a tus hilos o a los que vigilas.' },
     { key: 'notifyMentions', label: 'Menciones', hint: 'Cuando alguien te nombra con @tu-usuario.' },
-    { key: 'notifyLikes', label: 'Reacciones', hint: 'Cuando reaccionan a tus mensajes o publicaciones.' },
+    { key: 'notifyLikes', label: 'Reacciones y agradecimientos', hint: 'Cuando reaccionan o dan las gracias a tus mensajes del foro.' },
     { key: 'notifyMessages', label: 'Mensajes privados', hint: 'Cuando te escriben por mensaje interno.' },
     { key: 'notifyFollows', label: 'Seguidores', hint: 'Cuando alguien empieza a seguirte.' },
   ];

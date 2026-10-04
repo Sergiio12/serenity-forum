@@ -214,6 +214,45 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(postOf(component, 5).reactionScore).toBe(5);
   });
 
+  it('las gracias son independientes de la reacción y actualizan su contador', () => {
+    const component = create();
+    component.thread.set({
+      ...component.thread()!,
+      posts: {
+        ...component.thread()!.posts,
+        items: [
+          post(5, 'Primera línea.', {
+            myReaction: 'LOVE', reactionScore: 1, reactions: [{ type: 'LOVE', count: 1 }],
+            thanksCount: 0, thankedByMe: false,
+          }),
+          post(6, 'Respuesta amable.'),
+        ],
+      },
+    });
+
+    component.toggleThanks(postOf(component, 5));
+
+    const optimistic = postOf(component, 5);
+    expect(optimistic.thanksCount).toBe(1);
+    expect(optimistic.thankedByMe).toBe(true);
+    expect(optimistic.myReaction).toBe('LOVE');
+    expect(optimistic.reactionScore).toBe(1);
+
+    const request = http.expectOne('/api/posts/5/thank');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({});
+    request.flush({ thanksCount: 3, thankedByMe: true });
+
+    expect(postOf(component, 5).thanksCount).toBe(3);
+    expect(postOf(component, 5).thankedByMe).toBe(true);
+    expect(postOf(component, 5).myReaction).toBe('LOVE');
+
+    component.toggleThanks(postOf(component, 5));
+    expect(postOf(component, 5).thanksCount).toBe(2);
+    expect(postOf(component, 5).thankedByMe).toBe(false);
+    http.expectOne('/api/posts/5/thank').flush({ thanksCount: 2, thankedByMe: false });
+  });
+
   it('«Quién reaccionó» solo aparece en mensajes con reacciones y abre el diálogo con su lista', () => {
     const component = create();
     const buttons = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.reactors-btn');

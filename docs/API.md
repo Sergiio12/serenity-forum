@@ -17,7 +17,7 @@ Notas transversales desde la 2.19.0:
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
   por hora). El `detail` del error indica siempre qué canal se agotó.
 
-Esquema de base: migraciones Flyway `V1`–`V42` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V43` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -71,9 +71,13 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 ## Mensajes — `/posts`
 
+Cada `Post` incluye `thanksCount` y `thankedByMe` además del resumen de reacciones;
+las gracias no cambian `reactionScore` ni `myReaction`.
+
 | Método | Ruta                        | Descripción                                       |
 | ------ | --------------------------- | ------------------------------------------------- |
-| POST   | `/posts/{id}/react`         | Me gusta / quitar                                 |
+| POST   | `/posts/{id}/react`         | Reacción: añadir, cambiar o quitar               |
+| POST   | `/posts/{id}/thank`         | Dar o retirar un agradecimiento; responde `{thanksCount, thankedByMe}` |
 | GET    | `/posts/{id}/reactions`     | Quién reaccionó: `{total, groups[{type, label, count, members[{member, reactedAt}]}]}`, tipos en orden fijo y miembros del más reciente al más antiguo (hasta 200); público; 404 si no vería el mensaje |
 | PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión       |
 | DELETE | `/posts/{id}`               | Borrar con motivo                                 |

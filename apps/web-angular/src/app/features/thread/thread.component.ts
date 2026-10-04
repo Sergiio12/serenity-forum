@@ -550,6 +550,37 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
   }
 
+  /**
+   * Gives or removes a thanks independently from the reaction. The count and
+   * pressed state update immediately, then the server response becomes the
+   * source of truth.
+   */
+  toggleThanks(post: Post): void {
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login']);
+      return;
+    }
+    const previous: Post = { ...post };
+    const thanked = post.thankedByMe === true;
+    this.replacePost({
+      ...post,
+      thankedByMe: !thanked,
+      thanksCount: Math.max(0, (post.thanksCount ?? 0) + (thanked ? -1 : 1)),
+    });
+    this.api.thank(post.publicKey || post.id).subscribe({
+      next: (result) => {
+        const current = this.thread()?.posts.items.find((item) => item.id === post.id) ?? post;
+        this.replacePost({ ...current, thanksCount: result.thanksCount, thankedByMe: result.thankedByMe });
+      },
+      error: () => {
+        const current = this.thread()?.posts.items.find((item) => item.id === post.id);
+        this.replacePost({ ...(current ?? post), thanksCount: previous.thanksCount,
+          thankedByMe: previous.thankedByMe });
+        this.toast.error('No se pudo registrar el agradecimiento.');
+      },
+    });
+  }
+
   /** Icon shown for a reaction kind. */
   iconOf(type: string): string {
     return reactionIcon(type);

@@ -37,7 +37,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 |---|---|
 | Reacciones, menciones, citas multi, mejores respuestas, trofeos, seguimientos | ✅ |
 | Miembros del mes / destacados por foro | ✅ v2.77.0: `/members/highlights` calcula el mes UTC global o por slug de foro hijo, con puntuación y desglose visibles |
-| Agradecimientos («gracias» distintos del like, con contador propio) | 💡 |
+| Agradecimientos («gracias» distintos del like, con contador propio) | ✅ v2.79.0: endpoint independiente, contador por mensaje, estado personal y notificación opcional |
 | Calendario de eventos de la comunidad (quedadas, charlas abiertas) | 💡 |
 | Wiki ligera de recursos fijados por foro | 💡 |
 

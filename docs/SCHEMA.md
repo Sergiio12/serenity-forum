@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**42 migraciones (última V42) · 46 tablas de aplicación (+23 sombra `_aud`) · 579 columnas · 64 claves foráneas · 37 índices**
+**43 migraciones (última V43) · 47 tablas de aplicación (+23 sombra `_aud`) · 590 columnas · 66 claves foráneas · 38 índices**
 
 ## `appeals` — 15 columnas
 
@@ -466,7 +466,29 @@ Relaciones:
 Índices:
 - idx_reactions_post ON (post_id)
 
-## `posts` — 19 columnas
+## `post_thanks` — 10 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `post_id` | BIGINT | no | UNICA |
+| `user_id` | BIGINT | no | UNICA |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `post_id` → `posts` (`id`)
+- `user_id` → `users` (`id`)
+
+Índices:
+- idx_post_thanks_post ON (post_id)
+
+## `posts` — 20 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
@@ -489,6 +511,7 @@ Relaciones:
 | `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `deleted_by` | BIGINT | sí | — |
 | `public_key` | VARCHAR(36) | no | UNICA |
+| `thanks_count` | BIGINT | no | por defecto `0` |
 
 Relaciones:
 - `thread_id` → `forum_threads` (`id`)

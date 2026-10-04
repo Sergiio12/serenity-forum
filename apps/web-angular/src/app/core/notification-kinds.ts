@@ -17,6 +17,7 @@ export interface NotificationKind {
 export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
   REPLY: { icon: 'reply', label: 'Respuesta', tone: 'tone-reply' },
   LIKE: { icon: 'heart', label: 'Reacción', tone: 'tone-like' },
+  THANK: { icon: 'star', label: 'Agradecimiento', tone: 'tone-social' },
   MESSAGE: { icon: 'mail', label: 'Mensaje privado', tone: 'tone-message' },
   PROFILE_POST: { icon: 'message', label: 'Tu perfil', tone: 'tone-reply' },
   PROFILE_REPLY: { icon: 'reply', label: 'Comentario en tu perfil', tone: 'tone-reply' },

@@ -104,7 +104,7 @@ public class NotificationService {
         return switch (type) {
             case REPLY -> settings.isNotifyReplies();
             case MENTION -> settings.isNotifyMentions();
-            case LIKE -> settings.isNotifyLikes();
+            case LIKE, THANK -> settings.isNotifyLikes();
             case MESSAGE -> settings.isNotifyMessages();
             case FOLLOW -> settings.isNotifyFollows();
             default -> true;

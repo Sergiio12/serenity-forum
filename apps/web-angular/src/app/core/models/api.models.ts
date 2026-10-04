@@ -24,7 +24,7 @@ export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 
 export type ReportCategory = 'RULE_BREAK' | 'SPAM';
 
-export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
+export type NotificationType = 'REPLY' | 'LIKE' | 'THANK' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
   | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING';
 
 /** A comment under a profile wall post, likeable on its own. */
@@ -80,7 +80,7 @@ export interface AppNotification {
   type: NotificationType;
   threadId: number | null;
   threadKey: string | null;
-  /** Message the event happened on (reply, reaction, mention, solution), when it still exists. */
+  /** Message the event happened on (reply, reaction, thanks, mention, solution), when it still exists. */
   postId?: number | null;
   postKey?: string | null;
   threadTitle: string | null;
@@ -397,6 +397,11 @@ export interface ReactionCount {
   count: number;
 }
 
+export interface ThanksResult {
+  thanksCount: number;
+  thankedByMe: boolean;
+}
+
 export interface Post {
   id: number;
   /** Random public identifier; actions over a post travel with it. */
@@ -408,6 +413,9 @@ export interface Post {
   reactionScore: number;
   myReaction: ReactionKind | null;
   reactions: ReactionCount[];
+  /** Independent appreciation, separate from the reaction kind and score. */
+  thanksCount?: number;
+  thankedByMe?: boolean;
   pinned: boolean;
   editCount: number;
   editReason: string | null;

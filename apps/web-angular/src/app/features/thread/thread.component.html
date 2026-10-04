@@ -239,6 +239,23 @@
                 }
                 <span class="score" [class.positive]="post.reactionScore > 0"
                       [class.negative]="post.reactionScore < 0">Puntuación: {{ post.reactionScore }}</span>
+                @if (auth.isAuthenticated()) {
+                  <button class="thanks-btn" type="button" [class.thanked]="post.thankedByMe === true"
+                          [attr.aria-pressed]="post.thankedByMe === true"
+                          [attr.aria-label]="post.thankedByMe ? 'Retirar agradecimiento' : 'Dar las gracias'"
+                          [title]="post.thankedByMe ? 'Retirar agradecimiento' : 'Dar las gracias'"
+                          (click)="toggleThanks(post)">
+                    <app-icon name="star" [size]="13" />
+                    {{ post.thankedByMe ? 'Gracias' : 'Dar las gracias' }}
+                    @if ((post.thanksCount ?? 0) > 0) {
+                      <span>{{ post.thanksCount }}</span>
+                    }
+                  </button>
+                } @else if ((post.thanksCount ?? 0) > 0) {
+                  <span class="thanks-summary" title="Agradecimientos recibidos">
+                    <app-icon name="star" [size]="13" /> {{ post.thanksCount }} gracias
+                  </span>
+                }
                 @if (post.reactions.length > 0) {
                   <button class="reactors-btn" type="button" (click)="reactorsFor.set(post.id)"
                           [attr.aria-haspopup]="'dialog'" title="Ver quién reaccionó a este mensaje">

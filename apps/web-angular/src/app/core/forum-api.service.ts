@@ -49,6 +49,7 @@ import {
   ModerationOverview,
   Page,
   Post,
+  ThanksResult,
   ProfilePost,
   ProfilePostComment,
   ReactionCount,
@@ -265,6 +266,11 @@ export class ForumApi {
     reactions: ReactionCount[] }> {
     return this.http.post<{ reactionScore: number; myReaction: ReactionKind | null;
       reactions: ReactionCount[] }>(`/api/posts/${postId}/react`, { type });
+  }
+
+  /** Toggles an independent thanks without touching the member's reaction. */
+  thank(postId: number | string): Observable<ThanksResult> {
+    return this.http.post<ThanksResult>(`/api/posts/${postId}/thank`, {});
   }
 
   editPost(postId: number | string, content: string, reason?: string): Observable<Post> {

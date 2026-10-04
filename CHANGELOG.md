@@ -4,6 +4,41 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.79.0] — 2026-10-04
+
+Agradecimientos independientes de las reacciones
+
+### Añadido
+
+- **Agradecer sin sustituir la reacción.** `POST /api/posts/{id}/thank` alterna
+  el agradecimiento del miembro y responde con `thanksCount` y `thankedByMe`.
+  Cada mensaje expone ambos campos junto a `reactionScore` y `myReaction`, por
+  lo que dar las gracias no cambia el tono ni la puntuación de la reacción.
+- **Contador persistente por mensaje.** La migración Flyway V43 añade
+  `posts.thanks_count` y la tabla auditada `post_thanks`, única por mensaje y
+  miembro. El estado se conserva si el contenido se oculta lógicamente y se
+  restaura después.
+- **Interfaz optimista.** El hilo muestra el control «Dar las gracias» separado
+  del selector de reacciones, con contador propio, estado pulsado y rollback si
+  falla la petición. Los invitados pueden leer el contador y son enviados al
+  inicio de sesión al intentar usarlo.
+- **Notificación al autor.** Un agradecimiento crea el tipo `THANK` y respeta la
+  preferencia existente de avisos de reacciones; retirarlo no genera un aviso.
+
+### Seguridad
+
+- El servicio aplica la misma visibilidad del mensaje, regla contra el propio
+  contenido y aislamiento entre miembros que las interacciones existentes.
+- La restricción única `(post_id, user_id)` impide duplicados incluso si dos
+  peticiones intentan agradecer el mismo mensaje.
+
+### Verificación
+
+- `ThanksFlowTest` cubre convivencia con `LOVE`, alternancia, contador y la
+  prohibición de agradecer el propio mensaje.
+- La suite Angular cubre la actualización optimista, la respuesta del servidor
+  y que la reacción se conserva intacta; el build y lint de la SPA pasan.
+
 ## [2.78.0] — 2026-10-04
 
 Avatares de perfil
