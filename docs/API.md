@@ -278,5 +278,5 @@ contenido anterior a esa migración no tiene historia, y no se inventa.
 
 | Método | Ruta                   | Descripción                                                     |
 | ------ | ---------------------- | --------------------------------------------------------------- |
-| GET    | `/health`              | Estado del servicio                                             |
+| GET    | `/health`              | Estado de liveness y versión ejecutada (`{"status":"UP","version":"…"}`); no consulta la base de datos |
 | GET    | `/feed/rss.xml`        | **RSS 2.0** (público, `application/rss+xml`): 20 últimos hilos por actividad; `title/link/guid/pubDate (RFC 822 GMT)/description` con extracto de 280 caracteres del primer mensaje. El host público se configura con `serenity.public-base-url` |

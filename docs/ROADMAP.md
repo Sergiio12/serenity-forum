@@ -75,7 +75,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Cache HTTP con ETag en listados públicos | ✅ 2.34.0: `ETag` débil + `304` en las lecturas anónimas (`PublicReadEtagFilter`), sobre la compresión de 2.33.0 |
 | Subida de imágenes (almacen local con límites, luego S3 compatible) | ⏳ |
 | Especificación OpenAPI generada del controlador REST | 💡 |
-| Endpoint de salud/versión para monitorización externa | ✅ parcial: `GET /api/health` (`{"status":"UP"}`) existe de raíz (verificado por `make api-surface`); la versión llegará cuando la CI vuelva a validar backend |
+| Endpoint de salud/versión para monitorización externa | ✅ v2.76.0: `GET /api/health` devuelve liveness y versión de `build-info` sin consultar la base de datos |
 
 ## Convenciones que no negociamos
 

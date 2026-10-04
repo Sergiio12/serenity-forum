@@ -4,6 +4,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.76.0] — 2026-10-04
+
+Salud operativa con versión de build
+
+### Añadido
+
+- **Versión observable sin consultar datos.** `GET /api/health` conserva su
+  liveness público y ahora devuelve también la versión empaquetada mediante
+  `build-info`. En IDE y tests sin artefacto empaquetado responde `dev`, sin
+  inventar una versión de despliegue.
+- **Contrato explícito y prueba de fallback.** La respuesta deja de ser un
+  `Map` implícito y pasa a un DTO estable (`status`, `version`), con cobertura
+  tanto del jar versionado como del classpath de desarrollo.
+
+### Cambiado
+
+- Maven genera `META-INF/build-info.properties` durante el empaquetado para
+  que los monitores puedan distinguir qué release está viva después de un
+  despliegue gradual.
+
+### Verificación
+
+- `make version-check`, `make schema-check`, `make deps-check` y la suite web
+  permanecen en verde. La suite Java queda pendiente de ejecución local por la
+  ausencia de JDK/Maven en este sandbox.
+
 ## [2.75.0] — 2026-10-03
 
 Sinónimos y fusiones de etiquetas
