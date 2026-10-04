@@ -45,6 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
         web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
+        schema-parity \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -59,7 +60,7 @@ help: ## Muestra este catálogo de objetivos
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
 check: version-check api-checkstyle api-test web-test web-lint deps-check tools-test tools-lint \
-       lint-sh api-surface schema-check a11y-check audit audit-rs-lint audit-rs-test \
+       lint-sh api-surface schema-check schema-parity a11y-check audit audit-rs-lint audit-rs-test \
        audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
@@ -162,14 +163,20 @@ api-surface: ## Cruza las llamadas del frontend con las rutas del backend (rotas
 	PYTHONPATH=tools/api-surface-map/src $(PYTHON) -m serenity_api_surface_map --root .
 	@echo "Superficie API cruzada: ninguna llamada rota."
 
-# Las dos herramientas siguientes ya existían y ya se documentaban en el README,
-# pero solo se podían invocar a mano: sin objetivo no entraban en `make check` ni
-# en la CI, y una comprobación que depende de que alguien se acuerde no comprueba
-# nada. Reproducen el esquema y el contraste sobre el código real, así que un
-# cambio que los rompa se ve aquí y no en producción.
+# Estas comprobaciones ya existían y ya se documentaban en el README, pero solo
+# se podían invocar a mano: sin objetivo no entraban en `make check` ni en la CI,
+# y una comprobación que depende de que alguien se acuerde no comprueba nada.
+# Reproducen el esquema, comparan sus dos dialectos y revisan el contraste sobre
+# el código real, así que un cambio que los rompa se ve aquí y no en producción.
 schema-check: ## Reproduce las migraciones Flyway y comprueba el esquema resultante
 	PYTHONPATH=tools/schema-map/src $(PYTHON) -m serenity_schema_map check
 	@echo "Esquema sin anomalías estructurales."
+
+schema-parity: ## Compara la forma de los esquemas H2 y PostgreSQL
+	PYTHONPATH=tools/schema-map/src $(PYTHON) -m serenity_schema_map \
+	  --migrations $(API_DIR)/src/main/resources/db/migration-postgres compare \
+	  --against $(API_DIR)/src/main/resources/db/migration
+	@echo "Paridad estructural H2/PostgreSQL correcta."
 
 a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
 	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check

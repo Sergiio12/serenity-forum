@@ -419,18 +419,21 @@ jobs:
       - name: Auditoría del repositorio
         run: make audit
 
-      # Las tres puertas siguientes existían como herramientas y se documentaban
+      # Las comprobaciones siguientes existían como herramientas y se documentaban
       # en el README, pero solo se invocaban a mano: sin objetivo de Makefile no
       # entraban ni en `make check` ni aquí, y una comprobación que depende de que
       # alguien se acuerde no comprueba nada. Cada una reproduce algo real —las
       # llamadas del frontend contra las rutas del backend, el esquema que dejan
-      # las migraciones y el contraste de los tokens del tema—, así que lo que
-      # rompan se ve en el push y no en producción.
+      # las migraciones, la paridad entre dialectos y el contraste de los tokens
+      # del tema—, así que lo que rompan se ve en el push y no en producción.
       - name: Superficie API cruzada (frontend ↔ backend)
         run: make api-surface
 
       - name: Esquema reproducido desde las migraciones
         run: make schema-check
+
+      - name: Paridad estructural H2/PostgreSQL
+        run: make schema-parity
 
       - name: Contraste WCAG AA del tema
         run: make a11y-check

@@ -1,11 +1,11 @@
 # `serenity-schema-map` — el mapa vivo del esquema
 
 Las migraciones Flyway son la única fuente de verdad sobre cómo es la base de
-datos, pero nadie —humano o máquina— debería tener que leerse 32 ficheros SQL
+datos, pero nadie —humano o máquina— debería tener que leerse 45 ficheros SQL
 para responder «¿qué columnas tiene `users`?» o «¿de dónde cuelga esta
 clave?». Esta herramienta **reproduce las migraciones en orden** como haría
 Flyway y mantiene el esquema resultante en memoria: desde ahí lo resume, lo
-describe tabla a tabla, lo dibuja y lo vigila.
+describe tabla a tabla, lo dibuja, compara dialectos y lo vigila.
 
 Es Python de biblioteca estándar, sin instalación y sin base de datos: el mapa
 se regenera en fracciones de segundo sobre el propio repositorio.
@@ -24,6 +24,11 @@ PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --mermai
 
 # Guardián para CI: exit 1 si hay anomalías estructurales
 PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map check
+
+# Paridad estructural entre H2 y PostgreSQL (tablas, columnas, claves e índices)
+PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map \
+  --migrations apps/api-java/src/main/resources/db/migration-postgres compare \
+  --against apps/api-java/src/main/resources/db/migration
 ```
 
 Las migraciones se leen de `apps/api-java/src/main/resources/db/migration`
@@ -38,6 +43,7 @@ a otra carpeta con `--migrations RUTA`.
 | `table NOMBRE` | Markdown de la tabla (columnas, relaciones salientes, índices) | terminal / pegar en una PR |
 | `markdown` | documento con huella «GENERADO», diagrama Mermaid `erDiagram` (`--mermaid`) y una sección por tabla | `docs/SCHEMA.md` |
 | `check` | nada si todo está en orden; lista de anomalías si no | CI (`exit 1`) |
+| `compare` | diferencias de forma entre dos historiales, tolerando adaptaciones dialectales | paridad H2/PostgreSQL |
 
 Las tablas sombra de Envers (`*_aud`) y el registro de revisiones (`revinfo`)
 se reconocen como infraestructura: no aparecen en el mapa ni disparan alarmas.
