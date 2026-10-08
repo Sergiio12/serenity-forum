@@ -209,6 +209,15 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     List<Post> findRecentByAuthorWithThread(@Param("authorId") Long authorId, Pageable pageable);
 
     /**
+     * Everything a member wrote, oldest first, for their data export: held
+     * messages included (they are theirs), messages of deleted threads
+     * included (the thread is gone for the community, not for its author).
+     */
+    @Query("select p from Post p join fetch p.thread t where p.author.id = :authorId "
+            + "order by p.createdAt asc, p.id asc")
+    List<Post> findAllByAuthorForExport(@Param("authorId") Long authorId, Pageable pageable);
+
+    /**
      * Visible monthly messages grouped by author. The staff can delete or
      * quarantine a message later, so this is deliberately derived from the
      * source rows instead of a resettable member counter.

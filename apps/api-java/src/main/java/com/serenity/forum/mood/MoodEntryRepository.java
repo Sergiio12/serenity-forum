@@ -23,4 +23,7 @@ public interface MoodEntryRepository extends JpaRepository<MoodEntry, Long> {
     /** Every logged day of the member, newest first, for streak calculations. */
     @Query("select m.entryDate from MoodEntry m where m.user.id = :userId order by m.entryDate desc")
     List<LocalDate> findDatesByUserId(@Param("userId") Long userId);
+
+    /** The whole diary of a member, oldest first, for their data export. */
+    List<MoodEntry> findByUserIdOrderByEntryDateAsc(Long userId, Pageable pageable);
 }

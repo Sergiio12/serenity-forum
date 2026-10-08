@@ -15,9 +15,9 @@ Notas transversales desde la 2.19.0:
   **100** filas (`size=9999` → 100).
 - **429 anti-abuso**: login/registro por IP; sondeo de nombres 60/h e IP; y por cuenta autenticada
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
-  por hora). El `detail` del error indica siempre qué canal se agotó.
+  por hora; exportación de datos propios 3 al día). El `detail` del error indica siempre qué canal se agotó.
 
-Esquema de base: migraciones Flyway `V1`–`V45` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V46` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -134,6 +134,7 @@ por qué.
 | DELETE | `/members/me/avatar`               | Elimina el avatar actual; idempotente, `204` |
 | GET    | `/members/{username}/avatar`       | JPEG normalizado público, `404` si no existe; la clave de almacenamiento nunca aparece en el JSON |
 | GET/PUT| `/members/me/settings`            | Preferencias del miembro                        |
+| GET    | `/members/me/export`              | **Mis datos** (ADR 0013): JSON descargable (`attachment`, `no-store`) con `format`, `profile` (correo incluido), `settings` y las secciones `threads`, `posts`, `wallPosts`, `wallComments`, `privateMessages` (solo los propios), `moodEntries`, `bookmarks`, `following`, cada una `{items, count, truncated}` con tope de 5000 filas. Nada escrito por otros. **3 por día y cuenta** (`429`); deja `data_exported` en `audit_log` |
 | POST/DELETE | `/members/{username}/follow` | Seguir / dejar de seguir                        |
 | GET    | `/members/{username}/followers`, `/following` | Grafos sociales                      |
 | GET    | `/members/{username}/rank`        | Título y trofeos del miembro                    |

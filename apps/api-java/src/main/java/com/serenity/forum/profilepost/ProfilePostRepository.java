@@ -35,6 +35,11 @@ public interface ProfilePostRepository extends JpaRepository<ProfilePost, Long> 
             countQuery = "select count(p.id) from ProfilePost p where p.owner.username = :owner")
     Page<ProfilePost> findWallOf(@Param("owner") String ownerUsername, Pageable pageable);
 
+    /** Every wall post a member wrote (on any wall), oldest first, for their data export. */
+    @Query("select p from ProfilePost p join fetch p.owner where p.author.id = :authorId "
+            + "order by p.createdAt asc, p.id asc")
+    List<ProfilePost> findAllByAuthorForExport(@Param("authorId") Long authorId, Pageable pageable);
+
     /**
      * The newest messages a member wrote on their own wall, without the page
      * count: the profile shows only the latest one as the member's status.

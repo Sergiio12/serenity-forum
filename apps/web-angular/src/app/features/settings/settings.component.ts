@@ -19,6 +19,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
+import { saveTextFile } from '../../shared/download';
 
 type SettingsTab = 'cuenta' | 'perfil' | 'notificaciones' | 'privacidad' | 'apariencia';
 
@@ -121,6 +122,7 @@ export class SettingsComponent implements OnInit {
   readonly today = new Date().toISOString().slice(0, 10);
 
   readonly ignoredMembers = signal<MemberCard[]>([]);
+  readonly exporting = signal(false);
   private readonly ignore = inject(IgnoreService);
 
   ngOnInit(): void {
@@ -432,6 +434,34 @@ export class SettingsComponent implements OnInit {
   }
 
   /** Stops ignoring a member from the settings list. */
+  /** Downloads the member's own data as a JSON file named after them and the day. */
+  exportData(): void {
+    if (this.exporting()) {
+      return;
+    }
+    this.exporting.set(true);
+    this.api.exportMyData().subscribe({
+      next: (data) => {
+        this.exporting.set(false);
+        const day = data.exportedAt.slice(0, 10);
+        saveTextFile(`serenity-${data.profile.username}-${day}.json`, JSON.stringify(data, null, 2),
+          'application/json;charset=UTF-8');
+        const truncated = [data.threads, data.posts, data.wallPosts, data.wallComments, data.privateMessages,
+          data.moodEntries, data.bookmarks, data.following].some((section) => section.truncated);
+        if (truncated) {
+          this.toast.warning('Tus datos se han descargado, pero alguna sección era tan larga que se ha '
+            + 'recortado. Escribe a la administración para recibir el resto.');
+        } else {
+          this.toast.success('Tus datos se han descargado.');
+        }
+      },
+      error: (error) => {
+        this.exporting.set(false);
+        this.toast.error(problemMessage(error, 'No se pudieron preparar tus datos.'));
+      },
+    });
+  }
+
   unignore(username: string): void {
     this.ignore.unignore(username).subscribe({
       next: () => {

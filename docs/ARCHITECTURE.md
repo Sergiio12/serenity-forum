@@ -114,12 +114,12 @@ Lo que sí es decisión de arquitectura:
 
 ## Paquetes del backend (`com.serenity.forum`)
 
-**32 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
+**36 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
 repositorios y DTOs, así que un cambio de una funcionalidad toca un paquete. El
 inventario está en el `README`; la tabla que había aquí era otra copia y había
 perdido cuatro paquetes (`access`, `mood`, `security`, `tag`).
 
-De esos 32, dos son decisiones documentadas aparte y conviene no leerlos como un
+De esos 36, dos son decisiones documentadas aparte y conviene no leerlos como un
 paquete más: **`moderation`** aplica el límite de roles del ADR 0007 (lo confidencial
 y la configuración, ADMIN; las consolas de trabajo, staff) y atraviesa hilos,
 mensajes, muro, conversaciones y usuarios; **`audit`** implementa el ADR 0006, con
@@ -148,6 +148,10 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
   moderación y administración.
 - `JwtAuthenticationFilter` valida el token en cada petición; el espectador (viewer) se propaga
   a los servicios para **privacidad efectiva** (ignorados, sanciones, muros privados).
+- **Derechos sobre los propios datos**: baja lógica de la cuenta (V15) y exportación
+  autoservicio de lo que el miembro aportó (`export`, ADR 0013): tres descargas al día,
+  solo contenido propio y rastro `data_exported` en `audit_log`. Lo que otros escribieron y
+  el trabajo interno del equipo se atienden como petición de acceso, a mano.
 
 ## Datos: migraciones (Flyway)
 

@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.84.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.85.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -597,7 +597,7 @@ Todo lo siguiente está operativo y verificado por los tests.
 ```
 apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
   checkstyle/checkstyle.xml          reglas de estilo (Sun checks adaptadas, 120 cols)
-  src/main/java/com/serenity/forum/  32 paquetes por dominio, 346 clases
+  src/main/java/com/serenity/forum/  36 paquetes por dominio, 429 clases
     access/          control de acceso del staff, invitaciones, registro de auditoría
     audit/           pista de auditoría por entidad (Envers) y borrado lógico
     auth/            login, registro, JWT HS256, TOTP, roles
@@ -607,6 +607,8 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     config/          SecurityConfig, propiedades, semilla de datos
     conversation/    mensajería privada
     edithistory/     revisiones de mensajes
+    event/           calendario comunitario y su suscripción iCalendar
+    export/          exportación de los datos propios del miembro (ADR 0013)
     feed/            RSS 2.0
     category/        categorías y subforos, visitas y marcados como leídos
     health/          GET /api/health y /api/health/ready
@@ -622,6 +624,8 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     presence/        conectados ahora
     prefix/          prefijos de hilo
     profilepost/     muro del perfil
+    resource/        recursos recomendados por categoría
+    safety/          señales de apoyo: léxico, cola revisada por personas (ADR 0012)
     search/          buscador
     security/        filtros de endurecimiento, limitadores, TOTP, IP de confianza
     siteconfig/      configuración del sitio en tabla clave/valor

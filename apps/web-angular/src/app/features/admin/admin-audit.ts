@@ -20,6 +20,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   totp_disabled: 'Segundo factor desactivado',
   password_changed: 'Contraseña cambiada',
   sessions_revoked: 'Sesiones cerradas',
+  data_exported: 'Datos propios descargados',
   invite_created: 'Invitación creada',
   invite_revoked: 'Invitación retirada',
   invite_used: 'Invitación usada',

@@ -35,6 +35,14 @@ public interface ConversationMessageRepository extends JpaRepository<Conversatio
     Optional<ConversationMessage> findFirstByConversationIdOrderByIdDesc(Long conversationId);
 
     /**
+     * The private messages a member sent —only theirs: what the other party
+     * wrote is the other party's data—, oldest first, for the data export.
+     */
+    @Query("select m from ConversationMessage m join fetch m.conversation where m.author.id = :authorId "
+            + "order by m.id asc")
+    List<ConversationMessage> findAllByAuthorForExport(@Param("authorId") Long authorId, Pageable pageable);
+
+    /**
      * Counts the messages of a conversation written after the given instant by somebody else.
      */
     long countByConversationIdAndAuthorIdNotAndCreatedAtAfter(Long conversationId, Long authorId, Instant after);

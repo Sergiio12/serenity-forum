@@ -86,6 +86,7 @@ import {
   RecordAudit,
   RecordEntityOption,
   RecordRevision,
+  MemberExport,
 } from './models/api.models';
 
 /**
@@ -661,6 +662,11 @@ export class ForumApi {
 
   updateSettings(changes: Partial<UserSettings>): Observable<UserSettings> {
     return this.http.put<UserSettings>('/api/members/me/settings', changes);
+  }
+
+  /** Everything the member gave the board, as a JSON document to keep (rate limited). */
+  exportMyData(): Observable<MemberExport> {
+    return this.http.get<MemberExport>('/api/members/me/export');
   }
 
   /** Reads the authenticated Web Push capability without touching public caches. */

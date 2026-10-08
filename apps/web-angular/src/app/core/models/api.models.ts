@@ -1024,3 +1024,28 @@ export interface SafetyTerm {
   enabled: boolean;
   createdAt: string;
 }
+
+// ---- Data export ----
+
+/** A capped section of the export; `truncated` when more rows existed than fit. */
+export interface MemberExportSection<T> {
+  items: T[];
+  count: number;
+  truncated: boolean;
+}
+
+/** Answer of `GET /api/members/me/export` (`format` names the edition of its shape). */
+export interface MemberExport {
+  exportedAt: string;
+  format: string;
+  profile: { username: string; email: string; role: string; memberSince: string } & Record<string, unknown>;
+  settings: UserSettings;
+  threads: MemberExportSection<unknown>;
+  posts: MemberExportSection<unknown>;
+  wallPosts: MemberExportSection<unknown>;
+  wallComments: MemberExportSection<unknown>;
+  privateMessages: MemberExportSection<unknown>;
+  moodEntries: MemberExportSection<unknown>;
+  bookmarks: MemberExportSection<unknown>;
+  following: MemberExportSection<string>;
+}

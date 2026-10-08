@@ -4,6 +4,47 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.85.0] — 2026-10-08
+
+Mis datos: cada miembro puede llevarse lo que escribió sin pedírselo a nadie
+(ADR 0013). Es la otra mitad de la baja de cuenta que ya existía.
+
+### Añadido
+
+- **`GET /api/members/me/export`** (paquete `export`): un JSON descargable
+  (`attachment`, `no-store`, `format: serenity-member-export/1`) con el perfil
+  —correo incluido—, los ajustes y, en secciones `{items, count, truncated}`,
+  los hilos abiertos, las respuestas (también las retenidas y las de hilos
+  retirados), lo escrito en muros, los comentarios del muro, **solo los propios
+  mensajes** de cada conversación privada, el diario de ánimo, los marcadores y
+  a quién sigue. Una consulta por sección, con las uniones que el DTO necesita.
+- **«Descargar mis datos»** en Ajustes › Privacidad: guarda
+  `serenity-<usuario>-<día>.json` y avisa si alguna sección se recortó.
+- Etiqueta «Datos propios descargados» (`data_exported`) en la consola de
+  auditoría.
+
+### Seguridad y límites
+
+- Lo que escribieron otras personas, las notas del equipo, las denuncias, las
+  señales de apoyo, las IP y los secretos (contraseña, TOTP, claves de
+  almacenamiento) **no** salen en el fichero; el ADR explica cada exclusión.
+- **Tres descargas por día y cuenta** (`429` con el motivo) y tope de 5000
+  filas por sección: acotan el daño de una sesión robada y el coste de una
+  cuenta masiva.
+- Cada descarga queda en `audit_log` como `data_exported`.
+
+### Corregido
+
+- El inventario de paquetes del `README` y de `ARCHITECTURE.md` no listaba
+  `event`, `resource` ni `safety`; ahora refleja los 36 paquetes reales.
+
+### Verificación
+
+- `MemberExportFlowTest` (3): contenido propio y nada ajeno en ambos sentidos,
+  cabeceras, límite diario con rastro, y 401 sin sesión.
+- `settings.component.spec` (+2): nombre y tipo del fichero, aviso de recorte,
+  motivo del `429`. `admin-audit` conserva la paridad de etiquetas.
+
 ## [2.84.0] — 2026-10-08
 
 Señales de apoyo: el foro acompaña a quien escribe en un mal momento y avisa al

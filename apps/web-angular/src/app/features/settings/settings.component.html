@@ -251,6 +251,18 @@
               </button>
             </div>
             <div class="settings-block">
+              <h3><app-icon name="download" [size]="13" /> Mis datos</h3>
+              <p class="muted">
+                Descarga en un archivo JSON todo lo que has escrito y guardado aquí: perfil, ajustes, hilos,
+                mensajes, muro, tus mensajes privados, diario de ánimo, marcadores y a quién sigues. Lo que
+                escribieron otras personas no va incluido.
+              </p>
+              <button class="btn btn-ghost btn-sm" type="button" [disabled]="exporting()" (click)="exportData()">
+                <app-icon name="download" [size]="13" />
+                {{ exporting() ? 'Preparando…' : 'Descargar mis datos' }}
+              </button>
+            </div>
+            <div class="settings-block">
               <h3><app-icon name="mail" [size]="13" /> Mensajes privados</h3>
               @for (option of policyOptions; track option.value) {
                 <button class="policy" type="button" (click)="setPolicy('dmPolicy', option.value)"

@@ -150,6 +150,68 @@ describe('SettingsComponent', () => {
     expect(fixture.componentInstance.settings()?.notifyLikes).toBe(false);
   });
 
+  describe('descarga de mis datos', () => {
+    const EXPORT = {
+      exportedAt: '2026-10-08T10:00:00Z',
+      format: 'serenity-member-export/1',
+      profile: { username: 'nube_tinta', email: 'n@test.local', role: 'MEMBER', memberSince: '2026-01-01T00:00:00Z' },
+      settings: SETTINGS,
+      threads: { items: [], count: 0, truncated: false },
+      posts: { items: [{ content: 'hola' }], count: 1, truncated: false },
+      wallPosts: { items: [], count: 0, truncated: false },
+      wallComments: { items: [], count: 0, truncated: false },
+      privateMessages: { items: [], count: 0, truncated: false },
+      moodEntries: { items: [], count: 0, truncated: false },
+      bookmarks: { items: [], count: 0, truncated: false },
+      following: { items: [], count: 0, truncated: false },
+    };
+
+    function bootWithDownloadSpy(): { component: SettingsComponent; saved: Array<{ name: string; type: string }> } {
+      const saved: Array<{ name: string; type: string }> = [];
+      const urls = URL as unknown as { createObjectURL?: unknown; revokeObjectURL?: unknown };
+      urls.createObjectURL = (blob: Blob) => { saved.push({ name: '', type: blob.type }); return 'blob:x'; };
+      urls.revokeObjectURL = () => undefined;
+      jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        saved[saved.length - 1].name = this.download;
+      });
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      return { component: fixture.componentInstance, saved };
+    }
+
+    it('guarda el JSON con el nombre del miembro y el día, y avisa si algo se recortó', () => {
+      const feedback = TestBed.inject(FeedbackService);
+      const notices: string[] = [];
+      jest.spyOn(feedback, 'success').mockImplementation((message: string) => { notices.push('ok:' + message); });
+      jest.spyOn(feedback, 'warning').mockImplementation((message: string) => { notices.push('warn:' + message); });
+      const { component, saved } = bootWithDownloadSpy();
+
+      component.exportData();
+      http.expectOne('/api/members/me/export').flush(EXPORT);
+      expect(saved).toEqual([{ name: 'serenity-nube_tinta-2026-10-08.json', type: 'application/json;charset=utf-8' }]);
+      expect(notices).toEqual(['ok:Tus datos se han descargado.']);
+      expect(component.exporting()).toBe(false);
+
+      component.exportData();
+      http.expectOne('/api/members/me/export').flush({ ...EXPORT, posts: { items: [], count: 5000, truncated: true } });
+      expect(notices[1]).toContain('warn:');
+      expect(notices[1]).toContain('recortado');
+    });
+
+    it('muestra el motivo cuando el servidor rechaza la descarga', () => {
+      const feedback = TestBed.inject(FeedbackService);
+      const errors: string[] = [];
+      jest.spyOn(feedback, 'error').mockImplementation((message: string) => { errors.push(message); });
+      const { component } = bootWithDownloadSpy();
+      component.exportData();
+      http.expectOne('/api/members/me/export').flush({ detail: 'Vuelve a intentarlo mañana.' },
+        { status: 429, statusText: 'Too Many Requests' });
+      expect(errors).toEqual(['Vuelve a intentarlo mañana.']);
+      expect(component.exporting()).toBe(false);
+    });
+  });
+
   describe('cambio de contraseña', () => {
     function bootPassword(): SettingsComponent {
       const fixture = TestBed.createComponent(SettingsComponent);
