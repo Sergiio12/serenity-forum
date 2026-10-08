@@ -10,6 +10,7 @@ import { notificationKind } from './core/notification-kinds';
 import { notificationLink } from './core/notification-link';
 import { ThemeService } from './core/theme.service';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
+import { SupportCardComponent } from './shared/support-card/support-card.component';
 import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outlet.component';
 import { CalmService } from './core/calm.service';
 import { ReadingNudgeService } from './core/reading-nudge.service';
@@ -49,7 +50,7 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, FeedbackOutletComponent,
+  imports: [AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, SupportCardComponent, FeedbackOutletComponent,
     MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',

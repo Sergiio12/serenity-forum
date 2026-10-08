@@ -103,14 +103,17 @@ sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualqu
 ## Mensajes — `/posts`
 
 Cada `Post` incluye `thanksCount` y `thankedByMe` además del resumen de reacciones;
-las gracias no cambian `reactionScore` ni `myReaction`.
+las gracias no cambian `reactionScore` ni `myReaction`. `supportOffered` solo
+viene a `true` en la respuesta a quien acaba de publicar o editar (nunca en una
+lectura ni para terceros): el cliente le muestra la tarjeta de apoyo. No dice
+por qué.
 
 | Método | Ruta                        | Descripción                                       |
 | ------ | --------------------------- | ------------------------------------------------- |
 | POST   | `/posts/{id}/react`         | Reacción: añadir, cambiar o quitar               |
 | POST   | `/posts/{id}/thank`         | Dar o retirar un agradecimiento; responde `{thanksCount, thankedByMe}` |
 | GET    | `/posts/{id}/reactions`     | Quién reaccionó: `{total, groups[{type, label, count, members[{member, reactedAt}]}]}`, tipos en orden fijo y miembros del más reciente al más antiguo (hasta 200); público; 404 si no vería el mensaje |
-| PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión       |
+| PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión. El texto nuevo pasa por los filtros de palabras (`BLOCK` → 400 sin tocar el mensaje; `QUARANTINE` retiene una respuesta editada como si fuera nueva y, en el mensaje de apertura, pide reformular con 400) y por el léxico de apoyo |
 | DELETE | `/posts/{id}`               | Borrar con motivo                                 |
 | POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |
 | GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}` (autor o STAFF)        |
@@ -142,8 +145,8 @@ las gracias no cambian `reactionScore` ni `myReaction`.
 | Método | Ruta                                | Descripción                        |
 | ------ | ----------------------------------- | ---------------------------------- |
 | GET    | `/members/{username}/wall`          | Publicaciones con **comentarios anidados** y `likesUsernames` (para «A X le gusta esto.») |
-| POST   | `/members/{username}/wall`          | Publicar en el muro                |
-| POST   | `/profile-posts/{ref}/comments`     | Comentar una publicación del muro  |
+| POST   | `/members/{username}/wall`          | Publicar en el muro; la respuesta puede traer `supportOffered` (solo para quien escribe) |
+| POST   | `/profile-posts/{ref}/comments`     | Comentar una publicación del muro; misma marca `supportOffered` |
 | POST   | `/profile-posts/comments/{ref}/like` | Me gusta en un comentario         |
 | POST   | `/profile-posts/{ref}/like`         | Me gusta                           |
 | PUT    | `/profile-posts/{ref}`              | Editar cuerpo (autor/STAFF)        |
@@ -213,7 +216,7 @@ las gracias no cambian `reactionScore` ni `myReaction`.
 
 | Método | Ruta                                            | Descripción                        |
 | ------ | ----------------------------------------------- | ---------------------------------- |
-| POST   | `/reports`                                      | Denunciar un mensaje (`postId`) o una publicación de muro (`profilePostId`), exactamente uno; 201 con la denuncia ya resuelta a su contenido (`contextType` HILO/MURO, título o dueño, `content` con autor y extracto); 409 si ya hay una abierta del mismo denunciante |
+| POST   | `/reports`                                      | Denunciar un mensaje (`postId`) o una publicación de muro (`profilePostId`), exactamente uno; `category` ∈ `RULE_BREAK` (defecto), `SPAM`, `CONCERN` («me preocupa esta persona»: además de la denuncia abre una señal de apoyo `MEMBER_REPORT` de gravedad alta); 201 con la denuncia ya resuelta a su contenido (`contextType` HILO/MURO, título o dueño, `content` con autor y extracto); 409 si ya hay una abierta del mismo denunciante |
 | GET    | `/reports`                                      | Cola del staff; `?status=OPEN|RESOLVED|DISMISSED&page&size`. `contextType: ELIMINADO` cuando el contenido ya no existe |
 | POST   | `/reports/{id}/resolve`, `/dismiss`             | Resolver/descartar                 |
 | POST   | `/reports/bulk` `{ids, action, note}`           | Cierre por lotes (`action` = `RESOLVE`/`DISMISS`, hasta 50 ids; las revisadas o inexistentes se omiten y el resultado devuelve `requested`/`processed`/`skipped`) |
@@ -222,6 +225,14 @@ las gracias no cambian `reactionScore` ni `myReaction`.
 | POST   | `/admin/word-filters` `{pattern, action}`       | Crear regla (`action` = `QUARANTINE`/`BLOCK`); el patrón se guarda en minúsculas y sin acentos, y no se admite dos veces |
 | PUT    | `/admin/word-filters/{id}/enabled` `{enabled}`  | Pausar o reactivar una regla conservando su historial |
 | DELETE | `/admin/word-filters/{id}`                      | Eliminar una regla |
+| GET    | `/moderation/safety`                            | Cola de señales de apoyo (permiso de denuncias): `?status=open|reviewed&page&size`; abiertas primero, luego las urgentes, luego las más recientes. Cada señal trae `member`, `source` (`LEXICON`/`MEMBER_REPORT`), `severity` (`HIGH`/`MEDIUM`), `contentType` (`POST`/`PROFILE_POST`/`PROFILE_COMMENT`), claves para enlazar, `excerpt` leído en vivo (`contentDeleted` cuando ya no existe), `matchedTerms`, denunciante y nota, y la revisión |
+| GET    | `/moderation/safety/overview`                   | `{open, openHigh, reviewed}` para el distintivo de la pestaña |
+| GET    | `/moderation/safety/members/{u}`                | Las 20 señales más recientes sobre un miembro |
+| POST   | `/moderation/safety/{key}/review` `{outcome, note?}` | Una persona cierra la señal: `outcome` ∈ `SUPPORT_OFFERED`, `ESCALATED`, `NO_ACTION`, `FALSE_POSITIVE`; 400 si ya estaba revisada. Deja `SAFETY_REVIEWED` en el registro de moderación y `safety_signal_reviewed` en el de seguridad |
+| GET    | `/admin/safety-terms`                           | Léxico de apoyo (permiso de automoderación): `{id, pattern, severity, enabled, createdAt}` |
+| POST   | `/admin/safety-terms` `{pattern, severity}`     | Añadir expresión; se guarda normalizada (minúsculas, sin acentos); 409 si existe; una retirada antes revive con la gravedad nueva |
+| PUT    | `/admin/safety-terms/{id}/enabled` `{enabled}`  | Pausar o reactivar una expresión |
+| DELETE | `/admin/safety-terms/{id}`                      | Retirar una expresión (borrado lógico) |
 | POST   | `/moderation/users/{u}/warn`                    | Aviso formal                       |
 | GET    | `/moderation/users/{u}/warnings`, `/history`    | Historial del miembro              |
 | POST   | `/moderation/users/{u}/ban`, `/unban`           | Baneo temporal o permanente        |
@@ -232,7 +243,7 @@ las gracias no cambian `reactionScore` ni `myReaction`.
 | GET    | `/me/sanction`                                  | Sanción activa del espectador      |
 | POST   | `/appeals`, `GET /moderation/appeals`, `POST …/{id}/assign|resolve` | Recursos de sanción |
 | GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; auditado) |
-| GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN` |
+| GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN`, `SEÑAL`, `LÉXICO DE APOYO` |
 | GET    | `/moderation/overview`                          | Contadores del panel: denuncias, sanciones, apelaciones, aislamientos, avisos, `quarantined` y `pending` (todo lo que espera veredicto) |
 | GET    | `/moderation/pending-count`                     | `{count}`: solo el `pending` del panel, para el distintivo del enlace «Moderación» que la SPA sondea con los contadores de la campana |
 | GET    | `/moderation/quarantine`, `POST …/{id}/approve|reject` | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) y veredicto |

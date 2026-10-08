@@ -9,6 +9,10 @@ import { AppNotification } from './models/api.models';
  * the thread from the start. Null when there is nowhere to go.
  */
 export function notificationLink(notification: AppNotification): { commands: unknown[]; extras?: NavigationExtras } | null {
+  if (notification.type === 'SAFETY_SIGNAL') {
+    // The nudge opens the queue, never the message: the context is there.
+    return { commands: ['/moderacion'], extras: { queryParams: { pestana: 'senales' } } };
+  }
   if (notification.threadId === null) {
     return null;
   }

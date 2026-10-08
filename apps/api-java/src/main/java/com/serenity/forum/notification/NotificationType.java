@@ -22,5 +22,7 @@ public enum NotificationType {
     WARNING,
     SOLUTION,
     /** A new thread wears a tag the member watches. */
-    TAG_THREAD
+    TAG_THREAD,
+    /** Staff only: a member may need support; the queue has the details. */
+    SAFETY_SIGNAL
 }

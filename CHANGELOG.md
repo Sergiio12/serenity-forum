@@ -4,6 +4,80 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.84.0] — 2026-10-08
+
+Señales de apoyo: el foro acompaña a quien escribe en un mal momento y avisa al
+equipo sin bloquear a nadie (ADR 0012). De paso, la rama vuelve a compilar y a
+pasar su propia puerta de calidad.
+
+### Añadido
+
+- **Léxico de apoyo** (`safety_terms`, V46): 30 expresiones en español e inglés
+  con gravedad `HIGH`/`MEDIUM`, curadas desde Administración › Automoderación
+  (`/api/admin/safety-terms`). Se guardan normalizadas y se comparan como los
+  filtros de palabras.
+- **Detección sin bloqueo.** Al publicar o editar un mensaje de hilo (la
+  apertura con su título), una publicación del muro o un comentario del muro,
+  el texto se compara con el léxico. Si coincide, el mensaje se publica íntegro,
+  se abre una señal (`safety_signals`) y la respuesta a quien escribe trae
+  `supportOffered: true`. Las lecturas y los demás nunca lo ven. El equipo está
+  exento, como en los filtros.
+- **Tarjeta de apoyo** en la SPA: agradece, ofrece la línea 024, el 112 y
+  `/ayuda`, y recuerda que el foro no sustituye la atención profesional. No
+  menciona detección alguna; se muestra como mucho una vez cada 45 minutos.
+- **Cola «Señales»** en Moderación (`/moderacion?pestana=senales`,
+  `/api/moderation/safety`): abiertas primero, urgentes después; extracto leído
+  en vivo, enlace al contexto, nota del denunciante, señales anteriores del
+  miembro y revisión con resultado (`SUPPORT_OFFERED`, `ESCALATED`,
+  `NO_ACTION`, `FALSE_POSITIVE`) y nota. Las `HIGH` avisan al equipo por la
+  campana (`SAFETY_SIGNAL`, que abre la cola); las `MEDIUM` solo cuentan.
+- **«Me preocupa esta persona»**: nueva categoría de denuncia `CONCERN` que,
+  además de la denuncia, abre una señal `MEMBER_REPORT` de gravedad alta.
+- `docs/BACKLOG.md`: lista viva de deuda y mejoras con prioridad, riesgo y
+  estado.
+
+### Corregido
+
+- La API no compilaba: `AvatarStorageService` importaba
+  `javax.imageio.ImageInputStream` desde el paquete equivocado.
+- Tres pruebas fallaban en aislamiento (`TagAliasFlowTest`,
+  `CommunityEventFlowTest`, `ConditionalReadsTest`): choque de sobrecarga con
+  `BaseIntegrationTest.createThread` y aserciones sobre un orden no
+  garantizado.
+- Checkstyle: `NotificationService` incumplía `ParameterNumber`.
+- **Las ediciones esquivaban la automoderación.** `PUT /posts/{id}` aplica ahora
+  los filtros de palabras: `BLOCK` rechaza la edición sin tocar el mensaje;
+  `QUARANTINE` retiene una respuesta editada como si fuera nueva (y devuelve
+  sus contadores hasta la aprobación) y, en la apertura de un hilo, pide
+  reformular en vez de ocultar la conversación de todos.
+
+### Seguridad y límites
+
+- La señal no copia el texto: guarda ids, términos y revisión; el extracto se
+  lee en vivo y desaparece con el mensaje. El registro de seguridad anota la
+  señal sin los términos.
+- Retención: las señales revisadas se borran a los 180 días (tarea nocturna
+  auditada); eliminar una cuenta borra todas sus señales.
+- Las conversaciones privadas no se leen. Nada decide nada sobre una persona:
+  cada señal la cierra alguien del equipo y queda en `moderation_log`
+  (`SAFETY_REVIEWED`, `SAFETY_TERM_*`) y en `audit_log`.
+- La cola exige el permiso de denuncias; el léxico, el de automoderación. Un
+  miembro recibe 403 en ambos.
+
+### Verificación
+
+- `SafetySignalFlowTest` (7 pruebas): publicación íntegra con tarjeta, cola y
+  campana, revisión única con rastro, señal media silenciosa y edición
+  re-cribada, muro y comentarios, exención del equipo, denuncia `CONCERN`,
+  léxico (normalización, duplicados, pausa, revivir) y retención/borrado con
+  la cuenta.
+- `WordFilterFlowTest.anEditGoesThroughTheSameScreeningAsANewMessage`.
+- Jest: `SupportNudgeService`, `SupportCardComponent` (no menciona detección),
+  `SafetyQueueComponent`, `SafetyTermsComponent`, enlace de la campana y tablas
+  de etiquetas contrastadas con los enums de la API. 598 pruebas en 89 suites.
+- API: 426/427 pruebas (1 omitida), checkstyle limpio, `schema-check` y
+  `schema-parity` sin anomalías, `api-surface` sin rutas rotas.
+
 ## [2.83.0] — 2026-10-04
 
 Suscripción iCalendar del calendario comunitario

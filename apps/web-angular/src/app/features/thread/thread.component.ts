@@ -22,6 +22,7 @@ import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
+import { SupportNudgeService } from '../../core/support-nudge.service';
 import { TagService } from '../../core/tag.service';
 import { MultiQuoteService } from '../../core/multi-quote.service';
 import { NotificationStreamService } from '../../core/notification-stream.service';
@@ -65,6 +66,7 @@ const REPORT_CATEGORIES: ReadonlyArray<{
 }> = [
   { value: 'RULE_BREAK', label: 'Rompe las normas', hint: 'Faltas de respeto, contenido inadecuado…' },
   { value: 'SPAM', label: 'Spam o publicidad', hint: 'Promoción, bots, enlaces engañosos…' },
+  { value: 'CONCERN', label: 'Me preocupa esta persona', hint: 'Crees que quien escribe puede necesitar apoyo' },
 ] as const;
 
 @Component({
@@ -87,6 +89,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
+  private readonly supportNudge = inject(SupportNudgeService);
   private readonly confirm = inject(ConfirmService);
 
   readonly auth = inject(AuthStore);
@@ -660,6 +663,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.replySensitive.set(false);
         this.sending.set(false);
         this.insertReply(created);
+        if (created.supportOffered) {
+          this.supportNudge.offer();
+        }
       },
       error: (error) => {
         this.sending.set(false);
@@ -940,6 +946,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
       next: (updated) => {
         this.editingPostId.set(null);
         this.replacePost(updated);
+        if (updated.supportOffered) {
+          this.supportNudge.offer();
+        }
       },
       error: (error) => this.toast.error(this.messageOf(error, 'No se pudo editar el mensaje.')),
     });

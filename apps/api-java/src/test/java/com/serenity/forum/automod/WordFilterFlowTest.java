@@ -242,6 +242,45 @@ class WordFilterFlowTest extends BaseIntegrationTest {
         assertThat(unreadOf(memberToken)).isEqualTo(2);
     }
 
+    @Test
+    void anEditGoesThroughTheSameScreeningAsANewMessage() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("edicion");
+        String memberToken = login(member, "Password123");
+        createFilter(admin, "zarandajaedicionbloqueo", "BLOCK");
+        createFilter(admin, "zarandajaedicionretenida", "QUARANTINE");
+        long threadId = createThread(memberToken, "desahogo", "Hilo de la edición filtrada",
+                "Mensaje inicial sin la palabra filtrada");
+        JsonNode reply = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken,
+                "{\"content\":\"Una respuesta limpia al principio\"}"));
+        long postId = reply.path("id").asLong();
+        long openingId = jsonOf(getAs("/api/threads/" + threadId, memberToken)).path("posts").path("items").get(0)
+                .path("id").asLong();
+
+        // A BLOCK rule refuses the edit and the message stays as it was.
+        putAs("/api/posts/" + postId, memberToken,
+                "{\"content\":\"Ahora con zarandajaedicionbloqueo dentro\"}").andExpect(status().isBadRequest());
+        JsonNode unchanged = jsonOf(getAs("/api/threads/" + threadId, memberToken)).path("posts").path("items")
+                .get(1);
+        assertThat(unchanged.path("content").asText()).isEqualTo("Una respuesta limpia al principio");
+
+        // A QUARANTINE rule on the opening message asks for a rewording instead.
+        putAs("/api/posts/" + openingId, memberToken,
+                "{\"content\":\"Apertura con zarandajaedicionretenida dentro\"}").andExpect(status().isBadRequest());
+
+        // The same rule on a reply holds it: the thread loses the reply until a verdict.
+        long repliesBefore = jsonOf(getAs("/api/threads/" + threadId, admin)).path("replyCount").asLong();
+        JsonNode held = jsonOf(putAs("/api/posts/" + postId, memberToken,
+                "{\"content\":\"Respuesta con zarandajaedicionretenida dentro\"}").andExpect(status().isOk()));
+        assertThat(held.path("quarantined").asBoolean()).isTrue();
+        assertThat(findPostId(jsonOf(getAs("/api/moderation/quarantine", admin)), postId)).isTrue();
+        assertThat(jsonOf(getAs("/api/threads/" + threadId, admin)).path("replyCount").asLong())
+                .isEqualTo(repliesBefore - 1);
+        postAs("/api/moderation/quarantine/" + postId + "/approve", admin, null).andExpect(status().isNoContent());
+        assertThat(jsonOf(getAs("/api/threads/" + threadId, admin)).path("replyCount").asLong())
+                .isEqualTo(repliesBefore);
+    }
+
     private long unreadOf(String token) throws Exception {
         return jsonOf(getAs("/api/notifications/unread-count", token)).path("count").asLong();
     }

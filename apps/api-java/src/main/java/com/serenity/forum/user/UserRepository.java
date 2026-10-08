@@ -49,6 +49,9 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
 
     List<ForumUser> findByUsernameIn(List<String> usernames);
 
+    /** The living accounts of the team, for the notices every moderator must see. */
+    List<ForumUser> findByRoleInAndDeletedAtIsNull(java.util.Collection<Role> roles);
+
     /**
      * Finds a member by username or email, used for logins. Deleted accounts
      * are still returned so the authentication layer can reject them with a

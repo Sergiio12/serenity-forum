@@ -33,6 +33,7 @@ public class NotificationService {
     private final com.serenity.forum.conversation.ConversationRepository conversations;
     private final com.serenity.forum.post.PostRepository posts;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
             UserSettingsRepository settingsRepository, NotificationStreamService stream,
             PushDeliveryService pushDelivery,

@@ -20,6 +20,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { FeedbackService } from '../../core/feedback.service';
+import { SupportNudgeService } from '../../core/support-nudge.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -37,6 +38,7 @@ const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', '
 const REPORT_CATEGORIES: ReadonlyArray<{ value: ReportCategory; label: string; hint: string }> = [
   { value: 'RULE_BREAK', label: 'Rompe las normas', hint: 'Faltas de respeto, contenido inadecuado…' },
   { value: 'SPAM', label: 'Spam o publicidad', hint: 'Promoción, bots, enlaces engañosos…' },
+  { value: 'CONCERN', label: 'Me preocupa esta persona', hint: 'Crees que quien escribe puede necesitar apoyo' },
 ] as const;
 
 type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
@@ -65,6 +67,7 @@ export class ProfileComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
+  private readonly supportNudge = inject(SupportNudgeService);
 
   readonly auth = inject(AuthStore);
   private readonly confirm = inject(ConfirmService);
@@ -219,6 +222,9 @@ export class ProfileComponent implements OnInit {
         this.wallTotal.update((total) => total + 1);
         this.composer.set('');
         this.wallSending.set(false);
+        if (post.supportOffered) {
+          this.supportNudge.offer();
+        }
       },
       error: (error) => {
         this.wallSending.set(false);
@@ -934,6 +940,9 @@ export class ProfileComponent implements OnInit {
         this.replacePost(fresh);
         this.commentingOn.set(null);
         this.commentDraft.set('');
+        if (fresh.supportOffered) {
+          this.supportNudge.offer();
+        }
       },
       error: (error) => this.toast.error(this.detailOf(error, 'No se pudo publicar el comentario.')),
     });

@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { SiteConfig } from '../../core/models/api.models';
 import { AdminComponent } from './admin.component';
 import { ForumApi } from '../../core/forum-api.service';
+import { SafetyApi } from '../../core/safety-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -48,6 +49,7 @@ describe('AdminComponent — pestaña de configuración del sitio', () => {
       imports: [AdminComponent],
       providers: [
         provideRouter([]),
+        { provide: SafetyApi, useValue: { terms: () => of([]) } },
         {
           provide: ForumApi,
           useValue: {

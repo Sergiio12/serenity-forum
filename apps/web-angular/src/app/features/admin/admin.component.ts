@@ -36,6 +36,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
 import { saveTextFile } from '../../shared/download';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
 import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './admin-audit';
+import { SafetyTermsComponent } from './safety-terms.component';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -77,7 +78,7 @@ export const ADMIN_TABS = [
   selector: 'app-admin',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent],
+    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',

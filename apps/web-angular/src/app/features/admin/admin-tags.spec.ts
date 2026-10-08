@@ -6,6 +6,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
+import { SafetyApi } from '../../core/safety-api.service';
 import { ManagedTag } from '../../core/models/api.models';
 import { AdminComponent } from './admin.component';
 
@@ -33,6 +34,7 @@ describe('AdminComponent — vocabulario de etiquetas', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
         { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true } },
+        { provide: SafetyApi, useValue: { terms: () => of([]) } },
         {
           provide: ForumApi,
           useValue: {

@@ -13,6 +13,7 @@ import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserService;
@@ -50,11 +51,13 @@ public class ProfilePostService {
     private final MentionService mentionService;
     private final com.serenity.forum.user.SettingsService settingsService;
     private final AuditService audit;
+    private final SafetySignalService safety;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ProfilePostService(WallStores stores, UserService userService, NotificationService notificationService,
             ModerationService moderationService, IsolationService isolationService, MentionService mentionService,
-            com.serenity.forum.user.SettingsService settingsService, AuditService audit) {
+            com.serenity.forum.user.SettingsService settingsService, AuditService audit, SafetySignalService safety) {
+        this.safety = safety;
         this.stores = stores;
         this.userService = userService;
         this.notificationService = notificationService;
@@ -99,7 +102,8 @@ public class ProfilePostService {
         notificationService.notify(owner, author, NotificationType.PROFILE_POST, null, null,
                 author.getUsername() + " ha escrito en tu perfil: " + excerpt(post.getBody()));
         mentionService.notifyMentions(post.getBody(), author, null, null);
-        return toDto(post, author);
+        ProfilePostDto dto = toDto(post, author);
+        return safety.screenWallPost(post) ? dto.withSupportOffered() : dto;
     }
 
     /**
@@ -145,7 +149,8 @@ public class ProfilePostService {
                     commenter.getUsername() + " ha comentado tu publicación: " + excerpt(saved.getBody()));
         }
         mentionService.notifyMentions(saved.getBody(), commenter, null, null);
-        return toDto(post, commenter);
+        ProfilePostDto dto = toDto(post, commenter);
+        return safety.screenWallComment(saved) ? dto.withSupportOffered() : dto;
     }
 
     /**
@@ -272,7 +277,7 @@ public class ProfilePostService {
             LikeSummary summary = likes.getOrDefault(post.getId(), LikeSummary.NONE);
             rendered.add(new ProfilePostDto(post.getId(), post.getPublicKey(), cards.get(post.getAuthor().getId()),
                     post.getBody(), post.getLikeCount(), summary.likedByViewer(), summary.usernames(),
-                    commentsByPost.getOrDefault(post.getId(), List.of()), post.getCreatedAt()));
+                    commentsByPost.getOrDefault(post.getId(), List.of()), post.getCreatedAt(), false));
         }
         return rendered;
     }

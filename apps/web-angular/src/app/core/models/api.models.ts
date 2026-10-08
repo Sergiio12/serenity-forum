@@ -22,10 +22,11 @@ export interface MemberCard {
 
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 
-export type ReportCategory = 'RULE_BREAK' | 'SPAM';
+/** `CONCERN` is «me preocupa esta persona»: it also opens a safety signal. */
+export type ReportCategory = 'RULE_BREAK' | 'SPAM' | 'CONCERN';
 
 export type NotificationType = 'REPLY' | 'LIKE' | 'THANK' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
-  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING';
+  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING' | 'SAFETY_SIGNAL';
 
 /** A comment under a profile wall post, likeable on its own. */
 export interface ProfilePostComment {
@@ -51,6 +52,8 @@ export interface ProfilePost {
   likesUsernames: string[];
   comments: ProfilePostComment[];
   createdAt: string;
+  /** Only in the answer to a write: show the author the support card. */
+  supportOffered?: boolean;
 }
 
 export interface PollOption {
@@ -424,6 +427,8 @@ export interface Post {
   sensitiveContent?: boolean;
   /** Anti-spam quarantine: visible only to its author and the staff. */
   quarantined?: boolean;
+  /** Only in the answer to a write or an edit: show the author the support card. */
+  supportOffered?: boolean;
 }
 
 /** Answer of `GET /api/posts/{ref}/location`: the page a message sits on. */
@@ -965,4 +970,57 @@ export interface PresenceSummary {
   members: OnlineMember[];
   total: number;
   staff: number;
+}
+
+// ---- Safety signals (staff) ----
+
+export type SafetySeverity = 'HIGH' | 'MEDIUM';
+export type SafetySignalSource = 'LEXICON' | 'MEMBER_REPORT';
+export type SafetyContentType = 'POST' | 'PROFILE_POST' | 'PROFILE_COMMENT';
+export type SafetySignalStatus = 'OPEN' | 'REVIEWED';
+export type SafetyOutcome = 'SUPPORT_OFFERED' | 'NO_ACTION' | 'FALSE_POSITIVE' | 'ESCALATED';
+
+/** One entry of the safety queue (`GET /api/moderation/safety`). */
+export interface SafetySignal {
+  key: string;
+  member: MemberCard;
+  source: SafetySignalSource;
+  severity: SafetySeverity;
+  contentType: SafetyContentType;
+  threadId: number | null;
+  threadKey: string | null;
+  threadTitle: string | null;
+  postId: number | null;
+  postKey: string | null;
+  profilePostId: number | null;
+  profileCommentId: number | null;
+  profileOwnerUsername: string | null;
+  /** Live excerpt of the content; `null` when it was deleted. */
+  excerpt: string | null;
+  contentDeleted: boolean;
+  matchedTerms: string[];
+  reporterUsername: string | null;
+  reporterNote: string | null;
+  status: SafetySignalStatus;
+  outcome: SafetyOutcome | null;
+  reviewNote: string | null;
+  reviewedByUsername: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+/** Counters of the safety queue. */
+export interface SafetyOverview {
+  open: number;
+  openHigh: number;
+  reviewed: number;
+}
+
+/** One entry of the safety lexicon (`/api/admin/safety-terms`). */
+export interface SafetyTerm {
+  id: number;
+  pattern: string;
+  severity: SafetySeverity;
+  enabled: boolean;
+  createdAt: string;
 }

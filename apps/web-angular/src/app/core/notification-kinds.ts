@@ -33,6 +33,7 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
   REPORT_CLOSED: { icon: 'flag', label: 'Denuncia', tone: 'tone-ok' },
   APPEAL_FILED: { icon: 'restore', label: 'Apelación', tone: 'tone-mod' },
   APPEAL_RESOLVED: { icon: 'check', label: 'Apelación resuelta', tone: 'tone-ok' },
+  SAFETY_SIGNAL: { icon: 'heart', label: 'Señal de apoyo', tone: 'tone-mod' },
 };
 
 const UNKNOWN_KIND: NotificationKind = { icon: 'bell', label: 'Aviso', tone: 'tone-neutral' };

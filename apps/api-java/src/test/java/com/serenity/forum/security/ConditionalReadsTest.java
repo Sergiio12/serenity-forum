@@ -63,27 +63,30 @@ class ConditionalReadsTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("a tag from another viewer is honoured only when the bodies are identical")
-    void aTagIsAboutTheBodyNotTheViewer() throws Exception {
+    @DisplayName("a signed-in read is never tagged nor stored: the body depends on the account")
+    void aSignedInReadIsNeverTagged() throws Exception {
         String author = register("etagauthor");
         long threadId = createThread(author, "desahogo", "Hilo para probar el marcador", "Cuerpo del hilo de prueba.");
         // A member who has bookmarked the thread sees `bookmarked: true`; a
-        // guest sees false. Same URL, different bodies.
+        // guest sees false. Same URL, different bodies. The member's answer
+        // travels with `Cache-Control: no-store` (SecurityHeadersFilter stamps
+        // every bearer request), so no tag is minted for it and nothing a
+        // browser or an intermediary keeps could later be served to a guest.
         mockMvc.perform(post("/api/threads/" + threadId + "/bookmark")
                 .header("Authorization", "Bearer " + author)).andReturn();
 
         MvcResult mine = getAs("/api/threads/" + threadId, author).andReturn();
         assertThat(mine.getResponse().getContentAsString()).contains("\"bookmarked\":true");
-        String myTag = mine.getResponse().getHeader(HttpHeaders.ETAG);
-        assertThat(myTag).isNotNull();
+        assertThat(mine.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).isEqualTo("no-store");
+        assertThat(mine.getResponse().getHeader(HttpHeaders.ETAG)).as("a per-account body is not tagged").isNull();
 
+        // The guest's read is public and tagged; presenting a tag that was
+        // never issued for that body is simply a miss.
         MvcResult guest = mockMvc.perform(get("/api/threads/" + threadId)
-                .header(HttpHeaders.IF_NONE_MATCH, myTag)).andReturn();
-        assertThat(guest.getResponse().getStatus())
-                .as("the guest's body differs, so the member's tag cannot match it")
-                .isEqualTo(200);
+                .header(HttpHeaders.IF_NONE_MATCH, "W/\"not-a-tag-of-this-body\"")).andReturn();
+        assertThat(guest.getResponse().getStatus()).isEqualTo(200);
         assertThat(guest.getResponse().getContentAsString()).contains("\"bookmarked\":false");
-        assertThat(guest.getResponse().getHeader(HttpHeaders.ETAG)).isNotEqualTo(myTag);
+        assertThat(guest.getResponse().getHeader(HttpHeaders.ETAG)).isNotNull();
     }
 
     @Test

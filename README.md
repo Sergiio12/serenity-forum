@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.83.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.84.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -660,7 +660,7 @@ tools/                               9 herramientas propias (8 en Python, 1 en Z
 scripts/               PowerShell para Windows 10 (28 .ps1) + e2e/ (Puppeteer, multiplataforma)
 scripts-agent-ai/      shell para Linux y macOS: build/test/checkstyle/run + bootstraps
 docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROADMAP.md,
-                       TECHNICAL-AUDIT.md y adr/ (7 decisiones)
+                       BACKLOG.md, TECHNICAL-AUDIT.md y adr/ (12 decisiones)
 .github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
                        ISSUE_TEMPLATE/, CODEOWNERS, SECURITY.md, dependabot.yml
 deploy/                Dockerfile de la API y de la SPA, plantilla de nginx y compose.yml

@@ -20,10 +20,12 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { problemMessage } from '../../core/problem-detail';
+import { SafetyApi } from '../../core/safety-api.service';
+import { SafetyQueueComponent } from './safety-queue.component';
 import { NotificationStore } from '../../core/notification-store';
 
 type QueueFilter = ReportStatus | 'ALL';
-type BanTab = 'overview' | 'reports' | 'quarantine' | 'bans' | 'appeals' | 'isolations' | 'log';
+type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appeals' | 'isolations' | 'log';
 
 /**
  * Tabs of the console. Declared outside the class so tests can check every
@@ -34,6 +36,7 @@ export const MODERATION_TABS = [
   { id: 'overview', slug: 'resumen', label: 'Resumen', icon: 'chart' },
   { id: 'reports', slug: 'denuncias', label: 'Denuncias', icon: 'flag' },
   { id: 'quarantine', slug: 'cuarentena', label: 'Cuarentena', icon: 'shield' },
+  { id: 'safety', slug: 'senales', label: 'Señales', icon: 'heart' },
   { id: 'bans', slug: 'sanciones', label: 'Sanciones', icon: 'lock' },
   { id: 'appeals', slug: 'apelaciones', label: 'Apelaciones', icon: 'reply' },
   { id: 'isolations', slug: 'aislamientos', label: 'Aislamientos', icon: 'users' },
@@ -50,7 +53,8 @@ export const MODERATION_TABS = [
   selector: 'app-moderation',
   standalone: true,
   imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent,
-    RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective, FocusOnShowDirective],
+    RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective, FocusOnShowDirective,
+    SafetyQueueComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
@@ -58,6 +62,9 @@ export const MODERATION_TABS = [
 export class ModerationComponent {
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
+  private readonly safetyApi = inject(SafetyApi);
+  /** Open safety signals, for the badge of the tab. */
+  readonly safetyOpen = signal(0);
   private readonly notifications = inject(NotificationStore);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
@@ -487,6 +494,10 @@ export class ModerationComponent {
 
   loadOverview(): void {
     this.overviewLoading.set(true);
+    this.safetyApi.overview().subscribe({
+      next: (counters) => this.safetyOpen.set(counters.open),
+      error: () => undefined,
+    });
     this.api.moderationOverview().subscribe({
       next: (snapshot) => {
         this.overview.set(snapshot);

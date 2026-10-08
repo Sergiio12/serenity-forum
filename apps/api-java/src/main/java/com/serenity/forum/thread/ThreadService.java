@@ -137,12 +137,32 @@ public class ThreadService {
         stores.threads().save(thread);
         // The opening message decides whether the thread is public yet, and
         // the tag watchers are only told about public threads: publish first.
-        publisher.publishFirstPost(thread, author, request.content(), request.sensitiveContent(), quarantine);
+        boolean support = publisher.publishFirstPost(thread, author, request.content(), request.sensitiveContent(),
+                quarantine);
         metadata.attachTags(thread, request.tags(), author);
         if (request.poll() != null) {
             pollService.create(thread, request.poll());
         }
-        return get(thread.getId(), username, 0, DEFAULT_PAGE_SIZE);
+        ThreadDetailDto detail = get(thread.getId(), username, 0, DEFAULT_PAGE_SIZE);
+        return support ? withSupportOnOpening(detail) : detail;
+    }
+
+    /**
+     * The same thread view with the support card switched on for its opening
+     * message, which is the first (and only) message of a thread just created.
+     */
+    private static ThreadDetailDto withSupportOnOpening(ThreadDetailDto detail) {
+        List<PostDto> posts = new ArrayList<>();
+        detail.posts().items().forEach(posts::add);
+        if (!posts.isEmpty()) {
+            posts.set(0, posts.get(0).withSupportOffered());
+        }
+        PageResponse<PostDto> page = new PageResponse<>(posts, detail.posts().page(), detail.posts().size(),
+                detail.posts().totalElements(), detail.posts().totalPages());
+        return new ThreadDetailDto(detail.id(), detail.publicKey(), detail.title(), detail.sticky(), detail.locked(),
+                detail.viewCount(), detail.replyCount(), detail.createdAt(), detail.author(), detail.categorySlug(),
+                detail.categoryName(), detail.watching(), detail.deleted(), detail.awaitingReview(), detail.poll(),
+                detail.bookmarked(), detail.bestAnswerPostId(), detail.prefix(), detail.tags(), page);
     }
 
     /**

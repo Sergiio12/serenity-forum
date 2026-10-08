@@ -42,6 +42,9 @@
       @if (tab.id === 'quarantine' && overview()?.quarantined) {
         <span class="tab-badge">{{ overview()!.quarantined }}</span>
       }
+      @if (tab.id === 'safety' && safetyOpen() > 0) {
+        <span class="tab-badge">{{ safetyOpen() }}</span>
+      }
       {{ tab.label }}
     </button>
   }
@@ -194,6 +197,10 @@
       </article>
     }
   </section>
+}
+
+@if (activeTab() === 'safety') {
+  <app-safety-queue />
 }
 
 @if (activeTab() === 'reports') {

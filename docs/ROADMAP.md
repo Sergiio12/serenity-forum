@@ -51,6 +51,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Encuestas anónimas (sin autor visible ni resultados por usuario) | ✅ construida de origen (V4__polls + PollService + poll-box); el estado ⏳ estaba desactualizado — verificada por `make api-surface` en rama arena/01a…: vote/close cruzan limpio front↔back |
 | Recursos de ayuda filtrados por país del miembro | ✅ en dispositivo (rama arena/01a…): detección por zona horaria, selector manual recordado en localStorage; cuenta como extensión |
 | Recordatorios amables («llevas 40 min leyendo: pausa») | ✅ en dispositivo (rama arena/01a…): la preferencia vive en localStorage; la sincronía con la cuenta queda como posible extensión |
+| Señales de apoyo: detectar lenguaje de riesgo, acompañar al autor y avisar al equipo sin bloquear | ✅ v2.84.0 (ADR 0012): léxico curado por la administración, tarjeta de recursos, cola `Moderación › Señales` con revisión humana y retención de 180 días; denuncia «me preocupa esta persona» |
 
 ## F4 — Plataforma y alcance
 

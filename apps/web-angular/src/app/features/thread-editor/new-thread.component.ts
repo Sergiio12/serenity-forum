@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ForumApi } from '../../core/forum-api.service';
 import { problemMessage, problemStatus } from '../../core/problem-detail';
 import { FeedbackService } from '../../core/feedback.service';
+import { SupportNudgeService } from '../../core/support-nudge.service';
 import { TagService } from '../../core/tag.service';
 import { Category, NewPoll, Tag, ThreadListItem, ThreadPrefix } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
@@ -28,6 +29,7 @@ export class NewThreadComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
+  private readonly supportNudge = inject(SupportNudgeService);
   private readonly tagService = inject(TagService);
 
   readonly board = signal<Category | null>(null);
@@ -236,6 +238,9 @@ export class NewThreadComponent implements OnInit {
         this.drafts.save('new.' + board.slug + '.title', '');
         this.drafts.save('new.' + board.slug + '.body', '');
         this.sending.set(false);
+        if (thread.posts?.items?.[0]?.supportOffered) {
+          this.supportNudge.offer();
+        }
         void this.router.navigate(['/t', thread.publicKey || thread.id]);
       },
       error: (err) => {

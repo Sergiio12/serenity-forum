@@ -4,6 +4,7 @@ import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.post.PostService;
+import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.tag.TagWatchService;
 import com.serenity.forum.trophy.TrophyService;
 import com.serenity.forum.user.ForumUser;
@@ -25,14 +26,16 @@ public class ReplyPublisher {
     private final WatchService watches;
     private final MentionService mentions;
     private final TagWatchService tagWatches;
+    private final SafetySignalService safety;
 
     public ReplyPublisher(PostService posts, TrophyService trophies, WatchService watches, MentionService mentions,
-            TagWatchService tagWatches) {
+            TagWatchService tagWatches, SafetySignalService safety) {
         this.posts = posts;
         this.trophies = trophies;
         this.watches = watches;
         this.mentions = mentions;
         this.tagWatches = tagWatches;
+        this.safety = safety;
     }
 
     /**
@@ -48,7 +51,11 @@ public class ReplyPublisher {
         if (!post.isQuarantined()) {
             countReply(thread, post, author);
         }
-        return posts.toDto(post, author);
+        // The safety lexicon reads every message, held or not: a person asking
+        // for help from the quarantine is still asking for help.
+        boolean support = safety.screenPost(post, thread, null);
+        PostDto dto = posts.toDto(post, author);
+        return support ? dto.withSupportOffered() : dto;
     }
 
     /**
@@ -56,17 +63,21 @@ public class ReplyPublisher {
      * and the author counters.
      */
     @Transactional
-    public void publishFirstPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
-        publishFirstPost(thread, author, content, sensitiveContent, true);
+    public boolean publishFirstPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
+        return publishFirstPost(thread, author, content, sensitiveContent, true);
     }
 
     /**
      * Opening message with an explicit quarantine decision (demo seed). While
      * the opening waits for the staff the thread waits with it: unlisted, and
      * open to its author and the staff only.
+     *
+     * @return whether the author should be offered the support resources: the
+     *         opening message and the title were read by the safety lexicon.
+     *         The seed is never screened, so it never gets the card.
      */
     @Transactional
-    public void publishFirstPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
+    public boolean publishFirstPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
             boolean quarantine) {
         Post post = posts.createStarterPost(thread, author, content, sensitiveContent, quarantine);
         thread.setLastPostAt(post.getCreatedAt());
@@ -74,6 +85,7 @@ public class ReplyPublisher {
         if (!post.isQuarantined()) {
             countAuthored(author, post);
         }
+        return quarantine && safety.screenPost(post, thread, thread.getTitle());
     }
 
     /**

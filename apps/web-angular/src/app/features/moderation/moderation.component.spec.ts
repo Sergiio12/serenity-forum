@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 
 import { ModerationComponent } from './moderation.component';
 import { ForumApi } from '../../core/forum-api.service';
+import { SafetyApi } from '../../core/safety-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
@@ -83,6 +84,7 @@ describe('ModerationComponent — cola de denuncias', () => {
       imports: [ModerationComponent],
       providers: [
         provideRouter([]),
+        { provide: SafetyApi, useValue: { overview: () => of({ open: 0, openHigh: 0, reviewed: 0 }) } },
         {
           provide: ForumApi,
           useValue: {

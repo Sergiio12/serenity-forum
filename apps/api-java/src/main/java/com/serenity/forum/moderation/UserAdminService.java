@@ -5,6 +5,7 @@ import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.Role;
 import com.serenity.forum.user.SelfDto;
@@ -35,11 +36,15 @@ public class UserAdminService {
     private final NotificationService notificationService;
     private final com.serenity.forum.access.AuditService audit;
     private final PermissionService permissions;
+    private final SafetySignalService safety;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public UserAdminService(UserRepository userRepository, ModerationService moderationService,
             UserMapper userMapper, NotificationService notificationService,
             ModerationLogRepository moderationLogRepository,
-            com.serenity.forum.access.AuditService audit, PermissionService permissions) {
+            com.serenity.forum.access.AuditService audit, PermissionService permissions,
+            SafetySignalService safety) {
+        this.safety = safety;
         this.userRepository = userRepository;
         this.moderationLogRepository = moderationLogRepository;
         this.moderationService = moderationService;
@@ -110,6 +115,7 @@ public class UserAdminService {
         target.setSignature(null);
         target.setBirthDate(null);
         userRepository.save(target);
+        safety.eraseAllOf(target);
         moderationService.log(adminUsername, ModAction.DELETE_ACCOUNT, TARGET_USER, target.getUsername(),
                 "Cuenta eliminada por la administración");
         audit.record(adminUsername, "record_deleted", "Cuenta " + target.getId() + " eliminada");

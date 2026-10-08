@@ -50,6 +50,10 @@ export const ACTION_LABELS: Record<string, string> = {
   WORD_FILTER_CREATED: 'Filtro creado',
   WORD_FILTER_TOGGLED: 'Filtro pausado/reactivado',
   WORD_FILTER_REMOVED: 'Filtro eliminado',
+  SAFETY_REVIEWED: 'Señal de apoyo revisada',
+  SAFETY_TERM_CREATED: 'Expresión de apoyo añadida',
+  SAFETY_TERM_TOGGLED: 'Expresión de apoyo pausada/reactivada',
+  SAFETY_TERM_REMOVED: 'Expresión de apoyo retirada',
 };
 
 /**

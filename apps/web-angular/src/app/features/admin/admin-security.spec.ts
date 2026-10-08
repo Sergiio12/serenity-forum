@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 
 import { AdminComponent } from './admin.component';
 import { ForumApi } from '../../core/forum-api.service';
+import { SafetyApi } from '../../core/safety-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { AuthStore } from '../../core/auth-store';
@@ -57,6 +58,7 @@ describe('AdminComponent — seguridad', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
         { provide: AuthStore, useValue: { isAdmin: () => true } },
+        { provide: SafetyApi, useValue: { terms: () => of([]) } },
         {
           provide: ForumApi,
           useValue: {

@@ -35,6 +35,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   tag_alias_added: 'Sinónimo de etiqueta añadido',
   tag_alias_removed: 'Sinónimo de etiqueta retirado',
   tag_merged: 'Etiquetas fusionadas',
+  post_held_on_edit: 'Mensaje retenido tras una edición',
+  safety_signal_opened: 'Señal de apoyo abierta',
+  safety_signal_reviewed: 'Señal de apoyo revisada',
+  safety_signals_erased: 'Señales de apoyo borradas con la cuenta',
+  safety_signals_purged: 'Señales de apoyo purgadas por retención',
 };
 
 /** Security events that deserve a red badge: someone was kept out. */

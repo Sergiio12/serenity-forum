@@ -13,7 +13,7 @@ Spring Boot 3.5 (Tomcat embebido, :8080)
    │  Controladores REST → Servicios (@Transactional) → Repositorios (Spring Data JPA)
    │                                                    │
    │  Spring Security: filtro JWT + reglas por ruta     ▼
-   │  Flyway: migraciones V1–V45                H2 embebida (fichero)
+   │  Flyway: migraciones V1–V46                H2 embebida (fichero)
    ▼
 Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 ```
@@ -188,15 +188,16 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V43     | Agradecimientos independientes: `posts.thanks_count` más `post_thanks`, una fila por miembro y mensaje; conviven con las reacciones y conservan la pista de auditoría de la acción. |
 | V44     | Calendario de la comunidad: `community_events` con fechas zonificadas, cancelación, fuentes externas, borrado lógico y auditoría Envers. |
 | V45     | Wiki ligera por foro: `forum_resources` con páginas de texto plano, UUID público, posición de publicación, enlaces externos opcionales y retirada auditable. |
+| V46     | Señales de apoyo (ADR 0012): `safety_terms` (léxico con gravedad, sembrado, borrado lógico) y `safety_signals` (puntero al contenido, términos, revisión humana, retención). Sin `_aud`: una señal no es un registro cuya historia haya que reconstruir. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V46`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V47`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
 ### Perfil PostgreSQL opcional
 
 H2 sigue siendo el perfil por defecto y conserva la ruta de desarrollo sin
 infraestructura. `spring.profiles.active=postgres` cambia el driver JDBC, el
 Dialect de Hibernate y la ubicación de Flyway a `db/migration-postgres`. Esa
-carpeta mantiene las versiones V1–V45 en paralelo, con las adaptaciones mínimas
+carpeta mantiene las versiones V1–V46 en paralelo, con las adaptaciones mínimas
 que PostgreSQL necesita (`SMALLINT`, `VARCHAR`, intervalos, UUID y `DROP NOT
 NULL`); las migraciones H2 ya publicadas no se modifican. Para un despliegue
 seguro se combina `prod,postgres`, con credenciales aportadas por entorno y

@@ -11,6 +11,7 @@ import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
 import com.serenity.forum.profilepost.ProfilePost;
 import com.serenity.forum.profilepost.WallStores;
+import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.thread.ForumThreadRepository;
@@ -36,6 +37,9 @@ import java.time.Instant;
 @Service
 public class ModerationService {
 
+    /** Report category of a member worried about the author rather than the content. */
+    public static final String CATEGORY_CONCERN = "CONCERN";
+
     private static final String TARGET_REPORT = "DENUNCIA";
     /**
      * Same target type the sanctions use, so the notes about a member show up
@@ -58,13 +62,15 @@ public class ModerationService {
     private final ModerationCounters counters;
     private final WallStores wallStores;
     private final com.serenity.forum.access.AuditService audit;
+    private final SafetySignalService safety;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ModerationService(ReportRepository reportRepository, ModerationLogRepository logRepository,
             MemberNoteRepository noteRepository,
             PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository,
             NotificationService notificationService, ModerationCounters counters, WallStores wallStores,
-            com.serenity.forum.access.AuditService audit) {
+            com.serenity.forum.access.AuditService audit, SafetySignalService safety) {
+        this.safety = safety;
         this.reportRepository = reportRepository;
         this.logRepository = logRepository;
         this.noteRepository = noteRepository;
@@ -124,7 +130,13 @@ public class ModerationService {
             }
             report.setPost(post);
         }
-        return toDto(reportRepository.save(report));
+        ReportDto created = toDto(reportRepository.save(report));
+        if (CATEGORY_CONCERN.equals(report.getCategory())) {
+            // «Me preocupa esta persona»: besides the report, the team gets a
+            // signal in the safety queue, which is where support is organised.
+            safety.raiseFromReport(reporter, report.getPost(), report.getProfilePost(), request.reason());
+        }
+        return created;
     }
 
     /**
@@ -463,7 +475,10 @@ public class ModerationService {
     }
 
     private String normalizeCategory(String category) {
-        return "SPAM".equalsIgnoreCase(category) ? "SPAM" : "RULE_BREAK";
+        if ("SPAM".equalsIgnoreCase(category)) {
+            return "SPAM";
+        }
+        return CATEGORY_CONCERN.equalsIgnoreCase(category) ? CATEGORY_CONCERN : "RULE_BREAK";
     }
 
     private ReportStatus parseStatus(String status) {
