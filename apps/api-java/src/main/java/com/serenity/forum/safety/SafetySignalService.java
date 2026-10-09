@@ -62,6 +62,7 @@ public class SafetySignalService {
     private static final String TARGET_LEXICON = "LÉXICO DE APOYO";
     private static final int EXCERPT_LENGTH = 320;
     private static final int MAX_TERMS_LENGTH = 400;
+    private static final int MAX_NOTE_LENGTH = 200;
 
     /** Reviewed signals older than this leave the table. */
     static final Duration RETENTION = Duration.ofDays(180);
@@ -69,6 +70,7 @@ public class SafetySignalService {
     private final SafetySignalRepository signals;
     private final SafetyTermRepository terms;
     private final SafetyLexicon lexicon;
+    private final SafetyScreener screener;
     private final UserRepository users;
     private final UserMapper userMapper;
     private final PostRepository posts;
@@ -79,11 +81,13 @@ public class SafetySignalService {
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public SafetySignalService(SafetySignalRepository signals, SafetyTermRepository terms, SafetyLexicon lexicon,
-            UserRepository users, UserMapper userMapper, PostRepository posts, WallStores wall,
-            NotificationService notifications, ModerationLogRepository moderationLog, AuditService audit) {
+            SafetyScreener screener, UserRepository users, UserMapper userMapper, PostRepository posts,
+            WallStores wall, NotificationService notifications, ModerationLogRepository moderationLog,
+            AuditService audit) {
         this.signals = signals;
         this.terms = terms;
         this.lexicon = lexicon;
+        this.screener = screener;
         this.users = users;
         this.userMapper = userMapper;
         this.posts = posts;
@@ -107,7 +111,7 @@ public class SafetySignalService {
             return false;
         }
         String text = title == null ? post.getContent() : title + "\n" + post.getContent();
-        SafetyScreening screening = lexicon.screen(text);
+        SafetyScreening screening = screener.screen(text);
         if (!screening.matched()) {
             return false;
         }
@@ -131,7 +135,7 @@ public class SafetySignalService {
         if (exempt(author)) {
             return false;
         }
-        SafetyScreening screening = lexicon.screen(post.getBody());
+        SafetyScreening screening = screener.screen(post.getBody());
         if (!screening.matched()) {
             return false;
         }
@@ -154,7 +158,7 @@ public class SafetySignalService {
         if (exempt(author)) {
             return false;
         }
-        SafetyScreening screening = lexicon.screen(comment.getBody());
+        SafetyScreening screening = screener.screen(comment.getBody());
         if (!screening.matched()) {
             return false;
         }
@@ -210,6 +214,8 @@ public class SafetySignalService {
         signal.setSource(source);
         signal.setSeverity(screening.severity());
         signal.setMatchedTerms(truncate(String.join(", ", screening.terms()), MAX_TERMS_LENGTH));
+        signal.setAssessedBy(screening.assessedBy());
+        signal.setAssessmentNote(screening.note() == null ? null : truncate(screening.note(), MAX_NOTE_LENGTH));
         return signal;
     }
 
@@ -467,7 +473,8 @@ public class SafetySignalService {
                 signal.getSeverity(), signal.getContentType(), signal.getThreadId(), threadKey, threadTitle,
                 signal.getPostId(), postKey, signal.getProfilePostId(), signal.getProfileCommentId(), owner, excerpt,
                 deleted, matched, signal.getReporter() == null ? null : signal.getReporter().getUsername(),
-                signal.getReporterNote(), signal.getStatus(), signal.getOutcome(), signal.getReviewNote(),
+                signal.getReporterNote(), signal.getAssessedBy(), signal.getAssessmentNote(), signal.getStatus(),
+                signal.getOutcome(), signal.getReviewNote(),
                 signal.getReviewedBy() == null ? null : signal.getReviewedBy().getUsername(), signal.getReviewedAt(),
                 signal.getCreatedAt());
     }

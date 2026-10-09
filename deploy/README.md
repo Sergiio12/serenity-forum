@@ -98,6 +98,9 @@ respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 | `SERENITY_PUSH_VAPID_PRIVATE_KEY` | no | Escalar privada P-256 VAPID en base64url; secreto, nunca Git ni logs. |
 | `SERENITY_PUSH_VAPID_SUBJECT` | no (`mailto:admin@example.org`) | Contacto del operador incluido en el JWT VAPID. |
 | `SERENITY_PUSH_TTL_SECONDS` | no (`60`) | Tiempo que el proveedor puede retener un aviso pendiente. |
+| `SERENITY_AI_ENABLED` | no (`true`) | Pasarela de IA (ADR 0014). En `false` las señales de apoyo las decide el léxico a secas. |
+| `SERENITY_AI_ALLOW_EXTERNAL` | no (`false`) | Llave para registrar proveedores que saquen texto del servidor. Cerrada, un proveedor externo impide el arranque. Abrirla es una decisión del propietario con su propio ADR. |
+| `SERENITY_AI_TIMEOUT_MILLIS` | no (`250`) | Presupuesto por llamada al clasificador; agotado, responde el léxico. |
 | `SERENITY_AVATAR_DIRECTORY` | no (`/app/data/avatars`) | Directorio persistente de los JPEG normalizados; debe estar dentro de un volumen respaldado. |
 | `SERENITY_AVATAR_MAX_BYTES` | no (`1048576`) | Límite por archivo; la UI muestra 1 MiB y nginx deja margen para multipart. |
 | `SERENITY_AVATAR_MAX_PIXELS` | no (`4194304`) | Presupuesto de píxeles antes de decodificar la imagen. |

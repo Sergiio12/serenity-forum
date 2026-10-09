@@ -13,11 +13,14 @@ import java.util.List;
  * @param threadKey    public key of the thread the message lives in, to build the link
  * @param postKey      public key of the message, for the permalink
  * @param matchedTerms the lexicon entries that fired (empty for member reports)
+ * @param assessedBy   who produced the verdict ({@code lexicon}, a classifier id, or {@code null} for member reports)
+ * @param assessmentNote what the assessor wants the reviewer to know, when it had something to say
  */
 public record SafetySignalDto(String key, MemberCardDto member, SafetySignalSource source, SafetySeverity severity,
         SafetyContentType contentType, Long threadId, String threadKey, String threadTitle, Long postId,
         String postKey, Long profilePostId, Long profileCommentId, String profileOwnerUsername, String excerpt,
         boolean contentDeleted, List<String> matchedTerms, String reporterUsername, String reporterNote,
-        SafetySignalStatus status, SafetyOutcome outcome, String reviewNote, String reviewedByUsername,
+        String assessedBy, String assessmentNote, SafetySignalStatus status, SafetyOutcome outcome, String reviewNote,
+        String reviewedByUsername,
         Instant reviewedAt, Instant createdAt) {
 }

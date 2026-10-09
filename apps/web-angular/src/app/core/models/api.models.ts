@@ -1001,6 +1001,10 @@ export interface SafetySignal {
   matchedTerms: string[];
   reporterUsername: string | null;
   reporterNote: string | null;
+  /** Who produced the verdict: `lexicon`, a classifier id such as `local-rules`, or `null` for member reports. */
+  assessedBy: string | null;
+  /** What the assessor wants the reviewer to know (a cue it saw, a severity it lowered). */
+  assessmentNote: string | null;
   status: SafetySignalStatus;
   outcome: SafetyOutcome | null;
   reviewNote: string | null;

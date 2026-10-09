@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.89.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.90.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -597,8 +597,9 @@ Todo lo siguiente está operativo y verificado por los tests.
 ```
 apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
   checkstyle/checkstyle.xml          reglas de estilo (Sun checks adaptadas, 120 cols)
-  src/main/java/com/serenity/forum/  36 paquetes por dominio, 429 clases
+  src/main/java/com/serenity/forum/  37 paquetes por dominio, 440 clases
     access/          control de acceso del staff, invitaciones, registro de auditoría
+    ai/              puerto de IA: `AiProvider`, pasarela con presupuesto, cortacircuitos y veto a lo externo (ADR 0014)
     audit/           pista de auditoría por entidad (Envers) y borrado lógico
     auth/            login, registro, JWT HS256, TOTP, roles
     automod/         filtros de palabras y sus acciones
@@ -625,7 +626,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     prefix/          prefijos de hilo
     profilepost/     muro del perfil
     resource/        recursos recomendados por categoría
-    safety/          señales de apoyo: léxico, cola revisada por personas (ADR 0012)
+    safety/          señales de apoyo: léxico, clasificador local de reglas, cola revisada por personas (ADR 0012, 0014)
     search/          buscador
     security/        filtros de endurecimiento, limitadores, TOTP, IP de confianza
     siteconfig/      configuración del sitio en tabla clave/valor
@@ -637,7 +638,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
-  src/main/resources/db/migration/      V1–V45 (Flyway, inmutables)
+  src/main/resources/db/migration/      V1–V47 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 19 standalone + signals
   src/app/core/        33 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/api.models.ts

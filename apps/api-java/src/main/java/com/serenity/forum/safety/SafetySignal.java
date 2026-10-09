@@ -75,6 +75,14 @@ public class SafetySignal {
     @Column(name = "reporter_note", length = 400)
     private String reporterNote;
 
+    /** Who produced the verdict: the plain lexicon or the id of the risk classifier. */
+    @Column(name = "assessed_by", length = 40)
+    private String assessedBy;
+
+    /** What the assessor wants the reviewer to know (a cue it saw, a severity it lowered). */
+    @Column(name = "assessment_note", length = 200)
+    private String assessmentNote;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 12)
     private SafetySignalStatus status = SafetySignalStatus.OPEN;
@@ -200,6 +208,22 @@ public class SafetySignal {
 
     public void setReporterNote(String reporterNote) {
         this.reporterNote = reporterNote;
+    }
+
+    public String getAssessedBy() {
+        return assessedBy;
+    }
+
+    public void setAssessedBy(String assessedBy) {
+        this.assessedBy = assessedBy;
+    }
+
+    public String getAssessmentNote() {
+        return assessmentNote;
+    }
+
+    public void setAssessmentNote(String assessmentNote) {
+        this.assessmentNote = assessmentNote;
     }
 
     public SafetySignalStatus getStatus() {

@@ -114,17 +114,45 @@ Lo que sí es decisión de arquitectura:
 
 ## Paquetes del backend (`com.serenity.forum`)
 
-**36 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
+**37 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
 repositorios y DTOs, así que un cambio de una funcionalidad toca un paquete. El
 inventario está en el `README`; la tabla que había aquí era otra copia y había
 perdido cuatro paquetes (`access`, `mood`, `security`, `tag`).
 
-De esos 36, dos son decisiones documentadas aparte y conviene no leerlos como un
+De esos 37, tres son decisiones documentadas aparte y conviene no leerlos como un
 paquete más: **`moderation`** aplica el límite de roles del ADR 0007 (lo confidencial
 y la configuración, ADMIN; las consolas de trabajo, staff) y atraviesa hilos,
 mensajes, muro, conversaciones y usuarios; **`audit`** implementa el ADR 0006, con
 `/api/admin/records/**` consultando por **SQL nativo** las filas que el filtro de
-visibilidad ya no carga.
+visibilidad ya no carga; **`ai`** es el puerto de IA del ADR 0014.
+
+### Puerto de IA (`ai`, ADR 0014)
+
+No hay «módulo de IA»: hay una identidad (`AiProvider`: id, `AiLocality`
+LOCAL/EXTERNAL, capacidades) y una única puerta por la que se le llama
+(`AiGateway`). La puerta no conoce la tarea; impone lo que toda tarea debe
+respetar: presupuesto de tiempo por llamada (`serenity.ai.timeout-millis`),
+hilos acotados, cortacircuitos por proveedor (N fallos seguidos lo apartan una
+ventana; una sonda lo readmite), *fallback* obligatorio —quien llama siempre
+recibe respuesta— y contadores sin contenido. En el arranque **rechaza** cualquier
+proveedor `EXTERNAL` mientras `serenity.ai.allow-external` sea falso: un
+proveedor que saque texto del servidor es una decisión escrita del propietario,
+no una dependencia que alguien añade.
+
+Los puertos de dominio los define quien los consume, no el paquete `ai`:
+`safety.RiskClassifier extends AiProvider` es el primero (capacidad
+`RISK_CLASSIFICATION`). La implementación que se envía es `LocalRiskClassifier`
+(`local-rules`): lee el léxico curado por la administración y mira las palabras
+alrededor de cada coincidencia (`RiskCues`: negación en las tres palabras
+anteriores, tono de broma en la misma frase o la siguiente). Solo puede **bajar**
+una señal alta a media cuando *todas* las coincidencias están atenuadas; nunca
+inventa vocabulario, nunca sube severidad, nunca bloquea. `SafetyScreener` es lo
+que llama el resto del dominio: pasa por la puerta y, si el clasificador no
+responde a tiempo, contesta el léxico a secas. Cada señal guarda quién produjo el
+veredicto (`assessed_by`) y una frase para quien revisa (`assessment_note`), así
+la cola enseña cuándo intervino una regla automática. Las demás capacidades
+(moderación, recomendación, *embeddings*, asistente) se añadirán al enum cuando
+exista un consumidor, no antes.
 
 ## Frontend (`apps/web-angular/src/app`)
 
@@ -212,8 +240,9 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V44     | Calendario de la comunidad: `community_events` con fechas zonificadas, cancelación, fuentes externas, borrado lógico y auditoría Envers. |
 | V45     | Wiki ligera por foro: `forum_resources` con páginas de texto plano, UUID público, posición de publicación, enlaces externos opcionales y retirada auditable. |
 | V46     | Señales de apoyo (ADR 0012): `safety_terms` (léxico con gravedad, sembrado, borrado lógico) y `safety_signals` (puntero al contenido, términos, revisión humana, retención). Sin `_aud`: una señal no es un registro cuya historia haya que reconstruir. |
+| V47     | `safety_signals.assessed_by` y `assessment_note` (ADR 0014): quién produjo el veredicto (`lexicon` o el id del clasificador) y la frase que deja a quien revisa. Nulas en señales anteriores y en avisos de miembros. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V47`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V48`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
 ### Perfil PostgreSQL opcional
 

@@ -153,6 +153,39 @@ class SafetySignalFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void aNegatedOrJokingMatchIsLoweredToMediumButStillWaitsInTheQueue() throws Exception {
+        String memberToken = register("con_matices");
+        String staffToken = login(STAFF, STAFF_PASSWORD);
+        long before = countBell(staffToken, "SAFETY_SIGNAL");
+
+        long threadId = createThread(memberToken, "ansiedad", "Semana larga", "Hoy ha sido un día normal.");
+        JsonNode reply = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken, """
+                {"content":"Que conste que no quiero morirme, es broma, solo necesito dormir."}
+                """).andExpect(status().isCreated()));
+        assertThat(reply.path("supportOffered").asBoolean()).as("the author is still offered support").isTrue();
+
+        JsonNode queue = jsonOf(getAs("/api/moderation/safety?status=open", staffToken));
+        JsonNode signal = findByPost(queue, reply.path("id").asLong());
+        assertThat(signal).as("the signal still opens for a person to read").isNotNull();
+        assertThat(signal.path("severity").asText()).isEqualTo("MEDIUM");
+        assertThat(signal.path("matchedTerms")).extracting(JsonNode::asText).contains("quiero morirme");
+        assertThat(signal.path("assessedBy").asText()).isEqualTo("local-rules");
+        assertThat(signal.path("assessmentNote").asText()).contains("negación").contains("rebajada de alta a media");
+        assertThat(countBell(staffToken, "SAFETY_SIGNAL")).as("a lowered signal does not page the team")
+                .isEqualTo(before);
+
+        // The same phrase without the cues keeps its severity and carries no note.
+        JsonNode serious = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken, """
+                {"content":"Lo digo en serio: quiero morirme."}
+                """).andExpect(status().isCreated()));
+        JsonNode seriousSignal = findByPost(jsonOf(getAs("/api/moderation/safety?status=open", staffToken)),
+                serious.path("id").asLong());
+        assertThat(seriousSignal.path("severity").asText()).isEqualTo("HIGH");
+        assertThat(seriousSignal.path("assessedBy").asText()).isEqualTo("local-rules");
+        assertThat(seriousSignal.path("assessmentNote").isNull()).isTrue();
+    }
+
+    @Test
     void theWallIsScreenedAndTheTeamIsExempt() throws Exception {
         String owner = registerNamed("muro_dueno");
         String ownerToken = login(owner, "Password123");

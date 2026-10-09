@@ -79,6 +79,19 @@
   color: var(--text-strong);
 }
 
+/* Lo que la regla local quiso decirle a quien revisa: una pista, no un veredicto. */
+.assessment-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+
+  app-icon { flex-shrink: 0; margin-top: 0.15rem; }
+  strong { color: var(--text-soft); font-weight: 600; }
+}
+
 .review-summary {
   display: flex;
   align-items: center;

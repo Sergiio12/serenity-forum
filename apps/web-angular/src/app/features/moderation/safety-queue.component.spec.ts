@@ -28,6 +28,8 @@ const buildSignal = (key: string, over: Partial<SafetySignal> = {}): SafetySigna
   matchedTerms: ['quiero morirme'],
   reporterUsername: null,
   reporterNote: null,
+  assessedBy: 'lexicon',
+  assessmentNote: null,
   status: 'OPEN',
   outcome: null,
   reviewNote: null,
@@ -88,6 +90,21 @@ describe('SafetyQueueComponent', () => {
     reviews = [];
     queueFails = false;
     toasts = [];
+  });
+
+  it('shows the note of the local classifier only when it had something to say', () => {
+    signals = [
+      buildSignal('s1', { assessedBy: 'local-rules', assessmentNote: null }),
+      buildSignal('s2', { severity: 'MEDIUM', assessedBy: 'local-rules',
+        assessmentNote: 'Las coincidencias aparecen con negación. Severidad rebajada de alta a media.' }),
+    ];
+    setup();
+    const cards = fixture.nativeElement.querySelectorAll('.safety-card');
+    expect(cards[0].querySelector('.assessment-note')).toBeNull();
+    const note: HTMLElement | null = cards[1].querySelector('.assessment-note');
+    expect(note).not.toBeNull();
+    expect(note?.textContent).toContain('Nota del clasificador local');
+    expect(note?.textContent).toContain('rebajada de alta a media');
   });
 
   it('lists the open signals with excerpt, severity, member and context link', () => {

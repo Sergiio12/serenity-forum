@@ -4,6 +4,57 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.90.0] — 2026-10-09
+
+Toda inteligencia automática entra por una puerta, y la primera que entra es
+local, de reglas y solo sabe rebajar: «no quiero morirme, es broma» deja de
+paginar al equipo sin dejar de abrir una señal (ADR 0014; B-09 y segunda mitad
+de B-08).
+
+### Añadido
+
+- **Puerto de IA** (`com.serenity.forum.ai`): `AiProvider` (id, `AiLocality`
+  LOCAL/EXTERNAL, capacidades) y `AiGateway`, la única forma de llamarlo:
+  presupuesto de tiempo por llamada (`serenity.ai.timeout-millis`, 250 ms),
+  hilos acotados, cortacircuitos por proveedor (`circuit-failures`,
+  `circuit-open-seconds`), *fallback* obligatorio y contadores sin contenido.
+  Con `serenity.ai.allow-external=false` —por defecto y explícito en `prod`—
+  la aplicación se niega a arrancar si hay un proveedor `EXTERNAL`.
+- **`safety.RiskClassifier`**, primer puerto de dominio, y
+  **`LocalRiskClassifier`** (`local-rules`): lee el léxico curado por la
+  administración y mira las palabras alrededor de cada coincidencia
+  (`RiskCues`: negación en las tres palabras anteriores dentro de la cláusula;
+  tono de broma en la misma frase o la siguiente). Solo cuando todas las
+  coincidencias están atenuadas rebaja HIGH → MEDIUM; nunca inventa
+  vocabulario, nunca sube severidad, nunca bloquea; el autor sigue recibiendo
+  la tarjeta de recursos. `SafetyScreener` pasa por la pasarela y, si el
+  clasificador no responde a tiempo, contesta el léxico.
+- **V47**: `safety_signals.assessed_by` (`lexicon`, `local-rules` o nulo) y
+  `assessment_note` (≤ 200). `GET /api/moderation/safety` los devuelve y la
+  cola enseña «Nota del clasificador local» solo cuando existe.
+- Configuración: `SERENITY_AI_ENABLED`, `SERENITY_AI_ALLOW_EXTERNAL`,
+  `SERENITY_AI_TIMEOUT_MILLIS` (`deploy/.env.example`, `deploy/README.md`).
+
+### Seguridad y límites
+
+- Ningún texto sale del servidor: el único proveedor es local y el externo
+  está vetado en el arranque hasta decisión escrita del propietario.
+- Un clasificador lento o roto cuesta al miembro 250 ms como mucho y al
+  equipo nada: el léxico responde y la señal se abre igual.
+- `serenity.ai.enabled=false` devuelve el comportamiento exacto de v2.89.0.
+
+### Verificación
+
+- `AiGatewayTest` (5): veto y admisión de lo externo, preferencia local,
+  pasarela desactivada, lentitud y excepciones → *fallback*, apertura,
+  bloqueo, sonda y reapertura del cortacircuitos.
+- `RiskCuesTest` (8) y `LocalRiskClassifierTest` (6): las pistas sobre las
+  frases del léxico sembrado; toda duda resuelve hacia «no atenuar».
+- `SafetySignalFlowTest` (+1): de extremo a extremo, señal MEDIUM firmada y
+  con nota, recursos ofrecidos, sin página; la misma frase en serio sigue HIGH.
+- `safety-queue.component.spec` (+1). `make schema-check` y `schema-parity`
+  con V47; `docs/SCHEMA.md` regenerado (21 columnas en `safety_signals`).
+
 ## [2.89.0] — 2026-10-09
 
 Reparto interno del frontend: la consola del equipo tiene su propia fachada

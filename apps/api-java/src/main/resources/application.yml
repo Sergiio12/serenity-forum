@@ -96,6 +96,21 @@ serenity:
     private-key: ${SERENITY_PUSH_VAPID_PRIVATE_KEY:}
     subject: ${SERENITY_PUSH_VAPID_SUBJECT:mailto:admin@example.invalid}
     ttl-seconds: ${SERENITY_PUSH_TTL_SECONDS:60}
+  # Puerto de IA (ADR 0014). Hoy solo hay un proveedor, local y de reglas
+  # (`local-rules`), que lee el léxico de apoyo y rebaja una señal alta a media
+  # cuando las coincidencias van negadas o en tono de broma. Nunca bloquea ni
+  # sube severidad. `allow-external` es la única llave para registrar un
+  # proveedor que saque texto del servidor, y queda cerrada hasta que el
+  # propietario lo decida por escrito; con ella cerrada, la aplicación se niega
+  # a arrancar si alguien añade uno.
+  ai:
+    enabled: ${SERENITY_AI_ENABLED:true}
+    allow-external: ${SERENITY_AI_ALLOW_EXTERNAL:false}
+    # Presupuesto por llamada; agotado, responde el léxico y la señal se abre igual.
+    timeout-millis: 250
+    # Fallos seguidos que abren el cortacircuitos y segundos que permanece abierto.
+    circuit-failures: 5
+    circuit-open-seconds: 60
   storage:
     avatar-directory: ${SERENITY_AVATAR_DIRECTORY:./data/avatars}
     max-avatar-bytes: ${SERENITY_AVATAR_MAX_BYTES:1048576}
