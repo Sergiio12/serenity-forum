@@ -114,17 +114,18 @@ Lo que sí es decisión de arquitectura:
 
 ## Paquetes del backend (`com.serenity.forum`)
 
-**37 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
+**38 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
 repositorios y DTOs, así que un cambio de una funcionalidad toca un paquete. El
 inventario está en el `README`; la tabla que había aquí era otra copia y había
 perdido cuatro paquetes (`access`, `mood`, `security`, `tag`).
 
-De esos 37, tres son decisiones documentadas aparte y conviene no leerlos como un
+De esos 38, cuatro son decisiones documentadas aparte y conviene no leerlos como un
 paquete más: **`moderation`** aplica el límite de roles del ADR 0007 (lo confidencial
 y la configuración, ADMIN; las consolas de trabajo, staff) y atraviesa hilos,
 mensajes, muro, conversaciones y usuarios; **`audit`** implementa el ADR 0006, con
 `/api/admin/records/**` consultando por **SQL nativo** las filas que el filtro de
-visibilidad ya no carga; **`ai`** es el puerto de IA del ADR 0014.
+visibilidad ya no carga; **`ai`** es el puerto de IA del ADR 0014; **`openapi`** genera
+el contrato del ADR 0015.
 
 ### Puerto de IA (`ai`, ADR 0014)
 
@@ -153,6 +154,30 @@ veredicto (`assessed_by`) y una frase para quien revisa (`assessment_note`), as�
 la cola enseña cuándo intervino una regla automática. Las demás capacidades
 (moderación, recomendación, *embeddings*, asistente) se añadirán al enum cuando
 exista un consumidor, no antes.
+
+### Observabilidad por tracción y contrato generado (`observability`, `openapi`, ADR 0015)
+
+La observabilidad técnica se **empuja** al servicio externo de auditoría
+(`TechSignalEmitter`, `TechMetricCollector`; `docs/TECHNICAL-AUDIT.md`) y, desde 2.91.0,
+también se deja **leer**: `GET /api/metrics` escribe el formato de texto de Prometheus a
+mano (`PrometheusText`, cincuenta líneas, R27) con los contadores de vida del proceso que
+`TechMetricCollector` ya llevaba —peticiones, errores por clase, duración acumulada y
+máxima—, la JVM, el tiempo de proceso, el estado de la pasarela de IA por proveedor y la
+versión. No consulta la base de datos. Su puerta es un **token de operador**
+(`serenity.metrics.token`, variable `SERENITY_METRICS_TOKEN`) comparado en tiempo
+constante; sin token la ruta responde 404 y un JWT de ADMIN recibe 403, porque
+administrar el foro no es operar el proceso (ADR 0007).
+
+`GET /api/openapi.json` se construye en la primera petición a partir de
+`RequestMappingHandlerMapping`: `OpenApiDocumentBuilder` recorre las rutas bajo `/api`,
+lee anotaciones de parámetros, cuerpo, `@ResponseStatus` y `produces`, y `SchemaRegistry`
+convierte los `record` en esquemas con nombre (genéricos incluidos:
+`PageResponseThreadListItemDto`) copiando las restricciones de Bean Validation. Qué
+operaciones son públicas lo decide `PublicRoutes`, la **misma lista** que
+`SecurityConfig` aplica, así que el documento no puede afirmar que una ruta es anónima
+sin que lo sea. `ApplicationVersion` es la única lectura de la versión (salud,
+métricas y contrato). La intención, los límites y los ejemplos siguen en `docs/API.md`;
+`api-surface-map` sigue cruzando ese manual con el código.
 
 ## Frontend (`apps/web-angular/src/app`)
 
@@ -192,7 +217,8 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 - `SecurityConfig`: rutas públicas de lectura (`GET /api/categories/**`, `GET /api/threads/**`,
   `GET /api/members/**`, `GET /api/prefixes`, `GET /api/tags/**`, `GET /api/presence/**`,
   `GET /api/feed/**`, `GET /api/stats`…) y el resto autenticado; roles STAFF/ADMIN para
-  moderación y administración.
+  moderación y administración. Las listas viven en `PublicRoutes`, que también lee el
+  generador de OpenAPI para marcar `security: []`.
 - `JwtAuthenticationFilter` valida el token en cada petición; el espectador (viewer) se propaga
   a los servicios para **privacidad efectiva** (ignorados, sanciones, muros privados).
 - **Derechos sobre los propios datos**: baja lógica de la cuenta (V15) y exportación

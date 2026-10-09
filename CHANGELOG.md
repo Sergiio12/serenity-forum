@@ -4,6 +4,79 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.91.0] — 2026-10-09
+
+El proceso se deja leer: un Prometheus corriente puede rasparlo y un generador
+de clientes puede pedirle su contrato, sin añadir una dependencia y sin que
+nadie escriba el contrato a mano (ADR 0015; cierre de B-10).
+
+### Añadido
+
+- **`GET /api/metrics`**: exposición Prometheus (texto 0.0.4) escrita a mano
+  (`PrometheusText`) con contadores de vida del proceso —peticiones, errores
+  por clase 4xx/5xx, duración acumulada y máxima—, montículo e hilos de la
+  JVM, tiempo de proceso, estado por proveedor de la pasarela de IA
+  (llamadas, fallos, respaldos, cortacircuitos), cola hacia el servicio de
+  auditoría cuando está configurado y `serenity_build_info{version}`. Sin
+  consulta a la base de datos y con `Cache-Control: no-store`.
+- **`GET /api/openapi.json`**: documento OpenAPI 3.0.3 construido en la
+  primera petición desde `RequestMappingHandlerMapping`
+  (`openapi.OpenApiDocumentBuilder`, `SchemaRegistry`): rutas, parámetros de
+  ruta/consulta/cabecera con obligatoriedad y valor por defecto, cuerpos JSON
+  y `multipart/form-data`, código de éxito de `@ResponseStatus`, tipo de
+  respuesta (`produces`, SSE, binario, texto), esquemas con nombre para cada
+  `record` —genéricos incluidos, `PageResponseThreadListItemDto`— con las
+  restricciones de Bean Validation, propiedades calculadas con
+  `@JsonProperty`, `security: []` en las rutas públicas y `default` →
+  `application/problem+json`. Público, `Cache-Control: max-age=300`.
+- `config.PublicRoutes`: la lista de rutas anónimas (`PUBLIC_GET`,
+  `PUBLIC_ANY`, `ALWAYS_AUTHENTICATED`) que `SecurityConfig` aplica y el
+  generador consulta, para que el documento no pueda llamar pública a una
+  ruta que no lo es.
+- `common.ApplicationVersion`: una sola lectura de la versión
+  (`BuildProperties`, manifiesto o `dev`) compartida por `/health`,
+  `/metrics` y el contrato.
+- Configuración: `SERENITY_METRICS_TOKEN` (`serenity.metrics.token`) en
+  `application.yml`, `application-prod.yml`, `deploy/.env.example` y
+  `deploy/README.md`.
+
+### Cambiado
+
+- `TechMetricCollector` lleva **totales de vida** aparte de la ventana que
+  publica al servicio de auditoría, y los lleva aunque ese servicio no esté
+  configurado; antes `record()` no contaba nada sin emisor.
+- `HealthController` toma la versión de `ApplicationVersion`.
+
+### Seguridad y límites
+
+- `/api/metrics` es una **puerta de operador**: `Authorization: Bearer
+  <SERENITY_METRICS_TOKEN>` comparado en tiempo constante
+  (`MessageDigest.isEqual`). Sin token configurado la ruta responde **404**;
+  con token ausente o incorrecto, **403**; un JWT de ADMIN también recibe
+  403, porque administrar el foro no es operar el proceso (ADR 0007).
+  `JwtAuthenticationFilter` ignora los *bearer* que no son JWT, así que el
+  token de operador nunca se convierte en sesión.
+- La exposición no contiene contenido de miembros ni identificadores; solo
+  contadores y etiquetas fijas (`class`, `provider`, `version`).
+- `docs/API.md` documenta las dos rutas; `api-surface-map` las ve en el
+  código y en el manual.
+
+### Verificación
+
+- `MetricsEndpointTest` (3): 403 sin cabecera, con token incorrecto y con JWT
+  de ADMIN; 200 con `text/plain; version=0.0.4; charset=utf-8` y
+  `no-store`; familias presentes y cada muestra con valor numérico;
+  `NotFoundException` con token en blanco.
+- `TechMetricCollectorTest`: los totales de vida se acumulan sin emisor.
+- `OpenApiDocumentTest` (3): el conjunto `método ruta` del documento coincide
+  exactamente con el mapeo de Spring, `operationId` únicos y respuesta
+  `default` RFC 7807 en todas; parámetros, cuerpos (`LoginRequest` con
+  `required` y `maxLength: 120`), `multipart/form-data`, `text/event-stream`;
+  204 sin cuerpo, `security: []` solo donde `PublicRoutes` lo dice, esquema
+  genérico de página, propiedad `pending` de `ModerationOverviewDto`, ningún
+  `$ref` colgante.
+- `HealthControllerTest` adaptado a `ApplicationVersion`; Checkstyle limpio.
+
 ## [2.90.0] — 2026-10-09
 
 Toda inteligencia automática entra por una puerta, y la primera que entra es

@@ -33,6 +33,8 @@ serenity:
     wall-actions-per-hour: 10000
     messages-per-hour: 10000
     reports-per-hour: 10000
+  metrics:
+    token: test-metrics-token
   push:
     enabled: false
     public-key:

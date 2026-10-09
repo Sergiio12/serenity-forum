@@ -25,6 +25,7 @@ un ADR nuevo que la sustituye y se marca el anterior como reemplazado.
 | [0012](0012-senales-de-apoyo-sin-bloqueo.md) | Señales de apoyo: detección por léxico que nunca bloquea, tarjeta de recursos para el autor, cola revisada por personas, sin copia del texto y con retención | aceptada |
 | [0013](0013-exportacion-de-datos-propios.md) | Exportación de los datos propios: un JSON síncrono con solo lo que el miembro aportó, tres descargas al día, secciones acotadas y rastro en auditoría; lo ajeno y lo interno del equipo quedan fuera | aceptada |
 | [0014](0014-puerto-de-ia-local-primero.md) | Puerto de IA: identidad `AiProvider` y una sola pasarela con presupuesto, cortacircuitos, *fallback* y veto a proveedores externos; primer puerto `RiskClassifier` con un clasificador local de reglas que solo rebaja, nunca bloquea | aceptada |
+| [0015](0015-observabilidad-por-traccion-y-contrato-generado.md) | `GET /api/metrics` en texto Prometheus escrito a mano con token de operador (404 sin token) y `GET /api/openapi.json` generado por reflexión desde los controladores, con la publicidad de rutas leída de la misma lista que aplica `SecurityConfig`; sin dependencia nueva | aceptada |
 
 Las decisiones de diseño de la aplicación que no cambian la estructura del repositorio
 (seguridad, modelo de datos, API) viven en `docs/ARCHITECTURE.md`.

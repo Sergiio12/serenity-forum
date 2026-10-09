@@ -17,7 +17,7 @@ Notas transversales desde la 2.19.0:
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
   por hora; exportación de datos propios 3 al día). El `detail` del error indica siempre qué canal se agotó.
 
-Esquema de base: migraciones Flyway `V1`–`V46` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V47` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -296,11 +296,17 @@ Reglas de autoridad: los miembros del equipo (STAFF/ADMIN) no pueden ser ignorad
 equipo no puede ignorar a nadie. El perfil expone `viewerCanIgnore` y `viewerCanReport` para que
 la interfaz refleje siempre la decisión del servidor.
 
-## Observabilidad técnica
+## Observabilidad técnica y contrato
 
 No hay rutas `/api/system/**`: desde 2.22.0 las incidencias y métricas técnicas se emiten al
 servicio `technical-audit-rs` (ver `docs/TECHNICAL-AUDIT.md` y `ARCHITECTURE.md`). El diario de
 seguridad y moderación de la propia aplicación vive en `/admin/audit` y `/moderation/log`.
+Desde 2.91.0 el proceso también se deja **leer por tracción** (ADR 0015):
+
+| Método | Ruta            | Descripción |
+| ------ | --------------- | ----------- |
+| GET    | `/metrics`      | Exposición **Prometheus** (texto 0.0.4, `Cache-Control: no-store`). Puerta de **operador**: `Authorization: Bearer <SERENITY_METRICS_TOKEN>` comparado en tiempo constante; sin token configurado la ruta responde **404**, con token ausente o incorrecto **403** (un JWT de ADMIN también recibe 403: administrar el foro no es operar el proceso). Familias: `serenity_http_requests_total`, `serenity_http_request_errors_total{class="4xx|5xx"}`, `serenity_http_request_duration_seconds_{sum,count}`, `serenity_http_request_duration_seconds_max`, `serenity_jvm_memory_heap_{used,max}_bytes`, `serenity_jvm_threads_live`, `serenity_process_{uptime,start_time}_seconds`, `serenity_ai_{calls,failures,fallbacks}_total{provider}`, `serenity_ai_circuit_open{provider}`, `serenity_audit_incidents_{pending,delivered_total,dropped_total}` (solo con el servicio de auditoría configurado) y `serenity_build_info{version}`. Contadores de vida del proceso, sin consulta a base de datos |
+| GET    | `/openapi.json` | **OpenAPI 3.0.3** generado en el arranque de la primera petición a partir de los controladores mapeados (público, `Cache-Control: max-age=300`). Rutas, parámetros (`path`/`query`/`header`, obligatoriedad y valor por defecto), cuerpos (`application/json` con esquema del `record`, `multipart/form-data` para el avatar), código de éxito (`@ResponseStatus`), tipo de respuesta (`produces` o inferido: SSE, binario, texto) y esquemas con las restricciones de Bean Validation (`required`, `minLength`/`maxLength`, `minimum`/`maximum`, `pattern`). Las rutas públicas llevan `security: []`; el resto hereda `bearerAuth`. Los errores se declaran como `default` → `application/problem+json` (`ProblemDetail`). Este documento sigue siendo la fuente de intención y ejemplos; el JSON es la fuente de forma |
 
 ## Auditoría de registros (ADMIN)
 

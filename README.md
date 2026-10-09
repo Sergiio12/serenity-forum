@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.90.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.91.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -338,7 +338,11 @@ Todo lo siguiente está operativo y verificado por los tests.
   generado con `jpackage` por `scripts\audit-desktop-installer.ps1`—;
   `make audit-rs-dashboard` abre el cuadro de mando de terminal en vivo y
   `make audit-rs-demo` dibuja una composición de ejemplo sin servicio ni puerto.
-  El recorrido completo está en `technical-audit-rs/README.md`. No
+  El recorrido completo está en `technical-audit-rs/README.md`. Para quien
+  en lugar de recibir prefiere **tirar**, `GET /api/metrics` sirve el texto
+  Prometheus del proceso con un token de operador (`SERENITY_METRICS_TOKEN`;
+  sin él, 404) y `GET /api/openapi.json` el contrato generado desde los
+  controladores (ADR 0015). No
   hay pestaña que los
   muestre porque no hay nada que mostrar: un administrador de la comunidad
   modera el foro, y la traza interna del backend no es material de
@@ -597,7 +601,7 @@ Todo lo siguiente está operativo y verificado por los tests.
 ```
 apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
   checkstyle/checkstyle.xml          reglas de estilo (Sun checks adaptadas, 120 cols)
-  src/main/java/com/serenity/forum/  37 paquetes por dominio, 440 clases
+  src/main/java/com/serenity/forum/  38 paquetes por dominio, 448 clases
     access/          control de acceso del staff, invitaciones, registro de auditoría
     ai/              puerto de IA: `AiProvider`, pasarela con presupuesto, cortacircuitos y veto a lo externo (ADR 0014)
     audit/           pista de auditoría por entidad (Envers) y borrado lógico
@@ -618,8 +622,9 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     moderation/      denuncias, avisos, bans, apelaciones, aislamientos, permisos (61 clases)
     mood/            diario de ánimo
     notification/    avisos y canal SSE
-    observability/   incidentes y métricas técnicas hacia el servicio de auditoría
-                     y contexto de petición (correlación e IP)
+    observability/   incidentes y métricas técnicas hacia el servicio de auditoría,
+                     GET /api/metrics (Prometheus, ADR 0015) y contexto de petición (correlación e IP)
+    openapi/         GET /api/openapi.json generado desde los controladores (ADR 0015)
     poll/            encuestas
     post/            mensajes, citas, reacciones
     presence/        conectados ahora

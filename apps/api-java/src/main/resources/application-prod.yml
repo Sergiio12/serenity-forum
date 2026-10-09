@@ -80,6 +80,10 @@ serenity:
     circuit-failures: 5
     circuit-open-seconds: 60
 
+  # Métricas Prometheus: solo con token de operador; sin él, 404.
+  metrics:
+    token: ${SERENITY_METRICS_TOKEN:}
+
   storage:
     avatar-directory: ${SERENITY_AVATAR_DIRECTORY:/app/data/avatars}
     max-avatar-bytes: ${SERENITY_AVATAR_MAX_BYTES:1048576}

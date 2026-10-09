@@ -4,8 +4,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import javax.sql.DataSource;
 
-import org.springframework.boot.info.BuildProperties;
-import org.springframework.beans.factory.ObjectProvider;
+import com.serenity.forum.common.ApplicationVersion;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,24 +18,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/health")
 public class HealthController {
 
-    private static final String DEVELOPMENT_VERSION = "dev";
     private static final int READINESS_TIMEOUT_SECONDS = 2;
 
     private final String version;
     private final DataSource dataSource;
 
-    /**
-     * Build metadata is optional while running from an IDE or an exploded test
-     * classpath. Packaged jars receive it from the Spring Boot build-info goal.
-     */
-    public HealthController(ObjectProvider<BuildProperties> buildProperties, DataSource dataSource) {
-        BuildProperties build = buildProperties.getIfAvailable();
-        String packagedVersion = build == null ? null : build.getVersion();
-        if (packagedVersion == null || packagedVersion.isBlank()) {
-            packagedVersion = HealthController.class.getPackage().getImplementationVersion();
-        }
-        version = packagedVersion == null || packagedVersion.isBlank()
-                ? DEVELOPMENT_VERSION : packagedVersion;
+    public HealthController(ApplicationVersion version, DataSource dataSource) {
+        this.version = version.value();
         this.dataSource = dataSource;
     }
 

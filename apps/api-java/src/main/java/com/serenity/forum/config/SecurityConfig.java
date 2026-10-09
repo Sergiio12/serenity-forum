@@ -70,20 +70,14 @@ public class SecurityConfig {
                         // dereferences a principal that does not exist (a 500
                         // caused by the caller, and a leak of which routes exist).
                         // Order matters: this must come before the permitAll below.
-                        .requestMatchers("/api/members/me", "/api/members/me/**", "/api/tags/watched")
+                        .requestMatchers(PublicRoutes.ALWAYS_AUTHENTICATED)
                         .authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/threads/**", "/api/members/**",
-                                "/api/search", "/api/whats-new", "/api/trophies/**", "/api/stats", "/api/health",
-                                "/api/health/ready", "/api/prefixes", "/api/tags/**", "/api/presence/**",
-                                "/api/feed/**", "/api/events/**", "/api/site",
-                                // A permalink is followed, and the reactions of a message
-                                // read, by anyone the thread is public to; both answers
-                                // apply the same visibility as the thread.
-                                "/api/posts/*/location", "/api/posts/*/reactions")
+                        // The lists live in PublicRoutes so the OpenAPI document
+                        // can say which operations need no token without a second
+                        // copy that drifts.
+                        .requestMatchers(HttpMethod.GET, PublicRoutes.PUBLIC_GET)
                         .permitAll()
-                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/login/verify",
-                                "/api/auth/username-available", "/api/notifications/stream",
-                                "/api/search/quick")
+                        .requestMatchers(PublicRoutes.PUBLIC_ANY)
                         .permitAll()
                         // There is no /api/system/** any more. Technical observability
                         // moved to the external audit service, which has its own

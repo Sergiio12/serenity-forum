@@ -73,6 +73,18 @@ public class TechMetricCollector {
 
     private final AtomicLong slowestNanos = new AtomicLong();
 
+    // Lifetime totals, never reset: what a pull-based scraper (/api/metrics)
+    // reads. The windowed counters above feed the push to the audit service.
+    private final AtomicLong lifetimeRequests = new AtomicLong();
+
+    private final AtomicLong lifetimeServerErrors = new AtomicLong();
+
+    private final AtomicLong lifetimeClientErrors = new AtomicLong();
+
+    private final AtomicLong lifetimeNanos = new AtomicLong();
+
+    private final AtomicLong lifetimeSlowestNanos = new AtomicLong();
+
     /**
      * Creates the collector.
      *
@@ -121,6 +133,15 @@ public class TechMetricCollector {
      * @param durationNanos how long the request took, in nanoseconds
      */
     public void record(int status, long durationNanos) {
+        long nanos = Math.max(0, durationNanos);
+        lifetimeRequests.incrementAndGet();
+        lifetimeNanos.addAndGet(nanos);
+        lifetimeSlowestNanos.accumulateAndGet(nanos, Math::max);
+        if (status >= 500) {
+            lifetimeServerErrors.incrementAndGet();
+        } else if (status >= 400) {
+            lifetimeClientErrors.incrementAndGet();
+        }
         if (sender == null) {
             return;
         }
@@ -208,6 +229,24 @@ public class TechMetricCollector {
         }
 
         return samples;
+    }
+
+    /** The totals since the process started, for a scraper that keeps its own windows. */
+    public Lifetime lifetime() {
+        return new Lifetime(lifetimeRequests.get(), lifetimeServerErrors.get(), lifetimeClientErrors.get(),
+                lifetimeNanos.get(), lifetimeSlowestNanos.get());
+    }
+
+    /**
+     * Request totals since start.
+     *
+     * @param requests     requests served
+     * @param serverErrors responses with a 5xx status
+     * @param clientErrors responses with a 4xx status
+     * @param totalNanos   sum of the durations
+     * @param slowestNanos the slowest request seen
+     */
+    public record Lifetime(long requests, long serverErrors, long clientErrors, long totalNanos, long slowestNanos) {
     }
 
     /** Stops the delivery thread. A pending snapshot is dropped, not waited for. */
