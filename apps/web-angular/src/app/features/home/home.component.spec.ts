@@ -114,7 +114,7 @@ describe('HomeComponent — portada del foro', () => {
       imports: [HomeComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthStore, useValue: { isAuthenticated: () => authed } },
+        { provide: AuthStore, useValue: { isAuthenticated: () => authed, isPaused: () => false } },
         {
           provide: ForumApi,
           useValue: {

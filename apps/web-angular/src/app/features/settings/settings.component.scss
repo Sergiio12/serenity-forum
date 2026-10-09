@@ -352,6 +352,36 @@
   width: 160px;
 }
 
+.pause-settings {
+  .pause-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.8rem;
+
+    .btn { margin-left: auto; }
+  }
+
+  .chip {
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--text-soft);
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    &:hover { border-color: var(--text-faint); color: var(--text); }
+
+    &.active {
+      background: var(--accent-bright);
+      border-color: var(--accent-bright);
+      color: var(--on-accent);
+    }
+  }
+}
+
 .push-settings {
   .push-action-row {
     display: flex;

@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+
 /**
  * In-app notification delivery: creation helpers for every trigger plus the
  * reading endpoints used by the header bell.
@@ -69,7 +71,8 @@ public class NotificationService {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
             return;
         }
-        if (!wantsNotification(recipient, type)) {
+        UserSettings settings = settingsRepository.findByUserId(recipient.getId()).orElse(null);
+        if (!wantsNotification(settings, type)) {
             return;
         }
         Notification notification = new Notification();
@@ -81,6 +84,9 @@ public class NotificationService {
         notification.setThreadTitle(truncate(threadTitle, 150));
         notification.setMessage(truncate(message, MAX_MESSAGE_LENGTH));
         notificationRepository.save(notification);
+        if (!deliversLive(settings, type)) {
+            return;
+        }
         stream.push(recipient.getUsername(), "notification", java.util.Map.of(
                 "type", type.name(),
                 "message", notification.getMessage() == null ? "" : notification.getMessage(),
@@ -97,8 +103,7 @@ public class NotificationService {
      * Honors the notification preferences of the recipient. Safety notices
      * (sanctions, warnings, role changes, moderation) are always delivered.
      */
-    private boolean wantsNotification(ForumUser recipient, NotificationType type) {
-        UserSettings settings = settingsRepository.findByUserId(recipient.getId()).orElse(null);
+    private boolean wantsNotification(UserSettings settings, NotificationType type) {
         if (settings == null) {
             return true;
         }
@@ -110,6 +115,19 @@ public class NotificationService {
             case FOLLOW -> settings.isNotifyFollows();
             default -> true;
         };
+    }
+
+    /**
+     * Whether the notification is pushed live (SSE and Web Push) besides being
+     * stored. A member in a wellbeing pause keeps every social notification
+     * for later but is not interrupted by it; safety and moderation notices
+     * (sanctions, warnings, role changes, reports, appeals) always get through.
+     */
+    static boolean deliversLive(UserSettings settings, NotificationType type) {
+        if (settings == null || !settings.isPaused(Instant.now())) {
+            return true;
+        }
+        return !type.isSocial();
     }
 
     /**

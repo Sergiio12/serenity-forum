@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { AuthStore } from './auth-store';
+import { AuthStore, pauseActive } from './auth-store';
 import { FeedbackService } from './feedback.service';
 import { NotificationStreamService } from './notification-stream.service';
 import { SelfUser } from './models/api.models';
@@ -181,5 +181,29 @@ describe('AuthStore', () => {
     store.verifySession();
     expect(store.isAuthenticated()).toBe(false);
     expect(router.navigate).toHaveBeenCalled();
+  });
+
+  it('la pausa de bienestar se lee de la cuenta y se puede actualizar sin volver a pedir el perfil', () => {
+    const { store } = buildStore();
+    store.register('nube_tinta', 'ana@test.local', 'Password123').subscribe();
+    expect(store.isPaused()).toBe(false);
+
+    const until = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    store.setQuietUntil(until);
+    expect(store.isPaused()).toBe(true);
+    expect(store.user()?.quietUntil).toBe(until);
+    expect(JSON.parse(sessionStorage.getItem('serenity.session') ?? '{}').user.quietUntil).toBe(until);
+
+    store.setQuietUntil(null);
+    expect(store.isPaused()).toBe(false);
+  });
+
+  it('pauseActive solo cuenta instantes futuros y tolera valores rotos', () => {
+    const now = Date.parse('2026-10-09T10:00:00Z');
+    expect(pauseActive(null, now)).toBe(false);
+    expect(pauseActive(undefined, now)).toBe(false);
+    expect(pauseActive('2026-10-09T09:59:59Z', now)).toBe(false);
+    expect(pauseActive('2026-10-09T10:00:01Z', now)).toBe(true);
+    expect(pauseActive('no-es-una-fecha', now)).toBe(false);
   });
 });

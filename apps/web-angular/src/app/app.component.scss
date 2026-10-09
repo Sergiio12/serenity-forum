@@ -614,6 +614,17 @@
   gap: 0;
 }
 
+.bell-pause {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 .bell-head {
   display: flex;
   align-items: center;

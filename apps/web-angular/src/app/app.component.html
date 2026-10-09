@@ -61,7 +61,7 @@
           <button class="icon-btn bell-btn" type="button" (click)="toggleBell()" aria-label="Notificaciones"
                   aria-haspopup="dialog" [attr.aria-expanded]="bellOpen()">
             <app-icon name="bell" [size]="17" />
-            @if (notifications.badge()) {
+            @if (notifications.badge() && !auth.isPaused()) {
               <span class="bell-badge">{{ notifications.badge() }}</span>
             }
           </button>
@@ -77,6 +77,9 @@
                   <a routerLink="/notificaciones" (click)="bellOpen.set(false)">Ver todas</a>
                 </span>
               </div>
+              @if (auth.isPaused()) {
+                <p class="bell-pause"><app-icon name="leaf" [size]="12" /> Estás en pausa de bienestar: lo nuevo te espera aquí, sin avisos ni contadores.</p>
+              }
               <div class="bell-list">
                 @if (notifications.loading()) {
                   <p class="bell-empty">Cargando notificaciones…</p>
@@ -213,7 +216,7 @@
       <a routerLink="/mensajes" routerLinkActive="active" #rlMen="routerLinkActive"
          [attr.aria-current]="rlMen.isActive ? 'page' : null" (click)="menuOpen.set(false)" class="mail-link">
         Mensajes
-        @if (notifications.conversationBadge()) {
+        @if (notifications.conversationBadge() && !auth.isPaused()) {
           <span class="mail-badge">{{ notifications.conversationBadge() }}</span>
         }
       </a>

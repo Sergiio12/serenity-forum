@@ -273,6 +273,8 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   gender: string | null;
   /** Whether the TOTP second factor is active for the account. */
   totpEnabled?: boolean;
+  /** End of the wellbeing pause (ISO instant), or null/absent when there is none. */
+  quietUntil?: string | null;
 }
 
 /** A member with an upcoming birthday, for the widget. */
@@ -804,7 +806,15 @@ export interface UserSettings {
   notifyFollows: boolean;
   signatureEnabled: boolean;
   coverStyle: CoverStyle;
+  /** End of the wellbeing pause (ISO instant), or null when there is none. */
+  quietUntil: string | null;
 }
+
+/**
+ * What `PUT /members/me/settings` accepts: any subset of the settings plus
+ * `pauseDays` (1–30 starts a wellbeing pause of that many days, 0 ends it).
+ */
+export type UserSettingsChanges = Partial<Omit<UserSettings, 'quietUntil'>> & { pauseDays?: number };
 
 /** Public Web Push capability and this account's current browser state. */
 export interface PushConfig {

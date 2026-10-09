@@ -7,5 +7,6 @@ import java.time.Instant;
  */
 public record SelfDto(Long id, String username, String email, String role, String title, String bio,
         int trophyPoints, long postCount, long likesReceived, Instant createdAt, String location,
-        String signature, java.time.LocalDate birthDate, String gender, boolean totpEnabled, String avatarUrl) {
+        String signature, java.time.LocalDate birthDate, String gender, boolean totpEnabled, String avatarUrl,
+        Instant quietUntil) {
 }

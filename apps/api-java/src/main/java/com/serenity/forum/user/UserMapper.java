@@ -109,7 +109,8 @@ public class UserMapper {
         return new SelfDto(user.getId(), user.getUsername(), user.getEmail(), user.getRole().name(),
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getBio(), user.getTrophyPoints(),
                 user.getPostCount(), user.getLikesReceived(), user.getCreatedAt(), user.getLocation(),
-                user.getSignature(), user.getBirthDate(), user.getGender(), user.isTotpEnabled(), avatarUrl(user));
+                user.getSignature(), user.getBirthDate(), user.getGender(), user.isTotpEnabled(), avatarUrl(user),
+                settingsService.quietUntilOf(user));
     }
 
     /** Stable public URL: the storage key stays private and never enters JSON. */

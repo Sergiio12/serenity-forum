@@ -120,7 +120,7 @@
         <div class="card-header">
           <h2><app-icon name="heart" [size]="15" /> ¿Cómo estás hoy?</h2>
           @if (mood(); as m) {
-            @if (m.streak > 0) {
+            @if (m.streak > 0 && !auth.isPaused()) {
               <span class="spacer"></span>
               <span class="mood-streak" [title]="'Mejor racha: ' + m.longest + (m.longest === 1 ? ' día' : ' días')">
                 <app-icon name="check" [size]="12" /> {{ m.streak }} día{{ m.streak === 1 ? '' : 's' }}

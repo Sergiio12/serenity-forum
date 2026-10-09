@@ -24,5 +24,18 @@ public enum NotificationType {
     /** A new thread wears a tag the member watches. */
     TAG_THREAD,
     /** Staff only: a member may need support; the queue has the details. */
-    SAFETY_SIGNAL
+    SAFETY_SIGNAL;
+
+    /**
+     * Notifications about people and conversation —what a wellbeing pause
+     * silences—, as opposed to safety and moderation notices, which are
+     * never held back.
+     */
+    public boolean isSocial() {
+        return switch (this) {
+            case REPLY, LIKE, THANK, MESSAGE, PROFILE_POST, PROFILE_REPLY, MENTION, FOLLOW, SOLUTION,
+                 TAG_THREAD -> true;
+            default -> false;
+        };
+    }
 }

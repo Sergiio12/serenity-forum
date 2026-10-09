@@ -4,6 +4,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.96.0] — 2026-10-09
+
+Pausa de bienestar: unos días sin campana ni contadores, sin perder nada (B-17, ADR 0016).
+
+### Añadido
+
+- **Pausa de bienestar** en Ajustes › Notificaciones: 3, 7, 14 o 30 días. Mientras
+  dura, las respuestas, menciones, reacciones, mensajes, muro, seguidores,
+  soluciones y etiquetas vigiladas se guardan sin avisar en directo (ni SSE ni Web
+  Push) y la cabecera esconde la campana con número, el contador de mensajes y la
+  racha de ánimo; la campana lo dice con una línea. Sanciones, avisos formales,
+  cambios de rol, denuncias y apelaciones llegan siempre. Se puede terminar antes
+  y, al terminar, todo lo acumulado está en la campana con su recuento.
+- API: `PUT /members/me/settings` acepta `pauseDays` (1–30 empieza o reajusta, 0
+  termina); `UserSettingsDto` y `SelfDto` (`/auth/me`) llevan `quietUntil`.
+  `NotificationType.isSocial()` separa lo que la pausa retiene de lo que no.
+- Migración V48 (`user_settings.quiet_until`), H2 y PostgreSQL.
+
+### Verificación
+
+- `WellbeingPauseFlowTest` (espías sobre `NotificationStreamService` y
+  `PushDeliveryService`: nada empujado durante la pausa salvo el aviso formal; todo
+  de vuelta al terminar), `SettingsFlowTest`; `settings.component.spec` (+3),
+  `auth-store.spec` (+2); `schema-check` y `schema-parity`.
+- API 466 pruebas, Jest 645 (96 suites), checkstyle y eslint limpios, `ng build`.
+
 ## [2.95.0] — 2026-10-09
 
 El país elegido en la ayuda manda en todos los avisos de crisis (B-16).

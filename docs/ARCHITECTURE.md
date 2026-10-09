@@ -155,6 +155,17 @@ la cola enseña cuándo intervino una regla automática. Las demás capacidades
 (moderación, recomendación, *embeddings*, asistente) se añadirán al enum cuando
 exista un consumidor, no antes.
 
+### Pausa de bienestar (`user`, `notification`, ADR 0016)
+
+Una sola columna (`user_settings.quiet_until`, V48) y una regla: mientras está en el
+futuro, `NotificationService` **guarda** cada notificación social (`NotificationType.isSocial()`:
+respuestas, menciones, reacciones, mensajes, muro, seguidores, soluciones, etiquetas)
+pero no la empuja por SSE ni por Web Push; las de seguridad y moderación se entregan
+siempre. `SelfDto.quietUntil` se lo cuenta a la SPA en cada arranque y la cabecera
+esconde los contadores (campana, mensajes, racha de ánimo). Nada se borra ni al pausar
+ni al reanudar: al terminar, lo acumulado está en la campana con su recuento. La API
+limita la petición a 30 días y la persona puede terminarla antes desde Ajustes.
+
 ### Observabilidad por tracción y contrato generado (`observability`, `openapi`, ADR 0015)
 
 La observabilidad técnica se **empuja** al servicio externo de auditoría
@@ -289,6 +300,7 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V45     | Wiki ligera por foro: `forum_resources` con páginas de texto plano, UUID público, posición de publicación, enlaces externos opcionales y retirada auditable. |
 | V46     | Señales de apoyo (ADR 0012): `safety_terms` (léxico con gravedad, sembrado, borrado lógico) y `safety_signals` (puntero al contenido, términos, revisión humana, retención). Sin `_aud`: una señal no es un registro cuya historia haya que reconstruir. |
 | V47     | `safety_signals.assessed_by` y `assessment_note` (ADR 0014): quién produjo el veredicto (`lexicon` o el id del clasificador) y la frase que deja a quien revisa. Nulas en señales anteriores y en avisos de miembros. |
+| V48     | `user_settings.quiet_until` (ADR 0016): fin de la pausa de bienestar; nula o pasada, comportamiento normal. |
 
 Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V48`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 

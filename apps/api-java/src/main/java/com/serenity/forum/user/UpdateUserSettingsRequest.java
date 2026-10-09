@@ -1,5 +1,7 @@
 package com.serenity.forum.user;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -32,5 +34,16 @@ public record UpdateUserSettingsRequest(
 
         @Size(max = 10)
         @Pattern(regexp = "AURORA|EMBER|OCEAN|FOREST|SLATE", message = "estilo de portada inválido")
-        String coverStyle) {
+        String coverStyle,
+
+        /**
+         * Wellbeing pause: {@code 1..30} starts (or re-sets) a pause of that
+         * many days from now, {@code 0} ends it; null leaves it untouched.
+         */
+        @Min(value = 0, message = "la pausa no puede ser negativa")
+        @Max(value = MAX_PAUSE_DAYS, message = "la pausa dura como mucho 30 días")
+        Integer pauseDays) {
+
+    /** Longest pause one request can set; the member can always ask again. */
+    public static final int MAX_PAUSE_DAYS = 30;
 }

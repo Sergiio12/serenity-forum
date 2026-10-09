@@ -41,6 +41,15 @@ interface RememberedIdentifier {
  * (sessionStorage, ~24h of JWT): whoever returns after a while must sign in
  * again. "Recuérdame" never extends it; it only prefills the credentials.
  */
+/** True while `quietUntil` (ISO instant) lies in the future. */
+export function pauseActive(quietUntil: string | null | undefined, now = Date.now()): boolean {
+  if (!quietUntil) {
+    return false;
+  }
+  const until = Date.parse(quietUntil);
+  return !Number.isNaN(until) && until > now;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly currentUser = signal<SelfUser | null>(this.restore()?.user ?? null);
@@ -58,6 +67,12 @@ export class AuthStore {
     return role === 'STAFF' || role === 'ADMIN';
   });
   readonly isAdmin = computed(() => this.currentUser()?.role === 'ADMIN');
+  /**
+   * Whether the member is in a wellbeing pause: the shell hides counters and
+   * badges and the server holds live pushes. Re-evaluated whenever the user
+   * representation is refreshed (boot, focus, settings), not by a clock.
+   */
+  readonly isPaused = computed(() => pauseActive(this.currentUser()?.quietUntil));
 
   private readonly router = inject(Router);
 
@@ -236,6 +251,14 @@ export class AuthStore {
         }
       },
     });
+  }
+
+  /** Records the new end of the wellbeing pause (or its end) on the cached user. */
+  setQuietUntil(quietUntil: string | null): void {
+    const user = this.currentUser();
+    if (user) {
+      this.updateUser({ ...user, quietUntil });
+    }
   }
 
   /** Replaces the cached user representation (e.g. after a profile edit). */

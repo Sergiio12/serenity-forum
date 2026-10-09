@@ -50,6 +50,7 @@ import {
   ReactionKind,
   ReportCategory,
   UserSettings,
+  UserSettingsChanges,
   PushConfig,
   PushSubscriptionRequest,
   PushSubscriptionStatus,
@@ -651,7 +652,7 @@ export class ForumApi {
     return this.http.get<UserSettings>('/api/members/me/settings');
   }
 
-  updateSettings(changes: Partial<UserSettings>): Observable<UserSettings> {
+  updateSettings(changes: UserSettingsChanges): Observable<UserSettings> {
     return this.http.put<UserSettings>('/api/members/me/settings', changes);
   }
 

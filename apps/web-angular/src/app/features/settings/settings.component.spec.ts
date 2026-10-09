@@ -19,6 +19,7 @@ const SETTINGS: UserSettings = {
   notifyFollows: true,
   signatureEnabled: true,
   coverStyle: 'AURORA',
+  quietUntil: null,
 };
 
 describe('SettingsComponent', () => {
@@ -27,6 +28,7 @@ describe('SettingsComponent', () => {
   let logoutCalls: number;
   let applyCalls: string[];
   let updatedUsers: unknown[];
+  let quietUntilSet: Array<string | null>;
   let confirmAnswer: boolean;
 
   beforeEach(async () => {
@@ -34,6 +36,7 @@ describe('SettingsComponent', () => {
     logoutCalls = 0;
     applyCalls = [];
     updatedUsers = [];
+    quietUntilSet = [];
     confirmAnswer = true;
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule],
@@ -57,6 +60,7 @@ describe('SettingsComponent', () => {
             logout: () => { logoutCalls += 1; },
             applyResponse: (response: { token?: string | null }) => { if (response.token) { applyCalls.push(response.token); } },
             updateUser: (user: unknown) => { updatedUsers.push(user); },
+            setQuietUntil: (quietUntil: string | null) => { quietUntilSet.push(quietUntil); },
           },
         },
         {
@@ -148,6 +152,61 @@ describe('SettingsComponent', () => {
     expect(req.request.body).toEqual({ notifyLikes: false });
     req.flush({ ...SETTINGS, notifyLikes: false });
     expect(fixture.componentInstance.settings()?.notifyLikes).toBe(false);
+  });
+
+  describe('pausa de bienestar', () => {
+    it('empieza una pausa con los días elegidos y la refleja en la cuenta', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      fixture.componentInstance.selectTab('notificaciones');
+      fixture.detectChanges();
+      const until = new Date(Date.now() + 14 * 86_400_000).toISOString();
+
+      fixture.componentInstance.pauseDays.set(14);
+      fixture.componentInstance.startPause();
+      const req = http.expectOne('/api/members/me/settings');
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ pauseDays: 14 });
+      req.flush({ ...SETTINGS, quietUntil: until });
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.pauseActive()).toBe(true);
+      expect(quietUntilSet).toEqual([until]);
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Estás en pausa hasta el');
+      expect(text).toContain('Terminar la pausa ahora');
+    });
+
+    it('terminarla manda 0 días y vuelve a ofrecer las duraciones', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      http.expectOne('/api/members/me/settings')
+        .flush({ ...SETTINGS, quietUntil: new Date(Date.now() + 86_400_000).toISOString() });
+      http.expectOne('/api/members/me/ignored').flush([]);
+      fixture.componentInstance.selectTab('notificaciones');
+      fixture.detectChanges();
+      expect(fixture.componentInstance.pauseActive()).toBe(true);
+
+      fixture.componentInstance.endPause();
+      const req = http.expectOne('/api/members/me/settings');
+      expect(req.request.body).toEqual({ pauseDays: 0 });
+      req.flush({ ...SETTINGS, quietUntil: null });
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.pauseActive()).toBe(false);
+      expect(quietUntilSet).toEqual([null]);
+      expect(fixture.nativeElement.textContent).toContain('Empezar la pausa');
+    });
+
+    it('una pausa ya vencida no cuenta como activa', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      http.expectOne('/api/members/me/settings')
+        .flush({ ...SETTINGS, quietUntil: new Date(Date.now() - 60_000).toISOString() });
+      http.expectOne('/api/members/me/ignored').flush([]);
+      expect(fixture.componentInstance.pauseActive()).toBe(false);
+    });
   });
 
   describe('descarga de mis datos', () => {

@@ -190,6 +190,35 @@
                 </button>
               </div>
             }
+            <div class="settings-block pause-settings">
+              <h3><app-icon name="leaf" [size]="13" /> Pausa de bienestar</h3>
+              @if (pauseActive()) {
+                <p class="muted">
+                  Estás en pausa hasta el <strong>{{ pauseUntilLabel() }}</strong>. Las respuestas, menciones,
+                  reacciones y mensajes se guardan sin avisarte y el foro esconde los contadores; los avisos del
+                  equipo siguen llegando. Puedes terminarla cuando quieras: no se pierde nada.
+                </p>
+                <button class="btn btn-ghost" type="button" [disabled]="pauseSaving()" (click)="endPause()">
+                  {{ pauseSaving() ? 'Un momento…' : 'Terminar la pausa ahora' }}
+                </button>
+              } @else {
+                <p class="muted">
+                  Unos días sin campana ni contadores: lo nuevo se guarda y te espera, los avisos del equipo
+                  llegan igual, y nada se borra. Puedes terminarla antes cuando quieras.
+                </p>
+                <div class="pause-action-row" role="group" aria-label="Duración de la pausa">
+                  @for (days of pauseOptions; track days) {
+                    <button type="button" class="chip" [class.active]="pauseDays() === days"
+                            [attr.aria-pressed]="pauseDays() === days" (click)="pauseDays.set(days)">
+                      {{ days }} días
+                    </button>
+                  }
+                  <button class="btn btn-primary" type="button" [disabled]="pauseSaving()" (click)="startPause()">
+                    {{ pauseSaving() ? 'Activando…' : 'Empezar la pausa' }}
+                  </button>
+                </div>
+              }
+            </div>
             <div class="settings-block push-settings">
               <h3><app-icon name="bell" [size]="13" /> Notificaciones en este dispositivo</h3>
               @if (!push.supported()) {

@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { passwordProblem } from '../../core/password-policy';
-import { AuthStore } from '../../core/auth-store';
+import { AuthStore, pauseActive } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
-import { ContactPolicy, CoverStyle, UserSettings, TotpSetup } from '../../core/models/api.models';
+import { ContactPolicy, CoverStyle, UserSettings, UserSettingsChanges, TotpSetup } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
 import { PushNotificationService } from '../../core/push-notification.service';
 import { IgnoreService } from '../../core/ignore.service';
@@ -23,8 +23,11 @@ import { saveTextFile } from '../../shared/download';
 
 type SettingsTab = 'cuenta' | 'perfil' | 'notificaciones' | 'privacidad' | 'apariencia';
 
+/** Lengths of the wellbeing pause offered; the API caps a request at 30. */
+export const PAUSE_DAY_OPTIONS: readonly number[] = [3, 7, 14, 30];
+
 interface ToggleOption {
-  key: keyof UserSettings;
+  key: Exclude<keyof UserSettings, 'quietUntil'>;
   label: string;
   hint: string;
 }
@@ -65,6 +68,16 @@ export class SettingsComponent implements OnInit {
 
   readonly tab = signal<SettingsTab>('cuenta');
   readonly settings = signal<UserSettings | null>(null);
+  /** Wellbeing pause: lengths offered and the one picked before starting. */
+  readonly pauseOptions: readonly number[] = PAUSE_DAY_OPTIONS;
+  readonly pauseDays = signal<number>(7);
+  readonly pauseSaving = signal(false);
+  readonly pauseActive = computed(() => pauseActive(this.settings()?.quietUntil));
+  readonly pauseUntilLabel = computed(() => {
+    const until = this.settings()?.quietUntil;
+    return until ? new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+      .format(new Date(until)) : '';
+  });
   readonly loading = signal(true);
   protected readonly renderRichText = renderRichText;
 
@@ -159,7 +172,38 @@ export class SettingsComponent implements OnInit {
     void this.router.navigate([], { queryParams: { tab }, replaceUrl: true });
   }
 
-  toggle(key: keyof UserSettings): void {
+  /** Starts (or re-sets) the wellbeing pause for the picked number of days. */
+  startPause(): void {
+    this.setPause(this.pauseDays());
+  }
+
+  /** Ends the wellbeing pause now; nothing held back is lost. */
+  endPause(): void {
+    this.setPause(0);
+  }
+
+  private setPause(days: number): void {
+    const current = this.settings();
+    if (!current || this.pauseSaving()) {
+      return;
+    }
+    this.pauseSaving.set(true);
+    this.api.updateSettings({ pauseDays: days }).subscribe({
+      next: (saved) => {
+        this.pauseSaving.set(false);
+        this.settings.set(saved);
+        this.auth.setQuietUntil(saved.quietUntil);
+        this.toast.info(days === 0 ? 'Pausa terminada. Todo lo que llegó te espera en la campana.'
+          : 'Pausa de bienestar activada hasta el ' + this.pauseUntilLabel() + '.');
+      },
+      error: (error) => {
+        this.pauseSaving.set(false);
+        this.toast.error(problemMessage(error, 'No se pudo cambiar la pausa.'));
+      },
+    });
+  }
+
+  toggle(key: Exclude<keyof UserSettings, 'quietUntil'>): void {
     const current = this.settings();
     if (!current) {
       return;
@@ -413,7 +457,7 @@ export class SettingsComponent implements OnInit {
     this.theme.setTheme(name);
   }
 
-  private save(current: UserSettings, changes: Partial<UserSettings>): void {
+  private save(current: UserSettings, changes: UserSettingsChanges): void {
     this.api.updateSettings(changes).subscribe({
       next: () => this.toast.info('Ajustes guardados.'),
       error: (error) => {

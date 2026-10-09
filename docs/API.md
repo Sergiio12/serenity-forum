@@ -29,7 +29,7 @@ que se genera desde las propias migraciones).
 | GET    | `/auth/username-available?username=` | Comprobación en vivo de unicidad: `{available, reason}`; rechaza duplicados y nombres reservados |
 | POST   | `/auth/register`   | `{username, email, password}`           | `201 SelfUser` + token                 |
 | POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser}`       |
-| GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**, `avatarUrl`) |
+| GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**, `avatarUrl`, `quietUntil` si hay pausa de bienestar activa) |
 | POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`                                  |
 | POST   | `/auth/login/verify` | `{challengeToken, code}`               | Segundo paso cuando `login` respondió `totpRequired: true` con un `challengeToken` de corta vida; `200 {token, user}` |
 | POST   | `/auth/2fa/setup`  | —                                       | `{secret, otpauthUri}` para la app de códigos; no activa nada hasta confirmar |
@@ -139,7 +139,7 @@ por qué.
 | PUT    | `/members/me/avatar`               | Multipart autenticado con la parte `file`; PNG/JPEG/GIF, hasta 1 MiB y 4.194.304 píxeles; se normaliza a JPEG y responde `{avatarUrl}` |
 | DELETE | `/members/me/avatar`               | Elimina el avatar actual; idempotente, `204` |
 | GET    | `/members/{username}/avatar`       | JPEG normalizado público, `404` si no existe; la clave de almacenamiento nunca aparece en el JSON |
-| GET/PUT| `/members/me/settings`            | Preferencias del miembro                        |
+| GET/PUT| `/members/me/settings`            | Preferencias del miembro. Además de los interruptores, `PUT` acepta `pauseDays` (1–30 empieza o reajusta la **pausa de bienestar** por esos días; 0 la termina) y la respuesta lleva `quietUntil` (instante ISO o ausente). Mientras dura, las notificaciones sociales se guardan pero no se empujan (SSE ni Web Push) y la SPA esconde contadores; sanciones, avisos, cambios de rol y resoluciones llegan igual (ADR 0016) |
 | GET    | `/members/me/export`              | **Mis datos** (ADR 0013): JSON descargable (`attachment`, `no-store`) con `format`, `profile` (correo incluido), `settings` y las secciones `threads`, `posts`, `wallPosts`, `wallComments`, `privateMessages` (solo los propios), `moodEntries`, `bookmarks`, `following`, cada una `{items, count, truncated}` con tope de 5000 filas. Nada escrito por otros. **3 por día y cuenta** (`429`); deja `data_exported` en `audit_log` |
 | POST/DELETE | `/members/{username}/follow` | Seguir / dejar de seguir                        |
 | GET    | `/members/{username}/followers`, `/following` | Grafos sociales                      |
