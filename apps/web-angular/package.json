@@ -1,8 +1,8 @@
 {
   "name": "serenity-forum-web-angular",
-  "version": "2.99.0",
+  "version": "2.100.0",
   "private": true,
-  "description": "SPA Angular 19 del foro comunitario Serenity (salud mental)",
+  "description": "SPA Angular 20 del foro comunitario Serenity (salud mental)",
   "scripts": {
     "ng": "ng",
     "start": "ng serve --proxy-config proxy.conf.json",
@@ -13,29 +13,29 @@
     "lint": "ng lint"
   },
   "dependencies": {
-    "@angular/common": "^19.2.0",
-    "@angular/compiler": "^19.2.0",
-    "@angular/core": "^19.2.0",
-    "@angular/forms": "^19.2.0",
-    "@angular/platform-browser": "^19.2.0",
-    "@angular/platform-browser-dynamic": "^19.2.0",
-    "@angular/router": "^19.2.0",
+    "@angular/common": "^20.3.33",
+    "@angular/compiler": "^20.3.33",
+    "@angular/core": "^20.3.33",
+    "@angular/forms": "^20.3.33",
+    "@angular/platform-browser": "^20.3.33",
+    "@angular/platform-browser-dynamic": "^20.3.33",
+    "@angular/router": "^20.3.33",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
     "jsdom": "^26.0.0",
-    "@angular-devkit/build-angular": "^19.2.0",
-    "@angular/cli": "^19.2.0",
-    "@angular/compiler-cli": "^19.2.0",
+    "@angular-devkit/build-angular": "^20.3.39",
+    "@angular/cli": "^20.3.39",
+    "@angular/compiler-cli": "^20.3.33",
     "@types/jest": "^30.0.0",
-    "angular-eslint": "^19.2.0",
-    "eslint": "^9.0.0",
+    "angular-eslint": "^20.7.0",
+    "eslint": "^9.28.0",
     "jest": "^30.0.0",
     "jest-environment-jsdom": "^30.0.0",
     "jest-preset-angular": "^15.0.0",
-    "typescript": "~5.7.2",
-    "typescript-eslint": "^8.0.0"
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.33.1"
   }
 }

@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.99.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.100.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -17,7 +17,7 @@ flujo local ni las migraciones H2 históricas.
 | Capa       | Tecnología                                                                     |
 | ---------- | ------------------------------------------------------------------------------ |
 | API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 (por defecto) · PostgreSQL 16 (perfil opcional) |
-| Web        | Angular 19 (standalone + signals) · SCSS propio, sin frameworks CSS            |
+| Web        | Angular 20 (standalone + signals) · SCSS propio, sin frameworks CSS            |
 | Auditoría técnica | Rust 1.88 sin crates + `libsqlite3` por FFI — proceso, base y credenciales propios |
 | Calidad    | JUnit 5 + MockMvc (421) · Checkstyle · Jest (586) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
 | Herramientas | 9 propias: Python 3 sin dependencias (8) y Zig (1) · sin `node_modules` ni instaladores |
@@ -646,7 +646,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
   src/main/resources/db/migration/      V1–V48 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
-apps/web-angular/                    SPA — Angular 19 standalone + signals
+apps/web-angular/                    SPA — Angular 20 standalone + signals
   src/app/core/        35 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/api.models.ts
   src/app/features/    23 pantallas, todas de carga perezosa
   src/app/shared/      21 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación)

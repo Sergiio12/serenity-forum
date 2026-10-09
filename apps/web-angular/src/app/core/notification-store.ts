@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { AppNotification, Page } from './models/api.models';
 import { AuthStore } from './auth-store';
@@ -34,11 +34,9 @@ export class NotificationStore {
   readonly moderationBadge = computed(() =>
     (this.moderationPending() > 99 ? '99+' : this.moderationPending() > 0 ? String(this.moderationPending()) : ''));
 
-  constructor(
-    private readonly http: HttpClient,
-    private readonly auth: AuthStore,
-    private readonly feedback: FeedbackService,
-  ) {}
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthStore);
+  private readonly feedback = inject(FeedbackService);
 
   /**
    * Silent refresh for live pushes: updates counters and the bell list

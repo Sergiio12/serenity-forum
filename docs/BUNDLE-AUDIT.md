@@ -65,7 +65,7 @@ El build de producción termina **sin ningún warning**.
    presupuesto y ninguna ruta con chunk desproporcionado.
 2. El polyfill de zona (`zone.js`, 36 kB crudos) es el candidato natural a
    desaparecer si el proyecto migrara a `provideZonelessChangeDetection`
-   (Angular 19 lo soporta de forma experimental); no se planifica a corto
+   (estable desde Angular 20.2; aquí seguimos con zona); no se planifica a corto
    plazo para no arriesgar estabilidad.
 3. El CSS único de 16 kB es posible porque los estilos por componente se
    empaquetan dentro de cada chunk JS y se aplican al montar.

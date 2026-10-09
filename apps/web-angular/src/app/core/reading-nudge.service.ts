@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { Injectable, OnDestroy, inject, signal } from '@angular/core';
+
+import { Injectable, OnDestroy, inject, signal, DOCUMENT } from '@angular/core';
 
 /**
  * Gentle reading-time reminder ("you've been reading for a while: pause?"),

@@ -4,6 +4,43 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.100.0] — 2026-10-09
+
+### Seguridad y límites
+
+- **Angular 19.2.25 → 20.3.33 LTS** (ADR 0017), con CLI/devkit 20.3.39, TypeScript 5.9.3,
+  angular-eslint 20.7 y typescript-eslint 8.33 (`ng update`, un solo salto mayor). La línea
+  19 ya no recibe correcciones y arrastraba nueve avisos de runtime del framework (saneado
+  bidireccional y de atributos de evento en i18n —XSS—, DoS por formato de fechas, caché de
+  transferencia HTTP) que solo se cierran subiendo de versión mayor; con 20.3 desaparecen
+  todos del informe de `npm audit` (47 avisos distintos → 4, los cuatro de herramientas de
+  compilación). `rxjs`, `zone.js`, Jest 30 y `jest-preset-angular` 15 no cambian; Node 22
+  sigue siendo el requisito.
+- `.deps-audit.json` podado: desaparece el grupo de Angular 19 (caducaba el 2026-12-31) y el
+  de herramientas de compilación se queda con los tres avisos que siguen apareciendo
+  (`webpack-dev-middleware`, `braces`, `uuid` dentro de `@angular-devkit/build-angular` 20.3).
+
+### Cambiado
+
+- Migración automática del esquema de Angular: `DOCUMENT` se importa de `@angular/core`
+  (`app.component`, `calm.service`, `theme.service`, `reading-nudge.service`). Las opcionales
+  no aplicaban: la SPA ya usa `@if/@for`, el builder `application` y no llama a
+  `getCurrentNavigation`.
+- `AuthStore` y `NotificationStore` inyectan con `inject()` en lugar de parámetros de
+  constructor (regla `prefer-inject` de angular-eslint 20); sus specs construyen la
+  instancia con `TestBed`. Ningún otro fichero de la SPA cambia.
+- `angular.json` fija por esquema los sufijos `.component`/`.service`/… para los ficheros que
+  se generen en el futuro, de modo que la convención actual del repositorio se mantiene.
+- ROADMAP: filas de OpenAPI (hecho en 2.91.0), copias de seguridad (2.99.0) y Angular 20
+  (esta versión) al día; Angular 21 y 22 quedan como siguiente, una por ronda.
+
+### Verificación
+
+- Jest 649 / 96 suites, ESLint (`angular-eslint` 20) limpio, `ng build` sin avisos con el
+  mismo initial (524,81 kB), `make deps-check` (4 avisos: 2 high aceptados, 2 moderate bajo
+  el umbral), `tools-test`, `version-check`. Comprobación manual del arranque con `ng serve`
+  contra la API.
+
 ## [2.99.0] — 2026-10-09
 
 ### Añadido

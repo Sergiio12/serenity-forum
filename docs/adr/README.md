@@ -27,6 +27,7 @@ un ADR nuevo que la sustituye y se marca el anterior como reemplazado.
 | [0014](0014-puerto-de-ia-local-primero.md) | Puerto de IA: identidad `AiProvider` y una sola pasarela con presupuesto, cortacircuitos, *fallback* y veto a proveedores externos; primer puerto `RiskClassifier` con un clasificador local de reglas que solo rebaja, nunca bloquea | aceptada |
 | [0016](0016-pausa-de-bienestar-guardar-sin-empujar.md) | Pausa de bienestar: `user_settings.quiet_until`; las notificaciones sociales se guardan pero no se empujan (SSE/Web Push) y la SPA esconde contadores; seguridad y moderación llegan siempre; 1–30 días, reversible, sin borrar nada | aceptada |
 | [0015](0015-observabilidad-por-traccion-y-contrato-generado.md) | `GET /api/metrics` en texto Prometheus escrito a mano con token de operador (404 sin token) y `GET /api/openapi.json` generado por reflexión desde los controladores, con la publicidad de rutas leída de la misma lista que aplica `SecurityConfig`; sin dependencia nueva | aceptada |
+| [0017](0017-subida-de-angular-un-salto-mayor-cada-vez.md) | Subida de Angular 19.2 → 20.3 LTS en un solo salto mayor (`ng update`, migraciones automáticas sí, opcionales no, `prefer-inject` cumplido); cierra los nueve avisos de runtime del framework y poda `.deps-audit.json`; 21 y 22 irán una por ronda | aceptada |
 
 Las decisiones de diseño de la aplicación que no cambian la estructura del repositorio
 (seguridad, modelo de datos, API) viven en `docs/ARCHITECTURE.md`.

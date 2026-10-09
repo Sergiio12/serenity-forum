@@ -23,12 +23,17 @@ describe('NotificationStore', () => {
 
   let staff = false;
 
-  const buildStore = (http: Record<string, jest.Mock>) =>
-    TestBed.runInInjectionContext(() => new NotificationStore(
-      http as unknown as HttpClient,
-      { isAuthenticated: () => true, isStaff: () => staff } as unknown as AuthStore,
-      feedback as unknown as FeedbackService,
-    ));
+  const buildStore = (http: Record<string, jest.Mock>) => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: HttpClient, useValue: http },
+        { provide: AuthStore, useValue: { isAuthenticated: () => true, isStaff: () => staff } },
+        { provide: FeedbackService, useValue: feedback },
+      ],
+    });
+    return TestBed.runInInjectionContext(() => new NotificationStore());
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();

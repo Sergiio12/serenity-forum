@@ -78,7 +78,10 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Perfil Postgres opcional (H2 por defecto, cero infraestructura) | ✅ v2.82.0: perfil `postgres`, migraciones V1–V45 adaptadas y override Docker con PostgreSQL 16 |
 | Cache HTTP con ETag en listados públicos | ✅ 2.34.0: `ETag` débil + `304` en las lecturas anónimas (`PublicReadEtagFilter`), sobre la compresión de 2.33.0 |
 | Avatares de perfil (almacenamiento local normalizado, límites de tamaño/píxeles y gestión en Ajustes; S3 compatible queda como evolución) | ✅ v2.78.0 |
-| Especificación OpenAPI generada del controlador REST | 💡 |
+| Especificación OpenAPI generada del controlador REST | ✅ v2.91.0: `GET /api/openapi.json` generado de los controladores (ADR 0015) |
+| Copia y restauración de datos verificadas: volumen H2 + avatares (`deploy/data-backup.sh`) y PostgreSQL (`deploy/postgres-backup.sh`) | ✅ v2.99.0 |
+| Framework al día, un salto mayor por ronda (ADR 0017): Angular 20.3 LTS | ✅ v2.100.0 |
+| Angular 21 (LTS hasta 2027-05; necesita `jest-preset-angular` 16) y después 22 | 🔜 |
 | Endpoint de salud/versión para monitorización externa | ✅ v2.76.0: `/api/health` aporta liveness/versión y `/api/health/ready` comprueba conexión de base de datos sin filtrar detalles |
 
 ## Convenciones que no negociamos

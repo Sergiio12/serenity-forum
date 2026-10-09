@@ -40,8 +40,16 @@ describe('AuthStore', () => {
       get: httpOverrides.get ?? jest.fn(),
     } as unknown as HttpClient;
     const stream = { sync: jest.fn(), close: jest.fn() } as unknown as NotificationStreamService;
-    const store = TestBed.runInInjectionContext(() =>
-      new AuthStore(http, feedback as unknown as FeedbackService, stream));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: router },
+        { provide: HttpClient, useValue: http },
+        { provide: FeedbackService, useValue: feedback },
+        { provide: NotificationStreamService, useValue: stream },
+      ],
+    });
+    const store = TestBed.runInInjectionContext(() => new AuthStore());
     return { store, http };
   };
 

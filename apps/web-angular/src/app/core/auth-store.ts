@@ -75,12 +75,11 @@ export class AuthStore {
   readonly isPaused = computed(() => pauseActive(this.currentUser()?.quietUntil));
 
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+  private readonly feedback = inject(FeedbackService);
+  private readonly stream = inject(NotificationStreamService);
 
-  constructor(
-    private readonly http: HttpClient,
-    private readonly feedback: FeedbackService,
-    private readonly stream: NotificationStreamService,
-  ) {
+  constructor() {
     // Restored session (tab refresh): reopen the live notification channel.
     this.stream.sync(this.currentToken());
     if (typeof window !== 'undefined') {
