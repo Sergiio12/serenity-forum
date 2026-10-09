@@ -127,7 +127,7 @@
       @for (post of t.posts.items; track post.id; let index = $index) {
         <article class="post card" [id]="'post-' + (post.publicKey || post.id)">
           <aside class="postbit">
-            <app-avatar [username]="post.author.username" [size]="48" [appMemberCard]="post.author" />
+            <app-avatar [username]="post.author.username" [avatarUrl]="post.author.avatarUrl" [size]="48" [appMemberCard]="post.author" />
             <a class="username" [routerLink]="['/miembros', post.author.username]"
                [appMemberCard]="post.author">{{ post.author.username }}</a>
             <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" [role]="post.author.role" />
@@ -239,6 +239,23 @@
                 }
                 <span class="score" [class.positive]="post.reactionScore > 0"
                       [class.negative]="post.reactionScore < 0">Puntuación: {{ post.reactionScore }}</span>
+                @if (auth.isAuthenticated()) {
+                  <button class="thanks-btn" type="button" [class.thanked]="post.thankedByMe === true"
+                          [attr.aria-pressed]="post.thankedByMe === true"
+                          [attr.aria-label]="post.thankedByMe ? 'Retirar agradecimiento' : 'Dar las gracias'"
+                          [title]="post.thankedByMe ? 'Retirar agradecimiento' : 'Dar las gracias'"
+                          (click)="toggleThanks(post)">
+                    <app-icon name="star" [size]="13" />
+                    {{ post.thankedByMe ? 'Gracias' : 'Dar las gracias' }}
+                    @if ((post.thanksCount ?? 0) > 0) {
+                      <span>{{ post.thanksCount }}</span>
+                    }
+                  </button>
+                } @else if ((post.thanksCount ?? 0) > 0) {
+                  <span class="thanks-summary" title="Agradecimientos recibidos">
+                    <app-icon name="star" [size]="13" /> {{ post.thanksCount }} gracias
+                  </span>
+                }
                 @if (post.reactions.length > 0) {
                   <button class="reactors-btn" type="button" (click)="reactorsFor.set(post.id)"
                           [attr.aria-haspopup]="'dialog'" title="Ver quién reaccionó a este mensaje">

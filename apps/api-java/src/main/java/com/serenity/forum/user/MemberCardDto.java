@@ -7,5 +7,5 @@ import java.time.Instant;
  */
 public record MemberCardDto(String username, String role, String title, int trophyPoints, long postCount,
         long likesReceived, boolean staff, boolean online, Instant createdAt, boolean banned, Instant mutedUntil,
-        Instant lastSeenAt) {
+        Instant lastSeenAt, String avatarUrl) {
 }

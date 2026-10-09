@@ -59,3 +59,19 @@ serenity:
   # El foro no arranca sembrado con cuentas de demostración y contraseñas que
   # están escritas en el código.
   seed-demo-data: false
+
+  # Web Push permanece desactivado hasta que el despliegue aporta un par VAPID.
+  # Las tres variables son secretos/configuración de infraestructura, no datos
+  # que deban entrar en Git.
+  push:
+    enabled: ${SERENITY_PUSH_ENABLED:false}
+    public-key: ${SERENITY_PUSH_VAPID_PUBLIC_KEY:}
+    private-key: ${SERENITY_PUSH_VAPID_PRIVATE_KEY:}
+    subject: ${SERENITY_PUSH_VAPID_SUBJECT:mailto:admin@example.invalid}
+    ttl-seconds: ${SERENITY_PUSH_TTL_SECONDS:60}
+
+  storage:
+    avatar-directory: ${SERENITY_AVATAR_DIRECTORY:/app/data/avatars}
+    max-avatar-bytes: ${SERENITY_AVATAR_MAX_BYTES:1048576}
+    max-avatar-pixels: ${SERENITY_AVATAR_MAX_PIXELS:4194304}
+    max-avatar-dimension: ${SERENITY_AVATAR_MAX_DIMENSION:512}

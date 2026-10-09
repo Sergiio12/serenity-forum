@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**39 migraciones (última V39) · 44 tablas de aplicación (+22 sombra `_aud`) · 556 columnas · 62 claves foráneas · 35 índices**
+**45 migraciones (última V45) · 49 tablas de aplicación (+25 sombra `_aud`) · 623 columnas · 69 claves foráneas · 42 índices**
 
 ## `appeals` — 15 columnas
 
@@ -125,6 +125,35 @@ Relaciones:
 Relaciones:
 - `parent_id` → `categories` (`id`)
 
+## `community_events` — 17 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `public_key` | VARCHAR(36) | no | UNICA |
+| `organizer_id` | BIGINT | no | — |
+| `title` | VARCHAR(150) | no | — |
+| `description` | VARCHAR(4000) | no | — |
+| `starts_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `ends_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `location` | VARCHAR(200) | sí | — |
+| `meeting_url` | VARCHAR(500) | sí | — |
+| `cancelled` | BOOLEAN | no | por defecto `FALSE` |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `organizer_id` → `users` (`id`)
+
+Índices:
+- idx_community_events_dates ON (starts_at, ends_at, deleted)
+- idx_community_events_organizer ON (organizer_id)
+
 ## `conversation_messages` — 11 columnas
 
 | Columna | Tipo | Nulo | Extra |
@@ -193,6 +222,35 @@ Relaciones:
 
 Relaciones:
 - `created_by_id` → `users` (`id`)
+
+## `forum_resources` — 16 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `public_key` | VARCHAR(36) | no | UNICA |
+| `category_id` | BIGINT | no | — |
+| `author_id` | BIGINT | no | — |
+| `title` | VARCHAR(150) | no | — |
+| `summary` | VARCHAR(400) | no | — |
+| `body` | VARCHAR(12000) | no | — |
+| `external_url` | VARCHAR(500) | sí | — |
+| `position` | INTEGER | no | por defecto `0` |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `category_id` → `categories` (`id`)
+- `author_id` → `users` (`id`)
+
+Índices:
+- idx_forum_resources_category_order ON (category_id, position, updated_at, deleted)
+- idx_forum_resources_author ON (author_id)
 
 ## `forum_threads` — 20 columnas
 
@@ -466,7 +524,29 @@ Relaciones:
 Índices:
 - idx_reactions_post ON (post_id)
 
-## `posts` — 19 columnas
+## `post_thanks` — 10 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `post_id` | BIGINT | no | UNICA |
+| `user_id` | BIGINT | no | UNICA |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `post_id` → `posts` (`id`)
+- `user_id` → `users` (`id`)
+
+Índices:
+- idx_post_thanks_post ON (post_id)
+
+## `posts` — 20 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
@@ -489,6 +569,7 @@ Relaciones:
 | `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `deleted_by` | BIGINT | sí | — |
 | `public_key` | VARCHAR(36) | no | UNICA |
+| `thanks_count` | BIGINT | no | por defecto `0` |
 
 Relaciones:
 - `thread_id` → `forum_threads` (`id`)
@@ -580,6 +661,29 @@ Relaciones:
 - idx_profile_posts_owner ON (owner_id, id)
 - idx_profile_posts_deleted ON (deleted, deleted_at)
 
+## `push_subscriptions` — 12 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `user_id` | BIGINT | no | — |
+| `endpoint` | VARCHAR(2048) | no | UNICA |
+| `p256dh` | VARCHAR(200) | no | — |
+| `auth` | VARCHAR(100) | no | — |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `user_id` → `users` (`id`)
+
+Índices:
+- idx_push_subscriptions_user ON (user_id, deleted)
+
 ## `reports` — 17 columnas
 
 | Columna | Tipo | Nulo | Extra |
@@ -620,7 +724,7 @@ Relaciones:
 | `rev` | BIGINT | no | por defecto `IDENTITY` |
 | `member_id` | BIGINT | sí | — |
 | `revtimestamp` | BIGINT | no | — |
-| `username` | CHARACTER | no | — |
+| `username` | CHARACTER VARYING(20) | no | — |
 
 ## `site_settings` — 9 columnas
 
@@ -635,6 +739,27 @@ Relaciones:
 | `deleted` | BOOLEAN | no | por defecto `FALSE` |
 | `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `deleted_by` | BIGINT | sí | — |
+
+## `tag_aliases` — 10 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `slug` | VARCHAR(60) | no | UNICA |
+| `tag_id` | BIGINT | no | — |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | por defecto `CURRENT_TIMESTAMP` |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `tag_id` → `tags` (`id`), al borrar: CASCADE
+
+Índices:
+- idx_tag_aliases_tag ON (tag_id)
 
 ## `tag_watches` — 10 columnas
 
@@ -923,7 +1048,7 @@ Relaciones:
 Índices:
 - idx_warnings_user ON (user_id)
 
-## `users` — 30 columnas
+## `users` — 31 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
@@ -957,6 +1082,7 @@ Relaciones:
 | `updated_by` | BIGINT | sí | — |
 | `deleted` | BOOLEAN | no | por defecto `FALSE` |
 | `deleted_by` | BIGINT | sí | — |
+| `avatar_key` | VARCHAR(80) | sí | — |
 
 Índices:
 - idx_users_deleted ON (deleted, deleted_at)

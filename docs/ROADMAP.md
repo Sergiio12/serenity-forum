@@ -27,8 +27,8 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Búsqueda combinada: palabra clave dentro del contenido de un miembro (`?q=&author=`) | ✅ |
 | «Marcar foro como leído» (desde la fila de la portada) y «marcar todo» en una llamada única (clásico XenForo) | ✅ |
 | Contador «Nuevos» por foro en la portada (no solo punto leído/no leído) | ✅ v2.8.0 |
-| Sinónimos de etiquetas y fusión de etiquetas desde moderación | ⏳ |
-| Filtro por foro dentro de resultados de búsqueda | ⏳ |
+| Sinónimos de etiquetas y fusión de etiquetas desde moderación | ✅ v2.75.0: alias resolubles, migración de enlaces/vigilancias, deduplicación y consola de Administración |
+| Filtro por foro dentro de resultados de búsqueda | ✅ ya existente: `category` en `/api/search`, selector agrupado por categorías y combinación con fecha/ámbito/orden |
 | Índice de buscador propio (H2 + tabla invertida ligera, sin dependencias) | 💡 |
 
 ## F2 — Comunidad y participación
@@ -36,10 +36,10 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Item | Estado |
 |---|---|
 | Reacciones, menciones, citas multi, mejores respuestas, trofeos, seguimientos | ✅ |
-| Miembros del mes / destacados por foro | ⏳ |
-| Agradecimientos («gracias» distintos del like, con contador propio) | 💡 |
-| Calendario de eventos de la comunidad (quedadas, charlas abiertas) | 💡 |
-| Wiki ligera de recursos fijados por foro | 💡 |
+| Miembros del mes / destacados por foro | ✅ v2.77.0: `/members/highlights` calcula el mes UTC global o por slug de foro hijo, con puntuación y desglose visibles |
+| Agradecimientos («gracias» distintos del like, con contador propio) | ✅ v2.79.0: endpoint independiente, contador por mensaje, estado personal y notificación opcional |
+| Calendario de eventos de la comunidad (quedadas, charlas abiertas) | ✅ v2.80.0: agenda mensual pública, gestión STAFF/ADMIN, cancelación y borrado lógico |
+| Wiki ligera de recursos fijados por foro | ✅ v2.81.0: páginas de texto plano por foro, CRUD STAFF/ADMIN, fuentes externas y borrado lógico |
 
 ## F3 — Bienestar (la diferencia del foro)
 
@@ -57,8 +57,8 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Item | Estado |
 |---|---|
 | Meta tags SEO por página (description + Open Graph + twitter card, `og:type` article/profile y `og:url`) | ✅ |
-| PWA instalable con lectura sin conexión de lo ya visitado | ⏳ |
-| Notificaciones push web (además de SSE) | ⏳ |
+| PWA instalable con lectura sin conexión de lo ya visitado | ✅ v2.73.0: manifiesto, iconos, service worker con caché pública network-first, fallback del shell y franja de estado/actualización; v2.74.0 conserva la última configuración pública y falla cerrado si nunca estuvo disponible |
+| Notificaciones push web (además de SSE) | ✅ v2.74.0: endpoints autenticados, VAPID configurable, cifrado aes128gcm RFC 8291, cola posterior al commit, UI de activación y eventos push del service worker |
 | Accesibilidad AA auditada: contraste **e indicador de foco** sellados por `tools/a11y-audit`; skip-link y Escape en modales ya vivían en la app ✅ (rama arena/01a…) | ✅ |
 | Internacionalización (español primero, inglés después) | 💡 |
 | Email resumen semanal opcional | 💡 |
@@ -71,11 +71,11 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Auditoría de bundle documentada (`docs/BUNDLE-AUDIT.md`) | ✅ |
 | Despliegue en contenedores: Dockerfile de API y SPA, nginx con proxy a `/api` y `compose.yml` con H2 en volumen (`deploy/`) | ✅ 2.56.0 (pendiente de `docker build` real) |
 | Primer administrador de un foro vacío: la primera cuenta registrada nace `ADMIN` | ✅ 2.56.0 |
-| Perfil Postgres opcional (H2 por defecto, cero infraestructura) | ⏳ |
+| Perfil Postgres opcional (H2 por defecto, cero infraestructura) | ✅ v2.82.0: perfil `postgres`, migraciones V1–V45 adaptadas y override Docker con PostgreSQL 16 |
 | Cache HTTP con ETag en listados públicos | ✅ 2.34.0: `ETag` débil + `304` en las lecturas anónimas (`PublicReadEtagFilter`), sobre la compresión de 2.33.0 |
-| Subida de imágenes (almacen local con límites, luego S3 compatible) | ⏳ |
+| Avatares de perfil (almacenamiento local normalizado, límites de tamaño/píxeles y gestión en Ajustes; S3 compatible queda como evolución) | ✅ v2.78.0 |
 | Especificación OpenAPI generada del controlador REST | 💡 |
-| Endpoint de salud/versión para monitorización externa | ✅ parcial: `GET /api/health` (`{"status":"UP"}`) existe de raíz (verificado por `make api-surface`); la versión llegará cuando la CI vuelva a validar backend |
+| Endpoint de salud/versión para monitorización externa | ✅ v2.76.0: `/api/health` aporta liveness/versión y `/api/health/ready` comprueba conexión de base de datos sin filtrar detalles |
 
 ## Convenciones que no negociamos
 

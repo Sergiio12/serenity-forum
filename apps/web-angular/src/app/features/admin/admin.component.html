@@ -4,7 +4,7 @@
   <div class="console-title">
     <p class="eyebrow">Consola de administración</p>
     <h1>Administración</h1>
-    <p class="subtitle">Gestión de miembros, sanciones, estructura del foro, configuración global y registros del sistema.</p>
+    <p class="subtitle">Gestión de miembros, sanciones, estructura del foro, etiquetas, configuración global y registros del sistema.</p>
   </div>
 </div>
 
@@ -117,7 +117,7 @@
           <tr>
             <td>
               <a class="member-cell" routerLink="/miembros/{{ member.username }}" [appMemberCard]="member">
-                <app-avatar [username]="member.username" [size]="30" />
+                <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="30" />
                 <span>{{ member.username }}</span>
                 @if (member.online) {
                   <span class="online-dot" title="Conectado ahora"></span>
@@ -375,6 +375,114 @@
   </div>
 }
 
+
+@if (activeTab() === 'tags') {
+  <section class="panel tags-admin-panel">
+    <div class="panel-heading-row">
+      <div>
+        <h2 class="panel-title"><app-icon name="tag" [size]="15" /> Sinónimos y fusiones</h2>
+        <p class="panel-hint">Conserva enlaces antiguos y unifica vocabulario sin perder los hilos ni las vigilancias de una etiqueta.</p>
+      </div>
+      <div class="tag-search">
+        <input type="search" placeholder="Filtrar etiquetas…" aria-label="Filtrar etiquetas"
+               [value]="managedTagQuery()" (input)="managedTagQuery.set($any($event.target).value)"
+               (keyup.enter)="loadManagedTags()" />
+        <button class="btn btn-ghost btn-sm" type="button" (click)="loadManagedTags()">Buscar</button>
+      </div>
+    </div>
+
+    @if (failed().tags) {
+      <div class="console-failed" role="alert">
+        <app-icon name="warn" [size]="22" aria-hidden="true" />
+        <div>
+          <strong>No pudimos cargar las etiquetas</strong>
+          <p>El catálogo no llegó; no conviene editar sin saber el estado actual.</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="loadManagedTags()">Reintentar</button>
+      </div>
+    } @else if (managedTagsLoading()) {
+      <div class="skeleton-table" aria-hidden="true">
+        <div class="skeleton-block"></div>
+        <div class="skeleton-block"></div>
+        <div class="skeleton-block"></div>
+      </div>
+    } @else if (managedTags().length === 0) {
+      <p class="empty-line muted">No hay etiquetas que coincidan con el filtro.</p>
+    } @else {
+      <div class="managed-tags-list">
+        @for (tag of managedTags(); track tag.slug) {
+          <article class="managed-tag-card">
+            <div class="managed-tag-main">
+              <div>
+                <strong>{{ tag.title }}</strong>
+                <code>{{ tag.slug }}</code>
+              </div>
+              <span class="managed-tag-count">{{ tag.useCount }} usos</span>
+            </div>
+            <div class="managed-tag-aliases">
+              <span class="managed-label">Sinónimos:</span>
+              @if (tag.aliases.length === 0) {
+                <span class="muted">ninguno</span>
+              } @else {
+                @for (alias of tag.aliases; track alias) {
+                  <span class="alias-chip">
+                    {{ alias }}
+                    <button type="button" [attr.aria-label]="'Retirar sinónimo ' + alias" [disabled]="!!tagOperation()"
+                            (click)="removeAlias(tag, alias)">×</button>
+                  </span>
+                }
+              }
+            </div>
+            @if (aliasTarget() === tag.slug) {
+              <div class="managed-tag-alias-form">
+                <input type="text" maxlength="60" placeholder="p. ej. ataques-de-panico"
+                       [value]="newAlias()" (input)="newAlias.set($any($event.target).value)"
+                       (keyup.enter)="addAlias()" />
+                <button class="btn btn-primary btn-sm" type="button" [disabled]="!!tagOperation()" (click)="addAlias()">
+                  <app-icon name="plus" [size]="12" /> Añadir sinónimo
+                </button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="aliasTarget.set(''); newAlias.set('')">Cancelar</button>
+              </div>
+            } @else {
+              <button class="row-action" type="button" (click)="aliasTarget.set(tag.slug); newAlias.set('')">
+                <app-icon name="plus" [size]="12" /> Añadir sinónimo
+              </button>
+            }
+          </article>
+        }
+      </div>
+
+      <div class="tag-merge-box">
+        <h3><app-icon name="restore" [size]="14" /> Fusionar dos etiquetas</h3>
+        <p class="panel-hint">La etiqueta de origen desaparece del catálogo y su slug se conserva como sinónimo de la de destino.</p>
+        <div class="tag-merge-fields">
+          <label>
+            Origen
+            <select [value]="tagMergeSource()" (change)="tagMergeSource.set($any($event.target).value)">
+              <option value="">— elige —</option>
+              @for (tag of managedTags(); track tag.slug) {
+                <option [value]="tag.slug">{{ tag.title }} · {{ tag.slug }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Destino
+            <select [value]="tagMergeTarget()" (change)="tagMergeTarget.set($any($event.target).value)">
+              <option value="">— elige —</option>
+              @for (tag of managedTags(); track tag.slug) {
+                <option [value]="tag.slug">{{ tag.title }} · {{ tag.slug }}</option>
+              }
+            </select>
+          </label>
+          <button class="btn btn-danger" type="button" [disabled]="!!tagOperation() || !tagMergeSource() || !tagMergeTarget() || tagMergeSource() === tagMergeTarget()"
+                  (click)="mergeTags()">
+            <app-icon name="restore" [size]="13" /> Fusionar
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+}
 
 @if (activeTab() === 'automod') {
   <section class="panel automod-panel">

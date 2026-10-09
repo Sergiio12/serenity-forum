@@ -93,6 +93,28 @@
           @case ('perfil') {
             <h2>Perfil público y firma</h2>
             <p class="muted">Esto es lo que ven los demás en tu perfil y bajo tus mensajes.</p>
+            <div class="settings-block avatar-settings">
+              <h3><app-icon name="user" [size]="13" /> Avatar</h3>
+              <div class="avatar-editor">
+                <app-avatar [username]="auth.user()?.username ?? ''" [avatarUrl]="auth.user()?.avatarUrl"
+                            [size]="72" />
+                <div>
+                  <p class="muted">Una imagen cuadrada y clara ayuda a reconocerte en el foro. Se convierte a JPEG y no supera 1 MB.</p>
+                  <div class="btn-row">
+                    <input #avatarFile class="visually-hidden" type="file" accept="image/png,image/jpeg,image/gif"
+                           (change)="selectAvatar($event)" />
+                    <button class="btn btn-primary" type="button" [disabled]="avatarSaving()"
+                            (click)="avatarFile.click()">
+                      {{ avatarSaving() ? 'Guardando…' : 'Elegir imagen' }}
+                    </button>
+                    @if (auth.user()?.avatarUrl) {
+                      <button class="btn btn-ghost" type="button" [disabled]="avatarSaving()"
+                              (click)="deleteAvatar()">Eliminar</button>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
             <div class="settings-block">
               <h3><app-icon name="edit" [size]="13" /> Presentación</h3>
               <label class="field">
@@ -168,6 +190,34 @@
                 </button>
               </div>
             }
+            <div class="settings-block push-settings">
+              <h3><app-icon name="bell" [size]="13" /> Notificaciones en este dispositivo</h3>
+              @if (!push.supported()) {
+                <p class="muted">Este navegador no permite notificaciones push. La campana del foro seguirá funcionando cuando tengas la pestaña abierta.</p>
+              } @else if (!push.configured()) {
+                <p class="muted">El servidor no ha configurado todavía Web Push. Mientras tanto, puedes recibir avisos en tiempo real dentro del foro.</p>
+              } @else {
+                <p class="muted">Recibe avisos aunque Serenity esté cerrado. El permiso se pide solo al pulsar activar y puedes retirarlo cuando quieras.</p>
+                <div class="push-action-row">
+                  <span class="push-state" [class.active]="push.subscribed()">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    {{ push.subscribed() ? 'Activo en este dispositivo' : 'Desactivado en este dispositivo' }}
+                  </span>
+                  @if (push.subscribed()) {
+                    <button class="btn btn-ghost" type="button" [disabled]="push.loading()" (click)="disablePush()">
+                      {{ push.loading() ? 'Desactivando…' : 'Desactivar' }}
+                    </button>
+                  } @else {
+                    <button class="btn btn-primary" type="button" [disabled]="push.loading()" (click)="enablePush()">
+                      {{ push.loading() ? 'Activando…' : 'Activar notificaciones' }}
+                    </button>
+                  }
+                </div>
+                @if (push.error(); as pushError) {
+                  <p class="form-error" role="alert">{{ pushError }}</p>
+                }
+              }
+            </div>
           }
 
           @case ('privacidad') {
@@ -181,7 +231,7 @@
               }
               @for (member of ignoredMembers(); track member.username) {
                 <div class="ignored-row">
-                  <app-avatar [username]="member.username" [size]="30" />
+                  <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="30" />
                   <strong>{{ member.username }}</strong>
                   <span class="spacer"></span>
                   <button class="btn btn-ghost btn-sm" type="button" (click)="unignore(member.username)">

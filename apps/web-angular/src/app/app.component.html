@@ -120,14 +120,14 @@
         <div class="user-menu">
           <button class="user-btn" type="button" (click)="toggleMenu()" aria-haspopup="dialog" aria-label="Menú de la cuenta"
                   [attr.aria-expanded]="menuOpen()">
-            <app-avatar [username]="auth.user()!.username" [size]="30" />
+            <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="30" />
             <span class="user-name">{{ auth.user()!.username }}</span>
             <app-icon name="chevron-down" [size]="12" />
           </button>
           @if (menuOpen()) {
             <div class="dropdown account-menu" role="dialog" aria-label="Cuenta">
               <div class="account-head">
-                <app-avatar [username]="auth.user()!.username" [size]="46" />
+                <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="46" />
                 <div class="account-identity">
                   <a class="account-name" routerLink="/miembros/{{ auth.user()!.username }}"
                      (click)="menuOpen.set(false)">{{ auth.user()!.username }}</a>
@@ -229,6 +229,35 @@
   }
 </header>
 
+@if (!pwa.online() || pwa.updateAvailable() || pwa.installable()) {
+  <aside class="pwa-status" [class.offline]="!pwa.online()" [class.update]="pwa.updateAvailable()"
+         aria-live="polite">
+    <div class="pwa-status-copy">
+      <app-icon [name]="!pwa.online() ? 'cloud-off' : pwa.updateAvailable() ? 'restore' : 'download'" [size]="16"
+                aria-hidden="true" />
+      @if (!pwa.online()) {
+        <span><strong>Sin conexión.</strong> Puedes seguir leyendo lo que ya visitaste; las acciones se reactivarán al volver la red.</span>
+      } @else if (pwa.updateAvailable()) {
+        <span><strong>Hay una versión nueva de Serenity.</strong> Recarga para aplicar las mejoras.</span>
+      } @else {
+        <span><strong>Instala Serenity</strong> para abrir el foro más rápido y consultar tus visitas sin conexión.</span>
+      }
+    </div>
+    <div class="pwa-status-actions">
+      @if (pwa.installable() && pwa.online()) {
+        <button class="btn btn-primary btn-sm" type="button" (click)="pwa.install()">
+          <app-icon name="download" [size]="13" aria-hidden="true" /> Instalar
+        </button>
+      }
+      @if (pwa.updateAvailable() && pwa.online()) {
+        <button class="btn btn-primary btn-sm" type="button" (click)="pwa.refresh()">
+          <app-icon name="restore" [size]="13" aria-hidden="true" /> Recargar
+        </button>
+      }
+    </div>
+  </aside>
+}
+
 <main class="site-main" id="main-content" tabindex="-1">
   @if (outletAllowed()) {
     <router-outlet />
@@ -236,6 +265,12 @@
     <div class="boot-splash" aria-busy="true">
       <span class="brand-dot" aria-hidden="true"></span>
       <span>Serenity</span>
+    </div>
+  } @else if (siteUnavailable()) {
+    <div class="boot-splash offline-boot" role="status">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <strong>No se pudo cargar la configuración del foro.</strong>
+      <span>Vuelve a conectarte para continuar. Tu sesión y tus datos siguen protegidos.</span>
     </div>
   }
 </main>

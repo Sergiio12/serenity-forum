@@ -16,7 +16,7 @@
     @for (revision of revisions(); track revision.id) {
       <article class="revision">
         <div class="revision-head">
-          <app-avatar [username]="revision.editor.username" [size]="22" />
+          <app-avatar [username]="revision.editor.username" [avatarUrl]="revision.editor.avatarUrl" [size]="22" />
           <strong>{{ revision.editor.username }}</strong>
           <span class="muted">guardó esta versión {{ revision.editedAt | timeAgo }}</span>
           @if (revision.editReason) {

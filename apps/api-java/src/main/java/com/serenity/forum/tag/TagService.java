@@ -2,6 +2,7 @@ package com.serenity.forum.tag;
 
 import com.serenity.forum.access.AuditService;
 import com.serenity.forum.common.BadRequestException;
+import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.Pagination;
@@ -33,15 +34,19 @@ public class TagService {
     static final int MAX_TAG_LENGTH = 30;
 
     private final TagRepository tags;
+    private final TagAliasRepository aliases;
     private final ThreadTagRepository threadTags;
-    private final AuditService audit;
+    private final TagWatchRepository watches;
     private final TagWatchService tagWatches;
+    private final AuditService audit;
 
-    public TagService(TagRepository tags, ThreadTagRepository threadTags, AuditService audit,
-            TagWatchService tagWatches) {
-        this.tagWatches = tagWatches;
+    public TagService(TagRepository tags, TagAliasRepository aliases, ThreadTagRepository threadTags,
+            TagWatchRepository watches, TagWatchService tagWatches, AuditService audit) {
         this.tags = tags;
+        this.aliases = aliases;
         this.threadTags = threadTags;
+        this.watches = watches;
+        this.tagWatches = tagWatches;
         this.audit = audit;
     }
 
@@ -123,12 +128,13 @@ public class TagService {
     private Map<String, Tag> resolveTags(List<ParsedTag> parsed) {
         Map<String, Tag> resolved = new LinkedHashMap<>();
         for (ParsedTag candidate : parsed) {
-            Tag tag = tags.findBySlug(candidate.slug()).orElseGet(() -> {
-                Tag fresh = new Tag();
-                fresh.setSlug(candidate.slug());
-                fresh.setTitle(candidate.title());
-                return tags.save(fresh);
-            });
+            Tag tag = tags.findBySlug(candidate.slug())
+                    .orElseGet(() -> aliases.findBySlug(candidate.slug()).map(TagAlias::getTag).orElseGet(() -> {
+                        Tag fresh = new Tag();
+                        fresh.setSlug(candidate.slug());
+                        fresh.setTitle(candidate.title());
+                        return tags.save(fresh);
+                    }));
             resolved.put(tag.getSlug(), tag);
         }
         return resolved;
@@ -194,10 +200,13 @@ public class TagService {
         if (query == null || query.isBlank()) {
             return cloud(limit);
         }
-        return tags.findByTitleContainingIgnoreCaseOrderByUseCountDesc(query.trim(), Pagination.firstRows(limit))
-                .stream()
-                .map(TagDto::from)
-                .toList();
+        int max = Pagination.firstRows(limit).getPageSize();
+        Map<Long, Tag> matches = new LinkedHashMap<>();
+        tags.findByTitleContainingIgnoreCaseOrderByUseCountDesc(query.trim(), Pagination.firstRows(max))
+                .forEach(tag -> matches.put(tag.getId(), tag));
+        aliases.findBySlugContainingIgnoreCaseOrderBySlugAsc(query.trim(), Pagination.firstRows(max))
+                .forEach(alias -> matches.putIfAbsent(alias.getTag().getId(), alias.getTag()));
+        return matches.values().stream().limit(max).map(TagDto::from).toList();
     }
 
     /**
@@ -205,7 +214,131 @@ public class TagService {
      */
     @Transactional(readOnly = true)
     public TagDto bySlug(String slug) {
-        return TagDto.from(tags.findBySlug(slug).orElseThrow(() -> new NotFoundException("Etiqueta", slug)));
+        return TagDto.from(requireTag(slug));
+    }
+
+    /** Resolves an alias to the canonical slug used by thread-tag queries. */
+    @Transactional(readOnly = true)
+    public String canonicalSlug(String slug) {
+        return requireTag(slug).getSlug();
+    }
+
+    /** Lists canonical tags and their aliases for the staff console. */
+    @Transactional(readOnly = true)
+    public List<TagManagementDto> managed(String query, ForumUser actor) {
+        requireStaff(actor);
+        String pattern = query == null ? "" : query.trim();
+        List<Tag> candidates = pattern.isBlank()
+                ? tags.findAllByOrderByUseCountDescTitleAsc(Pagination.firstRows(100))
+                : tags.findByTitleContainingIgnoreCaseOrderByUseCountDesc(pattern, Pagination.firstRows(100));
+        Map<Long, Tag> matches = new LinkedHashMap<>();
+        candidates.forEach(tag -> matches.put(tag.getId(), tag));
+        if (!pattern.isBlank()) {
+            aliases.findBySlugContainingIgnoreCaseOrderBySlugAsc(pattern, Pagination.firstRows(100))
+                    .forEach(alias -> matches.putIfAbsent(alias.getTag().getId(), alias.getTag()));
+        }
+        return matches.values().stream().limit(100).map(this::toManagement).toList();
+    }
+
+    /** Adds an idempotent synonym that resolves to one canonical tag. */
+    @Transactional
+    public TagManagementDto addAlias(String slug, String rawAlias, ForumUser actor) {
+        requireStaff(actor);
+        Tag tag = requireTag(slug);
+        String aliasSlug = normalizedAlias(rawAlias);
+        if (aliasSlug.equals(tag.getSlug())) {
+            throw new BadRequestException("El sinónimo ya es el slug canónico de la etiqueta.");
+        }
+        if (tags.findBySlug(aliasSlug).isPresent()) {
+            throw new ConflictException("Ya existe una etiqueta canónica con el slug «" + aliasSlug + "».");
+        }
+        TagAlias existing = aliases.findBySlug(aliasSlug).orElse(null);
+        if (existing != null) {
+            if (!existing.getTag().getId().equals(tag.getId())) {
+                throw new ConflictException("El sinónimo «" + aliasSlug + "» ya apunta a otra etiqueta.");
+            }
+            return toManagement(tag);
+        }
+        TagAlias alias = new TagAlias();
+        alias.setSlug(aliasSlug);
+        alias.setTag(tag);
+        aliases.save(alias);
+        audit.record(actor.getUsername(), "tag_alias_added",
+                "«" + aliasSlug + "» → «" + tag.getSlug() + "»");
+        return toManagement(tag);
+    }
+
+    /** Removes one alias without touching the canonical tag or its threads. */
+    @Transactional
+    public TagManagementDto removeAlias(String slug, String aliasSlug, ForumUser actor) {
+        requireStaff(actor);
+        Tag tag = requireTag(slug);
+        String normalized = normalizedAlias(aliasSlug);
+        TagAlias alias = aliases.findBySlug(normalized)
+                .orElseThrow(() -> new NotFoundException("Sinónimo", normalized));
+        if (!alias.getTag().getId().equals(tag.getId())) {
+            throw new NotFoundException("Sinónimo", normalized);
+        }
+        aliases.delete(alias);
+        audit.record(actor.getUsername(), "tag_alias_removed",
+                "«" + normalized + "» de «" + tag.getSlug() + "»");
+        return toManagement(tag);
+    }
+
+    /**
+     * Moves links and watches to a canonical destination and preserves the
+     * source slug as an alias. A duplicate link or watch is collapsed rather
+     * than violating either unique constraint.
+     */
+    @Transactional
+    public TagManagementDto merge(String sourceSlug, String targetSlug, ForumUser actor) {
+        requireStaff(actor);
+        Tag source = requireTag(sourceSlug);
+        Tag target = requireTag(targetSlug);
+        if (source.getId().equals(target.getId())) {
+            throw new BadRequestException("La etiqueta de origen y la de destino deben ser distintas.");
+        }
+        if (aliases.findBySlug(source.getSlug()).isPresent()) {
+            throw new ConflictException("El slug de origen ya está reservado como sinónimo.");
+        }
+
+        for (ThreadTag link : threadTags.findByTagId(source.getId())) {
+            if (threadTags.existsByThreadIdAndTagId(link.getThread().getId(), target.getId())) {
+                threadTags.delete(link);
+            } else {
+                link.setTag(target);
+                threadTags.save(link);
+            }
+        }
+        threadTags.flush();
+        target.setUseCount(threadTags.countByTagId(target.getId()));
+        source.setUseCount(0);
+
+        for (TagWatch watch : watches.findByTagId(source.getId())) {
+            if (watches.findByTagIdAndUserId(target.getId(), watch.getUser().getId()).isPresent()) {
+                watches.delete(watch);
+            } else {
+                watch.setTag(target);
+                watches.save(watch);
+            }
+        }
+        watches.flush();
+
+        for (TagAlias alias : aliases.findByTagIdOrderBySlugAsc(source.getId())) {
+            alias.setTag(target);
+            aliases.save(alias);
+        }
+        TagAlias sourceAlias = new TagAlias();
+        sourceAlias.setSlug(source.getSlug());
+        sourceAlias.setTag(target);
+        aliases.save(sourceAlias);
+        aliases.flush();
+        tags.delete(source);
+        tags.flush();
+
+        audit.record(actor.getUsername(), "tag_merged",
+                "«" + source.getSlug() + "» → «" + target.getSlug() + "»");
+        return toManagement(target);
     }
 
     /**
@@ -217,7 +350,7 @@ public class TagService {
         if (!actor.isStaff()) {
             throw new ForbiddenException("Solo el equipo puede renombrar etiquetas.");
         }
-        Tag tag = tags.findBySlug(slug).orElseThrow(() -> new NotFoundException("Etiqueta", slug));
+        Tag tag = requireTag(slug);
         String title = newTitle.trim();
         if (title.length() > MAX_TAG_LENGTH) {
             throw new BadRequestException("El título supera los " + MAX_TAG_LENGTH + " caracteres permitidos.");
@@ -230,9 +363,40 @@ public class TagService {
         return saved;
     }
 
-    /**
-     * A parsed tag: its slug and the title the member typed.
-     */
+    private Tag requireTag(String slug) {
+        String candidate = slug == null ? "" : slug.trim();
+        return tags.findBySlug(candidate)
+                .orElseGet(() -> aliases.findBySlug(candidate)
+                        .map(TagAlias::getTag)
+                        .orElseThrow(() -> new NotFoundException("Etiqueta", candidate)));
+    }
+
+    private TagManagementDto toManagement(Tag tag) {
+        return new TagManagementDto(tag.getSlug(), tag.getTitle(), tag.getUseCount(),
+                aliases.findByTagIdOrderBySlugAsc(tag.getId()).stream().map(TagAlias::getSlug).toList());
+    }
+
+    private static String normalizedAlias(String rawAlias) {
+        if (rawAlias == null || rawAlias.isBlank()) {
+            throw new BadRequestException("El sinónimo no puede estar vacío.");
+        }
+        String slug = slugOf(rawAlias.trim());
+        if (slug.isBlank()) {
+            throw new BadRequestException("El sinónimo debe contener letras o números.");
+        }
+        if (slug.length() > 60) {
+            throw new BadRequestException("El sinónimo supera los 60 caracteres permitidos.");
+        }
+        return slug;
+    }
+
+    private static void requireStaff(ForumUser actor) {
+        if (actor == null || !actor.isStaff()) {
+            throw new ForbiddenException("Solo el equipo puede gestionar sinónimos y fusiones de etiquetas.");
+        }
+    }
+
+    /** A parsed tag: its slug and the title the member typed. */
     private record ParsedTag(String slug, String title) {
     }
 }

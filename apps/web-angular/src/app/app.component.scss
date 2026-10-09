@@ -449,6 +449,60 @@
   }
 }
 
+/* Estado de red e instalación: una franja discreta, siempre visible pero sin
+   tapar el contenido. En modo sin conexión el color ámbar explica que leer sí
+   funciona y que las acciones de escritura esperan a la red. */
+.pwa-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.2rem;
+  padding: 0.5rem var(--page-inline, 1.25rem);
+  border-bottom: 1px solid var(--line);
+  background: var(--accent-soft);
+  color: var(--text-soft);
+  font-size: 0.82rem;
+
+  &.offline {
+    background: var(--warn-soft);
+    border-bottom-color: color-mix(in srgb, var(--warn) 25%, var(--line));
+
+    app-icon { color: var(--warn); }
+  }
+
+  &.update {
+    background: var(--brand-soft);
+    border-bottom-color: color-mix(in srgb, var(--brand) 25%, var(--line));
+
+    app-icon { color: var(--brand); }
+  }
+
+  .pwa-status-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+
+    span { overflow-wrap: anywhere; }
+    strong { color: var(--text-strong); }
+  }
+
+  .pwa-status-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: none;
+  }
+
+  @media (max-width: 620px) {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.45rem;
+
+    .pwa-status-actions { align-self: flex-end; }
+  }
+}
+
 /* La página es una columna de la altura de la ventana: el contenido crece y el
    pie queda siempre abajo, también en páginas cortas (una lista vacía ya no
    deja el pie flotando a media pantalla). */
@@ -742,6 +796,19 @@
     height: 1.1rem;
     border-radius: var(--radius-sm);
     background: var(--accent-bright);
+  }
+
+  &.offline-boot {
+    flex-direction: column;
+    max-width: 32rem;
+    margin: 0 auto;
+    padding: 2rem;
+    text-align: center;
+    font-weight: 400;
+
+    strong {
+      color: var(--text);
+    }
   }
 }
 

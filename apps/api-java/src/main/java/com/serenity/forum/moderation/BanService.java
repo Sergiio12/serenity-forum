@@ -9,6 +9,7 @@ import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -288,6 +289,7 @@ public class BanService {
         }
         return new BanDto(ban.getId(), ban.getUser().getUsername(), ban.getIssuedBy().getUsername(),
                 ban.getReason(), ban.getCreatedAt(), ban.getExpiresAt(), remaining, ban.getLiftedAt(),
-                ban.getLiftedBy() == null ? null : ban.getLiftedBy().getUsername(), ban.getLiftNote());
+                ban.getLiftedBy() == null ? null : ban.getLiftedBy().getUsername(), ban.getLiftNote(),
+                UserMapper.avatarUrl(ban.getUser()));
     }
 }

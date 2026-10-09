@@ -11,10 +11,15 @@ import {
   InviteCode,
   PresenceSummary,
   Tag,
+  ManagedTag,
   TagWatchState,
   ThreadPrefix,
   CategoryGroup,
   Category,
+  CommunityEvent,
+  CommunityEventPayload,
+  ForumResource,
+  ForumResourcePayload,
   ConversationDetail,
   ConversationMessage,
   EditRevision,
@@ -22,6 +27,7 @@ import {
   Bookmark,
   FeedItem,
   MemberRank,
+  MonthlyHighlight,
   MemberTitleStep,
   NewConversation,
   NewPoll,
@@ -47,6 +53,7 @@ import {
   ModerationOverview,
   Page,
   Post,
+  ThanksResult,
   ProfilePost,
   ProfilePostComment,
   ReactionCount,
@@ -54,6 +61,9 @@ import {
   ReportCategory,
   ReportStatus,
   UserSettings,
+  PushConfig,
+  PushSubscriptionRequest,
+  PushSubscriptionStatus,
   Warning,
   SearchFilters,
   SearchResults,
@@ -88,6 +98,63 @@ export class ForumApi {
   // ---- Auth ----
 
   // ---- Boards ----
+
+  // ---- Forum resources ----
+
+  forumResources(categorySlug: string, page = 0, size = 20): Observable<Page<ForumResource>> {
+    return this.http.get<Page<ForumResource>>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources`,
+      { params: pageParams(page, size) },
+    );
+  }
+
+  forumResource(categorySlug: string, ref: string): Observable<ForumResource> {
+    return this.http.get<ForumResource>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources/${encodeURIComponent(ref)}`,
+    );
+  }
+
+  createForumResource(categorySlug: string, payload: ForumResourcePayload): Observable<ForumResource> {
+    return this.http.post<ForumResource>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources`, payload,
+    );
+  }
+
+  updateForumResource(categorySlug: string, ref: string, payload: ForumResourcePayload): Observable<ForumResource> {
+    return this.http.put<ForumResource>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources/${encodeURIComponent(ref)}`,
+      payload,
+    );
+  }
+
+  deleteForumResource(categorySlug: string, ref: string): Observable<void> {
+    return this.http.delete<void>(
+      `/api/categories/${encodeURIComponent(categorySlug)}/resources/${encodeURIComponent(ref)}`,
+    );
+  }
+
+  // ---- Community calendar ----
+
+  communityEvents(year: number, month: number, page = 0, size = 50): Observable<Page<CommunityEvent>> {
+    const params = pageParams(page, size).set('year', year).set('month', month);
+    return this.http.get<Page<CommunityEvent>>('/api/events', { params });
+  }
+
+  communityEvent(ref: string): Observable<CommunityEvent> {
+    return this.http.get<CommunityEvent>(`/api/events/${encodeURIComponent(ref)}`);
+  }
+
+  createCommunityEvent(payload: CommunityEventPayload): Observable<CommunityEvent> {
+    return this.http.post<CommunityEvent>('/api/events', payload);
+  }
+
+  updateCommunityEvent(ref: string, payload: CommunityEventPayload): Observable<CommunityEvent> {
+    return this.http.put<CommunityEvent>(`/api/events/${encodeURIComponent(ref)}`, payload);
+  }
+
+  deleteCommunityEvent(ref: string): Observable<void> {
+    return this.http.delete<void>(`/api/events/${encodeURIComponent(ref)}`);
+  }
 
   categories(): Observable<CategoryGroup[]> {
     return this.http.get<CategoryGroup[]>('/api/categories');
@@ -128,6 +195,30 @@ export class ForumApi {
   /** One page of the threads wearing a tag. */
   threadsByTag(slug: string, page = 0, size = 15): Observable<Page<ThreadListItem>> {
     return this.http.get<Page<ThreadListItem>>(`/api/tags/${slug}/threads`, { params: pageParams(page, size) });
+  }
+
+  /** Staff catalogue of canonical tags and their aliases. */
+  managedTags(query = ''): Observable<ManagedTag[]> {
+    let params = new HttpParams();
+    if (query.trim()) {
+      params = params.set('q', query.trim());
+    }
+    return this.http.get<ManagedTag[]>('/api/admin/tags', { params });
+  }
+
+  /** Adds a normalized alias to one canonical tag. */
+  addTagAlias(slug: string, alias: string): Observable<ManagedTag> {
+    return this.http.post<ManagedTag>(`/api/admin/tags/${encodeURIComponent(slug)}/aliases`, { alias });
+  }
+
+  /** Removes one alias without removing the canonical tag. */
+  removeTagAlias(slug: string, alias: string): Observable<ManagedTag> {
+    return this.http.delete<ManagedTag>(`/api/admin/tags/${encodeURIComponent(slug)}/aliases/${encodeURIComponent(alias)}`);
+  }
+
+  /** Merges the source into the target and keeps the source slug as an alias. */
+  mergeTags(source: string, target: string): Observable<ManagedTag> {
+    return this.http.post<ManagedTag>(`/api/admin/tags/${encodeURIComponent(source)}/merge`, { target });
   }
 
   trending(): Observable<ThreadListItem[]> {
@@ -238,6 +329,11 @@ export class ForumApi {
       reactions: ReactionCount[] }>(`/api/posts/${postId}/react`, { type });
   }
 
+  /** Toggles an independent thanks without touching the member's reaction. */
+  thank(postId: number | string): Observable<ThanksResult> {
+    return this.http.post<ThanksResult>(`/api/posts/${postId}/thank`, {});
+  }
+
   editPost(postId: number | string, content: string, reason?: string): Observable<Post> {
     return this.http.put<Post>(`/api/posts/${postId}`, { content, reason });
   }
@@ -262,6 +358,15 @@ export class ForumApi {
 
   member(username: string): Observable<MemberProfile> {
     return this.http.get<MemberProfile>(`/api/members/${encodeURIComponent(username)}`);
+  }
+
+  /** Public recognition list for the current UTC calendar month, globally or by forum. */
+  memberHighlights(limit = 3, category?: string): Observable<MonthlyHighlight[]> {
+    let params = new HttpParams().set('limit', limit);
+    if (category) {
+      params = params.set('category', category);
+    }
+    return this.http.get<MonthlyHighlight[]>('/api/members/highlights', { params });
   }
 
   followUser(username: string): Observable<void> {
@@ -449,6 +554,16 @@ export class ForumApi {
     return this.http.put<SelfUser>('/api/members/me', { bio, location, signature, birthDate, gender });
   }
 
+  uploadAvatar(file: File): Observable<{ avatarUrl: string }> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.put<{ avatarUrl: string }>('/api/members/me/avatar', body);
+  }
+
+  deleteAvatar(): Observable<void> {
+    return this.http.delete<void>('/api/members/me/avatar');
+  }
+
   moderationHistory(username: string): Observable<LogEntry[]> {
     return this.http.get<LogEntry[]>(`/api/moderation/users/${encodeURIComponent(username)}/history`);
   }
@@ -546,6 +661,26 @@ export class ForumApi {
 
   updateSettings(changes: Partial<UserSettings>): Observable<UserSettings> {
     return this.http.put<UserSettings>('/api/members/me/settings', changes);
+  }
+
+  /** Reads the authenticated Web Push capability without touching public caches. */
+  pushConfig(): Observable<PushConfig> {
+    return this.http.get<PushConfig>('/api/notifications/push/config');
+  }
+
+  /** Registers the current browser endpoint after the member grants permission. */
+  subscribePush(request: PushSubscriptionRequest): Observable<PushConfig> {
+    return this.http.put<PushConfig>('/api/notifications/push/subscription', request);
+  }
+
+  /** Checks only whether this exact browser endpoint belongs to the member. */
+  pushSubscriptionStatus(endpoint: string): Observable<PushSubscriptionStatus> {
+    return this.http.post<PushSubscriptionStatus>('/api/notifications/push/subscription/status', { endpoint });
+  }
+
+  /** Revokes one browser endpoint. */
+  unsubscribePush(endpoint: string): Observable<void> {
+    return this.http.delete<void>('/api/notifications/push/subscription', { params: { endpoint } });
   }
 
   /**

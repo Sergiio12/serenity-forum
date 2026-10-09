@@ -267,6 +267,39 @@
   &.negative { color: var(--danger-text); font-weight: 700; }
 }
 
+/* Appreciation is deliberately its own control: it never shares the reaction
+   score or the reaction picker. */
+.thanks-btn,
+.thanks-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+}
+
+.thanks-btn {
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  border-radius: 999px;
+  padding: 0.18rem 0.6rem;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease,
+    transform 0.15s var(--ease-out, ease);
+
+  &:hover { color: var(--accent); border-color: var(--accent-bright); background: var(--accent-soft); }
+  &:active { transform: scale(0.96); }
+
+  &.thanked {
+    color: var(--accent-bright);
+    border-color: var(--accent-bright);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+}
+
+.thanks-summary { margin: 0 4px; }
+
 /* «Quién reaccionó»: un enlace discreto junto a la puntuación. */
 .reactors-btn {
   display: inline-flex;

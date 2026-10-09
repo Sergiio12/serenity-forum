@@ -1,0 +1,32 @@
+# Perfil PostgreSQL opcional. H2 sigue siendo el perfil por defecto para que el
+# desarrollo local no necesite infraestructura externa.
+spring:
+  config:
+    activate:
+      on-profile: postgres
+
+  datasource:
+    url: ${SERENITY_DB_URL:jdbc:postgresql://localhost:5432/serenity}
+    username: ${SERENITY_DB_USERNAME:serenity}
+    password: ${SERENITY_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration-postgres
+    validate-on-migrate: true
+    clean-disabled: true
+
+  h2:
+    console:
+      enabled: false
+
+# No se redefine `serenity.seed-demo-data` aquí: `postgres` conserva el valor
+# de desarrollo y, cuando se combina con `prod`, prevalece la desactivación de
+# la semilla declarada en application-prod.yml.

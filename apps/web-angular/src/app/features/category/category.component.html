@@ -16,8 +16,13 @@
       <p class="subtitle">{{ description }}</p>
     }
   </div>
-  @if (auth.isAuthenticated() && board(); as current) {
-    <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">+ Nuevo hilo</a>
+  @if (board(); as current) {
+    <a class="btn btn-ghost btn-sm" [routerLink]="['/c', current.slug, 'recursos']">
+      <app-icon name="book" [size]="14" /> Recursos
+    </a>
+    @if (auth.isAuthenticated()) {
+      <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">+ Nuevo hilo</a>
+    }
   }
 </div>
 
@@ -65,7 +70,7 @@
   } @else {
     @for (thread of threads().items; track thread.id) {
       <article class="thread-row" [class.pinned]="thread.sticky">
-        <app-avatar [username]="thread.author.username" [size]="40" />
+        <app-avatar [username]="thread.author.username" [avatarUrl]="thread.author.avatarUrl" [size]="40" />
 
         <div class="thread-main">
           <div class="thread-title">
@@ -98,7 +103,7 @@
 
         <div class="thread-last muted">
           @if (thread.lastPostAuthorUsername; as lastAuthor) {
-            <app-avatar class="last-avatar" [username]="lastAuthor" [size]="26" [appMemberCard]="lastAuthor" />
+            <app-avatar class="last-avatar" [username]="lastAuthor" [avatarUrl]="thread.lastPostAvatarUrl" [size]="26" [appMemberCard]="lastAuthor" />
             <span class="last-lines">
               <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>
               <a class="last-when" [routerLink]="['/t', thread.publicKey || thread.id]"

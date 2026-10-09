@@ -10,7 +10,7 @@
       </dl>
       <span class="map-faces" aria-hidden="true">
         @for (entry of map.topPosters; track entry.member.username) {
-          <app-avatar [username]="entry.member.username" [size]="26" />
+          <app-avatar [username]="entry.member.username" [avatarUrl]="entry.member.avatarUrl" [size]="26" />
         }
       </span>
       <span class="map-toggle">
@@ -26,7 +26,7 @@
           <ul class="map-people">
             @for (entry of map.topPosters; track entry.member.username) {
               <li>
-                <app-avatar [username]="entry.member.username" [size]="28" [appMemberCard]="entry.member" />
+                <app-avatar [username]="entry.member.username" [avatarUrl]="entry.member.avatarUrl" [size]="28" [appMemberCard]="entry.member" />
                 <a [routerLink]="['/miembros', entry.member.username]" [appMemberCard]="entry.member">
                   {{ entry.member.username }}
                 </a>

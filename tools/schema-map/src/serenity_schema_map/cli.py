@@ -2,11 +2,11 @@
 
 Órdenes: ``summary`` (cifras y aviso de anomalías), ``table NOMBRE`` (detalle
 de una tabla), ``markdown`` (el documento entero, regenerable en
-`docs/SCHEMA.md`, con ``--mermaid`` opcional) y ``check`` (solo las
-observaciones de salud, para encadenar en CI).
+`docs/SCHEMA.md`, con ``--mermaid`` opcional), ``check`` (observaciones de
+salud) y ``compare`` (paridad estructural entre dos historiales).
 
-Códigos: ``0`` en orden, ``1`` el mapa muestra anomalías (en `check`) o la
-tabla pedida no existe, ``2`` uso incorrecto o carpeta ilegible.
+Códigos: ``0`` en orden, ``1`` el mapa muestra anomalías, diferencias de
+paridad o la tabla pedida no existe, ``2`` uso incorrecto o carpeta ilegible.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from serenity_schema_map import __version__, render
+from serenity_schema_map.compare import compare_schemas
 from serenity_schema_map.parser import build_schema
 
 
@@ -43,6 +44,10 @@ def build_parser() -> argparse.ArgumentParser:
                           help="incluye el bloque erDiagram con las relaciones")
 
     sub.add_parser("check", help="salida 1 si el esquema tiene observaciones")
+
+    compare = sub.add_parser("compare", help="compara la forma de dos esquemas de migraciones")
+    compare.add_argument("--against", metavar="CARPETA", required=True,
+                         help="segunda carpeta de migraciones que se compara con la principal")
     return parser
 
 
@@ -88,6 +93,29 @@ def main(argv: list[str] | None = None) -> int:
                   f"{stats['foreign_keys']} relaciones.")
         else:
             sys.stdout.write(document)
+        return 0
+
+    if args.command == "compare":
+        against = Path(args.against)
+        if not against.is_dir():
+            print(f"Error: no existe la carpeta de comparación {against}", file=sys.stderr)
+            return 2
+        other_schema, _ = build_schema(against)
+        findings = compare_schemas(
+            schema,
+            other_schema,
+            expected_name=str(folder),
+            actual_name=str(against),
+        )
+        if findings:
+            print("Los esquemas no son compatibles:")
+            print("\\n".join(findings))
+            return 1
+        print(
+            f"Esquemas compatibles: {len(schema.tables)} tablas, "
+            f"{sum(len(table.columns) for table in schema.tables.values())} columnas, "
+            f"{sum(len(table.foreign_keys) for table in schema.tables.values())} relaciones."
+        )
         return 0
 
     findings = render.render_check(schema)

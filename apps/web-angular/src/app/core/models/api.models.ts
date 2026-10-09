@@ -16,13 +16,15 @@ export interface MemberCard {
   banned: boolean;
   mutedUntil: string | null;
   lastSeenAt: string | null;
+  /** Relative public endpoint; null when the member has no uploaded avatar. */
+  avatarUrl?: string | null;
 }
 
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 
 export type ReportCategory = 'RULE_BREAK' | 'SPAM';
 
-export type NotificationType = 'REPLY' | 'LIKE' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
+export type NotificationType = 'REPLY' | 'LIKE' | 'THANK' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
   | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING';
 
 /** A comment under a profile wall post, likeable on its own. */
@@ -78,7 +80,7 @@ export interface AppNotification {
   type: NotificationType;
   threadId: number | null;
   threadKey: string | null;
-  /** Message the event happened on (reply, reaction, mention, solution), when it still exists. */
+  /** Message the event happened on (reply, reaction, thanks, mention, solution), when it still exists. */
   postId?: number | null;
   postKey?: string | null;
   threadTitle: string | null;
@@ -192,6 +194,7 @@ export interface Ban {
   liftedAt: string | null;
   liftedByUsername: string | null;
   liftNote: string | null;
+  avatarUrl?: string | null;
 }
 
 export interface Appeal {
@@ -216,6 +219,7 @@ export interface Isolation {
   reason: string | null;
   issuedByUsername: string;
   createdAt: string;
+  avatarUrl?: string | null;
 }
 
 export interface SanctionAppeal {
@@ -291,6 +295,7 @@ export interface LatestPost {
   postKey?: string | null;
   authorUsername: string;
   at: string;
+  authorAvatarUrl?: string | null;
 }
 
 export interface Category {
@@ -344,6 +349,11 @@ export interface Tag {
   useCount: number;
 }
 
+/** Staff catalogue entry for canonical tags, aliases and merge actions. */
+export interface ManagedTag extends Tag {
+  aliases: string[];
+}
+
 /** Watch state of a tag for the viewer, plus how many members watch it. */
 export interface TagWatchState {
   watching: boolean;
@@ -376,6 +386,8 @@ export interface ThreadListItem {
   lastPostAuthorUsername?: string | null;
   /** Public key of that message, to open the thread on its page. */
   lastPostKey?: string | null;
+  /** Relative public avatar URL of that newest visible message author. */
+  lastPostAvatarUrl?: string | null;
 }
 
 export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';
@@ -383,6 +395,11 @@ export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';
 export interface ReactionCount {
   type: ReactionKind;
   count: number;
+}
+
+export interface ThanksResult {
+  thanksCount: number;
+  thankedByMe: boolean;
 }
 
 export interface Post {
@@ -396,6 +413,9 @@ export interface Post {
   reactionScore: number;
   myReaction: ReactionKind | null;
   reactions: ReactionCount[];
+  /** Independent appreciation, separate from the reaction kind and score. */
+  thanksCount?: number;
+  thankedByMe?: boolean;
   pinned: boolean;
   editCount: number;
   editReason: string | null;
@@ -493,6 +513,52 @@ export interface EditRevision {
   editReason: string | null;
 }
 
+/** A plain-text wiki page attached to one forum board. */
+export interface ForumResource {
+  publicKey: string;
+  categorySlug: string;
+  categoryName: string;
+  title: string;
+  summary: string;
+  body: string;
+  externalUrl: string | null;
+  author: MemberCard;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+/** Payload for creating or updating a forum resource. */
+export interface ForumResourcePayload {
+  title: string;
+  summary: string;
+  body: string;
+  externalUrl: string | null;
+}
+
+/** Public calendar entry, with a stable reference instead of the database id. */
+export interface CommunityEvent {
+  publicKey: string;
+  title: string;
+  description: string;
+  startsAt: string;
+  endsAt: string | null;
+  location: string | null;
+  meetingUrl: string | null;
+  cancelled: boolean;
+  organizer: MemberCard;
+}
+
+/** Payload shared by the staff create and update forms. */
+export interface CommunityEventPayload {
+  title: string;
+  description: string;
+  startsAt: string;
+  endsAt: string | null;
+  location: string | null;
+  meetingUrl: string | null;
+  cancelled: boolean;
+}
+
 export interface Page<T> {
   items: T[];
   page: number;
@@ -542,6 +608,15 @@ export interface MemberRank {
   title: string;
   nextTitle: string | null;
   pointsToNext: number;
+}
+
+/** One public recognition entry for the current UTC month. */
+export interface MonthlyHighlight {
+  period: string;
+  member: MemberCard;
+  posts: number;
+  reactions: number;
+  score: number;
 }
 
 export interface FeedItem {
@@ -726,6 +801,27 @@ export interface UserSettings {
   coverStyle: CoverStyle;
 }
 
+/** Public Web Push capability and this account's current browser state. */
+export interface PushConfig {
+  enabled: boolean;
+  publicKey: string | null;
+  subscribed: boolean;
+}
+
+/** The browser PushSubscription shape accepted by the authenticated API. */
+export interface PushSubscriptionRequest {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+}
+
+/** Exact-device membership response, never a list of the account's endpoints. */
+export interface PushSubscriptionStatus {
+  subscribed: boolean;
+}
+
 export interface Warning {
   id: number;
   username: string;
@@ -733,6 +829,7 @@ export interface Warning {
   reason: string;
   points: number;
   createdAt: string;
+  avatarUrl?: string | null;
 }
 
 export interface ConversationMessage {

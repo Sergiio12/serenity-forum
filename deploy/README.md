@@ -8,7 +8,9 @@ deploy/
   api.Dockerfile                 API (Maven → jar por capas → JRE 21 de Temurin)
   web.Dockerfile                 SPA (Node 22 → build de producción → nginx)
   nginx/default.conf.template    SPA + proxy inverso de /api (SSE incluido)
-  compose.yml                    api + web + volumen de datos
+  compose.yml                    api + web + volumen de datos H2
+  compose.postgres.yml           override opcional con PostgreSQL 16
+  postgres-backup.sh             dump verificado de PostgreSQL
   .env.example                   variables; copiar a deploy/.env
 ```
 
@@ -39,7 +41,9 @@ pom), empaqueta el jar y lo extrae por capas con `java -Djarmode=tools … extra
 dependencias *snapshot* y aplicación acaban en capas de imagen separadas, y
 un despliegue nuevo solo transfiere la última. La imagen final es
 `eclipse-temurin:21-jre-noble` con un usuario sin privilegios, el volumen
-`/app/data` para la base H2 y `SPRING_PROFILES_ACTIVE=prod`.
+`/app/data` para la base H2 y `SPRING_PROFILES_ACTIVE=prod`. El override
+`compose.postgres.yml` sustituye este perfil por `prod,postgres` y conserva el
+mismo volumen para los avatares.
 
 Las pruebas no se ejecutan dentro de la imagen: la puerta de calidad es
 `make check` antes de cada push ([ADR 0009](../docs/adr/0009-actions-desactivado-verificacion-local.md)).
@@ -54,7 +58,12 @@ contenedor de la API: el navegador ve un solo origen, igual que con
 
 La configuración de nginx es una plantilla que la imagen oficial rellena al
 arrancar con `envsubst`; la única variable es `SERENITY_API_UPSTREAM`
-(`api:8080` por defecto). Tres decisiones que no son de adorno:
+(`api:8080` por defecto). La SPA se puede instalar como PWA: el manifiesto y
+los iconos se sirven desde la raíz, `sw.js` se comprueba sin caché entre
+releases y el worker conserva solo lecturas públicas anónimas. La caché nunca
+recibe peticiones con `Authorization`, por lo que no convierte un navegador
+compartido en una fuga de mensajes privados. Tres decisiones que no son de
+adorno:
 
 - `proxy_buffering off` y `proxy_read_timeout 1h` en `/api/`: las
   notificaciones en directo son un flujo SSE (`GET /api/notifications/stream`)
@@ -69,8 +78,10 @@ arrancar con `envsubst`; la única variable es `SERENITY_API_UPSTREAM`
   despliegue.
 
 **`compose.yml`.** `api` no publica puertos: solo `web` escucha fuera. `web`
-espera a que la sonda de `api` (`GET /api/health`) esté en verde. El volumen
-`serenity-data` guarda la base H2; borrarlo es borrar el foro.
+espera a que la sonda de `api` (`GET /api/health/ready`) confirme liveness y
+conexión de base de datos. El volumen
+`serenity-data` guarda la base H2 y los avatares en `/app/data/avatars`;
+respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 
 ## Variables
 
@@ -82,10 +93,107 @@ espera a que la sonda de `api` (`GET /api/health`) esté en verde. El volumen
 | `SERENITY_TRUSTED_PROXY_HOPS` | no (1) | Saltos de proxy de confianza delante de la API. nginx es uno; con un proxy o CDN delante, 2. Se traduce a `serenity.security.trusted-proxy-hops`. |
 | `SERENITY_VERSION` | no (`local`) | Etiqueta de las imágenes. |
 | `TZ` | no (`Europe/Madrid`) | Zona horaria de la API (cumpleaños, sellos legibles). |
+| `SERENITY_PUSH_ENABLED` | no (`false`) | Activa Web Push solo con un par VAPID completo. Sin él se mantiene SSE. |
+| `SERENITY_PUSH_VAPID_PUBLIC_KEY` | no | Clave pública P-256 VAPID en base64url, también enviada al navegador. |
+| `SERENITY_PUSH_VAPID_PRIVATE_KEY` | no | Escalar privada P-256 VAPID en base64url; secreto, nunca Git ni logs. |
+| `SERENITY_PUSH_VAPID_SUBJECT` | no (`mailto:admin@example.org`) | Contacto del operador incluido en el JWT VAPID. |
+| `SERENITY_PUSH_TTL_SECONDS` | no (`60`) | Tiempo que el proveedor puede retener un aviso pendiente. |
+| `SERENITY_AVATAR_DIRECTORY` | no (`/app/data/avatars`) | Directorio persistente de los JPEG normalizados; debe estar dentro de un volumen respaldado. |
+| `SERENITY_AVATAR_MAX_BYTES` | no (`1048576`) | Límite por archivo; la UI muestra 1 MiB y nginx deja margen para multipart. |
+| `SERENITY_AVATAR_MAX_PIXELS` | no (`4194304`) | Presupuesto de píxeles antes de decodificar la imagen. |
+| `SERENITY_AVATAR_MAX_DIMENSION` | no (`512`) | Dimensión máxima que se conserva al normalizar. |
+| `POSTGRES_DB` | no (`serenity`) | Base del servicio PostgreSQL del override. |
+| `POSTGRES_USER` | no (`serenity`) | Usuario del servicio PostgreSQL del override. |
+| `POSTGRES_PASSWORD` | solo con el override | Contraseña del servicio PostgreSQL; obligatoria y solo en `deploy/.env`. |
+| `SPRING_PROFILES_ACTIVE` | no (`prod` en H2) | Usa `prod,postgres` con `compose.postgres.yml` o una base externa. |
+| `SERENITY_BACKUP_DIR` | no (`./backups`) | Directorio del dump creado por `postgres-backup.sh`; debe estar fuera de Git. |
+| `SERENITY_BACKUP_RETENTION_DAYS` | no (`14`) | Días de retención local del script de backup. |
+
+### Generar el par VAPID
+
+El contenedor no genera claves al arrancar: así un redeploy no invalida las
+suscripciones de todos los navegadores. Node 22 (la misma versión del build de
+la SPA) puede generar el par y expresarlo directamente en el formato que pide
+el `.env`:
+
+```bash
+node <<'NODE'
+const { generateKeyPairSync } = require('node:crypto');
+const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const pub = publicKey.export({ format: 'jwk' });
+const priv = privateKey.export({ format: 'jwk' });
+const join = (a, b) => Buffer.concat([Buffer.from([4]), Buffer.from(a, 'base64url'), Buffer.from(b, 'base64url')]).toString('base64url');
+console.log('SERENITY_PUSH_VAPID_PUBLIC_KEY=' + join(pub.x, pub.y));
+console.log('SERENITY_PUSH_VAPID_PRIVATE_KEY=' + priv.d);
+NODE
+```
+
+Copia esas dos líneas a `deploy/.env`, añade un `mailto:` real en
+`SERENITY_PUSH_VAPID_SUBJECT` y establece `SERENITY_PUSH_ENABLED=true`. Mantén
+la clave privada solo en el secreto del despliegue. El protocolo descarta
+endpoints que respondan 404/410; una caída temporal del proveedor no hace
+fallar publicaciones ni borra el aviso in-app.
+
+### PostgreSQL opcional
+
+H2 continúa siendo el despliegue por defecto. Para usar PostgreSQL 16 en el
+mismo compose, copia las variables de `deploy/.env.example`, define
+`POSTGRES_PASSWORD` y arranca con el override:
+
+```bash
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \
+  --profile postgres up --build -d
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \
+  --profile postgres logs -f api
+```
+
+El override crea el volumen `serenity-postgres`, espera a `pg_isready` y activa
+`SPRING_PROFILES_ACTIVE=prod,postgres`. El perfil del API usa el driver JDBC de
+PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 45 migraciones
+Flyway en `db/migration-postgres`; las migraciones H2 por defecto no se editan.
+Las credenciales se pasan solo por variables (`POSTGRES_DB`, `POSTGRES_USER`,
+`POSTGRES_PASSWORD`). Para una base PostgreSQL externa se puede omitir el
+servicio `postgres` y declarar `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
+`SERENITY_DB_PASSWORD` junto con `SPRING_PROFILES_ACTIVE=prod,postgres`.
 
 Para otra base de datos, `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
-`SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`); el perfil
-PostgreSQL de la hoja de ruta añadirá el servicio a este compose.
+`SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`).
+
+### Backup y restauración de PostgreSQL
+
+Con el stack PostgreSQL en marcha, `deploy/postgres-backup.sh` genera un dump
+lógico en formato custom, verifica que `pg_restore` puede leer su catálogo y
+escribe un checksum SHA-256:
+
+```bash
+SERENITY_BACKUP_DIR=/srv/serenity/backups \\
+SERENITY_BACKUP_RETENTION_DAYS=14 \\
+deploy/postgres-backup.sh
+```
+
+La contraseña se lee dentro del contenedor y no se añade a los argumentos del
+proceso del anfitrión. Los dumps deben quedar fuera de Git y con permisos
+privados. El script respalda la base PostgreSQL; los avatares están en el
+volumen `serenity-data` y requieren además una instantánea o copia de ese
+volumen.
+
+Para restaurar, detén primero la API y la SPA para que ninguna transacción
+compita con la operación, y conserva una copia del dump actual:
+
+```bash
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \\
+  --profile postgres stop api web
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \\
+  --profile postgres exec -T postgres sh -c \\
+  'pg_restore --clean --if-exists --no-owner --no-acl --exit-on-error --dbname="$POSTGRES_DB" -' \\
+  < /srv/serenity/backups/serenity-postgres-YYYYMMDDTHHMMSSZ.dump
+docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \\
+  --profile postgres start api web
+```
+
+Después de restaurar, la API vuelve a ejecutar la validación Flyway/JPA durante
+el arranque. La restauración debe probarse periódicamente en una base aislada,
+no solo conservar los ficheros.
 
 ## Detrás de otro proxy (TLS)
 
@@ -103,8 +211,9 @@ podía sin él, con los mismos valores que reciben los contenedores:
 - La API arranca con el perfil `prod` y **solo variables de entorno**
   (`SPRING_PROFILES_ACTIVE`, `SERENITY_JWT_SECRET`, `SERENITY_PUBLIC_BASE_URL`,
   `SERENITY_DB_URL` a una ruta absoluta, `SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`,
-  `TZ`): 37 migraciones aplicadas sobre un esquema vacío, `/api/health` en
-  200, ninguna cuenta sembrada. La primera cuenta registrada nace `ADMIN` y
+  `TZ`): 45 migraciones aplicadas sobre un esquema vacío, `/api/health` y `/api/health/ready` en
+  200, ninguna cuenta sembrada. La primera cuenta
+  registrada nace `ADMIN` y
   crea un grupo (201); la segunda nace `MEMBER`. Con un salto de confianza,
   dos registros con la misma `X-Forwarded-For` aparecen como cuentas
   relacionadas, es decir, la API lee la dirección del cliente a través del

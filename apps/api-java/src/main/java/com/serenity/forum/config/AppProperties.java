@@ -1,6 +1,7 @@
 package com.serenity.forum.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 
 import java.util.List;
 
@@ -9,7 +10,21 @@ import java.util.List;
  */
 @ConfigurationProperties(prefix = "serenity")
 public record AppProperties(Jwt jwt, Cors cors, boolean seedDemoData, Security security,
-        Moderation moderation, Posting posting) {
+        Moderation moderation, Posting posting, Push push) {
+
+    /** Selects the full configuration constructor when the compatibility overload exists. */
+    @ConstructorBinding
+    public AppProperties {
+    }
+
+    /**
+     * Compatibility constructor for small unit tests that only need rate-limit
+     * or JWT settings. Push is opt-in and therefore disabled in this form.
+     */
+    public AppProperties(Jwt jwt, Cors cors, boolean seedDemoData, Security security,
+            Moderation moderation, Posting posting) {
+        this(jwt, cors, seedDemoData, security, moderation, posting, Push.disabled());
+    }
 
     /**
      * JWT signing settings: the normal session and the "remember me" session.
@@ -45,5 +60,17 @@ public record AppProperties(Jwt jwt, Cors cors, boolean seedDemoData, Security s
      */
     public record Posting(int threadsPerHour, int postsPerHour, int wallActionsPerHour,
             int messagesPerHour, int reportsPerHour) {
+    }
+
+    /**
+     * VAPID/Web Push delivery settings. Blank keys deliberately disable delivery
+     * even when the feature flag is copied into a development profile.
+     */
+    public record Push(boolean enabled, String publicKey, String privateKey, String subject, int ttlSeconds) {
+
+        /** Safe default for tests and installations without a push provider. */
+        public static Push disabled() {
+            return new Push(false, "", "", "mailto:admin@example.invalid", 60);
+        }
     }
 }

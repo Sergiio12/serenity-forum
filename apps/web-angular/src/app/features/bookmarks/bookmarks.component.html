@@ -37,7 +37,7 @@
   } @else {
     @for (bookmark of bookmarks(); track bookmark.thread.id) {
       <div class="bookmark-row">
-        <app-avatar [username]="bookmark.thread.author.username" [size]="42" [appMemberCard]="bookmark.thread.author" />
+        <app-avatar [username]="bookmark.thread.author.username" [avatarUrl]="bookmark.thread.author.avatarUrl" [size]="42" [appMemberCard]="bookmark.thread.author" />
         <div class="bookmark-main">
           <a class="bookmark-title" [routerLink]="['/t', bookmark.thread.publicKey || bookmark.thread.id]">{{ bookmark.thread.title }}</a>
           <span class="muted">

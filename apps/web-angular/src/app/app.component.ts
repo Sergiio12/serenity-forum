@@ -26,21 +26,31 @@ import { SanctionGateComponent } from './features/sanction/sanction-gate.compone
 import { RelativeTimePipe } from './shared/relative-time/relative-time.pipe';
 import { sectionLabel } from './core/presence-sections';
 import { mentionNavigation } from './shared/rich-text';
+import { PwaService } from './core/pwa.service';
+import { PushNotificationService } from './core/push-notification.service';
 
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
  */
 const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const SITE_CONFIG_STORAGE = 'serenity.last-site-config';
+const OFFLINE_SITE_CONFIG: SiteConfig = {
+  siteName: 'Serenity',
+  tagline: 'Comunidad de apoyo entre iguales',
+  registrationOpen: false,
+  rulesText: '',
+  // Fail closed when the first visit is offline and no public configuration
+  // has ever been observed. A board that was private must not become public
+  // merely because its capability endpoint is unavailable.
+  accessMode: 'PRIVATE',
+};
 
 /** Icon per notification type, shared with the full notifications page. */
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, FeedbackOutletComponent,
-    MemberHoverOutletComponent, RelativeTimePipe,
-    AvatarComponent,
-    AppIconComponent,
-    SanctionGateComponent, ReadingNudgeComponent],
+    MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
@@ -59,6 +69,9 @@ export class AppComponent implements OnDestroy {
 
   /** Identity of the board, editable by the administration. */
   readonly site = signal<SiteConfig | null>(null);
+
+  /** True when the shell is running from a persisted or fail-closed fallback. */
+  readonly siteUnavailable = signal(false);
 
   /** Flips calm mode and remembers the choice in this browser. */
   toggleCalm(): void {
@@ -141,6 +154,11 @@ export class AppComponent implements OnDestroy {
 
   readonly auth = inject(AuthStore);
   readonly theme = inject(ThemeService);
+  /** Network, installation and update state of the optional PWA shell. */
+  readonly pwa = inject(PwaService);
+  // Construct the root push coordinator so endpoint rotations are reconciled
+  // from any open tab, while its handler still checks the current session.
+  private readonly push = inject(PushNotificationService);
   readonly year = new Date().getFullYear();
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);
@@ -179,6 +197,7 @@ export class AppComponent implements OnDestroy {
   readonly navLinks = [
     { path: '/', label: 'Foros', exact: true },
     { path: '/novedades', label: 'Novedades', exact: false },
+    { path: '/calendario', label: 'Calendario', exact: false, optional: true },
     { path: '/miembros', label: 'Miembros', exact: false },
     { path: '/conectados', label: 'Conectados', exact: false, optional: true },
     { path: '/etiquetas', label: 'Etiquetas', exact: false, optional: true },
@@ -243,15 +262,49 @@ export class AppComponent implements OnDestroy {
           this.api.ping(sectionLabel(this.router.url)).subscribe({ error: () => undefined });
         }
       });
-  this.api.site().subscribe({
-    next: (config) => {
-      this.site.set(config);
-      this.enforcePrivateMode();
-    },
-    // Sin configuración no hay modo privado que aplicar: se sigue con los
-    // valores por defecto y la cabecera lo dirá en su propio aviso.
-    error: () => undefined,
-  });
+    this.api.site().subscribe({
+      next: (config) => {
+        this.site.set(config);
+        this.siteUnavailable.set(false);
+        this.persistSiteConfig(config);
+        this.enforcePrivateMode();
+      },
+      error: () => {
+        // The shell must not stay blank just because the public capability
+        // document was not cached before the first offline visit. Reuse the
+        // last known public configuration when it exists; otherwise fail
+        // closed so an unknown/private board is never opened by the fallback.
+        this.site.set(this.readPersistedSiteConfig() ?? OFFLINE_SITE_CONFIG);
+        this.siteUnavailable.set(true);
+        this.enforcePrivateMode();
+      },
+    });
+  }
+
+  private persistSiteConfig(config: SiteConfig): void {
+    try {
+      localStorage.setItem(SITE_CONFIG_STORAGE, JSON.stringify(config));
+    } catch {
+      // Private browsing can deny storage; the in-memory config is enough online.
+    }
+  }
+
+  private readPersistedSiteConfig(): SiteConfig | null {
+    try {
+      const raw: unknown = JSON.parse(localStorage.getItem(SITE_CONFIG_STORAGE) ?? 'null');
+      if (!raw || typeof raw !== 'object') {
+        return null;
+      }
+      const candidate = raw as Partial<SiteConfig>;
+      if ((candidate.accessMode !== 'PUBLIC' && candidate.accessMode !== 'PRIVATE')
+          || typeof candidate.siteName !== 'string' || typeof candidate.tagline !== 'string'
+          || typeof candidate.registrationOpen !== 'boolean' || typeof candidate.rulesText !== 'string') {
+        return null;
+      }
+      return candidate as SiteConfig;
+    } catch {
+      return null;
+    }
   }
 
   /**

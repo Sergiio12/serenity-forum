@@ -28,12 +28,14 @@ public class NotificationService {
     private final UserSettingsRepository settingsRepository;
 
     private final NotificationStreamService stream;
+    private final PushDeliveryService pushDelivery;
     private final com.serenity.forum.thread.ForumThreadRepository threads;
     private final com.serenity.forum.conversation.ConversationRepository conversations;
     private final com.serenity.forum.post.PostRepository posts;
 
     public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
             UserSettingsRepository settingsRepository, NotificationStreamService stream,
+            PushDeliveryService pushDelivery,
             com.serenity.forum.thread.ForumThreadRepository threads,
             com.serenity.forum.conversation.ConversationRepository conversations,
             com.serenity.forum.post.PostRepository posts) {
@@ -41,6 +43,7 @@ public class NotificationService {
         this.userRepository = userRepository;
         this.settingsRepository = settingsRepository;
         this.stream = stream;
+        this.pushDelivery = pushDelivery;
         this.threads = threads;
         this.conversations = conversations;
         this.posts = posts;
@@ -81,6 +84,12 @@ public class NotificationService {
                 "type", type.name(),
                 "message", notification.getMessage() == null ? "" : notification.getMessage(),
                 "unread", unreadCount(recipient.getUsername())));
+        String target = type == NotificationType.MESSAGE && threadId != null ? "/mensajes/" + threadId
+                : threadId == null ? "/notificaciones" : "/t/" + threadId;
+        String pushMessage = notification.getMessage() == null
+                ? "Tienes una notificación nueva." : notification.getMessage();
+        pushDelivery.enqueue(recipient.getUsername(), new PushDeliveryService.Payload(
+                "Serenity", pushMessage, target, "notification-" + notification.getId()));
     }
 
     /**
@@ -95,7 +104,7 @@ public class NotificationService {
         return switch (type) {
             case REPLY -> settings.isNotifyReplies();
             case MENTION -> settings.isNotifyMentions();
-            case LIKE -> settings.isNotifyLikes();
+            case LIKE, THANK -> settings.isNotifyLikes();
             case MESSAGE -> settings.isNotifyMessages();
             case FOLLOW -> settings.isNotifyFollows();
             default -> true;

@@ -52,4 +52,26 @@ public interface PostReactionRepository extends JpaRepository<PostReaction, Long
 
     /** How many reactions a message received. */
     long countByPostId(Long postId);
+
+    /**
+     * Reactions received by authors during the current month, restricted to
+     * messages the public can still read.
+     */
+    @Query("select p.author.id, count(r.id) from PostReaction r join r.post p "
+            + "where r.createdAt >= :from and r.createdAt < :until "
+            + "and p.deleted = false and p.quarantined = false and p.thread.deleted = false "
+            + "and p.author.deletedAt is null "
+            + "group by p.author.id order by count(r.id) desc")
+    List<Object[]> findMonthlyReceivedActivity(@Param("from") java.time.Instant from,
+            @Param("until") java.time.Instant until, Pageable pageable);
+
+    /** The same reaction aggregation restricted to one published child forum. */
+    @Query("select p.author.id, count(r.id) from PostReaction r join r.post p "
+            + "where r.createdAt >= :from and r.createdAt < :until "
+            + "and p.deleted = false and p.quarantined = false and p.thread.deleted = false "
+            + "and p.thread.category.slug = :categorySlug and p.author.deletedAt is null "
+            + "group by p.author.id order by count(r.id) desc")
+    List<Object[]> findMonthlyReceivedActivityInCategory(@Param("from") java.time.Instant from,
+            @Param("until") java.time.Instant until, @Param("categorySlug") String categorySlug,
+            Pageable pageable);
 }

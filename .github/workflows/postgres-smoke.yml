@@ -1,0 +1,50 @@
+name: PostgreSQL smoke
+
+# This workflow is intentionally manual while GitHub Actions billing is disabled.
+# It can be run against the branch or pull request that is being reviewed from
+# the Actions tab. The default test suite keeps using H2; this job is the
+# explicit production-database check.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    name: PostgreSQL 16 migration and context smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: serenity
+          POSTGRES_USER: serenity
+          POSTGRES_PASSWORD: serenity
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U serenity -d serenity"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Start the application context against PostgreSQL
+        env:
+          SERENITY_RUN_POSTGRES_TESTS: "true"
+          SERENITY_DB_URL: jdbc:postgresql://localhost:5432/serenity
+          SERENITY_DB_USERNAME: serenity
+          SERENITY_DB_PASSWORD: serenity
+        run: mvn -B --no-transfer-progress -f apps/api-java/pom.xml -Dtest=PostgresSmokeTest test

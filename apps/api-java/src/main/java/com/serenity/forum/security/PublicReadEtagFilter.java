@@ -56,7 +56,7 @@ public class PublicReadEtagFilter extends ShallowEtagHeaderFilter {
     static final List<String> PUBLIC_READ_PREFIXES = List.of(
             "/api/categories", "/api/threads", "/api/members", "/api/search", "/api/whats-new",
             "/api/trophies", "/api/stats", "/api/health", "/api/prefixes", "/api/tags", "/api/presence",
-            "/api/feed", "/api/site");
+            "/api/feed", "/api/events", "/api/site");
 
     public PublicReadEtagFilter() {
         setWriteWeakETag(true);

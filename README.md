@@ -1,23 +1,25 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.72.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.83.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
 foro clásico XenForo (al estilo del foro de Hypixel): categorías con subforos, hilos fijados y
 cerrados, prefijos y etiquetas, respuestas con me gusta, trofeos y títulos por puntos, perfiles
-con muro, mensajería privada, moderación completa, cumpleaños y sindicación RSS.
+con muro, mensajería privada, moderación completa, cumpleaños, sindicación RSS y calendario iCalendar.
 
 El proyecto está pensado para **construirse y ejecutarse sin sorpresas durante años**: dependencias
-fijadas al detalle, instalación guiada paso a paso y cero pasos manuales ocultos.
+fijadas al detalle, instalación guiada paso a paso y cero pasos manuales ocultos. H2 es la base
+por defecto; el perfil opcional `postgres` permite desplegar con PostgreSQL 16 sin alterar el
+flujo local ni las migraciones H2 históricas.
 
 | Capa       | Tecnología                                                                     |
 | ---------- | ------------------------------------------------------------------------------ |
-| API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 |
+| API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 (por defecto) · PostgreSQL 16 (perfil opcional) |
 | Web        | Angular 19 (standalone + signals) · SCSS propio, sin frameworks CSS            |
 | Auditoría técnica | Rust 1.88 sin crates + `libsqlite3` por FFI — proceso, base y credenciales propios |
-| Calidad    | JUnit 5 + MockMvc (359) · Checkstyle · Jest (503) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
+| Calidad    | JUnit 5 + MockMvc (421) · Checkstyle · Jest (586) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
 | Herramientas | 9 propias: Python 3 sin dependencias (8) y Zig (1) · sin `node_modules` ni instaladores |
 
 El estado real del repositorio —inventario, dependencias entre módulos, ramas y deuda
@@ -104,7 +106,7 @@ scripts-agent-ai/bootstrap-deps.sh
 
 scripts-agent-ai/api-build.sh        # compila a apps/api-java/target/classes
 scripts-agent-ai/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts-agent-ai/api-test.sh         # 382 tests de integración
+scripts-agent-ai/api-test.sh         # 421 tests de integración
 scripts-agent-ai/api-checkstyle.sh   # estilo de código
 scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API en marcha vía HTTP
 ```
@@ -112,7 +114,7 @@ scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 39 migraciones** de esquema automáticamente (`V1`–`V39`).
+primer arranque y **Flyway aplica las 45 migraciones** de esquema automáticamente (`V1`–`V45`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
@@ -182,6 +184,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   `prefers-reduced-motion`.
 - **Categorías y subforos** con contadores de hilos/mensajes y último mensaje al estilo XenForo.
   Los staff pueden crear y reordenar categorías desde el panel.
+- **Wiki ligera de recursos por foro**: `/c/:slug/recursos` ofrece páginas públicas de texto plano,
+  enlaces externos opcionales y detalle compartible; STAFF/ADMIN publican, editan y retiran
+  recursos desde un editor inline. La API mantiene el orden de publicación, valida los enlaces
+  `http(s)` y conserva la retirada en la auditoría.
 - **Nodos leídos/no leídos**: cada nodo enciende un punto ámbar cuando tiene contenido más
   nuevo que tu última visita (invitado: nunca encendido); entrar en el foro lo marca como
   leído (`POST /api/categories/{slug}/visit`), igual que el clásico «mark read» de XenForo.
@@ -247,6 +253,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   comparte y el botón atrás lo restaura. Quien oculta su presencia aparece como «presencia
   oculta», nunca como «nunca conectado».
 - **Conectados ahora**: widget lateral y página con quién está en línea y el staff destacado.
+- **Destacados del mes**: la clasificación separa la reputación histórica de un reconocimiento
+  UTC mensual basado en mensajes visibles y reacciones recibidas; la puntuación y el desglose
+  son públicos en `/api/members/highlights`; se pueden restringir a un foro hijo con `category=`
+  y el widget no falla si el periodo está vacío.
 
 ### Comunicación
 
@@ -452,7 +462,8 @@ Todo lo siguiente está operativo y verificado por los tests.
   `lastPostKey`). El sello de actividad `lastPostAt` sigue esa misma regla: retrocede si se
   borra la última respuesta y una respuesta retenida no lo mueve hasta que el staff la aprueba.
 - **Marcadores** (bookmarks) privados con página propia.
-- **Tabla de líderes**: top de miembros por puntos de trofeo y mensajes.
+- **Tabla de líderes**: top de miembros por puntos de trofeo y mensajes, con los destacados
+  del mes UTC en una sección independiente para no mezclar actividad reciente y reputación.
 - **RSS**: `GET /api/feed/rss.xml` expone los 20 últimos hilos activos en formato RSS 2.0
   (enlace «RSS del foro» en el pie de página) para seguir la actividad desde
   cualquier lector.
@@ -527,6 +538,24 @@ Todo lo siguiente está operativo y verificado por los tests.
   categorías pasa de 5,2 KB a 1,7 KB) y las lecturas públicas llevan `ETag`: cuando nada ha
   cambiado, el navegador recibe un `304` sin cuerpo. Solo las rutas anónimas; las privadas
   (notificaciones, conversaciones, ajustes) no se etiquetan a propósito.
+- **PWA instalable y resiliente**: la web ofrece manifiesto e iconos para instalar Serenity como
+  aplicación, registra un service worker en producción y conserva el shell, los bundles y las
+  lecturas **públicas** ya visitadas. Las páginas intentan actualizarse desde la red y, si no la
+  hay, vuelven al último JSON público guardado; las peticiones con `Authorization` nunca entran
+  en la caché, de modo que cerrar sesión no expone mensajes, notificaciones ni preferencias a
+  otra cuenta del mismo dispositivo. Una franja accesible informa de la desconexión y de las
+  nuevas versiones; `ng serve` no registra el worker para no contaminar el desarrollo. Si
+  `/api/site` no estaba cacheado, el shell conserva la última configuración pública conocida y,
+  en una primera visita desconocida, falla cerrado sin dejar la pantalla en blanco.
+- **Web Push opcional además de SSE**: desde Ajustes puedes activar las notificaciones del
+  dispositivo con permiso explícito. La API guarda la suscripción por cuenta, cifra el cuerpo
+  con `aes128gcm` y lo entrega con VAPID solo cuando `SERENITY_PUSH_*` está configurado; los
+  endpoints autenticados y los avisos privados nunca entran en la caché pública. Si el navegador
+  no lo soporta, la campana SSE sigue funcionando.
+- **Vocabulario de etiquetas administrable**: el equipo puede crear sinónimos, retirar alias y
+  fusionar etiquetas desde la nueva pestaña «Admin → Etiquetas». Los alias se resuelven al
+  guardar, navegar, buscar y vigilar; una fusión mueve sus hilos y vigilancias, elimina enlaces
+  duplicados y conserva la URL de origen.
 - **Menú de cuenta estilo XenForo**: al pulsar tu nombre (arriba a la derecha) se despliega una
   ficha con tu identidad — avatar, título y «Miembro desde: …» — tus contadores en columnas
   (mensajes, puntos, me gusta) y accesos directos con icono: tu página de perfil, tu contenido,
@@ -580,7 +609,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     edithistory/     revisiones de mensajes
     feed/            RSS 2.0
     category/        categorías y subforos, visitas y marcados como leídos
-    health/          GET /api/health
+    health/          GET /api/health y /api/health/ready
     ignore/          miembros ignorados
     mention/         menciones
     moderation/      denuncias, avisos, bans, apelaciones, aislamientos, permisos (61 clases)
@@ -604,7 +633,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
-  src/main/resources/db/migration/      V1–V37 (Flyway, inmutables)
+  src/main/resources/db/migration/      V1–V45 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 19 standalone + signals
   src/app/core/        26 servicios y utilidades + 24 specs; models/api.models.ts
@@ -721,9 +750,9 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | ------ | ------------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
-| `Tests Java (JUnit + MockMvc)` | 362 pruebas de integración sobre el contexto real con H2 |
+| `Tests Java (JUnit + MockMvc)` | 421 pruebas de integración sobre el contexto real con H2 |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
-| `Tests Web (Jest)` | 503 pruebas de la SPA en 77 suites |
+| `Tests Web (Jest)` | 586 pruebas de la SPA en 85 suites |
 | `Build web (Angular)` | Build de producción sin warnings |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |

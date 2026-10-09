@@ -17,6 +17,69 @@ describe('ForumApi birthdays', () => {
 
   afterEach(() => http.verify());
 
+  it('reads and manages the community calendar through the typed API', () => {
+    let page: unknown;
+    api.communityEvents(2030, 5).subscribe((value) => (page = value));
+    const list = http.expectOne((request) => request.url === '/api/events'
+      && request.params.get('year') === '2030' && request.params.get('month') === '5');
+    expect(list.request.method).toBe('GET');
+    list.flush({ items: [], page: 0, size: 50, totalElements: 0, totalPages: 0 });
+    expect(page).toBeTruthy();
+
+    const payload = {
+      title: 'Paseo sereno', description: 'Una vuelta tranquila.', startsAt: '2030-05-14T18:00:00Z',
+      endsAt: null, location: null, meetingUrl: null, cancelled: false,
+    };
+    api.createCommunityEvent(payload).subscribe();
+    const create = http.expectOne('/api/events');
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual(payload);
+    create.flush({ publicKey: 'event-key' });
+
+    api.updateCommunityEvent('event-key', payload).subscribe();
+    const update = http.expectOne('/api/events/event-key');
+    expect(update.request.method).toBe('PUT');
+    update.flush({ publicKey: 'event-key' });
+
+    api.deleteCommunityEvent('event-key').subscribe();
+    const remove = http.expectOne('/api/events/event-key');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null);
+  });
+
+  it('reads and manages resources pinned to a forum', () => {
+    let page: unknown;
+    api.forumResources('guias').subscribe((value) => (page = value));
+    const list = http.expectOne('/api/categories/guias/resources?page=0&size=20');
+    expect(list.request.method).toBe('GET');
+    list.flush({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+    expect(page).toBeTruthy();
+
+    const payload = {
+      title: 'Respirar', summary: 'Una guía breve.', body: 'Contenido en texto plano.', externalUrl: null,
+    };
+    api.createForumResource('guias', payload).subscribe();
+    const create = http.expectOne('/api/categories/guias/resources');
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual(payload);
+    create.flush({ publicKey: 'resource-key' });
+
+    api.forumResource('guias', 'resource-key').subscribe();
+    const detail = http.expectOne('/api/categories/guias/resources/resource-key');
+    expect(detail.request.method).toBe('GET');
+    detail.flush({ publicKey: 'resource-key' });
+
+    api.updateForumResource('guias', 'resource-key', payload).subscribe();
+    const update = http.expectOne('/api/categories/guias/resources/resource-key');
+    expect(update.request.method).toBe('PUT');
+    update.flush({ publicKey: 'resource-key' });
+
+    api.deleteForumResource('guias', 'resource-key').subscribe();
+    const remove = http.expectOne('/api/categories/guias/resources/resource-key');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null);
+  });
+
   it('requests the upcoming birthdays inside the window', () => {
     const entries = [{
       card: { id: 3, username: 'nube_tinta', displayName: 'nube_tinta', avatarUrl: null, primaryRole: 'MEMBER', online: false, lastSeenAt: 'now' },

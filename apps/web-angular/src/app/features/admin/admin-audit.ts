@@ -32,6 +32,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   access_mode_changed: 'Modo de acceso cambiado',
   config_changed: 'Configuración cambiada',
   tag_renamed: 'Etiqueta renombrada',
+  tag_alias_added: 'Sinónimo de etiqueta añadido',
+  tag_alias_removed: 'Sinónimo de etiqueta retirado',
+  tag_merged: 'Etiquetas fusionadas',
 };
 
 /** Security events that deserve a red badge: someone was kept out. */

@@ -8,6 +8,58 @@
   <a class="btn btn-ghost btn-sm" routerLink="/trofeos">Cómo se ganan los puntos</a>
 </div>
 
+<section class="card highlight-toolbar" aria-label="Ámbito de los destacados">
+  <div>
+    <strong>Reconocimiento mensual</strong>
+    <span class="muted">Actividad visible de {{ highlightForumLabel() }}.</span>
+  </div>
+  <label>
+    <span class="muted">Foro</span>
+    <select [value]="highlightForum()" (change)="selectHighlightForum($any($event.target).value)">
+      <option value="">Todo el foro</option>
+      @for (group of highlightGroups(); track group.slug) {
+        <optgroup [label]="group.name">
+          @for (forum of group.forums; track forum.slug) {
+            <option [value]="forum.slug">{{ forum.name }}</option>
+          }
+        </optgroup>
+      }
+    </select>
+  </label>
+</section>
+
+@if (highlights().length > 0) {
+  <section class="card monthly-highlights" aria-labelledby="monthly-highlights-title">
+    <header class="card-header highlights-header">
+      <div>
+        <h2 id="monthly-highlights-title"><app-icon name="star" [size]="16" /> Destacados de
+          {{ periodLabel(highlights()[0].period) }} en {{ highlightForumLabel() }}</h2>
+        <p class="muted">Personas que están haciendo de Serenity un lugar más útil este mes.</p>
+      </div>
+      <span class="period-chip">{{ highlights()[0].period }}</span>
+    </header>
+    <div class="highlight-grid">
+      @for (entry of highlights(); track entry.member.username) {
+        <article class="highlight-card">
+          <span class="highlight-place" [attr.aria-label]="'Puesto ' + ($index + 1)">{{ $index + 1 }}</span>
+          <app-avatar [username]="entry.member.username" [avatarUrl]="entry.member.avatarUrl" [size]="48" [appMemberCard]="entry.member" />
+          <div class="highlight-who">
+            <a [routerLink]="['/miembros', entry.member.username]" [appMemberCard]="entry.member">
+              {{ entry.member.username }}
+            </a>
+            <app-rank-badge [title]="entry.member.title" [isStaff]="entry.member.staff"
+                            [role]="entry.member.role" />
+          </div>
+          <div class="highlight-metrics">
+            <span><strong>{{ entry.posts }}</strong> mensajes</span>
+            <span><strong>{{ entry.reactions }}</strong> reacciones recibidas</span>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+}
+
 @if (auth.isAuthenticated() && myRank(); as rank) {
   <section class="card my-rank">
     <div class="card-body my-rank-body">
@@ -48,7 +100,7 @@
       <article class="podium-card" [class.gold]="$index === 0" [class.silver]="$index === 1"
                [class.bronze]="$index === 2" [class.mine]="isMe(member)">
         <span class="medal" [attr.aria-label]="'Puesto ' + ($index + 1)">{{ $index + 1 }}</span>
-        <app-avatar [username]="member.username" [size]="$index === 0 ? 72 : 60" [appMemberCard]="member" />
+        <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="$index === 0 ? 72 : 60" [appMemberCard]="member" />
         <a class="podium-name" [class.admin]="member.role === 'ADMIN'"
            [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>
         <app-rank-badge [title]="member.title" [isStaff]="member.staff" [role]="member.role" />
@@ -62,7 +114,7 @@
     @for (member of rest(); track member.username) {
       <div class="rank-row" [class.mine]="isMe(member)" [attr.aria-current]="isMe(member) ? 'true' : null">
         <span class="position">{{ $index + 4 }}</span>
-        <app-avatar [username]="member.username" [size]="38" [appMemberCard]="member" />
+        <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="38" [appMemberCard]="member" />
         <div class="who">
           <a class="name" [class.admin]="member.role === 'ADMIN'"
              [routerLink]="['/miembros', member.username]" [appMemberCard]="member">{{ member.username }}</a>

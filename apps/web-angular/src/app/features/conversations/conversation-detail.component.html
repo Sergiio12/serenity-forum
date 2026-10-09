@@ -23,7 +23,7 @@
         <div class="participants subtitle" aria-label="Participantes">
           @for (participant of c.participants; track participant.username) {
             <span class="participant" [class.me]="participant.username === auth.user()?.username">
-              <app-avatar [username]="participant.username" [size]="22" />
+              <app-avatar [username]="participant.username" [avatarUrl]="participant.avatarUrl" [size]="22" />
               {{ participant.username }}
             </span>
           }
@@ -45,7 +45,7 @@
         }
         @for (message of c.messages; track message.id) {
           <article class="bubble-row" [class.mine]="message.author.username === auth.user()?.username">
-            <app-avatar [username]="message.author.username" [size]="38" [appMemberCard]="message.author" />
+            <app-avatar [username]="message.author.username" [avatarUrl]="message.author.avatarUrl" [size]="38" [appMemberCard]="message.author" />
             <div class="bubble">
               <header>
                 <strong [appMemberCard]="message.author">{{ message.author.username }}</strong>

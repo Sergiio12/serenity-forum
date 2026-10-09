@@ -1,0 +1,161 @@
+@if (notFound()) {
+  <app-breadcrumbs [items]="[{ label: 'Recursos no encontrados' }]" />
+  <div class="empty-state">
+    <app-icon name="warn" [size]="26" aria-hidden="true" />
+    <h3>Estos recursos no están disponibles</h3>
+    <p>Puede que el foro se haya reorganizado o que el enlace ya no exista.</p>
+    <a class="btn btn-ghost" routerLink="/">Volver a la portada</a>
+  </div>
+} @else {
+  <app-breadcrumbs [items]="breadcrumbs()" />
+
+  <div class="page-head">
+    <div>
+      <h1><app-icon name="book" [size]="18" /> Recursos{{ board() ? ' de ' + board()!.name : '' }}</h1>
+      <p class="subtitle">Guías y referencias útiles, mantenidas por el equipo y fijadas a este foro.</p>
+    </div>
+    <div class="head-actions">
+      @if (board(); as current) {
+        <a class="btn btn-ghost btn-sm" [routerLink]="['/c', current.slug]">Volver al foro</a>
+      }
+      @if (auth.isStaff() && !resourceRef()) {
+        <button class="btn btn-primary btn-sm" type="button" (click)="openCreate()">
+          <app-icon name="plus" [size]="14" /> Nuevo recurso
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (formOpen()) {
+    <form class="card resource-form" (ngSubmit)="save()" aria-label="Editor de recurso">
+      <div class="form-heading">
+        <div>
+          <h2>{{ editing() ? 'Editar recurso' : 'Publicar un recurso' }}</h2>
+          <p class="muted">El contenido se guarda como texto plano y conserva los saltos de línea.</p>
+        </div>
+        <button class="icon-button" type="button" (click)="closeForm()" [disabled]="saving()" aria-label="Cerrar editor">
+          <app-icon name="close" [size]="15" />
+        </button>
+      </div>
+      <div class="form-grid">
+        <label class="wide">
+          <span>Título</span>
+          <input name="title" type="text" maxlength="150" required [(ngModel)]="title"
+                 placeholder="Ej. Cómo preparar una conversación difícil" />
+        </label>
+        <label class="wide">
+          <span>Resumen</span>
+          <input name="summary" type="text" maxlength="400" required [(ngModel)]="summary"
+                 placeholder="Una frase para saber qué encontrarás aquí" />
+        </label>
+        <label class="wide">
+          <span>Contenido</span>
+          <textarea name="body" rows="10" maxlength="12000" required [(ngModel)]="body"
+                    placeholder="Escribe la guía con lenguaje claro y cercano."></textarea>
+        </label>
+        <label class="wide">
+          <span>Enlace externo <small>(opcional)</small></span>
+          <input name="externalUrl" type="url" maxlength="500" [(ngModel)]="externalUrl"
+                 placeholder="https://…" />
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" type="button" (click)="closeForm()" [disabled]="saving()">Cancelar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Publicar recurso' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar los recursos</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="retry()">Reintentar</button>
+    </div>
+  } @else {
+    @if (selected(); as resource) {
+    <article class="card resource-detail">
+      <div class="resource-detail-header">
+        <div>
+          <h2>{{ resource.title }}</h2>
+          <p class="resource-summary">{{ resource.summary }}</p>
+        </div>
+        @if (auth.isStaff()) {
+          <div class="resource-actions">
+            <button class="icon-button" type="button" (click)="openEdit(resource)" aria-label="Editar recurso">
+              <app-icon name="edit" [size]="14" />
+            </button>
+            <button class="icon-button danger" type="button" (click)="remove(resource)"
+                    [disabled]="deleting() === resource.publicKey" aria-label="Retirar recurso">
+              <app-icon name="trash" [size]="14" />
+            </button>
+          </div>
+        }
+      </div>
+      <div class="resource-body">{{ resource.body }}</div>
+      @if (resource.externalUrl) {
+        <a class="external-resource" [href]="resource.externalUrl" target="_blank" rel="noopener noreferrer">
+          <app-icon name="link" [size]="14" /> Consultar fuente externa
+        </a>
+      }
+      <div class="resource-byline">
+        <app-avatar [username]="resource.author.username" [avatarUrl]="resource.author.avatarUrl" [size]="26" />
+        <span>Publicado por <a [routerLink]="['/miembros', resource.author.username]" [appMemberCard]="resource.author">
+          {{ resource.author.username }}</a> · {{ (resource.updatedAt ?? resource.createdAt) | timeAgo }}</span>
+      </div>
+    </article>
+  } @else if (page().items.length === 0) {
+    <div class="empty-state resource-empty">
+      <app-icon name="book" [size]="28" aria-hidden="true" />
+      <h3>Todavía no hay recursos en este foro</h3>
+      <p>Cuando el equipo publique una guía, aparecerá aquí para toda la comunidad.</p>
+      @if (auth.isStaff()) {
+        <button class="btn btn-ghost" type="button" (click)="openCreate()">Publicar el primer recurso</button>
+      }
+    </div>
+  } @else {
+    <section class="resource-list" aria-label="Recursos del foro">
+      @for (resource of page().items; track resource.publicKey) {
+        <article class="card resource-card">
+          <div class="resource-card-copy">
+            <h2><app-icon name="book" [size]="15" />
+              <a [routerLink]="['/c', resource.categorySlug, 'recursos', resource.publicKey]">{{ resource.title }}</a>
+            </h2>
+            <p>{{ resource.summary }}</p>
+            <div class="resource-byline">
+              <app-avatar [username]="resource.author.username" [avatarUrl]="resource.author.avatarUrl" [size]="24" />
+              <span>Por <a [routerLink]="['/miembros', resource.author.username]" [appMemberCard]="resource.author">
+                {{ resource.author.username }}</a> · {{ (resource.updatedAt ?? resource.createdAt) | timeAgo }}</span>
+            </div>
+          </div>
+          <div class="resource-card-actions">
+            @if (resource.externalUrl) {
+              <a class="icon-button" [href]="resource.externalUrl" target="_blank" rel="noopener noreferrer"
+                 aria-label="Abrir fuente externa"><app-icon name="link" [size]="14" /></a>
+            }
+            <a class="btn btn-ghost btn-sm" [routerLink]="['/c', resource.categorySlug, 'recursos', resource.publicKey]">Leer recurso</a>
+            @if (auth.isStaff()) {
+              <button class="icon-button" type="button" (click)="openEdit(resource)" aria-label="Editar recurso">
+                <app-icon name="edit" [size]="14" />
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </section>
+    @if (page().totalPages > 1) {
+      <div class="resource-pagination">
+        <button class="btn btn-ghost btn-sm" type="button" [disabled]="page().page === 0" (click)="goToPage(page().page - 1)">Anterior</button>
+        <span class="muted">Página {{ page().page + 1 }} de {{ page().totalPages }}</span>
+        <button class="btn btn-ghost btn-sm" type="button" [disabled]="page().page + 1 >= page().totalPages" (click)="goToPage(page().page + 1)">Siguiente</button>
+      </div>
+    }
+  }
+  }
+}

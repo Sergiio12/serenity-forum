@@ -48,6 +48,7 @@ zig-cache/
 # Salidas de las herramientas propias
 # ─────────────────────────────────────────────────────────────────────────────
 tools/audit-viewer/export/
+backups/
 scripts/e2e/artifacts/
 scripts/e2e/node_modules/
 

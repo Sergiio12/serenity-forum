@@ -153,7 +153,7 @@
                [fragment]="item.postKey ? 'post-' + item.postKey : undefined">{{ item.threadTitle }}</a></span>
         </header>
         <div class="quarantine-author">
-          <app-avatar [username]="item.author.username" [size]="34" [appMemberCard]="item.author" />
+          <app-avatar [username]="item.author.username" [avatarUrl]="item.author.avatarUrl" [size]="34" [appMemberCard]="item.author" />
           <div>
             <a class="username-link" [routerLink]="['/miembros', item.author.username]">{{ item.author.username }}</a>
             <span class="meta"> · {{ item.author.postCount }} mensajes · {{ item.author.trophyPoints }} puntos</span>
@@ -392,7 +392,7 @@
             <tr [class.inactive]="ban.liftedAt">
               <td>
                 <span class="member-cell">
-                  <app-avatar [username]="ban.username" [size]="28" />
+                  <app-avatar [username]="ban.username" [avatarUrl]="ban.avatarUrl" [size]="28" />
                   <span class="member-cell-text">
                     <strong>{{ ban.username }}</strong>
                     <span class="muted">{{ ban.createdAt | timeAgo }}</span>
@@ -446,7 +446,7 @@
           <tr>
             <td>
               <span class="member-cell">
-                <app-avatar [username]="warning.username" [size]="24" />
+                <app-avatar [username]="warning.username" [avatarUrl]="warning.avatarUrl" [size]="24" />
                 <a routerLink="/miembros/{{ warning.username }}" [appMemberCard]="warning.username">{{ warning.username }}</a>
               </span>
             </td>
@@ -599,7 +599,7 @@
             <tr>
               <td>
                 <span class="member-cell">
-                  <app-avatar [username]="iso.username" [size]="28" />
+                  <app-avatar [username]="iso.username" [avatarUrl]="iso.avatarUrl" [size]="28" />
                   <span class="member-cell-text">
                     <strong>{{ iso.username }}</strong>
                     <span class="muted">{{ iso.createdAt | timeAgo }}</span>

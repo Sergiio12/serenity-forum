@@ -1,0 +1,154 @@
+<app-breadcrumbs [items]="[{ label: 'Calendario de la comunidad' }]" />
+
+<div class="page-head">
+  <div>
+    <h1><app-icon name="calendar" [size]="18" /> Calendario de la comunidad</h1>
+    <p class="subtitle">Quedadas, charlas abiertas y pequeños espacios para encontrarnos con calma.</p>
+  </div>
+  @if (auth.isStaff()) {
+    <button class="btn btn-primary" type="button" (click)="openCreate()">
+      <app-icon name="plus" [size]="14" /> Nuevo evento
+    </button>
+  }
+</div>
+
+<section class="card calendar-panel" aria-labelledby="calendar-month">
+  <div class="calendar-toolbar">
+    <button class="icon-button" type="button" (click)="previousMonth()" aria-label="Mes anterior">
+      <app-icon name="chevron-left" [size]="16" />
+    </button>
+    <h2 id="calendar-month">{{ monthLabel() }}</h2>
+    <button class="icon-button" type="button" (click)="nextMonth()" aria-label="Mes siguiente">
+      <app-icon name="chevron-right" [size]="16" />
+    </button>
+    <button class="btn btn-ghost btn-sm today-button" type="button" (click)="goToToday()">Hoy</button>
+    <a class="btn btn-ghost btn-sm calendar-subscribe" href="/api/events/calendar.ics"
+       target="_blank" rel="noopener" aria-label="Añadir el calendario a otra aplicación">
+      <app-icon name="calendar" [size]="13" /> Añadir a mi calendario
+    </a>
+  </div>
+
+  @if (formOpen()) {
+    <form class="event-form" (ngSubmit)="save()" aria-label="Editor de evento">
+      <div class="form-heading">
+        <div>
+          <h3>{{ editing() ? 'Editar evento' : 'Publicar un evento' }}</h3>
+          <p class="muted">Las horas se guardan como un instante y se muestran según tu zona horaria.</p>
+        </div>
+        <button class="icon-button" type="button" (click)="closeForm()" [disabled]="saving()" aria-label="Cerrar editor">
+          <app-icon name="close" [size]="15" />
+        </button>
+      </div>
+      <div class="form-grid">
+        <label class="wide">
+          <span>Título</span>
+          <input name="title" type="text" maxlength="150" required [(ngModel)]="title" placeholder="Ej. Charla abierta sobre descanso" />
+        </label>
+        <label class="wide">
+          <span>Descripción</span>
+          <textarea name="description" rows="4" maxlength="4000" required [(ngModel)]="description"
+                    placeholder="Cuenta qué haremos y qué puede esperar quien se apunte."></textarea>
+        </label>
+        <label>
+          <span>Empieza</span>
+          <input name="startsAt" type="datetime-local" required [(ngModel)]="startsAt" />
+        </label>
+        <label>
+          <span>Termina <small>(opcional)</small></span>
+          <input name="endsAt" type="datetime-local" [(ngModel)]="endsAt" />
+        </label>
+        <label>
+          <span>Lugar <small>(opcional)</small></span>
+          <input name="location" type="text" maxlength="200" [(ngModel)]="location" placeholder="Sala común o dirección" />
+        </label>
+        <label>
+          <span>Enlace de reunión <small>(opcional)</small></span>
+          <input name="meetingUrl" type="url" maxlength="500" [(ngModel)]="meetingUrl" placeholder="https://…" />
+        </label>
+        <label class="check-label wide">
+          <input name="cancelled" type="checkbox" [(ngModel)]="cancelled" />
+          <span>Marcar como cancelado sin retirarlo del calendario</span>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" type="button" (click)="closeForm()" [disabled]="saving()">Cancelar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Publicar evento' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="skeleton-block" aria-hidden="true"></div>
+    <div class="skeleton-block" aria-hidden="true"></div>
+  } @else if (failed()) {
+    <div class="empty-state">
+      <app-icon name="warn" [size]="26" aria-hidden="true" />
+      <h3>No pudimos cargar el calendario</h3>
+      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
+      <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (events().length === 0) {
+    <div class="empty-state calendar-empty">
+      <app-icon name="calendar" [size]="28" aria-hidden="true" />
+      <h3>Este mes todavía está tranquilo</h3>
+      <p>Cuando haya una quedada o charla, aparecerá aquí con toda la información para participar.</p>
+      @if (auth.isStaff()) {
+        <button class="btn btn-ghost" type="button" (click)="openCreate()">Añadir el primer evento</button>
+      }
+    </div>
+  } @else {
+    <div class="event-list" aria-live="polite">
+      @for (event of events(); track event.publicKey) {
+        <article class="event-row" [class.cancelled]="event.cancelled" [class.past]="isPast(event)">
+          <div class="date-tile" aria-hidden="true">
+            <strong>{{ dayNumber(event) }}</strong>
+            <span>{{ dayName(event) }}</span>
+          </div>
+          <div class="event-copy">
+            <div class="event-title-line">
+              <h3>{{ event.title }}</h3>
+              @if (event.cancelled) {
+                <span class="status-chip cancelled-chip">Cancelado</span>
+              } @else if (isPast(event)) {
+                <span class="status-chip">Celebrado</span>
+              }
+            </div>
+            <p class="event-description">{{ event.description }}</p>
+            <div class="event-meta">
+              <span><app-icon name="clock" [size]="13" /> {{ timeRange(event) }}</span>
+              @if (event.location) {
+                <span><app-icon name="pin" [size]="13" /> {{ event.location }}</span>
+              }
+              @if (event.meetingUrl) {
+                <a [href]="event.meetingUrl" target="_blank" rel="noopener noreferrer">
+                  <app-icon name="link" [size]="13" /> Entrar en la reunión
+                </a>
+              }
+            </div>
+            <div class="event-organizer">
+              <app-avatar [username]="event.organizer.username" [avatarUrl]="event.organizer.avatarUrl" [size]="24" />
+              <span>Organiza <a [routerLink]="['/miembros', event.organizer.username]" [appMemberCard]="event.organizer">
+                {{ event.organizer.username }}</a></span>
+            </div>
+          </div>
+          @if (auth.isStaff()) {
+            <div class="event-actions">
+              <button class="icon-button" type="button" (click)="openEdit(event)" [disabled]="deleting() === event.publicKey"
+                      [attr.aria-label]="'Editar ' + event.title">
+                <app-icon name="edit" [size]="14" />
+              </button>
+              <button class="icon-button danger" type="button" (click)="remove(event)" [disabled]="deleting() === event.publicKey"
+                      [attr.aria-label]="'Retirar ' + event.title">
+                <app-icon name="trash" [size]="14" />
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<p class="calendar-note muted"><app-icon name="leaf" [size]="14" /> Si participas, cuida tus límites: acudir es una invitación, nunca una obligación.</p>

@@ -3,7 +3,7 @@
 
   <div class="pop-head">
     <div class="pop-avatar">
-      <app-avatar [username]="state.username" [size]="64" />
+      <app-avatar [username]="state.username" [avatarUrl]="display?.avatarUrl" [size]="64" />
       @if (display; as d) {
         <span class="pop-presence"><app-presence-dot [online]="d.online" /></span>
       }

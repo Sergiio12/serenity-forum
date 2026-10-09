@@ -16,6 +16,7 @@ import com.serenity.forum.tag.TagDto;
 import com.serenity.forum.tag.ThreadTag;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
+import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserService;
 import com.serenity.forum.watch.WatchService;
 import com.serenity.forum.common.WriteAccess;
@@ -368,7 +369,8 @@ public class ThreadService {
                 thread.getCategory().getName(), thread.getBestAnswerPostId() != null,
                 metadata.prefixOf(thread), tags == null ? List.of() : tags,
                 latestPost == null ? null : latestPost.getAuthor().getUsername(),
-                latestPost == null ? null : latestPost.getPublicKey());
+                latestPost == null ? null : latestPost.getPublicKey(),
+                latestPost == null ? null : UserMapper.avatarUrl(latestPost.getAuthor()));
     }
 
     /**

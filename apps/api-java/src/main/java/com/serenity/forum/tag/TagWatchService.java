@@ -26,13 +26,15 @@ public class TagWatchService {
 
     private final TagWatchRepository watches;
     private final TagRepository tags;
+    private final TagAliasRepository aliases;
     private final ThreadTagRepository threadTags;
     private final NotificationService notifications;
 
-    public TagWatchService(TagWatchRepository watches, TagRepository tags, ThreadTagRepository threadTags,
-            NotificationService notifications) {
+    public TagWatchService(TagWatchRepository watches, TagRepository tags, TagAliasRepository aliases,
+            ThreadTagRepository threadTags, NotificationService notifications) {
         this.watches = watches;
         this.tags = tags;
+        this.aliases = aliases;
         this.threadTags = threadTags;
         this.notifications = notifications;
     }
@@ -41,7 +43,7 @@ public class TagWatchService {
     @Transactional
     public TagWatchStateDto watch(String slug, ForumUser user) {
         Tag tag = requireTag(slug);
-        if (watches.findByTagSlugAndUserId(slug, user.getId()).isEmpty()) {
+        if (watches.findByTagIdAndUserId(tag.getId(), user.getId()).isEmpty()) {
             TagWatch watch = new TagWatch();
             watch.setTag(tag);
             watch.setUser(user);
@@ -54,7 +56,7 @@ public class TagWatchService {
     @Transactional
     public TagWatchStateDto unwatch(String slug, ForumUser user) {
         Tag tag = requireTag(slug);
-        watches.findByTagSlugAndUserId(slug, user.getId()).ifPresent(watches::delete);
+        watches.findByTagIdAndUserId(tag.getId(), user.getId()).ifPresent(watches::delete);
         return new TagWatchStateDto(false, watches.countByTagId(tag.getId()));
     }
 
@@ -62,7 +64,7 @@ public class TagWatchService {
     @Transactional(readOnly = true)
     public TagWatchStateDto stateOf(String slug, ForumUser user) {
         Tag tag = requireTag(slug);
-        boolean watching = user != null && watches.findByTagSlugAndUserId(slug, user.getId()).isPresent();
+        boolean watching = user != null && watches.findByTagIdAndUserId(tag.getId(), user.getId()).isPresent();
         return new TagWatchStateDto(watching, watches.countByTagId(tag.getId()));
     }
 
@@ -105,6 +107,9 @@ public class TagWatchService {
     }
 
     private Tag requireTag(String slug) {
-        return tags.findBySlug(slug).orElseThrow(() -> new NotFoundException("Etiqueta", slug));
+        return tags.findBySlug(slug)
+                .orElseGet(() -> aliases.findBySlug(slug)
+                        .map(TagAlias::getTag)
+                        .orElseThrow(() -> new NotFoundException("Etiqueta", slug)));
     }
 }

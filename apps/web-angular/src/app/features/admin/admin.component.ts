@@ -14,6 +14,7 @@ import {
   InviteCode,
   LogEntry,
   MemberCard,
+  ManagedTag,
   PermissionInfo,
   PermissionOverride,
   SiteConfig,
@@ -48,10 +49,10 @@ interface SanctionDraft {
  * empty: an empty member table and a member table that never arrived are
  * different things for the administrator.
  */
-export type AdminSection = 'members' | 'structure' | 'filters' | 'invites' | 'audit' | 'records';
+export type AdminSection = 'members' | 'structure' | 'tags' | 'filters' | 'invites' | 'audit' | 'records';
 
 const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
-  members: false, structure: false, filters: false, invites: false, audit: false, records: false,
+  members: false, structure: false, tags: false, filters: false, invites: false, audit: false, records: false,
 };
 
 /**
@@ -62,6 +63,7 @@ const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
 export const ADMIN_TABS = [
   { id: 'users', slug: 'miembros', label: 'Miembros', icon: 'users' },
   { id: 'forums', slug: 'estructura', label: 'Estructura del foro', icon: 'list' },
+  { id: 'tags', slug: 'etiquetas', label: 'Etiquetas', icon: 'tag' },
   { id: 'automod', slug: 'automoderacion', label: 'Automoderación', icon: 'warn' },
   { id: 'security', slug: 'seguridad', label: 'Acceso y seguridad', icon: 'lock' },
   { id: 'settings', slug: 'configuracion', label: 'Configuración', icon: 'gear' },
@@ -126,6 +128,16 @@ export class AdminComponent {
   readonly newForumDescription = signal('');
   readonly newCategoryName = signal('');
   readonly newCategoryDescription = signal('');
+
+  readonly managedTags = signal<ManagedTag[]>([]);
+  readonly managedTagsLoading = signal(false);
+  readonly managedTagsLoaded = signal(false);
+  readonly managedTagQuery = signal('');
+  readonly aliasTarget = signal('');
+  readonly newAlias = signal('');
+  readonly tagMergeSource = signal('');
+  readonly tagMergeTarget = signal('');
+  readonly tagOperation = signal('');
 
   readonly siteConfig = signal<SiteConfig | null>(null);
   readonly siteName = signal('');
@@ -445,12 +457,118 @@ export class AdminComponent {
     if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
       void this.loadSecurity();
     }
+    if (tab === 'tags' && !this.managedTagsLoaded()) {
+      this.loadManagedTags();
+    }
     if (tab === 'automod' && !this.wordFilterLoaded()) {
       void this.loadWordFilters();
     }
     if (tab === 'records' && this.recordEntities().length === 0) {
       void this.loadRecordEntities();
     }
+  }
+
+  // ---- Etiquetas ----
+
+  /** Loads the canonical tag catalogue used by the merge console. */
+  loadManagedTags(): void {
+    this.managedTagsLoading.set(true);
+    this.markFailed('tags', false);
+    this.api.managedTags(this.managedTagQuery()).subscribe({
+      next: (tags) => {
+        this.managedTags.set(tags);
+        this.managedTagsLoading.set(false);
+        this.managedTagsLoaded.set(true);
+      },
+      error: () => {
+        this.managedTagsLoading.set(false);
+        this.markFailed('tags', true);
+        this.toast.error('No se pudo cargar el catálogo de etiquetas.');
+      },
+    });
+  }
+
+  /** Adds a synonym to the selected canonical tag. */
+  addAlias(): void {
+    const target = this.aliasTarget();
+    const alias = this.newAlias().trim();
+    if (!target || !alias || this.tagOperation()) {
+      return;
+    }
+    this.tagOperation.set('alias:' + target);
+    this.api.addTagAlias(target, alias).subscribe({
+      next: (tag) => {
+        this.tagOperation.set('');
+        this.newAlias.set('');
+        this.replaceManagedTag(tag);
+        this.toast.success('Sinónimo añadido: ' + tag.slug + '.');
+      },
+      error: () => {
+        this.tagOperation.set('');
+        this.toast.error('No se pudo añadir el sinónimo. Puede que ya esté reservado.');
+      },
+    });
+  }
+
+  /** Removes a synonym after an explicit click on its small remove control. */
+  removeAlias(tag: ManagedTag, alias: string): void {
+    if (this.tagOperation()) {
+      return;
+    }
+    this.tagOperation.set('remove:' + alias);
+    this.api.removeTagAlias(tag.slug, alias).subscribe({
+      next: (updated) => {
+        this.tagOperation.set('');
+        this.replaceManagedTag(updated);
+        this.toast.success('Sinónimo retirado.');
+      },
+      error: () => {
+        this.tagOperation.set('');
+        this.toast.error('No se pudo retirar el sinónimo.');
+      },
+    });
+  }
+
+  /** Merges the selected source into the selected destination. */
+  async mergeTags(): Promise<void> {
+    const source = this.tagMergeSource();
+    const target = this.tagMergeTarget();
+    if (!source || !target || source === target || this.tagOperation()) {
+      return;
+    }
+    const confirmed = await this.confirm.confirm({
+      title: 'Fusionar etiquetas',
+      message: 'Los hilos y vigilancias de «' + source + '» pasarán a «' + target
+          + '». El slug de origen quedará como sinónimo para no romper enlaces.',
+      confirmLabel: 'Fusionar',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.tagOperation.set('merge');
+    this.api.mergeTags(source, target).subscribe({
+      next: (merged) => {
+        this.tagOperation.set('');
+        this.tagMergeSource.set('');
+        this.tagMergeTarget.set('');
+        this.managedTags.update((tags) => tags.filter((tag) => tag.slug !== source)
+          .map((tag) => tag.slug === merged.slug ? merged : tag));
+        this.aliasTarget.set(merged.slug);
+        this.toast.success('Etiquetas fusionadas.');
+      },
+      error: () => {
+        this.tagOperation.set('');
+        this.toast.error('No se pudieron fusionar las etiquetas.');
+      },
+    });
+  }
+
+  private replaceManagedTag(updated: ManagedTag): void {
+    this.managedTags.update((tags) => {
+      const index = tags.findIndex((tag) => tag.slug === updated.slug);
+      return index < 0 ? [updated, ...tags] : tags.map((tag) => tag.slug === updated.slug ? updated : tag);
+    });
   }
 
   // ---- Automoderación ----

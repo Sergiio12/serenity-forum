@@ -13,7 +13,7 @@
 
   <groupId>com.serenity</groupId>
   <artifactId>serenity-forum-api</artifactId>
-  <version>2.72.0</version>
+  <version>2.83.0</version>
   <name>Serenity Forum API</name>
   <description>API REST del foro comunitario Serenity (salud mental)</description>
 
@@ -57,6 +57,18 @@
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+    <!-- Optional production database. H2 remains the default profile. -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+    <!-- Flyway 10+ keeps database-specific support outside flyway-core. -->
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
 
@@ -108,6 +120,14 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>build-info</id>
+            <goals>
+              <goal>build-info</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

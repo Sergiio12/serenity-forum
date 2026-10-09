@@ -31,6 +31,42 @@ a usar `event_journal`. El arranque con todas las entidades actuales y
 `ddl-auto: validate` pasa tanto desde cero como al actualizar un fichero H2 V35
 a V39 y volver a abrirlo. Por tanto, no falta una migración para esa tabla.
 
+Desde la versión 2.74, V40 añade `push_subscriptions` y su sombra de Envers
+para Web Push. La tabla conserva los endpoints activos y la auditoría de
+propiedad/ciclo de vida, pero no copia las claves del navegador a la sombra.
+Desde la versión 2.75, V41 añade `tag_aliases`, que conserva sinónimos y slugs
+antiguos sin duplicar las etiquetas canónicas. V42 añade la referencia opaca de
+los avatares en `users`, V43 los agradecimientos independientes por mensaje,
+V44 el calendario de eventos y V45 la wiki de recursos de texto plano por foro.
+Una instalación actual debe aplicar V40–V45 antes de arrancar con
+`ddl-auto: validate`; no se debe editar ni repetir ninguna migración histórica.
+
+El perfil opcional `postgres` no intenta ejecutar estas sentencias H2 sobre un
+servidor PostgreSQL: selecciona `db/migration-postgres`, que conserva las mismas
+versiones y adapta solo la sintaxis incompatible. H2 sigue siendo el perfil por
+defecto; en producción se combina `prod,postgres` con credenciales de entorno.
+
+### Smoke test real de PostgreSQL
+
+La suite normal continúa usando H2. Para comprobar el motor de producción se ha
+separado `PostgresSmokeTest`, desactivado por defecto mediante
+`SERENITY_RUN_POSTGRES_TESTS`. Con PostgreSQL 16 escuchando en localhost se puede
+ejecutar:
+
+```bash
+SERENITY_RUN_POSTGRES_TESTS=true \\
+SERENITY_DB_URL=jdbc:postgresql://localhost:5432/serenity \\
+SERENITY_DB_USERNAME=serenity \\
+SERENITY_DB_PASSWORD=serenity \\
+mvn -B -f apps/api-java/pom.xml -Dtest=PostgresSmokeTest test
+```
+
+El smoke test arranca el contexto Spring completo, ejecuta las 45 migraciones,
+valida las entidades con `ddl-auto: validate` y comprueba que existe la tabla
+creada por V45. El workflow manual `.github/workflows/postgres-smoke.yml`
+reproduce esa comprobación con un servicio PostgreSQL 16; no añade dependencias
+de test ni obliga a usar PostgreSQL en desarrollo.
+
 No se ha inspeccionado el `target/` de la máquina del reporte: la presencia de
 una entidad residual es el diagnóstico respaldado por la reproducción local,
 no una observación directa de ese disco.
@@ -98,7 +134,7 @@ se modifican versiones arbitrariamente para ocultarla.
   arranque local; migración inicial hasta V35, entrada de auditoría preexistente,
   arranque real de Spring/Tomcat que aplica V36–V39, cierre y segundo arranque.
   Ambos validan las entidades, mantienen los datos y no recrean tablas retiradas.
-- Suite Java completa: **385 pruebas superadas, ninguna omitida ni fallida**.
+- Suite Java completa: **421 pruebas superadas, ninguna omitida ni fallida**.
   Checkstyle sin infracciones. Ejecución mediante el bundle offline del proyecto.
 
 Para comprobar específicamente la limpieza del ciclo Maven en una máquina con

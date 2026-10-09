@@ -4,6 +4,406 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.83.0] — 2026-10-04
+
+Suscripción iCalendar del calendario comunitario
+
+### Añadido
+
+- **Feed RFC 5545.** `GET /api/events/calendar.ics` permite suscribir el
+  calendario de Serenity desde clientes compatibles. Incluye los eventos en
+  curso y los próximos doce meses, con horas UTC, lugar, enlace de reunión y
+  estado de cancelación.
+- **Cancelaciones sincronizables.** Los eventos cancelados siguen presentes en
+  el horizonte del feed con `STATUS:CANCELLED`, para que una aplicación de
+  calendario pueda retirar o actualizar la cita en la siguiente sincronización.
+- **Acceso desde la agenda.** La pantalla `/calendario` ofrece el enlace «Añadir
+  a mi calendario» y mantiene la lectura pública sin introducir dependencias.
+
+### Seguridad y límites
+
+- El feed solo expone eventos que ya son públicos y queda acotado a 500 entradas
+  y a un año de horizonte; no hay endpoint autenticado ni datos privados.
+- Los textos iCalendar escapan comas, punto y coma, saltos de línea y barras
+  invertidas, y las líneas largas se pliegan respetando los límites UTF-8 de
+  RFC 5545.
+
+### Verificación
+
+- `CommunityEventFlowTest` cubre el `Content-Type`, el formato iCalendar, el
+  escape de texto y el estado confirmado.
+- La prueba del calendario web comprueba que la agenda ofrece el enlace de
+  suscripción.
+
+## [2.82.0] — 2026-10-04
+
+Perfil PostgreSQL opcional
+
+### Añadido
+
+- **Base de datos PostgreSQL opcional.** H2 sigue siendo la configuración por
+  defecto para desarrollo y despliegues sencillos; el perfil `postgres` usa el
+  driver oficial, el módulo de base de datos de Flyway y `ddl-auto: validate`.
+- **Historial Flyway para PostgreSQL.** `db/migration-postgres` conserva las
+  versiones V1–V45 y adapta únicamente el dialecto incompatible: intervalos,
+  UUID, tipos de auditoría y eliminación de `NOT NULL`. Las migraciones H2
+  originales permanecen inmutables.
+- **Despliegue documentado.** `deploy/compose.postgres.yml` añade PostgreSQL 16
+  como override opt-in, espera a `pg_isready` y conserva el volumen separado de
+  avatares y datos del foro.
+
+### Operación y seguridad
+
+- Las credenciales PostgreSQL llegan por `SERENITY_DB_URL`,
+  `SERENITY_DB_USERNAME` y `SERENITY_DB_PASSWORD`; no hay credenciales en Git.
+- La combinación recomendada para producción es `SPRING_PROFILES_ACTIVE=prod,postgres`:
+  desactiva la semilla de demostración y mantiene los secretos obligatorios del
+  perfil de producción.
+
+### Verificación
+
+- La suite Java H2 queda en 421 pruebas y la suite web mantiene 85 suites y
+  586 pruebas, con build y lint correctos; el smoke PostgreSQL se ejecuta aparte.
+- `PostgresMigrationProfileTest` comprueba que las 45 migraciones paralelas
+  conservan versiones y orden, que no arrastran sintaxis H2 conocida y que la
+  configuración H2 permanece intacta.
+- `PostgresSmokeTest` y `.github/workflows/postgres-smoke.yml` dejan preparada
+  una validación real del contexto Spring, Flyway y `ddl-auto: validate` contra
+  PostgreSQL 16; el workflow es manual mientras Actions siga desactivado.
+- El esquema H2 por defecto continúa reproduciendo 49 tablas y 69 relaciones;
+  la ejecución real del smoke test requiere JDK, Maven y PostgreSQL disponibles.
+
+## [2.81.0] — 2026-10-04
+
+Wiki ligera de recursos por foro
+
+### Añadido
+
+- **Páginas de recursos fijadas a cada foro.** `GET /api/categories/{slug}/resources`
+  ofrece una lista paginada de guías, referencias y fuentes mantenidas por la
+  comunidad del foro. Cada página tiene título, resumen, contenido de texto
+  plano, fuente externa opcional y referencia pública estable.
+- **Edición para el equipo.** STAFF y ADMIN pueden publicar, editar y retirar
+  recursos con `POST`, `PUT` y `DELETE` bajo el foro correspondiente. El orden
+  de publicación se conserva y las páginas se pueden abrir con un enlace propio.
+- **Pantalla integrada.** La ruta `/c/:slug/recursos` añade una biblioteca
+  serena al lado de los hilos, con detalle individual en
+  `/c/:slug/recursos/:id`, editor inline, paginación, estados de carga/error y
+  enlaces al autor y a fuentes externas.
+- **Persistencia y auditoría.** Flyway V45 crea `forum_resources` y su historial
+  Envers, con relación al foro y a la cuenta que publica. El borrado es lógico
+  y el contenido no admite HTML, reduciendo la superficie de edición.
+
+### Seguridad
+
+- La lectura respeta el acceso público/privado del foro; crear, editar y retirar
+  exige STAFF o ADMIN en el servidor, aunque se oculte el editor en la interfaz.
+- Los enlaces externos solo aceptan `http://` y `https://`, y un recurso solo
+  puede modificarse desde el foro al que pertenece.
+
+### Verificación
+
+- `ForumResourceFlowTest` cubre lectura pública, permisos, edición, aislamiento
+  entre foros, validación de enlaces y retirada lógica.
+- `ResourcesComponent` y `ForumApi` cubren carga, estado de error, formulario,
+  visibilidad de controles y contrato HTTP; el build y lint de Angular pasan.
+
+## [2.80.0] — 2026-10-04
+
+Calendario de eventos de la comunidad
+
+### Añadido
+
+- **Agenda pública mensual.** `GET /api/events?year=&month=` lista quedadas y
+  charlas por mes, con hora local en la pantalla, descripción, lugar, enlace de
+  reunión y ficha pública de quien organiza. Los eventos que atraviesan el mes
+  también aparecen para que nadie pierda una actividad en curso.
+- **Gestión para el equipo.** STAFF y ADMIN pueden publicar, editar, marcar como
+  cancelado y retirar eventos con `POST`, `PUT` y `DELETE /api/events/{ref}`.
+  La referencia pública es aleatoria y la retirada es un borrado lógico
+  auditable.
+- **Pantalla serena y adaptable.** La nueva ruta `/calendario` ofrece navegación
+  mensual, estado vacío/error con reintento, agenda de eventos y editor de
+  personal sin dependencias CSS nuevas. Se integra en la navegación opcional y
+  conserva la accesibilidad de teclado y los enlaces a organizadores.
+- **Persistencia y contrato.** Flyway V44 crea `community_events` y su historial
+  Envers, con fechas `TIMESTAMP WITH TIME ZONE`, índices de consulta y relación
+  con la cuenta organizadora. La API valida el orden de las horas y solo acepta
+  enlaces `http` o `https`.
+
+### Seguridad
+
+- La lectura es pública cuando el foro lo permite; cualquier alta, edición o
+  retirada exige una cuenta STAFF o ADMIN en el servidor, no solo en la UI.
+- El contenido retirado queda fuera de las consultas públicas mediante la
+  restricción de borrado lógico y conserva su pista de auditoría.
+
+### Verificación
+
+- `CommunityEventFlowTest` cubre lectura por visitantes, permisos, edición,
+  cancelación, validación de fechas/enlaces y retirada lógica.
+- `EventsComponent` y `ForumApi` cubren carga, estado de error, visibilidad de
+  los controles del equipo y el contrato HTTP tipado; `build` y `lint` se
+  ejecutan junto al resto de la SPA.
+
+## [2.79.0] — 2026-10-04
+
+Agradecimientos independientes de las reacciones
+
+### Añadido
+
+- **Agradecer sin sustituir la reacción.** `POST /api/posts/{id}/thank` alterna
+  el agradecimiento del miembro y responde con `thanksCount` y `thankedByMe`.
+  Cada mensaje expone ambos campos junto a `reactionScore` y `myReaction`, por
+  lo que dar las gracias no cambia el tono ni la puntuación de la reacción.
+- **Contador persistente por mensaje.** La migración Flyway V43 añade
+  `posts.thanks_count` y la tabla auditada `post_thanks`, única por mensaje y
+  miembro. El estado se conserva si el contenido se oculta lógicamente y se
+  restaura después.
+- **Interfaz optimista.** El hilo muestra el control «Dar las gracias» separado
+  del selector de reacciones, con contador propio, estado pulsado y rollback si
+  falla la petición. Los invitados pueden leer el contador y son enviados al
+  inicio de sesión al intentar usarlo.
+- **Notificación al autor.** Un agradecimiento crea el tipo `THANK` y respeta la
+  preferencia existente de avisos de reacciones; retirarlo no genera un aviso.
+
+### Seguridad
+
+- El servicio aplica la misma visibilidad del mensaje, regla contra el propio
+  contenido y aislamiento entre miembros que las interacciones existentes.
+- La restricción única `(post_id, user_id)` impide duplicados incluso si dos
+  peticiones intentan agradecer el mismo mensaje.
+
+### Verificación
+
+- `ThanksFlowTest` cubre convivencia con `LOVE`, alternancia, contador y la
+  prohibición de agradecer el propio mensaje.
+- La suite Angular cubre la actualización optimista, la respuesta del servidor
+  y que la reacción se conserva intacta; el build y lint de la SPA pasan.
+
+## [2.78.0] — 2026-10-04
+
+Avatares de perfil
+
+### Añadido
+
+- **Almacenamiento seguro de avatares.** `PUT /api/members/me/avatar` acepta
+  imágenes de hasta 1 MiB, inspecciona sus dimensiones con ImageIO, elimina el
+  formato original al re-encodear a JPEG y guarda el resultado con una clave
+  aleatoria fuera del classpath. `DELETE /api/members/me/avatar` lo retira de
+  forma idempotente.
+- **Lectura pública con control de acceso separado.**
+  `GET /api/members/{username}/avatar` sirve únicamente el JPEG normalizado;
+  las lecturas son públicas como los perfiles, pero la subida y el borrado
+  requieren sesión. `MemberCard` y `SelfUser` exponen solo la URL pública, nunca
+  la clave interna.
+- **Gestión en Ajustes.** El perfil permite seleccionar, reemplazar y eliminar
+  la imagen, mientras todos los avatares que ya reciben una ficha de miembro
+  muestran la imagen y vuelven a las iniciales si falta o falla el recurso.
+
+### Seguridad y operación
+
+- La imagen se limita a 4,194,304 píxeles y 512 px en su dimensión mayor; el
+  API y nginx reservan 2 MiB para el multipart sin ampliar el límite de imagen.
+- Los archivos viven bajo el volumen persistente `/app/data/avatars` en Docker.
+  La migración Flyway V42 añade únicamente `users.avatar_key`, no copia bytes a
+  la base ni modifica el historial de Envers.
+
+### Verificación
+
+- Tests unitarios cubren la inspección de formato real, el presupuesto de
+  píxeles, la re-encoding y la eliminación; el flujo HTTP cubre 401, 404,
+  subida pública, respuesta JPEG y borrado.
+- La suite Angular conserva los DTO compatibles con respuestas antiguas y el
+  componente tiene fallback visual para imágenes ausentes o corruptas.
+
+## [2.77.1] — 2026-10-04
+
+Destacados por foro
+
+### Añadido
+
+- **Ámbito por foro hijo.** `GET /api/members/highlights` acepta `category=`
+  para recalcular el mismo reconocimiento sobre un foro concreto; los grupos
+  de navegación y los slugs inexistentes se rechazan explícitamente.
+- **Selector en la clasificación.** La SPA carga el árbol de foros y permite
+  cambiar entre todo Serenity y cada foro hijo sin mezclar el filtro con el
+  ranking histórico de trofeos.
+
+### Verificación
+
+- La prueba de flujo cubre el cálculo global, el cálculo por foro, grupos no
+  publicables, slugs inexistentes y el límite máximo.
+- La suite de la clasificación cubre la selección del foro y mantiene el
+  ranking principal independiente si el widget falla.
+
+## [2.77.0] — 2026-10-04
+
+Miembros destacados del mes
+
+### Añadido
+
+- **Reconocimiento mensual transparente.** `GET /api/members/highlights` calcula
+  los miembros con actividad visible del mes UTC actual sin contadores que haya
+  que reiniciar ni tareas de mantenimiento. Un mensaje vale tres puntos y cada
+  reacción recibida durante el periodo suma uno.
+- **Protección de la lectura pública.** El agregado excluye mensajes borrados,
+  hilos ocultos, cuarentenas y cuentas eliminadas; el límite solicitado se
+  acota a doce resultados y un mes sin actividad devuelve una lista vacía.
+- **Lectura en la clasificación.** La SPA muestra los destacados junto al
+  ranking histórico de trofeos, con sus mensajes y reacciones separados para
+  que la actividad reciente no se confunda con la reputación acumulada.
+
+### Verificación
+
+- La prueba de flujo crea actividad del mes, comprueba el desglose y verifica
+  que un límite excesivo no puede ampliar la agregación pública.
+- La suite de la clasificación cubre el contrato del widget, el periodo UTC y
+  el estado independiente del ranking vitalicio.
+
+## [2.76.0] — 2026-10-04
+
+Salud operativa con versión de build
+
+### Añadido
+
+- **Versión observable sin consultar datos.** `GET /api/health` conserva su
+  liveness público y ahora devuelve también la versión empaquetada mediante
+  `build-info`. En IDE y tests sin artefacto empaquetado responde `dev`, sin
+  inventar una versión de despliegue.
+- **Readiness real para el despliegue.** `GET /api/health/ready` comprueba una
+  conexión de base de datos con respuesta `READY` o `DOWN`, sin exponer URLs,
+  mensajes del driver ni credenciales. Compose y la imagen Docker esperan esta
+  sonda antes de poner nginx delante de la API.
+- **Contrato explícito y prueba de fallback.** La respuesta deja de ser un
+  `Map` implícito y pasa a un DTO estable (`status`, `version`), con cobertura
+  tanto del jar versionado como del classpath de desarrollo y de los dos estados
+  de readiness.
+
+### Cambiado
+
+- Maven genera `META-INF/build-info.properties` durante el empaquetado para
+  que los monitores puedan distinguir qué release está viva después de un
+  despliegue gradual.
+- Las dos sondas llevan `Cache-Control: no-store`, evitando que un proxy
+  convierta una respuesta de readiness antigua en una falsa señal de salud.
+
+### Verificación
+
+- `make version-check`, `make schema-check`, `make deps-check` y la suite web
+  permanecen en verde. La suite Java queda pendiente de ejecución local por la
+  ausencia de JDK/Maven en este sandbox.
+
+## [2.75.0] — 2026-10-03
+
+Sinónimos y fusiones de etiquetas
+
+### Añadido
+
+- **Vocabulario controlado para etiquetas.** El equipo puede asociar sinónimos
+  normalizados a una etiqueta canónica. Las altas de hilos, las páginas, las
+  búsquedas por URL y las vigilancias resuelven el alias sin duplicar contadores.
+- **Fusiones seguras desde Administración.** Una fusión mueve enlaces de hilos y
+  vigilancias, colapsa duplicados y conserva el slug antiguo como alias. La
+  operación queda registrada en la auditoría de seguridad y solo está disponible
+  para el equipo.
+- **Consola de etiquetas.** Administración incorpora catálogo filtrable, alta y
+  retirada de sinónimos y una confirmación explícita antes de fusionar etiquetas.
+
+### Verificación
+
+- La API añade V41 sin modificar migraciones históricas, y la prueba de flujo
+  cubre alias, autorización, rutas antiguas, vigilancia y fusión con enlaces
+  duplicados.
+- La SPA mantiene 83 suites y 571 pruebas; el build queda sin warnings de
+  presupuesto y la pestaña nueva usa
+  la misma política de iconos y confirmaciones que el resto de la consola.
+- La validación de Web Push comprueba que la clave pública VAPID corresponde
+  realmente al escalar privado y limita endpoints antes de tocar la base; la
+  política de dependencias se actualizó para los avisos publicados desde la
+  revisión anterior sin ocultar el estado de las herramientas de build.
+
+## [2.74.0] — 2026-10-03
+
+Web Push y shell offline resistente
+
+### Añadido
+
+- **Web Push opt-in y privado.** La API guarda endpoints por cuenta en
+  `push_subscriptions`, con borrado lógico, índices de entrega y una sombra
+  Envers que audita propiedad y ciclo de vida sin retener las claves del
+  navegador en la historia. Los endpoints autenticados de configuración,
+  alta/rotación y baja no se mezclan con la caché pública.
+- **Entrega estándar sin SDK externo.** VAPID ES256 y cifrado `aes128gcm`
+  RFC 8291 se implementan con la criptografía del JDK. La entrega ocurre en
+  una cola acotada después del commit de la notificación; un endpoint 404/410
+  se revoca y un proveedor caído nunca hace fallar una respuesta del foro. La
+  salida bloquea loopback y redes privadas para que una suscripción maliciosa
+  no convierta la entrega en SSRF.
+- **Activación desde Ajustes.** El navegador solo pide permiso después de una
+  acción explícita, convierte la suscripción Push API al DTO validado y ofrece
+  desactivar el dispositivo. El estado se comprueba contra el endpoint exacto
+  del navegador, no contra un contador de otros dispositivos. SSE y la campana
+  siguen siendo el canal de respaldo cuando Push no está configurado o el
+  navegador no lo admite.
+- **Service worker con avisos fuera de la pestaña.** Los eventos `push` y
+  `notificationclick` muestran el aviso con destino same-origin y enfocan una
+  pestaña existente o abren una nueva, sin ampliar la caché ni almacenar
+  respuestas autenticadas. Si el navegador rota el endpoint, el worker lo
+  reenvía al cliente autenticado para actualizarlo sin pedir permiso otra vez.
+
+### Cambiado
+
+- El arranque de la SPA conserva la última configuración pública conocida si
+  `/api/site` no responde sin conexión; en una primera visita desconocida
+  falla cerrado a modo privado y muestra el shell informativo en vez de dejar
+  una pantalla vacía. La configuración se persiste solo como metadato público.
+- Las variables de despliegue `SERENITY_PUSH_*` permiten habilitar VAPID sin
+  escribir claves en Git; sin ellas Web Push permanece desactivado.
+
+### Verificación
+
+- `npm run build`, `npm test -- --runInBand` (82 suites, 567 pruebas) y
+  `npm run lint` pasan en la SPA.
+- La migración Flyway V40, los DTOs y las validaciones mantienen el endpoint,
+  las claves P-256 y el secreto de autenticación fuera de cualquier ruta
+  pública. La compilación Java queda pendiente de ejecutar en un entorno con
+  JDK 21/Maven, ausente en este sandbox.
+
+## [2.73.0] — 2026-10-03
+
+PWA instalable y lectura pública sin conexión
+
+### Añadido
+
+- **Aplicación instalable.** La SPA publica un manifiesto completo, iconos
+  PNG en tamaños de 192 y 512 píxeles, metadatos para iOS/Android y una
+  franja de instalación que usa el prompt nativo del navegador sin añadir
+  dependencias al bundle.
+- **Lectura sin conexión.** Un service worker versionado conserva el shell,
+  los bundles y las lecturas públicas que ya se visitaron. Las navegaciones
+  y los JSON públicos usan estrategia network-first para que lo fresco gane
+  siempre y vuelven a la última respuesta disponible cuando no hay red.
+- **Privacidad de la caché.** Las peticiones con `Authorization` y las rutas
+  privadas nunca entran en Cache Storage; notificaciones, conversaciones,
+  ajustes y datos de sesión no pueden reaparecer para otra cuenta del mismo
+  dispositivo. `ng serve` tampoco registra el worker para no contaminar el
+  desarrollo.
+- **Estado operativo visible.** La cabecera informa de desconexión, ofrece
+  seguir leyendo lo ya visitado y avisa cuando hay una versión nueva lista
+  para recargar. El estado de red es accesible con `aria-live` y funciona
+  también en navegadores que no soportan PWA.
+
+### Verificación
+
+- `node --check src/sw.js` y validación JSON del manifiesto y de `angular.json`
+  en verde.
+- Pruebas Jest añadidas para la instalación nativa y las transiciones
+  online/offline; el catálogo de iconos sigue cubriendo todas las referencias
+  de las plantillas.
+- Nginx sirve `sw.js` y el manifiesto con `Cache-Control: no-cache`, mientras
+  los bundles con hash conservan caché inmutable.
+
 ## [2.72.0] — 2026-09-26
 
 Recorrido estético por pantallas: conversaciones, podio, pie del mensaje, tablas de consola y móvil
@@ -5193,54 +5593,3 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

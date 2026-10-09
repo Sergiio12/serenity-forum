@@ -17,7 +17,7 @@ Notas transversales desde la 2.19.0:
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
   por hora). El `detail` del error indica siempre qué canal se agotó.
 
-Esquema de base: migraciones Flyway `V1`–`V35` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V45` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -29,7 +29,7 @@ que se genera desde las propias migraciones).
 | GET    | `/auth/username-available?username=` | Comprobación en vivo de unicidad: `{available, reason}`; rechaza duplicados y nombres reservados |
 | POST   | `/auth/register`   | `{username, email, password}`           | `201 SelfUser` + token                 |
 | POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser}`       |
-| GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**) |
+| GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**, `avatarUrl`) |
 | POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`                                  |
 
 Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
@@ -38,7 +38,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                          | Descripción                                    |
 | ------ | ----------------------------- | ---------------------------------------------- |
-| GET    | `/categories`                 | Árbol con contadores y último mensaje visible: `latestPost{threadId, threadKey, threadTitle, postId, postKey, authorUsername, at}` (autor del **mensaje**, no del hilo; `postId`/`postKey` nulos si lo único del hilo sigue en cuarentena) |
+| GET    | `/categories`                 | Árbol con contadores y último mensaje visible: `latestPost{threadId, threadKey, threadTitle, postId, postKey, authorUsername, at, authorAvatarUrl}` (autor del **mensaje**, no del hilo; `postId`/`postKey` nulos si lo único del hilo sigue en cuarentena) |
 | GET    | `/categories/{slug}`          | Un foro con sus subforos                       |
 | POST   | `/categories/{parentSlug}/forums` | Crear subforo (STAFF) `{name, description}` |
 | PUT    | `/categories/{slug}`          | Editar/reordenar (STAFF)                       |
@@ -46,11 +46,42 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | POST   | `/categories/{slug}/read`     | Marcar leído el foro y sus subforos            |
 | POST   | `/categories/read-all`        | Marcar leídos todos los foros en una llamada; responde `{boards}` |
 
+## Recursos del foro — `/categories/{slug}/resources`
+
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| GET | `/categories/{slug}/resources?page=&size=` | Listado paginado y público de recursos visibles del foro, ordenado por posición de publicación |
+| GET | `/categories/{slug}/resources/{ref}` | Ficha pública de un recurso por `publicKey`; el recurso debe pertenecer al foro de la URL |
+| POST | `/categories/{slug}/resources` | Publicar `{title, summary, body, externalUrl?}`; solo STAFF/ADMIN, `201` |
+| PUT | `/categories/{slug}/resources/{ref}` | Editar los campos del recurso; solo STAFF/ADMIN y sin moverlo de foro |
+| DELETE | `/categories/{slug}/resources/{ref}` | Retirada lógica auditable; solo STAFF/ADMIN, `204` |
+
+El `body` es texto plano (`12000` caracteres como máximo), no HTML. `externalUrl`, si se
+incluye, solo acepta `http://` o `https://`. La respuesta lleva `{publicKey, categorySlug,
+categoryName, title, summary, body, externalUrl, author, createdAt, updatedAt}`.
+
+## Calendario de la comunidad — `/events`
+
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| GET | `/events?year=&month=&page=&size=` | Agenda del mes UTC (por defecto, el mes actual), ordenada por inicio; incluye eventos que atraviesan el mes y responde `PageResponse<CommunityEventDto>` |
+| GET | `/events/calendar.ics` | Suscripción pública iCalendar (RFC 5545), con eventos en curso y de los próximos 12 meses; mantiene las cancelaciones para que los clientes las retiren |
+| GET | `/events/{ref}` | Ficha pública de un evento por `publicKey` (o PK numérico desde herramientas de staff) |
+| POST | `/events` | Publicar `{title, description, startsAt, endsAt?, location?, meetingUrl?, cancelled?}`; solo STAFF/ADMIN, `201` |
+| PUT | `/events/{ref}` | Editar los mismos campos; solo STAFF/ADMIN |
+| DELETE | `/events/{ref}` | Retirada lógica auditable; solo STAFF/ADMIN, `204` |
+
+`startsAt` y `endsAt` son instantes ISO-8601. `endsAt`, si existe, debe ser posterior
+a `startsAt`; los enlaces opcionales solo aceptan `http://` o `https://`. El DTO devuelve
+`{publicKey, title, description, startsAt, endsAt, location, meetingUrl, cancelled, organizer}`.
+El feed iCalendar usa UTC, limita el horizonte a 12 meses, conserva eventos cancelados y no requiere
+sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualquier cliente RFC 5545.
+
 ## Hilos — `/threads` (rutas bajo `/api`)
 
 | Método | Ruta                                | Descripción                                    |
 | ------ | ----------------------------------- | ---------------------------------------------- |
-| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername` y `lastPostKey` (último mensaje visible; nulos si no hay ninguno). 404 si el foro no existe (igual que su ficha) |
+| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername`, `lastPostKey` y `lastPostAvatarUrl` (último mensaje visible; nulos si no hay ninguno). 404 si el foro no existe (igual que su ficha) |
 | POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}` |
 | GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
 | GET    | `/threads/{id}/summary`           | Mapa del hilo: `{replies, participants, views, reactions, createdAt, lastPostAt, topPosters[{member, posts}] (6 más activos), popularPosts[{postId, postKey, author, excerpt, reactions, createdAt}] (3 más reaccionados)}`; misma visibilidad y 404 que el hilo |
@@ -71,9 +102,13 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 ## Mensajes — `/posts`
 
+Cada `Post` incluye `thanksCount` y `thankedByMe` además del resumen de reacciones;
+las gracias no cambian `reactionScore` ni `myReaction`.
+
 | Método | Ruta                        | Descripción                                       |
 | ------ | --------------------------- | ------------------------------------------------- |
-| POST   | `/posts/{id}/react`         | Me gusta / quitar                                 |
+| POST   | `/posts/{id}/react`         | Reacción: añadir, cambiar o quitar               |
+| POST   | `/posts/{id}/thank`         | Dar o retirar un agradecimiento; responde `{thanksCount, thankedByMe}` |
 | GET    | `/posts/{id}/reactions`     | Quién reaccionó: `{total, groups[{type, label, count, members[{member, reactedAt}]}]}`, tipos en orden fijo y miembros del más reciente al más antiguo (hasta 200); público; 404 si no vería el mensaje |
 | PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión       |
 | DELETE | `/posts/{id}`               | Borrar con motivo                                 |
@@ -86,11 +121,15 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
 | Método | Ruta                              | Descripción                                     |
 | ------ | --------------------------------- | ----------------------------------------------- |
-| GET    | `/members?q&sort&page&size`       | Directorio público. `sort` ∈ `points` (por defecto) · `posts` · `likes` · `newest`; otro valor ⇒ **400** con los aceptados. `q` filtra por nombre de usuario (contiene, sin distinguir mayúsculas; se acota a 40 caracteres). `size` tope 100. Nunca lista cuentas eliminadas |
+| GET    | `/members?q&sort&page&size`       | Directorio público. `sort` ∈ `points` (por defecto) · `posts` · `likes` · `newest`; otro valor ⇒ **400** con los aceptados. `q` filtra por nombre de usuario (contiene, sin distinguir mayúsculas; se acota a 40 caracteres). `size` tope 100. Nunca lista cuentas eliminadas; cada `MemberCard` incluye `avatarUrl` nulo o relativo |
+| GET    | `/members/highlights?limit=3&category=` | Destacados del mes UTC: `{period, member, posts, reactions, score}`; `category` restringe al slug de un foro hijo, actividad visible, `score = posts * 3 + reactions`, límite público 12; grupo desconocido o de navegación ⇒ error |
 | GET    | `/members/online`                 | Conectados ahora como fichas planas (equipo primero, hasta 60). Misma fuente que `/presence/online`; la SPA usa esta última |
 | GET    | `/members/{username}`             | Perfil completo: birthDate, birthdayToday, **gender**, **age**, **status** (última publicación del propio muro), **followsYou**, **lastSection** («viendo …»; `null` si el miembro oculta su presencia) y **warningPoints** (`null` salvo para el propio miembro y el staff) |
 | GET    | `/members/birthdays?windowDays=7` | **Widget de cumpleaños** (público): `[{card, birthDate, birthdayToday, daysUntilBirthday, turningAge}]` — hoy primero, orden por días y nombre; 29-F se celebra el 28 en años no bisiestos |
 | PUT    | `/members/me`                     | Actualizar perfil `{bio, location, signature, birthDate}` — `birthDate` `yyyy-MM-dd` o `""`/`null` para quitar; rechaza fechas futuras o anteriores a 1900 |
+| PUT    | `/members/me/avatar`               | Multipart autenticado con la parte `file`; PNG/JPEG/GIF, hasta 1 MiB y 4.194.304 píxeles; se normaliza a JPEG y responde `{avatarUrl}` |
+| DELETE | `/members/me/avatar`               | Elimina el avatar actual; idempotente, `204` |
+| GET    | `/members/{username}/avatar`       | JPEG normalizado público, `404` si no existe; la clave de almacenamiento nunca aparece en el JSON |
 | GET/PUT| `/members/me/settings`            | Preferencias del miembro                        |
 | POST/DELETE | `/members/{username}/follow` | Seguir / dejar de seguir                        |
 | GET    | `/members/{username}/followers`, `/following` | Grafos sociales                      |
@@ -131,6 +170,10 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
 | POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |
 | GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica |
+| GET    | `/notifications/push/config`           | Capacidad Web Push y clave pública VAPID; devuelve solo el estado del miembro autenticado |
+| PUT    | `/notifications/push/subscription`     | Registra o rota `{endpoint, keys: {p256dh, auth}}`; responde `201` con el estado del dispositivo |
+| POST   | `/notifications/push/subscription/status` | Comprueba si el endpoint exacto pertenece al miembro, sin revelar el dueño de otro dispositivo |
+| DELETE | `/notifications/push/subscription?endpoint=` | Revoca el endpoint del miembro; idempotente, `204` |
 | GET    | `/search?q=`                           | Hilos (por título, etiqueta o nombre del foro), mensajes y miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`) |
 | GET    | `/search?q=&category=&since=&in=&order=` | La misma búsqueda con filtros: `category` (slug del foro; 404 si no existe), `since` (`day`, `week`, `month`, `year`), `in` (`all`, `titles`: solo títulos, sin mensajes ni miembros), `order` (`newest`, `oldest`, `replies`). Un valor desconocido es 400; con foro elegido no hay sección de miembros |
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
@@ -153,8 +196,12 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | Método | Ruta                                    | Descripción                         |
 | ------ | --------------------------------------- | ----------------------------------- |
 | GET    | `/prefixes`                             | Prefijos por foro (para filtros)    |
-| GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas; ficha y listado responden 404 a un slug desconocido |
-| PUT    | `/tags/{slug}`                          | Renombrar/describir (STAFF)         |
+| GET    | `/tags`, `/tags/search?q=`, `/tags/{slug}`, `/tags/{slug}/threads` | Etiquetas; ficha y listado resuelven sinónimos y responden 404 a un slug desconocido |
+| PUT    | `/tags/{slug}`                          | Renombrar/describir (STAFF; también acepta un sinónimo) |
+| GET    | `/admin/tags?q=`                        | Catálogo canónico con sinónimos (STAFF) |
+| POST   | `/admin/tags/{slug}/aliases`             | Añadir `{alias}` idempotentemente (STAFF) |
+| DELETE | `/admin/tags/{slug}/aliases/{aliasSlug}` | Retirar un sinónimo (STAFF) |
+| POST   | `/admin/tags/{slug}/merge`               | Fusionar con `{target}`; mueve enlaces/vigilancias, elimina duplicados y conserva el origen como sinónimo (STAFF) |
 | GET    | `/tags/watched`                         | Etiquetas que vigila el miembro: `[{slug, title, useCount, since}]` (401 sin sesión) |
 | GET    | `/tags/{slug}/watch`                    | `{watching, watchers}`: si el miembro actual la vigila (falso sin sesión) y cuántos la vigilan; 404 si la etiqueta no existe |
 | POST   | `/tags/{slug}/watch`                    | Vigilar la etiqueta (idempotente): cada hilo nuevo que la lleve avisa con una notificación `TAG_THREAD`; los hilos retenidos en cuarentena avisan al aprobarse |
@@ -206,7 +253,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | GET    | `/admin/audit/export?actor=&action=&since=&until=&limit=` | Descarga el registro filtrado como NDJSON (`application/x-ndjson`, un objeto por línea con los campos de `/admin/audit`), `limit` (1000 por defecto) acotado a 20 000 (ADMIN) |
 
 Modo de acceso: `accessMode: PUBLIC` (lectura abierta) o `PRIVATE` — en privado toda la API
-exige sesión salvo el arranque (login, registro, `/site`, `/health`), el registro exige un
+exige sesión salvo el arranque (login, registro, `/site`, `/health`, `/health/ready`), el registro exige un
 código de invitación vivo y un visitante solo ve la pantalla de entrada.
 
 Reglas de autoridad: los miembros del equipo (STAFF/ADMIN) no pueden ser ignorados
@@ -270,5 +317,6 @@ contenido anterior a esa migración no tiene historia, y no se inventa.
 
 | Método | Ruta                   | Descripción                                                     |
 | ------ | ---------------------- | --------------------------------------------------------------- |
-| GET    | `/health`              | Estado del servicio                                             |
+| GET    | `/health`              | Liveness y versión ejecutada (`{"status":"UP","version":"…"}`); no consulta la base de datos |
+| GET    | `/health/ready`        | Readiness (`200 {"status":"READY",…}` o `503 {"status":"DOWN",…}`); comprueba una conexión sin revelar detalles del driver |
 | GET    | `/feed/rss.xml`        | **RSS 2.0** (público, `application/rss+xml`): 20 últimos hilos por actividad; `title/link/guid/pubDate (RFC 822 GMT)/description` con extracto de 280 caracteres del primer mensaje. El host público se configura con `serenity.public-base-url` |

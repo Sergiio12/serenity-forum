@@ -1,0 +1,180 @@
+package com.serenity.forum.notification;
+
+import com.serenity.forum.common.BadRequestException;
+import com.serenity.forum.common.ConflictException;
+import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.config.AppProperties;
+import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.net.URI;
+import java.security.MessageDigest;
+import java.util.Base64;
+
+/**
+ * Registers and revokes browser push endpoints. Validation happens before any
+ * row is written: a malformed endpoint or key must never reach the delivery
+ * worker, where it would otherwise fail much later and repeatedly.
+ */
+@Service
+public class PushSubscriptionService {
+
+    private static final int P256DH_BYTES = 65;
+    private static final int AUTH_BYTES = 16;
+    private static final int MAX_ENDPOINT_LENGTH = 2048;
+
+    private final PushSubscriptionRepository subscriptions;
+    private final UserRepository users;
+    private final AppProperties properties;
+
+    public PushSubscriptionService(PushSubscriptionRepository subscriptions, UserRepository users,
+            AppProperties properties) {
+        this.subscriptions = subscriptions;
+        this.users = users;
+        this.properties = properties;
+    }
+
+    /** Returns whether push is configured and whether this member has an endpoint. */
+    @Transactional(readOnly = true)
+    public PushConfigDto config(String username) {
+        ForumUser user = requireUser(username);
+        AppProperties.Push push = pushProperties();
+        return new PushConfigDto(push.enabled() && hasVapidKeys(push),
+                publicKeyOrNull(push), subscriptions.existsByUserId(user.getId()));
+    }
+
+    /**
+     * Stores or refreshes the endpoint. Browsers can rotate their keys while
+     * keeping the endpoint, so an existing row is updated rather than copied.
+     */
+    @Transactional
+    public PushConfigDto subscribe(String username, PushSubscriptionRequest request) {
+        AppProperties.Push push = pushProperties();
+        if (!push.enabled() || !hasVapidKeys(push)) {
+            throw new BadRequestException("Las notificaciones push no están configuradas en este foro.");
+        }
+        if (request == null || request.keys() == null) {
+            throw new BadRequestException("Faltan las credenciales del dispositivo.");
+        }
+        String endpoint = normalizedEndpoint(request.endpoint());
+        validateKey("p256dh", request.keys().p256dh(), P256DH_BYTES);
+        validateKey("auth", request.keys().auth(), AUTH_BYTES);
+        ForumUser user = requireUser(username);
+        PushSubscription subscription = subscriptions.findIncludingDeletedByEndpoint(endpoint)
+                .orElseGet(PushSubscription::new);
+        if (subscription.getId() != null && !subscription.isDeleted()
+                && !subscription.getUser().getId().equals(user.getId())
+                && !sameBrowserKeys(subscription, request)) {
+            throw new ConflictException("Ese dispositivo ya está vinculado a otra cuenta.");
+        }
+        subscription.setUser(user);
+        subscription.setEndpoint(endpoint);
+        subscription.setP256dh(request.keys().p256dh().trim());
+        subscription.setAuth(request.keys().auth().trim());
+        if (subscription.isDeleted()) {
+            subscription.markRestored();
+        }
+        subscriptions.save(subscription);
+        return config(username);
+    }
+
+    /**
+     * Answers for one exact browser endpoint without exposing which other
+     * account may own it.
+     */
+    @Transactional(readOnly = true)
+    public boolean isSubscribed(String username, String endpoint) {
+        if (endpoint == null || endpoint.isBlank()) {
+            return false;
+        }
+        PushSubscription subscription = subscriptions.findByEndpoint(endpoint.trim()).orElse(null);
+        return subscription != null && subscription.getUser().getUsername().equals(username);
+    }
+
+    /** Revokes one endpoint without exposing whether another member owns it. */
+    @Transactional
+    public void unsubscribe(String username, String endpoint) {
+        if (endpoint == null || endpoint.isBlank()) {
+            throw new BadRequestException("Falta el endpoint del dispositivo.");
+        }
+        PushSubscription subscription = subscriptions.findByEndpoint(endpoint.trim()).orElse(null);
+        if (subscription == null || !subscription.getUser().getUsername().equals(username)) {
+            return;
+        }
+        subscription.markDeleted(subscription.getUser().getId());
+        subscriptions.save(subscription);
+    }
+
+    private AppProperties.Push pushProperties() {
+        return properties.push() == null ? AppProperties.Push.disabled() : properties.push();
+    }
+
+    private static boolean hasVapidKeys(AppProperties.Push push) {
+        return push.publicKey() != null && !push.publicKey().isBlank()
+                && push.privateKey() != null && !push.privateKey().isBlank()
+                && push.subject() != null && !push.subject().isBlank()
+                && WebPushCrypto.isValidVapid(push.publicKey(), push.privateKey());
+    }
+
+    private static String publicKeyOrNull(AppProperties.Push push) {
+        return push.enabled() && hasVapidKeys(push) ? push.publicKey().trim() : null;
+    }
+
+    private static boolean sameBrowserKeys(PushSubscription subscription, PushSubscriptionRequest request) {
+        try {
+            byte[] storedP256dh = Base64.getUrlDecoder().decode(subscription.getP256dh());
+            byte[] submittedP256dh = Base64.getUrlDecoder().decode(request.keys().p256dh().trim());
+            byte[] storedAuth = Base64.getUrlDecoder().decode(subscription.getAuth());
+            byte[] submittedAuth = Base64.getUrlDecoder().decode(request.keys().auth().trim());
+            return MessageDigest.isEqual(storedP256dh, submittedP256dh)
+                    && MessageDigest.isEqual(storedAuth, submittedAuth);
+        } catch (IllegalArgumentException malformedStoredCredentials) {
+            // A legacy/corrupt row must not turn a new registration into a 500.
+            // Treat it as owned by the other account until an operator removes it.
+            return false;
+        }
+    }
+
+    private static String normalizedEndpoint(String raw) {
+        if (raw == null || raw.isBlank() || raw.trim().length() > MAX_ENDPOINT_LENGTH) {
+            throw new BadRequestException("El endpoint push supera los 2048 caracteres o está vacío.");
+        }
+        String endpoint = raw.trim();
+        validateEndpoint(endpoint);
+        return endpoint;
+    }
+
+    private static void validateEndpoint(String raw) {
+        try {
+            URI endpoint = URI.create(raw);
+            if (!"https".equalsIgnoreCase(endpoint.getScheme()) || endpoint.getHost() == null
+                    || endpoint.getUserInfo() != null
+                    || (endpoint.getPort() != -1 && endpoint.getPort() != 443)) {
+                throw new IllegalArgumentException();
+            }
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("El endpoint push no es una URL HTTPS válida.");
+        }
+    }
+
+    private static void validateKey(String label, String raw, int expectedBytes) {
+        try {
+            if (raw == null || raw.isBlank()) {
+                throw new IllegalArgumentException();
+            }
+            byte[] decoded = Base64.getUrlDecoder().decode(raw.trim());
+            if (decoded.length != expectedBytes) {
+                throw new IllegalArgumentException();
+            }
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("La clave push " + label + " no tiene el formato esperado.");
+        }
+    }
+
+    private ForumUser requireUser(String username) {
+        return users.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Usuario", username));
+    }
+}

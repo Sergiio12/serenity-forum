@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Message endpoints: location, likes, edition and deletion.
+ * Message endpoints: location, reactions, thanks, edition and deletion.
  */
 @RestController
 @RequestMapping("/api/posts")
@@ -25,13 +25,15 @@ public class PostController {
 
     private final PostService postService;
     private final PostReactionService postReactionService;
+    private final PostThanksService postThanksService;
     private final PostReactorsService postReactorsService;
     private final PostRefs postRefs;
 
     public PostController(PostService postService, PostReactionService postReactionService,
-            PostReactorsService postReactorsService, PostRefs postRefs) {
+            PostThanksService postThanksService, PostReactorsService postReactorsService, PostRefs postRefs) {
         this.postService = postService;
         this.postReactionService = postReactionService;
+        this.postThanksService = postThanksService;
         this.postReactorsService = postReactorsService;
         this.postRefs = postRefs;
     }
@@ -66,6 +68,16 @@ public class PostController {
             @AuthenticationPrincipal UserDetails principal, @Valid @RequestBody ReactRequest request) {
         ReactionType type = ReactionType.fromName(request.type());
         return postReactionService.react(postRefs.idOf(ref), principal.getUsername(), type);
+    }
+
+    /**
+     * Gives or removes an independent thanks. It never changes the caller's
+     * reaction or the message's reaction score.
+     */
+    @PostMapping("/{id}/thank")
+    public ThanksResultDto thank(@PathVariable("id") String ref,
+            @AuthenticationPrincipal UserDetails principal) {
+        return postThanksService.thank(postRefs.idOf(ref), principal.getUsername());
     }
 
     /**

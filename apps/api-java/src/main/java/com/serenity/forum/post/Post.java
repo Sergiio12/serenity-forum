@@ -53,6 +53,11 @@ public class Post extends AuditableEntity {
     @Column(nullable = false)
     private int likeCount = 0;
 
+    /** Denormalized number of independent thanks received by the message. */
+    @NotAudited
+    @Column(name = "thanks_count", nullable = false)
+    private long thanksCount = 0;
+
     @Column(nullable = false)
     private boolean pinned = false;
 
@@ -154,6 +159,14 @@ public class Post extends AuditableEntity {
 
     public void setLikeCount(int likeCount) {
         this.likeCount = likeCount;
+    }
+
+    public long getThanksCount() {
+        return thanksCount;
+    }
+
+    public void setThanksCount(long thanksCount) {
+        this.thanksCount = thanksCount;
     }
 
     public boolean isSensitiveContent() {

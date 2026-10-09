@@ -12,6 +12,7 @@ const SECTION_LABELS: ReadonlyArray<readonly [string, string]> = [
   ['busqueda', 'el buscador'],
   ['notificaciones', 'sus notificaciones'],
   ['novedades', 'las novedades'],
+  ['calendario', 'el calendario de la comunidad'],
   ['vigilados', 'sus hilos vigilados'],
   ['marcadores', 'sus marcadores'],
   ['clasificacion', 'la clasificación'],

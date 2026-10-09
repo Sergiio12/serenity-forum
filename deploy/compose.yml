@@ -19,8 +19,8 @@
 #         no escucha fuera de la red interna de compose.
 #
 # H2 en volumen es el mismo motor que en desarrollo, lo que hace que este
-# fichero no necesite nada más para funcionar. Para PostgreSQL (hoja de ruta
-# F5) bastará declarar SERENITY_DB_URL/USERNAME/PASSWORD y añadir el servicio.
+# fichero no necesite nada más para funcionar. Para PostgreSQL se usa el override
+# compose.postgres.yml, que añade el servicio, el healthcheck y el perfil postgres.
 
 name: serenity
 
@@ -34,6 +34,12 @@ services:
     environment:
       # Obligatorias (sin ellas la API no arranca, a propósito).
       SERENITY_JWT_SECRET: ${SERENITY_JWT_SECRET:?Define SERENITY_JWT_SECRET en deploy/.env (64 caracteres aleatorios)}
+      # Los valores explícitos conservan H2 como predeterminado y permiten
+      # apuntar este compose a una base externa con las mismas variables.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SERENITY_DB_URL: "${SERENITY_DB_URL:-jdbc:h2:file:/app/data/serenity;MODE=LEGACY;AUTO_SERVER=FALSE}"
+      SERENITY_DB_USERNAME: ${SERENITY_DB_USERNAME:-sa}
+      SERENITY_DB_PASSWORD: ${SERENITY_DB_PASSWORD:-}
       SERENITY_PUBLIC_BASE_URL: ${SERENITY_PUBLIC_BASE_URL:-http://localhost:8080}
       # nginx es un salto de proxy de confianza: con 1, la API lee la dirección
       # del cliente del último X-Forwarded-For (límites de intentos, pista de
@@ -41,12 +47,22 @@ services:
       SERENITY_SECURITY_TRUSTEDPROXYHOPS: ${SERENITY_TRUSTED_PROXY_HOPS:-1}
       # Zona horaria de los cumpleaños y de los sellos legibles.
       TZ: ${TZ:-Europe/Madrid}
+      # Web Push es opt-in; sin par VAPID la SPA conserva solo SSE.
+      SERENITY_PUSH_ENABLED: ${SERENITY_PUSH_ENABLED:-false}
+      SERENITY_PUSH_VAPID_PUBLIC_KEY: ${SERENITY_PUSH_VAPID_PUBLIC_KEY:-}
+      SERENITY_PUSH_VAPID_PRIVATE_KEY: ${SERENITY_PUSH_VAPID_PRIVATE_KEY:-}
+      SERENITY_PUSH_VAPID_SUBJECT: ${SERENITY_PUSH_VAPID_SUBJECT:-mailto:admin@example.org}
+      SERENITY_PUSH_TTL_SECONDS: ${SERENITY_PUSH_TTL_SECONDS:-60}
+      SERENITY_AVATAR_DIRECTORY: ${SERENITY_AVATAR_DIRECTORY:-/app/data/avatars}
+      SERENITY_AVATAR_MAX_BYTES: ${SERENITY_AVATAR_MAX_BYTES:-1048576}
+      SERENITY_AVATAR_MAX_PIXELS: ${SERENITY_AVATAR_MAX_PIXELS:-4194304}
+      SERENITY_AVATAR_MAX_DIMENSION: ${SERENITY_AVATAR_MAX_DIMENSION:-512}
     volumes:
       - serenity-data:/app/data
     expose:
       - "8080"
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/health/ready"]
       interval: 30s
       timeout: 5s
       start_period: 60s

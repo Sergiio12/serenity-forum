@@ -7,6 +7,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { ContactPolicy, CoverStyle, UserSettings, TotpSetup } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
+import { PushNotificationService } from '../../core/push-notification.service';
 import { IgnoreService } from '../../core/ignore.service';
 import { CalmService } from '../../core/calm.service';
 import { ThemeService } from '../../core/theme.service';
@@ -59,6 +60,7 @@ export class SettingsComponent implements OnInit {
   readonly auth = inject(AuthStore);
   readonly theme = inject(ThemeService);
   readonly calm = inject(CalmService);
+  readonly push = inject(PushNotificationService);
 
   readonly tab = signal<SettingsTab>('cuenta');
   readonly settings = signal<UserSettings | null>(null);
@@ -90,7 +92,7 @@ export class SettingsComponent implements OnInit {
   readonly notificationToggles: ReadonlyArray<ToggleOption> = [
     { key: 'notifyReplies', label: 'Respuestas', hint: 'Cuando alguien responde a tus hilos o a los que vigilas.' },
     { key: 'notifyMentions', label: 'Menciones', hint: 'Cuando alguien te nombra con @tu-usuario.' },
-    { key: 'notifyLikes', label: 'Reacciones', hint: 'Cuando reaccionan a tus mensajes o publicaciones.' },
+    { key: 'notifyLikes', label: 'Reacciones y agradecimientos', hint: 'Cuando reaccionan o dan las gracias a tus mensajes del foro.' },
     { key: 'notifyMessages', label: 'Mensajes privados', hint: 'Cuando te escriben por mensaje interno.' },
     { key: 'notifyFollows', label: 'Seguidores', hint: 'Cuando alguien empieza a seguirte.' },
   ];
@@ -114,6 +116,7 @@ export class SettingsComponent implements OnInit {
   readonly repeatedPassword = signal('');
   readonly savingPassword = signal(false);
   readonly savingProfile = signal(false);
+  readonly avatarSaving = signal(false);
   /** Upper bound of the birth-date picker: the API refuses future dates. */
   readonly today = new Date().toISOString().slice(0, 10);
 
@@ -130,6 +133,7 @@ export class SettingsComponent implements OnInit {
       this.tab.set(requested);
     }
     this.reloadIgnored();
+    this.push.initialize();
     this.api.mySettings().subscribe({
       next: (settings) => {
         this.settings.set(settings);
@@ -190,8 +194,13 @@ export class SettingsComponent implements OnInit {
       next: (self) => {
         this.savingProfile.set(false);
         // The badge, the popup and the signature under new posts read the
-        // store: keep it in step with what was just saved.
-        this.auth.updateUser(self);
+        // store: keep it in step with what was just saved. Preserve the
+        // short cache-buster of a just-uploaded avatar when the profile save
+        // response carries its stable server URL again.
+        const previousAvatar = this.auth.user()?.avatarUrl;
+        const saved = previousAvatar && self.avatarUrl && previousAvatar.startsWith(self.avatarUrl)
+          ? { ...self, avatarUrl: previousAvatar } : self;
+        this.auth.updateUser(saved);
         this.toast.info('Perfil público actualizado.');
       },
       error: (error) => {
@@ -199,6 +208,58 @@ export class SettingsComponent implements OnInit {
         // The API names the field («la biografía no puede superar los 500
         // caracteres», «la fecha de nacimiento no puede estar en el futuro»).
         this.toast.error(problemMessage(error, 'No se pudo guardar el perfil.'));
+      },
+    });
+  }
+
+  selectAvatar(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.avatarSaving()) {
+      return;
+    }
+    if (file.size > 1_048_576) {
+      this.toast.error('El avatar no puede superar 1 MB.');
+      return;
+    }
+    this.avatarSaving.set(true);
+    this.api.uploadAvatar(file).subscribe({
+      next: (response) => {
+        this.avatarSaving.set(false);
+        const current = this.auth.user();
+        if (current) {
+          // The public URL is stable by design. A short client-side version
+          // makes the newly uploaded image win over the browser's old cache in
+          // the current session without exposing the storage key.
+          this.auth.updateUser({ ...current, avatarUrl: `${response.avatarUrl}?v=${Date.now()}` });
+        }
+        this.toast.info('Avatar actualizado.');
+      },
+      error: (error) => {
+        this.avatarSaving.set(false);
+        this.toast.error(problemMessage(error, 'No se pudo subir el avatar.'));
+      },
+    });
+  }
+
+  deleteAvatar(): void {
+    if (this.avatarSaving() || !this.auth.user()?.avatarUrl) {
+      return;
+    }
+    this.avatarSaving.set(true);
+    this.api.deleteAvatar().subscribe({
+      next: () => {
+        this.avatarSaving.set(false);
+        const current = this.auth.user();
+        if (current) {
+          this.auth.updateUser({ ...current, avatarUrl: null });
+        }
+        this.toast.info('Avatar eliminado.');
+      },
+      error: (error) => {
+        this.avatarSaving.set(false);
+        this.toast.error(problemMessage(error, 'No se pudo eliminar el avatar.'));
       },
     });
   }
@@ -330,6 +391,20 @@ export class SettingsComponent implements OnInit {
         this.toast.error(problemMessage(error, 'No se pudieron cerrar las sesiones. Inténtalo otra vez.'));
       },
     });
+  }
+
+  async enablePush(): Promise<void> {
+    await this.push.enable();
+    if (this.push.subscribed()) {
+      this.toast.success('Notificaciones activadas en este dispositivo.');
+    }
+  }
+
+  async disablePush(): Promise<void> {
+    await this.push.disable();
+    if (!this.push.subscribed() && !this.push.error()) {
+      this.toast.info('Notificaciones desactivadas en este dispositivo.');
+    }
   }
 
   setTheme(name: 'dark' | 'light'): void {

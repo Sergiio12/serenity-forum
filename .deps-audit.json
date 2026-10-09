@@ -14,16 +14,16 @@
     "'review-by' (global) es la revisión completa de esta política; si vence, la CI",
     "falla con un mensaje que dice que toca revisarla, aunque el informe venga limpio.",
     "",
-    "Estado del informe al escribir esto (2026-09-12): el resumen de npm cuenta 29",
-    "avisos en 1.332 dependencias (1 crítico, 15 altos, 10 moderados, 3 bajos) y esta",
-    "política reconoce 45 pares aviso×paquete. Ninguno es de producción salvo los 8",
-    "de Angular 19, y esos no tienen corrección dentro de la línea 19."
+    "Estado del informe inicial (2026-09-12): el resumen de npm contaba 29",
+    "avisos en 1.332 dependencias. La lista aceptada se revisa contra el informe",
+    "actual en cada CI; los avisos de Angular y de las herramientas de compilación",
+    "siguen sujetos a la migración de framework y a la revisión de esta política."
   ],
   "fail-at": "high",
   "review-by": "2027-06-30",
   "accepted": [
     {
-      "reason": "Angular 19: la corrección llega en Angular 20, un salto de versión mayor del framework (migración planificada, no un parche). Ocho avisos de runtime (@angular/core, common y compiler) que la línea 19.2.25 no puede arreglar. Se revisa al migrar; si la migración se aplaza, esta fecha también se discute aquí.",
+      "reason": "Angular 19: la corrección llega en una versión mayor del framework (migración planificada, no un parche). Los avisos de runtime de @angular/core, common, compiler y router que la línea 19.2.25 no puede arreglar quedan acotados: la SPA no usa Angular SSR y el router solo procesa rutas del cliente. Se revisa al migrar; si la migración se aplaza, esta fecha también se discute aquí.",
       "review-by": "2026-12-31",
       "advisories": [
         "GHSA-48r7-hpm6-gfxm",
@@ -33,7 +33,8 @@
         "GHSA-58w9-8g37-x9v5",
         "GHSA-jj27-h5hq-8x99",
         "GHSA-hh8m-fm6v-7cvg",
-        "GHSA-rgjc-h3x7-9mwg"
+        "GHSA-rgjc-h3x7-9mwg",
+        "GHSA-ff3f-86qr-9cv3"
       ]
     },
     {
@@ -42,11 +43,13 @@
       "advisories": [
         "GHSA-23hp-3jrh-7fpw",
         "GHSA-34x7-hfp2-rc4v",
-        "GHSA-4mjr-xmp4-gh2g",
+        "GHSA-67c8-pqhq-4rmx",
+        "GHSA-vfj7-8cjw-p6xm",
+        "GHSA-86w9-cpqp-85rv",
+        "GHSA-g84c-rxfj-3j2c",
         "GHSA-4x5r-pxfx-6jf8",
         "GHSA-52v5-jr5w-gjxr",
         "GHSA-5c6j-r48x-rmvq",
-        "GHSA-5p2g-fcmc-qvqq",
         "GHSA-64mm-vxmg-q3vj",
         "GHSA-79cf-xcqc-c78w",
         "GHSA-83g3-92jg-28cx",
@@ -69,11 +72,9 @@
         "GHSA-r6q2-hw4h-h46w",
         "GHSA-v6wh-96g9-6wx3",
         "GHSA-vmf3-w455-68vh",
-        "GHSA-w3rx-r6r6-pgpr",
         "GHSA-w4pp-8pjf-rmxw",
         "GHSA-w5hq-g745-h8pq",
         "GHSA-w8wr-v893-vjvp",
-        "GHSA-x5fp-wj9c-mxmx",
         "GHSA-x9g3-xrwr-cwfg"
       ]
     }

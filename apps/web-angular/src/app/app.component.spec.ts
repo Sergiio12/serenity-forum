@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { AppComponent } from './app.component';
 import { AuthStore } from './core/auth-store';
@@ -27,6 +27,7 @@ describe('AppComponent — cascarón del foro', () => {
   let admin: boolean;
   let moderationBadge: string;
   let siteConfig: typeof PUBLIC_CONFIG;
+  let siteFails: boolean;
   let storeRefresh: jest.Mock;
   let storeRefreshQuiet: jest.Mock;
   let pingSections: string[];
@@ -44,6 +45,7 @@ describe('AppComponent — cascarón del foro', () => {
     admin = false;
     moderationBadge = '';
     siteConfig = PUBLIC_CONFIG;
+    siteFails = false;
     storeRefresh = jest.fn();
     storeRefreshQuiet = jest.fn();
     pingSections = [];
@@ -67,7 +69,7 @@ describe('AppComponent — cascarón del foro', () => {
         {
           provide: ForumApi,
           useValue: {
-            site: () => of(siteConfig),
+            site: () => siteFails ? throwError(() => new Error('offline')) : of(siteConfig),
             mySanction: () => of({ banned: false }),
             ping: (section: string) => {
               pingSections.push(section);
@@ -95,6 +97,17 @@ describe('AppComponent — cascarón del foro', () => {
   it('foro público deja montar el outlet y foro privado sin sesión lo cierra', () => {
     const component = boot();
     expect(component.outletAllowed()).toBe(true);
+  });
+
+  it('si la configuración pública no responde, conserva el shell y falla cerrado', () => {
+    siteFails = true;
+
+    const component = boot();
+
+    expect(component.siteUnavailable()).toBe(true);
+    expect(component.site()?.accessMode).toBe('PRIVATE');
+    expect(component.outletAllowed()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('configuración del foro');
   });
 
   it('un foro privado sólo permite entrar con sesión iniciada', () => {

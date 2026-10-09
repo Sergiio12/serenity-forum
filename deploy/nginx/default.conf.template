@@ -18,8 +18,8 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    # El cuerpo más largo que acepta la API es un mensaje; nada de subidas.
-    client_max_body_size 1m;
+    # El API limita el archivo de avatar a 1 MiB; dejamos margen para los límites multipart.
+    client_max_body_size 2m;
 
     # Cabeceras de la SPA. La API pone las suyas (SecurityHeadersFilter) sobre
     # las respuestas JSON; estas cubren los ficheros estáticos.
@@ -66,6 +66,31 @@ server {
     }
 
     # ── SPA ─────────────────────────────────────────────────────────────────
+    # El manifiesto y el worker no llevan hash: el navegador debe volver a
+    # comprobarlos en cada release para descubrir una versión nueva. El worker
+    # además se registra con updateViaCache=none en la SPA, pero esta cabecera
+    # evita que un proxy intermedio se interponga.
+    location = /sw.js {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache";
+        add_header Service-Worker-Allowed "/" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    location = /manifest.webmanifest {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # Los iconos tienen nombre estable porque el manifiesto los referencia;
+    # compruébalos entre releases igual que el manifiesto, no durante un año.
+    location ~* ^/assets/icons/icon-(?:192|512)\.png$ {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff always;
+    }
+
     # Los bundles llevan el hash en el nombre (outputHashing: all): se pueden
     # cachear para siempre. index.html no, o la SPA seguiría cargando la
     # versión anterior tras un despliegue.
