@@ -194,7 +194,7 @@
                 <button class="btn btn-ghost btn-sm" type="button" (click)="revealIgnored(post)">Mostrar igualmente</button>
               </div>
             } @else if (editingPostId() === post.id) {
-              <app-post-editor [(value)]="editBox" [rows]="6" (saveShortcut)="saveEdit()" />
+              <app-post-editor [(value)]="editBox" [rows]="6" [maxLength]="20000" (saveShortcut)="saveEdit()" />
               <input class="edit-reason" type="text" maxlength="200"
                      placeholder="Motivo de la edición (público, opcional)"
                      [value]="editReasonBox()" (input)="editReasonBox.set($any($event.target).value)" />
@@ -419,7 +419,7 @@
             </div>
           }
           <div id="reply-composer">
-            <app-post-editor [value]="replyBox()" (valueChange)="onReplyInput($event)" [rows]="5"
+            <app-post-editor [value]="replyBox()" (valueChange)="onReplyInput($event)" [rows]="5" [maxLength]="replyMaxLength"
                              (saveShortcut)="sendReply()"
                              placeholder="Escribe con cariño. Recuerda: experiencias sí, diagnósticos no." />
           </div>
@@ -433,9 +433,6 @@
             <span class="muted">Sé amable. Si alguien está en crisis, recomienda el 024.
               Ctrl+Enter para publicar</span>
             <span class="spacer"></span>
-            <span class="char-count" [class.over]="replyTooLong()" aria-live="polite">
-              {{ replyBox().length }}/{{ replyMaxLength }}
-            </span>
             <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim() || replyTooLong()"
                     [class.busy]="sending()" (click)="sendReply()">
               Publicar respuesta

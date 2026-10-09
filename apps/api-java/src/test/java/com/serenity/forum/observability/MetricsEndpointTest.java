@@ -4,6 +4,7 @@ import com.serenity.forum.ai.AiGateway;
 import com.serenity.forum.common.ApplicationVersion;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.config.MetricsProperties;
+import com.serenity.forum.security.RateLimiter;
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -58,6 +59,7 @@ class MetricsEndpointTest extends BaseIntegrationTest {
                 .contains("serenity_process_uptime_seconds ")
                 .contains("serenity_ai_calls_total{provider=\"local-rules\"} ")
                 .contains("serenity_ai_circuit_open{provider=\"local-rules\"} 0")
+                .contains("# TYPE serenity_rate_limited_total counter")
                 .contains("serenity_build_info{version=\"");
 
         long served = Long.parseLong(body.lines()
@@ -79,7 +81,8 @@ class MetricsEndpointTest extends BaseIntegrationTest {
         ObjectProvider<TechSignalEmitter> noEmitter = mock(ObjectProvider.class);
         ObjectProvider<BuildProperties> noBuild = mock(ObjectProvider.class);
         MetricsController closed = new MetricsController(new MetricsProperties(" "),
-                new TechMetricCollector(null), mock(AiGateway.class), noEmitter, new ApplicationVersion(noBuild));
+                new TechMetricCollector(null), mock(AiGateway.class), new RateLimiter(), noEmitter,
+                new ApplicationVersion(noBuild));
 
         assertThatThrownBy(() -> closed.scrape("Bearer anything")).isInstanceOf(NotFoundException.class);
     }

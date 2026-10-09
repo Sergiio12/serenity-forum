@@ -367,7 +367,7 @@
             @if (auth.isAuthenticated()) {
               <div class="wall-composer">
                 <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="44" />
-                <app-post-editor [(value)]="composer" [rows]="2"
+                <app-post-editor [(value)]="composer" [rows]="2" [maxLength]="1000"
                                  [placeholder]="'Escribe algo en el perfil de ' + p.member.username + '…'" />
                 <button class="btn btn-primary btn-sm" type="button"
                         [disabled]="wallSending() || composer().trim().length === 0" (click)="publish()">

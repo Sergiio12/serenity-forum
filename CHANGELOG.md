@@ -4,6 +4,43 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.93.0] — 2026-10-09
+
+Barrido de límites tras B-11: el editor aplica en el cliente los techos que la API
+ya imponía, y los rechazos por ritmo pasan a verse en las métricas (B-12, B-13).
+
+### Añadido
+
+- `app-post-editor` acepta `maxLength`: el textarea deja de admitir caracteres en
+  el tope y un contador aparece a partir del 80 % (en rojo si se pega texto por
+  encima, porque la barra de formato puede saltarse el `maxlength`). Lo usan el
+  muro (1000), la firma (300), los mensajes privados (5000) y el cuerpo de hilos,
+  respuestas y ediciones (20000), con los mismos valores que `@Size` en la API.
+- `GET /api/metrics` expone `serenity_rate_limited_total{scope}`: rechazos de los
+  límites de ritmo desde el arranque por ámbito (`login`, `register`, `post`,
+  `report`…). Un pico en `login` es fuerza bruta; uno sostenido en `post` o
+  `wall` con pocas cuentas es un límite demasiado estrecho para personas reales.
+
+### Cambiado
+
+- El contador de caracteres de la respuesta del hilo, del mensaje nuevo y del
+  mensaje en una conversación lo dibuja ahora el editor; las páginas dejan de
+  repetirlo (la conversación solo añade «demasiado largo» cuando procede).
+
+### Seguridad y límites
+
+- Revisados todos los `maxlength` del SPA frente a los `@Size` de la API: tras el
+  ajuste de 400→300 del aviso en 2.92.0 no quedaba ningún otro desajuste; faltaban
+  solo los topes del editor enriquecido, que ahora se aplican.
+- Los contadores de rechazo están acotados a 32 ámbitos (los literales de las
+  guardas son nueve) con un cajón `other`, así que una forma de clave extraña no
+  puede convertirlos en una fuga de memoria.
+
+### Verificación
+
+- `RateLimiterTest` (+2), `MetricsEndpointTest`; `post-editor.component.spec` (+3).
+- API 464 pruebas, Jest 633 (95 suites), checkstyle y eslint limpios, `ng build`.
+
 ## [2.92.0] — 2026-10-09
 
 Las dos páginas más largas del frontend bajan del techo de tamaño repartiendo lo

@@ -57,7 +57,7 @@
 
       <div class="form-field">
         <label for="content">Mensaje (10–20000 caracteres)</label>
-        <app-post-editor inputId="content" [value]="content()" (valueChange)="onContentInput($event)" [rows]="10"
+        <app-post-editor inputId="content" [value]="content()" (valueChange)="onContentInput($event)" [rows]="10" [maxLength]="20000"
                          (saveShortcut)="submit()"
                          placeholder="Cuenta qué llevas dentro. Experiencias sí, diagnósticos no." />
         <div class="char-count" [class.over]="content().length > 20000" aria-hidden="true">{{ content().length }} / 20000</div>

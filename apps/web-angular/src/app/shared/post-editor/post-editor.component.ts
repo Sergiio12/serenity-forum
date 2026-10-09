@@ -51,11 +51,17 @@ let nextEditorId = 0;
         <div class="editor-preview" [innerHTML]="renderedValue()"></div>
       } @else {
         <textarea #box [id]="inputId() || uid + '-box'" [rows]="rows()" [placeholder]="placeholder()" [(ngModel)]="value"
-                  aria-haspopup="listbox"
+                  [attr.maxlength]="maxLength()" aria-haspopup="listbox"
                   [attr.aria-expanded]="suggestions().length > 0"
                   [attr.aria-controls]="suggestions().length > 0 ? uid + '-mentions' : null"
                   [attr.aria-activedescendant]="suggestions().length > 0 ? uid + '-mention-' + activeSuggestion() : null"
                   (input)="onInput()" (keydown)="onKeydown($event)"></textarea>
+      }
+
+      @if (nearLimit()) {
+        <span class="editor-count" [class.over]="value().length > maxLength()!" aria-live="polite">
+          {{ value().length }}/{{ maxLength() }}
+        </span>
       }
 
       @if (suggestions().length > 0) {
@@ -82,6 +88,13 @@ export class PostEditorComponent {
    * gives the label nothing to focus.
    */
   readonly inputId = input('');
+  /**
+   * Ceiling the API enforces on this text, when the caller knows it: the
+   * textarea stops accepting characters there and a counter appears once the
+   * text is close. The toolbar can still paste past it; the server has the
+   * last word either way.
+   */
+  readonly maxLength = input<number | null>(null);
   readonly saveShortcut = output<void>();
 
   protected readonly uid = 'post-editor-' + nextEditorId++;
@@ -89,6 +102,11 @@ export class PostEditorComponent {
   protected readonly suggestions = signal<MemberCard[]>([]);
   protected readonly activeSuggestion = signal(0);
   protected readonly renderedValue = computed(() => renderRichText(this.value()));
+  /** Show the counter from 80 % of the ceiling, so it does not nag a short note. */
+  protected readonly nearLimit = computed(() => {
+    const max = this.maxLength();
+    return max !== null && max > 0 && this.value().length >= max * 0.8;
+  });
 
   private readonly api = inject(ForumApi);
   private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');

@@ -92,4 +92,33 @@ class RateLimiterTest {
         assertThat(limiter.tryAcquire("mixta", 2, Duration.ofHours(1))).isTrue();
         assertThat(limiter.tryAcquire("mixta", 2, Duration.ofHours(1))).isFalse();
     }
+
+    @Test
+    void rejectionsAreCountedPerScopeForTheOperator() {
+        RateLimiter limiter = new RateLimiter(() -> 0L);
+        assertThat(limiter.rejections()).isEmpty();
+
+        limiter.tryAcquire("login|10.0.0.1|ana", 1, Duration.ofMinutes(1));
+        limiter.tryAcquire("login|10.0.0.1|ana", 1, Duration.ofMinutes(1));
+        limiter.tryAcquire("login|10.0.0.2|bea", 1, Duration.ofMinutes(1));
+        limiter.tryAcquire("login|10.0.0.2|bea", 1, Duration.ofMinutes(1));
+        limiter.tryAcquire("post|ana", 1, Duration.ofMinutes(1));
+        limiter.tryAcquire("post|ana", 1, Duration.ofMinutes(1));
+        limiter.tryAcquire("report|ana", 5, Duration.ofMinutes(1));
+
+        // Only refusals count, grouped by the scope before the first separator.
+        assertThat(limiter.rejections()).containsExactly(
+                java.util.Map.entry("login", 2L),
+                java.util.Map.entry("post", 1L));
+    }
+
+    @Test
+    void aStrayKeyShapeCannotTurnTheRejectionCountersIntoALeak() {
+        RateLimiter limiter = new RateLimiter(() -> 0L);
+        for (int i = 0; i < RateLimiter.MAX_SCOPES + 10; i++) {
+            limiter.tryAcquire("scope-" + i + "|x", 0, Duration.ofMinutes(1));
+        }
+        assertThat(limiter.rejections()).hasSize(RateLimiter.MAX_SCOPES + 1)
+                .containsEntry(RateLimiter.OTHER_SCOPE, 10L);
+    }
 }

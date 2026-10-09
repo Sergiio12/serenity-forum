@@ -6,6 +6,7 @@ import com.serenity.forum.common.ApplicationVersion;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.config.MetricsProperties;
+import com.serenity.forum.security.RateLimiter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,14 +35,16 @@ public class MetricsController {
     private final MetricsProperties properties;
     private final TechMetricCollector collector;
     private final AiGateway ai;
+    private final RateLimiter rateLimiter;
     private final TechSignalEmitter emitter;
     private final String version;
 
     public MetricsController(MetricsProperties properties, TechMetricCollector collector, AiGateway ai,
-            ObjectProvider<TechSignalEmitter> emitter, ApplicationVersion version) {
+            RateLimiter rateLimiter, ObjectProvider<TechSignalEmitter> emitter, ApplicationVersion version) {
         this.properties = properties;
         this.collector = collector;
         this.ai = ai;
+        this.rateLimiter = rateLimiter;
         this.emitter = emitter.getIfAvailable();
         this.version = version.value();
     }
@@ -115,6 +118,11 @@ public class MetricsController {
         for (AiProviderStatus provider : ai.status()) {
             text.sample("serenity_ai_circuit_open", "provider", provider.id(), provider.circuitOpen() ? 1 : 0);
         }
+
+        text.counter("serenity_rate_limited_total",
+                "Peticiones rechazadas por los límites de ritmo, por ámbito (login, post, report…).");
+        rateLimiter.rejections().forEach((scope, count) ->
+                text.sample("serenity_rate_limited_total", "scope", scope, count));
 
         if (emitter != null) {
             text.gauge("serenity_audit_incidents_pending",

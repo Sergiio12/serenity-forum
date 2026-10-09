@@ -109,3 +109,50 @@ describe('PostEditorComponent mention autocomplete', () => {
     expect(options().length).toBe(0);
   });
 });
+
+describe('PostEditorComponent maxLength', () => {
+  let fixture: ComponentFixture<PostEditorComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [PostEditorComponent, HttpClientTestingModule],
+    }).compileComponents();
+    fixture = TestBed.createComponent(PostEditorComponent);
+  });
+
+  function textarea(): HTMLTextAreaElement {
+    return fixture.nativeElement.querySelector('textarea');
+  }
+
+  function counter(): HTMLElement | null {
+    return fixture.nativeElement.querySelector('.editor-count');
+  }
+
+  it('leaves the textarea unbounded and shows no counter when no ceiling is given', () => {
+    fixture.componentRef.setInput('value', 'x'.repeat(5000));
+    fixture.detectChanges();
+    expect(textarea().hasAttribute('maxlength')).toBe(false);
+    expect(counter()).toBeNull();
+  });
+
+  it('caps the textarea at the ceiling and only counts once the text is close to it', () => {
+    fixture.componentRef.setInput('maxLength', 100);
+    fixture.componentRef.setInput('value', 'x'.repeat(79));
+    fixture.detectChanges();
+    expect(textarea().getAttribute('maxlength')).toBe('100');
+    expect(counter()).toBeNull();
+
+    fixture.componentRef.setInput('value', 'x'.repeat(80));
+    fixture.detectChanges();
+    expect(counter()?.textContent?.trim()).toBe('80/100');
+    expect(counter()?.classList.contains('over')).toBe(false);
+  });
+
+  it('flags text pasted past the ceiling so the server rejection is not a surprise', () => {
+    fixture.componentRef.setInput('maxLength', 100);
+    fixture.componentRef.setInput('value', 'x'.repeat(101));
+    fixture.detectChanges();
+    expect(counter()?.textContent?.trim()).toBe('101/100');
+    expect(counter()?.classList.contains('over')).toBe(true);
+  });
+});

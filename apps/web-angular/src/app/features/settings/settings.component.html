@@ -147,7 +147,7 @@
                 Aparece bajo cada mensaje tuyo. Se muestra tal y como la ves aquí:
                 <strong>negrita</strong>, <em>cursiva</em>, citas y menciones incluidas.
               </p>
-              <app-post-editor [(value)]="signature" [rows]="3"
+              <app-post-editor [(value)]="signature" [rows]="3" [maxLength]="300"
                                placeholder="— Firmado con cariño, {{ auth.user()?.username }}" />
               @if (signature().trim()) {
                 <div class="signature-preview">

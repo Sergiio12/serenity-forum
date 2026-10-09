@@ -162,7 +162,8 @@ La observabilidad técnica se **empuja** al servicio externo de auditoría
 también se deja **leer**: `GET /api/metrics` escribe el formato de texto de Prometheus a
 mano (`PrometheusText`, cincuenta líneas, R27) con los contadores de vida del proceso que
 `TechMetricCollector` ya llevaba —peticiones, errores por clase, duración acumulada y
-máxima—, la JVM, el tiempo de proceso, el estado de la pasarela de IA por proveedor y la
+máxima—, la JVM, el tiempo de proceso, el estado de la pasarela de IA por proveedor, los
+rechazos de los límites de ritmo por ámbito (`RateLimiter.rejections()`, desde 2.93.0) y la
 versión. No consulta la base de datos. Su puerta es un **token de operador**
 (`serenity.metrics.token`, variable `SERENITY_METRICS_TOKEN`) comparado en tiempo
 constante; sin token la ruta responde 404 y un JWT de ADMIN recibe 403, porque

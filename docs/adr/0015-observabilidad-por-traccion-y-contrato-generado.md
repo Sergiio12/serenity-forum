@@ -41,7 +41,8 @@ que invita a decorar controladores y, en springdoc, una exposición por defecto
    vida de `TechMetricCollector` —peticiones, errores por clase 4xx/5xx,
    duración acumulada y máxima—, el montículo y los hilos de la JVM, el
    tiempo de proceso, los contadores por proveedor de `AiGateway` (llamadas,
-   fallos, respaldos, cortacircuitos abierto) y la versión como etiqueta de
+   fallos, respaldos, cortacircuitos abierto), los rechazos de `RateLimiter`
+   por ámbito (desde 2.93.0) y la versión como etiqueta de
    `serenity_build_info`. Si el servicio de auditoría está configurado, el
    estado de su cola. **Ninguna consulta a la base de datos**: un raspador
    cada quince segundos no debe costarle nada al foro, y los números de

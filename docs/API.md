@@ -305,8 +305,32 @@ Desde 2.91.0 el proceso también se deja **leer por tracción** (ADR 0015):
 
 | Método | Ruta            | Descripción |
 | ------ | --------------- | ----------- |
-| GET    | `/metrics`      | Exposición **Prometheus** (texto 0.0.4, `Cache-Control: no-store`). Puerta de **operador**: `Authorization: Bearer <SERENITY_METRICS_TOKEN>` comparado en tiempo constante; sin token configurado la ruta responde **404**, con token ausente o incorrecto **403** (un JWT de ADMIN también recibe 403: administrar el foro no es operar el proceso). Familias: `serenity_http_requests_total`, `serenity_http_request_errors_total{class="4xx|5xx"}`, `serenity_http_request_duration_seconds_{sum,count}`, `serenity_http_request_duration_seconds_max`, `serenity_jvm_memory_heap_{used,max}_bytes`, `serenity_jvm_threads_live`, `serenity_process_{uptime,start_time}_seconds`, `serenity_ai_{calls,failures,fallbacks}_total{provider}`, `serenity_ai_circuit_open{provider}`, `serenity_audit_incidents_{pending,delivered_total,dropped_total}` (solo con el servicio de auditoría configurado) y `serenity_build_info{version}`. Contadores de vida del proceso, sin consulta a base de datos |
+| GET    | `/metrics`      | Exposición **Prometheus** (texto 0.0.4, `Cache-Control: no-store`). Puerta de **operador**: `Authorization: Bearer <SERENITY_METRICS_TOKEN>` comparado en tiempo constante; sin token configurado la ruta responde **404**, con token ausente o incorrecto **403** (un JWT de ADMIN también recibe 403: administrar el foro no es operar el proceso). Familias: `serenity_http_requests_total`, `serenity_http_request_errors_total{class="4xx|5xx"}`, `serenity_http_request_duration_seconds_{sum,count}`, `serenity_http_request_duration_seconds_max`, `serenity_jvm_memory_heap_{used,max}_bytes`, `serenity_jvm_threads_live`, `serenity_process_{uptime,start_time}_seconds`, `serenity_ai_{calls,failures,fallbacks}_total{provider}`, `serenity_ai_circuit_open{provider}`, `serenity_rate_limited_total{scope}` (rechazos de los límites de ritmo por ámbito: `login`, `register`, `username-ajax`, `thread`, `post`, `wall`, `message`, `report`, `export`; cada ámbito aparece tras su primer rechazo), `serenity_audit_incidents_{pending,delivered_total,dropped_total}` (solo con el servicio de auditoría configurado) y `serenity_build_info{version}`. Contadores de vida del proceso, sin consulta a base de datos |
 | GET    | `/openapi.json` | **OpenAPI 3.0.3** generado en el arranque de la primera petición a partir de los controladores mapeados (público, `Cache-Control: max-age=300`). Rutas, parámetros (`path`/`query`/`header`, obligatoriedad y valor por defecto), cuerpos (`application/json` con esquema del `record`, `multipart/form-data` para el avatar), código de éxito (`@ResponseStatus`), tipo de respuesta (`produces` o inferido: SSE, binario, texto) y esquemas con las restricciones de Bean Validation (`required`, `minLength`/`maxLength`, `minimum`/`maximum`, `pattern`). Las rutas públicas llevan `security: []`; el resto hereda `bearerAuth`. Los errores se declaran como `default` → `application/problem+json` (`ProblemDetail`). Este documento sigue siendo la fuente de intención y ejemplos; el JSON es la fuente de forma |
+
+Reglas de alerta de ejemplo (PromQL) sobre esas familias, para quien raspe cada 15 s:
+
+```yaml
+groups:
+  - name: serenity
+    rules:
+      - alert: SerenityDown
+        expr: up{job="serenity"} == 0
+        for: 2m
+      - alert: SerenityServerErrors
+        # Más de un 2 % de 5xx durante diez minutos.
+        expr: rate(serenity_http_request_errors_total{class="5xx"}[10m])
+              / rate(serenity_http_requests_total[10m]) > 0.02
+        for: 10m
+      - alert: SerenityLoginBruteForce
+        # Rechazos del límite de login: fuerza bruta o credenciales filtradas.
+        expr: increase(serenity_rate_limited_total{scope="login"}[15m]) > 50
+      - alert: SerenityAiCircuitOpen
+        expr: serenity_ai_circuit_open == 1
+        for: 5m
+      - alert: SerenityAuditQueueStuck
+        expr: serenity_audit_incidents_pending > 500 or increase(serenity_audit_incidents_dropped_total[15m]) > 0
+```
 
 ## Auditoría de registros (ADMIN)
 
