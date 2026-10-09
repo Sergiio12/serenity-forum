@@ -661,6 +661,20 @@ export class ForumApi {
     return this.http.get<MemberExport>('/api/members/me/export');
   }
 
+  /**
+   * Asks to leave (ADR 0018): the password —and the second-factor code when the
+   * account uses one— proves it is the member asking. Nothing closes today: the
+   * returned user carries `deletionScheduledFor`, fourteen days ahead.
+   */
+  requestAccountDeletion(password: string, totp?: string | null): Observable<SelfUser> {
+    return this.http.post<SelfUser>('/api/members/me/deletion', { password, totp: totp || null });
+  }
+
+  /** Changes their mind: the request closes and the account was never touched. */
+  cancelAccountDeletion(): Observable<SelfUser> {
+    return this.http.delete<SelfUser>('/api/members/me/deletion');
+  }
+
   /** Reads the authenticated Web Push capability without touching public caches. */
   pushConfig(): Observable<PushConfig> {
     return this.http.get<PushConfig>('/api/notifications/push/config');

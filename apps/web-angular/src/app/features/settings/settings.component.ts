@@ -20,6 +20,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
 import { saveTextFile } from '../../shared/download';
+import { AccountDeletionComponent } from './account-deletion.component';
 
 type SettingsTab = 'cuenta' | 'perfil' | 'notificaciones' | 'privacidad' | 'apariencia';
 
@@ -50,7 +51,8 @@ interface CoverOption {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent],
+  imports: [BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent,
+    AccountDeletionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',

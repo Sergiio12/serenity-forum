@@ -154,7 +154,7 @@ docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \
 
 El override crea el volumen `serenity-postgres`, espera a `pg_isready` y activa
 `SPRING_PROFILES_ACTIVE=prod,postgres`. El perfil del API usa el driver JDBC de
-PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 48 migraciones
+PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 49 migraciones
 Flyway en `db/migration-postgres`; las migraciones H2 por defecto no se editan.
 Las credenciales se pasan solo por variables (`POSTGRES_DB`, `POSTGRES_USER`,
 `POSTGRES_PASSWORD`). Para una base PostgreSQL externa se puede omitir el
@@ -276,7 +276,7 @@ podía sin él, con los mismos valores que reciben los contenedores:
 - La API arranca con el perfil `prod` y **solo variables de entorno**
   (`SPRING_PROFILES_ACTIVE`, `SERENITY_JWT_SECRET`, `SERENITY_PUBLIC_BASE_URL`,
   `SERENITY_DB_URL` a una ruta absoluta, `SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`,
-  `TZ`): 48 migraciones aplicadas sobre un esquema vacío, `/api/health` y `/api/health/ready` en
+  `TZ`): 49 migraciones aplicadas sobre un esquema vacío, `/api/health` y `/api/health/ready` en
   200, ninguna cuenta sembrada. La primera cuenta
   registrada nace `ADMIN` y
   crea un grupo (201); la segunda nace `MEMBER`. Con un salto de confianza,

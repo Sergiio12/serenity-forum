@@ -61,7 +61,7 @@ SERENITY_DB_PASSWORD=serenity \\
 mvn -B -f apps/api-java/pom.xml -Dtest=PostgresSmokeTest test
 ```
 
-El smoke test arranca el contexto Spring completo, ejecuta las 48 migraciones,
+El smoke test arranca el contexto Spring completo, ejecuta las 49 migraciones,
 valida las entidades con `ddl-auto: validate` y comprueba que existe la tabla
 creada por V45. El workflow manual `.github/workflows/postgres-smoke.yml`
 reproduce esa comprobación con un servicio PostgreSQL 16; no añade dependencias

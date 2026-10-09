@@ -19,7 +19,7 @@ Notas transversales desde la 2.19.0:
   y la respuesta lleva `Retry-After` (segundos hasta que la ventana deslizante libera un hueco, nunca 0;
   RFC 6585). CORS expone `Retry-After` y `ETag` para clientes en otro origen.
 
-Esquema de base: migraciones Flyway `V1`–`V48` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V49` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -143,6 +143,8 @@ por qué.
 | GET    | `/members/{username}/avatar`       | JPEG normalizado público, `404` si no existe; la clave de almacenamiento nunca aparece en el JSON |
 | GET/PUT| `/members/me/settings`            | Preferencias del miembro. Además de los interruptores, `PUT` acepta `pauseDays` (1–30 empieza o reajusta la **pausa de bienestar** por esos días; 0 la termina) y la respuesta lleva `quietUntil` (instante ISO o ausente). Mientras dura, las notificaciones sociales se guardan pero no se empujan (SSE ni Web Push) y la SPA esconde contadores; sanciones, avisos, cambios de rol y resoluciones llegan igual (ADR 0016) |
 | GET    | `/members/me/export`              | **Mis datos** (ADR 0013): JSON descargable (`attachment`, `no-store`) con `format`, `profile` (correo incluido), `settings` y las secciones `threads`, `posts`, `wallPosts`, `wallComments`, `privateMessages` (solo los propios), `moodEntries`, `bookmarks`, `following`, cada una `{items, count, truncated}` con tope de 5000 filas. Nada escrito por otros. **3 por día y cuenta** (`429`); deja `data_exported` en `audit_log` |
+| POST   | `/members/me/deletion`            | **Baja de cuenta** (ADR 0018): `{password, totp?}` prueba que es la propia persona (cuenta contra el muro de login de la IP y la cuenta: `429` con `Retry-After`); devuelve `SelfDto` con `deletionScheduledFor` = ahora + 14 días. La cuenta sigue funcionando hasta entonces. `403` para cuentas del equipo; `400` con contraseña o código incorrectos. Deja `account_deletion_requested` en `audit_log` |
+| DELETE | `/members/me/deletion`            | Cancela la baja pendiente (`400` si no hay ninguna); nada se tocó. Deja `account_deletion_cancelled`. Pasado el plazo, la tarea nocturna (04:45) aplica la tumba V15 y borra diario de ánimo, suscripciones push, marcadores, seguimientos y avatar (`record_deleted`, `personal_data_erased`); los mensajes permanecen con el nombre de usuario |
 | POST/DELETE | `/members/{username}/follow` | Seguir / dejar de seguir                        |
 | GET    | `/members/{username}/followers`, `/following` | Grafos sociales                      |
 | GET    | `/members/{username}/rank`        | Título y trofeos del miembro                    |

@@ -41,6 +41,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   safety_signal_reviewed: 'Señal de apoyo revisada',
   safety_signals_erased: 'Señales de apoyo borradas con la cuenta',
   safety_signals_purged: 'Señales de apoyo purgadas por retención',
+  account_deletion_requested: 'Baja de cuenta pedida',
+  account_deletion_cancelled: 'Baja de cuenta cancelada',
+  personal_data_erased: 'Datos personales borrados con la cuenta',
 };
 
 /** Security events that deserve a red badge: someone was kept out. */

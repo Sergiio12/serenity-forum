@@ -49,6 +49,11 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
 
     List<ForumUser> findByUsernameIn(List<String> usernames);
 
+    /** Open deletion requests whose reflection period ended on or before {@code cutoff} (ADR 0018). */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.deletionRequestedAt <= ?1 and u.deletedAt is null")
+    List<ForumUser> findDueForDeletion(java.time.Instant cutoff);
+
     /** The living accounts of the team, for the notices every moderator must see. */
     List<ForumUser> findByRoleInAndDeletedAtIsNull(java.util.Collection<Role> roles);
 

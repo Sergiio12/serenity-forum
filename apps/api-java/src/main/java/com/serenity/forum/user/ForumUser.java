@@ -122,6 +122,16 @@ public class ForumUser extends AuditableEntity {
     @Column(length = 300)
     private String mutedReason;
 
+    /**
+     * When the member asked to leave (ADR 0018); the account keeps working
+     * until the reflection period ends and the nightly task applies the
+     * tombstone. Null when no request is open. Not audited: it is a pending
+     * intention, not a fact about the account.
+     */
+    @NotAudited
+    @Column(name = "deletion_requested_at")
+    private Instant deletionRequestedAt;
+
     public Long getId() {
         return id;
     }
@@ -304,6 +314,14 @@ public class ForumUser extends AuditableEntity {
 
     public void setMutedUntil(Instant mutedUntil) {
         this.mutedUntil = mutedUntil;
+    }
+
+    public Instant getDeletionRequestedAt() {
+        return deletionRequestedAt;
+    }
+
+    public void setDeletionRequestedAt(Instant deletionRequestedAt) {
+        this.deletionRequestedAt = deletionRequestedAt;
     }
 
     public String getMutedReason() {

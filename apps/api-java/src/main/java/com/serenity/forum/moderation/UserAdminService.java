@@ -5,7 +5,7 @@ import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
-import com.serenity.forum.safety.SafetySignalService;
+import com.serenity.forum.user.AccountErasureService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.Role;
 import com.serenity.forum.user.SelfDto;
@@ -36,15 +36,15 @@ public class UserAdminService {
     private final NotificationService notificationService;
     private final com.serenity.forum.access.AuditService audit;
     private final PermissionService permissions;
-    private final SafetySignalService safety;
+    private final AccountErasureService erasure;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public UserAdminService(UserRepository userRepository, ModerationService moderationService,
             UserMapper userMapper, NotificationService notificationService,
             ModerationLogRepository moderationLogRepository,
             com.serenity.forum.access.AuditService audit, PermissionService permissions,
-            SafetySignalService safety) {
-        this.safety = safety;
+            AccountErasureService erasure) {
+        this.erasure = erasure;
         this.userRepository = userRepository;
         this.moderationLogRepository = moderationLogRepository;
         this.moderationService = moderationService;
@@ -107,18 +107,8 @@ public class UserAdminService {
         if (target.isDeleted()) {
             throw new BadRequestException("Esa cuenta ya fue eliminada.");
         }
-        // markDeleted stamps the three columns at once: until now the account kept
-        // the instant it left but not who sent it away.
-        target.markDeleted(admin.getId());
-        target.setBio(null);
-        target.setLocation(null);
-        target.setSignature(null);
-        target.setBirthDate(null);
-        userRepository.save(target);
-        safety.eraseAllOf(target);
-        moderationService.log(adminUsername, ModAction.DELETE_ACCOUNT, TARGET_USER, target.getUsername(),
-                "Cuenta eliminada por la administración");
-        audit.record(adminUsername, "record_deleted", "Cuenta " + target.getId() + " eliminada");
+        // Same tombstone and erasure as a self-service request (ADR 0018).
+        erasure.erase(target, adminUsername, "Cuenta eliminada por la administración");
     }
 
     /**

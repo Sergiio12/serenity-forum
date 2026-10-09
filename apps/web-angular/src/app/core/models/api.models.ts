@@ -275,6 +275,8 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   totpEnabled?: boolean;
   /** End of the wellbeing pause (ISO instant), or null/absent when there is none. */
   quietUntil?: string | null;
+  /** Day the account will be erased unless the member cancels (ADR 0018); absent when nothing is pending. */
+  deletionScheduledFor?: string | null;
 }
 
 /** A member with an upcoming birthday, for the widget. */

@@ -260,7 +260,11 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
   generador de OpenAPI para marcar `security: []`.
 - `JwtAuthenticationFilter` valida el token en cada petición; el espectador (viewer) se propaga
   a los servicios para **privacidad efectiva** (ignorados, sanciones, muros privados).
-- **Derechos sobre los propios datos**: baja lógica de la cuenta (V15) y exportación
+- **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona
+  (`members/me/deletion`, ADR 0018: contraseña —y segundo factor— para pedirla, 14 días
+  de reflexión con la cuenta en uso y cancelación en un clic, tumba V15 más borrado del
+  diario de ánimo, suscripciones push, marcadores, seguimientos y avatar aplicados por
+  `AccountErasureService`, el mismo camino que la baja administrativa) y exportación
   autoservicio de lo que el miembro aportó (`export`, ADR 0013): tres descargas al día,
   solo contenido propio y rastro `data_exported` en `audit_log`. Lo que otros escribieron y
   el trabajo interno del equipo se atienden como petición de acceso, a mano.
@@ -307,6 +311,7 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V46     | Señales de apoyo (ADR 0012): `safety_terms` (léxico con gravedad, sembrado, borrado lógico) y `safety_signals` (puntero al contenido, términos, revisión humana, retención). Sin `_aud`: una señal no es un registro cuya historia haya que reconstruir. |
 | V47     | `safety_signals.assessed_by` y `assessment_note` (ADR 0014): quién produjo el veredicto (`lexicon` o el id del clasificador) y la frase que deja a quien revisa. Nulas en señales anteriores y en avisos de miembros. |
 | V48     | `user_settings.quiet_until` (ADR 0016): fin de la pausa de bienestar; nula o pasada, comportamiento normal. |
+| V49     | `users.deletion_requested_at` (ADR 0018): cuándo pidió la baja la propia persona; nula sin petición. La cuenta sigue viva durante los 14 días de reflexión. |
 
 Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V48`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 

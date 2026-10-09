@@ -291,6 +291,7 @@
                 {{ exporting() ? 'Preparando…' : 'Descargar mis datos' }}
               </button>
             </div>
+            <app-account-deletion />
             <div class="settings-block">
               <h3><app-icon name="mail" [size]="13" /> Mensajes privados</h3>
               @for (option of policyOptions; track option.value) {

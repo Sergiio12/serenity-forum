@@ -110,7 +110,7 @@ public class UserMapper {
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getBio(), user.getTrophyPoints(),
                 user.getPostCount(), user.getLikesReceived(), user.getCreatedAt(), user.getLocation(),
                 user.getSignature(), user.getBirthDate(), user.getGender(), user.isTotpEnabled(), avatarUrl(user),
-                settingsService.quietUntilOf(user));
+                settingsService.quietUntilOf(user), AccountDeletionService.scheduledFor(user));
     }
 
     /** Stable public URL: the storage key stays private and never enters JSON. */

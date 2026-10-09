@@ -4,6 +4,50 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.102.0] — 2026-10-09
+
+### Añadido
+
+- **Baja de cuenta pedida por la propia persona** (ADR 0018, B-21). `POST /api/members/me/deletion`
+  con la contraseña actual —y el código de segundo factor si la cuenta lo usa— anota la
+  petición (`users.deletion_requested_at`, V49) y devuelve `SelfDto.deletionScheduledFor`,
+  catorce días después. La cuenta sigue funcionando con normalidad hasta entonces;
+  `DELETE /api/members/me/deletion` la cancela. La tarea nocturna (04:45) aplica la baja a las
+  peticiones cuyo plazo venció. Cuentas del equipo: `403` (otra persona administradora debe
+  retirarlas del equipo antes).
+- Ajustes › Privacidad › «Eliminar mi cuenta» (`app-account-deletion`): explica qué se borra y
+  qué permanece, recuerda «Mis datos» para descargar antes, enlaza la página de ayuda sin
+  presuponer nada, pide la contraseña (y el 2FA) y, mientras la baja está pendiente, muestra
+  la fecha con «Cancelar la baja y quedarme».
+
+### Cambiado
+
+- `AccountErasureService` es el único camino de salida de una cuenta, para la administración
+  y para la propia persona: tumba V15 más limpieza de bio, ubicación, firma, fecha de
+  nacimiento, género, última IP y segundo factor, borrado de señales de apoyo y, nuevo,
+  `PersonalDataEraser`: diario de ánimo **con su historial** (`mood_entries_aud`),
+  suscripciones push, marcadores, vigilancias de hilos y etiquetas y seguimientos en ambos
+  sentidos; el fichero del avatar se elimina. Los mensajes permanecen con el nombre de
+  usuario y el correo se conserva en la tumba, como hasta ahora (decisiones anotadas en el ADR).
+- `SelfDto` gana `deletionScheduledFor` (nulo sin petición); clientes antiguos lo ignoran.
+
+### Seguridad y límites
+
+- La petición de baja cuenta contra el muro de login de la IP y la cuenta
+  (`LoginRateGuard.checkLogin`, `429` con `Retry-After`): una sesión abierta en un dispositivo
+  ajeno no sirve ni para borrar la cuenta ni como oráculo de la contraseña.
+- Nuevos códigos de `audit_log`: `account_deletion_requested`, `account_deletion_cancelled`,
+  `personal_data_erased` (con recuentos por tabla), etiquetados en la consola.
+
+### Verificación
+
+- `SelfServiceDeletionFlowTest` (+3: contraseña obligatoria, fecha a 14 días, cuenta en uso,
+  tarea que no actúa antes de plazo, cancelación, borrado completo contado tabla a tabla con
+  `_aud` incluido, equipo rechazado); `AccountDeletionFlowTest` sigue en verde sobre el camino
+  compartido. SPA: `account-deletion.component.spec` (+4), `admin-sanctions.spec` (paridad de
+  etiquetas de auditoría). `docs/SCHEMA.md` regenerado (49 migraciones); `schema-check` y
+  `schema-parity` en verde.
+
 ## [2.101.0] — 2026-10-09
 
 ### Seguridad y límites

@@ -48,6 +48,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Registro diario de ánimo con racha voluntaria y gráfico personal | ✅ v2.7.0 |
 | Hilos guiados plantilla («mi semana», «lo que aprendí») al crear hilo | ✅ v2.8.0 |
 | Modo calma: reduce animaciones y color para momentos de crisis | ✅ v2.7.0 |
+| Baja de cuenta autoservicio con plazo de reflexión de 14 días y borrado de datos personales (ADR 0018) | ✅ v2.102.0 |
 | Encuestas anónimas (sin autor visible ni resultados por usuario) | ✅ construida de origen (V4__polls + PollService + poll-box); el estado ⏳ estaba desactualizado — verificada por `make api-surface` en rama arena/01a…: vote/close cruzan limpio front↔back |
 | Recursos de ayuda filtrados por país del miembro | ✅ en dispositivo (rama arena/01a…): detección por zona horaria, selector manual recordado en localStorage; cuenta como extensión. v2.95.0: el país elegido manda en **todos** los avisos de crisis (pie, entrada, portada, tarjeta de apoyo, puerta de sanción, pista al responder) vía `HelpCountryService` + `app-crisis-line`; antes solo la página de ayuda cambiaba y el resto decía 024. v2.98.0: vía escrita (chat/SMS/mensajería oficial) por país en la tarjeta de apoyo y en la página de ayuda; el seed de un foro vacío remite a la página por países |
 | Recordatorios amables («llevas 40 min leyendo: pausa») | ✅ en dispositivo (rama arena/01a…): la preferencia vive en localStorage; la sincronía con la cuenta queda como posible extensión |
