@@ -166,7 +166,10 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
             java.time.Instant since);
 
     /**
-     * The threads with the latest activity, for the public RSS feed.
+     * The threads with the latest activity, author and board loaded, for the
+     * public RSS feed: the caller caps the window.
      */
-    java.util.List<ForumThread> findTop20ByDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc();
+    @Query("select t from ForumThread t join fetch t.author join fetch t.category "
+            + "where t.deleted = false and t.awaitingReview = false order by t.lastPostAt desc")
+    java.util.List<ForumThread> findLatestForFeed(Pageable pageable);
 }

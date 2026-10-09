@@ -15,6 +15,12 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * In-app notification delivery: creation helpers for every trigger plus the
@@ -137,12 +143,11 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public PageResponse<NotificationDto> list(String username, int page, int size, boolean unreadOnly) {
         Pageable pageable = Pagination.limited(page, size);
-        Page<NotificationDto> notifications = (unreadOnly
-                ? notificationRepository.findByRecipientUsernameAndReadAtIsNullOrderByCreatedAtDesc(username, pageable)
-                : notificationRepository.findByRecipientUsernameOrderByCreatedAtDesc(username, pageable))
-                .map(this::toDto);
-        return new PageResponse<>(notifications.getContent(), notifications.getNumber(), notifications.getSize(),
-                notifications.getTotalElements(), notifications.getTotalPages());
+        Page<Notification> notifications = unreadOnly
+                ? notificationRepository.pageUnreadFor(username, pageable)
+                : notificationRepository.pageFor(username, pageable);
+        return new PageResponse<>(toDtos(notifications.getContent()), notifications.getNumber(),
+                notifications.getSize(), notifications.getTotalElements(), notifications.getTotalPages());
     }
 
     /**
@@ -196,37 +201,52 @@ public class NotificationService {
     }
 
     /**
-     * Renders the DTO of a stored notification.
+     * Renders a page of stored notifications: the public keys of every thread, conversation and
+     * message the notifications link to are resolved in one read each, instead
+     * of one per row. A removed message hides itself through the entity's
+     * soft-delete restriction, so its key comes back null and the client opens
+     * the thread; same for a removed thread, which leaves the row without link.
      */
-    public NotificationDto toDto(Notification notification) {
-        String threadKey = null;
-        if (notification.getThreadId() != null) {
-            threadKey = resolveLinkKey(notification.getType(), notification.getThreadId());
+    public List<NotificationDto> toDtos(List<Notification> notifications) {
+        Set<Long> threadIds = new HashSet<>();
+        Set<Long> conversationIds = new HashSet<>();
+        Set<Long> postIds = new HashSet<>();
+        for (Notification notification : notifications) {
+            if (notification.getThreadId() != null) {
+                (notification.getType() == NotificationType.MESSAGE ? conversationIds : threadIds)
+                        .add(notification.getThreadId());
+            }
+            if (notification.getPostId() != null) {
+                postIds.add(notification.getPostId());
+            }
         }
-        // A removed message hides itself through the entity's soft-delete
-        // restriction, so the key comes back null and the client opens the thread.
-        String postKey = notification.getPostId() == null ? null
-                : posts.findById(notification.getPostId()).map(com.serenity.forum.post.Post::getPublicKey)
-                        .orElse(null);
-        return new NotificationDto(notification.getId(),
-                notification.getActor() == null ? null : notification.getActor().getUsername(),
-                notification.getType().name(), notification.getThreadId(), threadKey,
-                notification.getPostId(), postKey,
-                notification.getThreadTitle(), notification.getMessage(), notification.getReadAt() != null,
-                notification.getCreatedAt());
-    }
-
-    /**
-     * Public key of the link target: conversation notifications navigate to
-     * the inbox, the rest point at public thread pages.
-     */
-    private String resolveLinkKey(NotificationType type, Long linkId) {
-        if (type == NotificationType.MESSAGE) {
-            return conversations.findById(linkId)
-                    .map(com.serenity.forum.conversation.Conversation::getPublicKey).orElse(null);
+        Map<Long, String> threadKeys = new HashMap<>();
+        if (!threadIds.isEmpty()) {
+            threads.findAllById(threadIds).forEach(t -> threadKeys.put(t.getId(), t.getPublicKey()));
         }
-        return threads.findById(linkId)
-                .map(com.serenity.forum.thread.ForumThread::getPublicKey).orElse(null);
+        Map<Long, String> conversationKeys = new HashMap<>();
+        if (!conversationIds.isEmpty()) {
+            conversations.findAllById(conversationIds).forEach(c -> conversationKeys.put(c.getId(), c.getPublicKey()));
+        }
+        Map<Long, String> postKeys = new HashMap<>();
+        if (!postIds.isEmpty()) {
+            posts.findAllById(postIds).forEach(p -> postKeys.put(p.getId(), p.getPublicKey()));
+        }
+        List<NotificationDto> rendered = new ArrayList<>(notifications.size());
+        for (Notification notification : notifications) {
+            Long linkId = notification.getThreadId();
+            String threadKey = linkId == null ? null
+                    : notification.getType() == NotificationType.MESSAGE ? conversationKeys.get(linkId)
+                    : threadKeys.get(linkId);
+            String postKey = notification.getPostId() == null ? null : postKeys.get(notification.getPostId());
+            rendered.add(new NotificationDto(notification.getId(),
+                    notification.getActor() == null ? null : notification.getActor().getUsername(),
+                    notification.getType().name(), linkId, threadKey,
+                    notification.getPostId(), postKey,
+                    notification.getThreadTitle(), notification.getMessage(), notification.getReadAt() != null,
+                    notification.getCreatedAt()));
+        }
+        return rendered;
     }
 
     private String truncate(String text, int maxLength) {

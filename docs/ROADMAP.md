@@ -71,6 +71,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Item | Estado |
 |---|---|
 | Presupuestos de bundle holgados y sin warnings | ✅ |
+| Presupuesto de consultas por página: `QueryBudgetTest` (hilo, índice, perfil, búsqueda, consolas) y `ListingQueryBudgetTest` (bandeja, campana, calendario, recursos, cola de apoyo, avisos, etiqueta, seguidores, RSS) fijan el número de sentencias de cada listado | ✅ v2.97.0: diez listados que crecían por fila pasan a coste fijo (bandeja 88 → 8, campana 45 → 7, RSS 48 → 3) |
 | Auditoría de bundle documentada (`docs/BUNDLE-AUDIT.md`) | ✅ |
 | Despliegue en contenedores: Dockerfile de API y SPA, nginx con proxy a `/api` y `compose.yml` con H2 en volumen (`deploy/`) | ✅ 2.56.0 (pendiente de `docker build` real) |
 | Primer administrador de un foro vacío: la primera cuenta registrada nace `ADMIN` | ✅ 2.56.0 |

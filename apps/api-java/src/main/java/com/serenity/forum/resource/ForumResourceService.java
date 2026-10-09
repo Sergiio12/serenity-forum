@@ -13,6 +13,7 @@ import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
 import java.net.URI;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,10 +41,12 @@ public class ForumResourceService {
     @Transactional(readOnly = true)
     public PageResponse<ForumResourceDto> list(String categorySlug, int page, int size) {
         requireCategory(categorySlug);
-        Page<ForumResourceDto> result = resourceRepository
-                .findVisibleByCategorySlug(categorySlug, Pagination.limited(page, size))
-                .map(this::toDto);
-        return PageResponse.from(result);
+        Page<ForumResource> resources = resourceRepository
+                .findVisibleByCategorySlug(categorySlug, Pagination.limited(page, size));
+        // The author cards of the whole page from one settings read.
+        Map<Long, MemberCardDto> authors = userMapper.toCards(
+                resources.getContent().stream().map(ForumResource::getAuthor).toList());
+        return PageResponse.from(resources.map(resource -> toDto(resource, authors.get(resource.getAuthor().getId()))));
     }
 
     /** Reads one resource only when it belongs to the board in the URL. */
@@ -147,7 +150,10 @@ public class ForumResourceService {
     }
 
     private ForumResourceDto toDto(ForumResource resource) {
-        MemberCardDto author = userMapper.toCard(resource.getAuthor());
+        return toDto(resource, userMapper.toCard(resource.getAuthor()));
+    }
+
+    private ForumResourceDto toDto(ForumResource resource, MemberCardDto author) {
         Category category = resource.getCategory();
         return new ForumResourceDto(resource.getPublicKey(), category.getSlug(), category.getName(),
                 resource.getTitle(), resource.getSummary(), resource.getBody(), resource.getExternalUrl(), author,

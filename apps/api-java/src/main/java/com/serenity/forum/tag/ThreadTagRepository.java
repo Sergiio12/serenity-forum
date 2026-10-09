@@ -23,8 +23,12 @@ public interface ThreadTagRepository extends JpaRepository<ThreadTag, Long> {
     @Query("select tt from ThreadTag tt join fetch tt.tag where tt.thread in :threads")
     List<ThreadTag> findByThreadIn(@Param("threads") Collection<ForumThread> threads);
 
-    @Query("select tt from ThreadTag tt where tt.tag.slug = :slug and tt.thread.deleted = false "
-            + "and tt.thread.awaitingReview = false order by tt.thread.lastPostAt desc")
+    /** One page of the threads wearing a tag, newest activity first, threads and their authors loaded. */
+    @Query(value = "select tt from ThreadTag tt join fetch tt.thread t join fetch t.author "
+            + "where tt.tag.slug = :slug and t.deleted = false and t.awaitingReview = false "
+            + "order by t.lastPostAt desc",
+            countQuery = "select count(tt) from ThreadTag tt where tt.tag.slug = :slug "
+                    + "and tt.thread.deleted = false and tt.thread.awaitingReview = false")
     Page<ThreadTag> pageByTagSlug(@Param("slug") String slug, Pageable pageable);
 
     @Query("select distinct tt.thread from ThreadTag tt where tt.tag.slug in :slugs "

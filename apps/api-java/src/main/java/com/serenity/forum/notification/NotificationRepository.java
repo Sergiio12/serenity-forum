@@ -15,15 +15,22 @@ import java.time.Instant;
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
     /**
-     * Lists the notifications of a member, newest first.
+     * Lists the notifications of a member, newest first, with the actor of
+     * each loaded: the bell renders a page from one read, not one per actor.
      */
-    Page<Notification> findByRecipientUsernameOrderByCreatedAtDesc(String username, Pageable pageable);
+    @Query(value = "select n from Notification n left join fetch n.actor where n.recipient.username = :username "
+            + "order by n.createdAt desc",
+            countQuery = "select count(n) from Notification n where n.recipient.username = :username")
+    Page<Notification> pageFor(@Param("username") String username, Pageable pageable);
 
     /**
-     * Lists only the notifications a member has not read yet, newest first.
+     * Lists only the notifications a member has not read yet, newest first; same fetch.
      */
-    Page<Notification> findByRecipientUsernameAndReadAtIsNullOrderByCreatedAtDesc(String username,
-            Pageable pageable);
+    @Query(value = "select n from Notification n left join fetch n.actor where n.recipient.username = :username "
+            + "and n.readAt is null order by n.createdAt desc",
+            countQuery = "select count(n) from Notification n where n.recipient.username = :username "
+                    + "and n.readAt is null")
+    Page<Notification> pageUnreadFor(@Param("username") String username, Pageable pageable);
 
     /**
      * Counts the unread notifications of a member.

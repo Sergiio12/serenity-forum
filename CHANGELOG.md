@@ -4,6 +4,39 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.97.0] — 2026-10-09
+
+Diez listados que crecían en consultas con cada fila cuestan ahora lo mismo tengan tres
+filas o cincuenta (B-18).
+
+### Cambiado
+
+- Bandeja de mensajes privados (`GET /conversations`): los destinatarios, el último
+  mensaje y los no leídos de toda la página se leen una vez cada uno (`findActiveByConversationIdIn`,
+  `findLatestByConversationIdIn`, `countUnreadByConversation`) y las fichas de miembro
+  salen de un solo `toCards`; con nueve conversaciones pasó de 88 consultas a 8. El detalle
+  de una conversación trae los autores con la ventana (`findWindowNewestFirst`): de 23 a 8.
+- Campana (`GET /notifications`): la página trae a quien actúa (`left join fetch`) y las
+  claves públicas de hilos, mensajes y conversaciones enlazadas se resuelven por lotes
+  (`NotificationService.toDtos`); con 36 avisos pasó de 45 consultas a 7.
+- Calendario, recursos, cola de señales de apoyo, avisos formales, página de etiqueta,
+  seguidores y RSS: las fichas de miembro se leen con `toCards` y las relaciones que cada
+  fila cargaba sola (hilo y autor del enlace de etiqueta, miembro y emisor del aviso,
+  seguidor, autor y foro del hilo del feed, mensaje de apertura) viajan con la consulta
+  principal (`join fetch`) o en una lectura por lotes (`PostRepository.findOpeningPosts`).
+  Medidos con nueve filas: calendario y recursos 15 → 4, cola 18 → 7, avisos 18 → 5,
+  etiqueta 19 → 7, seguidores 27 → 4, RSS 48 → 3.
+- Repositorios: retirados `findFirstByThreadIdOrderByCreatedAtAsc`,
+  `findTop20ByDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc` y tres lectores de
+  `ConversationMessageRepository` que ya no tenían quien los llamara.
+
+### Verificación
+
+- `ListingQueryBudgetTest` (5 pruebas): fija por listado el número de sentencias medido
+  tras el cambio, como ya hacía `QueryBudgetTest` con el hilo, el índice y las consolas;
+  una vuelta a «una consulta por fila» falla aquí antes que en producción.
+- API 471 pruebas, Jest 645 (96 suites), checkstyle y eslint limpios.
+
 ## [2.96.0] — 2026-10-09
 
 Pausa de bienestar: unos días sin campana ni contadores, sin perder nada (B-17, ADR 0016).

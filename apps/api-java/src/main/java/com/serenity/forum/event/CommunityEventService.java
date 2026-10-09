@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,9 +43,11 @@ public class CommunityEventService {
         YearMonth selected = selectedMonth(year, month);
         Instant from = selected.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant until = selected.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
-        Page<CommunityEventDto> result = eventRepository.findVisibleBetween(from, until, Pagination.limited(page, size))
-                .map(this::toDto);
-        return PageResponse.from(result);
+        Page<CommunityEvent> events = eventRepository.findVisibleBetween(from, until, Pagination.limited(page, size));
+        // The organizer cards of the whole page from one settings read.
+        Map<Long, MemberCardDto> organizers = userMapper.toCards(
+                events.getContent().stream().map(CommunityEvent::getOrganizer).toList());
+        return PageResponse.from(events.map(event -> toDto(event, organizers.get(event.getOrganizer().getId()))));
     }
 
     /** Reads one visible event by its public reference. */
@@ -164,7 +167,10 @@ public class CommunityEventService {
     }
 
     private CommunityEventDto toDto(CommunityEvent event) {
-        MemberCardDto organizer = userMapper.toCard(event.getOrganizer());
+        return toDto(event, userMapper.toCard(event.getOrganizer()));
+    }
+
+    private CommunityEventDto toDto(CommunityEvent event, MemberCardDto organizer) {
         return new CommunityEventDto(event.getPublicKey(), event.getTitle(), event.getDescription(),
                 event.getStartsAt(), event.getEndsAt(), event.getLocation(), event.getMeetingUrl(),
                 event.isCancelled(), organizer);

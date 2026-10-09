@@ -20,6 +20,7 @@ import com.serenity.forum.profilepost.ProfilePostComment;
 import com.serenity.forum.profilepost.WallStores;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.Role;
 import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
@@ -258,12 +259,8 @@ public class SafetySignalService {
         SafetySignalStatus filter = parseStatus(status);
         Pageable pageable = Pagination.limited(page, size);
         Page<SafetySignal> found = filter == null ? signals.queue(pageable) : signals.queue(filter, pageable);
-        Map<Long, Post> postsById = postsOf(found.getContent());
-        Map<Long, ProfilePost> wallById = wallPostsOf(found.getContent());
-        Map<Long, ProfilePostComment> commentsById = commentsOf(found.getContent());
-        List<SafetySignalDto> items = found.getContent().stream()
-                .map(signal -> toDto(signal, postsById, wallById, commentsById))
-                .toList();
+        Subjects subjects = subjectsOf(found.getContent());
+        List<SafetySignalDto> items = found.getContent().stream().map(signal -> toDto(signal, subjects)).toList();
         return new PageResponse<>(items, found.getNumber(), found.getSize(), found.getTotalElements(),
                 found.getTotalPages());
     }
@@ -286,10 +283,8 @@ public class SafetySignalService {
         ForumUser member = users.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         List<SafetySignal> found = signals.findTop20ByUserIdOrderByCreatedAtDesc(member.getId());
-        Map<Long, Post> postsById = postsOf(found);
-        Map<Long, ProfilePost> wallById = wallPostsOf(found);
-        Map<Long, ProfilePostComment> commentsById = commentsOf(found);
-        return found.stream().map(signal -> toDto(signal, postsById, wallById, commentsById)).toList();
+        Subjects subjects = subjectsOf(found);
+        return found.stream().map(signal -> toDto(signal, subjects)).toList();
     }
 
     /**
@@ -315,7 +310,7 @@ public class SafetySignalService {
                 "Revisada: " + request.outcome() + note);
         audit.record(reviewerUsername, "safety_signal_reviewed",
                 "Señal de apoyo " + signal.getPublicKey() + " revisada (" + request.outcome() + ")");
-        return toDto(signal, postsOf(List.of(signal)), wallPostsOf(List.of(signal)), commentsOf(List.of(signal)));
+        return toDto(signal, subjectsOf(List.of(signal)));
     }
 
     // ── Lexicon administration ───────────────────────────────────────────────
@@ -428,12 +423,26 @@ public class SafetySignalService {
 
     // ── Mapping ──────────────────────────────────────────────────────────────
 
-    private SafetySignalDto toDto(SafetySignal signal, Map<Long, Post> postsById, Map<Long, ProfilePost> wallById,
-            Map<Long, ProfilePostComment> commentsById) {
-        Post post = signal.getPostId() == null ? null : postsById.get(signal.getPostId());
-        ProfilePost wallPost = signal.getProfilePostId() == null ? null : wallById.get(signal.getProfilePostId());
+    /**
+     * What a page of signals points at, each kind read once for the whole
+     * page: the messages, the wall posts, the wall comments and the cards of
+     * the members concerned.
+     */
+    private record Subjects(Map<Long, Post> posts, Map<Long, ProfilePost> wallPosts,
+            Map<Long, ProfilePostComment> comments, Map<Long, MemberCardDto> cards) {
+    }
+
+    private Subjects subjectsOf(List<SafetySignal> page) {
+        return new Subjects(postsOf(page), wallPostsOf(page), commentsOf(page),
+                userMapper.toCards(page.stream().map(SafetySignal::getUser).toList()));
+    }
+
+    private SafetySignalDto toDto(SafetySignal signal, Subjects subjects) {
+        Post post = signal.getPostId() == null ? null : subjects.posts().get(signal.getPostId());
+        ProfilePost wallPost = signal.getProfilePostId() == null ? null
+                : subjects.wallPosts().get(signal.getProfilePostId());
         ProfilePostComment comment = signal.getProfileCommentId() == null ? null
-                : commentsById.get(signal.getProfileCommentId());
+                : subjects.comments().get(signal.getProfileCommentId());
         String excerpt = null;
         boolean deleted;
         String threadKey = null;
@@ -469,7 +478,8 @@ public class SafetySignalService {
         List<String> matched = signal.getMatchedTerms() == null || signal.getMatchedTerms().isBlank()
                 ? List.of()
                 : Arrays.stream(signal.getMatchedTerms().split(", ")).toList();
-        return new SafetySignalDto(signal.getPublicKey(), userMapper.toCard(signal.getUser()), signal.getSource(),
+        return new SafetySignalDto(signal.getPublicKey(), subjects.cards().get(signal.getUser().getId()),
+                signal.getSource(),
                 signal.getSeverity(), signal.getContentType(), signal.getThreadId(), threadKey, threadTitle,
                 signal.getPostId(), postKey, signal.getProfilePostId(), signal.getProfileCommentId(), owner, excerpt,
                 deleted, matched, signal.getReporter() == null ? null : signal.getReporter().getUsername(),

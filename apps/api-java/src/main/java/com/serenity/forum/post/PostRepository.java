@@ -76,11 +76,6 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
             @Param("pinned") boolean pinned, @Param("createdAt") Instant createdAt, @Param("postId") Long postId);
 
     /**
-     * The opening message of a thread, used by the RSS feed excerpt.
-     */
-    java.util.Optional<Post> findFirstByThreadIdOrderByCreatedAtAsc(Long threadId);
-
-    /**
      * Ids of the opening message of each of the given threads —the earliest
      * one written—, so a feed can tell "opened a thread" from "replied in".
      * The same instant twice in one thread (the demo seed does that) returns
@@ -89,6 +84,14 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     @Query("select p.id from Post p where p.thread.id in :threadIds "
             + "and p.createdAt = (select min(o.createdAt) from Post o where o.thread.id = p.thread.id)")
     List<Long> findOpeningPostIds(@Param("threadIds") java.util.Collection<Long> threadIds);
+
+    /**
+     * The opening messages themselves, same rule as {@link #findOpeningPostIds}:
+     * the excerpts of a whole feed in one read.
+     */
+    @Query("select p from Post p where p.thread.id in :threadIds "
+            + "and p.createdAt = (select min(o.createdAt) from Post o where o.thread.id = p.thread.id)")
+    List<Post> findOpeningPosts(@Param("threadIds") java.util.Collection<Long> threadIds);
 
     /**
      * The newest visible message of each of the given threads —not deleted, not

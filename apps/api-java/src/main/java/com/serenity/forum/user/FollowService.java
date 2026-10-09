@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * XenForo style follower graph: members follow each other to keep their
@@ -95,9 +96,8 @@ public class FollowService {
     @Transactional(readOnly = true)
     public List<MemberCardDto> followers(String username) {
         ForumUser user = requireUser(username);
-        return followRepository.findByFollowedIdOrderByCreatedAtDesc(user.getId()).stream()
-                .map(follow -> toCard(follow.getFollower()))
-                .toList();
+        return toCards(followRepository.findByFollowedIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(UserFollow::getFollower).toList());
     }
 
     /**
@@ -106,9 +106,8 @@ public class FollowService {
     @Transactional(readOnly = true)
     public List<MemberCardDto> following(String username) {
         ForumUser user = requireUser(username);
-        return followRepository.findByFollowerIdOrderByCreatedAtDesc(user.getId()).stream()
-                .map(follow -> toCard(follow.getFollowed()))
-                .toList();
+        return toCards(followRepository.findByFollowerIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(UserFollow::getFollowed).toList());
     }
 
     /**
@@ -146,7 +145,9 @@ public class FollowService {
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 
-    private MemberCardDto toCard(ForumUser user) {
-        return userMapper.toCard(user);
+    /** The cards of a listing in order, their settings read once for all of them. */
+    private List<MemberCardDto> toCards(List<ForumUser> members) {
+        Map<Long, MemberCardDto> cards = userMapper.toCards(members);
+        return members.stream().map(member -> cards.get(member.getId())).toList();
     }
 }

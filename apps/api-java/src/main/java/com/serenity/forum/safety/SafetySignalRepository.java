@@ -24,16 +24,20 @@ public interface SafetySignalRepository extends JpaRepository<SafetySignal, Long
      * queries rather than one with «:status is null or …»: PostgreSQL cannot
      * type an untyped null parameter and would refuse the single form.
      */
-    @Query("select s from SafetySignal s "
+    @Query(value = "select s from SafetySignal s join fetch s.user left join fetch s.reporter "
+            + "left join fetch s.reviewedBy "
             + "order by case when s.status = com.serenity.forum.safety.SafetySignalStatus.OPEN then 0 else 1 end, "
             + "case when s.severity = com.serenity.forum.safety.SafetySeverity.HIGH then 0 else 1 end, "
-            + "s.createdAt desc")
+            + "s.createdAt desc",
+            countQuery = "select count(s) from SafetySignal s")
     Page<SafetySignal> queue(Pageable pageable);
 
     /** Same order, narrowed to one status. */
-    @Query("select s from SafetySignal s where s.status = :status "
+    @Query(value = "select s from SafetySignal s join fetch s.user left join fetch s.reporter "
+            + "left join fetch s.reviewedBy where s.status = :status "
             + "order by case when s.severity = com.serenity.forum.safety.SafetySeverity.HIGH then 0 else 1 end, "
-            + "s.createdAt desc")
+            + "s.createdAt desc",
+            countQuery = "select count(s) from SafetySignal s where s.status = :status")
     Page<SafetySignal> queue(@Param("status") SafetySignalStatus status, Pageable pageable);
 
     long countByStatus(SafetySignalStatus status);

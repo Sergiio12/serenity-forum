@@ -20,9 +20,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Private conversations between members: inbox, reading, replying, marking as
@@ -62,10 +67,10 @@ public class ConversationService {
     @Transactional(readOnly = true)
     public PageResponse<ConversationSummaryDto> list(String viewerUsername, int page, int size) {
         ForumUser viewer = userService.requireUser(viewerUsername);
-        Page<ConversationSummaryDto> rows = participantRepository
-                .findActiveInbox(viewer.getId(), Pagination.limited(page, size))
-                .map(this::toSummary);
-        return new PageResponse<>(rows.getContent(), rows.getNumber(), rows.getSize(),
+        Page<ConversationParticipant> rows = participantRepository
+                .findActiveInbox(viewer.getId(), Pagination.limited(page, size));
+        List<ConversationSummaryDto> items = toSummaries(viewer, rows.getContent());
+        return new PageResponse<>(items, rows.getNumber(), rows.getSize(),
                 rows.getTotalElements(), rows.getTotalPages());
     }
 
@@ -123,7 +128,7 @@ public class ConversationService {
         requireMembership(viewerUsername, conversationId);
         Conversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new NotFoundException("Conversación", conversationId));
-        List<ConversationMessage> newestFirst = messageRepository.findByConversationIdOrderByIdDesc(conversationId,
+        List<ConversationMessage> newestFirst = messageRepository.findWindowNewestFirst(conversationId,
                 PageRequest.of(0, MAX_MESSAGES_SHOWN));
         List<ConversationMessage> messages = new ArrayList<>(newestFirst);
         Collections.reverse(messages);
@@ -211,37 +216,68 @@ public class ConversationService {
         }
     }
 
-    private ConversationSummaryDto toSummary(ConversationParticipant participant) {
-        Conversation conversation = participant.getConversation();
-        List<ConversationParticipant> recipients = participantRepository
-                .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId());
-        ConversationMessage last = messageRepository.findFirstByConversationIdOrderByIdDesc(conversation.getId())
-                .orElse(null);
-        long unread = messageRepository.countByConversationIdAndAuthorIdNotAndCreatedAtAfter(conversation.getId(),
-                participant.getUser().getId(), participant.getLastReadAt() == null
-                        ? Instant.EPOCH
-                        : participant.getLastReadAt());
-        ConversationSummaryDto.LastMessageDto preview = last == null
-                ? null
-                : new ConversationSummaryDto.LastMessageDto(last.getAuthor().getUsername(),
-                        excerpt(last.getBody()), last.getCreatedAt());
-        return new ConversationSummaryDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
-                userService.toCard(conversation.getCreator()), toCards(recipients), preview, unread,
-                conversation.getCreatedAt());
+    /**
+     * The summaries of one inbox page from a fixed number of reads: the
+     * recipients of every conversation, the newest message of each, the
+     * unread counts and the member cards, each once for the whole page.
+     */
+    private List<ConversationSummaryDto> toSummaries(ForumUser viewer, List<ConversationParticipant> memberships) {
+        if (memberships.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = memberships.stream().map(m -> m.getConversation().getId()).toList();
+        Map<Long, List<ConversationParticipant>> recipients = participantRepository.findActiveByConversationIdIn(ids)
+                .stream().collect(Collectors.groupingBy(p -> p.getConversation().getId(), LinkedHashMap::new,
+                        Collectors.toList()));
+        Map<Long, ConversationMessage> latest = new HashMap<>();
+        for (ConversationMessage message : messageRepository.findLatestByConversationIdIn(ids)) {
+            latest.put(message.getConversation().getId(), message);
+        }
+        Map<Long, Long> unread = new HashMap<>();
+        for (Object[] row : messageRepository.countUnreadByConversation(viewer.getId(), ids, Instant.EPOCH)) {
+            unread.put((Long) row[0], (Long) row[1]);
+        }
+        Set<ForumUser> members = new LinkedHashSet<>();
+        for (ConversationParticipant membership : memberships) {
+            members.add(membership.getConversation().getCreator());
+            recipients.getOrDefault(membership.getConversation().getId(), List.of())
+                    .forEach(p -> members.add(p.getUser()));
+        }
+        Map<Long, MemberCardDto> cards = userService.toCards(members);
+        List<ConversationSummaryDto> summaries = new ArrayList<>(memberships.size());
+        for (ConversationParticipant membership : memberships) {
+            Conversation conversation = membership.getConversation();
+            ConversationMessage last = latest.get(conversation.getId());
+            ConversationSummaryDto.LastMessageDto preview = last == null
+                    ? null
+                    : new ConversationSummaryDto.LastMessageDto(last.getAuthor().getUsername(),
+                            excerpt(last.getBody()), last.getCreatedAt());
+            List<MemberCardDto> recipientCards = recipients.getOrDefault(conversation.getId(), List.of()).stream()
+                    .map(p -> cards.get(p.getUser().getId())).toList();
+            summaries.add(new ConversationSummaryDto(conversation.getId(), conversation.getPublicKey(),
+                    conversation.getTitle(), cards.get(conversation.getCreator().getId()), recipientCards, preview,
+                    unread.getOrDefault(conversation.getId(), 0L), conversation.getCreatedAt()));
+        }
+        return summaries;
     }
 
     private ConversationDetailDto toDetail(Conversation conversation, List<ConversationMessage> messages,
             long messageCount) {
         List<ConversationParticipant> recipients = participantRepository
                 .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId());
-        List<ConversationMessageDto> rendered = messages.stream().map(this::toMessageDto).toList();
+        Set<ForumUser> members = new LinkedHashSet<>();
+        members.add(conversation.getCreator());
+        recipients.forEach(p -> members.add(p.getUser()));
+        messages.forEach(m -> members.add(m.getAuthor()));
+        Map<Long, MemberCardDto> cards = userService.toCards(members);
+        List<ConversationMessageDto> rendered = messages.stream()
+                .map(message -> new ConversationMessageDto(message.getId(), cards.get(message.getAuthor().getId()),
+                        message.getBody(), message.getCreatedAt()))
+                .toList();
         return new ConversationDetailDto(conversation.getId(), conversation.getPublicKey(), conversation.getTitle(),
-                userService.toCard(conversation.getCreator()), toCards(recipients), rendered, messageCount,
+                cards.get(conversation.getCreator().getId()),
+                recipients.stream().map(p -> cards.get(p.getUser().getId())).toList(), rendered, messageCount,
                 conversation.getCreatedAt());
-    }
-
-    private List<MemberCardDto> toCards(List<ConversationParticipant> participants) {
-        return participants.stream().map(participant -> userService.toCard(participant.getUser())).toList();
     }
 
     private ConversationMessageDto toMessageDto(ConversationMessage message) {
