@@ -4,6 +4,40 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.98.0] — 2026-10-09
+
+Pedir ayuda sin hablar: la vía escrita de cada país en la tarjeta de apoyo y en la página
+de ayuda, y los textos de arranque dejan de suponer España (B-19).
+
+### Añadido
+
+- `HelpCountry.write` en `core/help-countries.ts`: el canal por chat, SMS o mensajería de
+  la línea de cada país, solo donde lo ofrece un servicio oficial o de larga trayectoria
+  (España: chat y lengua de signos del 024; Estados Unidos: SMS al 988 con AYUDA para
+  español y chat de 988lifeline.org; Colombia: WhatsApp de la Línea 106; México: WhatsApp
+  del Consejo Ciudadano; Perú: WhatsApp de Infosalud; Chile: Saludablemente; otro país:
+  el filtro por texto de Find a Helpline). Argentina sigue solo con teléfonos: no hay
+  canal escrito oficial que citar.
+- La tarjeta de apoyo tras un mensaje difícil añade la línea «si prefieres escribir» con
+  ese canal (SMS abre `sms:`, la web abre en pestaña nueva con `rel="noopener"`); la
+  página de ayuda la muestra como fila propia bajo las líneas del país. `smsHref` y
+  `writeHref` viven junto a `telHref` en `help-country.service.ts`.
+
+### Cambiado
+
+- Los hilos fijados que siembra un foro vacío (`DataSeeder`): las normas remiten a la
+  página de ayuda —líneas del país, también por chat o mensaje— en lugar de «llama al
+  112», y el hilo de recursos presenta primero la página por países y después las líneas
+  de España, con el chat y la lengua de signos del 024. Solo afecta a instalaciones
+  nuevas: el seeder no toca una base con datos.
+
+### Verificación
+
+- `support-card.component.spec` (+1 y ampliado: vía escrita de España, SMS de EE. UU.,
+  silencio en Argentina), `help.component.spec` (+2: fila escrita por país y
+  catálogo con SMS o `https://` en toda vía), `crisis-line.component.spec` sin cambios.
+- API 471 pruebas, Jest 648 (96 suites), checkstyle y eslint limpios, `ng build`.
+
 ## [2.97.0] — 2026-10-09
 
 Diez listados que crecían en consultas con cada fila cuestan ahora lo mismo tengan tres

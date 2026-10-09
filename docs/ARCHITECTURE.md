@@ -240,7 +240,12 @@ país elegido en la página de ayuda (detección por zona horaria, selector reco
 redacta el aviso «¿Necesitas ayuda urgente? Llama al …» con la línea y el número de
 emergencias de ese país. Lo usan el pie, la entrada, la portada, la tarjeta de apoyo
 tras un mensaje difícil, la puerta de sanción y la pista al responder, así que un cambio
-de país —o de número oficial en `core/help-countries.ts`— llega a todos a la vez.
+de país —o de número oficial en `core/help-countries.ts`— llega a todos a la vez. Cada
+país puede declarar además una **vía escrita** (`write`: chat, SMS o mensajería de un
+servicio oficial) que la tarjeta de apoyo y la página de ayuda ofrecen como «si prefieres
+escribir»; donde no hay un canal oficial que citar, no se inventa: se muestran solo los
+teléfonos. Los textos que siembra un foro vacío (`DataSeeder`) remiten a esa página en
+lugar de fijar un número.
 
 El inventario pieza por pieza está en el `README`. Se quitó de aquí porque enumeraba
 un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía

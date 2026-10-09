@@ -1,6 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
 
-import { detectCountryCode, HELP_COUNTRIES, HelpCountry } from './help-countries';
+import { detectCountryCode, HELP_COUNTRIES, HelpCountry, HelpWrite } from './help-countries';
+
+export type { HelpWrite } from './help-countries';
 
 /** Where the browser remembers the country picked on the help page. */
 export const HELP_COUNTRY_KEY = 'serenity.help-country';
@@ -8,6 +10,16 @@ export const HELP_COUNTRY_KEY = 'serenity.help-country';
 /** Dial-safe href: strips the display spaces of a phone number. */
 export function telHref(tel: string): string {
   return `tel:${tel.replace(/\s/g, '')}`;
+}
+
+/** Text-safe href for a number that answers SMS, same spacing rule. */
+export function smsHref(number: string): string {
+  return `sms:${number.replace(/\s/g, '')}`;
+}
+
+/** The link that opens a written channel: SMS when the service is text-based, its web otherwise. */
+export function writeHref(write: HelpWrite): string {
+  return write.sms ? smsHref(write.sms) : (write.url ?? '/ayuda');
 }
 
 /**

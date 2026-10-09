@@ -68,6 +68,16 @@
         </span>
       </div>
     }
+    @if (country().write; as write) {
+      <div class="resource-row write">
+        <strong><app-icon name="mail" [size]="14" /> Si prefieres escribir</strong>
+        <span class="muted">
+          @if (write.sms) { <a [href]="smsHref(write.sms)">SMS al {{ write.sms }}</a> · }
+          @if (write.url) { <a [href]="write.url" target="_blank" rel="noopener">{{ shortUrl(write.url) }}</a> · }
+          {{ write.label }}: {{ write.detail }}
+        </span>
+      </div>
+    }
     <div class="card-body muted">
       También puedes leer el hilo fijado <a routerLink="/c/guias">Guías y recursos</a> del foro.
     </div>

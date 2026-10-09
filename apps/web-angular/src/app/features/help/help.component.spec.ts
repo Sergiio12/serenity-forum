@@ -93,6 +93,37 @@ describe('HelpComponent — ayuda y recursos por país', () => {
       .toBe(true);
   });
 
+  it('ofrece la vía escrita del país cuando existe y la calla cuando no', () => {
+    const row = fixture.nativeElement.querySelector('.resource-row.write');
+    expect(row).not.toBeNull();
+    expect(row.textContent).toContain('Si prefieres escribir');
+    expect(row.textContent).toContain('Chat del 024');
+    const link: HTMLAnchorElement | null = row.querySelector('a[href="https://www.sanidad.gob.es/linea024/"]');
+    expect(link?.getAttribute('rel')).toBe('noopener');
+    expect(row.textContent).toContain('sanidad.gob.es/linea024');
+
+    const usChip = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('.chip'))
+      .find((chip) => chip.textContent?.includes('Estados Unidos'));
+    usChip?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.resource-row.write a[href="sms:988"]')).not.toBeNull();
+
+    const arChip = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('.chip'))
+      .find((chip) => chip.textContent?.includes('Argentina'));
+    arChip?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.resource-row.write')).toBeNull();
+  });
+
+  it('toda vía escrita del catálogo tiene un SMS o una web a la que ir', () => {
+    for (const country of HELP_COUNTRIES) {
+      if (country.write) {
+        expect(Boolean(country.write.sms || country.write.url)).toBe(true);
+        expect(country.write.url ?? 'https://').toMatch(/^https:\/\//);
+      }
+    }
+  });
+
   it('«Otro país» ofrece el directorio internacional en lugar de teléfonos locales', () => {
     fixture.componentInstance.setCountry('INTL');
     fixture.detectChanges();

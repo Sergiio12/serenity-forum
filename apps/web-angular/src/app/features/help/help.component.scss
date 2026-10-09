@@ -20,6 +20,7 @@
 
   strong { color: var(--text); }
   &.urgent strong { color: var(--warn); }
+  &.write strong { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--brand); }
 }
 
 

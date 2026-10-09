@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
-import { HelpCountryService, telHref } from '../../core/help-country.service';
+import { HelpCountryService, smsHref, telHref } from '../../core/help-country.service';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 
@@ -45,6 +45,15 @@ export class HelpComponent {
   /** Dial-safe href: strips display spaces from a phone number. */
   telHref(tel: string): string {
     return telHref(tel);
+  }
+
+  smsHref(number: string): string {
+    return smsHref(number);
+  }
+
+  /** «988lifeline.org/chat» instead of the full address, for the resource rows. */
+  shortUrl(url: string): string {
+    return url.replace(/^https?:\/\//, '').replace(/\/$/, '');
   }
 
   /** Picks a country and remembers it in this browser. */

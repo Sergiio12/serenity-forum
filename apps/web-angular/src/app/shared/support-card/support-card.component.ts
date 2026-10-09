@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { HelpCountryService, telHref } from '../../core/help-country.service';
+import { HelpCountryService, HelpWrite, telHref, writeHref } from '../../core/help-country.service';
 import { SupportNudgeService } from '../../core/support-nudge.service';
 import { AppIconComponent } from '../icon/icon.component';
 
@@ -31,6 +31,12 @@ import { AppIconComponent } from '../icon/icon.component';
               <li><a [href]="href(tel)"><app-icon name="megaphone" [size]="13" /> Línea {{ tel }}</a> <small>{{ country().crisis.note }}</small></li>
             }
             <li><a [href]="href(country().emergency)"><app-icon name="megaphone" [size]="13" /> {{ country().emergency }}</a> <small>emergencias, si hay peligro inmediato</small></li>
+            @if (country().write; as write) {
+              <li>
+                <a [href]="writeHref(write)" [attr.target]="write.sms ? null : '_blank'" [attr.rel]="write.sms ? null : 'noopener'"><app-icon name="mail" [size]="13" /> {{ write.label }}</a>
+                <small>si prefieres escribir: {{ write.detail }}</small>
+              </li>
+            }
             <li><a routerLink="/ayuda" (click)="nudge.dismiss()"><app-icon name="book" [size]="13" /> Recursos de ayuda</a> <small>otros países y maneras de pedir apoyo</small></li>
           </ul>
           <p class="support-note">Este foro no sustituye la atención profesional; el equipo está cerca si lo necesitas.</p>
@@ -84,5 +90,9 @@ export class SupportCardComponent {
 
   protected href(tel: string): string {
     return telHref(tel);
+  }
+
+  protected writeHref(write: HelpWrite): string {
+    return writeHref(write);
   }
 }
