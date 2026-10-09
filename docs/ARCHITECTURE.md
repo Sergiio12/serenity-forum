@@ -397,6 +397,14 @@ la clave de firma y la URL pública, no siembra datos y confía en un salto de
 proxy (`SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`) para leer la dirección real del
 cliente.
 
+Lo persistente cabe en un volumen (`serenity-data`: H2 en fichero y avatares)
+o en PostgreSQL más ese volumen para los avatares, y cada caso tiene su copia
+verificada: `deploy/data-backup.sh` detiene la API unos segundos para empaquetar
+el volumen de forma coherente (H2 no admite copia en caliente) y la rearranca en
+un `trap`; `deploy/postgres-backup.sh` hace un `pg_dump` custom comprobado con
+`pg_restore --list`. Ambos escriben SHA-256 y aplican retención por días; la
+restauración está descrita paso a paso en `deploy/README.md`.
+
 Un foro sin semilla nace vacío y todo lo administrativo exige un
 administrador: **la primera cuenta que se registra lo es** (`AuthService`),
 y desde la segunda todas nacen miembros. Es la regla de Discourse, Ghost o

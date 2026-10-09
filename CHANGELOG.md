@@ -4,6 +4,40 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.99.0] — 2026-10-09
+
+### Añadido
+
+- `deploy/data-backup.sh`: copia verificada del volumen de datos del despliegue por defecto
+  (H2 en fichero + avatares). Detiene la API el tiempo justo para que la copia sea coherente
+  (H2 no admite copia en caliente), empaqueta `/app/data` con la propia imagen de la API —sin
+  descargar ninguna otra—, comprueba que el archivo se lee, escribe SHA-256, aplica retención
+  por días y rearranca la API en un `trap` aunque la copia falle. `deploy/README.md` describe
+  la restauración paso a paso y qué significa que Flyway acepte o rechace la copia al arrancar.
+
+### Cambiado
+
+- Las respuestas 429 llevan `Retry-After` (RFC 6585): `RateLimiter.retryAfter` calcula cuándo
+  la ventana deslizante libera un hueco (redondeado hacia arriba, mínimo 1 s) y las tres
+  excepciones de ritmo (`TooManyAttemptsException`, `FloodingException`, exportación de datos)
+  heredan de una `RateLimitedException` común que `RestExceptionHandler` convierte en cabecera.
+  La SPA (`problemMessage`) añade «Podrás volver a intentarlo en 45 segundos / un minuto / unas
+  2 horas / mañana» a cualquier 429 que la traiga, sin tocar las dieciséis pantallas que ya
+  usan esa función.
+- CORS expone `Retry-After` y `ETag`: en el despliegue recomendado (un solo origen) no cambia
+  nada; un cliente en otro origen deja de ver un 429 mudo y una lectura pública sin validador.
+- ShellCheck (`make lint-sh`) revisa también `deploy/*.sh`.
+- Documentación: los recuentos de migraciones Flyway que seguían diciendo 45 o `V47`
+  (`README.md`, `docs/API.md`, `docs/API-STARTUP.md`, `deploy/README.md`) dicen 48 / `V48`,
+  como `docs/SCHEMA.md`, que se genera.
+
+### Verificación
+
+- `RateLimiterTest` (+1: espera exacta, redondeo, mínimo y clave desconocida),
+  `LoginRateLimitBypassTest` y `MemberExportFlowTest` comprueban la cabecera en el 429 real;
+  `problem-detail.spec` (+1) cubre las escalas y los casos sin cabecera, con fecha o con otro
+  estado. `bash -n` y ShellCheck limpios sobre el script nuevo.
+
 ## [2.98.1] — 2026-10-09
 
 ### Seguridad y límites

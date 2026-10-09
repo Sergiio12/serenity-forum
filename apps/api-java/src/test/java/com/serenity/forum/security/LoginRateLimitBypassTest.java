@@ -6,6 +6,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -27,8 +28,11 @@ class LoginRateLimitBypassTest extends BaseIntegrationTest {
         attempt(username, "198.51.100.2").andExpect(status().isUnauthorized());
         attempt(username, "198.51.100.3").andExpect(status().isUnauthorized());
 
-        // Fourth attempt, fourth header: the wall is the same one.
-        attempt(username, "198.51.100.99").andExpect(status().isTooManyRequests());
+        // Fourth attempt, fourth header: the wall is the same one, and it
+        // says how long it stands (the login window, in seconds).
+        String retryAfter = attempt(username, "198.51.100.99").andExpect(status().isTooManyRequests())
+                .andReturn().getResponse().getHeader("Retry-After");
+        assertThat(Long.parseLong(retryAfter)).isBetween(1L, 15L * 60);
     }
 
     @Test

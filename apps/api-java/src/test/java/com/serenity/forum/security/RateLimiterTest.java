@@ -29,6 +29,26 @@ class RateLimiterTest {
     }
 
     @Test
+    void saysHowLongUntilTheWindowFreesASlot() {
+        // Five hits a minute apart fill the window; the oldest is 4 minutes
+        // old, so the next slot frees in 15 - 4 = 11 minutes.
+        for (int hit = 0; hit < 5; hit++) {
+            limiter.tryAcquire("login|203.0.113.7|nube", 5, WINDOW);
+            now.addAndGet(Duration.ofMinutes(1).toMillis());
+        }
+        now.addAndGet(-Duration.ofMinutes(1).toMillis());
+        assertThat(limiter.tryAcquire("login|203.0.113.7|nube", 5, WINDOW)).isFalse();
+
+        assertThat(limiter.retryAfter("login|203.0.113.7|nube")).isEqualTo(Duration.ofMinutes(11));
+        // Fractions round up and the floor is one second: a client that
+        // honours the header never retries inside the same window.
+        now.addAndGet(Duration.ofMinutes(11).toMillis() - 300);
+        assertThat(limiter.retryAfter("login|203.0.113.7|nube")).isEqualTo(Duration.ofSeconds(1));
+        // A key the limiter never saw —or already forgot— can retry at once.
+        assertThat(limiter.retryAfter("login|203.0.113.7|desconocida")).isZero();
+    }
+
+    @Test
     void eachKeyIsCountedApart() {
         for (int hit = 0; hit < 5; hit++) {
             limiter.tryAcquire("login|203.0.113.7|nube", 5, WINDOW);

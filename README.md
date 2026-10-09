@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.98.1-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.99.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -114,7 +114,7 @@ scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 45 migraciones** de esquema automáticamente (`V1`–`V45`).
+primer arranque y **Flyway aplica las 48 migraciones** de esquema automáticamente (`V1`–`V48`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
@@ -511,7 +511,8 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Sin oráculo de nombres**: la comprobación en vivo de disponibilidad de usuario tiene su
   propio techo (60/h por IP), así que no sirve para enumerar miembros registrados.
 - **Techos anti-flood por cuenta**: hilos 5/h, respuestas 60/h, acciones de muro 30/h, privados
-  120/h y reportes 10/h; una cuenta dañada no puede ahogar el foro y cada 429 explica el canal.
+  120/h y reportes 10/h; una cuenta dañada no puede ahogar el foro y cada 429 explica el canal
+  y dice cuándo se libera (`Retry-After`), que la SPA traduce a «podrás volver a intentarlo en…».
 - **URL con claves públicas**: hilos, posts, conversaciones y muro se nombran por `publicKey`
   en la barra y en los enlaces; no hay PK numérico que enumerar ni adivinar, y los guards del
   servidor aceptan la clave o el ID interno del staff indistintamente. Las pantallas de hilo y
@@ -673,7 +674,7 @@ docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROAD
                        BACKLOG.md, TECHNICAL-AUDIT.md y adr/ (12 decisiones)
 .github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
                        ISSUE_TEMPLATE/, CODEOWNERS, SECURITY.md, dependabot.yml
-deploy/                Dockerfile de la API y de la SPA, plantilla de nginx y compose.yml
+deploy/                Dockerfile de la API y de la SPA, plantilla de nginx, compose.yml y scripts de backup
 Makefile               33 objetivos de desarrollo (`make help`)
 .guard                 política del auditor estático (clave = valor)
 .deps-audit.json       política de dependencias (umbral, excepciones con caducidad)

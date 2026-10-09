@@ -16,7 +16,11 @@ export interface ProblemDocument {
   errors?: string[];
 }
 
-type ProblemCarrier = { status?: number; error?: ProblemDocument | string | null };
+type ProblemCarrier = {
+  status?: number;
+  error?: ProblemDocument | string | null;
+  headers?: { get(name: string): string | null } | null;
+};
 
 /** The problem document of an HTTP error, or null when the body is not one. */
 export function problemOf(error: unknown): ProblemDocument | null {
@@ -42,7 +46,34 @@ export function problemMessage(error: unknown, fallback: string): string {
     return humanizeFieldError(first);
   }
   const detail = problem?.detail?.trim();
-  return detail ? detail : fallback;
+  const message = detail ? detail : fallback;
+  // A rate limit that says when it lifts (Retry-After, seconds) turns «más
+  // tarde» into a time the person can plan around.
+  const wait = problemStatus(error) === 429 ? retryAfterSeconds(error) : 0;
+  return wait > 0 ? `${withFullStop(message)} Podrás volver a intentarlo ${inAbout(wait)}.` : message;
+}
+
+/** The `Retry-After` of a response in seconds, 0 when absent or not a delay in seconds. */
+export function retryAfterSeconds(error: unknown): number {
+  const raw = (error as ProblemCarrier | null | undefined)?.headers?.get?.('Retry-After');
+  const seconds = raw ? Number.parseInt(raw, 10) : Number.NaN;
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
+/** «en un minuto», «en unos 3 minutos», «en unas 2 horas», «mañana». */
+function inAbout(seconds: number): string {
+  if (seconds < 60) {
+    return seconds === 1 ? 'en un segundo' : `en ${seconds} segundos`;
+  }
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 60) {
+    return minutes === 1 ? 'en un minuto' : `en unos ${minutes} minutos`;
+  }
+  const hours = Math.ceil(minutes / 60);
+  if (hours < 24) {
+    return hours === 1 ? 'en una hora' : `en unas ${hours} horas`;
+  }
+  return 'mañana';
 }
 
 /**

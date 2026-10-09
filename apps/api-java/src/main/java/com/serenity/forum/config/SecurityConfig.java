@@ -153,6 +153,9 @@ public class SecurityConfig {
         configuration.setAllowedOriginPatterns(properties.cors().allowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        // A browser on another origin only sees the simple response headers;
+        // the wait of a 429 and the validator of the public reads must be opted in.
+        configuration.setExposedHeaders(List.of("Retry-After", "ETag"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
         return source;

@@ -10,6 +10,7 @@ deploy/
   nginx/default.conf.template    SPA + proxy inverso de /api (SSE incluido)
   compose.yml                    api + web + volumen de datos H2
   compose.postgres.yml           override opcional con PostgreSQL 16
+  data-backup.sh                 copia verificada del volumen de datos (H2 + avatares)
   postgres-backup.sh             dump verificado de PostgreSQL
   .env.example                   variables; copiar a deploy/.env
 ```
@@ -153,7 +154,7 @@ docker compose -f deploy/compose.yml -f deploy/compose.postgres.yml \
 
 El override crea el volumen `serenity-postgres`, espera a `pg_isready` y activa
 `SPRING_PROFILES_ACTIVE=prod,postgres`. El perfil del API usa el driver JDBC de
-PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 45 migraciones
+PostgreSQL, `ddl-auto: validate` y una copia dialectal de las 48 migraciones
 Flyway en `db/migration-postgres`; las migraciones H2 por defecto no se editan.
 Las credenciales se pasan solo por variables (`POSTGRES_DB`, `POSTGRES_USER`,
 `POSTGRES_PASSWORD`). Para una base PostgreSQL externa se puede omitir el
@@ -162,6 +163,39 @@ servicio `postgres` y declarar `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
 
 Para otra base de datos, `SERENITY_DB_URL`, `SERENITY_DB_USERNAME` y
 `SERENITY_DB_PASSWORD` se leen tal cual (`application-prod.yml`).
+
+### Backup y restauración del volumen de datos (H2 y avatares)
+
+En el despliegue por defecto todo lo persistente vive en el volumen
+`serenity-data`: la base H2 (`serenity.mv.db`) y los avatares. H2 escribe en el
+fichero mientras la API está viva, así que una copia en caliente puede no abrir.
+`deploy/data-backup.sh` detiene la API el tiempo justo (unos segundos; nginx
+responde mientras tanto con su página de «no disponible»), empaqueta el volumen
+con la propia imagen de la API, comprueba que el archivo se lee, escribe un
+checksum SHA-256 y arranca la API de nuevo aunque algo falle por el camino:
+
+```bash
+SERENITY_BACKUP_DIR=/srv/serenity/backups \
+SERENITY_BACKUP_RETENTION_DAYS=14 \
+deploy/data-backup.sh
+```
+
+Para restaurar, detén la API, vacía el volumen y vuelca el archivo con la
+misma imagen; conserva antes una copia del estado actual:
+
+```bash
+docker compose -f deploy/compose.yml stop api
+docker compose -f deploy/compose.yml run --rm --no-deps --entrypoint sh -T api \
+  -c 'cd /app/data && rm -rf ./* && tar xzf -' \
+  < /srv/serenity/backups/serenity-data-YYYYMMDDTHHMMSSZ.tar.gz
+docker compose -f deploy/compose.yml start api
+```
+
+Flyway valida al arrancar que el esquema restaurado coincide con el de la
+imagen: restaurar una copia antigua en una imagen más nueva aplica las
+migraciones pendientes; restaurar una copia nueva en una imagen antigua no
+arranca, y es la señal correcta. Con PostgreSQL este mismo script sigue
+cubriendo los avatares; la base se respalda con el siguiente.
 
 ### Backup y restauración de PostgreSQL
 
@@ -242,7 +276,7 @@ podía sin él, con los mismos valores que reciben los contenedores:
 - La API arranca con el perfil `prod` y **solo variables de entorno**
   (`SPRING_PROFILES_ACTIVE`, `SERENITY_JWT_SECRET`, `SERENITY_PUBLIC_BASE_URL`,
   `SERENITY_DB_URL` a una ruta absoluta, `SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`,
-  `TZ`): 45 migraciones aplicadas sobre un esquema vacío, `/api/health` y `/api/health/ready` en
+  `TZ`): 48 migraciones aplicadas sobre un esquema vacío, `/api/health` y `/api/health/ready` en
   200, ninguna cuenta sembrada. La primera cuenta
   registrada nace `ADMIN` y
   crea un grupo (201); la segunda nace `MEMBER`. Con un salto de confianza,

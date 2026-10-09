@@ -61,12 +61,18 @@ public class RestExceptionHandler {
      * and server errors are recorded as anomalies.
      */
     @ExceptionHandler(ApiException.class)
-    public ProblemDetail handleApiException(ApiException ex) {
+    public ResponseEntity<ProblemDetail> handleApiException(ApiException ex) {
         int status = ex.getStatus().value();
         if (status >= 500 || status == 429) {
             incidents.capture(ex, status, currentPath(), currentMethod());
         }
-        return build(ex.getStatus(), ex.getMessage());
+        HttpHeaders headers = new HttpHeaders();
+        // RFC 6585: a 429 may say when to come back. Seconds, never zero —the
+        // limiter rounds up—, and omitted when the limit cannot tell.
+        if (ex instanceof RateLimitedException limited && !limited.getRetryAfter().isZero()) {
+            headers.set(HttpHeaders.RETRY_AFTER, Long.toString(limited.getRetryAfter().toSeconds()));
+        }
+        return new ResponseEntity<>(build(ex.getStatus(), ex.getMessage()), headers, ex.getStatus());
     }
 
     /**

@@ -15,9 +15,11 @@ Notas transversales desde la 2.19.0:
   **100** filas (`size=9999` → 100).
 - **429 anti-abuso**: login/registro por IP; sondeo de nombres 60/h e IP; y por cuenta autenticada
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
-  por hora; exportación de datos propios 3 al día). El `detail` del error indica siempre qué canal se agotó.
+  por hora; exportación de datos propios 3 al día). El `detail` del error indica siempre qué canal se agotó
+  y la respuesta lleva `Retry-After` (segundos hasta que la ventana deslizante libera un hueco, nunca 0;
+  RFC 6585). CORS expone `Retry-After` y `ETag` para clientes en otro origen.
 
-Esquema de base: migraciones Flyway `V1`–`V47` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V48` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---

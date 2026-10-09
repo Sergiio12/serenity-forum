@@ -95,6 +95,31 @@ public class RateLimiter {
     }
 
     /**
+     * How long until the window of a key frees one slot: the age the oldest
+     * hit still counted has left. Meant for the {@code Retry-After} of a 429
+     * right after a rejected {@link #tryAcquire}; never less than one second,
+     * so a client that honours it does not retry inside the same window. A key
+     * that is not tracked (aged out, or never hit) can retry at once.
+     */
+    public Duration retryAfter(String key) {
+        Window entry = hits.get(key);
+        if (entry == null) {
+            return Duration.ZERO;
+        }
+        long now = clock.getAsLong();
+        long[] wait = new long[1];
+        hits.computeIfPresent(key, (ignored, current) -> {
+            Long oldest = current.oldest();
+            wait[0] = oldest == null ? 0 : oldest + current.millis - now;
+            return current;
+        });
+        if (wait[0] <= 0) {
+            return Duration.ZERO;
+        }
+        return Duration.ofSeconds(Math.max(1, (wait[0] + 999) / 1000));
+    }
+
+    /**
      * Rejections since start-up per scope —the part of the key before the first
      * {@code |}: {@code login}, {@code post}, {@code report}…—, sorted by scope.
      * Operators read it from {@code GET /api/metrics}: a burst in one scope is
@@ -180,6 +205,11 @@ public class RateLimiter {
         void hit(long now) {
             stamps.addLast(now);
             lastHit = now;
+        }
+
+        /** The oldest hit still counted, or null when the window is empty. */
+        Long oldest() {
+            return stamps.peekFirst();
         }
 
         int size() {

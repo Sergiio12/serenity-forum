@@ -90,8 +90,10 @@ public class MemberExportService {
      */
     @Transactional(readOnly = true)
     public MemberExportDto export(String username) {
-        if (!limiter.tryAcquire("export|" + username, EXPORTS_PER_DAY, DAY)) {
-            throw new FloodingException("Ya has descargado tus datos varias veces hoy. Vuelve a intentarlo mañana.");
+        String key = "export|" + username;
+        if (!limiter.tryAcquire(key, EXPORTS_PER_DAY, DAY)) {
+            throw new FloodingException("Ya has descargado tus datos varias veces hoy. Vuelve a intentarlo mañana.",
+                    limiter.retryAfter(key));
         }
         ForumUser member = users.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));

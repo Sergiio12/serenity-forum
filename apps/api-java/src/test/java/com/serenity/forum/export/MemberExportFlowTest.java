@@ -80,7 +80,11 @@ class MemberExportFlowTest extends BaseIntegrationTest {
         for (int attempt = 0; attempt < MemberExportService.EXPORTS_PER_DAY; attempt++) {
             getAs("/api/members/me/export", token).andExpect(status().isOk());
         }
-        getAs("/api/members/me/export", token).andExpect(status().isTooManyRequests());
+        // The refusal says when to come back: a day-long window, in seconds,
+        // never zero (RFC 6585 Retry-After).
+        String retryAfter = getAs("/api/members/me/export", token).andExpect(status().isTooManyRequests())
+                .andReturn().getResponse().getHeader("Retry-After");
+        assertThat(Long.parseLong(retryAfter)).isBetween(1L, 24L * 3600);
 
         List<String> actions = new ArrayList<>();
         auditTrail.findAll().stream()

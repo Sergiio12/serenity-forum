@@ -163,12 +163,12 @@ shellcheck_check() {
     warn "ShellCheck no está instalado en $TOOLS_VENV: se salta el lint de shell (scripts-agent-ai/bootstrap-tools.sh lo instala)"
     return 0
   fi
-  info "ShellCheck sobre scripts-agent-ai/ y .github/scripts/…"
+  info "ShellCheck sobre scripts-agent-ai/, deploy/ y .github/scripts/…"
   # `-x` sigue los `source` de los scripts (lib.sh); `-S warning` deja fuera
   # los avisos de estilo menores, que aquí no se discuten.
   local files=()
   while IFS= read -r file; do files+=("$file"); done < <(
-    find "$REPO_ROOT/scripts-agent-ai" "$REPO_ROOT/.github/scripts" "$TOOLS_DIR" \
+    find "$REPO_ROOT/scripts-agent-ai" "$REPO_ROOT/deploy" "$REPO_ROOT/.github/scripts" "$TOOLS_DIR" \
       -name '*.sh' -type f 2>/dev/null | sort
   )
   [ "${#files[@]}" -gt 0 ] || { warn "No hay scripts de shell que revisar"; return 0; }
