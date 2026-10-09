@@ -207,6 +207,33 @@ publicado. En ese caso: `SERENITY_TRUSTED_PROXY_HOPS=2`,
 `SERENITY_PUBLIC_BASE_URL=https://…` y, si el proxy exterior reescribe
 cabeceras, que conserve `X-Forwarded-For` y `X-Forwarded-Proto`.
 
+## Monitorización (Prometheus)
+
+`compose.yml` ya declara el `healthcheck` sobre `GET /api/health/ready`; para
+las métricas basta definir `SERENITY_METRICS_TOKEN` en `deploy/.env` (desde
+2.94.0 compose lo reenvía al contenedor; antes se documentaba pero no llegaba) y
+apuntar el raspador **a la red interna**, no a nginx: `api:8080` solo es
+alcanzable desde contenedores de la misma red de compose, así que el token no
+viaja por la puerta pública aunque esta también lo aceptaría.
+
+```yaml
+# prometheus.yml, en un servicio añadido a la red `serenity_default`
+scrape_configs:
+  - job_name: serenity
+    scrape_interval: 15s
+    metrics_path: /api/metrics
+    authorization:
+      type: Bearer
+      credentials_file: /run/secrets/serenity_metrics_token
+    static_configs:
+      - targets: ["api:8080"]
+```
+
+Las familias expuestas y unas reglas de alerta de ejemplo (caída, 5xx, fuerza
+bruta en el login, cortacircuitos de IA, cola de auditoría) están en
+`docs/API.md`, sección `/metrics`. `make deploy-env-check` comprueba que ninguna
+variable de `.env.example` se quede sin reenviar.
+
 ## Lo que se ha verificado y lo que no
 
 Sin Docker en el entorno donde se escribió esto, se ha comprobado lo que se

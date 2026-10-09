@@ -26,6 +26,7 @@ describe('ManagedTagsComponent — vocabulario de etiquetas', () => {
   let aliasCalls: Array<{ slug: string; alias: string }>;
   let removeCalls: Array<{ slug: string; alias: string }>;
   let mergeCalls: Array<{ source: string; target: string }>;
+  let renameCalls: Array<{ slug: string; title: string }>;
   let confirmAnswer: boolean;
   let toasts: string[];
 
@@ -52,6 +53,10 @@ describe('ManagedTagsComponent — vocabulario de etiquetas', () => {
               mergeCalls.push({ source, target });
               return of(buildTag({ aliases: ['antiguo', source] }));
             },
+            renameTag: (slug: string, title: string) => {
+              renameCalls.push({ slug, title });
+              return of({ slug, title, useCount: 4 });
+            },
           },
         },
         {
@@ -75,6 +80,7 @@ describe('ManagedTagsComponent — vocabulario de etiquetas', () => {
     aliasCalls = [];
     removeCalls = [];
     mergeCalls = [];
+    renameCalls = [];
     confirmAnswer = true;
     toasts = [];
   });
@@ -162,5 +168,34 @@ describe('ManagedTagsComponent — vocabulario de etiquetas', () => {
     component.mergeTarget.set('salud-mental');
     await component.merge();
     expect(mergeCalls).toEqual([]);
+  });
+
+  it('renombra el título sin tocar el slug ni perder los sinónimos de la ficha', () => {
+    const component = setup();
+    component.tags.set([buildTag({ aliases: ['crisis'] })]);
+    component.startRename(component.tags()[0]);
+    expect(component.renameDraft()).toBe('Salud mental');
+
+    component.renameDraft.set('  Salud mental y bienestar ');
+    component.rename();
+
+    expect(renameCalls).toEqual([{ slug: 'salud-mental', title: 'Salud mental y bienestar' }]);
+    expect(component.tags()[0]).toEqual(buildTag({ title: 'Salud mental y bienestar', aliases: ['crisis'] }));
+    expect(component.renameTarget()).toBe('');
+    expect(toasts).toEqual(['ok: Etiqueta renombrada: Salud mental y bienestar.']);
+  });
+
+  it('no llama a la API con un título igual al actual ni con uno demasiado corto', () => {
+    const component = setup();
+    component.startRename(component.tags()[0]);
+    component.renameDraft.set('S');
+    component.rename();
+    expect(renameCalls).toEqual([]);
+    expect(component.renameTarget()).toBe('salud-mental');
+
+    component.renameDraft.set('Salud mental');
+    component.rename();
+    expect(renameCalls).toEqual([]);
+    expect(component.renameTarget()).toBe('');
   });
 });

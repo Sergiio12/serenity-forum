@@ -438,6 +438,9 @@ jobs:
       - name: Contraste WCAG AA del tema
         run: make a11y-check
 
+      - name: Variables de despliegue reenviadas por compose
+        run: make deploy-env-check
+
   # ── Módulo de auditoría técnica (Rust) ─────────────────────────────────────
   # Es el único componente del repositorio que no tenía ninguna puerta: ni
   # compilar, ni Clippy, ni sus pruebas se ejecutaban en ninguna parte.

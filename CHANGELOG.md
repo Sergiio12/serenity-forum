@@ -4,6 +4,45 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.94.0] — 2026-10-09
+
+Operación: lo que el despliegue documentaba y no hacía, y lo que la API ofrecía y
+la consola no enseñaba (B-14, B-15).
+
+### Añadido
+
+- `make deploy-env-check` (también en `make check` y en la CI): cada variable de
+  `deploy/.env.example` tiene que llegar al contenedor a través de `compose.yml`
+  o de su override de PostgreSQL; si no, falla con la lista de las que se quedan
+  por el camino.
+- `deploy/README.md`, sección «Monitorización»: `scrape_config` de Prometheus
+  por la red interna (`api:8080`) y enlace a las familias y alertas de ejemplo.
+- Consola de administración, «Sinónimos y fusiones»: botón **Renombrar** por
+  etiqueta. Cambia el título visible; el slug, los enlaces y las vigilancias no
+  se tocan (`PUT /api/tags/{slug}`, que ya existía y quedaba auditado).
+- Consola de moderación, pestaña Sanciones: el panel «Últimos avisos» se rellena
+  de verdad con `GET /api/moderation/warnings`; llevaba desde su creación leyendo
+  una señal vacía. Sin el permiso de avisos el panel simplemente no aparece.
+
+### Corregido
+
+- `deploy/compose.yml` no reenviaba `SERENITY_METRICS_TOKEN`, `SERENITY_AI_ENABLED`,
+  `SERENITY_AI_ALLOW_EXTERNAL` ni `SERENITY_AI_TIMEOUT_MILLIS` al servicio `api`,
+  aunque `.env.example` y el README las documentaban: definirlas en `deploy/.env`
+  no hacía nada y `/api/metrics` seguía en 404.
+- `application.yml` fijaba `serenity.ai.timeout-millis: 250` sin placeholder; el
+  perfil por defecto ignoraba `SERENITY_AI_TIMEOUT_MILLIS` (el perfil `prod` ya lo
+  leía).
+- `api-surface` daba por sin consumidor `DELETE /api/admin/users/{u}` y
+  `DELETE /api/moderation/users/{u}/isolate/{t}`: la SPA sí los usa, pero con
+  la URL concatenada; ahora son literales completos y el cruce los ve.
+
+### Verificación
+
+- `make deploy-env-check` (18 variables); api-surface rotas 0 · sin consumidor
+  9 (todas de consumo no HTTP o documentadas como redundantes) · fantasmas 0.
+- API 464 pruebas, Jest 636 (95 suites), checkstyle y eslint limpios, `ng build`.
+
 ## [2.93.0] — 2026-10-09
 
 Barrido de límites tras B-11: el editor aplica en el cliente los techos que la API

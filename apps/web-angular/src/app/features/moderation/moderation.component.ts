@@ -538,6 +538,19 @@ export class ModerationComponent {
         this.toast.error('No se pudo cargar la lista de sanciones.');
       },
     });
+    this.loadRecentWarnings();
+  }
+
+  /**
+   * The "latest warnings" panel under the sanctions. It needs its own
+   * permission, so a refusal just leaves the panel out instead of nagging a
+   * moderator who only handles bans.
+   */
+  loadRecentWarnings(): void {
+    this.moderationApi.recentWarnings().subscribe({
+      next: (warnings) => this.warnings.set(warnings),
+      error: () => this.warnings.set([]),
+    });
   }
 
   setBanFilter(filter: 'active' | 'history'): void {

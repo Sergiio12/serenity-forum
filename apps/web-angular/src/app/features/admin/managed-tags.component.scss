@@ -97,6 +97,15 @@
     }
   }
 
+  .managed-tag-rename-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    input { width: min(18rem, 100%); }
+  }
+
   .managed-tag-alias-form {
     margin-top: 0.65rem;
     padding-top: 0.65rem;

@@ -2,7 +2,7 @@
   <div class="panel-heading-row">
     <div>
       <h2 class="panel-title"><app-icon name="tag" [size]="15" /> Sinónimos y fusiones</h2>
-      <p class="panel-hint">Conserva enlaces antiguos y unifica vocabulario sin perder los hilos ni las vigilancias de una etiqueta.</p>
+      <p class="panel-hint">Renombra sin cambiar el enlace, conserva enlaces antiguos y unifica vocabulario sin perder los hilos ni las vigilancias de una etiqueta.</p>
     </div>
     <div class="tag-search">
       <input type="search" placeholder="Filtrar etiquetas…" aria-label="Filtrar etiquetas"
@@ -34,10 +34,25 @@
       @for (tag of tags(); track tag.slug) {
         <article class="managed-tag-card">
           <div class="managed-tag-main">
-            <div>
-              <strong>{{ tag.title }}</strong>
-              <code>{{ tag.slug }}</code>
-            </div>
+            @if (renameTarget() === tag.slug) {
+              <div class="managed-tag-rename-form">
+                <input type="text" [attr.maxlength]="titleMax" [attr.aria-label]="'Nuevo título de ' + tag.slug"
+                       [value]="renameDraft()" (input)="renameDraft.set($any($event.target).value)"
+                       (keyup.enter)="rename()" (keyup.escape)="cancelRename()" appFocusOnShow />
+                <button class="btn btn-primary btn-sm" type="button"
+                        [disabled]="!!operation() || renameDraft().trim().length < titleMin" (click)="rename()">Guardar</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRename()">Cancelar</button>
+              </div>
+            } @else {
+              <div>
+                <strong>{{ tag.title }}</strong>
+                <code>{{ tag.slug }}</code>
+                <button class="row-action" type="button" [attr.aria-label]="'Renombrar ' + tag.title"
+                        [disabled]="!!operation()" (click)="startRename(tag)">
+                  <app-icon name="edit" [size]="12" /> Renombrar
+                </button>
+              </div>
+            }
             <span class="managed-tag-count">{{ tag.useCount }} usos</span>
           </div>
           <div class="managed-tag-aliases">

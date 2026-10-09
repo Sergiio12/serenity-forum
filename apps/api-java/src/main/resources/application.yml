@@ -107,7 +107,7 @@ serenity:
     enabled: ${SERENITY_AI_ENABLED:true}
     allow-external: ${SERENITY_AI_ALLOW_EXTERNAL:false}
     # Presupuesto por llamada; agotado, responde el léxico y la señal se abre igual.
-    timeout-millis: 250
+    timeout-millis: ${SERENITY_AI_TIMEOUT_MILLIS:250}
     # Fallos seguidos que abren el cortacircuitos y segundos que permanece abierto.
     circuit-failures: 5
     circuit-open-seconds: 60

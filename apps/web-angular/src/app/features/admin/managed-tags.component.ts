@@ -3,18 +3,24 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
-import { ManagedTag } from '../../core/models/api.models';
+import { ManagedTag, Tag } from '../../core/models/api.models';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 
+/** Same floor as `RenameTagRequest` in the API (2–60 characters). */
+export const TAG_TITLE_MIN = 2;
+export const TAG_TITLE_MAX = 60;
+
 /**
- * Tag vocabulary of the administration console: synonyms that keep old links
- * alive and merges that unify wording without losing the threads or the
- * watches of a tag. The backend owns the slug rules; this panel only edits.
+ * Tag vocabulary of the administration console: titles that can be reworded
+ * without touching the slug, synonyms that keep old links alive and merges
+ * that unify wording without losing the threads or the watches of a tag. The
+ * backend owns the slug rules; this panel only edits.
  */
 @Component({
   selector: 'app-managed-tags',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './managed-tags.component.html',
   styleUrl: './managed-tags.component.scss',
@@ -24,6 +30,8 @@ export class ManagedTagsComponent implements OnInit {
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
 
+  readonly titleMin = TAG_TITLE_MIN;
+  readonly titleMax = TAG_TITLE_MAX;
   readonly tags = signal<ManagedTag[]>([]);
   readonly loading = signal(false);
   readonly loaded = signal(false);
@@ -33,9 +41,12 @@ export class ManagedTagsComponent implements OnInit {
   /** Slug of the tag whose synonym form is open, or empty. */
   readonly aliasTarget = signal('');
   readonly newAlias = signal('');
+  /** Slug of the tag whose title is being edited, or empty. */
+  readonly renameTarget = signal('');
+  readonly renameDraft = signal('');
   readonly mergeSource = signal('');
   readonly mergeTarget = signal('');
-  /** Operation in flight (`alias:<slug>`, `remove:<alias>`, `merge`), or empty. */
+  /** Operation in flight (`alias:<slug>`, `remove:<alias>`, `rename:<slug>`, `merge`), or empty. */
   readonly operation = signal('');
 
   ngOnInit(): void {
@@ -78,6 +89,44 @@ export class ManagedTagsComponent implements OnInit {
       error: () => {
         this.operation.set('');
         this.toast.error('No se pudo añadir el sinónimo. Puede que ya esté reservado.');
+      },
+    });
+  }
+
+  /** Opens the title editor of one tag with its current wording. */
+  startRename(tag: ManagedTag): void {
+    this.renameTarget.set(tag.slug);
+    this.renameDraft.set(tag.title);
+  }
+
+  cancelRename(): void {
+    this.renameTarget.set('');
+    this.renameDraft.set('');
+  }
+
+  /** Saves the new title; the slug —and every link that carries it— stays. */
+  rename(): void {
+    const slug = this.renameTarget();
+    const title = this.renameDraft().trim();
+    const current = this.tags().find((tag) => tag.slug === slug);
+    if (!slug || !current || title.length < TAG_TITLE_MIN || this.operation()) {
+      return;
+    }
+    if (title === current.title) {
+      this.cancelRename();
+      return;
+    }
+    this.operation.set('rename:' + slug);
+    this.api.renameTag(slug, title).subscribe({
+      next: (renamed: Tag) => {
+        this.operation.set('');
+        this.replaceTag({ ...current, ...renamed });
+        this.cancelRename();
+        this.toast.success('Etiqueta renombrada: ' + renamed.title + '.');
+      },
+      error: () => {
+        this.operation.set('');
+        this.toast.error('No se pudo renombrar la etiqueta.');
       },
     });
   }

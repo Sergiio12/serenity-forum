@@ -60,7 +60,7 @@ help: ## Muestra este catálogo de objetivos
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
 check: version-check api-checkstyle api-test web-test web-lint deps-check tools-test tools-lint \
-       lint-sh api-surface schema-check schema-parity a11y-check audit audit-rs-lint audit-rs-test \
+       lint-sh api-surface schema-check schema-parity a11y-check deploy-env-check audit audit-rs-lint audit-rs-test \
        audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
@@ -181,6 +181,9 @@ schema-parity: ## Compara la forma de los esquemas H2 y PostgreSQL
 a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
 	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check
 	@echo "Contraste del tema dentro de la política WCAG AA."
+
+deploy-env-check: ## Comprueba que cada variable de deploy/.env.example llega al contenedor vía compose
+	scripts-agent-ai/deploy-env-check.sh
 
 tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
 	bash -c 'source scripts-agent-ai/lib.sh && ruff_check'

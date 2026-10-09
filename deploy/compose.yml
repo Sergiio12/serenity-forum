@@ -57,6 +57,14 @@ services:
       SERENITY_AVATAR_MAX_BYTES: ${SERENITY_AVATAR_MAX_BYTES:-1048576}
       SERENITY_AVATAR_MAX_PIXELS: ${SERENITY_AVATAR_MAX_PIXELS:-4194304}
       SERENITY_AVATAR_MAX_DIMENSION: ${SERENITY_AVATAR_MAX_DIMENSION:-512}
+      # Puerto de IA (ADR 0014): local por defecto; la llave externa es del
+      # propietario. El presupuesto por llamada se mide en milisegundos.
+      SERENITY_AI_ENABLED: ${SERENITY_AI_ENABLED:-true}
+      SERENITY_AI_ALLOW_EXTERNAL: ${SERENITY_AI_ALLOW_EXTERNAL:-false}
+      SERENITY_AI_TIMEOUT_MILLIS: ${SERENITY_AI_TIMEOUT_MILLIS:-250}
+      # Métricas Prometheus (ADR 0015): vacío, /api/metrics responde 404. El
+      # raspador debería entrar por la red interna (api:8080), no por nginx.
+      SERENITY_METRICS_TOKEN: ${SERENITY_METRICS_TOKEN:-}
     volumes:
       - serenity-data:/app/data
     expose:

@@ -62,6 +62,7 @@ const dossier = (username: string): MemberContext => ({
 
 describe('ModerationComponent — cola de denuncias', () => {
   let bulkCalls: Array<{ ids: number[]; action: string; note?: string }>;
+  let warningsFail: boolean;
   let contextCalls: string[];
   let relatedCalls: string[];
   let deletedPosts: number[];
@@ -76,6 +77,7 @@ describe('ModerationComponent — cola de denuncias', () => {
 
   const setup = (confirmAnswer = true, page: Page<Report> = queue(), role: 'ADMIN' | 'STAFF' = 'ADMIN') => {
     bulkCalls = [];
+    warningsFail = false;
     contextCalls = [];
     relatedCalls = [];
     deletedPosts = [];
@@ -92,6 +94,13 @@ describe('ModerationComponent — cola de denuncias', () => {
           useValue: {
             moderationOverview: () => of(overviewSnapshot),
             reports: () => of(page),
+            bans: () => of({ items: [], page: 0, size: 15, totalElements: 0, totalPages: 0 }),
+            recentWarnings: () => warningsFail
+              ? throwError(() => ({ status: 403 }))
+              : of([{
+                id: 1, username: 'tormenta', avatarUrl: null, reason: 'Tono hostil', points: 2,
+                issuedByUsername: 'Eva', createdAt: '2026-09-15T06:00:00Z',
+              }]),
             bulkReports: (ids: number[], action: string, note?: string) => {
               bulkCalls.push({ ids, action, note });
               return of({ requested: ids.length, processed: ids.length, skipped: 0 });
@@ -407,5 +416,16 @@ describe('ModerationComponent — cola de denuncias', () => {
     expect(component.selected().size).toBe(2);
     component.loadReports();
     expect(component.selected().size).toBe(0);
+  });
+
+  it('la pestaña de sanciones trae los últimos avisos, y sin permiso deja el panel fuera sin quejarse', () => {
+    const component = setup();
+    component.selectTab('bans');
+    expect(component.warnings().map((warning) => warning.username)).toEqual(['tormenta']);
+
+    warningsFail = true;
+    component.loadBans();
+    expect(component.warnings()).toEqual([]);
+    expect(toasts.filter((toast) => toast.startsWith('error'))).toEqual([]);
   });
 });

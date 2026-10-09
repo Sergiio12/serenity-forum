@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.93.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.94.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -768,7 +768,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
-| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`), superficie API cruzada, esquema reproducido y contraste WCAG AA |
+| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`), superficie API cruzada, esquema reproducido, contraste WCAG AA y variables de despliegue reenviadas por compose (`make deploy-env-check`) |
 | `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 310 pruebas del módulo (303 de librería y 7 de integración), con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
 | `Aplicación de escritorio de la auditoría (Java 21 + Swing)` | Checkstyle con las reglas de la API y 28 pruebas JUnit en modo headless; las capturas PNG que pintan se publican como artefacto. Después, la parte portátil del instalador: JAR + runtime `jlink` + imagen `jpackage` (`make audit-desktop-package`) |
 | `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |

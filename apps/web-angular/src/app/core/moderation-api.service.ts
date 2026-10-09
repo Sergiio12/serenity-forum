@@ -44,6 +44,11 @@ export class ModerationApi {
     return this.http.post<Warning>(`/api/moderation/users/${encodeURIComponent(username)}/warn`, { reason, points });
   }
 
+  /** Every recent formal warning, newest first (warnings permission). */
+  recentWarnings(): Observable<Warning[]> {
+    return this.http.get<Warning[]>('/api/moderation/warnings');
+  }
+
   userWarnings(username: string): Observable<Warning[]> {
     return this.http.get<Warning[]>(`/api/moderation/users/${encodeURIComponent(username)}/warnings`);
   }
@@ -136,8 +141,8 @@ export class ModerationApi {
   }
 
   liftIsolation(username: string, target: string): Observable<void> {
-    return this.http.delete<void>(`/api/moderation/users/${encodeURIComponent(username)}/isolate/`
-      + encodeURIComponent(target));
+    return this.http.delete<void>(
+      `/api/moderation/users/${encodeURIComponent(username)}/isolate/${encodeURIComponent(target)}`);
   }
 
   allIsolations(): Observable<Isolation[]> {

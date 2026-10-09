@@ -204,6 +204,11 @@ export class ForumApi {
     return this.http.delete<ManagedTag>(`/api/admin/tags/${encodeURIComponent(slug)}/aliases/${encodeURIComponent(alias)}`);
   }
 
+  /** Changes the visible title of a canonical tag; the slug and its links stay. */
+  renameTag(slug: string, title: string): Observable<Tag> {
+    return this.http.put<Tag>(`/api/tags/${encodeURIComponent(slug)}`, { title });
+  }
+
   /** Merges the source into the target and keeps the source slug as an alias. */
   mergeTags(source: string, target: string): Observable<ManagedTag> {
     return this.http.post<ManagedTag>(`/api/admin/tags/${encodeURIComponent(source)}/merge`, { target });
@@ -422,7 +427,7 @@ export class ForumApi {
 
   /** Deletes a member account. Administrators only; the team is protected. */
   deleteAccount(username: string): Observable<void> {
-    return this.http.delete<void>('/api/admin/users/' + username);
+    return this.http.delete<void>(`/api/admin/users/${encodeURIComponent(username)}`);
   }
 
   /** Mints a single-use invite code for the private board. Administrators only. */

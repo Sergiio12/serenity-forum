@@ -72,6 +72,10 @@ $noMigrables = @(
         Motivo = 'Pasa ShellCheck a los scripts de shell. En Windows no hay shell que analizar: los .sh viven en scripts-agent-ai/ y solo se ejecutan en Linux y macOS.'
     }
     [pscustomobject]@{
+        Nombre = 'deploy-env-check'
+        Motivo = 'Cruza deploy/.env.example con compose.yml (scripts-agent-ai/deploy-env-check.sh). Es bash de veinte líneas sobre ficheros que solo se despliegan desde Linux; la CI lo ejecuta en cada push.'
+    }
+    [pscustomobject]@{
         Nombre = 'audit'
         Motivo = 'El auditor estático (tools/guard) está escrito en Zig y su bootstrap solo reparte binarios de Linux y macOS. Ejecútalo en la CI o en Linux.'
     }
