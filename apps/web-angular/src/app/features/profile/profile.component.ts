@@ -303,7 +303,7 @@ export class ProfileComponent implements OnInit {
         this.editingPostId.set(null);
         this.replacePost(fresh);
       },
-      error: () => this.toast.error('No se pudo guardar la edición.'),
+      error: (error) => this.toast.error(this.detailOf(error, 'No se pudo guardar la edición.')),
     });
   }
 

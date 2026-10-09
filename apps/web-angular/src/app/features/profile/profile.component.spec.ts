@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
+import { FeedbackService } from '../../core/feedback.service';
 import { MemberCard, MemberProfile, ProfilePost, SelfUser } from '../../core/models/api.models';
 import { ProfileComponent } from './profile.component';
 
@@ -230,6 +231,21 @@ describe('ProfileComponent', () => {
     http.expectOne('/api/members/nube_tinta/followers').flush([]);
     http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     expect(component.banDialogOpen()).toBe(false);
+  });
+
+  it('una edición del muro rechazada por los filtros muestra el motivo del servidor', () => {
+    const component = create();
+    const errors: string[] = [];
+    jest.spyOn(TestBed.inject(FeedbackService), 'error').mockImplementation((message: string) => { errors.push(message); });
+    const post = component.wallPosts()[0];
+    component.startPostEdit(post);
+    component.editDraft.set('Texto con una expresión vetada');
+    component.savePostEdit(post);
+    http.expectOne((request) => request.method === 'PUT' && request.url.startsWith('/api/profile-posts/'))
+      .flush({ detail: 'Esa expresión requiere revisión del equipo: reformúlala, por favor.' },
+        { status: 400, statusText: 'Bad Request' });
+    expect(errors).toEqual(['Esa expresión requiere revisión del equipo: reformúlala, por favor.']);
+    expect(component.editingPostId()).toBe(post.id);
   });
 
   it('formats the joined date in the forum tone', () => {

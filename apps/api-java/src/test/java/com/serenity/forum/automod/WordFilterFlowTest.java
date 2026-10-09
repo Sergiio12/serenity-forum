@@ -281,6 +281,69 @@ class WordFilterFlowTest extends BaseIntegrationTest {
                 .isEqualTo(repliesBefore);
     }
 
+    @Test
+    void theTitleOfANewThreadIsScreenedWithItsOpeningMessage() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("titular");
+        String memberToken = login(member, "Password123");
+        createFilter(admin, "zarandajatitulobloqueo", "BLOCK");
+        createFilter(admin, "zarandajatitulorevision", "QUARANTINE");
+
+        // a forbidden title refuses the whole thread: nothing is left behind
+        postAs("/api/categories/desahogo/threads", memberToken, """
+                {"title":"Vendo zarandajatitulobloqueo barato","content":"Mensaje inicial sin la palabra filtrada"}
+                """).andExpect(status().isBadRequest());
+        JsonNode listing = jsonOf(getAs("/api/categories/desahogo/threads", memberToken));
+        assertThat(listing.toString()).doesNotContain("zarandajatitulobloqueo");
+
+        // a title to review holds the opening, and the thread waits with it
+        JsonNode held = jsonOf(postAs("/api/categories/desahogo/threads", memberToken, """
+                {"title":"Duda sobre zarandajatitulorevision","content":"Mensaje inicial sin la palabra filtrada"}
+                """).andExpect(status().isCreated()));
+        assertThat(held.path("awaitingReview").asBoolean()).isTrue();
+        assertThat(held.path("posts").path("items").get(0).path("quarantined").asBoolean()).isTrue();
+        String other = login(registerNamed("lector"), "Password123");
+        getAs("/api/threads/" + held.path("id").asLong(), other).andExpect(status().isNotFound());
+
+        // a clean title with the same clean opening goes straight through
+        JsonNode open = jsonOf(postAs("/api/categories/desahogo/threads", memberToken, """
+                {"title":"Duda sin palabras filtradas","content":"Mensaje inicial sin la palabra filtrada"}
+                """).andExpect(status().isCreated()));
+        assertThat(open.path("awaitingReview").asBoolean()).isFalse();
+    }
+
+    @Test
+    void theWallRefusesWhatItCannotHold() throws Exception {
+        String admin = login("admin", DEMO_PASSWORD);
+        String member = registerNamed("murista");
+        String memberToken = login(member, "Password123");
+        createFilter(admin, "zarandajamurobloqueo", "BLOCK");
+        createFilter(admin, "zarandajamurorevision", "QUARANTINE");
+
+        // both verdicts refuse: the wall has no quarantine to hold a message in
+        postAs("/api/members/" + member + "/wall", memberToken, "{\"body\":\"Hola zarandajamurobloqueo\"}")
+                .andExpect(status().isBadRequest());
+        JsonNode reworded = jsonOf(postAs("/api/members/" + member + "/wall", memberToken,
+                "{\"body\":\"Hola zarandajamurorevision\"}").andExpect(status().isBadRequest()));
+        assertThat(reworded.path("detail").asText()).contains("reformúlala");
+        assertThat(jsonOf(getAs("/api/members/" + member + "/wall", null)).path("items")).isEmpty();
+
+        // a clean message goes through; its comments and edits are screened the same way
+        long postId = jsonOf(postAs("/api/members/" + member + "/wall", memberToken, "{\"body\":\"Hola a todos\"}")
+                .andExpect(status().isCreated())).path("id").asLong();
+        postAs("/api/profile-posts/" + postId + "/comments", memberToken,
+                "{\"body\":\"Comentario con zarandajamurobloqueo\"}").andExpect(status().isBadRequest());
+        putAs("/api/profile-posts/" + postId, memberToken, "{\"body\":\"Editado con zarandajamurorevision\"}")
+                .andExpect(status().isBadRequest());
+        JsonNode wall = jsonOf(getAs("/api/members/" + member + "/wall", null));
+        assertThat(wall.path("items").get(0).path("body").asText()).isEqualTo("Hola a todos");
+        assertThat(wall.path("items").get(0).path("comments")).isEmpty();
+
+        // the team is exempt here too
+        postAs("/api/profile-posts/" + postId + "/comments", admin,
+                "{\"body\":\"Nota del equipo sobre zarandajamurobloqueo\"}").andExpect(status().isCreated());
+    }
+
     private long unreadOf(String token) throws Exception {
         return jsonOf(getAs("/api/notifications/unread-count", token)).path("count").asLong();
     }

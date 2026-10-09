@@ -13,6 +13,7 @@ import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.notification.NotificationService;
 import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
@@ -52,12 +53,15 @@ public class ProfilePostService {
     private final com.serenity.forum.user.SettingsService settingsService;
     private final AuditService audit;
     private final SafetySignalService safety;
+    private final WordFilterService wordFilters;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ProfilePostService(WallStores stores, UserService userService, NotificationService notificationService,
             ModerationService moderationService, IsolationService isolationService, MentionService mentionService,
-            com.serenity.forum.user.SettingsService settingsService, AuditService audit, SafetySignalService safety) {
+            com.serenity.forum.user.SettingsService settingsService, AuditService audit, SafetySignalService safety,
+            WordFilterService wordFilters) {
         this.safety = safety;
+        this.wordFilters = wordFilters;
         this.stores = stores;
         this.userService = userService;
         this.notificationService = notificationService;
@@ -98,6 +102,8 @@ public class ProfilePostService {
         if (!settingsService.acceptsWallPosts(owner, author)) {
             throw new ForbiddenException(owner.getUsername() + " no acepta publicaciones en su muro.");
         }
+        // The wall has no quarantine: the filters refuse here what they would hold in a thread.
+        wordFilters.refuseIfMatched(request.body(), author);
         ProfilePost post = stores.posts().save(new ProfilePost(owner, author, request.body().trim(), Instant.now()));
         notificationService.notify(owner, author, NotificationType.PROFILE_POST, null, null,
                 author.getUsername() + " ha escrito en tu perfil: " + excerpt(post.getBody()));
@@ -142,6 +148,7 @@ public class ProfilePostService {
                 && isolationService.blocks(commenter, postAuthor)) {
             throw new ForbiddenException("No puedes comentar en esta publicación.");
         }
+        wordFilters.refuseIfMatched(request.body(), commenter);
         ProfilePostComment saved = stores.comments()
                 .save(new ProfilePostComment(post, commenter, request.body().trim(), Instant.now()));
         if (!postAuthor.getId().equals(commenter.getId())) {
@@ -189,6 +196,7 @@ public class ProfilePostService {
         if (!isAuthor && !requester.isStaff()) {
             throw new ForbiddenException("Solo el autor o el equipo pueden editar esta publicación.");
         }
+        wordFilters.refuseIfMatched(request.body(), requester);
         post.setBody(request.body().trim());
         stores.posts().save(post);
         if (!isAuthor) {

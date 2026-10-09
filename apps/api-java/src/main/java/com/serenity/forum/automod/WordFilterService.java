@@ -27,6 +27,10 @@ public class WordFilterService {
 
     private static final String TARGET = "AUTOMODERACIÓN";
 
+    /** What every surface answers when a {@code BLOCK} rule matches. */
+    public static final String BLOCKED_MESSAGE =
+            "Tu mensaje contiene una expresión no permitida por las normas del foro.";
+
     private final WordFilterRepository repository;
     private final UserRepository userRepository;
     private final ModerationService moderationService;
@@ -132,6 +136,25 @@ public class WordFilterService {
             }
         }
         return verdict == null ? Optional.empty() : Optional.of(new WordFilterDecision(verdict, matched));
+    }
+
+    /**
+     * Screening for the surfaces that have no quarantine to hold a message in
+     * (the profile wall and its comments). {@code BLOCK} refuses as anywhere
+     * else; {@code QUARANTINE} cannot hold, so it refuses too and says why, the
+     * way an edited opening message does. Nothing is written when it throws.
+     */
+    @Transactional
+    public void refuseIfMatched(String content, ForumUser author) {
+        Optional<WordFilterDecision> verdict = screen(content, author);
+        if (verdict.isEmpty()) {
+            return;
+        }
+        if (verdict.get().action() == WordFilterAction.BLOCK) {
+            throw new BadRequestException(BLOCKED_MESSAGE);
+        }
+        throw new BadRequestException("Esa expresión requiere revisión del equipo y aquí no hay forma de retener "
+                + "el mensaje mientras tanto: reformúlala, por favor.");
     }
 
     private WordFilter requireFilter(long filterId) {

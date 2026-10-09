@@ -82,7 +82,7 @@ sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualqu
 | Método | Ruta                                | Descripción                                    |
 | ------ | ----------------------------------- | ---------------------------------------------- |
 | GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername`, `lastPostKey` y `lastPostAvatarUrl` (último mensaje visible; nulos si no hay ninguno). 404 si el foro no existe (igual que su ficha) |
-| POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}` |
+| POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}`. Los filtros de palabras leen **título y apertura juntos**: `BLOCK` ⇒ 400 sin crear nada; `QUARANTINE` retiene la apertura y el hilo espera con ella (`awaitingReview`) |
 | GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
 | GET    | `/threads/{id}/summary`           | Mapa del hilo: `{replies, participants, views, reactions, createdAt, lastPostAt, topPosters[{member, posts}] (6 más activos), popularPosts[{postId, postKey, author, excerpt, reactions, createdAt}] (3 más reaccionados)}`; misma visibilidad y 404 que el hilo |
 | GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos; `awaitingReview` cuando su apertura sigue en cuarentena (404 para quien no sea su autor ni staff; ningún listado lo nombra). `viewCount` cuenta una vista por lector (cuenta o, si no hay sesión, dirección) cada 30 min, no por petición |
@@ -93,7 +93,7 @@ sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualqu
 | POST   | `/threads/{id}/best-answer/{postId}` | Marcar mejor respuesta (autor)                 |
 | DELETE | `/threads/{id}/best-answer`         | Quitar mejor respuesta                          |
 | POST   | `/threads/{id}/moderate`            | Sticky/lock/mover (STAFF)                       |
-| POST   | `/threads/{id}/rename`, `/move`     | Renombrar y mover de foro                       |
+| POST   | `/threads/{id}/rename`, `/move`     | Renombrar y mover de foro (STAFF, por eso sin filtros de palabras: el equipo está exento) |
 | DELETE | `/threads/{id}`                     | Borrado lógico (autor/STAFF)                    |
 | POST   | `/threads/{id}/restore`             | Restaurar borrado (STAFF)                       |
 | POST   | `/threads/{id}/poll/vote`, `/poll/close` | Votar/cerrar encuesta                       |
@@ -146,11 +146,11 @@ por qué.
 | Método | Ruta                                | Descripción                        |
 | ------ | ----------------------------------- | ---------------------------------- |
 | GET    | `/members/{username}/wall`          | Publicaciones con **comentarios anidados** y `likesUsernames` (para «A X le gusta esto.») |
-| POST   | `/members/{username}/wall`          | Publicar en el muro; la respuesta puede traer `supportOffered` (solo para quien escribe) |
-| POST   | `/profile-posts/{ref}/comments`     | Comentar una publicación del muro; misma marca `supportOffered` |
+| POST   | `/members/{username}/wall`          | Publicar en el muro; la respuesta puede traer `supportOffered` (solo para quien escribe). El muro no tiene cuarentena: cualquier filtro de palabras que coincida ⇒ 400 (`QUARANTINE` pide reformular); el equipo está exento |
+| POST   | `/profile-posts/{ref}/comments`     | Comentar una publicación del muro; misma marca `supportOffered` y misma criba de filtros que el muro |
 | POST   | `/profile-posts/comments/{ref}/like` | Me gusta en un comentario         |
 | POST   | `/profile-posts/{ref}/like`         | Me gusta                           |
-| PUT    | `/profile-posts/{ref}`              | Editar cuerpo (autor/STAFF)        |
+| PUT    | `/profile-posts/{ref}`              | Editar cuerpo (autor/STAFF); el texto nuevo pasa por los filtros como uno nuevo |
 | DELETE | `/profile-posts/{ref}`              | Borrar (autor/STAFF)               |
 
 ## Mensajería privada — `/conversations`

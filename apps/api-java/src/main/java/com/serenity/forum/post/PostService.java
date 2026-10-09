@@ -66,7 +66,7 @@ public class PostService {
     @Transactional
     public Post createStarterPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
         WriteAccess.requireWritable(author);
-        return saveNewPost(thread, author, content, sensitiveContent, true);
+        return saveNewPost(thread, author, content, sensitiveContent, true, thread.getTitle());
     }
 
     /** Opening message with an explicit quarantine decision (demo seed). */
@@ -74,13 +74,13 @@ public class PostService {
     public Post createStarterPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
             boolean quarantine) {
         WriteAccess.requireWritable(author);
-        return saveNewPost(thread, author, content, sensitiveContent, quarantine);
+        return saveNewPost(thread, author, content, sensitiveContent, quarantine, thread.getTitle());
     }
 
     /** Opening message of the demo seed and system flows: never quarantined. */
     @Transactional
     public Post createStarterPost(ForumThread thread, ForumUser author, String content) {
-        return saveNewPost(thread, author, content, false, false);
+        return saveNewPost(thread, author, content, false, false, null);
     }
 
     /**
@@ -89,7 +89,7 @@ public class PostService {
     @Transactional
     public Post createReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
         WriteAccess.requireWritable(author);
-        return saveNewPost(thread, author, content, sensitiveContent, true);
+        return saveNewPost(thread, author, content, sensitiveContent, true, null);
     }
 
     /** Reply with an explicit quarantine decision (demo seed). */
@@ -97,7 +97,7 @@ public class PostService {
     public Post createReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
             boolean quarantine) {
         WriteAccess.requireWritable(author);
-        return saveNewPost(thread, author, content, sensitiveContent, quarantine);
+        return saveNewPost(thread, author, content, sensitiveContent, quarantine, null);
     }
 
     /**
@@ -106,14 +106,18 @@ public class PostService {
      *
      * @param moderate true for real community messages; false for the demo seed
      *                 and the system flows, which are never screened
+     * @param title    the title of the thread when this message opens it, so
+     *                 the filters read what the board will show: a forbidden
+     *                 title refuses the thread and one to review holds the
+     *                 opening (and with it the thread) like any other message
      */
     private Post saveNewPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
-            boolean moderate) {
+            boolean moderate, String title) {
         Optional<WordFilterDecision> verdict = moderate
-                ? wordFilters.screen(content, author)
+                ? wordFilters.screen(title == null ? content : title + "\n" + content, author)
                 : Optional.empty();
         if (verdict.isPresent() && verdict.get().action() == WordFilterAction.BLOCK) {
-            throw new BadRequestException("Tu mensaje contiene una expresión no permitida por las normas del foro.");
+            throw new BadRequestException(WordFilterService.BLOCKED_MESSAGE);
         }
         Post post = new Post();
         post.setThread(thread);
@@ -243,8 +247,7 @@ public class PostService {
         boolean hold = false;
         if (verdict.isPresent()) {
             if (verdict.get().action() == WordFilterAction.BLOCK) {
-                throw new BadRequestException(
-                        "Tu mensaje contiene una expresión no permitida por las normas del foro.");
+                throw new BadRequestException(WordFilterService.BLOCKED_MESSAGE);
             }
             if (!post.isQuarantined()) {
                 if (isOpening(post)) {

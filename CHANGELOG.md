@@ -4,6 +4,40 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.86.0] — 2026-10-08
+
+Los filtros de palabras ya leen todo lo que un miembro publica: el título de
+un hilo nuevo y el muro del perfil con sus comentarios y ediciones.
+
+### Seguridad y límites
+
+- **Título y apertura se criban juntos** al crear un hilo. Una expresión
+  `BLOCK` en el título rechaza el hilo sin dejar rastro; una `QUARANTINE`
+  retiene la apertura y el hilo espera con ella, como cualquier otro mensaje.
+- **El muro rechaza lo que no puede retener.** Publicar, comentar y editar en
+  el muro pasan por los filtros con `WordFilterService.refuseIfMatched`:
+  `BLOCK` responde como siempre y `QUARANTINE`, al no existir cuarentena en el
+  muro, pide reformular (400) en lugar de publicar. Sin estado nuevo ni
+  migración; el equipo sigue exento.
+- Renombrar un hilo es una acción del equipo (`STAFF`), exento por diseño; se
+  documenta así en `docs/API.md`.
+
+### Corregido
+
+- Al editar una publicación del muro, la SPA se tragaba el motivo del servidor
+  («No se pudo guardar la edición»); ahora muestra el `detail`, que con los
+  filtros nuevos es lo que explica qué reformular.
+- El mensaje del veredicto `BLOCK` vive en una sola constante
+  (`WordFilterService.BLOCKED_MESSAGE`) en vez de repetirse en tres sitios.
+
+### Verificación
+
+- `WordFilterFlowTest` (+2): título bloqueado, título retenido (hilo invisible
+  para terceros) y título limpio; muro, comentario y edición rechazados con el
+  motivo, mensaje limpio publicado, equipo exento.
+- `profile.component.spec` (+1): la edición rechazada enseña el motivo y deja
+  el borrador abierto.
+
 ## [2.85.0] — 2026-10-08
 
 Mis datos: cada miembro puede llevarse lo que escribió sin pedírselo a nadie
