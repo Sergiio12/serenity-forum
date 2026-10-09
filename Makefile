@@ -159,9 +159,9 @@ tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/a11y-audit -t tools/a11y-audit
 	$(PYTHON) -m unittest discover -s tools/api-surface-map -t tools/api-surface-map
 
-api-surface: ## Cruza las llamadas del frontend con las rutas del backend (rotas = fallo)
+api-surface: ## Cruza frontend ↔ backend ↔ docs/API.md (rotas, rutas sin documentar o fantasmas = fallo)
 	PYTHONPATH=tools/api-surface-map/src $(PYTHON) -m serenity_api_surface_map --root .
-	@echo "Superficie API cruzada: ninguna llamada rota."
+	@echo "Superficie API cruzada: ninguna llamada rota y el manual coincide con el código."
 
 # Estas comprobaciones ya existían y ya se documentaban en el README, pero solo
 # se podían invocar a mano: sin objetivo no entraban en `make check` ni en la CI,

@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.87.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.88.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -654,7 +654,7 @@ technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rus
   desktop/packaging/   icono del instalador de Windows (.exe por jpackage: `scripts\audit-desktop-installer.ps1`)
 tools/                               9 herramientas propias (8 en Python, 1 en Zig)
   a11y-audit/          contraste WCAG AA de los tokens del tema
-  api-surface-map/     cruza las llamadas del frontend con las rutas del backend
+  api-surface-map/     cruza frontend, backend y docs/API.md (rotas, sin documentar, fantasmas)
   audit-viewer/        consola del registro de auditoría, con redacción de datos
   deps-audit/          política sobre npm audit
   doctor/              diagnóstico del entorno (versiones, migraciones, config, puertos)
@@ -696,7 +696,7 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 | ----------- | -------- | ------------ | ------- |
 | [`tools/versioning`](tools/versioning/README.md) | Python | Que la versión sea la misma en `pom.xml`, `package.json`, el lockfile, el CHANGELOG y la insignia; cálculo de la siguiente y notas de release. | `make version-check` |
 | [`tools/guard`](tools/guard/README.md) | Zig | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
-| [`tools/api-surface-map`](tools/api-surface-map/README.md) | Python | Cruza cada llamada del frontend con la ruta del backend que la sirve; una llamada rota hace fallar la comprobación. | `make api-surface` |
+| [`tools/api-surface-map`](tools/api-surface-map/README.md) | Python | Cruza cada llamada del frontend con la ruta del backend que la sirve, y las rutas del backend con `docs/API.md`; una llamada rota, una ruta sin documentar o una fila fantasma hacen fallar la comprobación. | `make api-surface` |
 | [`tools/deps-audit`](tools/deps-audit/README.md) | Python | Convierte `npm audit` en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
 | [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid. | `python3 -m serenity_schema_map check` |
 | [`tools/doctor`](tools/doctor/README.md) | Python | Diagnóstico del entorno: versiones, secuencia de migraciones, configuración, artefactos y servicios vivos, con la reparación junto a cada hallazgo. | `python3 -m serenity_doctor --repo .` |
@@ -712,10 +712,11 @@ make tools-test             # 241 pruebas de las herramientas de Python
 ## API REST
 
 Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). La superficie real, contada
-sobre el código, son **29 controladores y 157 endpoints** (72 `GET`, 60 `POST`, 14 `PUT`,
-11 `DELETE`); son cifras que mueven cada cambio, así que la referencia es la herramienta
+sobre el código, son **35 controladores y 198 endpoints** (91 `GET`, 69 `POST`, 19 `PUT`,
+19 `DELETE`); son cifras que mueven cada cambio, así que la referencia es la herramienta
 que las mide y no este párrafo. `make api-surface` comprueba en cada push que cada llamada
-del frontend tiene su ruta en el backend; hoy no hay ninguna rota. Resumen de familias:
+del frontend tiene su ruta en el backend y que `docs/API.md` lista exactamente las rutas que
+existen; hoy no hay ninguna rota, ninguna sin documentar y ninguna fantasma. Resumen de familias:
 
 | Área            | Endpoints (base `/api`)                                        |
 | --------------- | -------------------------------------------------------------- |

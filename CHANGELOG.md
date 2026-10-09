@@ -4,6 +4,38 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.88.0] — 2026-10-09
+
+El manual de la API se verifica contra el código: `make api-surface` falla si
+una ruta existe y el manual la calla, o si el manual promete una ruta que
+nadie sirve.
+
+### Añadido
+
+- **`api-surface-map` lee `docs/API.md`** (`--docs`, por defecto cuando el
+  fichero está): entiende las abreviaturas del manual (`/move` tras
+  `/threads/{id}/rename`, `…/unread-count`, verbos propios por tramo, pistas
+  de cuerpo) y añade `SIN DOCUMENTAR` y `FANTASMA` a la salida y al JSON. Sin
+  dependencias nuevas; 18 pruebas.
+- El mapa ya ve los controladores sin `@RequestMapping` de clase cuando sus
+  métodos llevan la ruta absoluta (`/api/feed/rss.xml` era invisible).
+
+### Corregido
+
+- `docs/API.md` traía 19 rutas sin documentar (segundo factor y
+  `login/verify`, `logout-sessions`, `POST /categories`, diario de ánimo,
+  `search/quick`, notas del equipo, aislamientos, avisos, veredictos de
+  cuarentena y de recursos) y dos bloques retirados hace versiones
+  (`/leaderboard`, `/system/**`). Las filas con `|` dentro de la celda, que
+  rompían la tabla, van ahora una ruta por fila.
+
+### Verificación
+
+- `tools/api-surface-map`: 18 pruebas (lectura de abreviaturas, pistas de
+  cuerpo, verbos propios, fantasma y sin documentar, códigos de salida).
+- `make api-surface` sobre el repositorio: rotas 0 · sin documentar 0 ·
+  fantasmas 0 (11 sin consumidor, deliberadas o ya listadas).
+
 ## [2.87.0] — 2026-10-09
 
 El léxico de apoyo enseña cómo le va a cada expresión, para afinarlo con datos.

@@ -12,9 +12,10 @@ from pathlib import Path
 
 from serenity_api_surface_map.backend import parse_controller
 from serenity_api_surface_map.cli import main
+from serenity_api_surface_map.docs import parse_docs
 from serenity_api_surface_map.frontend import parse_calls
 from serenity_api_surface_map.model import Call, Endpoint, normalize_path
-from serenity_api_surface_map.report import analyze
+from serenity_api_surface_map.report import analyze, analyze_docs
 
 CONTROLLER = """
 package com.serenity.forum.category;
@@ -110,8 +111,18 @@ class BackendScanTest(unittest.TestCase):
         read = next(e for e in endpoints if e.path == "/api/forums/{}/read")
         self.assertTrue(read.source.startswith("forum/CategoryController.java:"))
 
-    def test_file_without_request_mapping_yields_nothing(self) -> None:
+    def test_file_without_request_mapping_only_keeps_absolute_api_mappings(self) -> None:
         self.assertEqual(parse_controller("class Plain {}", "Plain.java"), [])
+        feed = (
+            '@RestController\nclass RssFeedController {\n'
+            '    @GetMapping(value = "/api/feed/rss.xml", produces = "application/rss+xml")\n'
+            '    String rss() { return ""; }\n'
+            '    @GetMapping("/robots.txt")\n    String robots() { return ""; }\n}\n'
+        )
+        self.assertEqual(
+            [(e.method, e.path) for e in parse_controller(feed, "feed/RssFeedController.java")],
+            [("GET", "/api/feed/rss.xml")],
+        )
 
 
 class FrontendScanTest(unittest.TestCase):
@@ -176,6 +187,66 @@ class AnalyzeTest(unittest.TestCase):
         self.assertEqual(len(report.broken_calls), 1)
 
 
+HANDBOOK = """
+## Hilos — `/threads`
+
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| GET    | `/threads/{id}` | Detalle |
+| POST   | `/threads/{id}/rename`, `/move` | Renombrar y mover |
+| POST   | `/threads/{id}/poll/vote`, `/poll/close` | Encuesta |
+| GET    | `/notifications?page&size`, `…/unread-count` | Campana |
+| POST   | `/notifications/{id}/read`, `/read-all` | Leídas |
+| GET    | `/moderation/bans`, `POST /moderation/bans/{id}/lift` | Baneos |
+| POST   | `/reports/bulk` `{ids, action, note}` | Lote |
+| GET/PUT| `/members/me/settings` | Ajustes |
+| GET    | `/ghost` | Nadie la sirve |
+"""
+
+SERVED = {
+    ("GET", "/api/threads/{}"),
+    ("POST", "/api/threads/{}/rename"), ("POST", "/api/threads/{}/move"),
+    ("POST", "/api/threads/{}/poll/vote"), ("POST", "/api/threads/{}/poll/close"),
+    ("GET", "/api/notifications"), ("GET", "/api/notifications/unread-count"),
+    ("POST", "/api/notifications/{}/read"), ("POST", "/api/notifications/read-all"),
+    ("GET", "/api/moderation/bans"), ("POST", "/api/moderation/bans/{}/lift"),
+    ("POST", "/api/reports/bulk"),
+    ("GET", "/api/members/me/settings"), ("PUT", "/api/members/me/settings"),
+    ("DELETE", "/api/threads/{}"),  # served, never written down
+}
+
+
+class DocsTest(unittest.TestCase):
+    """El manual se lee con sus abreviaturas y se cruza con los controladores."""
+
+    def endpoints(self) -> list[Endpoint]:
+        return [Endpoint(method=m, path=p, source="x.java:1") for m, p in sorted(SERVED)]
+
+    def test_shorthand_rows_resolve_against_the_previous_span(self) -> None:
+        entries = parse_docs(HANDBOOK, "API.md", {p for _, p in SERVED})
+        documented = {(m, c) for e in entries for m in e.methods for c in e.candidates}
+        for pair in SERVED - {("DELETE", "/api/threads/{}")}:
+            self.assertIn(pair, documented, pair)
+
+    def test_body_hints_and_own_verbs_are_understood(self) -> None:
+        entries = parse_docs(HANDBOOK, "API.md")
+        labels = {e.label() for e in entries}
+        self.assertNotIn("/api/{ids,", labels)
+        lift = next(e for e in entries if e.label() == "/api/moderation/bans/{}/lift")
+        self.assertEqual(lift.methods, ("POST",))
+        settings = next(e for e in entries if e.label() == "/api/members/me/settings")
+        self.assertEqual(settings.methods, ("GET", "PUT"))
+
+    def test_undocumented_routes_and_phantom_entries_are_both_reported(self) -> None:
+        entries = parse_docs(HANDBOOK, "API.md", {p for _, p in SERVED})
+        report = analyze_docs(self.endpoints(), entries)
+        self.assertEqual([(e.method, e.path) for e in report.undocumented],
+                         [("DELETE", "/api/threads/{}")])
+        self.assertEqual([e.label() for e in report.phantoms], ["/api/ghost"])
+        self.assertTrue(report.phantoms[0].source.startswith("API.md:"))
+        self.assertFalse(report.ok())
+
+
 class CliTest(unittest.TestCase):
     """End-to-end: fixture mínimo de repo → códigos de salida y JSON."""
 
@@ -222,6 +293,29 @@ class CliTest(unittest.TestCase):
             code = main(["--root", str(self.tmp)])
         self.assertEqual(code, 1)
         self.assertIn("/api/things/{}/fire", out.getvalue())
+
+    def test_handbook_drift_fails_and_is_named(self) -> None:
+        (self.front / "thing.service.ts").write_text(
+            "const r = this.http.get<Thing>(`/api/things/${id}`);\n", encoding="utf-8",
+        )
+        docs = self.tmp / "docs"
+        docs.mkdir()
+        (docs / "API.md").write_text(
+            "| GET | `/things/{id}` | ok |\n| GET | `/things` | fantasma |\n", encoding="utf-8",
+        )
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(["--root", str(self.tmp)])
+        self.assertEqual(code, 1)
+        self.assertIn("FANTASMA GET    /api/things", out.getvalue())
+        self.assertIn("sin documentar: 0 · fantasmas: 1", out.getvalue())
+        # Without the phantom row the handbook matches and the check passes.
+        (docs / "API.md").write_text("| GET | `/things/{id}` | ok |\n", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(["--root", str(self.tmp)]), 0)
+        # An explicit handbook that does not exist is an error, not a silent skip.
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(["--root", str(self.tmp), "--docs", "docs/NOPE.md"]), 2)
 
     def test_missing_tree_exits_two(self) -> None:
         with contextlib.redirect_stderr(io.StringIO()):

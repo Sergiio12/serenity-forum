@@ -31,6 +31,11 @@ que se genera desde las propias migraciones).
 | POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser}`       |
 | GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**, `avatarUrl`) |
 | POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`                                  |
+| POST   | `/auth/login/verify` | `{challengeToken, code}`               | Segundo paso cuando `login` respondió `totpRequired: true` con un `challengeToken` de corta vida; `200 {token, user}` |
+| POST   | `/auth/2fa/setup`  | —                                       | `{secret, otpauthUri}` para la app de códigos; no activa nada hasta confirmar |
+| POST   | `/auth/2fa/enable` | `{code}`                                | Activa el segundo factor con un código válido; `200` vacío, audita `totp_enabled` |
+| POST   | `/auth/2fa/disable` | `{code}`                               | Lo desactiva; el código vigente prueba la posesión; `200` vacío, audita `totp_disabled` |
+| POST   | `/auth/logout-sessions` | —                                   | Cierra la sesión en todos los dispositivos, este incluido (sube `tokenVersion`); `204`, audita `sessions_revoked` |
 
 Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 
@@ -40,6 +45,7 @@ Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
 | ------ | ----------------------------- | ---------------------------------------------- |
 | GET    | `/categories`                 | Árbol con contadores y último mensaje visible: `latestPost{threadId, threadKey, threadTitle, postId, postKey, authorUsername, at, authorAvatarUrl}` (autor del **mensaje**, no del hilo; `postId`/`postKey` nulos si lo único del hilo sigue en cuarentena) |
 | GET    | `/categories/{slug}`          | Un foro con sus subforos                       |
+| POST   | `/categories`                 | Crear un grupo de primer nivel (ADMIN) `{name, description, slug?}` |
 | POST   | `/categories/{parentSlug}/forums` | Crear subforo (STAFF) `{name, description}` |
 | PUT    | `/categories/{slug}`          | Editar/reordenar (STAFF)                       |
 | POST   | `/categories/{slug}/visit`    | Marcar el nodo leído (marcador de visita)      |
@@ -178,6 +184,7 @@ por qué.
 | PUT    | `/notifications/push/subscription`     | Registra o rota `{endpoint, keys: {p256dh, auth}}`; responde `201` con el estado del dispositivo |
 | POST   | `/notifications/push/subscription/status` | Comprueba si el endpoint exacto pertenece al miembro, sin revelar el dueño de otro dispositivo |
 | DELETE | `/notifications/push/subscription?endpoint=` | Revoca el endpoint del miembro; idempotente, `204` |
+| GET    | `/search/quick?q=`                     | Resultados en vivo para el desplegable de la cabecera: pocos hilos, mensajes y miembros, sin paginar |
 | GET    | `/search?q=`                           | Hilos (por título, etiqueta o nombre del foro), mensajes y miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`) |
 | GET    | `/search?q=&category=&since=&in=&order=` | La misma búsqueda con filtros: `category` (slug del foro; 404 si no existe), `since` (`day`, `week`, `month`, `year`), `in` (`all`, `titles`: solo títulos, sin mensajes ni miembros), `order` (`newest`, `oldest`, `replies`). Un valor desconocido es 400; con foro elegido no hay sección de miembros |
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
@@ -186,13 +193,19 @@ por qué.
 | GET    | `/watched`                             | Hilos vigilados, actividad más reciente primero; `?page&size` (15 por defecto). Cada fila: `{thread (ThreadListItem, con lastPostAuthorUsername y lastPostKey), hasNewActivity, watchingSince}` |
 | GET    | `/bookmarks`                           | Marcadores sobre hilos visibles, más reciente primero; `?page&size` (15 por defecto). Cada fila: `{savedAt, thread (ThreadListItem)}` |
 
+## Diario de ánimo — `/mood` (solo el propio miembro)
+
+| Método | Ruta                  | Descripción                                        |
+| ------ | --------------------- | -------------------------------------------------- |
+| GET    | `/mood/me`            | Resumen del diario de quien pregunta: hoy, rachas y últimos días. Nadie más lo ve; sale en la exportación de datos propios |
+| PUT    | `/mood/today`         | Crea o sustituye el registro de hoy `{mood 1..5, note? ≤500}`; devuelve el mismo resumen |
+
 ## Trofeos y estadísticas
 
 | Método | Ruta                  | Descripción                                        |
 | ------ | --------------------- | -------------------------------------------------- |
 | GET    | `/trophies`           | Catálogo de trofeos (código, título, puntos, métrica y umbral) |
 | GET    | `/trophies/titles`    | Escalera de títulos de miembro en orden ascendente `{title, requiredPoints}` |
-| GET    | `/leaderboard`        | Top por puntos de trofeo y mensajes                |
 | GET    | `/stats`              | Estadísticas del sitio (miembros, hilos, mensajes, conectados) |
 
 ## Prefijos, etiquetas y presencia (lectura pública)
@@ -236,18 +249,28 @@ por qué.
 | DELETE | `/admin/safety-terms/{id}`                      | Retirar una expresión (borrado lógico) |
 | POST   | `/moderation/users/{u}/warn`                    | Aviso formal                       |
 | GET    | `/moderation/users/{u}/warnings`, `/history`    | Historial del miembro              |
+| GET    | `/moderation/warnings`                          | Todos los avisos recientes, para la pestaña de la consola (permiso de avisos) |
+| GET    | `/moderation/users/{u}/notes`                   | Notas privadas del equipo sobre un miembro (permiso de avisos); el miembro nunca las ve ni salen en su exportación |
+| POST   | `/moderation/users/{u}/notes` `{body}`          | Añadir una nota; se audita |
+| DELETE | `/moderation/notes/{id}`                        | Retirar una nota: solo quien la escribió o ADMIN |
 | POST   | `/moderation/users/{u}/ban`, `/unban`           | Baneo temporal o permanente        |
 | GET    | `/moderation/bans`, `POST /moderation/bans/{id}/lift` | Gestión de baneos            |
 | POST   | `/moderation/users/{u}/mute`, `/unmute`         | Silenciar                          |
 | POST   | `/moderation/users/{u}/isolate`, `DELETE …/isolate/{target}` | Aislamiento de miembros |
+| GET    | `/moderation/isolations`                        | Todos los pares de aislamiento, para la pestaña de la consola |
+| GET    | `/moderation/users/{u}/isolation`               | Aislamientos de un miembro (permiso de aislamiento) |
 | PUT    | `/moderation/users/{u}/role`                    | Cambiar rol (ADMIN)                |
 | GET    | `/me/sanction`                                  | Sanción activa del espectador      |
-| POST   | `/appeals`, `GET /moderation/appeals`, `POST …/{id}/assign|resolve` | Recursos de sanción |
+| POST   | `/appeals`, `GET /moderation/appeals`           | Recursos de sanción: el miembro recurre, el equipo lista |
+| POST   | `/moderation/appeals/{id}/assign`               | Asignar el recurso a un miembro del equipo (por defecto, quien actúa) |
+| POST   | `/moderation/appeals/{id}/resolve`              | Resolverlo; aceptarlo levanta el baneo de fondo |
 | GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; auditado) |
 | GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN`, `SEÑAL`, `LÉXICO DE APOYO` |
 | GET    | `/moderation/overview`                          | Contadores del panel: denuncias, sanciones, apelaciones, aislamientos, avisos, `quarantined` y `pending` (todo lo que espera veredicto) |
 | GET    | `/moderation/pending-count`                     | `{count}`: solo el `pending` del panel, para el distintivo del enlace «Moderación» que la SPA sondea con los contadores de la campana |
-| GET    | `/moderation/quarantine`, `POST …/{id}/approve|reject` | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) y veredicto |
+| GET    | `/moderation/quarantine`                        | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) |
+| POST   | `/moderation/quarantine/{postId}/approve`       | Veredicto: publicar (contadores, trofeos y avisos que el mensaje no recibió al llegar) |
+| POST   | `/moderation/quarantine/{postId}/reject`        | Veredicto: retirar; si era la apertura, el hilo entero; el autor recibe aviso |
 | GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (ADMIN)        |
 
 ## Configuración del foro y administración de cuentas
@@ -273,18 +296,11 @@ Reglas de autoridad: los miembros del equipo (STAFF/ADMIN) no pueden ser ignorad
 equipo no puede ignorar a nadie. El perfil expone `viewerCanIgnore` y `viewerCanReport` para que
 la interfaz refleje siempre la decisión del servidor.
 
-## Observabilidad — `/system` (solo ADMIN)
+## Observabilidad técnica
 
-| Método | Ruta                                       | Descripción                                      |
-| ------ | ------------------------------------------ | ------------------------------------------------ |
-| GET    | `/system/events`                           | Diario unificado (auditores, seguridad, moderación, sistema): `?level&channel&actor&ip&correlation&term`, paginado |
-| GET    | `/system/logs`                             | Registro de incidencias `?level&source&openOnly` |
-| GET    | `/system/logs/stats`                       | Cuadro de las últimas 24 horas                   |
-| POST   | `/system/logs/{id}/resolve`                | Cerrar una incidencia (audita `systemlog_resolved`) |
-| POST   | `/system/logs/resolve-all`                 | Cerrar todas las abiertas (`systemlog_resolved_all`) |
-
-Retención pactada: el diario conserva 180 días y los registros de sistema, 60; el barrido horario
-deja recibo propio en el diario (`observability_purged`).
+No hay rutas `/api/system/**`: desde 2.22.0 las incidencias y métricas técnicas se emiten al
+servicio `technical-audit-rs` (ver `docs/TECHNICAL-AUDIT.md` y `ARCHITECTURE.md`). El diario de
+seguridad y moderación de la propia aplicación vive en `/admin/audit` y `/moderation/log`.
 
 ## Auditoría de registros (ADMIN)
 
