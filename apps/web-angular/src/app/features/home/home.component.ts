@@ -19,6 +19,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { boardIcon } from '../../core/board-icons';
+import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 
 /**
  * Forum index with the XenForo structure: slim welcome notice, header panel
@@ -29,7 +30,7 @@ import { boardIcon } from '../../core/board-icons';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective],
+  imports: [CrisisLineComponent, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',

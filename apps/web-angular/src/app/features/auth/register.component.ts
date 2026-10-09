@@ -9,6 +9,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FeedbackService } from '../../core/feedback.service';
 import { safeReturnUrl } from '../../core/return-url';
 import { problemMessage } from '../../core/problem-detail';
+import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 
 /**
  * Registration page. The username is the member's one public identity: it is
@@ -18,7 +19,7 @@ import { problemMessage } from '../../core/problem-detail';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [FormsModule, RouterLink, AppIconComponent],
+  imports: [CrisisLineComponent, FormsModule, RouterLink, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
   styleUrl: './auth.scss',

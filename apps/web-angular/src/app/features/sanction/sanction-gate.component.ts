@@ -7,6 +7,7 @@ import { AuthStore } from '../../core/auth-store';
 import { SanctionAppeal, SanctionView } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 
 /**
  * Full-screen gate shown to sanctioned members while their ban is in force:
@@ -17,7 +18,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 @Component({
   selector: 'app-sanction-gate',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, FocusOnShowDirective],
+  imports: [CrisisLineComponent, FormsModule, AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="gate-backdrop">
@@ -143,8 +144,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
         }
 
         <footer class="gate-footer">
-          <p class="gate-crisis">Si necesitas ayuda urgente, llama al
-            <strong><a href="tel:024">024</a></strong> (24&nbsp;h, gratuito).</p>
+          <p class="gate-crisis"><app-crisis-line lead="Si necesitas ayuda urgente:" /></p>
           <button type="button" class="btn btn-ghost btn-sm" (click)="logout()">
             Cerrar sesión y volver a la entrada
           </button>

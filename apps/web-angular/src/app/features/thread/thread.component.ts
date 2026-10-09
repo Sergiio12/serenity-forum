@@ -51,6 +51,7 @@ import { ThreadDecorateDialogComponent, ThreadDecoration } from './thread-decora
 import {
   lastPageOf, medalsOf, reactionCountOf, withPostReplaced, withQuote, withReaction, withReplyAppended, withoutPost,
 } from './thread-page';
+import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 
 /** Backup poll for new replies; the live channel is the fast path. */
 const POLL_EVERY_MS = 60000;
@@ -66,7 +67,7 @@ const REPLY_MAX_LENGTH = 20000;
 @Component({
   selector: 'app-thread',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+  imports: [CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
     ThreadDecorateDialogComponent, MenuKeysDirective,
     PresenceDotComponent, MemberHoverDirective,

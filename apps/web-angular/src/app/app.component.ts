@@ -29,6 +29,7 @@ import { sectionLabel } from './core/presence-sections';
 import { mentionNavigation } from './shared/rich-text';
 import { PwaService } from './core/pwa.service';
 import { PushNotificationService } from './core/push-notification.service';
+import { CrisisLineComponent } from './shared/crisis-line/crisis-line.component';
 
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
@@ -50,7 +51,7 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, SupportCardComponent, FeedbackOutletComponent,
+  imports: [CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, SupportCardComponent, FeedbackOutletComponent,
     MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',

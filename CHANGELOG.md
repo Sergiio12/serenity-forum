@@ -4,6 +4,33 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.95.0] — 2026-10-09
+
+El país elegido en la ayuda manda en todos los avisos de crisis (B-16).
+
+### Añadido
+
+- `core/help-country.service.ts`: la elección de país de la página de ayuda
+  (detección por zona horaria, selector recordado en `localStorage`) pasa a ser
+  una señal compartida por toda la SPA. Sigue sin salir del navegador.
+- `shared/crisis-line` (`app-crisis-line`): el aviso «¿Necesitas ayuda urgente?
+  Llama al …» con la línea de crisis y el número de emergencias del país
+  elegido; variantes con enlace a la ayuda y «solo el número» para terminar
+  una frase. Con «Otro país» ofrece el 112 y remite al directorio internacional.
+
+### Cambiado
+
+- Pie de página, inicio de sesión, registro, portada, tarjeta de apoyo tras un
+  mensaje difícil, puerta de sanción y la pista de «sé amable» al responder
+  usan `app-crisis-line`: antes decían «024 / 112» siempre, también a quien
+  había elegido México o Colombia en la ayuda. La página de ayuda delega en el
+  servicio sin cambiar su comportamiento.
+
+### Verificación
+
+- `crisis-line.component.spec` (+4); `help.component.spec` reabre el módulo de
+  pruebas para simular una sesión nueva; Jest 640 (96 suites), eslint, `ng build`.
+
 ## [2.94.0] — 2026-10-09
 
 Operación: lo que el despliegue documentaba y no hacía, y lo que la API ofrecía y

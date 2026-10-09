@@ -1,15 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
-import { detectCountryCode, HELP_COUNTRIES, HelpCountry } from './help-resources.data';
+import { HelpCountryService, telHref } from '../../core/help-country.service';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 
 /**
- * Help page: community rules and mental-health resources, now filtered by
- * country. The choice lives in this browser (comfort, not account data) and
- * the first guess comes from the device timezone.
+ * Help page: community rules and mental-health resources filtered by
+ * country. The choice lives in `HelpCountryService` (this browser, not the
+ * account) and every crisis notice of the SPA follows it.
  */
 @Component({
   selector: 'app-help',
@@ -20,23 +20,20 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
   styleUrl: './help.component.scss',
 })
 export class HelpComponent {
-  private static readonly STORAGE_KEY = 'serenity.help-country';
-
   private readonly api = inject(ForumApi);
+  private readonly helpCountry = inject(HelpCountryService);
 
   /** Rules written by the administration, once loaded. */
   readonly customRules = signal('');
 
   /** All countries with verified lines, in selector order. */
-  readonly countries = HELP_COUNTRIES;
+  readonly countries = this.helpCountry.countries;
 
-  /** Selected country code (persisted per browser). */
-  readonly countryCode = signal(this.initialCountryCode());
+  /** Selected country code (persisted per browser, shared with every crisis notice). */
+  readonly countryCode = this.helpCountry.countryCode;
 
   /** Selected country object: drives banner and resource list. */
-  readonly country = computed<HelpCountry>(
-    () => HELP_COUNTRIES.find((c) => c.code === this.countryCode()) ?? HELP_COUNTRIES[0],
-  );
+  readonly country = this.helpCountry.country;
 
   constructor() {
     this.api.site().subscribe({
@@ -47,35 +44,12 @@ export class HelpComponent {
 
   /** Dial-safe href: strips display spaces from a phone number. */
   telHref(tel: string): string {
-    return `tel:${tel.replace(/\s/g, '')}`;
+    return telHref(tel);
   }
 
   /** Picks a country and remembers it in this browser. */
   setCountry(code: string): void {
-    this.countryCode.set(code);
-    try {
-      localStorage.setItem(HelpComponent.STORAGE_KEY, code);
-    } catch {
-      // Private mode: the picker simply resets on reload.
-    }
-  }
-
-  private initialCountryCode(): string {
-    try {
-      const saved = localStorage.getItem(HelpComponent.STORAGE_KEY);
-      if (saved && HELP_COUNTRIES.some((c) => c.code === saved)) {
-        return saved;
-      }
-    } catch {
-      // Storage unavailable: fall through to the timezone guess.
-    }
-    let zone = '';
-    try {
-      zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
-    } catch {
-      zone = '';
-    }
-    return detectCountryCode(zone);
+    this.helpCountry.setCountry(code);
   }
 
   readonly rules = [

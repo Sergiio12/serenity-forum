@@ -222,6 +222,14 @@ medallas— son funciones puras en `thread-page.ts` con su spec; y el teclado de
 contextual es la directiva `appMenuKeys`. El panel del equipo sigue dentro del hilo a
 propósito: está trenzado con la carga de la página y separarlo a ciegas no compensa.
 
+Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
+país elegido en la página de ayuda (detección por zona horaria, selector recordado en
+`localStorage`, nunca enviado al servidor) y `shared/crisis-line` (`app-crisis-line`)
+redacta el aviso «¿Necesitas ayuda urgente? Llama al …» con la línea y el número de
+emergencias de ese país. Lo usan el pie, la entrada, la portada, la tarjeta de apoyo
+tras un mensaje difícil, la puerta de sanción y la pista al responder, así que un cambio
+de país —o de número oficial en `core/help-countries.ts`— llega a todos a la vez.
+
 El inventario pieza por pieza está en el `README`. Se quitó de aquí porque enumeraba
 un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 `focus-on-show` y `reading-nudge`.

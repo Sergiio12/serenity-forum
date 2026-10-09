@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { HelpCountryService, telHref } from '../../core/help-country.service';
 import { SupportNudgeService } from '../../core/support-nudge.service';
 import { AppIconComponent } from '../icon/icon.component';
 
 /**
  * The calm card offered to a member right after a difficult message. It
  * accompanies: it does not diagnose, it does not mention any detection, and
- * it closes with one click. The numbers are the Spanish national ones; the
- * help page lists the rest of the countries.
+ * it closes with one click. The numbers follow the country chosen on the
+ * help page (`HelpCountryService`), Spain when nothing was chosen.
  */
 @Component({
   selector: 'app-support-card',
@@ -26,8 +27,10 @@ import { AppIconComponent } from '../icon/icon.component';
             disponibles para escucharte a cualquier hora, de forma gratuita y confidencial.
           </p>
           <ul class="support-lines">
-            <li><a href="tel:024"><app-icon name="megaphone" [size]="13" /> Línea 024</a> <small>atención a la conducta suicida, 24 h</small></li>
-            <li><a href="tel:112"><app-icon name="megaphone" [size]="13" /> 112</a> <small>emergencias, si hay peligro inmediato</small></li>
+            @if (country().crisis.tel; as tel) {
+              <li><a [href]="href(tel)"><app-icon name="megaphone" [size]="13" /> Línea {{ tel }}</a> <small>{{ country().crisis.note }}</small></li>
+            }
+            <li><a [href]="href(country().emergency)"><app-icon name="megaphone" [size]="13" /> {{ country().emergency }}</a> <small>emergencias, si hay peligro inmediato</small></li>
             <li><a routerLink="/ayuda" (click)="nudge.dismiss()"><app-icon name="book" [size]="13" /> Recursos de ayuda</a> <small>otros países y maneras de pedir apoyo</small></li>
           </ul>
           <p class="support-note">Este foro no sustituye la atención profesional; el equipo está cerca si lo necesitas.</p>
@@ -77,4 +80,9 @@ import { AppIconComponent } from '../icon/icon.component';
 })
 export class SupportCardComponent {
   readonly nudge = inject(SupportNudgeService);
+  protected readonly country = inject(HelpCountryService).country;
+
+  protected href(tel: string): string {
+    return telHref(tel);
+  }
 }

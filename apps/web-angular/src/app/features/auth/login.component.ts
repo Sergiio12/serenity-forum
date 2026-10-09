@@ -7,6 +7,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { afterLoginUrl, safeReturnUrl } from '../../core/return-url';
 import { problemMessage } from '../../core/problem-detail';
+import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 
 /**
  * Login page in the style of a dedicated sign-in portal: brand hero,
@@ -18,7 +19,7 @@ import { problemMessage } from '../../core/problem-detail';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [CrisisLineComponent, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './auth.scss',
