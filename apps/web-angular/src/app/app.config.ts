@@ -1,4 +1,4 @@
-import { ApplicationConfig } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 
@@ -9,6 +9,9 @@ import { routes } from './app.routes';
 /** Root application configuration: routing + HTTP with the auth interceptor. */
 export const appConfig: ApplicationConfig = {
   providers: [
+    // Angular 21 arranca sin zona por defecto; la SPA sigue con zone.js hasta
+    // que la migración a zoneless se haga a propósito (ADR 0017).
+    provideZoneChangeDetection(),
     provideRouter(
       routes,
       withComponentInputBinding(),

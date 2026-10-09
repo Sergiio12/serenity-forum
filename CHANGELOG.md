@@ -4,6 +4,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.101.0] — 2026-10-09
+
+### Seguridad y límites
+
+- **Angular 20.3 → 21.2.25 LTS** (ADR 0017, segunda ronda), con CLI/devkit 21.2.26,
+  `jest-preset-angular` 16.2 y `angular-eslint` 21.4. Soporte LTS hasta mayo de 2027;
+  `npm audit` baja de 4 a 3 avisos distintos (desaparece `webpack-dev-middleware` con el CLI
+  21.2) y `.deps-audit.json` queda con dos avisos aceptados de herramientas (`braces`, `uuid`).
+
+### Cambiado
+
+- `app.config.ts` declara `provideZoneChangeDetection()`: Angular 21 arranca sin zona por
+  defecto y la SPA sigue con `zone.js` a propósito, en el mismo sitio que el resto de
+  proveedores (el esquema proponía envolver `main.ts`). Pasar a zoneless queda como decisión
+  aparte.
+- `tsconfig.json` deja de fijar `lib` (migración del CLI; ES2022 + DOM siguen siendo el
+  valor efectivo). Ningún componente, servicio ni plantilla cambia.
+
+### Verificación
+
+- Nueva `app.config.spec.ts` (+2): resuelve el conjunto real de proveedores de producción
+  en `TestBed` (`ApplicationRef`, rutas con `ayuda`, `HttpClient`), que Jest no ejercitaba.
+  Jest 651 / 97 suites, ESLint (`angular-eslint` 21) limpio, `ng build` sin avisos (initial
+  533,18 kB), `make deps-check`, `tools-test`, `version-check`, arranque de `ng serve` y
+  proxy a la API comprobados por HTTP.
+
 ## [2.100.0] — 2026-10-09
 
 ### Seguridad y límites

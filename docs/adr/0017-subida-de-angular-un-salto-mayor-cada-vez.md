@@ -1,6 +1,6 @@
 # ADR 0017 — Subida de Angular: un salto mayor cada vez, con la suite como red
 
-**Estado:** aceptada · **Fecha:** 2026-10-09 · **Versión:** 2.100.0
+**Estado:** aceptada · **Fecha:** 2026-10-09 · **Versión:** 2.100.0 (Angular 20) y 2.101.0 (Angular 21)
 
 ## Contexto
 
@@ -62,3 +62,27 @@ Mientras tanto el registro ofrece 20.3 (LTS), 21.2 (LTS) y 22.2 (actual).
   política de dependencias en verde; `npm audit` pasa de 47 avisos distintos a 4.
 - Próxima ronda: Angular 21 (LTS hasta mayo de 2027) requiere `jest-preset-angular`
   16; se abre como fila en el ROADMAP y se hace con el mismo guion.
+
+## Segunda ronda: 20.3 → 21.2 LTS (2.101.0)
+
+Mismo guion, mismo día, ronda separada: `ng update @angular/core@21 @angular/cli@21`,
+`jest-preset-angular` 16.2 (la 15 no admite Angular ≥ 21) y `angular-eslint` 21.4.
+
+- **La única decisión nueva es la zona.** Angular 21 arranca sin `zone.js` por defecto;
+  el esquema propuso envolver `bootstrapApplication` en `main.ts` con
+  `provideZoneChangeDetection()`. Se puso en `app.config.ts`, junto al resto de
+  proveedores y con su comentario, para que la configuración siga teniendo un solo
+  sitio. Pasar a zoneless es una migración aparte (cada `setTimeout`/`subscribe` que
+  hoy repinta gracias a la zona tendría que convertirse en señal o `markForCheck`) y
+  se hará, si se hace, como decisión propia con su ADR.
+- **Las migraciones automáticas no tocaron código**: `lib` sale de `tsconfig.json`
+  (el CLI ya aporta ES2022 + DOM), `ApplicationConfig` ya venía de `@angular/core`,
+  no hay `bootstrapModule` ni `getCurrentNavigation`.
+- **`app.config.spec.ts`** resuelve por primera vez el conjunto real de proveedores de
+  producción en `TestBed` (`ApplicationRef`, rutas, `HttpClient`): Jest no ejecuta
+  `main.ts`, y el único cambio de esta ronda vive ahí.
+- `npm audit`: 4 → 3 avisos distintos (`webpack-dev-middleware` desaparece con el CLI
+  21.2); la política acepta `braces` y `uuid`, y `sprintf-js` (moderate) queda bajo el
+  umbral. `initial` del bundle: 524,81 → 533,18 kB, dentro del presupuesto.
+- `@angular/platform-browser-dynamic` sigue en `package.json` sin importarse desde
+  la SPA porque `jest-preset-angular` lo declara como dependencia de pares.

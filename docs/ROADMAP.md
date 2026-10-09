@@ -81,7 +81,8 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Especificación OpenAPI generada del controlador REST | ✅ v2.91.0: `GET /api/openapi.json` generado de los controladores (ADR 0015) |
 | Copia y restauración de datos verificadas: volumen H2 + avatares (`deploy/data-backup.sh`) y PostgreSQL (`deploy/postgres-backup.sh`) | ✅ v2.99.0 |
 | Framework al día, un salto mayor por ronda (ADR 0017): Angular 20.3 LTS | ✅ v2.100.0 |
-| Angular 21 (LTS hasta 2027-05; necesita `jest-preset-angular` 16) y después 22 | 🔜 |
+| Angular 21.2 LTS (`jest-preset-angular` 16, `angular-eslint` 21; zona explícita en `app.config.ts`) | ✅ v2.101.0 |
+| Angular 22 (actual) y, después, migración a zoneless como decisión propia | ⏳ |
 | Endpoint de salud/versión para monitorización externa | ✅ v2.76.0: `/api/health` aporta liveness/versión y `/api/health/ready` comprueba conexión de base de datos sin filtrar detalles |
 
 ## Convenciones que no negociamos
