@@ -1023,6 +1023,10 @@ export interface SafetyTerm {
   severity: SafetySeverity;
   enabled: boolean;
   createdAt: string;
+  /** Kept signals that named this term (within the retention window). */
+  signals: number;
+  /** Of those, how many a person closed as a false positive. */
+  falsePositives: number;
 }
 
 // ---- Data export ----

@@ -4,6 +4,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.87.0] — 2026-10-09
+
+El léxico de apoyo enseña cómo le va a cada expresión, para afinarlo con datos.
+
+### Añadido
+
+- **Métricas por expresión** en Administración › Automoderación › Léxico de
+  apoyo: columnas «Señales» (cuántas señales conservadas nombraron la
+  expresión) y «Falsos positivos» («3 de 12 (25 %)»). Por encima del 50 % con
+  al menos cuatro señales la fila se marca como ruidosa, con una pista para
+  pausarla o afinarla. `GET /api/admin/safety-terms` devuelve `signals` y
+  `falsePositives`; una sola consulta de proyección sobre las señales
+  conservadas, repartida en memoria (los términos van en una cadena).
+- Como las señales revisadas caducan a los 180 días, una expresión que
+  disparó de más se «limpia» sola con el tiempo: la métrica mide el presente.
+
+### Verificación
+
+- `SafetySignalFlowTest` (+1): dos señales de una expresión, una cerrada como
+  falso positivo ⇒ `2` / `1`; una expresión sin señales lee `0`, no nulo.
+- `safety-terms.component.spec` (+1): etiqueta, marca de ruidosa, umbral
+  mínimo y guion cuando nada disparó.
+
 ## [2.86.0] — 2026-10-08
 
 Los filtros de palabras ya leen todo lo que un miembro publica: el título de

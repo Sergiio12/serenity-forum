@@ -60,13 +60,17 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
       } @else {
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Expresión</th><th>Gravedad</th><th>Estado</th><th></th></tr></thead>
+            <thead><tr><th>Expresión</th><th>Gravedad</th><th>Estado</th><th>Señales</th><th>Falsos positivos</th><th></th></tr></thead>
             <tbody>
               @for (term of terms(); track term.id) {
                 <tr [class.disabled-row]="!term.enabled">
                   <td><code>{{ term.pattern }}</code></td>
                   <td>{{ term.severity === 'HIGH' ? 'Urgente' : 'A valorar' }}</td>
                   <td>{{ term.enabled ? 'Activa' : 'Pausada' }}</td>
+                  <td>{{ term.signals }}</td>
+                  <td [class.noisy]="isNoisy(term)" [attr.title]="isNoisy(term) ? 'Más de la mitad de sus señales se cerraron como falso positivo: considera pausarla o afinarla.' : null">
+                    {{ falsePositiveLabel(term) }}
+                  </td>
                   <td><span class="row-actions">
                     <button class="row-action" type="button" [disabled]="busyId() === term.id"
                             (click)="toggle(term)">
@@ -93,9 +97,14 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
     .field.grow { flex: 1 1 16rem; }
     .field input, .field select { width: 100%; }
     .disabled-row { opacity: .6; }
+    .noisy { color: var(--warning, #a15c00); font-weight: 600; }
   `],
 })
 export class SafetyTermsComponent {
+  /** Share of false positives from which a term is flagged as noisy (needs enough signals to mean anything). */
+  static readonly NOISY_SHARE = 0.5;
+  static readonly NOISY_MIN_SIGNALS = 4;
+
   private readonly api = inject(SafetyApi);
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
@@ -184,5 +193,20 @@ export class SafetyTermsComponent {
         this.toast.error(problemMessage(error, 'No se pudo eliminar la expresión.'));
       },
     });
+  }
+
+  /** «3 de 12 (25 %)», or a dash while nothing has been reviewed. */
+  falsePositiveLabel(term: SafetyTerm): string {
+    if (term.signals === 0) {
+      return '—';
+    }
+    const share = Math.round((term.falsePositives / term.signals) * 100);
+    return `${term.falsePositives} de ${term.signals} (${share} %)`;
+  }
+
+  /** True when a term has misfired often enough to deserve a look. */
+  isNoisy(term: SafetyTerm): boolean {
+    return term.signals >= SafetyTermsComponent.NOISY_MIN_SIGNALS
+      && term.falsePositives / term.signals > SafetyTermsComponent.NOISY_SHARE;
   }
 }

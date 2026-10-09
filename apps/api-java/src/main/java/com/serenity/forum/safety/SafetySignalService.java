@@ -35,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -315,7 +316,28 @@ public class SafetySignalService {
 
     @Transactional(readOnly = true)
     public List<SafetyTermDto> listTerms() {
-        return terms.findAllByOrderBySeverityAscPatternAsc().stream().map(SafetySignalService::toTermDto).toList();
+        Map<String, long[]> tally = termTally();
+        return terms.findAllByOrderBySeverityAscPatternAsc().stream().map(term -> toTermDto(term, tally)).toList();
+    }
+
+    /**
+     * Per term: how many kept signals named it and how many of those were
+     * closed as false positives. One query over the signals still kept (the
+     * retention bounds it), split in memory: the terms are stored as one
+     * comma-separated string and the volume never justifies a side table.
+     */
+    private Map<String, long[]> termTally() {
+        Map<String, long[]> tally = new HashMap<>();
+        for (SafetyTermOutcome row : signals.termOutcomes()) {
+            for (String term : row.matchedTerms().split(", ")) {
+                long[] counts = tally.computeIfAbsent(term, ignored -> new long[2]);
+                counts[0]++;
+                if (row.outcome() == SafetyOutcome.FALSE_POSITIVE) {
+                    counts[1]++;
+                }
+            }
+        }
+        return tally;
     }
 
     @Transactional
@@ -338,7 +360,7 @@ public class SafetySignalService {
         lexicon.invalidate();
         log(admin, ModAction.SAFETY_TERM_CREATED, TARGET_LEXICON, pattern,
                 "Expresión añadida al léxico de apoyo (" + request.severity() + ")");
-        return toTermDto(saved);
+        return toTermDto(saved, termTally());
     }
 
     @Transactional
@@ -352,7 +374,7 @@ public class SafetySignalService {
             log(requireUser(adminUsername), ModAction.SAFETY_TERM_TOGGLED, TARGET_LEXICON, term.getPattern(),
                     enabled ? "Expresión activada" : "Expresión desactivada");
         }
-        return toTermDto(term);
+        return toTermDto(term, termTally());
     }
 
     @Transactional
@@ -470,9 +492,10 @@ public class SafetySignalService {
                 .collect(Collectors.toMap(ProfilePostComment::getId, Function.identity()));
     }
 
-    private static SafetyTermDto toTermDto(SafetyTerm term) {
+    private static SafetyTermDto toTermDto(SafetyTerm term, Map<String, long[]> tally) {
+        long[] counts = tally.getOrDefault(term.getPattern(), new long[2]);
         return new SafetyTermDto(term.getId(), term.getPattern(), term.getSeverity(), term.isEnabled(),
-                term.getCreatedAt());
+                term.getCreatedAt(), counts[0], counts[1]);
     }
 
     private void log(ForumUser moderator, ModAction action, String targetType, String targetLabel, String detail) {

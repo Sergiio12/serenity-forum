@@ -224,6 +224,45 @@ class SafetySignalFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void theLexiconShowsHowEachTermHasBeenDoing() throws Exception {
+        String adminToken = login("admin", STAFF_PASSWORD);
+        String staffToken = login(STAFF, STAFF_PASSWORD);
+        String memberToken = register("lexico_metricas");
+        postAs("/api/admin/safety-terms", adminToken, """
+                {"pattern":"expresion medida","severity":"MEDIUM"}
+                """).andExpect(status().isCreated());
+
+        long threadId = createThread(memberToken, "ansiedad", "Métricas", "Mensaje de apertura sin nada.");
+        long first = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken, """
+                {"content":"Primera expresion medida del día."}
+                """)).path("id").asLong();
+        long second = jsonOf(postAs("/api/threads/" + threadId + "/posts", memberToken, """
+                {"content":"Segunda expresion medida del día."}
+                """)).path("id").asLong();
+        JsonNode queue = jsonOf(getAs("/api/moderation/safety?status=open", staffToken));
+        postAs("/api/moderation/safety/" + findByPost(queue, first).path("key").asText() + "/review", staffToken,
+                "{\"outcome\":\"FALSE_POSITIVE\"}").andExpect(status().isOk());
+        postAs("/api/moderation/safety/" + findByPost(queue, second).path("key").asText() + "/review", staffToken,
+                "{\"outcome\":\"NO_ACTION\"}").andExpect(status().isOk());
+
+        JsonNode term = termOf(jsonOf(getAs("/api/admin/safety-terms", adminToken)), "expresion medida");
+        assertThat(term.path("signals").asLong()).isEqualTo(2);
+        assertThat(term.path("falsePositives").asLong()).isEqualTo(1);
+        // A term nobody tripped reads zero, not null.
+        JsonNode quiet = termOf(jsonOf(getAs("/api/admin/safety-terms", adminToken)), "quiero morirme");
+        assertThat(quiet.path("falsePositives").isNumber()).isTrue();
+    }
+
+    private static JsonNode termOf(JsonNode terms, String pattern) {
+        for (JsonNode term : terms) {
+            if (term.path("pattern").asText().equals(pattern)) {
+                return term;
+            }
+        }
+        throw new AssertionError("term not listed: " + pattern);
+    }
+
+    @Test
     void administratorsCurateTheLexiconAndTheQueueFollows() throws Exception {
         String adminToken = login("admin", STAFF_PASSWORD);
         String staffToken = login(STAFF, STAFF_PASSWORD);

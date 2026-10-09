@@ -38,6 +38,11 @@ public interface SafetySignalRepository extends JpaRepository<SafetySignal, Long
 
     long countByStatus(SafetySignalStatus status);
 
+    /** The terms and the outcome of every signal kept, for the per-term review metrics. */
+    @Query("select new com.serenity.forum.safety.SafetyTermOutcome(s.matchedTerms, s.outcome) "
+            + "from SafetySignal s where s.matchedTerms is not null")
+    List<SafetyTermOutcome> termOutcomes();
+
     long countByStatusAndSeverity(SafetySignalStatus status, SafetySeverity severity);
 
     /** Avoids a second open signal for the same message. */

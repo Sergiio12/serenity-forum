@@ -13,6 +13,8 @@ const buildTerm = (id: number, over: Partial<SafetyTerm> = {}): SafetyTerm => ({
   severity: 'HIGH',
   enabled: true,
   createdAt: '2026-10-01T10:00:00Z',
+  signals: 0,
+  falsePositives: 0,
   ...over,
 });
 
@@ -29,7 +31,10 @@ describe('SafetyTermsComponent', () => {
   let confirmAnswer: boolean;
 
   beforeEach(() => {
-    terms = [buildTerm(1), buildTerm(2, { pattern: 'me corto', severity: 'MEDIUM' })];
+    terms = [
+      buildTerm(1, { signals: 12, falsePositives: 3 }),
+      buildTerm(2, { pattern: 'me corto', severity: 'MEDIUM', signals: 5, falsePositives: 4 }),
+    ];
     created = [];
     toggled = [];
     deleted = [];
@@ -69,6 +74,18 @@ describe('SafetyTermsComponent', () => {
     expect(rows[0].textContent).toContain('quiero morirme');
     expect(rows[0].textContent).toContain('Urgente');
     expect(rows[1].textContent).toContain('A valorar');
+  });
+
+  it('shows how each term has been doing and flags the noisy ones', () => {
+    const rows = fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLElement>;
+    expect(rows[0].textContent).toContain('3 de 12 (25 %)');
+    expect(rows[0].querySelector('.noisy')).toBeNull();
+    expect(rows[1].textContent).toContain('4 de 5 (80 %)');
+    expect(rows[1].querySelector('.noisy')?.getAttribute('title')).toContain('falso positivo');
+    // Too few signals to call a term noisy, and a dash while nothing has fired.
+    const component = fixture.componentInstance;
+    expect(component.isNoisy(buildTerm(3, { signals: 2, falsePositives: 2 }))).toBe(false);
+    expect(component.falsePositiveLabel(buildTerm(4))).toBe('—');
   });
 
   it('adds a term with the chosen severity and clears the box', () => {

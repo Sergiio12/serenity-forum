@@ -230,7 +230,7 @@ por qué.
 | GET    | `/moderation/safety/overview`                   | `{open, openHigh, reviewed}` para el distintivo de la pestaña |
 | GET    | `/moderation/safety/members/{u}`                | Las 20 señales más recientes sobre un miembro |
 | POST   | `/moderation/safety/{key}/review` `{outcome, note?}` | Una persona cierra la señal: `outcome` ∈ `SUPPORT_OFFERED`, `ESCALATED`, `NO_ACTION`, `FALSE_POSITIVE`; 400 si ya estaba revisada. Deja `SAFETY_REVIEWED` en el registro de moderación y `safety_signal_reviewed` en el de seguridad |
-| GET    | `/admin/safety-terms`                           | Léxico de apoyo (permiso de automoderación): `{id, pattern, severity, enabled, createdAt}` |
+| GET    | `/admin/safety-terms`                           | Léxico de apoyo (permiso de automoderación): `{id, pattern, severity, enabled, createdAt, signals, falsePositives}` — las dos últimas cuentan las señales conservadas (ventana de retención) que nombraron la expresión y cuántas cerró una persona como `FALSE_POSITIVE` |
 | POST   | `/admin/safety-terms` `{pattern, severity}`     | Añadir expresión; se guarda normalizada (minúsculas, sin acentos); 409 si existe; una retirada antes revive con la gravedad nueva |
 | PUT    | `/admin/safety-terms/{id}/enabled` `{enabled}`  | Pausar o reactivar una expresión |
 | DELETE | `/admin/safety-terms/{id}`                      | Retirar una expresión (borrado lógico) |
