@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.98.1] — 2026-10-09
+
+### Seguridad y límites
+
+- `handlebars` 4.7.9 → 4.7.10 en el `package-lock.json` de la SPA (dependencia transitiva
+  de `ts-jest`, solo en pruebas): cierra GHSA-8r5x-fm3f-whwj y GHSA-p8wg-vrv2-v86f
+  (inyección de JavaScript al compilar plantillas), publicados después de la última
+  revisión y detectados por `make deps-check`. Sin dependencias nuevas ni cambios de código.
+
+### Verificación
+
+- Comprobación completa del proyecto: `version-check`, API (build, checkstyle, 471
+  pruebas), SPA (Jest 648 / 96 suites, eslint, `ng build`), `tools-test` (7 paquetes),
+  Ruff, ShellCheck, `audit` (guard: 0 errores, 2 avisos de tamaño ya conocidos),
+  `api-surface`, `schema-check`, `schema-parity`, `a11y-check`, `deploy-env-check`,
+  `deps-check` y la aplicación de escritorio del módulo técnico (checkstyle + 28
+  pruebas). Arranque real de API y SPA con humo HTTP sobre los flujos principales.
+
 ## [2.98.0] — 2026-10-09
 
 Pedir ayuda sin hablar: la vía escrita de cada país en la tarjeta de apoyo y en la página
