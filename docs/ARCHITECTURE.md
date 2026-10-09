@@ -128,13 +128,32 @@ visibilidad ya no carga.
 
 ## Frontend (`apps/web-angular/src/app`)
 
-Tres capas y ninguna librería de estado ni de componentes: **`core/`** (`ForumApi`
-como capa tipada por la que pasa todo llamado HTTP, `AuthStore` con signals y sesión
-en `sessionStorage`, modelos espejo de los DTO), **`features/`** (una carpeta por
-pantalla, las 23 de carga perezosa) y **`shared/`** (bloques reutilizables; `icon`
-dibuja SVG propios y `icon-audit.spec.ts` exige que todo nombre referenciado exista
-en el catálogo). Estilos con tokens SCSS/CSS, tema oscuro sereno, sin frameworks CSS
-ni de iconos (V10, V11).
+Tres capas y ninguna librería de estado ni de componentes: **`core/`** (las fachadas
+HTTP tipadas, `AuthStore` con signals y sesión en `sessionStorage`, modelos espejo de
+los DTO), **`features/`** (una carpeta por pantalla, las 23 de carga perezosa) y
+**`shared/`** (bloques reutilizables; `icon` dibuja SVG propios y `icon-audit.spec.ts`
+exige que todo nombre referenciado exista en el catálogo). Estilos con tokens
+SCSS/CSS, tema oscuro sereno, sin frameworks CSS ni de iconos (V10, V11).
+
+Todo llamado HTTP pasa por una de tres fachadas de `core/`, repartidas por quién las
+usa y no por recurso: **`ForumApi`** (lo que ve cualquier miembro: foros, hilos,
+mensajes, perfil, búsqueda, notificaciones, y también lo que un miembro hace hacia el
+equipo —denunciar, apelar, consultar su propia sanción—), **`ModerationApi`** (la
+consola del equipo: denuncias, avisos, expulsiones, silencios, aislamientos, notas,
+permisos, cambio de rol y registro de moderación) y **`SafetyApi`** (señales de
+seguridad y su léxico, ADR 0012). Las tres son `providedIn: 'root'` sin estado; cada
+una tiene su `*.spec.ts` de contrato HTTP (`HttpClientTestingModule`), así que mover
+un método entre fachadas no cambia la ruta que ve el servidor. Las pruebas que
+simulan la API con un `useValue` para `ForumApi` sirven el mismo objeto a
+`ModerationApi` con `{ provide: ModerationApi, useExisting: ForumApi }`.
+
+La consola de administración (`features/admin`) reparte sus pestañas entre el
+componente principal (miembros, tablones, configuración, seguridad, registros) y
+componentes hijos autónomos que cargan lo suyo al mostrarse: `word-filters`
+(reglas de automoderación), `safety-terms` (léxico de señales) y `managed-tags`
+(sinónimos y fusiones de etiquetas). Cada uno tiene su `*.component.spec.ts`; los
+estilos compartidos de tablas y bloques de fallo salen de `styles/console`, que cada
+componente incluye con `@use` porque el encapsulado de vistas no los hereda.
 
 El inventario pieza por pieza está en el `README`. Se quitó de aquí porque enumeraba
 un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía

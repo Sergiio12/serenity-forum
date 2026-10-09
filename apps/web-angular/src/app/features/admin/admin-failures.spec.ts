@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 
 import { AdminComponent, AdminSection } from './admin.component';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyApi } from '../../core/safety-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
@@ -51,6 +52,7 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
       providers: [
         provideRouter([]),
         { provide: SafetyApi, useValue: { terms: () => of([]) } },
+        { provide: ModerationApi, useExisting: ForumApi },
         {
           provide: ForumApi,
           useValue: {
@@ -61,8 +63,6 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
             invites: () => answer('invites', []),
             auditLog: () => answer('auditLog', EMPTY_PAGE),
             auditActionCounts: () => answer('auditActionCounts', []),
-            wordFilters: () => answer('wordFilters', []),
-            managedTags: () => answer('managedTags', []),
             recordEntities: () => answer('recordEntities', [{ entity: 'posts', title: 'Mensajes' }]),
             deletedRecords: () => answer('deletedRecords', { ...EMPTY_PAGE, size: 20 }),
             recordChanges: () => answer('recordChanges', []),
@@ -88,7 +88,7 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
 
   it('arranca sin ningún fallo marcado', () => {
     const component = boot();
-    const sections: AdminSection[] = ['members', 'structure', 'tags', 'filters', 'invites', 'audit', 'records'];
+    const sections: AdminSection[] = ['members', 'structure', 'invites', 'audit', 'records'];
     for (const section of sections) {
       expect(component.failed()[section]).toBe(false);
     }
@@ -128,40 +128,6 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
     component.loadGroups();
     fixture.detectChanges();
     expect(component.failed().structure).toBe(false);
-  });
-
-  it('el catálogo de etiquetas que no llega ofrece reintento y no muestra un vacío falso', () => {
-    failing.add('managedTags');
-    const component = boot();
-    component.selectTab('tags');
-    fixture.detectChanges();
-
-    expect(component.failed().tags).toBe(true);
-    expect(failedText()).toContain('No pudimos cargar las etiquetas');
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('No hay etiquetas que coincidan');
-
-    failing.delete('managedTags');
-    component.loadManagedTags();
-    fixture.detectChanges();
-    expect(component.failed().tags).toBe(false);
-  });
-
-  it('las reglas de automoderación que no llegan no se presentan como «no hay reglas»', () => {
-    failing.add('wordFilters');
-    const component = boot();
-    component.selectTab('automod');
-    fixture.detectChanges();
-
-    expect(component.failed().filters).toBe(true);
-    expect(component.wordFilterLoaded()).toBe(false);
-    expect(failedText()).toContain('No pudimos cargar las reglas');
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('No hay reglas.');
-
-    failing.delete('wordFilters');
-    component.loadWordFilters();
-    fixture.detectChanges();
-    expect(component.failed().filters).toBe(false);
-    expect(component.wordFilterLoaded()).toBe(true);
   });
 
   it('invitaciones y registro fallan por separado y cada bloque reintenta solo lo suyo', () => {

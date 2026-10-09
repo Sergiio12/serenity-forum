@@ -4,6 +4,42 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.89.0] — 2026-10-09
+
+Reparto interno del frontend: la consola del equipo tiene su propia fachada
+HTTP y la administración reparte dos pestañas en componentes propios. Ninguna
+ruta al servidor cambia; es mantenibilidad (B-11).
+
+### Cambiado
+
+- **`ModerationApi`** (`core/moderation-api.service.ts`): los 32 métodos de la
+  consola del equipo (denuncias y su resolución, avisos, expulsiones,
+  silencios, aislamientos, notas, permisos, cambio de rol, fijar y marcar
+  spam, registro y resumen de moderación) salen de `ForumApi` (1014 → 856
+  líneas). Lo que hace un miembro hacia el equipo —denunciar, apelar, ver su
+  sanción— sigue en `ForumApi`. Moderación, administración, perfil e hilo
+  inyectan ambas fachadas.
+- **`features/admin`**: las reglas de automoderación (`word-filters`) y el
+  vocabulario de etiquetas (`managed-tags`) son componentes hijos que cargan
+  lo suyo al mostrarse, con sus estilos y su estado de fallo; el componente
+  principal baja de 1112 a 905 líneas y ya no sabe de esas dos pestañas.
+  Las pestañas se ven igual; el bloque de reglas gana el borde de tarjeta
+  que el resto de bloques de configuración ya tenía.
+- `docs/ARCHITECTURE.md` explica el reparto por fachadas (`ForumApi`,
+  `ModerationApi`, `SafetyApi`) y la convención `useExisting` para las
+  pruebas con API simulada.
+
+### Verificación
+
+- `moderation-api.service.spec` (nuevo, 4): parámetros de denuncias y lote,
+  nombres codificados en expulsión, aislamiento y rol, filtros del registro,
+  permisos.
+- `word-filters.component.spec` (7) y `managed-tags.component.spec` (6)
+  sustituyen a las pruebas que pasaban por `AdminComponent`, con los casos de
+  fallo de carga que vivían en `admin-failures.spec`.
+- Jest completo, `ng lint` y `ng build` en verde; `make api-surface` sin
+  cambios (rotas 0 · sin documentar 0 · fantasmas 0).
+
 ## [2.88.0] — 2026-10-09
 
 El manual de la API se verifica contra el código: `make api-surface` falla si

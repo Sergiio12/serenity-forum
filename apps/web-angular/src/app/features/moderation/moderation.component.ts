@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
 import { ACTION_LABELS, actionLabel, actionTone } from '../../shared/moderation-actions';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
@@ -61,6 +62,7 @@ export const MODERATION_TABS = [
 })
 export class ModerationComponent {
   private readonly api = inject(ForumApi);
+  private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
   private readonly safetyApi = inject(SafetyApi);
   /** Open safety signals, for the badge of the tab. */
@@ -296,7 +298,7 @@ export class ModerationComponent {
     this.loading.set(true);
     // A new page or filter means a new queue: nothing stays selected.
     this.clearSelection();
-    this.api.reports(this.filter(), this.reportPage()).subscribe({
+    this.moderationApi.reports(this.filter(), this.reportPage()).subscribe({
       next: (page) => {
         this.reports.set(page);
         this.loading.set(false);
@@ -374,7 +376,7 @@ export class ModerationComponent {
       return;
     }
     this.bulkBusy.set(true);
-    this.api.bulkReports(ids, action, this.bulkNote().trim() || undefined).subscribe({
+    this.moderationApi.bulkReports(ids, action, this.bulkNote().trim() || undefined).subscribe({
       next: (result) => {
         this.bulkBusy.set(false);
         this.clearSelection();
@@ -410,7 +412,7 @@ export class ModerationComponent {
     }
     this.inspectorLoading.set(true);
     this.inspectorFailed.set(false);
-    this.api.memberContext(username).subscribe({
+    this.moderationApi.memberContext(username).subscribe({
       next: (context) => {
         this.contexts.update((current) => ({ ...current, [username]: context }));
         this.inspector.set(username);
@@ -434,7 +436,7 @@ export class ModerationComponent {
       return;
     }
     this.relatedLoading.set(username);
-    this.api.relatedAccounts(username).subscribe({
+    this.moderationApi.relatedAccounts(username).subscribe({
       next: (list) => {
         this.related.update((current) => ({ ...current, [username]: list }));
         this.relatedLoading.set(null);
@@ -464,7 +466,7 @@ export class ModerationComponent {
     this.openContext.set(username);
     if (!this.contexts()[username]) {
       this.contextLoading.set(username);
-      this.api.memberContext(username).subscribe({
+      this.moderationApi.memberContext(username).subscribe({
         next: (context) => {
           this.contextLoading.set(null);
           this.contexts.update((current) => ({ ...current, [username]: context }));
@@ -479,7 +481,7 @@ export class ModerationComponent {
 
   loadLog(): void {
     this.loading.set(true);
-    this.api.moderationLog(this.logPage(), 15, this.logAction() || undefined,
+    this.moderationApi.moderationLog(this.logPage(), 15, this.logAction() || undefined,
       this.logModerator().trim() || undefined).subscribe({
       next: (page) => {
         this.log.set(page);
@@ -498,7 +500,7 @@ export class ModerationComponent {
       next: (counters) => this.safetyOpen.set(counters.open),
       error: () => undefined,
     });
-    this.api.moderationOverview().subscribe({
+    this.moderationApi.moderationOverview().subscribe({
       next: (snapshot) => {
         this.overview.set(snapshot);
         this.overviewFailed.set(false);
@@ -526,7 +528,7 @@ export class ModerationComponent {
 
   loadBans(): void {
     this.loading.set(true);
-    this.api.bans(this.banFilter(), this.banPage()).subscribe({
+    this.moderationApi.bans(this.banFilter(), this.banPage()).subscribe({
       next: (page) => {
         this.bans.set(page);
         this.loading.set(false);
@@ -546,7 +548,7 @@ export class ModerationComponent {
 
   loadAppeals(): void {
     this.loading.set(true);
-    this.api.appeals(this.appealFilter(), this.appealPage()).subscribe({
+    this.moderationApi.appeals(this.appealFilter(), this.appealPage()).subscribe({
       next: (page) => {
         this.appeals.set(page);
         this.loading.set(false);
@@ -566,7 +568,7 @@ export class ModerationComponent {
 
   loadIsolations(): void {
     this.loading.set(true);
-    this.api.allIsolations().subscribe({
+    this.moderationApi.allIsolations().subscribe({
       next: (list) => {
         this.isolations.set(list);
         this.loading.set(false);
@@ -659,7 +661,7 @@ export class ModerationComponent {
     }
     // Instant: the report leaves the queue now; the overview refreshes after.
     this.dropReport(report.id);
-    this.api.resolveReport(report.id, this.note(report.id)).subscribe({
+    this.moderationApi.resolveReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
       error: () => {
         this.loadReports();
@@ -708,7 +710,7 @@ export class ModerationComponent {
     }
     // Instant: the report leaves the queue now; the overview refreshes after.
     this.dropReport(report.id);
-    this.api.dismissReport(report.id, this.note(report.id)).subscribe({
+    this.moderationApi.dismissReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
       error: () => {
         this.loadReports();
@@ -764,7 +766,7 @@ export class ModerationComponent {
       return;
     }
     this.banning.set(true);
-    this.api.banUser(target, reason, duration).subscribe({
+    this.moderationApi.banUser(target, reason, duration).subscribe({
       next: () => {
         this.banning.set(false);
         this.banDialogOpen.set(false);
@@ -787,7 +789,7 @@ export class ModerationComponent {
     if (!ok) {
       return;
     }
-    this.api.liftBan(ban.id, 'Levantada desde el panel de sanciones').subscribe({
+    this.moderationApi.liftBan(ban.id, 'Levantada desde el panel de sanciones').subscribe({
       next: () => {
         this.loadBans();
         this.loadOverview();
@@ -896,7 +898,7 @@ export class ModerationComponent {
   /* ---------- Apelaciones ---------- */
 
   assignToMe(appeal: Appeal): void {
-    this.api.assignAppeal(appeal.id, null).subscribe({
+    this.moderationApi.assignAppeal(appeal.id, null).subscribe({
       next: () => {
         this.loadAppeals();
       },
@@ -909,7 +911,7 @@ export class ModerationComponent {
     if (!assignee) {
       return;
     }
-    this.api.assignAppeal(appeal.id, assignee).subscribe({
+    this.moderationApi.assignAppeal(appeal.id, assignee).subscribe({
       next: () => {
         this.loadAppeals();
       },
@@ -929,7 +931,7 @@ export class ModerationComponent {
     if (!ok) {
       return;
     }
-    this.api.resolveAppeal(appeal.id, accept, this.appealNote(appeal.id)).subscribe({
+    this.moderationApi.resolveAppeal(appeal.id, accept, this.appealNote(appeal.id)).subscribe({
       next: () => {
         this.loadAppeals();
         this.loadOverview();
@@ -947,7 +949,7 @@ export class ModerationComponent {
       this.toast.error('Indica el miembro aislado y el perfil de destino.');
       return;
     }
-    this.api.isolateUser(user, target, this.isolationReason().trim() || null).subscribe({
+    this.moderationApi.isolateUser(user, target, this.isolationReason().trim() || null).subscribe({
       next: () => {
         this.isolationUser.set('');
         this.isolationTarget.set('');
@@ -968,7 +970,7 @@ export class ModerationComponent {
     if (!ok) {
       return;
     }
-    this.api.liftIsolation(isolation.username, isolation.targetUsername).subscribe({
+    this.moderationApi.liftIsolation(isolation.username, isolation.targetUsername).subscribe({
       next: () => {
         this.loadIsolations();
         this.loadOverview();

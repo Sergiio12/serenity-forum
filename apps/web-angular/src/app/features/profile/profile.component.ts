@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
 import { IgnoreService } from '../../core/ignore.service';
 import { SeoService } from '../../core/seo.service';
 import { AuthStore } from '../../core/auth-store';
@@ -63,6 +64,7 @@ export class ProfileComponent implements OnInit {
   private readonly title = inject(Title);
   private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
+  private readonly moderationApi = inject(ModerationApi);
   private readonly ignore = inject(IgnoreService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -483,7 +485,7 @@ export class ProfileComponent implements OnInit {
     }
     this.isolationsOpen.update((open) => !open);
     if (this.isolationsOpen()) {
-      this.api.userIsolations(username).subscribe((list) => this.isolations.set(list));
+      this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
     }
   }
 
@@ -502,10 +504,10 @@ export class ProfileComponent implements OnInit {
     if (!username || !target) {
       return;
     }
-    this.api.isolateUser(username, target, this.staffReason().trim() || null).subscribe({
+    this.moderationApi.isolateUser(username, target, this.staffReason().trim() || null).subscribe({
       next: () => {
         this.isolateTarget.set('');
-        this.api.userIsolations(username).subscribe((list) => this.isolations.set(list));
+        this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
       },
       error: () => this.toast.error('No se pudo crear el aislamiento.'),
     });
@@ -613,7 +615,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.relatedLoading.set(true);
-    this.api.relatedAccounts(username).subscribe({
+    this.moderationApi.relatedAccounts(username).subscribe({
       next: (list) => {
         this.related.set(list);
         this.relatedLoading.set(false);
@@ -675,7 +677,7 @@ export class ProfileComponent implements OnInit {
     }
     this.warningsOpen.update((open) => !open);
     if (this.warningsOpen()) {
-      this.api.userWarnings(username).subscribe((list) => this.warnings.set(list));
+      this.moderationApi.userWarnings(username).subscribe((list) => this.warnings.set(list));
     }
   }
 
@@ -702,12 +704,12 @@ export class ProfileComponent implements OnInit {
       this.toast.error('Explica el motivo del aviso (mínimo 5 caracteres).');
       return;
     }
-    this.api.warnUser(username, reason, this.warnPoints()).subscribe({
+    this.moderationApi.warnUser(username, reason, this.warnPoints()).subscribe({
       next: () => {
         this.warnDialogOpen.set(false);
         this.toast.info('Aviso enviado a ' + username + '.');
         if (this.warningsOpen()) {
-          this.api.userWarnings(username).subscribe((list) => this.warnings.set(list));
+          this.moderationApi.userWarnings(username).subscribe((list) => this.warnings.set(list));
         }
       },
       error: () => this.toast.error('No se pudo enviar el aviso.'),
@@ -728,9 +730,9 @@ export class ProfileComponent implements OnInit {
     if (!username) {
       return;
     }
-    this.api.liftIsolation(username, target).subscribe({
+    this.moderationApi.liftIsolation(username, target).subscribe({
       next: () => {
-        this.api.userIsolations(username).subscribe((list) => this.isolations.set(list));
+        this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
       },
       error: () => this.toast.error('No se pudo retirar el aislamiento.'),
     });
@@ -750,7 +752,7 @@ export class ProfileComponent implements OnInit {
     if (!username) {
       return;
     }
-    this.api.muteUser(username, this.muteHours(), this.staffReason().trim()).subscribe({
+    this.moderationApi.muteUser(username, this.muteHours(), this.staffReason().trim()).subscribe({
       next: () => this.afterStaffAction(),
       error: () => this.toast.error('No se pudo silenciar al miembro.'),
     });
@@ -770,7 +772,7 @@ export class ProfileComponent implements OnInit {
     if (!username) {
       return;
     }
-    this.api.unmuteUser(username).subscribe({
+    this.moderationApi.unmuteUser(username).subscribe({
       next: () => this.afterStaffAction(),
       error: () => this.toast.error('No se pudo levantar el silencio.'),
     });
@@ -803,7 +805,7 @@ export class ProfileComponent implements OnInit {
     if (!confirmed) {
       return;
     }
-    this.api.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas', seconds).subscribe({
+    this.moderationApi.banUser(username, this.staffReason().trim() || 'Incumplimiento de las normas', seconds).subscribe({
       next: () => {
         this.banDialogOpen.set(false);
         this.toast.info(`Cuenta de ${username} suspendida (${label}).`);
@@ -818,7 +820,7 @@ export class ProfileComponent implements OnInit {
     if (!username) {
       return;
     }
-    this.api.unbanUser(username).subscribe({
+    this.moderationApi.unbanUser(username).subscribe({
       next: () => this.afterStaffAction(),
       error: () => this.toast.error('No se pudo levantar la suspensión.'),
     });
@@ -838,7 +840,7 @@ export class ProfileComponent implements OnInit {
     if (!username) {
       return;
     }
-    this.api.changeRole(username, this.staffRole()).subscribe({
+    this.moderationApi.changeRole(username, this.staffRole()).subscribe({
       next: () => this.afterStaffAction(),
       error: () => this.toast.error('No se pudo cambiar el rol.'),
     });
@@ -860,7 +862,7 @@ export class ProfileComponent implements OnInit {
 
   /** Loads the private staff notes of the viewed member. */
   loadStaffNotes(username: string): void {
-    this.api.memberNotes(username).subscribe({
+    this.moderationApi.memberNotes(username).subscribe({
       next: (notes) => this.staffNotes.set(notes),
       error: () => this.staffNotes.set([]),
     });
@@ -874,7 +876,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.noteBusy.set(true);
-    this.api.addMemberNote(member, text).subscribe({
+    this.moderationApi.addMemberNote(member, text).subscribe({
       next: (note) => {
         this.noteBusy.set(false);
         this.noteDraft.set('');
@@ -886,7 +888,7 @@ export class ProfileComponent implements OnInit {
 
   /** Removes a staff note (author or administrator). */
   removeStaffNote(noteId: number): void {
-    this.api.removeMemberNote(noteId).subscribe({
+    this.moderationApi.removeMemberNote(noteId).subscribe({
       next: () => this.staffNotes.update((list) => list.filter((note) => note.id !== noteId)),
       error: () => undefined,
     });

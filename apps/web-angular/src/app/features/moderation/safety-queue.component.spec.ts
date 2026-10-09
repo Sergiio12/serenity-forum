@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyOutcome, SafetySignal } from '../../core/models/api.models';
 import { SafetyApi } from '../../core/safety-api.service';
 import { SafetyQueueComponent } from './safety-queue.component';
@@ -73,6 +74,7 @@ describe('SafetyQueueComponent', () => {
         },
         { provide: FeedbackService, useValue: { success: (m: string) => toasts.push(m), error: (m: string) => toasts.push(m) } },
         // The member hover card reaches the main API; nothing here opens it.
+        { provide: ModerationApi, useExisting: ForumApi },
         { provide: ForumApi, useValue: {} },
       ],
     });

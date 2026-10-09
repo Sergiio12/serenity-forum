@@ -20,6 +20,7 @@ import {
 } from '../../core/models/api.models';
 import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { SupportNudgeService } from '../../core/support-nudge.service';
@@ -86,6 +87,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   private readonly title = inject(Title);
   private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
+  private readonly moderationApi = inject(ModerationApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
@@ -356,7 +358,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
       this.toast.error('Explica el motivo del aviso con al menos 5 caracteres.');
       return;
     }
-    this.api.warnUser(post.author.username, reason, this.warningPoints()).subscribe({
+    this.moderationApi.warnUser(post.author.username, reason, this.warningPoints()).subscribe({
       next: () => {
         this.warningPost.set(null);
         this.toast.info(`Aviso enviado a ${post.author.username}.`);
@@ -473,7 +475,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   togglePin(post: Post): void {
     const previous = post.pinned;
     this.replacePost({ ...post, pinned: !previous });
-    this.api.togglePinPost(post.id).subscribe({
+    this.moderationApi.togglePinPost(post.id).subscribe({
       next: (result) => {
         const current = this.thread();
         if (current) {
@@ -499,7 +501,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!confirmed) {
       return;
     }
-    this.api.flagPostAsSpam(post.id).subscribe({
+    this.moderationApi.flagPostAsSpam(post.id).subscribe({
       next: () => this.toast.info('Mensaje marcado como spam y enviado a la cola de revisión.'),
       error: () => this.toast.error('No se pudo marcar como spam.'),
     });

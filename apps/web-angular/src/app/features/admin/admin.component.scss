@@ -606,21 +606,12 @@
 }
 
 /* ---------- Automoderación ---------- */
+/* Las reglas y el léxico viven en sus propios componentes (word-filters, safety-terms). */
 
-.automod-panel {
-  /* Una regla pausada sigue en la lista, pero se lee como inactiva. */
-  tr.is-off td {
-    color: var(--text-muted);
-
-    code { color: var(--text-muted); }
-  }
-
-  .row-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.4rem;
-    white-space: nowrap;
-  }
+.automod-panel .panel-hint {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
 }
 
 .records-panel {
@@ -844,122 +835,4 @@
   font-style: italic;
 }
 
-/* ---------- Gestión de sinónimos y fusiones ---------- */
-
-.tags-admin-panel {
-  .panel-heading-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-
-  .tag-search {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-
-    input { width: min(16rem, 45vw); }
-  }
-
-  .managed-tags-list {
-    display: grid;
-    gap: 0.55rem;
-  }
-
-  .managed-tag-card {
-    padding: 0.8rem 0.9rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--panel-raised);
-  }
-
-  .managed-tag-main,
-  .managed-tag-aliases,
-  .managed-tag-alias-form {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .managed-tag-main {
-    justify-content: space-between;
-    margin-bottom: 0.5rem;
-
-  }
-
-  .managed-tag-count,
-  .managed-label { color: var(--text-faint); }
-
-  .alias-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.18rem 0.42rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    color: var(--text-soft);
-    font-size: 0.78rem;
-
-    button {
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: var(--text-faint);
-      cursor: pointer;
-      font: inherit;
-      line-height: 1;
-
-      &:hover { color: var(--danger); }
-    }
-  }
-
-  .managed-tag-alias-form {
-    margin-top: 0.65rem;
-    padding-top: 0.65rem;
-    border-top: 1px dashed var(--line);
-
-    input { width: min(18rem, 100%); }
-  }
-
-  .tag-merge-box {
-    margin-top: 1.2rem;
-    padding: 1rem;
-    border: 1px solid var(--line-strong);
-    border-left: 3px solid var(--accent);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-
-    h3 {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      margin: 0;
-    }
-  }
-
-  .tag-merge-fields {
-    display: flex;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 0.7rem;
-    margin-top: 0.7rem;
-
-    label {
-      min-width: min(17rem, 100%);
-      color: var(--text-muted);
-      font-size: 0.8rem;
-
-      select { display: block; width: 100%; margin-top: 0.25rem; }
-    }
-  }
-
-}
-
-@media (max-width: 700px) {
-  .tags-admin-panel .panel-heading-row { flex-direction: column; }
-  .tags-admin-panel .tag-search { width: 100%; }
-  .tags-admin-panel .tag-search input { width: 100%; }
-}
+/* La gestión de sinónimos y fusiones vive en managed-tags.component. */

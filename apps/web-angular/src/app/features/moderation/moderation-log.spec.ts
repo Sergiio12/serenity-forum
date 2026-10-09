@@ -10,6 +10,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyApi } from '../../core/safety-api.service';
 import { LogEntry, MemberCard, ModerationOverview, Page, QuarantinedPost } from '../../core/models/api.models';
 import { ACTION_LABELS } from '../../shared/moderation-actions';
@@ -70,6 +71,7 @@ describe('Registro de moderación y cuarentena', () => {
       providers: [
         provideRouter([]),
         { provide: SafetyApi, useValue: { overview: () => of({ open: 0, openHigh: 0, reviewed: 0 }) } },
+        { provide: ModerationApi, useExisting: ForumApi },
         {
           provide: ForumApi,
           useValue: {

@@ -8,6 +8,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyApi } from '../../core/safety-api.service';
 import { AuditEntry, LogEntry, MemberCard, Page } from '../../core/models/api.models';
 import { AdminComponent } from './admin.component';
@@ -87,6 +88,7 @@ describe('AdminComponent — avisos, historial y registro de seguridad', () => {
       providers: [
         provideRouter([]),
         { provide: SafetyApi, useValue: { terms: () => of([]) } },
+        { provide: ModerationApi, useExisting: ForumApi },
         {
           provide: ForumApi,
           useValue: {

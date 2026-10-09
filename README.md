@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.88.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.89.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -640,7 +640,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
   src/main/resources/db/migration/      V1–V45 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 19 standalone + signals
-  src/app/core/        26 servicios y utilidades + 24 specs; models/api.models.ts
+  src/app/core/        33 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/api.models.ts
   src/app/features/    23 pantallas, todas de carga perezosa
   src/app/shared/      17 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación)
   src/styles/          styles.scss (tokens y base) + _console.scss

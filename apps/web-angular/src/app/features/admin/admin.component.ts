@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import {
   AuditActionCount,
@@ -14,13 +15,10 @@ import {
   InviteCode,
   LogEntry,
   MemberCard,
-  ManagedTag,
   PermissionInfo,
   PermissionOverride,
   SiteConfig,
   UserPermissions,
-  WordFilter,
-  WordFilterAction,
   RecordAudit,
   RecordEntityOption,
   RecordRevision,
@@ -36,7 +34,9 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
 import { saveTextFile } from '../../shared/download';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
 import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './admin-audit';
+import { ManagedTagsComponent } from './managed-tags.component';
 import { SafetyTermsComponent } from './safety-terms.component';
+import { WordFiltersComponent } from './word-filters.component';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -50,10 +50,10 @@ interface SanctionDraft {
  * empty: an empty member table and a member table that never arrived are
  * different things for the administrator.
  */
-export type AdminSection = 'members' | 'structure' | 'tags' | 'filters' | 'invites' | 'audit' | 'records';
+export type AdminSection = 'members' | 'structure' | 'invites' | 'audit' | 'records';
 
 const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
-  members: false, structure: false, tags: false, filters: false, invites: false, audit: false, records: false,
+  members: false, structure: false, invites: false, audit: false, records: false,
 };
 
 /**
@@ -78,13 +78,15 @@ export const ADMIN_TABS = [
   selector: 'app-admin',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent],
+    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent,
+    WordFiltersComponent, ManagedTagsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
 })
 export class AdminComponent {
   private readonly api = inject(ForumApi);
+  private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
@@ -130,15 +132,6 @@ export class AdminComponent {
   readonly newCategoryName = signal('');
   readonly newCategoryDescription = signal('');
 
-  readonly managedTags = signal<ManagedTag[]>([]);
-  readonly managedTagsLoading = signal(false);
-  readonly managedTagsLoaded = signal(false);
-  readonly managedTagQuery = signal('');
-  readonly aliasTarget = signal('');
-  readonly newAlias = signal('');
-  readonly tagMergeSource = signal('');
-  readonly tagMergeTarget = signal('');
-  readonly tagOperation = signal('');
 
   readonly siteConfig = signal<SiteConfig | null>(null);
   readonly siteName = signal('');
@@ -183,13 +176,6 @@ export class AdminComponent {
   readonly recordHistory = signal<RecordRevision[]>([]);
   private readonly recordSize = 20;
 
-  readonly wordFilters = signal<WordFilter[]>([]);
-  readonly wordFilterLoading = signal(false);
-  readonly wordFilterLoaded = signal(false);
-  readonly newFilterPattern = signal('');
-  readonly newFilterAction = signal<WordFilterAction>('QUARANTINE');
-  readonly savingFilter = signal(false);
-  readonly busyFilterId = signal<number | null>(null);
 
   constructor() {
     void this.searchMembers();
@@ -458,203 +444,9 @@ export class AdminComponent {
     if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
       void this.loadSecurity();
     }
-    if (tab === 'tags' && !this.managedTagsLoaded()) {
-      this.loadManagedTags();
-    }
-    if (tab === 'automod' && !this.wordFilterLoaded()) {
-      void this.loadWordFilters();
-    }
     if (tab === 'records' && this.recordEntities().length === 0) {
       void this.loadRecordEntities();
     }
-  }
-
-  // ---- Etiquetas ----
-
-  /** Loads the canonical tag catalogue used by the merge console. */
-  loadManagedTags(): void {
-    this.managedTagsLoading.set(true);
-    this.markFailed('tags', false);
-    this.api.managedTags(this.managedTagQuery()).subscribe({
-      next: (tags) => {
-        this.managedTags.set(tags);
-        this.managedTagsLoading.set(false);
-        this.managedTagsLoaded.set(true);
-      },
-      error: () => {
-        this.managedTagsLoading.set(false);
-        this.markFailed('tags', true);
-        this.toast.error('No se pudo cargar el catálogo de etiquetas.');
-      },
-    });
-  }
-
-  /** Adds a synonym to the selected canonical tag. */
-  addAlias(): void {
-    const target = this.aliasTarget();
-    const alias = this.newAlias().trim();
-    if (!target || !alias || this.tagOperation()) {
-      return;
-    }
-    this.tagOperation.set('alias:' + target);
-    this.api.addTagAlias(target, alias).subscribe({
-      next: (tag) => {
-        this.tagOperation.set('');
-        this.newAlias.set('');
-        this.replaceManagedTag(tag);
-        this.toast.success('Sinónimo añadido: ' + tag.slug + '.');
-      },
-      error: () => {
-        this.tagOperation.set('');
-        this.toast.error('No se pudo añadir el sinónimo. Puede que ya esté reservado.');
-      },
-    });
-  }
-
-  /** Removes a synonym after an explicit click on its small remove control. */
-  removeAlias(tag: ManagedTag, alias: string): void {
-    if (this.tagOperation()) {
-      return;
-    }
-    this.tagOperation.set('remove:' + alias);
-    this.api.removeTagAlias(tag.slug, alias).subscribe({
-      next: (updated) => {
-        this.tagOperation.set('');
-        this.replaceManagedTag(updated);
-        this.toast.success('Sinónimo retirado.');
-      },
-      error: () => {
-        this.tagOperation.set('');
-        this.toast.error('No se pudo retirar el sinónimo.');
-      },
-    });
-  }
-
-  /** Merges the selected source into the selected destination. */
-  async mergeTags(): Promise<void> {
-    const source = this.tagMergeSource();
-    const target = this.tagMergeTarget();
-    if (!source || !target || source === target || this.tagOperation()) {
-      return;
-    }
-    const confirmed = await this.confirm.confirm({
-      title: 'Fusionar etiquetas',
-      message: 'Los hilos y vigilancias de «' + source + '» pasarán a «' + target
-          + '». El slug de origen quedará como sinónimo para no romper enlaces.',
-      confirmLabel: 'Fusionar',
-      danger: true,
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.tagOperation.set('merge');
-    this.api.mergeTags(source, target).subscribe({
-      next: (merged) => {
-        this.tagOperation.set('');
-        this.tagMergeSource.set('');
-        this.tagMergeTarget.set('');
-        this.managedTags.update((tags) => tags.filter((tag) => tag.slug !== source)
-          .map((tag) => tag.slug === merged.slug ? merged : tag));
-        this.aliasTarget.set(merged.slug);
-        this.toast.success('Etiquetas fusionadas.');
-      },
-      error: () => {
-        this.tagOperation.set('');
-        this.toast.error('No se pudieron fusionar las etiquetas.');
-      },
-    });
-  }
-
-  private replaceManagedTag(updated: ManagedTag): void {
-    this.managedTags.update((tags) => {
-      const index = tags.findIndex((tag) => tag.slug === updated.slug);
-      return index < 0 ? [updated, ...tags] : tags.map((tag) => tag.slug === updated.slug ? updated : tag);
-    });
-  }
-
-  // ---- Automoderación ----
-
-  /** Loads the automoderation ruleset with how often each rule has fired. */
-  loadWordFilters(): void {
-    this.wordFilterLoading.set(true);
-    this.markFailed('filters', false);
-    this.api.wordFilters().subscribe({
-      next: (list) => {
-        this.wordFilters.set(list);
-        this.wordFilterLoading.set(false);
-        this.wordFilterLoaded.set(true);
-      },
-      error: () => {
-        this.wordFilterLoading.set(false);
-        this.markFailed('filters', true);
-        this.toast.error('No se pudo cargar la automoderación.');
-      },
-    });
-  }
-
-  /** Adds a rule. The backend is the authority on duplicates and on limits. */
-  createWordFilter(): void {
-    const pattern = this.newFilterPattern().trim();
-    if (pattern === '' || this.savingFilter()) {
-      return;
-    }
-    this.savingFilter.set(true);
-    this.api.createWordFilter(pattern, this.newFilterAction()).subscribe({
-      next: (created) => {
-        this.savingFilter.set(false);
-        this.newFilterPattern.set('');
-        this.toast.success('Filtro añadido: ' + created.pattern);
-        void this.loadWordFilters();
-      },
-      error: () => {
-        this.savingFilter.set(false);
-        this.toast.error('No se pudo añadir el filtro. Puede que ya exista.');
-      },
-    });
-  }
-
-  /** Switches a rule on or off, keeping its history of hits. */
-  toggleWordFilter(filter: WordFilter): void {
-    this.busyFilterId.set(filter.id);
-    this.api.setWordFilterEnabled(filter.id, !filter.enabled).subscribe({
-      next: () => {
-        this.busyFilterId.set(null);
-        void this.loadWordFilters();
-      },
-      error: () => {
-        this.busyFilterId.set(null);
-        this.toast.error('No se pudo cambiar el filtro.');
-      },
-    });
-  }
-
-  /** Removes a rule after explicit confirmation. */
-  async removeWordFilter(filter: WordFilter): Promise<void> {
-    const confirmed = await this.confirm.confirm({
-      title: 'Eliminar filtro',
-      message: 'La expresión «' + filter.pattern + '» dejará de revisarse. Esta acción no se puede deshacer.',
-      confirmLabel: 'Eliminar',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.busyFilterId.set(filter.id);
-    this.api.deleteWordFilter(filter.id).subscribe({
-      next: () => {
-        this.busyFilterId.set(null);
-        this.toast.success('Filtro eliminado.');
-        void this.loadWordFilters();
-      },
-      error: () => {
-        this.busyFilterId.set(null);
-        this.toast.error('No se pudo eliminar el filtro.');
-      },
-    });
-  }
-
-  /** What the rule does, in the words of the console. */
-  filterActionLabel(action: WordFilterAction): string {
-    return action === 'BLOCK' ? 'Rechazar el mensaje' : 'Retener para el equipo';
   }
 
   // ---- Members ----
@@ -716,9 +508,9 @@ export class AdminComponent {
 
   /** Opens the granular permission editor for one member. */
   openPermissions(member: MemberCard): void {
-    this.api.permissionCatalog().subscribe({
+    this.moderationApi.permissionCatalog().subscribe({
       next: (catalog) => {
-        this.api.userPermissions(member.username).subscribe({
+        this.moderationApi.userPermissions(member.username).subscribe({
           next: (perms: UserPermissions) => {
             const draft: Record<string, boolean> = {};
             for (const info of catalog) {
@@ -771,7 +563,7 @@ export class AdminComponent {
     const grants: PermissionOverride[] = Object.entries(this.permissionDraft())
       .map(([permission, allowed]) => ({ permission, allowed }));
     this.savingPermissions.set(true);
-    this.api.setUserPermissions(dialog.username, grants).subscribe({
+    this.moderationApi.setUserPermissions(dialog.username, grants).subscribe({
       next: () => {
         this.savingPermissions.set(false);
         this.permissionDialog.set(null);
@@ -827,13 +619,13 @@ export class AdminComponent {
       this.toast.error('No se pudo aplicar la sanción.');
     };
     if (pending.type === 'ban') {
-      this.api.banUser(pending.username, reason || 'Sin motivo indicado', this.draftBanSeconds())
+      this.moderationApi.banUser(pending.username, reason || 'Sin motivo indicado', this.draftBanSeconds())
         .subscribe({ next: onDone, error: onError });
     } else if (pending.type === 'mute') {
-      this.api.muteUser(pending.username, this.draftHours(), reason || 'Sin motivo indicado')
+      this.moderationApi.muteUser(pending.username, this.draftHours(), reason || 'Sin motivo indicado')
         .subscribe({ next: onDone, error: onError });
     } else {
-      this.api.warnUser(pending.username, reason, this.draftPoints()).subscribe({
+      this.moderationApi.warnUser(pending.username, reason, this.draftPoints()).subscribe({
         next: () => {
           onDone();
           this.toast.info('Aviso registrado y notificado a ' + pending.username + '.');
@@ -852,7 +644,7 @@ export class AdminComponent {
     if (!confirmed) {
       return;
     }
-    const request = kind === 'ban' ? this.api.unbanUser(username) : this.api.unmuteUser(username);
+    const request = kind === 'ban' ? this.moderationApi.unbanUser(username) : this.moderationApi.unmuteUser(username);
     request.subscribe({
       next: () => {
         void this.searchMembers();
@@ -878,7 +670,7 @@ export class AdminComponent {
       select.value = member.role;
       return;
     }
-    this.api.changeRole(member.username, role).subscribe({
+    this.moderationApi.changeRole(member.username, role).subscribe({
       next: () => {
         void this.searchMembers();
       },
