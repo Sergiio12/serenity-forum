@@ -1,0 +1,28 @@
+<div class="modal-backdrop" role="presentation" (click)="cancel()">
+  <div class="modal-card report-dialog" role="dialog" appFocusOnShow aria-modal="true" [attr.aria-label]="title()"
+       (click)="$event.stopPropagation()">
+    <h3><app-icon name="flag" [size]="15" /> {{ title() }}</h3>
+    <p class="muted">{{ intro() }}</p>
+    <div class="report-categories" role="radiogroup" aria-label="Motivo de la denuncia">
+      @for (option of categories; track option.value) {
+        <button class="report-category" type="button"
+                [class.selected]="category() === option.value"
+                role="radio" [attr.aria-checked]="category() === option.value"
+                (click)="category.set(option.value)">
+          <span class="report-category-label">{{ option.label }}</span>
+          <span class="report-category-hint">{{ option.hint }}</span>
+        </button>
+      }
+    </div>
+    <textarea rows="4" [attr.maxlength]="maxLength" placeholder="¿Qué ocurre? (mínimo 5 caracteres)"
+              aria-label="Motivo de la denuncia" [attr.aria-invalid]="error() !== null"
+              [value]="reason()" (input)="onReasonInput($any($event.target).value)"></textarea>
+    @if (error(); as message) {
+      <p class="report-error" role="alert">{{ message }}</p>
+    }
+    <div class="report-actions">
+      <button class="btn btn-ghost" type="button" (click)="cancel()">Cancelar</button>
+      <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="submit()">Enviar denuncia</button>
+    </div>
+  </div>
+</div>

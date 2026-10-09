@@ -1,0 +1,26 @@
+<div class="modal-backdrop" role="presentation" (click)="cancel()">
+  <div class="modal-card warn-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Emitir aviso"
+       (click)="$event.stopPropagation()">
+    <h3><app-icon name="warn" [size]="15" /> Avisar a {{ username() }}</h3>
+    <p class="muted">{{ intro() }}</p>
+    <textarea rows="3" [attr.maxlength]="maxLength" placeholder="Motivo del aviso (mínimo 5 caracteres)"
+              aria-label="Motivo del aviso" [attr.aria-invalid]="error() !== null"
+              [value]="reason()" (input)="onReasonInput($any($event.target).value)"></textarea>
+    @if (error(); as message) {
+      <p class="warn-error" role="alert">{{ message }}</p>
+    }
+    <div class="warn-points" role="radiogroup" aria-label="Puntos del aviso">
+      <span>Puntos:</span>
+      @for (option of pointOptions; track option) {
+        <button type="button" class="choice-chip" role="radio" [class.active]="points() === option"
+                [attr.aria-checked]="points() === option" (click)="points.set(option)">{{ option }}</button>
+      }
+    </div>
+    <div class="warn-actions">
+      <button class="btn btn-ghost" type="button" (click)="cancel()">Cancelar</button>
+      <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="submit()">
+        <app-icon name="warn" [size]="13" /> Enviar aviso
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,35 @@
+<div class="modal-backdrop" role="presentation" (click)="close()">
+  <div class="modal-card decorate-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Prefijo y etiquetas del hilo"
+       (click)="$event.stopPropagation()">
+    <h3><app-icon name="tag" [size]="15" /> Prefijo y etiquetas</h3>
+    <p class="muted">Elige cómo se lee tu hilo en los listados del foro.</p>
+    <div class="form-field">
+      <label for="decorate-prefix">Prefijo</label>
+      <select id="decorate-prefix" [value]="prefixChoice()"
+              (change)="prefixChoice.set($any($event.target).value)">
+        <option value="">Sin prefijo</option>
+        @for (option of prefixOptions(); track option.key) {
+          <option [value]="option.key" [selected]="prefixChoice() === option.key">{{ option.title }}</option>
+        }
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="decorate-tags">Etiquetas (hasta {{ maxTags }}, separadas por comas)</label>
+      <input id="decorate-tags" type="text" maxlength="200" autocomplete="off"
+             [value]="tagBox()" (input)="onTagInput($any($event.target).value)"
+             placeholder="p. ej. ansiedad, respiración" list="decorate-tag-suggestions" />
+      <datalist id="decorate-tag-suggestions">
+        @for (suggestion of tagSuggestions(); track suggestion.slug) {
+          <option [value]="suggestion.title">{{ suggestion.useCount }} usos</option>
+        }
+      </datalist>
+      @if (tooManyTags) {
+        <p class="field-error">Has llegado al límite de {{ maxTags }} etiquetas por hilo.</p>
+      }
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" (click)="close()">Cancelar</button>
+      <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="save()">Guardar</button>
+    </div>
+  </div>
+</div>

@@ -134,7 +134,6 @@ describe('ThreadComponent — refresco en vivo, borrado en sitio y solución', (
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
     return fixture.componentInstance;
   };
@@ -258,7 +257,6 @@ describe('ThreadComponent — hilo pendiente de revisión', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -296,7 +294,6 @@ describe('ThreadComponent — menú «…» con teclado', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
 

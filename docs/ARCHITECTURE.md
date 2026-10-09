@@ -208,6 +208,19 @@ componentes hijos autónomos que cargan lo suyo al mostrarse: `word-filters`
 estilos compartidos de tablas y bloques de fallo salen de `styles/console`, que cada
 componente incluye con `@use` porque el encapsulado de vistas no los hereda.
 
+La página del hilo (`features/thread`) y la de miembro (`features/profile`) se mantienen
+por debajo del techo de `.guard` (1000 líneas) repartiendo lo que no es la página en
+piezas con dueño: los diálogos de **denuncia** y de **aviso formal** son componentes de
+`shared/` (`report-dialog`, `warn-dialog`) que validan y emiten, de modo que las dos
+páginas enseñan los mismos motivos, el mismo tope de caracteres que la API y la misma
+escalera de puntos que la consola; el editor de **prefijo y etiquetas**
+(`thread-decorate-dialog`) carga el catálogo de prefijos solo al abrirse; las **notas del
+equipo** del perfil (`staff-notes`) se cargan a sí mismas; la aritmética de la página
+—añadir, quitar o sustituir un mensaje, la reacción optimista, la cita sin anidar, las
+medallas— son funciones puras en `thread-page.ts` con su spec; y el teclado de un menú
+contextual es la directiva `appMenuKeys`. El panel del equipo sigue dentro del hilo a
+propósito: está trenzado con la carga de la página y separarlo a ciegas no compensa.
+
 El inventario pieza por pieza está en el `README`. Se quitó de aquí porque enumeraba
 un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 `focus-on-show` y `reading-nudge`.

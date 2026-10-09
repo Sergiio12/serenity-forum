@@ -111,7 +111,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
     return fixture.componentInstance;
   };
@@ -211,7 +210,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(2);
   });
 
@@ -230,7 +228,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(3);
   });
 
@@ -245,7 +242,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(0);
     expect(fixture.componentInstance.thread()?.id).toBe(7);
   });
@@ -261,7 +257,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(1);
   });
 
@@ -329,7 +324,6 @@ describe('ThreadComponent', () => {
     http.expectOne(`/api/threads/${key}/similar?limit=5`).flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
 
     const component = fixture.componentInstance;

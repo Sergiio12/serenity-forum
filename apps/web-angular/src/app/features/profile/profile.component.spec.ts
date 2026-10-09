@@ -229,7 +229,6 @@ describe('ProfileComponent', () => {
     http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
     http.expectOne('/api/members/nube_tinta').flush(profile({ member: card('nube_tinta', { banned: true }) }));
     http.expectOne('/api/members/nube_tinta/followers').flush([]);
-    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     expect(component.banDialogOpen()).toBe(false);
   });
 

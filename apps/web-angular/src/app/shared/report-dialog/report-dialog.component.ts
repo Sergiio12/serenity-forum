@@ -1,0 +1,83 @@
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+
+import { ReportCategory } from '../../core/models/api.models';
+import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
+import { AppIconComponent } from '../icon/icon.component';
+
+/** What the member sends: a reason and the kind of concern it is. */
+export interface ReportSubmission {
+  reason: string;
+  category: ReportCategory;
+}
+
+/** Same floor as the API: a report shorter than this is not a report. */
+export const REPORT_REASON_MIN = 5;
+/** `ReportRequest` on the API caps the reason at 400 characters. */
+export const REPORT_REASON_MAX = 400;
+
+/** Reason chips of the report dialog, mirroring XenForo's report reasons. */
+export const REPORT_CATEGORIES: ReadonlyArray<{
+  value: ReportCategory;
+  label: string;
+  hint: string;
+}> = [
+  { value: 'RULE_BREAK', label: 'Rompe las normas', hint: 'Faltas de respeto, contenido inadecuado…' },
+  { value: 'SPAM', label: 'Spam o publicidad', hint: 'Promoción, bots, enlaces engañosos…' },
+  { value: 'CONCERN', label: 'Me preocupa esta persona', hint: 'Crees que quien escribe puede necesitar apoyo' },
+] as const;
+
+/**
+ * The report dialog of a message, wherever the message lives (thread or
+ * wall). It owns the reason, the category and the validation; the page that
+ * opens it only decides which API call carries the submission. One dialog,
+ * one set of reasons: a member learns it once.
+ */
+@Component({
+  selector: 'app-report-dialog',
+  standalone: true,
+  imports: [AppIconComponent, FocusOnShowDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './report-dialog.component.html',
+  styleUrl: './report-dialog.component.scss',
+})
+export class ReportDialogComponent {
+  /** Heading of the dialog («Denunciar mensaje», «Denunciar publicación del muro»). */
+  readonly title = input.required<string>();
+  /** One sentence telling the member what happens with the report. */
+  readonly intro = input('El equipo de moderación lo revisará. Tu nombre no se muestra al autor.');
+  /** The parent is sending the report and the button should wait. */
+  readonly busy = input(false);
+
+  /** A valid report, ready for the API. */
+  readonly submitted = output<ReportSubmission>();
+  /** The member closed the dialog without reporting. */
+  readonly cancelled = output<void>();
+
+  readonly categories = REPORT_CATEGORIES;
+  readonly maxLength = REPORT_REASON_MAX;
+  readonly reason = signal('');
+  readonly category = signal<ReportCategory>('RULE_BREAK');
+  /** Validation message under the text box, announced to assistive tech. */
+  readonly error = signal<string | null>(null);
+
+  onReasonInput(value: string): void {
+    this.reason.set(value);
+    if (this.error() !== null && value.trim().length >= REPORT_REASON_MIN) {
+      this.error.set(null);
+    }
+  }
+
+  submit(): void {
+    const reason = this.reason().trim();
+    if (reason.length < REPORT_REASON_MIN) {
+      this.error.set(`Explica el motivo con al menos ${REPORT_REASON_MIN} caracteres.`);
+      return;
+    }
+    this.error.set(null);
+    this.submitted.emit({ reason, category: this.category() });
+  }
+
+  cancel(): void {
+    this.cancelled.emit();
+  }
+}

@@ -313,8 +313,7 @@
                     <app-icon name="ellipsis" [size]="15" />
                   </button>
                   @if (menuFor() === post.id) {
-                    <span class="post-menu" role="menu" appFocusOnShow aria-label="Acciones del mensaje"
-                          (keydown)="onMenuKeydown($event)">
+                    <span class="post-menu" role="menu" appFocusOnShow appMenuKeys aria-label="Acciones del mensaje">
                       @if (canManage(post) && editingPostId() !== post.id) {
                         <button role="menuitem" type="button" (click)="startEdit(post); closePostMenu()">
                           <app-icon name="edit" [size]="14" /> Editar
@@ -461,59 +460,15 @@
 }
 
 @if (reportingPostId() !== null) {
-  <div class="modal-backdrop" role="presentation" (click)="cancelReport()">
-    <div class="modal-card report-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Denunciar mensaje"
-         (click)="$event.stopPropagation()">
-      <h3><app-icon name="flag" [size]="15" /> Denunciar mensaje</h3>
-      <p class="muted">
-        El equipo de moderación revisará este mensaje. Tu nombre no se muestra al autor.
-      </p>
-      <div class="report-categories" role="radiogroup" aria-label="Motivo de la denuncia">
-        @for (option of reportCategories; track option.value) {
-          <button class="report-category" type="button"
-                  [class.selected]="reportCategory() === option.value"
-                  role="radio" [attr.aria-checked]="reportCategory() === option.value"
-                  (click)="reportCategory.set(option.value)">
-            <span class="report-category-label">{{ option.label }}</span>
-            <span class="report-category-hint">{{ option.hint }}</span>
-          </button>
-        }
-      </div>
-      <textarea rows="4" maxlength="400" placeholder="¿Qué ocurre? (mínimo 5 caracteres)"
-                [value]="reportReason()" (input)="reportReason.set($any($event.target).value)"></textarea>
-      <div class="report-actions">
-        <button class="btn btn-ghost" type="button" (click)="cancelReport()">Cancelar</button>
-        <button class="btn btn-primary" type="button" (click)="sendReport()">Enviar denuncia</button>
-      </div>
-    </div>
-  </div>
+  <app-report-dialog title="Denunciar mensaje"
+                     intro="El equipo de moderación revisará este mensaje. Tu nombre no se muestra al autor."
+                     (submitted)="sendReport($event)" (cancelled)="cancelReport()" />
 }
 
 @if (warningPost(); as warned) {
-  <div class="modal-backdrop" role="presentation" (click)="cancelWarn()">
-    <div class="modal-card report-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Advertir miembro"
-         (click)="$event.stopPropagation()">
-      <h3><app-icon name="warn" [size]="15" /> Advertir a {{ warned.author.username }}</h3>
-      <p class="muted">
-        El miembro recibirá una notificación con el aviso y sumará puntos de advertencia.
-      </p>
-      <textarea rows="4" maxlength="400" placeholder="Motivo del aviso (mínimo 5 caracteres)"
-                [value]="warningReason()" (input)="warningReason.set($any($event.target).value)"></textarea>
-      <div class="report-actions warn-points">
-        <label for="warn-points">Puntos de advertencia</label>
-        <select id="warn-points" [value]="warningPoints()"
-                (change)="warningPoints.set(toNumber($any($event.target).value))">
-          @for (points of [1, 2, 4, 6, 8, 10]; track points) {
-            <option [value]="points" [selected]="warningPoints() === points">{{ points }}</option>
-          }
-        </select>
-      </div>
-      <div class="report-actions">
-        <button class="btn btn-ghost" type="button" (click)="cancelWarn()">Cancelar</button>
-        <button class="btn btn-primary" type="button" (click)="sendWarn()">Enviar aviso</button>
-      </div>
-    </div>
-  </div>
+  <app-warn-dialog [username]="warned.author.username"
+                   intro="El miembro recibirá una notificación con el aviso y sumará puntos de advertencia."
+                   (submitted)="sendWarn($event)" (cancelled)="cancelWarn()" />
 }
 
 @if (reactorsFor(); as reactorsPostId) {
@@ -528,39 +483,7 @@
 }
 
 @if (decorateOpen()) {
-  <div class="modal-backdrop" role="presentation" (click)="decorateOpen.set(false)">
-    <div class="modal-card decorate-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Prefijo y etiquetas del hilo"
-         (click)="$event.stopPropagation()">
-      <h3><app-icon name="tag" [size]="15" /> Prefijo y etiquetas</h3>
-      <p class="muted">Elige cómo se lee tu hilo en los listados del foro.</p>
-      <div class="form-field">
-        <label for="decorate-prefix">Prefijo</label>
-        <select id="decorate-prefix" [value]="prefixChoice()"
-                (change)="prefixChoice.set($any($event.target).value)">
-          <option value="">Sin prefijo</option>
-          @for (option of prefixOptions(); track option.key) {
-            <option [value]="option.key">{{ option.title }}</option>
-          }
-        </select>
-      </div>
-      <div class="form-field">
-        <label for="decorate-tags">Etiquetas (hasta 5, separadas por comas)</label>
-        <input id="decorate-tags" type="text" maxlength="200" autocomplete="off"
-               [value]="tagBox()" (input)="onDecorateTagInput($any($event.target).value)"
-               placeholder="p. ej. ansiedad, respiración" list="decorate-tag-suggestions" />
-        <datalist id="decorate-tag-suggestions">
-          @for (suggestion of tagSuggestions(); track suggestion.slug) {
-            <option [value]="suggestion.title">{{ suggestion.useCount }} usos</option>
-          }
-        </datalist>
-        @if (decorateTooManyTags) {
-          <p class="field-error">Has llegado al límite de 5 etiquetas por hilo.</p>
-        }
-      </div>
-      <div class="report-actions">
-        <button class="btn btn-ghost" type="button" (click)="decorateOpen.set(false)">Cancelar</button>
-        <button class="btn btn-primary" type="button" (click)="saveDecorate()">Guardar</button>
-      </div>
-    </div>
-  </div>
+  @if (thread(); as decorated) {
+    <app-thread-decorate-dialog [thread]="decorated" (saved)="onDecorated($event)" (closed)="decorateOpen.set(false)" />
+  }
 }

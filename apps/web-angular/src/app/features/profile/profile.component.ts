@@ -12,7 +12,7 @@ import { ConfirmService } from '../../core/confirm.service';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { renderRichText } from '../../shared/rich-text';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
-import { MemberCard, RelatedAccount, ReportCategory, Warning , MemberNote } from '../../core/models/api.models';
+import { MemberCard, RelatedAccount, Warning } from '../../core/models/api.models';
 import {
   Isolation, LogEntry, MemberProfile, ProfilePost, ProfilePostComment } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -24,6 +24,9 @@ import { FeedbackService } from '../../core/feedback.service';
 import { SupportNudgeService } from '../../core/support-nudge.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
+import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
+import { StaffNotesComponent } from './staff-notes.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage } from '../../core/problem-detail';
 
@@ -35,12 +38,6 @@ const MUTE_OPTIONS = [
 ];
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-const REPORT_CATEGORIES: ReadonlyArray<{ value: ReportCategory; label: string; hint: string }> = [
-  { value: 'RULE_BREAK', label: 'Rompe las normas', hint: 'Faltas de respeto, contenido inadecuado…' },
-  { value: 'SPAM', label: 'Spam o publicidad', hint: 'Promoción, bots, enlaces engañosos…' },
-  { value: 'CONCERN', label: 'Me preocupa esta persona', hint: 'Crees que quien escribe puede necesitar apoyo' },
-] as const;
 
 type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 
@@ -54,7 +51,8 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
   selector: 'app-profile',
   standalone: true,
   imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent, PostEditorComponent,
-    MemberHoverDirective, FocusOnShowDirective, BreadcrumbsComponent],
+    MemberHoverDirective, FocusOnShowDirective, BreadcrumbsComponent, ReportDialogComponent, WarnDialogComponent,
+    StaffNotesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -101,9 +99,6 @@ export class ProfileComponent implements OnInit {
 
   /** Report dialog state for a wall post. */
   readonly reportingPostId = signal<number | null>(null);
-  readonly reportReason = signal('');
-  readonly reportCategory = signal<ReportCategory>('RULE_BREAK');
-  readonly reportCategories = REPORT_CATEGORIES;
 
   /** Wall posts whose comment list the reader expanded. */
   readonly expandedPosts = signal<Set<number>>(new Set());
@@ -126,11 +121,6 @@ export class ProfileComponent implements OnInit {
   readonly banDialogOpen = signal(false);
   readonly banSeconds = signal<number | null>(BAN_DURATIONS[1].seconds);
   readonly staffRole = signal<'MEMBER' | 'STAFF' | 'ADMIN'>('MEMBER');
-
-  /** Private staff notes about the viewed member (staff only). */
-  readonly staffNotes = signal<MemberNote[]>([]);
-  readonly noteDraft = signal('');
-  readonly noteBusy = signal(false);
 
   readonly editing = signal(false);
   readonly editBio = signal('');
@@ -313,22 +303,19 @@ export class ProfileComponent implements OnInit {
 
   openReport(post: ProfilePost): void {
     this.reportingPostId.set(post.id);
-    this.reportReason.set('');
-    this.reportCategory.set('RULE_BREAK');
   }
 
   cancelReport(): void {
     this.reportingPostId.set(null);
   }
 
-  sendWallReport(): void {
+  /** The dialog has validated the report; this page only knows which publication it is about. */
+  sendWallReport(report: ReportSubmission): void {
     const target = this.reportingPostId();
-    const reason = this.reportReason().trim();
-    if (target === null || reason.length < 5) {
-      this.toast.error('Explica el motivo con al menos 5 caracteres.');
+    if (target === null) {
       return;
     }
-    this.api.createWallReport(target, reason, this.reportCategory()).subscribe({
+    this.api.createWallReport(target, report.reason, report.category).subscribe({
       next: () => {
         this.reportingPostId.set(null);
         this.toast.info('Denuncia enviada. El equipo la revisará pronto.');
@@ -665,11 +652,6 @@ export class ProfileComponent implements OnInit {
   readonly warnings = signal<Warning[]>([]);
   readonly warningsOpen = signal(false);
   readonly warnDialogOpen = signal(false);
-  readonly warnReason = signal('');
-  readonly warnPoints = signal(2);
-  /** Same ladder as the admin console: a formal warning is rarely worth more. */
-  readonly warnPointOptions: ReadonlyArray<number> = [1, 2, 3, 5];
-
   toggleWarnings(): void {
     const username = this.profile()?.member.username;
     if (!username) {
@@ -684,11 +666,10 @@ export class ProfileComponent implements OnInit {
   openWarnDialog(): void {
     this.closeMenus();
     this.warnDialogOpen.set(true);
-    this.warnReason.set('');
-    this.warnPoints.set(2);
   }
 
-  async sendWarn(): Promise<void> {
+  /** The dialog has validated the warning; the page asks for a confirmation and sends it. */
+  async sendWarn(warning: WarnSubmission): Promise<void> {
     const confirmed = await this.confirm.confirm({
       title: 'Enviar aviso formal',
       message: 'El miembro recibirá el aviso con sus puntos y quedará en su historial.',
@@ -699,12 +680,10 @@ export class ProfileComponent implements OnInit {
       return;
     }
     const username = this.profile()?.member.username;
-    const reason = this.warnReason().trim();
-    if (!username || reason.length < 5) {
-      this.toast.error('Explica el motivo del aviso (mínimo 5 caracteres).');
+    if (!username) {
       return;
     }
-    this.moderationApi.warnUser(username, reason, this.warnPoints()).subscribe({
+    this.moderationApi.warnUser(username, warning.reason, warning.points).subscribe({
       next: () => {
         this.warnDialogOpen.set(false);
         this.toast.info('Aviso enviado a ' + username + '.');
@@ -860,40 +839,6 @@ export class ProfileComponent implements OnInit {
     this.wallPosts.update((posts) => posts.map((post) => post.id === fresh.id ? fresh : post));
   }
 
-  /** Loads the private staff notes of the viewed member. */
-  loadStaffNotes(username: string): void {
-    this.moderationApi.memberNotes(username).subscribe({
-      next: (notes) => this.staffNotes.set(notes),
-      error: () => this.staffNotes.set([]),
-    });
-  }
-
-  /** Adds a private staff note about the viewed member. */
-  addStaffNote(): void {
-    const text = this.noteDraft().trim();
-    const member = this.profile()?.member.username;
-    if (!text || !member || this.noteBusy()) {
-      return;
-    }
-    this.noteBusy.set(true);
-    this.moderationApi.addMemberNote(member, text).subscribe({
-      next: (note) => {
-        this.noteBusy.set(false);
-        this.noteDraft.set('');
-        this.staffNotes.update((list) => [note, ...list]);
-      },
-      error: () => this.noteBusy.set(false),
-    });
-  }
-
-  /** Removes a staff note (author or administrator). */
-  removeStaffNote(noteId: number): void {
-    this.moderationApi.removeMemberNote(noteId).subscribe({
-      next: () => this.staffNotes.update((list) => list.filter((note) => note.id !== noteId)),
-      error: () => undefined,
-    });
-  }
-
   private reload(username: string): void {
     this.api.member(username).subscribe({
       next: (profile) => {
@@ -903,9 +848,6 @@ export class ProfileComponent implements OnInit {
         this.seo.setDescription(
           profile.bio ?? `${profile.member.username}, miembro de la comunidad Serenity.`,
           'profile');
-        if (this.auth.isStaff()) {
-          this.loadStaffNotes(profile.member.username);
-        }
       },
       error: () => this.notFound.set(true),
     });

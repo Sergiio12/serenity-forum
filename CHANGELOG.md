@@ -4,6 +4,50 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.92.0] — 2026-10-09
+
+Las dos páginas más largas del frontend bajan del techo de tamaño repartiendo lo
+que no es la página en piezas con dueño, y por el camino los diálogos que estaban
+duplicados dejan de divergir (cierre de B-11).
+
+### Añadido
+
+- `shared/report-dialog`: el diálogo de denuncia, uno para el hilo y el muro.
+  Motivos, validación y mensaje de error junto al campo (`role="alert"`,
+  `aria-invalid`) viven dentro; la página solo decide qué llamada envía.
+- `shared/warn-dialog`: el aviso formal del equipo, uno para el hilo y el
+  perfil, con la escalera de puntos de la consola (1, 2, 3, 5) y el tope de
+  300 caracteres de `WarnRequest`.
+- `features/thread/thread-decorate-dialog`: el editor de prefijo y etiquetas,
+  que carga el catálogo de prefijos solo cuando se abre.
+- `features/profile/staff-notes`: las notas privadas del equipo se cargan y
+  se gestionan a sí mismas.
+- `features/thread/thread-page.ts`: la aritmética de la página (añadir,
+  quitar o sustituir un mensaje, reacción optimista, cita sin anidar,
+  medallas) como funciones puras con su spec.
+- `shared/menu-keys`: directiva `appMenuKeys` con el teclado de un
+  `role="menu"` (flechas en bucle, Inicio/Fin).
+
+### Cambiado
+
+- `thread.component.ts` pasa de 1169 a 996 líneas y `profile.component.ts`
+  de 1038 a 980; ninguna ruta al servidor cambia.
+- El aviso formal desde un mensaje del hilo usa ahora la misma escalera de
+  puntos que la consola y el perfil (antes 1–10 en un desplegable) y respeta
+  el tope de 300 caracteres de la API (antes el cuadro admitía 400 y el
+  servidor rechazaba el exceso).
+- La denuncia y el aviso avisan del motivo demasiado corto junto al campo en
+  lugar de con un *toast*.
+- Un hilo ya no pide `/api/prefixes` a cada lector: solo quien abre el editor
+  de prefijo y etiquetas. Las notas del equipo no se vuelven a pedir tras
+  cada acción de moderación (ninguna acción las crea).
+
+### Verificación
+
+- Specs nuevos: `report-dialog` (3), `warn-dialog` (3), `staff-notes` (3),
+  `thread-page` (7), `menu-keys` (2). Jest: 95 suites, 630 pruebas; `ng
+  lint`, `ng build`, `a11y-check` y `api-surface` sin cambios.
+
 ## [2.91.0] — 2026-10-09
 
 El proceso se deja leer: un Prometheus corriente puede rasparlo y un generador

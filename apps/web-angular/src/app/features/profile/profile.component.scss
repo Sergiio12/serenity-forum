@@ -1088,70 +1088,6 @@
 
 .ban-hint { margin: 0.4rem 0 0; font-size: 0.8rem; }
 
-/* ---- Diálogo de denuncia de una publicación del muro ---- */
-.report-dialog {
-  h3 {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 0.4rem;
-    color: var(--text-strong);
-  }
-
-  .muted {
-    font-size: 0.85rem;
-    line-height: 1.5;
-  }
-
-  textarea {
-    width: 100%;
-    margin-top: 0.6rem;
-  }
-}
-
-.report-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6rem;
-  margin-top: 0.8rem;
-}
-
-.report-categories {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-top: 0.7rem;
-}
-
-.report-category {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--raised);
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-
-  &.selected {
-    border-color: var(--accent);
-    outline: 1px solid var(--accent);
-  }
-}
-
-.report-category-label {
-  font-weight: 600;
-  font-size: 13px;
-}
-
-.report-category-hint {
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
-
 /* Estadísticas laterales: hover limpio y números tabulares. */
 .side-stats {
   div {
@@ -1308,20 +1244,3 @@ button.subtle {
   color: var(--text-soft);
 }
 
-/* Notas del equipo sobre el miembro: privadas del staff. */
-.staff-notes .card-body { display: flex; flex-direction: column; gap: 0.7rem; }
-.note-composer { display: flex; gap: 0.5rem;
-  input { flex: 1; padding: 0.5rem 0.7rem; border: 1px solid var(--border);
-    border-radius: 8px; background: var(--panel-raised); color: var(--text); }
-}
-.note-empty { margin: 0; font-size: 0.85rem; }
-.note-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem;
-  li { border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.75rem;
-    background: var(--panel-raised); }
-  p { margin: 0.25rem 0 0; font-size: 0.88rem; white-space: pre-wrap; }
-}
-.note-head { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem;
-  .note-remove { margin-left: auto; border: none; background: none; color: var(--muted);
-    cursor: pointer; padding: 0.15rem; border-radius: 6px;
-    &:hover { color: var(--danger, #c96f6f); } }
-}

@@ -122,7 +122,6 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
     return fixture.componentInstance;
   };

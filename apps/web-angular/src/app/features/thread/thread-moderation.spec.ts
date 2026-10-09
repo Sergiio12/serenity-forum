@@ -90,7 +90,6 @@ describe('ThreadComponent — herramientas de moderación', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     http.expectOne('/api/categories').flush([]); // destinos de "mover" del panel staff
     fixture.detectChanges();
     return fixture.componentInstance;
