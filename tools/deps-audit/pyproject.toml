@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "serenity-deps-audit"
-version = "1.0.0"
-description = "Comprobación de dependencias del foro Serenity contra una política declarada (npm audit)"
+version = "1.1.0"
+description = "Comprobación de dependencias del foro Serenity contra una política declarada (npm audit y GitHub Advisory Database para Maven)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0-only" }
 authors = [{ name = "Serenity Forum" }]
-keywords = ["security", "dependencies", "npm", "advisories", "supply-chain"]
+keywords = ["security", "dependencies", "npm", "maven", "advisories", "supply-chain"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Topic :: Security",

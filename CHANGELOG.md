@@ -4,6 +4,51 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.106.0] — 2026-10-10
+
+Auditoría de seguridad completa del proyecto antes de abrir las áreas nuevas de la hoja de ruta
+(`docs/security/AUDITORIA-2026-10.md`, BACKLOG B-37, ADR 0022).
+
+### Seguridad y límites
+
+- **Backend al último parche de su línea: Spring Boot 3.5.4 → 3.5.16** (Spring Framework 6.2.19,
+  Spring Security 6.5.11, Spring Data 2025.0.13, Hibernate 6.6.53, Logback 1.5.34) y tres propiedades
+  adelantadas por aviso concreto, del mismo menor que el BOM: Tomcat 10.1.58, Jackson 2.21.7, pgjdbc
+  42.7.14. El cruce de los jars con la GitHub Advisory Database pasa de 73 avisos (9 críticos: cabeceras
+  de Spring Security, Tomcat, Jackson DoS sin autenticación…) a 2, los dos de Spring Framework 6.2 sin
+  corrección en su línea y que **no aplican** (exigen renderizado de vistas; la API no tiene ninguna):
+  aceptados en `.deps-audit.json` con el motivo y revisión el 2027-03-31. La salida de verdad es Spring
+  Boot 4 (B-38, ronda propia).
+- **Content-Security-Policy en la SPA** (`deploy/nginx/default.conf.template`): `default-src 'self'`,
+  scripts solo propios, estilos propios y en línea (Angular), imágenes propias/`data:`/`blob:`,
+  conexiones al mismo origen, sin marcos ni objetos; también en `index.html` y `sw.js`, más
+  `Permissions-Policy`. Para que `script-src 'self'` sea posible, el build de producción deja de
+  insertar el CSS crítico en línea (`inlineCritical: false` en `angular.json`): el inlining añadía un
+  `<script>` sin hash. El tamaño inicial no cambia (551,6 kB / 144,2 kB transferidos).
+- **Web Push solo hacia nombres públicos**: el endpoint de suscripción rechaza literales IPv4/IPv6,
+  `localhost`, nombres sin punto y sufijos `.local`/`.internal`/`.arpa`. La API hacía un POST a lo
+  que el miembro registrara (cuerpo cifrado, sin redirecciones): era un sondeo ciego de la red interna.
+
+### Añadido
+
+- **Puerta de avisos para Maven** (`tools/deps-audit check-maven`, ADR 0022): la lista de
+  `mvn dependency:list` se cruza con la GitHub Advisory Database —la base que alimenta Dependabot— y
+  se juzga con la misma política y las mismas fechas que `npm audit`; cada grupo aceptado declara su
+  `ecosystem`. Nuevo job de la CI `Avisos Maven (GitHub Advisory DB)`, `make deps-check-maven`
+  (dentro de `deps-check`), `dependencies.txt` en el paquete offline de `deps-cache.yml` para poder
+  comprobarlo sin Maven. 12 pruebas nuevas (47 en total).
+
+### Verificación
+
+- `tools/deps-audit` 47/47; consulta real a la API de avisos con la lista actual (36 bloqueantes) y
+  con la lista objetivo (0). `WebPushFlowTest` 4/4 con la prueba nueva de hosts internos. Build web sin
+  avisos y `index.html` sin scripts en línea. `make check` completa.
+- **Límite declarado:** este entorno no alcanza Maven Central, así que el pom con 3.5.16 no se ha
+  compilado aquí (la suite local sigue sobre el paquete offline de 3.5.4, que `bootstrap-deps.sh`
+  marca como desfasado). La compilación, Checkstyle, las 480 pruebas H2 y el smoke de PostgreSQL con
+  las versiones nuevas los hace la CI (`ci.yml`), y el paquete offline se regenera con
+  `deps-cache.yml`; ambos los lanza el propietario (`workflow_dispatch`).
+
 ## [2.105.0] — 2026-10-10
 
 ### Cambiado

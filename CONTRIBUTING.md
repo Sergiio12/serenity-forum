@@ -11,7 +11,7 @@ apps/api-java/      API REST (Spring Boot 3.5, Java 21, H2 + Flyway)
 apps/web-angular/   SPA (Angular 22 standalone, signals, SCSS propio)
 tools/versioning/   versionado SemVer y CHANGELOG (Python)
 tools/audit-viewer/ visor del registro de auditoría (Python + Tkinter)
-tools/deps-audit/   política de dependencias sobre `npm audit` (Python)
+tools/deps-audit/   política de dependencias sobre `npm audit` y Maven (Python)
 tools/guard/        auditor estático del repositorio (Zig)
 scripts/            build/test/lint/run de la API + suite E2E (scripts/e2e/)
 docs/               ARCHITECTURE.md, API.md, BUNDLE-AUDIT.md, ROADMAP.md y adr/
@@ -67,6 +67,7 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | — (local) | Tipos de la SPA con `tsc --noEmit`: Jest no los comprueba entre ficheros y un modelo nuevo puede romper solo el build | `make web-typecheck` |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas | `make web-lint` |
 | `npm audit` | Política de dependencias (`.deps-audit.json`) y firmas de npm | `make deps-check` |
+| `Avisos Maven (GitHub Advisory DB)` | La misma política sobre las dependencias del pom | `make deps-check-maven` |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube | `make version-check` |
 | `Herramientas (Python y Zig)` | Pruebas, Ruff y ShellCheck (con `TOOLS_STRICT=1`: una herramienta ausente falla, no se salta), pruebas del auditor, auditoría estática (`--strict`: los avisos también bloquean), superficie API, esquema, contraste, variables de despliegue y el cableado de las propias puertas | `make tools-test tools-lint lint-sh guard-test audit api-surface schema-check schema-parity a11y-check deploy-env-check gates-check` |
 | `Herramientas en Python 3.10` y `… 3.13` | El suelo de Python que prometen los `pyproject` (la matriz publica los dos estados) | `make tools-test` con ese Python |

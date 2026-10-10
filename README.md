@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.105.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.106.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -16,7 +16,7 @@ flujo local ni las migraciones H2 históricas.
 
 | Capa       | Tecnología                                                                     |
 | ---------- | ------------------------------------------------------------------------------ |
-| API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 (por defecto) · PostgreSQL 16 (perfil opcional) |
+| API        | Java 21 · Spring Boot 3.5.16 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 (por defecto) · PostgreSQL 16 (perfil opcional) |
 | Web        | Angular 22 (standalone + signals) · SCSS propio, sin frameworks CSS            |
 | Auditoría técnica | Rust 1.88 sin crates + `libsqlite3` por FFI — proceso, base y credenciales propios |
 | Calidad    | JUnit 5 + MockMvc (421) · Checkstyle · Jest (586) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
@@ -607,7 +607,7 @@ Todo lo siguiente está operativo y verificado por los tests.
 ## Estructura del repositorio
 
 ```
-apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
+apps/api-java/                       API REST — Spring Boot 3.5.16, Java 21
   checkstyle/checkstyle.xml          reglas de estilo (Sun checks adaptadas, 120 cols)
   src/main/java/com/serenity/forum/  38 paquetes por dominio, 448 clases
     access/          control de acceso del staff, invitaciones, registro de auditoría
@@ -670,7 +670,7 @@ tools/                               9 herramientas propias (8 en Python, 1 en Z
   a11y-audit/          contraste WCAG AA de los tokens del tema
   api-surface-map/     cruza frontend, backend y docs/API.md (rotas, sin documentar, fantasmas)
   audit-viewer/        consola del registro de auditoría, con redacción de datos
-  deps-audit/          política sobre npm audit
+  deps-audit/          política sobre npm audit y sobre las dependencias Maven
   doctor/              diagnóstico del entorno (versiones, migraciones, config, puertos)
   guard/               auditor estático del repositorio (Zig, binario único)
   schema-map/          mapa del esquema a partir de las migraciones; genera docs/SCHEMA.md
@@ -678,7 +678,7 @@ tools/                               9 herramientas propias (8 en Python, 1 en Z
 scripts/               PowerShell para Windows 10 (28 .ps1) + e2e/ (Puppeteer, multiplataforma)
 scripts-agent-ai/      shell para Linux y macOS: build/test/checkstyle/run + bootstraps
 docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROADMAP.md,
-                       BACKLOG.md, TECHNICAL-AUDIT.md y adr/ (12 decisiones)
+                       BACKLOG.md, TECHNICAL-AUDIT.md, security/ (auditorías) y adr/ (22 decisiones)
 .github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
                        ISSUE_TEMPLATE/, CODEOWNERS, SECURITY.md, dependabot.yml
 deploy/                Dockerfile de la API y de la SPA, plantilla de nginx, compose.yml y scripts de backup
@@ -711,7 +711,7 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 | [`tools/versioning`](tools/versioning/README.md) | Python | Que la versión sea la misma en `pom.xml`, `package.json`, el lockfile, el CHANGELOG y la insignia; cálculo de la siguiente y notas de release. | `make version-check` |
 | [`tools/guard`](tools/guard/README.md) | Zig | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
 | [`tools/api-surface-map`](tools/api-surface-map/README.md) | Python | Cruza cada llamada del frontend con la ruta del backend que la sirve, y las rutas del backend con `docs/API.md`; una llamada rota, una ruta sin documentar o una fila fantasma hacen fallar la comprobación. | `make api-surface` |
-| [`tools/deps-audit`](tools/deps-audit/README.md) | Python | Convierte `npm audit` en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
+| [`tools/deps-audit`](tools/deps-audit/README.md) | Python | Convierte `npm audit` y los avisos Maven (GitHub Advisory Database sobre `mvn dependency:list`) en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
 | [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid. | `python3 -m serenity_schema_map check` |
 | [`tools/doctor`](tools/doctor/README.md) | Python | Diagnóstico del entorno: versiones, secuencia de migraciones, configuración, artefactos y servicios vivos, con la reparación junto a cada hallazgo. | `python3 -m serenity_doctor --repo .` |
 | [`tools/a11y-audit`](tools/a11y-audit/README.md) | Python | Contraste WCAG AA de los tokens del tema (claro, oscuro y modo calma), con política en `.a11y-audit.json`. | `python3 -m serenity_a11y_audit check` |
@@ -776,6 +776,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | `Build web (Angular)` | Build de producción sin warnings, con el mismo script que `make web-build` dentro de `make check` (AOT comprueba las plantillas; `make web-typecheck` adelanta en tres segundos los errores de tipos que Jest no ve). Las métricas del build —inicial bruto y transferido, trozos perezosos, tiempo— van al resumen del flujo y al artefacto `metricas-web` (`.github/scripts/metricas_web.py`) |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
+| `Avisos Maven (GitHub Advisory DB)` | La misma política sobre los jars del backend: `mvn dependency:list` cruzado con la GitHub Advisory Database (ADR 0022) |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
 | `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff y ShellCheck (`TOOLS_STRICT=1`: si faltan, falla), pruebas del auditor, auditoría estática (`tools/guard --strict`: los avisos también bloquean), superficie API cruzada, esquema reproducido, contraste WCAG AA, variables de despliegue reenviadas por compose (`make deploy-env-check`) y el cableado de las propias puertas (`make gates-check`) |
 | `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las pruebas del módulo, con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |

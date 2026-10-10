@@ -14,6 +14,7 @@ name: CI
 #   · Build web (Angular)           build de producción sin warnings
 #   · Lint web (ESLint)             estilo del TypeScript y de las plantillas
 #   · npm audit                     política de dependencias (.deps-audit.json)
+#   · Avisos Maven (GitHub Advisory DB)  la misma política sobre el backend
 #   · Versión (SemVer)              los cinco sitios cuadran y el código sube versión
 #   · Herramientas (Python y Zig)   pruebas, Ruff, ShellCheck y auditoría estática
 #   · Herramientas en Python 3.10 / 3.13   el suelo de versiones soportado
@@ -392,6 +393,54 @@ jobs:
           PYTHONPATH=tools/deps-audit/src python3 -m serenity_deps_audit check \
             /tmp/npm-audit.json --policy .deps-audit.json --format md >> "$GITHUB_STEP_SUMMARY" || true
 
+  # ── Dependencias del backend: la misma política sobre Maven ───────────────
+  # Maven no trae un `audit`. La lista resuelta del pom (`dependency:list`) se
+  # cruza con la GitHub Advisory Database —la base que alimenta Dependabot— y
+  # se juzga con la misma política y las mismas fechas de revisión que la de
+  # npm. Nació de la auditoría de 2026-10 (docs/security/AUDITORIA-2026-10.md):
+  # el backend acumulaba avisos críticos con la puerta de npm en verde.
+  dependencias-maven:
+    name: Avisos Maven (GitHub Advisory DB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Solo lo que viaja en el jar (runtime): lo que falla en una dependencia
+      # de pruebas no ataca al foro en marcha, y la herramienta además descarta
+      # el ámbito test por su cuenta.
+      - name: Resolver las dependencias del pom
+        run: |
+          mvn -B -q --no-transfer-progress -f apps/api-java/pom.xml dependency:list \
+            -DincludeScope=runtime -DoutputFile=/tmp/maven-deps.txt
+          test -s /tmp/maven-deps.txt || { echo "::error::dependency:list no generó la lista"; exit 1; }
+          grep -c ':' /tmp/maven-deps.txt
+
+      - name: Aplicar la política de dependencias
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PYTHONPATH=tools/deps-audit/src python3 -m serenity_deps_audit check-maven \
+            /tmp/maven-deps.txt \
+            --policy .deps-audit.json \
+            --format github
+
+      - name: Resumen en el log del job
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PYTHONPATH=tools/deps-audit/src python3 -m serenity_deps_audit check-maven \
+            /tmp/maven-deps.txt --policy .deps-audit.json --format md >> "$GITHUB_STEP_SUMMARY" || true
+
   # ── Versión: los cinco sitios y la regla de subirla ───────────────────────
   version:
     name: Versión (SemVer)
@@ -748,6 +797,7 @@ jobs:
       - build-web
       - lint-web
       - dependencias
+      - dependencias-maven
       - version
       - herramientas
       - tecnica
@@ -773,6 +823,7 @@ jobs:
               "build-web": "Build web (Angular)",
               "lint-web": "Lint web (ESLint)",
               "dependencias": "npm audit",
+              "dependencias-maven": "Avisos Maven (GitHub Advisory DB)",
               "version": "Versión (SemVer)",
               "herramientas": "Herramientas (Python y Zig)",
               "tecnica": "Módulo de auditoría técnica (Rust)",

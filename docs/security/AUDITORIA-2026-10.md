@@ -1,0 +1,200 @@
+# Auditoría de seguridad — 2026-10-10 (v2.106.0)
+
+Revisión completa del proyecto antes de abrir las áreas nuevas de la hoja de
+ruta (cobertura JaCoCo, resumen semanal por correo, índice de búsqueda propio,
+i18n). Alcance: API Java (configuración, autenticación, autorización, entrada,
+salida, dependencias), SPA Angular (saneado, sesión, redirecciones, build),
+despliegue (`deploy/`: imágenes, compose, nginx) y la cadena de verificación.
+Método: lectura del código y la configuración, barrido sistemático de patrones
+(SQL nativo, `innerHTML`, aleatoriedad, registros, secretos), cruce de cada
+jar del backend con la GitHub Advisory Database y comprobación de cada
+endpoint anotado contra la lista de rutas públicas.
+
+Clasificación: CRÍTICO / ALTO / MEDIO / BAJO, por impacto real en esta
+aplicación (no por la puntuación genérica del aviso).
+
+## Resumen
+
+| Nivel | Hallazgos | Estado tras esta ronda |
+| --- | --- | --- |
+| CRÍTICO | 1 — backend quince parches de Spring Boot por detrás, con avisos críticos abiertos en Tomcat, Spring Security y Jackson | corregido en el pom (3.5.16 + Tomcat 10.1.58, Jackson 2.21.7, pgjdbc 42.7.14); verificación de compilación y suite delegada a la CI (ver «Límites») |
+| ALTO | 1 — ninguna puerta vigilaba las dependencias Maven (la de npm estaba verde mientras tanto) | corregido: `check-maven` en `tools/deps-audit`, job `Avisos Maven` en la CI, `make deps-check-maven` |
+| ALTO | 1 — Spring Boot 3.5 ha cerrado su soporte OSS (último parche 3.5.16, 2026-06-25); dos avisos de Spring Framework 6.2 no tienen corrección en esa línea | no aplican a esta API (sin vistas); aceptados con fecha; la salida real es Spring Boot 4 → BACKLOG B-38 |
+| MEDIO | 1 — la SPA se servía sin Content-Security-Policy | corregido: CSP estricta en nginx; `inlineCritical` apagado para que el build no inyecte scripts en línea |
+| MEDIO | 1 — el endpoint Web Push admitía cualquier host HTTPS:443 (SSRF ciega hacia la red interna, con cuerpo cifrado) | corregido: solo nombres públicos (sin literales IP, `localhost`, `.local`, `.internal`…) |
+| BAJO | 4 — observaciones sin cambio de código (abajo) | documentadas |
+
+Lo que **no** se encontró, y se buscó a propósito: inyección SQL (las ocho
+consultas nativas usan parámetros con nombre; no hay concatenación ni
+`JdbcTemplate` con entrada del usuario), XSS (todo `[innerHTML]` pasa por
+`escapeHtml` y produce solo `<strong>/<em>/<code>/<a class="mention">`;
+Angular sanea encima), IDOR (cada controlador no público obtiene el principal
+y los servicios revalidan pertenencia: conversaciones, marcadores, muro,
+apelaciones, exportación, borrado), escalada por anotaciones
+(`@PreAuthorize` solo en `RelatedAccountsController`, sin jerarquías
+genéricas; el resto es `permissionService.require(...)` explícito por
+endpoint), filtración en errores (`RestExceptionHandler` devuelve mensajes
+fijos; `include-message: never` en `prod`), secretos en el repositorio
+(ninguno; los de `application.yml` solo valen fuera del perfil `prod`, que
+los exige por variable), redirecciones abiertas (`safeReturnUrl` en la SPA),
+aleatoriedad débil (`SecureRandom` en TOTP, tickets SSE y desafíos; `UUID`
+para claves públicas), traversal en avatares (clave generada en servidor,
+imagen re-codificada a JPEG, `Content-Type` fijo), límites de memoria en los
+limitadores (20 000 claves / 32 ámbitos con desalojo) y registro de datos
+sensibles (ninguna traza con contraseñas, tokens ni correos).
+
+## Hallazgos
+
+### S-01 · CRÍTICO · Dependencias del backend con avisos abiertos
+
+**Problema.** El `parent` era Spring Boot 3.5.4 (2025-07-24). La línea 3.5
+publicó doce parches más hasta 3.5.16 (2026-06-25). Cruzando cada jar del
+paquete con la GitHub Advisory Database (`gh api /advisories?ecosystem=maven&affects=…`,
+2026-10-10) salían **73 avisos sobre 31 coordenadas: 9 críticos, 27 altos**.
+Los que de verdad tocan a esta API:
+
+| Componente (versión) | Aviso | Por qué importa aquí |
+| --- | --- | --- |
+| spring-security-web 6.5.2 | CVE-2026-22732 (crítico): cabeceras HTTP no escritas en algunas condiciones | la API escribe las suyas en `SecurityHeadersFilter`, pero las de Spring Security (y `Cache-Control`) dependían del mecanismo afectado |
+| spring-security-core 6.5.2 | CVE-2025-41248 (alto): elusión de `@PreAuthorize` en jerarquías genéricas | no aplica hoy (una sola anotación, clase concreta), pero es una trampa para el siguiente controlador |
+| jackson-core / databind 2.19.2 | CVE-2026-89407, -89425, -68494, -91776, -91777… (altos): DoS por números largos, tokens inválidos, referencias | **sí aplica**: todo el JSON de entrada pasa por Jackson, sin autenticación en registro y acceso |
+| tomcat-embed-core 10.1.43 | CVE-2026-43515, -65182, -65905, -68525 (críticos: restricciones de seguridad, DIGEST/FORM), -43513 (alto: smuggling), -41284 | los de autenticación de contenedor no aplican (la app no usa `web.xml`); el smuggling sí, detrás de nginx |
+| spring-core / spring-webmvc 6.2.9 | CVE-2025-41249 (alto, anotaciones), CVE-2026-41845 (alto, DoS recursos versionados), SpEL DoS | anotaciones: misma observación que Security; SpEL no recibe entrada del usuario |
+| spring-data-commons 3.5.2 | CVE-2026-41695/41716 (altos): cachés sin límite con rutas de propiedad externas | la API no enlaza `Sort`/`Pageable` de la petición (clase `Pagination` propia) → no aplica, se corrige igual |
+| postgresql 42.7.7 | CVE-2026-54291, -42198 (altos): SCRAM | lado cliente contra la propia base; impacto bajo, se corrige igual |
+| spring-boot 3.5.4 | CVE-2026-40973 (alto): directorio temporal predecible | bajo en contenedor con usuario propio; se corrige igual |
+
+**Causa.** El proyecto vigilaba npm (`.deps-audit.json`) y nada vigilaba Maven;
+Dependabot está apuntado a `main` (y la CI apagada, ADR 0009).
+
+**Corrección.** `apps/api-java/pom.xml`: `parent` 3.5.16 (gestiona Spring
+Framework 6.2.19, Spring Security 6.5.11, Spring Data 2025.0.13, Hibernate
+6.6.53, Jackson 2.21.4, Tomcat 10.1.55, Logback 1.5.34, pgjdbc 42.7.11) y
+tres propiedades por encima del BOM, del mismo menor, para cerrar lo que el
+BOM todavía deja: `tomcat.version` 10.1.58, `jackson-bom.version` 2.21.7,
+`postgresql.version` 42.7.14. Con esa lista, la misma consulta devuelve **2
+avisos, los dos de Spring Framework 6.2 sin corrección en su línea** (S-03).
+
+**Límites.** Este entorno no alcanza Maven Central: el pom no se ha compilado
+aquí con 3.5.16 (la suite local sigue corriendo contra el paquete offline de
+3.5.4, que `bootstrap-deps.sh` ya marca como desfasado). La verificación de
+compilación, Checkstyle, 480 pruebas H2 y smoke de PostgreSQL con las
+versiones nuevas la hace la CI (`mvn build`, `Tests Java`, `PostgreSQL 16`), y
+el paquete offline se regenera con `deps-cache.yml`. Es un salto de parche
+dentro de 3.5 (sin cambios de API declarados en las notas de 3.5.5…3.5.16);
+el riesgo residual es de comportamiento, no de compilación, y la suite es la
+red.
+
+### S-02 · ALTO · Sin puerta de avisos para Maven
+
+**Problema.** `make deps-check` y el job `npm audit` solo juzgaban la SPA. El
+backend podía acumular críticos con todo en verde (y lo hizo).
+
+**Corrección.** `tools/deps-audit` gana la orden `check-maven`: lee
+`mvn dependency:list` (o una coordenada por línea), consulta la GitHub
+Advisory Database por lotes (`affects=g:a@v`), cruza los rangos y aplica la
+**misma política** (`.deps-audit.json`: umbral `high`, excepciones con motivo
+y fecha; cada grupo declara ahora su `ecosystem`). Nuevo job de la CI
+`Avisos Maven (GitHub Advisory DB)` (con `GITHUB_TOKEN`), `make
+deps-check-maven` (Maven si lo hay; si no, la lista `dependencies.txt` que
+`deps-cache.yml` publica ahora en el paquete offline; si el paquete está
+desfasado respecto al pom, se omite con aviso en vez de juzgar jars que el pom
+ya no declara). ADR 0022.
+
+### S-03 · ALTO · Spring Boot 3.5 fuera de soporte OSS
+
+**Problema.** 3.5.16 es el último parche de la línea (soporte OSS cerrado en
+junio de 2026). Spring Framework 6.2.19 tiene dos avisos críticos que solo se
+corrigen en 7.0.9: CVE-2026-47890 (corrupción de flujo SSE **al renderizar
+fragmentos de vista**) y CVE-2026-47884 (**XsltView** con un mapeo `/**` sin
+nombre de vista → SSRF/RCE).
+
+**Evaluación.** Ninguno aplica: la API no renderiza vistas. 39
+`@RestController`, cero `@Controller`, `ViewResolver`, `ModelAndView`,
+`XsltView`, `FragmentsRendering` ni motor de plantillas (grep en
+`src/main/java`); el SSE propio es `SseEmitter` con JSON. Se aceptan en
+`.deps-audit.json` con ese motivo y revisión el 2027-03-31.
+
+**Salida.** Spring Boot 4.x (4.0.8 / 4.1.1 a fecha de hoy): Spring Framework
+7, Spring Security 7, Hibernate 7, Jackson 3, Servlet 6.1, JSpecify. Es un
+salto mayor con migración propia (BACKLOG B-38, ALTO): se planifica como las
+de Angular (ADR 0017), en una ronda dedicada con la suite como red, no se
+mezcla con esta.
+
+### S-04 · MEDIO · SPA sin Content-Security-Policy
+
+**Problema.** nginx enviaba `nosniff`, `X-Frame-Options` y `Referrer-Policy`,
+pero ninguna CSP: un XSS que esquivara el saneado de Angular podría cargar
+scripts de cualquier origen y exfiltrar la sesión (`sessionStorage`).
+
+**Corrección.** `deploy/nginx/default.conf.template`: `default-src 'self';
+script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:
+blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self';
+worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self';
+form-action 'self'; frame-ancestors 'none'` (+ `Permissions-Policy`), también
+en `index.html` y `sw.js` (nginx no hereda `add_header` donde se redefine).
+`style-src 'unsafe-inline'` es obligado con Angular (inyecta los estilos de
+componente en `<style>`); `script-src 'self'` exige que el build no inyecte
+scripts en línea, y lo hacía: el inlining de CSS crítico (Beasties) añade un
+`<script>` para cambiar `media` de la hoja. Se apaga `inlineCritical` en
+`angular.json` (la hoja se enlaza normal; 551,6 kB iniciales igual que
+antes) y se comprueba en `dist/web/browser/index.html` que solo quedan los dos
+`<script src>` con hash.
+
+**Límites.** No hay nginx en este entorno; la plantilla usa `set` +
+`add_header … $var always`, directivas estándar. Si alguna vez la SPA carga
+algo externo (fuentes, imágenes de recursos), se añade su origen a la CSP: la
+consola del navegador lo dice con la directiva exacta.
+
+### S-05 · MEDIO · Web Push como SSRF ciega
+
+**Problema.** `PushSubscriptionService.validateEndpoint` exigía HTTPS, puerto
+443 y sin `userinfo`, pero admitía `https://10.0.0.5/…` o
+`https://db.internal/…`. La API hace un POST a esa dirección en cada aviso
+(cuerpo cifrado, sin seguir redirecciones, 5 s de tiempo límite): sondeo de
+la red interna con la palabra del miembro.
+
+**Corrección.** `isPublicHostName`: se rechazan literales IPv4/IPv6,
+nombres sin punto, `localhost`, `*.localhost`, `*.local`, `*.internal`,
+`*.arpa`. Los servicios push reales (Google, Mozilla, Apple, Microsoft) son
+nombres públicos. Prueba `rejectsEndpointsInsideTheDeployment` en
+`WebPushFlowTest` (7 rechazos, 1 alta válida).
+
+### Observaciones BAJO (sin cambio)
+
+- **S-06 · Fecha de nacimiento completa en el perfil público.** Es opcional,
+  la etiqueta de Ajustes dice «pública» y el servicio la usa para la edad y
+  los cumpleaños. Minimización posible: exponer solo día/mes y edad a terceros
+  (la fecha completa es un dato de identidad). Candidata a una ronda de
+  privacidad; no es una falla.
+- **S-07 · Miembros suspendidos siguen leyendo.** `SanctionWriteInterceptor`
+  bloquea las escrituras y deja las lecturas (incluidas conversaciones
+  privadas). Es una decisión de producto (la suspensión no borra el acceso al
+  propio historial); se deja constancia por si se quiere endurecer.
+- **S-08 · HSTS fiado de `X-Forwarded-Proto`.** `SecurityHeadersFilter` envía
+  HSTS si la cabecera dice `https`, sin contar saltos de confianza. El único
+  efecto de un valor falso es enviar HSTS sobre HTTP, que los navegadores
+  ignoran. Inocuo.
+- **S-09 · Secreto JWT de desarrollo en `application.yml`.** Solo vale sin
+  perfil `prod`; `prod` exige `SERENITY_JWT_SECRET` o no arranca, y la imagen
+  y compose fijan `prod`. Riesgo únicamente si alguien ejecuta el jar «a
+  pelo» en un servidor sin perfil; `deploy/README.md` y la imagen fijan `prod`.
+
+## Verificación de esta ronda
+
+- `tools/deps-audit`: 47 pruebas (12 nuevas: coordenadas, rangos, lotes,
+  ecosistemas, orden `check-maven` con respuesta fija). Consulta real a la
+  API: lista 3.5.4 → 73 avisos (36 bloqueantes); lista objetivo → 2 avisos,
+  los dos aceptados, política cumplida.
+- API: `WebPushFlowTest` 4/4 (suite completa en la puerta local).
+- Web: build de producción sin avisos, `index.html` sin scripts en línea.
+- Puertas: `make check` completa (ver CHANGELOG 2.106.0).
+
+## Pendiente que deja esta auditoría
+
+| Id | Qué | Dónde |
+| --- | --- | --- |
+| B-38 | Spring Boot 4.x (salto mayor, una ronda propia) | BACKLOG, ROADMAP |
+| — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
+| — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |
+| S-06 | Minimizar la fecha de nacimiento pública | ronda de privacidad |

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 import java.util.Base64;
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -96,6 +97,23 @@ class WebPushFlowTest extends BaseIntegrationTest {
         putAs("/api/notifications/push/subscription", token,
                 subscriptionJson(endpoint(), P256DH, encoded(new byte[15])))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsEndpointsInsideTheDeployment() throws Exception {
+        String token = login(registerNamed("pushinside"), "Password123");
+
+        // The API would POST to whatever address is registered here: loopback,
+        // private literals and internal names are refused before any row exists.
+        for (String inside : List.of("https://127.0.0.1/push", "https://10.0.0.5/push",
+                "https://[::1]/push", "https://localhost/push", "https://api/push",
+                "https://db.internal/push", "https://printer.local/push")) {
+            putAs("/api/notifications/push/subscription", token, subscriptionJson(inside, P256DH, AUTH))
+                    .andExpect(status().isBadRequest());
+        }
+        putAs("/api/notifications/push/subscription", token,
+                subscriptionJson("https://fcm.googleapis.com/fcm/send/abc", P256DH, AUTH))
+                .andExpect(status().isCreated());
     }
 
     @Test

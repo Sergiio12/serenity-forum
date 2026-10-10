@@ -43,6 +43,9 @@ git archive FETCH_HEAD cache-bundle | tar -x -C "$WORK"
 
 mkdir -p "$LIBS_DIR" "$(dirname "$DEST_JDK")"
 mv "$WORK/cache-bundle/libs" "$DEST_LIBS"
+# Lista resuelta del pom (grupo:artefacto:versión), para la política de avisos
+# Maven sin Maven; los paquetes anteriores a 2026-10 no la traen.
+[ -f "$WORK/cache-bundle/dependencies.txt" ] && mv "$WORK/cache-bundle/dependencies.txt" "$LIBS_DIR/dependencies.txt"
 [ -d "$WORK/cache-bundle/tools" ] && mv "$WORK/cache-bundle/tools" "$DEST_TOOLS"
 mv "$WORK/cache-bundle/jdk21" "$DEST_JDK"
 

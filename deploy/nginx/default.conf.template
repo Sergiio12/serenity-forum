@@ -23,9 +23,25 @@ server {
 
     # Cabeceras de la SPA. La API pone las suyas (SecurityHeadersFilter) sobre
     # las respuestas JSON; estas cubren los ficheros estáticos.
+    #
+    # La Content-Security-Policy es la segunda defensa frente a un XSS que se
+    # colara por el saneado de Angular: solo scripts propios (el build no
+    # inyecta ninguno en línea: `inlineCritical` está apagado en angular.json a
+    # propósito), estilos propios y en línea (los componentes de Angular los
+    # insertan así), imágenes propias o `data:`/`blob:` (favicon vectorial,
+    # avatares), conexiones solo al mismo origen (la API va por /api/) y nada
+    # de marcos, objetos ni formularios a terceros. Si algún día la SPA carga
+    # algo externo (fuentes, imágenes), se añade aquí su origen, no se quita
+    # la política.
+    #
+    # nginx no hereda `add_header` en un bloque que declare el suyo, así que
+    # las cabeceras se repiten en los `location` que añaden Cache-Control.
+    set $serenity_csp "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options DENY always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Content-Security-Policy $serenity_csp always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 
     gzip on;
     gzip_vary on;
@@ -75,6 +91,8 @@ server {
         add_header Cache-Control "no-cache";
         add_header Service-Worker-Allowed "/" always;
         add_header X-Content-Type-Options nosniff always;
+        # La política de un worker es la de su propia respuesta.
+        add_header Content-Security-Policy $serenity_csp always;
     }
 
     location = /manifest.webmanifest {
@@ -105,6 +123,8 @@ server {
         add_header X-Content-Type-Options nosniff always;
         add_header X-Frame-Options DENY always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Content-Security-Policy $serenity_csp always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
     }
 
     # Cualquier otra ruta es de la SPA (Angular enruta en el cliente): se

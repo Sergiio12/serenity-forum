@@ -43,7 +43,7 @@ AUDIT_RS_RELEASE ?=
 
 .DEFAULT_GOAL := help
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
-        web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
+        web-test web-lint web-start deps-check deps-check-maven tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
         schema-parity schema-check a11y-check deploy-env-check gates-check postgres-smoke \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
@@ -157,10 +157,13 @@ audit-desktop-package: ## Paquete portátil: JAR + runtime jlink + lanzadores (n
 	bash scripts-agent-ai/audit-desktop-package.sh
 
 # ── Dependencias ─────────────────────────────────────────────────────────────
-deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
+deps-check: deps-check-maven ## Aplica la política de dependencias (.deps-audit.json) a npm audit y a Maven
 	cd $(WEB_DIR) && $(NPM) audit --json > /tmp/serenity-npm-audit.json || true
 	PYTHONPATH=tools/deps-audit/src $(PYTHON) -m serenity_deps_audit check \
 	  /tmp/serenity-npm-audit.json --policy .deps-audit.json
+
+deps-check-maven: ## Cruza las dependencias Maven del pom con la GitHub Advisory Database (política .deps-audit.json)
+	PYTHON=$(PYTHON) scripts-agent-ai/deps-check-maven.sh
 
 # ── Herramientas propias (tools/) ────────────────────────────────────────────
 tools-setup: ## Prepara el entorno de las herramientas (Zig, Ruff y ShellCheck)
