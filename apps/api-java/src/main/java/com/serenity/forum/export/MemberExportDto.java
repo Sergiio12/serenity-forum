@@ -20,10 +20,51 @@ import java.util.List;
 public record MemberExportDto(Instant exportedAt, String format, Profile profile, UserSettingsDto settings,
         Section<ExportedThread> threads, Section<ExportedPost> posts, Section<ExportedWallPost> wallPosts,
         Section<ExportedWallComment> wallComments, Section<ExportedPrivateMessage> privateMessages,
-        Section<ExportedMoodEntry> moodEntries, Section<ExportedBookmark> bookmarks, Section<String> following) {
+        Section<ExportedMoodEntry> moodEntries, Section<ExportedBookmark> bookmarks, Section<String> following,
+        Activity activity) {
 
     /** Version of this document's shape, so a reader can tell editions apart. */
-    public static final String FORMAT = "serenity-member-export/1";
+    public static final String FORMAT = "serenity-member-export/2";
+
+    /**
+     * Edition 2 (ADR 0013, second round): everything else the member did,
+     * beyond what they wrote. Each list is a capped {@link Section} like the
+     * rest of the document. Security rows (sign-in addresses, push endpoints)
+     * stay out on purpose, as the first edition decided.
+     */
+    public record Activity(Section<ExportedWatch> watchedThreads, Section<String> watchedTags,
+            Section<String> ignoredMembers, Section<ExportedPollVote> pollVotes,
+            Section<ExportedReaction> reactions, Section<ExportedThanks> thanks, Section<ExportedAppeal> appeals,
+            Section<ExportedReport> reportsFiled, Section<ExportedTrophy> trophies) {
+    }
+
+    /** A thread the member follows and when they last read it. */
+    public record ExportedWatch(String threadPublicKey, String threadTitle, Instant since, Instant lastReadAt) {
+    }
+
+    /** A vote in a poll: only the member can see their own choice. */
+    public record ExportedPollVote(String threadPublicKey, String question, String option, Instant votedAt) {
+    }
+
+    /** A reaction the member gave to a reply. */
+    public record ExportedReaction(String postPublicKey, String threadTitle, String type, Instant createdAt) {
+    }
+
+    /** A «gracias» the member gave to a reply. */
+    public record ExportedThanks(String postPublicKey, String threadTitle, Instant createdAt) {
+    }
+
+    /** An appeal the member wrote against a sanction; the team's notes stay with the team. */
+    public record ExportedAppeal(String message, String status, Instant createdAt, Instant resolvedAt) {
+    }
+
+    /** A report the member filed; the handling notes belong to the moderation record. */
+    public record ExportedReport(String category, String reason, String status, Instant createdAt) {
+    }
+
+    /** A trophy the member earned. */
+    public record ExportedTrophy(String code, String title, Instant awardedAt) {
+    }
 
     /** The account as the member sees it, email included. */
     public record Profile(String username, String email, String role, String bio, String location,

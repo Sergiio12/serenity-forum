@@ -1,5 +1,6 @@
 package com.serenity.forum.post;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +15,11 @@ public interface PostThanksRepository extends JpaRepository<PostThanks, Long> {
 
     /** Finds whether one member thanked one message. */
     Optional<PostThanks> findByPostIdAndUserId(Long postId, Long userId);
+
+    /** Thanks one member gave, newest first, with post and thread loaded (data export). */
+    @Query("select t from PostThanks t join fetch t.post p join fetch p.thread "
+            + "where t.user.id = :userId order by t.createdAt desc")
+    List<PostThanks> findByUserIdForExport(@Param("userId") Long userId, Pageable pageable);
 
     /** Removes one member's thanks when the same button is pressed again. */
     @Modifying

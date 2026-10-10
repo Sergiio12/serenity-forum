@@ -70,7 +70,7 @@ public class AccountErasureService {
         users.save(target);
 
         safety.eraseAllOf(target);
-        PersonalDataEraser.Erased erased = personalData.eraseAllOf(target.getId());
+        PersonalDataEraser.Erased erased = personalData.eraseAllOf(target.getId(), target.getUsername());
         audit.record(actorUsername, "record_deleted", "Cuenta " + target.getId() + " eliminada (" + reason + ")");
         if (erased.total() > 0) {
             audit.record(actorUsername, "personal_data_erased",

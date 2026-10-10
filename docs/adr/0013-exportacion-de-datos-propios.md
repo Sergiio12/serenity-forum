@@ -118,3 +118,29 @@ día de `exportedAt`, igual que lo haría el servidor.
 - **Sin límite de frecuencia.** Un endpoint que devuelve el correo y toda la
   escritura de una cuenta es un objetivo natural para una sesión robada; tres
   por día cubre cualquier uso legítimo.
+
+## Segunda ronda (2.104.0): la edición 2 añade lo que la persona hizo
+
+La revisión que acompañó a la baja autoservicio (ADR 0018) comparó lo que la
+baja borra con lo que la exportación entrega y encontró que la primera edición
+se quedaba en *lo escrito*. La edición `serenity-member-export/2` añade el bloque
+`activity`, con el mismo tope y la misma bandera `truncated` por sección:
+
+- **`watchedThreads`, `watchedTags`, `ignoredMembers`**: lo que la persona decidió
+  seguir o silenciar. Quién le sigue o le ignora sigue fuera (decisiones de terceros).
+- **`pollVotes`, `reactions`, `thanks`**: su voto en cada encuesta (solo la propia
+  persona ve su opción), sus reacciones y sus «gracias».
+- **`appeals`** y **`reportsFiled`**: únicamente el texto que escribió, su estado y las
+  fechas; las notas de resolución y de tramitación son trabajo del equipo (ADR 0007).
+- **`trophies`**: lo que ganó y cuándo.
+
+Se mantiene la exclusión de **direcciones de acceso y suscripciones push**: siguen
+siendo datos de seguridad de la plataforma, no contenido de la persona, y un fichero
+que viaja no debe llevarlos. Lo que sí cambia es su destino al borrar la cuenta:
+desde esta versión la baja (ADR 0018) elimina también las direcciones de acceso, las
+notificaciones recibidas con su historial, la lista de ignorados en ambos sentidos,
+los trofeos y las marcas de visita por foro. Los votos, reacciones y «gracias» no se
+borran: son parte de los hilos de otras personas, como los mensajes.
+
+La SPA no interpreta el contenido; solo generaliza el aviso de recorte para que
+cubra cualquier sección, esté en el nivel superior o dentro de `activity`.

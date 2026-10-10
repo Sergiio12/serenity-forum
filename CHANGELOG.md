@@ -4,6 +4,36 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.0] — 2026-10-10
+
+### Añadido
+
+- **«Mis datos», edición 2** (`serenity-member-export/2`, ADR 0013 segunda ronda, B-23). El
+  bloque `activity` añade lo que la persona hizo además de lo que escribió: hilos y etiquetas
+  que sigue, miembros que ignora, votos en encuestas, reacciones, «gracias», apelaciones y
+  denuncias propias (solo su texto, estado y fechas) y trofeos. Mismo tope de 5000 filas y
+  misma bandera `truncated` por sección; la SPA avisa del recorte en cualquiera de ellas.
+
+### Cambiado
+
+- La baja de cuenta (ADR 0018 segunda ronda) elimina también las direcciones de acceso
+  (`user_login_ips`, que la retención de 90 días habría dejado bajo el nombre reservado), las
+  notificaciones recibidas con su historial, la lista de ignorados en ambos sentidos, los
+  trofeos y las marcas de visita por foro. Votos, reacciones y «gracias» permanecen, como los
+  mensajes. El rastro `personal_data_erased` recoge los nuevos recuentos.
+
+### Seguridad y límites
+
+- Direcciones de acceso y suscripciones push siguen **fuera** de la exportación a propósito:
+  son datos de seguridad de la plataforma y un fichero que viaja no debe llevarlos.
+
+### Verificación
+
+- `MemberExportFlowTest` (+1: cada sección nueva con una fila propia y ninguna ajena; la otra
+  persona no descubre quién la ignoró o denunció); `SelfServiceDeletionFlowTest` (+1: accesos,
+  notificaciones y su `_aud`, ignorados, trofeos y visitas a cero; el hilo ajeno sobrevive);
+  `settings.component.spec` cubre el recorte dentro de `activity`.
+
 ## [2.103.0] — 2026-10-10
 
 ### Añadido

@@ -266,10 +266,11 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 - **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona
   (`members/me/deletion`, ADR 0018: contraseña —y segundo factor— para pedirla, 14 días
   de reflexión con la cuenta en uso y cancelación en un clic, tumba V15 más borrado del
-  diario de ánimo, suscripciones push, marcadores, seguimientos y avatar aplicados por
+  diario de ánimo, suscripciones push, marcadores, seguimientos, ignorados, notificaciones,
+  trofeos, visitas, direcciones de acceso y avatar aplicados por
   `AccountErasureService`, el mismo camino que la baja administrativa) y exportación
-  autoservicio de lo que el miembro aportó (`export`, ADR 0013): tres descargas al día,
-  solo contenido propio y rastro `data_exported` en `audit_log`. Lo que otros escribieron y
+  autoservicio de lo que el miembro aportó e hizo (`export`, ADR 0013; edición 2 con el bloque
+  `activity`): tres descargas al día, solo contenido propio y rastro `data_exported` en `audit_log`. Lo que otros escribieron y
   el trabajo interno del equipo se atienden como petición de acceso, a mano.
 
 ## Datos: migraciones (Flyway)

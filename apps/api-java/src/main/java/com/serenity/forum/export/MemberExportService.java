@@ -64,12 +64,13 @@ public class MemberExportService {
     private final UserFollowRepository follows;
     private final RateLimiter limiter;
     private final AuditService audit;
+    private final MemberActivityExporter activity;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public MemberExportService(UserRepository users, SettingsService settings, ForumThreadRepository threads,
             PostRepository posts, WallStores wall, ConversationMessageRepository messages,
             MoodEntryRepository moods, BookmarkRepository bookmarks, UserFollowRepository follows,
-            RateLimiter limiter, AuditService audit) {
+            RateLimiter limiter, AuditService audit, MemberActivityExporter activity) {
         this.users = users;
         this.settings = settings;
         this.threads = threads;
@@ -81,6 +82,7 @@ public class MemberExportService {
         this.follows = follows;
         this.limiter = limiter;
         this.audit = audit;
+        this.activity = activity;
     }
 
     /**
@@ -110,15 +112,14 @@ public class MemberExportService {
                 section(moods.findByUserIdOrderByEntryDateAsc(id, cap), MemberExportService::toDto),
                 section(bookmarks.findVisibleByUserId(id, cap).getContent(), MemberExportService::toDto),
                 section(follows.findByFollowerIdOrderByCreatedAtDesc(id), (UserFollow follow) -> follow
-                        .getFollowed().getUsername()));
+                        .getFollowed().getUsername()),
+                activity.of(member, cap));
         audit.record(username, "data_exported", "Exportación de datos propios descargada");
         return export;
     }
 
     private static <E, T> MemberExportDto.Section<T> section(List<E> rows, Function<E, T> mapper) {
-        boolean truncated = rows.size() > SECTION_CAP;
-        List<T> items = rows.stream().limit(SECTION_CAP).map(mapper).toList();
-        return new MemberExportDto.Section<>(items, items.size(), truncated);
+        return MemberActivityExporter.section(rows, mapper);
     }
 
     private static MemberExportDto.Profile profileOf(ForumUser member) {

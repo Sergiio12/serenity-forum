@@ -20,6 +20,11 @@ public interface PostReactionRepository extends JpaRepository<PostReaction, Long
      */
     Optional<PostReaction> findByPostIdAndUserId(Long postId, Long userId);
 
+    /** Reactions one member gave, newest first, with post and thread loaded (data export). */
+    @Query("select r from PostReaction r join fetch r.post p join fetch p.thread "
+            + "where r.user.id = :userId order by r.createdAt desc")
+    List<PostReaction> findByUserIdForExport(@Param("userId") Long userId, Pageable pageable);
+
     /**
      * Removes the reaction of a member on one message.
      */

@@ -103,10 +103,44 @@ class SelfServiceDeletionFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void theErasureAlsoClearsInboxIgnoresTrophiesVisitsAndSignInAddresses() throws Exception {
+        String member = registerNamed("sinrastro");
+        String token = login(member, PASSWORD);
+        String other = registerNamed("otraparte");
+        String otherToken = login(other, PASSWORD);
+        long threadId = createThread(token, "ansiedad", "Hilo para recibir una respuesta", "Contenido suficiente.");
+        postAs("/api/threads/" + threadId + "/posts", otherToken, "{\"content\":\"Respuesta que notifica.\"}")
+                .andExpect(status().isCreated());
+        putAs("/api/members/" + other + "/ignore", token, "{}").andExpect(status().is2xxSuccessful());
+        getAs("/api/categories/ansiedad/threads", token).andExpect(status().isOk());
+        long id = jdbc.queryForObject("select id from users where username = ?", Long.class, member);
+        assertThat(rows("user_login_ips", "username = ?", member)).isGreaterThanOrEqualTo(1);
+        assertThat(rows("notifications", "recipient_id = ?", id)).isGreaterThanOrEqualTo(1);
+        assertThat(rows("user_ignores", "ignorer_id = ?", id)).isEqualTo(1);
+
+        postAs("/api/members/me/deletion", token, "{\"password\":\"" + PASSWORD + "\"}").andExpect(status().isOk());
+        deletions.executeDueAt(Instant.now().plus(AccountDeletionService.REFLECTION).plusSeconds(1));
+
+        assertThat(rows("user_login_ips", "username = ?", member)).isZero();
+        assertThat(rows("notifications", "recipient_id = ?", id)).isZero();
+        assertThat(rows("notifications_aud", "recipient_id = ?", id)).isZero();
+        assertThat(rows("user_ignores", "ignorer_id = ? or ignored_id = ?", id, id)).isZero();
+        assertThat(rows("user_trophies", "user_id = ?", id)).isZero();
+        assertThat(rows("forum_visits", "user_id = ?", id)).isZero();
+        // The reply of the other member and the thread itself survive under the reserved name.
+        getAs("/api/threads/" + threadId, otherToken).andExpect(status().isOk());
+    }
+
+    @Test
     void teamAccountsCannotLeaveByThemselves() throws Exception {
         String staff = login("EquipoSerenidad", "Serenidad2026");
         postAs("/api/members/me/deletion", staff, "{\"password\":\"Serenidad2026\"}")
                 .andExpect(status().isForbidden());
+    }
+
+    private int rows(String table, String where, Object... args) {
+        Integer n = jdbc.queryForObject("select count(*) from " + table + " where " + where, Integer.class, args);
+        return n == null ? 0 : n;
     }
 
     private int count(String table, long userId) {

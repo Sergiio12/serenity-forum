@@ -5,7 +5,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -24,6 +26,10 @@ public interface ThreadWatchRepository extends JpaRepository<ThreadWatch, Long> 
     @Query("select w from ThreadWatch w join fetch w.thread where w.user.id = :userId "
             + "order by w.thread.lastPostAt desc")
     Page<ThreadWatch> findByUserId(Long userId, Pageable pageable);
+
+    /** Watches of one member with the thread loaded, newest first (data export). */
+    @Query("select w from ThreadWatch w join fetch w.thread where w.user.id = :userId order by w.createdAt desc")
+    List<ThreadWatch> findByUserIdForExport(@Param("userId") Long userId, Pageable pageable);
 
     /**
      * Lists the watchers of a thread, oldest first, capped by the caller.

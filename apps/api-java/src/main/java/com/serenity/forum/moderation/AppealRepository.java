@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -29,6 +30,9 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
     Page<Appeal> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     Optional<Appeal> findByBanId(Long banId);
+
+    /** Appeals one member wrote, newest first (data export). */
+    List<Appeal> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
 
     boolean existsByBanId(Long banId);
 

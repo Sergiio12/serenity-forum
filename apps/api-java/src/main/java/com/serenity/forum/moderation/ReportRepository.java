@@ -30,6 +30,9 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
             countQuery = "select count(r) from Report r")
     Page<Report> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
+    /** Reports one member filed, newest first (data export). */
+    List<Report> findByReporterIdOrderByCreatedAtDesc(Long reporterId, Pageable pageable);
+
     /**
      * Counts the reports currently awaiting review.
      */

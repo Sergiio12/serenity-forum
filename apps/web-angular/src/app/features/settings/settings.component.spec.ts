@@ -212,7 +212,7 @@ describe('SettingsComponent', () => {
   describe('descarga de mis datos', () => {
     const EXPORT = {
       exportedAt: '2026-10-08T10:00:00Z',
-      format: 'serenity-member-export/1',
+      format: 'serenity-member-export/2',
       profile: { username: 'nube_tinta', email: 'n@test.local', role: 'MEMBER', memberSince: '2026-01-01T00:00:00Z' },
       settings: SETTINGS,
       threads: { items: [], count: 0, truncated: false },
@@ -223,6 +223,7 @@ describe('SettingsComponent', () => {
       moodEntries: { items: [], count: 0, truncated: false },
       bookmarks: { items: [], count: 0, truncated: false },
       following: { items: [], count: 0, truncated: false },
+      activity: { watchedThreads: { items: [], count: 0, truncated: false } },
     };
 
     function bootWithDownloadSpy(): { component: SettingsComponent; saved: Array<{ name: string; type: string }> } {
@@ -256,6 +257,12 @@ describe('SettingsComponent', () => {
       http.expectOne('/api/members/me/export').flush({ ...EXPORT, posts: { items: [], count: 5000, truncated: true } });
       expect(notices[1]).toContain('warn:');
       expect(notices[1]).toContain('recortado');
+
+      // A truncated section inside `activity` (edition 2) warns the same way.
+      component.exportData();
+      http.expectOne('/api/members/me/export').flush({ ...EXPORT,
+        activity: { reactions: { items: [], count: 5000, truncated: true } } });
+      expect(notices[2]).toContain('warn:');
     });
 
     it('muestra el motivo cuando el servidor rechaza la descarga', () => {

@@ -1070,4 +1070,13 @@ export interface MemberExport {
   moodEntries: MemberExportSection<unknown>;
   bookmarks: MemberExportSection<unknown>;
   following: MemberExportSection<string>;
+  /** Edición 2: lo que la persona siguió, ignoró, votó, reaccionó, apeló o denunció, más push y accesos. */
+  activity: Record<string, MemberExportSection<unknown>>;
+}
+
+/** Every capped section of an export, top level and `activity` alike, so a truncation check sees them all. */
+export function exportSections(data: MemberExport): MemberExportSection<unknown>[] {
+  const top = [data.threads, data.posts, data.wallPosts, data.wallComments, data.privateMessages,
+    data.moodEntries, data.bookmarks, data.following];
+  return [...top, ...Object.values(data.activity ?? {})].filter((section) => !!section);
 }

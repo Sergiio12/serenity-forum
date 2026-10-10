@@ -78,3 +78,12 @@ una pérdida irreversible.
   `AccountDeletionFlowTest` sin cambios; `account-deletion.component.spec` (+4) en la SPA.
 - Si algún día se añade correo saliente, la petición y la víspera de la baja son dos
   avisos obvios que enviar; la fecha ya está en `SelfDto`.
+
+## Segunda ronda (2.104.0): más filas que se van con la cuenta
+
+La revisión cruzada con la exportación (ADR 0013, segunda ronda) añadió a
+`PersonalDataEraser`: `user_login_ips` (las direcciones de acceso, que la retención
+de 90 días habría dejado vivas bajo el nombre reservado), `notifications` con
+`notifications_aud`, `user_ignores` en ambos sentidos, `user_trophies` y
+`forum_visits`. Votos, reacciones y «gracias» permanecen, por la misma razón que
+los mensajes. El rastro `personal_data_erased` recoge los nuevos recuentos.

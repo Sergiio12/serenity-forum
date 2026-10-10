@@ -14,7 +14,7 @@ import { CalmService } from '../../core/calm.service';
 import { ThemeService } from '../../core/theme.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { problemMessage } from '../../core/problem-detail';
-import { MemberCard } from '../../core/models/api.models';
+import { MemberCard, exportSections } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -495,8 +495,7 @@ export class SettingsComponent implements OnInit {
         const day = data.exportedAt.slice(0, 10);
         saveTextFile(`serenity-${data.profile.username}-${day}.json`, JSON.stringify(data, null, 2),
           'application/json;charset=UTF-8');
-        const truncated = [data.threads, data.posts, data.wallPosts, data.wallComments, data.privateMessages,
-          data.moodEntries, data.bookmarks, data.following].some((section) => section.truncated);
+        const truncated = exportSections(data).some((section) => section.truncated);
         if (truncated) {
           this.toast.warning('Tus datos se han descargado, pero alguna sección era tan larga que se ha '
             + 'recortado. Escribe a la administración para recibir el resto.');
