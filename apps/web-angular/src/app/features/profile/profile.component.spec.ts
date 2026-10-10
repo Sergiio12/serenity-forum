@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -8,6 +9,7 @@ import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { MemberCard, MemberProfile, ProfilePost, SelfUser } from '../../core/models/api.models';
 import { ProfileComponent } from './profile.component';
+import { ProfileWallComponent } from './profile-wall.component';
 
 function card(username: string, extra: Partial<MemberCard> = {}): MemberCard {
   return {
@@ -109,6 +111,8 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush(payload);
     http.expectOne('/api/members/nube_tinta/followers').flush([card('apuntes_y_cafe'), card('admin', { role: 'ADMIN', staff: true })]);
+    fixture.detectChanges();
+    // The wall is a child of the profile: it asks for its posts once the member is on screen.
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10').flush({
       items: [wallPost(1, '¡Qué bonito escribes!')],
       page: 0, size: 10, totalElements: 1, totalPages: 1,
@@ -116,6 +120,10 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     return fixture.componentInstance;
   };
+
+  /** The wall the page renders inside the «muro» tab; its state lives in the child. */
+  const wall = (): ProfileWallComponent =>
+    fixture.debugElement.query(By.directive(ProfileWallComponent)).componentInstance;
 
   it('renders the member headline and the wall posts', () => {
     create();
@@ -130,12 +138,11 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush('no existe', { status: 404, statusText: 'Not Found' });
     http.expectOne('/api/members/nube_tinta/followers').flush([]);
-    http.expectOne('/api/members/nube_tinta/wall?page=0&size=10')
-      .flush({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
     expect(component.notFound()).toBe(true);
+    http.expectNone('/api/members/nube_tinta/wall?page=0&size=10'); // sin miembro no hay muro que pedir
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Miembro no encontrado');
   });
 
@@ -145,6 +152,7 @@ describe('ProfileComponent', () => {
     const many = Array.from({ length: 12 }, (_, i) => card('miembro_' + i));
     http.expectOne('/api/members/nube_tinta').flush(profile());
     http.expectOne('/api/members/nube_tinta/followers').flush(many);
+    fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10')
       .flush({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
 
@@ -152,15 +160,15 @@ describe('ProfileComponent', () => {
   });
 
   it('"load more" appends the next wall page and marks the wall complete', () => {
-    const component = create();
-    component.loadWall(false);
+    create();
+    wall().load(false);
     http.expectOne('/api/members/nube_tinta/wall?page=1&size=10').flush({
       items: [wallPost(2, '¡Y esta firma nueva!')],
       page: 1, size: 10, totalElements: 2, totalPages: 2,
     });
 
-    expect(component.wallPosts().map((entry) => entry.id)).toEqual([1, 2]);
-    expect(component.wallComplete()).toBe(true);
+    expect(wall().posts().map((entry) => entry.id)).toEqual([1, 2]);
+    expect(wall().complete()).toBe(true);
   });
 
   it('la presencia oculta se dice, no se deja un «visto» vacío', () => {
@@ -182,6 +190,7 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush(profile({ warningPoints: 0 }));
     http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10')
       .flush({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
     fixture.detectChanges();
@@ -233,23 +242,33 @@ describe('ProfileComponent', () => {
   });
 
   it('una edición del muro rechazada por los filtros muestra el motivo del servidor', () => {
-    const component = create();
+    create();
     const errors: string[] = [];
     jest.spyOn(TestBed.inject(FeedbackService), 'error').mockImplementation((message: string) => { errors.push(message); });
-    const post = component.wallPosts()[0];
-    component.startPostEdit(post);
-    component.editDraft.set('Texto con una expresión vetada');
-    component.savePostEdit(post);
+    const post = wall().posts()[0];
+    wall().startPostEdit(post);
+    wall().editDraft.set('Texto con una expresión vetada');
+    wall().savePostEdit(post);
     http.expectOne((request) => request.method === 'PUT' && request.url.startsWith('/api/profile-posts/'))
       .flush({ detail: 'Esa expresión requiere revisión del equipo: reformúlala, por favor.' },
         { status: 400, statusText: 'Bad Request' });
     expect(errors).toEqual(['Esa expresión requiere revisión del equipo: reformúlala, por favor.']);
-    expect(component.editingPostId()).toBe(post.id);
+    expect(wall().editingPostId()).toBe(post.id);
   });
 
-  it('formats the joined date in the forum tone', () => {
-    const component = create();
-    expect(component.shortDate('2020-06-08T00:00:00Z')).toBe('8 jun 2020');
+  it('al cambiar de miembro el muro se vacía y se vuelve a pedir', () => {
+    create();
+    expect(wall().posts().length).toBe(1);
+
+    const current = fixture.componentInstance.profile()!;
+    fixture.componentInstance.profile.set({ ...current, member: { ...current.member, username: 'apuntes_y_cafe' } });
+    fixture.detectChanges();
+
+    expect(wall().posts()).toEqual([]);
+    http.expectOne('/api/members/apuntes_y_cafe/wall?page=0&size=10').flush({
+      items: [wallPost(9, 'Otro muro.')], page: 0, size: 10, totalElements: 1, totalPages: 1,
+    });
+    expect(wall().posts().map((entry) => entry.id)).toEqual([9]);
   });
 
   it('the social dialog drops stale entries and shows retry on failure', () => {

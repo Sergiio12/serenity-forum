@@ -237,7 +237,11 @@ staff y devuelve al hilo dos cosas: el hilo tal y como debe verse ahora (`thread
 el cambio optimista de un indicador o el hilo renombrado que devolvió la API) o la orden
 de volver a cargar la página (`reloadRequested`: el hilo se movió, desapareció o volvió).
 El padre no sabe nada más; la página del hilo baja así de las 1000 líneas que `make audit`
-impone como techo.
+impone como techo. En el perfil, el **muro** (`profile-wall`) es el mismo tipo de pieza:
+recibe el nombre del miembro, se carga y se recarga solo cuando ese nombre cambia, y es dueño
+de la publicación, los «me gusta», la edición en línea, la denuncia y los comentarios; las
+fechas en tono de foro y la línea «a X le gusta esto» son funciones puras en
+`profile-format.ts` con su spec.
 
 Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
 país elegido en la página de ayuda (detección por zona horaria, selector recordado en

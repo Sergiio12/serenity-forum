@@ -9,24 +9,22 @@ import { IgnoreService } from '../../core/ignore.service';
 import { SeoService } from '../../core/seo.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
-import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
-import { renderRichText } from '../../shared/rich-text';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
 import { MemberCard, RelatedAccount, Warning } from '../../core/models/api.models';
 import {
-  Isolation, LogEntry, MemberProfile, ProfilePost, ProfilePostComment } from '../../core/models/api.models';
+  Isolation, LogEntry, MemberProfile } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { FeedbackService } from '../../core/feedback.service';
-import { SupportNudgeService } from '../../core/support-nudge.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
-import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
 import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
 import { StaffNotesComponent } from './staff-notes.component';
+import { ProfileWallComponent } from './profile-wall.component';
+import { shortDate, xenDate } from './profile-format';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage } from '../../core/problem-detail';
 
@@ -37,22 +35,20 @@ const MUTE_OPTIONS = [
   { hours: 720, label: 'Silenciar 30 días', short: '30 d' },
 ];
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
 type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 
 /**
  * Member profile in the style of the CubeCraft member page: banner with an
  * overlay rank line, stats row, join/last-seen info, quick actions with
- * dropdown menus, tabs (wall, activity, trophies, about) and a public wall
- * where members leave short posts.
+ * dropdown menus and tabs (wall, activity, trophies, about). The public wall
+ * is `profile-wall.component.ts`; the dates and like lines, `profile-format.ts`.
  */
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent, PostEditorComponent,
-    MemberHoverDirective, FocusOnShowDirective, BreadcrumbsComponent, ReportDialogComponent, WarnDialogComponent,
-    StaffNotesComponent],
+  imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
+    MemberHoverDirective, FocusOnShowDirective, BreadcrumbsComponent, WarnDialogComponent,
+    StaffNotesComponent, ProfileWallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -67,7 +63,6 @@ export class ProfileComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
-  private readonly supportNudge = inject(SupportNudgeService);
 
   readonly auth = inject(AuthStore);
   private readonly confirm = inject(ConfirmService);
@@ -78,30 +73,6 @@ export class ProfileComponent implements OnInit {
 
   readonly tab = signal<ProfileTab>('muro');
   readonly activityFilter = signal<'hilos' | 'mensajes'>('hilos');
-
-  readonly wallPosts = signal<ProfilePost[]>([]);
-  readonly wallTotal = signal(0);
-  readonly wallPage = signal(0);
-  readonly wallComplete = computed(() => this.wallPosts().length >= this.wallTotal());
-  readonly composer = signal('');
-  readonly wallSending = signal(false);
-
-  // ---- Comments under wall posts (XenForo profile posts) ----
-  readonly commentingOn = signal<number | null>(null);
-  readonly commentDraft = signal('');
-
-  /** Comments shown per wall post before expanding ("view previous…"). */
-  private static readonly COMMENT_PREVIEW = 3;
-
-  /** Inline edit state of a wall post (author or staff). */
-  readonly editingPostId = signal<number | null>(null);
-  readonly editDraft = signal('');
-
-  /** Report dialog state for a wall post. */
-  readonly reportingPostId = signal<number | null>(null);
-
-  /** Wall posts whose comment list the reader expanded. */
-  readonly expandedPosts = signal<Set<number>>(new Set());
 
   // ---- Sidebar social previews (avatar grids) ----
   readonly followersPreview = signal<MemberCard[]>([]);
@@ -152,8 +123,6 @@ export class ProfileComponent implements OnInit {
         this.closeMenus();
         this.staffPanelOpen.set(false);
         this.history.set([]);
-        this.wallPosts.set([]);
-        this.wallPage.set(0);
         // Deep links like /miembros/yo?tab=info come from the account popup.
         const requested = this.route.snapshot.queryParamMap.get('tab');
         const validTabs: ReadonlyArray<string> = ['muro', 'actividad', 'mensajes', 'info'];
@@ -161,194 +130,18 @@ export class ProfileComponent implements OnInit {
           this.tab.set(requested as ProfileTab);
         }
         this.reload(username);
-        // "Muro" is the default tab, so its posts load right away instead of
-        // waiting for the first click on the tab.
-        if (this.tab() === 'muro') {
-          this.loadWall(true, username);
-        }
       }
     });
   }
 
-  /** Short absolute date (e.g. "8 jun 2020") for the joined line. */
-  shortDate(iso: string): string {
-    const date = new Date(iso);
-    return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
-  }
+  /** Dates in the forum tone, shared with the wall (`profile-format.ts`). */
+  protected readonly shortDate = shortDate;
+  protected readonly xenDate = xenDate;
 
   openTab(tab: ProfileTab): void {
     this.tab.set(tab);
     this.closeMenus();
     void this.router.navigate([], { queryParams: { tab }, replaceUrl: true });
-    if (tab === 'muro' && this.wallPosts().length === 0) {
-      this.loadWall(true);
-    }
-  }
-
-  loadWall(reset: boolean, username?: string): void {
-    const target = username ?? this.profile()?.member.username;
-    if (!target) {
-      return;
-    }
-    const page = reset ? 0 : this.wallPage();
-    this.api.profileWall(target, page).subscribe({
-      next: (result) => {
-        this.wallPage.set(page + 1);
-        this.wallTotal.set(result.totalElements);
-        this.wallPosts.update((posts) => reset ? result.items : [...posts, ...result.items]);
-      },
-      error: () => this.toast.error('No se pudo cargar el muro.'),
-    });
-  }
-
-  publish(): void {
-    const username = this.profile()?.member.username;
-    const body = this.composer().trim();
-    if (!username || body.length === 0 || this.wallSending()) {
-      return;
-    }
-    this.wallSending.set(true);
-    this.api.writeOnWall(username, body).subscribe({
-      next: (post) => {
-        this.wallPosts.update((posts) => [post, ...posts]);
-        this.wallTotal.update((total) => total + 1);
-        this.composer.set('');
-        this.wallSending.set(false);
-        if (post.supportOffered) {
-          this.supportNudge.offer();
-        }
-      },
-      error: (error) => {
-        this.wallSending.set(false);
-        this.toast.error(this.detailOf(error, 'No se pudo publicar en el muro.'));
-      },
-    });
-  }
-
-  like(post: ProfilePost): void {
-    this.api.likeProfilePost(post.publicKey || post.id).subscribe({
-      next: (fresh) => this.replacePost(fresh),
-      error: () => this.toast.error('No se pudo registrar el «me gusta».'),
-    });
-  }
-
-  async remove(post: ProfilePost): Promise<void> {
-    const ok = await this.confirm.confirm({
-      title: 'Eliminar publicación del muro',
-      message: 'La publicación desaparecerá del perfil y no se puede recuperar.',
-      confirmLabel: 'Eliminar',
-      danger: true,
-    });
-    if (!ok) {
-      return;
-    }
-    this.api.deleteProfilePost(post.publicKey || post.id).subscribe({
-      next: () => {
-        this.wallPosts.update((posts) => posts.filter((candidate) => candidate.id !== post.id));
-        this.wallTotal.update((total) => Math.max(0, total - 1));
-      },
-      error: () => this.toast.error('No se pudo eliminar la publicación.'),
-    });
-  }
-
-  /** True when the reader can delete the wall post (author or staff). */
-  canDelete(post: ProfilePost): boolean {
-    return this.auth.isStaff() || post.author.username === this.auth.user()?.username;
-  }
-
-  /** Server problem detail when it exists, the friendly fallback otherwise. */
-  private detailOf(error: unknown, fallback: string): string {
-    return problemMessage(error, fallback);
-  }
-
-  /** Same rule as deletion: the author or the staff. */
-  canEdit(post: ProfilePost): boolean {
-    return this.canDelete(post);
-  }
-
-  /** The team cannot be reported and nobody reports their own content. */
-  canReport(post: ProfilePost): boolean {
-    const viewer = this.auth.user()?.username;
-    return !!viewer && !post.author.staff && post.author.username !== viewer;
-  }
-
-  // ---- Edición en línea de la publicación del muro ----
-
-  startPostEdit(post: ProfilePost): void {
-    this.editingPostId.set(post.id);
-    this.editDraft.set(post.body);
-    this.closeMenus();
-  }
-
-  cancelPostEdit(): void {
-    this.editingPostId.set(null);
-    this.editDraft.set('');
-  }
-
-  savePostEdit(post: ProfilePost): void {
-    const body = this.editDraft().trim();
-    if (body.length === 0) {
-      return;
-    }
-    this.api.editProfilePost(post.publicKey || post.id, body).subscribe({
-      next: (fresh) => {
-        this.editingPostId.set(null);
-        this.replacePost(fresh);
-      },
-      error: (error) => this.toast.error(this.detailOf(error, 'No se pudo guardar la edición.')),
-    });
-  }
-
-  // ---- Denuncia de una publicación del muro ----
-
-  openReport(post: ProfilePost): void {
-    this.reportingPostId.set(post.id);
-  }
-
-  cancelReport(): void {
-    this.reportingPostId.set(null);
-  }
-
-  /** The dialog has validated the report; this page only knows which publication it is about. */
-  sendWallReport(report: ReportSubmission): void {
-    const target = this.reportingPostId();
-    if (target === null) {
-      return;
-    }
-    this.api.createWallReport(target, report.reason, report.category).subscribe({
-      next: () => {
-        this.reportingPostId.set(null);
-        this.toast.info('Denuncia enviada. El equipo la revisará pronto.');
-      },
-      error: () => this.toast.error('No se pudo enviar la denuncia.'),
-    });
-  }
-
-  // ---- Paginación de comentarios (XF: mostrar los últimos, expandir) ----
-
-  /** Comments the reader sees: the last few until they ask for the rest. */
-  visibleComments(post: ProfilePost): ProfilePost['comments'] {
-    if (this.expandedPosts().has(post.id)) {
-      return post.comments;
-    }
-    return post.comments.slice(-ProfileComponent.COMMENT_PREVIEW);
-  }
-
-  /** How many older comments are folded when the list is collapsed. */
-  hiddenComments(post: ProfilePost): number {
-    return Math.max(0, post.comments.length - ProfileComponent.COMMENT_PREVIEW);
-  }
-
-  toggleComments(post: ProfilePost): void {
-    this.expandedPosts.update((current) => {
-      const next = new Set(current);
-      if (next.has(post.id)) {
-        next.delete(post.id);
-      } else {
-        next.add(post.id);
-      }
-      return next;
-    });
   }
 
   /** Gradient cover of the profile header, from the member's cover style. */
@@ -371,7 +164,7 @@ export class ProfileComponent implements OnInit {
     }
   }
 
-  /** Escape cierra los diálogos de la página (aviso, denuncia, social). */
+  /** Escape cierra los diálogos de la página (aviso, suspensión, social); el muro cierra el suyo. */
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.warnDialogOpen()) {
@@ -379,9 +172,6 @@ export class ProfileComponent implements OnInit {
     }
     if (this.banDialogOpen()) {
       this.banDialogOpen.set(false);
-    }
-    if (this.reportingPostId() !== null) {
-      this.cancelReport();
     }
     if (this.socialDialog() !== null) {
       this.closeSocial();
@@ -459,7 +249,6 @@ export class ProfileComponent implements OnInit {
     this.closeMenus();
   }
 
-  protected readonly renderRichText = renderRichText;
 
   readonly isolateTarget = signal('');
   readonly isolations = signal<Isolation[]>([]);
@@ -853,10 +642,6 @@ export class ProfileComponent implements OnInit {
     }
   }
 
-  private replacePost(fresh: ProfilePost): void {
-    this.wallPosts.update((posts) => posts.map((post) => post.id === fresh.id ? fresh : post));
-  }
-
   private reload(username: string): void {
     this.api.member(username).subscribe({
       next: (profile) => {
@@ -873,85 +658,6 @@ export class ProfileComponent implements OnInit {
       next: (list) => this.followersPreview.set(list.slice(0, 9)),
       error: () => this.followersPreview.set([]),
     });
-  }
-
-  // ---- Comentarios del muro ----
-
-  /** Opens (or closes) the inline comment composer of a wall post. */
-  openComment(post: ProfilePost): void {
-    if (!this.auth.isAuthenticated()) {
-      void this.router.navigate(['/login']);
-      return;
-    }
-    if (this.commentingOn() === post.id) {
-      this.commentingOn.set(null);
-    } else {
-      this.commentingOn.set(post.id);
-      this.commentDraft.set('');
-    }
-  }
-
-  /** Posts the draft comment and refreshes the post thread. */
-  submitComment(post: ProfilePost): void {
-    const body = this.commentDraft().trim();
-    if (body.length === 0) {
-      return;
-    }
-    this.api.commentOnWallPost(post.publicKey || post.id, body).subscribe({
-      next: (fresh) => {
-        this.replacePost(fresh);
-        this.commentingOn.set(null);
-        this.commentDraft.set('');
-        if (fresh.supportOffered) {
-          this.supportNudge.offer();
-        }
-      },
-      error: (error) => this.toast.error(this.detailOf(error, 'No se pudo publicar el comentario.')),
-    });
-  }
-
-  /** Toggles the viewer's like on a comment and updates the post thread. */
-  likeComment(post: ProfilePost, comment: ProfilePostComment): void {
-    this.api.likeWallComment(comment.publicKey || comment.id).subscribe({
-      next: (freshComment) => {
-        this.wallPosts.update((posts) => posts.map((candidate) => candidate.id === post.id
-          ? { ...candidate, comments: candidate.comments.map((c) => c.id === freshComment.id ? freshComment : c) }
-          : candidate));
-      },
-      error: () => this.toast.error('No se pudo registrar el «me gusta».'),
-    });
-  }
-
-  /** "A X le gusta esto." / "A X y Y les gusta esto." with a count suffix. */
-  likeSummary(usernames: string[], total: number): string {
-    if (usernames.length === 0) {
-      return '';
-    }
-    const listed = usernames.length === 1
-      ? usernames[0]
-      : usernames.slice(0, -1).join(', ') + ' y ' + usernames[usernames.length - 1];
-    const verb = usernames.length === 1 ? 'le gusta esto.' : 'les gusta esto.';
-    const extra = total > usernames.length ? ' y a ' + (total - usernames.length) + ' persona(s) más' : '';
-    return 'A ' + listed + ' ' + verb + (extra ? ' ' + extra.trim() + '.' : '');
-  }
-
-  /** XenForo style timestamp: "Hoy a las 20:15", "Ayer a las 10:27", "12 sep 2025 a las 09:30". */
-  xenDate(iso: string): string {
-    const date = new Date(iso);
-    const time = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    const today = new Date();
-    const dayOf = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
-    const diff = dayOf(today) - dayOf(date);
-    if (diff === 0) {
-      return 'Hoy a las ' + time;
-    }
-    if (diff === 1) {
-      return 'Ayer a las ' + time;
-    }
-    const day = date.getDate() + ' ' + MONTHS[date.getMonth()];
-    return date.getFullYear() === today.getFullYear()
-      ? day + ' a las ' + time
-      : day + ' ' + date.getFullYear() + ' a las ' + time;
   }
 
   /** Spanish label of the stored gender choice. */

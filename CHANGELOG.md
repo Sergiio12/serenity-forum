@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.8] — 2026-10-10
+
+### Cambiado
+
+- El muro público del perfil (composición, «me gusta», edición en línea, denuncia y comentarios
+  con su pliegue de «ver anteriores») es un componente propio, `profile-wall`, que recibe el
+  nombre del miembro, se carga solo y se recarga cuando ese nombre cambia (B-31). Las fechas en
+  tono de foro (`shortDate`, `xenDate`) y la línea «a X le gusta esto» pasan a `profile-format.ts`,
+  funciones puras compartidas por la página y el muro. `profile.component.ts` baja de 998 a 704
+  líneas. Mismos textos y confirmaciones; el muro se pide ahora cuando llega la ficha del
+  miembro (antes en paralelo), y un perfil inexistente ya no pide un muro que no existe.
+
+### Verificación
+
+- Jest 672 (+3: formato de fechas y «me gusta», recarga del muro al cambiar de miembro; las
+  pruebas existentes del muro pasan por el componente hijo renderizado dentro del perfil).
+  `tsc`, `ng lint`, lint de plantillas, build de producción (534 kB) y `audit --strict` en verde.
+
 ## [2.104.7] — 2026-10-10
 
 ### Cambiado
