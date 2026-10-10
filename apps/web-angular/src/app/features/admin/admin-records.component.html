@@ -1,0 +1,197 @@
+<section class="panel records-panel">
+  <h2 class="panel-title"><app-icon name="search" [size]="15" /> Auditoría de registros</h2>
+  <p class="panel-hint">
+    Qué se borró, quién lo borró y cuándo, y qué se ha modificado en una ventana de tiempo.
+    Es una sección de lectura: desde aquí no se restaura ni se purga nada —la restauración de un
+    hilo sigue en Moderación— y solo la ven los administradores.
+  </p>
+
+  <div class="records-toolbar">
+    <label class="records-filter">
+      <span>Registro</span>
+      <select [ngModel]="recordEntity()" (ngModelChange)="selectRecordEntity($event)">
+        @for (option of recordEntities(); track option.entity) {
+          <option [value]="option.entity">{{ option.title }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="records-mode" role="group" aria-label="Qué mostrar de este registro">
+      <button type="button" class="btn btn-ghost" [class.is-active]="recordMode() === 'deleted'"
+              (click)="selectRecordMode('deleted')">Borrados</button>
+      <button type="button" class="btn btn-ghost" [class.is-active]="recordMode() === 'changes'"
+              (click)="selectRecordMode('changes')">Cambios</button>
+    </div>
+
+    @if (recordMode() === 'deleted') {
+      <label class="records-filter">
+        <span>Quién borró</span>
+        <input type="text" [ngModel]="recordActor()" (ngModelChange)="recordActor.set($event)"
+               (keyup.enter)="filterRecords()" placeholder="nombre de miembro" />
+      </label>
+    }
+    <label class="records-filter">
+      <span>Desde</span>
+      <input type="date" [ngModel]="recordSince()" (ngModelChange)="recordSince.set($event); filterRecords()" />
+    </label>
+    <button type="button" class="btn btn-ghost records-refresh" (click)="loadRecords(0)"
+            [disabled]="recordLoading()">
+      <app-icon name="rss" [size]="13" />
+      Actualizar
+    </button>
+  </div>
+
+  @if (failed()) {
+    <div class="console-failed" role="alert">
+    <app-icon name="warn" [size]="22" aria-hidden="true" />
+    <div>
+      <strong>No pudimos consultar la pista de registros</strong>
+      <p>Nada se ha perdido: la pista se escribe en el servidor y solo falló leerla.</p>
+    </div>
+    <button class="btn btn-ghost btn-sm" type="button" (click)="retryRecords()">Reintentar</button>
+  </div>
+  } @else if (recordLoading()) {
+    <div class="loading">Consultando la pista de registros…</div>
+  } @else if (recordRows().length === 0) {
+    <div class="empty-line muted records-empty">
+      <app-icon name="check" [size]="14" />
+      @if (recordMode() === 'deleted') {
+        Ningún registro de «{{ recordEntityTitle() }}» está borrado con estos filtros.
+      } @else {
+        Nada de «{{ recordEntityTitle() }}» se ha modificado en esta ventana.
+      }
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="console-table records-table">
+        <thead>
+          <tr>
+            <th>Registro</th>
+            <th class="col-actor">Creado</th>
+            <th class="col-actor">Última modificación</th>
+            @if (recordMode() === 'deleted') {
+              <th class="col-actor">Borrado</th>
+            }
+            <th class="col-actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of recordRows(); track row.id) {
+            <tr [class.is-deleted]="row.deleted">
+              <td class="records-label">
+                <code class="records-id">{{ row.entity }} #{{ row.id }}</code>
+                <span>{{ row.label }}</span>
+              </td>
+              <td class="col-actor">
+                <span>{{ row.createdBy ?? 'sistema' }}</span>
+                @if (row.createdAt) {
+                  <small>{{ row.createdAt | timeAgo }}</small>
+                }
+              </td>
+              <td class="col-actor">
+                @if (row.updatedAt) {
+                  <span>{{ row.updatedBy ?? 'sistema' }}</span>
+                  <small>{{ row.updatedAt | timeAgo }}</small>
+                } @else {
+                  <span class="records-muted">sin modificar</span>
+                }
+              </td>
+              @if (recordMode() === 'deleted') {
+                <td class="col-actor">
+                  <span>{{ row.deletedBy ?? 'sistema' }}</span>
+                  @if (row.deletedAt) {
+                    <small>{{ row.deletedAt | timeAgo }}</small>
+                  } @else {
+                    <small class="records-muted">anterior a la pista</small>
+                  }
+                </td>
+              }
+              <td class="col-actions">
+                <button type="button" class="row-action" (click)="openRecord(row)">
+                  <app-icon name="eye" [size]="13" />
+                  Ficha
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (recordMode() === 'deleted') {
+      <div class="records-pager">
+        <button type="button" class="btn btn-ghost" [disabled]="recordPage() === 0" (click)="moveRecordPage(-1)">
+          Anteriores
+        </button>
+        <span>Página {{ recordPage() + 1 }} de {{ recordPageCount() }} · {{ recordTotal() }} filas</span>
+        <button type="button" class="btn btn-ghost"
+                [disabled]="(recordPage() + 1) * 20 >= recordTotal()" (click)="moveRecordPage(1)">
+          Siguientes
+          <app-icon name="chevron-right" [size]="13" />
+        </button>
+      </div>
+    }
+  }
+
+  @if (recordDetailLoading()) {
+    <div class="loading">Abriendo la ficha…</div>
+  }
+  @if (recordDetail(); as card) {
+    <aside class="records-detail">
+      <header>
+        <h3>Ficha de {{ card.entity }} #{{ card.id }}</h3>
+        <button type="button" class="btn btn-ghost" (click)="closeRecordDetail()">
+          <app-icon name="close" [size]="13" />
+          Cerrar
+        </button>
+      </header>
+      <p class="records-detail-label">{{ card.label }}</p>
+      <dl class="records-detail-grid">
+        <div><dt>Estado</dt><dd>{{ card.deleted ? 'Borrado' : 'Visible' }}</dd></div>
+        <div><dt>Creado</dt><dd>{{ card.createdBy ?? 'sistema' }}<small>{{ card.createdAt ?? '—' }}</small></dd></div>
+        <div>
+          <dt>Modificado</dt>
+          <dd>
+            @if (card.updatedAt) {
+              {{ card.updatedBy ?? 'sistema' }}<small>{{ card.updatedAt }}</small>
+            } @else {
+              <span class="records-muted">nunca</span>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Borrado</dt>
+          <dd>
+            @if (card.deletedAt) {
+              {{ card.deletedBy ?? 'sistema' }}<small>{{ card.deletedAt }}</small>
+            } @else {
+              <span class="records-muted">—</span>
+            }
+          </dd>
+        </div>
+      </dl>
+      <h4 class="records-history-title">Historial de revisiones</h4>
+      @if (recordHistory().length === 0) {
+        <p class="records-muted">Esta fila no tiene revisiones registradas.</p>
+      } @else {
+        <ol class="records-history">
+          @for (revision of recordHistory(); track revision.rev) {
+            <li>
+              <span class="records-history-type" [class.is-deletion]="revision.type === 'BORRADO'">
+                {{ revision.type }}
+              </span>
+              <span class="records-history-who">{{ revision.username }}</span>
+              <small>revisión {{ revision.rev }} · {{ revision.at | timeAgo }}</small>
+            </li>
+          }
+        </ol>
+      }
+      <p class="panel-hint">
+        Un actor vacío significa «el sistema»: la semilla de demostración, una tarea de
+        mantenimiento o un backfill. Borrar contenido es una modificación de la fila, así
+        que su revisión dice quién la ocultó y cuándo. Las filas borradas antes de que
+        existiera la pista no tienen fecha de borrado y la migración no se la inventa.
+      </p>
+    </aside>
+  }
+</section>

@@ -19,9 +19,6 @@ import {
   PermissionOverride,
   SiteConfig,
   UserPermissions,
-  RecordAudit,
-  RecordEntityOption,
-  RecordRevision,
 } from '../../core/models/api.models';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -37,6 +34,7 @@ import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './adm
 import { ManagedTagsComponent } from './managed-tags.component';
 import { SafetyTermsComponent } from './safety-terms.component';
 import { WordFiltersComponent } from './word-filters.component';
+import { AdminRecordsComponent } from './admin-records.component';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -50,10 +48,10 @@ interface SanctionDraft {
  * empty: an empty member table and a member table that never arrived are
  * different things for the administrator.
  */
-export type AdminSection = 'members' | 'structure' | 'invites' | 'audit' | 'records';
+export type AdminSection = 'members' | 'structure' | 'invites' | 'audit';
 
 const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
-  members: false, structure: false, invites: false, audit: false, records: false,
+  members: false, structure: false, invites: false, audit: false,
 };
 
 /**
@@ -79,7 +77,7 @@ export const ADMIN_TABS = [
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
     AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent,
-    WordFiltersComponent, ManagedTagsComponent],
+    WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
@@ -162,19 +160,6 @@ export class AdminComponent {
   /** The options of the event filter, built from the counts; see `auditActionOptions`. */
   readonly auditActions = computed(() => auditActionOptions(this.auditActionCounts()));
 
-  readonly recordEntities = signal<RecordEntityOption[]>([]);
-  readonly recordEntity = signal('');
-  readonly recordMode = signal<'deleted' | 'changes'>('deleted');
-  readonly recordRows = signal<RecordAudit[]>([]);
-  readonly recordTotal = signal(0);
-  readonly recordPage = signal(0);
-  readonly recordLoading = signal(false);
-  readonly recordActor = signal('');
-  readonly recordSince = signal('');
-  readonly recordDetail = signal<RecordAudit | null>(null);
-  readonly recordDetailLoading = signal(false);
-  readonly recordHistory = signal<RecordRevision[]>([]);
-  private readonly recordSize = 20;
 
 
   constructor() {
@@ -443,9 +428,6 @@ export class AdminComponent {
     });
     if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
       void this.loadSecurity();
-    }
-    if (tab === 'records' && this.recordEntities().length === 0) {
-      void this.loadRecordEntities();
     }
   }
 
@@ -752,154 +734,4 @@ export class AdminComponent {
   }
 
   // ---- Auditoría de registros ----
-
-  /** Loads the selector of what can be inspected, then its first page. */
-  loadRecordEntities(): void {
-    this.markFailed('records', false);
-    this.api.recordEntities().subscribe({
-      next: (entities) => {
-        this.recordEntities.set(entities);
-        if (!this.recordEntity() && entities.length > 0) {
-          this.recordEntity.set(entities[0].entity);
-        }
-        this.loadRecords(0);
-      },
-      error: () => {
-        this.markFailed('records', true);
-        this.toast.error('No se pudo cargar qué se puede auditar.');
-      },
-    });
-  }
-
-  /** Retries the records tab from wherever it stopped: the catalogue or the rows. */
-  retryRecords(): void {
-    if (this.recordEntities().length === 0) {
-      this.loadRecordEntities();
-    } else {
-      this.loadRecords(this.recordPage());
-    }
-  }
-
-  /**
-   * Loads the rows of the selected entity: the deleted ones, or the ones modified
-   * inside a window. Both are reads —there is nothing to restore or purge here—.
-   */
-  loadRecords(page = 0): void {
-    const entity = this.recordEntity();
-    if (!entity) {
-      return;
-    }
-    this.recordLoading.set(true);
-    this.recordPage.set(page);
-    this.markFailed('records', false);
-    const since = this.recordSinceIso();
-    if (this.recordMode() === 'changes') {
-      this.api.recordChanges(entity, since, this.recordSize).subscribe({
-        next: (rows) => {
-          this.recordRows.set(rows);
-          this.recordTotal.set(rows.length);
-          this.recordLoading.set(false);
-        },
-        error: () => {
-          this.recordLoading.set(false);
-          this.markFailed('records', true);
-          this.toast.error('No se pudo cargar la ventana de cambios.');
-        },
-      });
-      return;
-    }
-    this.api.deletedRecords(entity, page, this.recordSize, this.recordActor().trim() || undefined, since)
-      .subscribe({
-        next: (result) => {
-          this.recordRows.set(result.items);
-          this.recordTotal.set(result.totalElements);
-          this.recordLoading.set(false);
-        },
-        error: () => {
-          this.recordLoading.set(false);
-          this.markFailed('records', true);
-          this.toast.error('No se pudo cargar el contenido borrado.');
-        },
-      });
-  }
-
-  /** Applies a filter change from page zero. */
-  filterRecords(): void {
-    this.recordDetail.set(null);
-    this.loadRecords(0);
-  }
-
-  /** Switches between the deleted rows and the window of changes. */
-  selectRecordMode(mode: 'deleted' | 'changes'): void {
-    if (this.recordMode() === mode) {
-      return;
-    }
-    this.recordMode.set(mode);
-    this.filterRecords();
-  }
-
-  /** Changes the entity being inspected. */
-  selectRecordEntity(entity: string): void {
-    this.recordEntity.set(entity);
-    this.filterRecords();
-  }
-
-  /** Older or newer pages. The window of changes is a single page. */
-  moveRecordPage(delta: number): void {
-    if (this.recordMode() === 'changes') {
-      return;
-    }
-    const next = this.recordPage() + delta;
-    if (next < 0 || next * this.recordSize >= this.recordTotal()) {
-      return;
-    }
-    this.recordDetail.set(null);
-    this.loadRecords(next);
-  }
-
-  /**
-   * Opens the complete audit card of one row, with every version of it: the columns
-   * remember the last hand and the revisions remember all of them.
-   */
-  openRecord(row: RecordAudit): void {
-    this.recordDetailLoading.set(true);
-    this.recordHistory.set([]);
-    this.api.recordHistory(row.entity, row.id).subscribe({
-      next: (revisions) => this.recordHistory.set(revisions),
-      error: () => this.toast.error('No se pudo cargar el historial de revisiones.'),
-    });
-    this.api.recordCard(row.entity, row.id).subscribe({
-      next: (card) => {
-        this.recordDetail.set(card);
-        this.recordDetailLoading.set(false);
-      },
-      error: () => {
-        this.recordDetailLoading.set(false);
-        this.toast.error('No se pudo abrir la ficha del registro.');
-      },
-    });
-  }
-
-  /** Closes the audit card. */
-  closeRecordDetail(): void {
-    this.recordDetail.set(null);
-    this.recordHistory.set([]);
-  }
-
-  /** How many pages the current filter has. */
-  recordPageCount(): number {
-    return Math.max(1, Math.ceil(this.recordTotal() / this.recordSize));
-  }
-
-  /** Title of the entity being inspected, for the empty states. */
-  recordEntityTitle(): string {
-    const entity = this.recordEntity();
-    return this.recordEntities().find((option) => option.entity === entity)?.title ?? entity;
-  }
-
-  /** The date filter as the instant the API expects, or undefined for «always». */
-  private recordSinceIso(): string | undefined {
-    const date = this.recordSince();
-    return date ? `${date}T00:00:00Z` : undefined;
-  }
 }

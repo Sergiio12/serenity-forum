@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { AdminComponent, AdminSection } from './admin.component';
+import { AdminRecordsComponent } from './admin-records.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyApi } from '../../core/safety-api.service';
@@ -88,7 +90,7 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
 
   it('arranca sin ningún fallo marcado', () => {
     const component = boot();
-    const sections: AdminSection[] = ['members', 'structure', 'invites', 'audit', 'records'];
+    const sections: AdminSection[] = ['members', 'structure', 'invites', 'audit'];
     for (const section of sections) {
       expect(component.failed()[section]).toBe(false);
     }
@@ -172,26 +174,28 @@ describe('AdminComponent — cargas fallidas y exportación del registro', () =>
   it('la pista de registros reintenta desde donde se quedó: el catálogo o las filas', () => {
     failing.add('recordEntities');
     const component = boot();
+    expect(calls).not.toContain('recordEntities'); // perezoso: hasta entrar no toca nada
     component.selectTab('records');
     fixture.detectChanges();
+    const records = fixture.debugElement.query(By.directive(AdminRecordsComponent)).componentInstance as AdminRecordsComponent;
 
-    expect(component.failed().records).toBe(true);
+    expect(records.failed()).toBe(true);
     expect(failedText()).toContain('No pudimos consultar la pista de registros');
 
     failing.delete('recordEntities');
     failing.add('deletedRecords');
     calls = [];
-    component.retryRecords();
+    records.retryRecords();
     fixture.detectChanges();
     expect(calls).toEqual(['recordEntities', 'deletedRecords']);
-    expect(component.recordEntity()).toBe('posts');
-    expect(component.failed().records).toBe(true);
+    expect(records.recordEntity()).toBe('posts');
+    expect(records.failed()).toBe(true);
 
     failing.delete('deletedRecords');
     calls = [];
-    component.retryRecords();
+    records.retryRecords();
     expect(calls).toEqual(['deletedRecords']);
-    expect(component.failed().records).toBe(false);
+    expect(records.failed()).toBe(false);
   });
 
   it('exportar descarga el rastro con los filtros vigentes y cuenta las líneas', () => {

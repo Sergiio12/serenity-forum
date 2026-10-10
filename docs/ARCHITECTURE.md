@@ -246,7 +246,10 @@ son piezas con dueño: `new-ban-dialog` (recibe el usuario inicial, valida, llam
 emite `created`/`cancelled`) y `ban-detail-dialog` (recibe la sanción y el reloj de la consola,
 emite `lift`/`closed`); la aritmética de la ventana de una sanción (`liveSeconds`,
 `remainingLabel`, `originalDuration`, `banProgress`) vive en `sanction-duration.ts` como
-funciones puras con reloj explícito, así la tabla y la ficha cuentan igual.
+funciones puras con reloj explícito, así la tabla y la ficha cuentan igual. En la consola de
+administración, la pestaña «Registros» es `admin-records`: la consola solo la monta cuando el
+administrador entra en ella y el componente se carga solo, con su propio estado de fallo y
+reintento; es una hoja de lectura sobre la pista de Envers, nada se restaura desde ahí.
 
 Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
 país elegido en la página de ayuda (detección por zona horaria, selector recordado en

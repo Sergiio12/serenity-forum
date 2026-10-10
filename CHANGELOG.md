@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.10] — 2026-10-10
+
+### Cambiado
+
+- La pestaña «Registros» de la consola de administración es un componente propio,
+  `admin-records`: la consola lo monta al entrar en la pestaña (igual de perezoso que antes) y él
+  se carga solo, con su propio estado de fallo y reintento. `admin.component.ts` baja de 905 a
+  737 líneas y `AdminSection` deja de conocer `records`.
+- El aviso introductorio de esa pestaña toma el mismo tono apagado que el resto de paneles.
+
+### Verificación
+
+- Jest 685 (los tests de registros pasan al componente; el de fallos lo alcanza a través de la
+  pestaña renderizada y comprueba que no carga nada hasta entrar), `tsc`, `ng lint`, build de
+  producción (534 kB), `make audit --strict`.
+
 ## [2.104.9] — 2026-10-10
 
 ### Cambiado
