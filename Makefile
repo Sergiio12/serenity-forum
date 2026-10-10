@@ -173,6 +173,7 @@ tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/doctor -t tools/doctor
 	$(PYTHON) -m unittest discover -s tools/schema-map -t tools/schema-map
 	$(PYTHON) -m unittest discover -s tools/a11y-audit -t tools/a11y-audit
+	$(PYTHON) -m unittest discover -s .github/scripts/tests -t .github/scripts
 	$(PYTHON) -m unittest discover -s tools/api-surface-map -t tools/api-surface-map
 
 api-surface: ## Cruza frontend ↔ backend ↔ docs/API.md (rotas, rutas sin documentar o fantasmas = fallo)

@@ -29,3 +29,9 @@ if grep -qiE "\[warning\]|^[[:space:]]*warning[: ]" "$log"; then
   exit 1
 fi
 ok "BUILD WEB OK (sin avisos)"
+
+# Las cifras del build (inicial bruto y transferido, trozos perezosos, tiempo)
+# salen del mismo registro: una línea aquí, un JSON en dist/ para compararlo
+# entre ejecuciones y, en la CI, un bloque en el resumen del flujo.
+"${PYTHON:-python3}" "$REPO_ROOT/.github/scripts/metricas_web.py" --log "$log" \
+  --json "$REPO_ROOT/apps/web-angular/dist/metricas-web.json"

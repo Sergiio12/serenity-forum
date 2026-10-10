@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.12] — 2026-10-10
+
+### Añadido
+
+- Métricas del build de la SPA: `.github/scripts/metricas_web.py` lee la tabla de `ng build` y
+  publica el inicial bruto y transferido (recalculado fichero a fichero), los trozos perezosos y
+  los mayores, y los segundos de build; una línea en el registro, `dist/metricas-web.json` para
+  comparar ejecuciones y un bloque en el resumen del flujo de la CI (artefacto `metricas-web`).
+  Sin umbral: los presupuestos siguen en `angular.json`.
+
+### Cambiado
+
+- `make tools-test` ejecuta también las pruebas de `.github/scripts/`.
+- ROADMAP F0: métricas del build hechas; cobertura visible hecha en el frontend, la del backend
+  queda pendiente de decidir si se añade JaCoCo.
+
+### Verificación
+
+- `make tools-test` (5 pruebas nuevas en `.github/scripts`), `make tools-lint`, `make lint-sh`,
+  `make gates-check`, `make web-build` (534 kB iniciales, 15 trozos perezosos).
+
 ## [2.104.11] — 2026-10-10
 
 ### Añadido

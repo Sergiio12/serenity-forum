@@ -63,7 +63,7 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts-agent-ai/api-test.sh` |
 | `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción: las 49 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las historias de escritura de miembro, moderación y administración | `make postgres-smoke` (servidor efímero de `bootstrap-tools.sh`, o `SERENITY_DB_URL`) |
 | `Tests Web (Jest)` | Suite de la SPA, con la cobertura en el resumen | `make web-test` |
-| `Build web (Angular)` | Build de producción, sin warnings (`scripts-agent-ai/web-build.sh`, el mismo script en los dos sitios); AOT comprueba las plantillas con tipos estrictos, cosa que ni Jest ni `tsc` hacen | `make web-build` |
+| `Build web (Angular)` | Build de producción, sin warnings (`scripts-agent-ai/web-build.sh`, el mismo script en los dos sitios); AOT comprueba las plantillas con tipos estrictos, cosa que ni Jest ni `tsc` hacen; las métricas del build (inicial, trozos perezosos, tiempo) salen al resumen y al artefacto `metricas-web` | `make web-build` |
 | — (local) | Tipos de la SPA con `tsc --noEmit`: Jest no los comprueba entre ficheros y un modelo nuevo puede romper solo el build | `make web-typecheck` |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas | `make web-lint` |
 | `npm audit` | Política de dependencias (`.deps-audit.json`) y firmas de npm | `make deps-check` |

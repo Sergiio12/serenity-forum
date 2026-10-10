@@ -310,6 +310,18 @@ jobs:
       - name: Build (sin avisos)
         run: make web-build
 
+      # Las métricas del build (inicial, trozos perezosos, tiempo) las escribe el
+      # propio `make web-build` en el resumen del flujo; el JSON queda como
+      # artefacto para comparar dos ejecuciones sin leer dos registros.
+      - name: Publicar las métricas del build
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: metricas-web
+          path: apps/web-angular/dist/metricas-web.json
+          if-no-files-found: ignore
+          retention-days: 30
+
   # ── Web: estilo ───────────────────────────────────────────────────────────
   lint-web:
     name: Lint web (ESLint)

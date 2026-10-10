@@ -15,8 +15,8 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Suite E2E navegable (`scripts/e2e`, 11 pasos) ejecutada en la CI | ✅ |
 | E2E integrado en CI (arrancar API + SPA en el runner y ejecutar la suite) | ✅ v2.8.0 |
 | Auditoría de bundle documentada y presupuestos de Angular vigilados | ✅ |
-| Métricas del build (tiempo, tamaño initial) en la CI como comentario del PR | 💡 |
-| Cobertura de tests visible (resumen JaCoCo backend + Karma frontend) | 💡 |
+| Métricas del build (tiempo, tamaño initial, trozos perezosos) en el resumen del flujo y como artefacto JSON | ✅ v2.104.12 (`metricas_web.py`; el comentario en el PR no hace falta: el resumen del flujo se ve en la misma página) |
+| Cobertura de tests visible | ✅ frontend (Jest, resumen del flujo + artefacto `cobertura-web`) · 💡 backend: requiere JaCoCo (nueva dependencia de build), pendiente de decisión |
 
 ## F1 — Descubrimiento y contenido
 
