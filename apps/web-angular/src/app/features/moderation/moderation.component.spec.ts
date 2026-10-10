@@ -346,7 +346,7 @@ describe('ModerationComponent — cola de denuncias', () => {
     expect(component.durationText(181_481)).toBe('2d 2h 24m 41s');
   });
 
-  it('la ficha de una sanción muestra el tiempo vivo y la duración original', () => {
+  it('la ficha de una sanción se abre con ella y la tabla cuenta el tiempo vivo', () => {
     jest.useFakeTimers({ now: new Date('2026-09-15T12:00:00Z') });
     const component = setup();
     const ban = {
@@ -362,10 +362,9 @@ describe('ModerationComponent — cola de denuncias', () => {
       liftNote: null,
     };
     component.openBanDetail(ban);
+    expect(component.banDetail()).toBe(ban);
     expect(component.liveSeconds(ban)).toBe(21_600);
-    expect(component.originalDuration(ban)).toBe('12h 0m 0s');
-    expect(component.banProgress(ban)).toBe(50);
-    expect(component.longDateTime(ban.createdAt)).toContain('septiembre de 2026');
+    expect(component.remainingLabel(ban)).toBe('6h 0m');
     component.closeBanDetail();
     expect(component.banDetail()).toBeNull();
     jest.useRealTimers();
@@ -386,9 +385,10 @@ describe('ModerationComponent — cola de denuncias', () => {
       liftNote: null,
     };
     expect(component.liveSeconds(base)).toBe(-1);
-    expect(component.originalDuration(base)).toBe('Permanente');
+    expect(component.remainingLabel(base)).toBe('Permanente');
     const lifted = { ...base, remainingSeconds: 300, expiresAt: '2026-09-15T18:00:00Z', liftedAt: '2026-09-15T10:00:00Z' };
     expect(component.liveSeconds(lifted)).toBe(0);
+    expect(component.remainingLabel(lifted)).toBe('Levantada');
   });
 
   it('muestra sin enlace la denuncia cuyo contenido fue eliminado', () => {

@@ -4,6 +4,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.9] — 2026-10-10
+
+### Cambiado
+
+- Los dos diálogos de sanción de la consola de moderación son componentes propios:
+  `new-ban-dialog` (recibe el usuario inicial, valida, aplica la sanción y avisa con
+  `created`/`cancelled`) y `ban-detail-dialog` (recibe la sanción y el reloj de la consola y
+  avisa con `lift`/`closed`). La consola solo abre, cierra y recarga.
+- La aritmética de la ventana de una sanción (`liveSeconds`, `remainingLabel`,
+  `originalDuration`, `banProgress`) pasa a `sanction-duration.ts` como funciones puras con reloj
+  explícito; la tabla y la ficha cuentan igual. `moderation.component.ts` baja de 980 a 861 líneas.
+
+### Corregido
+
+- Escribir en los campos de días, horas, minutos o segundos del diálogo «Nueva sanción» lanzaba
+  un error (`Cannot read properties of undefined (reading 'valueAsNumber')`) y el valor no se
+  guardaba: solo funcionaban los atajos. Los campos leen ahora el número que entrega `ngModel`
+  (un campo vacío cuenta como 0).
+
+### Verificación
+
+- Jest 685 (+13: validación y envío del diálogo, regresión del campo numérico, ficha con cuenta
+  atrás y sanción levantada, helpers de ventana), `tsc`, `ng lint`, build de producción (534 kB),
+  `make audit --strict`.
+
 ## [2.104.8] — 2026-10-10
 
 ### Cambiado

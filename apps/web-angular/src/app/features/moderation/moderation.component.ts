@@ -16,14 +16,15 @@ import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, Mode
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
-import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { problemMessage } from '../../core/problem-detail';
 import { SafetyApi } from '../../core/safety-api.service';
 import { SafetyQueueComponent } from './safety-queue.component';
-import { DURATION_PRESETS, DurationPreset, durationSeconds, durationText, longDateTime } from './sanction-duration';
+import { durationText, liveSeconds, remainingLabel } from './sanction-duration';
+import { NewBanDialogComponent } from './new-ban-dialog.component';
+import { BanDetailDialogComponent } from './ban-detail-dialog.component';
 import { NotificationStore } from '../../core/notification-store';
 
 type QueueFilter = ReportStatus | 'ALL';
@@ -55,8 +56,8 @@ export const MODERATION_TABS = [
   selector: 'app-moderation',
   standalone: true,
   imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent,
-    RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective, FocusOnShowDirective,
-    SafetyQueueComponent],
+    RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective,
+    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
@@ -132,7 +133,7 @@ export class ModerationComponent {
   readonly bulkBusy = signal(false);
 
   /* Reloj vivo de la consola: las cuentas atrás de las sanciones tic-tac. */
-  private readonly now = signal(Date.now());
+  protected readonly now = signal(Date.now());
   private readonly ticker = setInterval(() => this.now.set(Date.now()), 1000);
 
   /* Ficha detallada de una sanción */
@@ -148,16 +149,8 @@ export class ModerationComponent {
 
   /* Nueva sanción (diálogo) */
   readonly banDialogOpen = signal(false);
+  /** Username the «Nueva sanción» dialog starts with (a report's author, or blank). */
   readonly banTarget = signal('');
-  readonly banReason = signal('');
-  readonly durationPresets = DURATION_PRESETS;
-
-  readonly banPermanent = signal(true);
-  readonly banDays = signal(0);
-  readonly banHours = signal(0);
-  readonly banMinutes = signal(0);
-  readonly banSeconds = signal(0);
-  readonly banning = signal(false);
 
   /* Nuevo aislamiento */
   readonly isolationUser = signal('');
@@ -729,76 +722,32 @@ export class ModerationComponent {
 
   /* ---------- Sanciones ---------- */
 
-  applyDuration(preset: DurationPreset): void {
-    this.banPermanent.set(false);
-    this.banDays.set(preset.days);
-    this.banHours.set(preset.hours);
-    this.banMinutes.set(preset.minutes);
-    this.banSeconds.set(preset.seconds);
-  }
-
   openBanDialog(target = ''): void {
     this.banTarget.set(target);
-    this.banReason.set('');
-    this.banPermanent.set(true);
-    this.banDays.set(0);
-    this.banHours.set(0);
-    this.banMinutes.set(0);
-    this.banSeconds.set(0);
     this.banDialogOpen.set(true);
-  }
-
-  /**
-   * A click on the shade around the dialog closes it; a click inside the
-   * card bubbles up to the same element and is ignored, so nothing inside
-   * needs to swallow events. Escape closes it too, from wherever the focus is.
-   */
-  dismissBanDialog(event: Event): void {
-    if (event.target === event.currentTarget) {
-      this.closeBanDialog();
-    }
   }
 
   closeBanDialog(): void {
     this.banDialogOpen.set(false);
   }
 
-  /** 0 = permanente; suma de d/h/m/s en segundos. */
-  computedDurationSeconds(): number | null {
-    if (this.banPermanent()) {
-      return null;
-    }
-    return durationSeconds({
-      days: this.banDays(), hours: this.banHours(), minutes: this.banMinutes(), seconds: this.banSeconds(),
-    });
+  /** The dialog applied the sanction: the list and the counters are stale. */
+  onBanCreated(): void {
+    this.banDialogOpen.set(false);
+    this.loadBans();
+    this.loadOverview();
   }
 
-  createBan(): void {
-    const target = this.banTarget().trim();
-    const reason = this.banReason().trim();
-    if (!target || !reason) {
-      this.toast.error('Indica el usuario y el motivo de la sanción.');
-      return;
-    }
-    const duration = this.computedDurationSeconds();
-    if (!this.banPermanent() && duration === null) {
-      this.toast.error('Con duración limitada, indica días, horas, minutos o segundos.');
-      return;
-    }
-    this.banning.set(true);
-    this.moderationApi.banUser(target, reason, duration).subscribe({
-      next: () => {
-        this.banning.set(false);
-        this.banDialogOpen.set(false);
-        this.loadBans();
-        this.loadOverview();
-      },
-      error: (error) => {
-        this.banning.set(false);
-        this.toast.error(error?.error?.message ?? 'No se pudo aplicar la sanción.');
-      },
-    });
+  /** Table columns, ticking with the console clock (`sanction-duration.ts`). */
+  liveSeconds(ban: Ban): number {
+    return liveSeconds(ban, this.now());
   }
+
+  remainingLabel(ban: Ban): string {
+    return remainingLabel(ban, this.now());
+  }
+
+  readonly durationText = durationText;
 
   async liftBan(ban: Ban): Promise<void> {
     const ok = await this.confirm.confirm({
@@ -818,77 +767,9 @@ export class ModerationComponent {
     });
   }
 
-  /** Live remaining seconds of a sanction, ticking with the console clock. */
-  liveSeconds(ban: Ban): number {
-    if (ban.remainingSeconds < 0) {
-      return -1;
-    }
-    if (ban.liftedAt || ban.remainingSeconds === 0) {
-      return 0;
-    }
-    if (ban.expiresAt) {
-      return Math.max(0, Math.floor((new Date(ban.expiresAt).getTime() - this.now()) / 1000));
-    }
-    return ban.remainingSeconds;
-  }
-
-  remainingLabel(ban: Ban): string {
-    if (ban.remainingSeconds < 0) {
-      return 'Permanente';
-    }
-    if (ban.liftedAt) {
-      return 'Levantada';
-    }
-    const seconds = this.liveSeconds(ban);
-    const days = Math.floor(seconds / 86_400);
-    const hours = Math.floor(seconds % 86_400 / 3_600);
-    const minutes = Math.floor(seconds % 3_600 / 60);
-    if (days > 0) {
-      return days + 'd ' + hours + 'h';
-    }
-    if (hours > 0) {
-      return hours + 'h ' + minutes + 'm';
-    }
-    return minutes + 'm ' + (seconds % 60) + 's';
-  }
-
-  /** Duration in «2d 5h 12m 43s» style and exact dates: pure helpers, exposed to the template. */
-  readonly durationText = durationText;
-  readonly longDateTime = longDateTime;
-
-  /** Duration of the sanction as it was issued. */
-  originalDuration(ban: Ban): string {
-    if (!ban.expiresAt || ban.remainingSeconds < 0) {
-      return 'Permanente';
-    }
-    const span = Math.floor((new Date(ban.expiresAt).getTime() - new Date(ban.createdAt).getTime()) / 1000);
-    return this.durationText(Math.max(0, span));
-  }
-
-  /** Share (0–100) of the sanction window already served, ticking live. */
-  banProgress(ban: Ban): number {
-    if (!ban.expiresAt || ban.remainingSeconds < 0) {
-      return 100;
-    }
-    const start = new Date(ban.createdAt).getTime();
-    const end = new Date(ban.expiresAt).getTime();
-    if (end <= start) {
-      return 100;
-    }
-    const served = Math.min(Math.max(this.now() - start, 0), end - start);
-    return Math.round((served / (end - start)) * 1000) / 10;
-  }
-
   /** Opens the detailed audit sheet of one sanction. */
   openBanDetail(ban: Ban): void {
     this.banDetail.set(ban);
-  }
-
-  /** Same shade rule as the sanction dialog. */
-  dismissBanDetail(event: Event): void {
-    if (event.target === event.currentTarget) {
-      this.closeBanDetail();
-    }
   }
 
   closeBanDetail(): void {

@@ -241,7 +241,12 @@ impone como techo. En el perfil, el **muro** (`profile-wall`) es el mismo tipo d
 recibe el nombre del miembro, se carga y se recarga solo cuando ese nombre cambia, y es dueño
 de la publicación, los «me gusta», la edición en línea, la denuncia y los comentarios; las
 fechas en tono de foro y la línea «a X le gusta esto» son funciones puras en
-`profile-format.ts` con su spec.
+`profile-format.ts` con su spec. En la consola de moderación, los dos diálogos de sanción
+son piezas con dueño: `new-ban-dialog` (recibe el usuario inicial, valida, llama a la API y
+emite `created`/`cancelled`) y `ban-detail-dialog` (recibe la sanción y el reloj de la consola,
+emite `lift`/`closed`); la aritmética de la ventana de una sanción (`liveSeconds`,
+`remainingLabel`, `originalDuration`, `banProgress`) vive en `sanction-duration.ts` como
+funciones puras con reloj explícito, así la tabla y la ficha cuentan igual.
 
 Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
 país elegido en la página de ayuda (detección por zona horaria, selector recordado en

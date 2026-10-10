@@ -1,0 +1,65 @@
+@let detail = ban();
+<div class="modal-backdrop" role="presentation" (click)="dismiss($event)" (keydown.escape)="closed.emit()">
+  <div class="modal-card ban-detail-dialog" role="dialog" aria-modal="true"
+       [attr.aria-label]="'Detalle de la sanción ' + detail.id" appFocusOnShow>
+    <header class="dialog-head neutral">
+      <app-icon name="lock" [size]="16" />
+      <div>
+        <h3>Sanción #{{ detail.id }} · {{ detail.username }}</h3>
+        <p class="muted">
+          @if (detail.liftedAt) { Levantada }
+          @else if (detail.remainingSeconds === 0) { Cumplida }
+          @else { En curso }
+          · emitida el {{ longDateTime(detail.createdAt) }}
+        </p>
+      </div>
+    </header>
+
+    @if (detail.liftedAt) {
+      <p class="ban-state-line">
+        <app-icon name="unlock" [size]="13" />
+        Levantada el {{ longDateTime(detail.liftedAt) }}
+        {{ detail.liftedByUsername ? ' por @' + detail.liftedByUsername : '' }}.
+        @if (detail.liftNote) { Nota: «{{ detail.liftNote }}» }
+      </p>
+    }
+    @if (detail.remainingSeconds < 0) {
+      <p class="ban-state-line permanent">
+        <app-icon name="lock" [size]="13" /> Sanción permanente: sin caducidad propia.
+      </p>
+    }
+    @if (!detail.liftedAt && detail.remainingSeconds > 0) {
+      <section class="ban-timer" aria-label="Tiempo restante de la sanción">
+        <div class="bt-head">
+          <span class="bt-label"><app-icon name="clock" [size]="13" /> Tiempo restante</span>
+          <span class="bt-value">{{ durationText(liveSeconds()) }}</span>
+        </div>
+        <div class="bt-track" role="progressbar" aria-label="Parte de la sanción ya cumplida"
+             [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
+          <span class="bt-fill" [style.width.%]="progress()"></span>
+        </div>
+        <p class="bt-ends">Caduca el <strong>{{ longDateTime(detail.expiresAt) }}</strong>
+          · duración original {{ originalDuration(detail) }}</p>
+      </section>
+    }
+
+    <dl class="detail-facts">
+      <div class="fact-wide"><dt>Motivo</dt><dd>{{ detail.reason }}</dd></div>
+      <div><dt>Miembro</dt>
+        <dd><a [routerLink]="['/miembros', detail.username]" [appMemberCard]="detail.username">{{ detail.username }}</a></dd>
+      </div>
+      <div><dt>Emitida por</dt><dd>{{ detail.issuedByUsername }}</dd></div>
+      <div><dt>Emitida el</dt><dd>{{ longDateTime(detail.createdAt) }}</dd></div>
+      <div><dt>Caduca</dt><dd>{{ longDateTime(detail.expiresAt) }}</dd></div>
+    </dl>
+
+    <div class="ban-actions">
+      @if (!detail.liftedAt && detail.remainingSeconds !== 0) {
+        <button class="row-action" type="button" (click)="lift.emit(detail)">
+          <app-icon name="unlock" [size]="13" /> Levantar sanción
+        </button>
+      }
+      <button class="btn btn-ghost" type="button" (click)="closed.emit()">Cerrar</button>
+    </div>
+  </div>
+</div>

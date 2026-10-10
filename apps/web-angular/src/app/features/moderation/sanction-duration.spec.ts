@@ -1,4 +1,6 @@
-import { DURATION_PRESETS, durationSeconds, durationText, longDateTime } from './sanction-duration';
+import {
+  DURATION_PRESETS, banProgress, durationSeconds, durationText, liveSeconds, longDateTime, originalDuration, remainingLabel,
+} from './sanction-duration';
 
 describe('sanction-duration', () => {
   it('suma días, horas, minutos y segundos', () => {
@@ -25,5 +27,36 @@ describe('sanction-duration', () => {
   it('una fecha ausente se pinta como raya, no como «Invalid Date»', () => {
     expect(longDateTime(null)).toBe('—');
     expect(longDateTime('2026-10-10T09:05:07Z')).toMatch(/2026/);
+  });
+
+  describe('ventana de una sanción', () => {
+    const now = new Date('2026-09-15T12:00:00Z').getTime();
+    const temporal = {
+      createdAt: '2026-09-15T06:00:00Z', expiresAt: '2026-09-15T18:00:00Z', remainingSeconds: 21_600, liftedAt: null,
+    };
+
+    it('cuenta el tiempo vivo contra el reloj que se le pasa', () => {
+      expect(liveSeconds(temporal, now)).toBe(21_600);
+      expect(liveSeconds(temporal, now + 3_600_000)).toBe(18_000);
+      expect(liveSeconds({ ...temporal, liftedAt: '2026-09-15T07:00:00Z' }, now)).toBe(0);
+      expect(liveSeconds({ ...temporal, expiresAt: null, remainingSeconds: -1 }, now)).toBe(-1);
+    });
+
+    it('la etiqueta de la tabla es compacta y habla del estado cuando toca', () => {
+      expect(remainingLabel(temporal, now)).toBe('6h 0m');
+      expect(remainingLabel({ ...temporal, expiresAt: '2026-09-18T07:30:00Z' }, now)).toBe('2d 19h');
+      expect(remainingLabel({ ...temporal, expiresAt: '2026-09-15T12:04:10Z' }, now)).toBe('4m 10s');
+      expect(remainingLabel({ ...temporal, liftedAt: '2026-09-15T07:00:00Z' }, now)).toBe('Levantada');
+      expect(remainingLabel({ ...temporal, expiresAt: null, remainingSeconds: -1 }, now)).toBe('Permanente');
+    });
+
+    it('la duración original y la parte cumplida salen de las fechas, no del contador', () => {
+      expect(originalDuration(temporal)).toBe('12h 0m 0s');
+      expect(originalDuration({ ...temporal, expiresAt: null, remainingSeconds: -1 })).toBe('Permanente');
+      expect(banProgress(temporal, now)).toBe(50);
+      expect(banProgress(temporal, now - 100 * 3_600_000)).toBe(0);
+      expect(banProgress(temporal, now + 100 * 3_600_000)).toBe(100);
+      expect(banProgress({ ...temporal, expiresAt: null, remainingSeconds: -1 }, now)).toBe(100);
+    });
   });
 });
