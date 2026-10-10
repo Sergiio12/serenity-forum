@@ -6,7 +6,7 @@ Complemento de `README.md` (instalación y funcionalidades) y `API.md` (contrato
 ## Visión general
 
 ```
-Navegador (Angular 21, SPA)
+Navegador (Angular 22, SPA)
    │  /api/** vía proxy de desarrollo (proxy.conf.json)
    ▼
 Spring Boot 3.5 (Tomcat embebido, :8080)
@@ -24,7 +24,7 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | -- | -------- | ------------- |
 | V1 | Monolito Spring Boot único | Un foro comunitario no necesita microservicios; un despliegue, una base, cero orquestación. |
 | V2 | Java 21 LTS + Spring Boot 3.5 | Soporte largo plazo; el stack más maduro para APIs transaccionales. |
-| V3 | Angular 21 standalone + signals | Componentes sin módulos Ng, estado reactivo sin librerías externas; se sube una versión mayor cada vez, con la suite completa como red (ADR 0017). |
+| V3 | Angular 22 standalone + signals | Componentes sin módulos Ng, estado reactivo sin librerías externas; se sube una versión mayor cada vez, con la suite completa como red (ADR 0017). |
 | V4 | H2 embebida en fichero | Cero infraestructura: la base vive en `apps/api-java/data/`, se copia y se borra sin ceremonia. El dialecto `MODE=LEGACY` mantiene compatibilidad. |
 | V5 | Flyway con migraciones inmutables | El esquema evoluciona con ficheros `V{n}__*.sql` que nunca se editan tras aplicarse: cualquier base antigua se pone al día sola al arrancar. |
 | V6 | JWT sin estado + BCrypt | Escala sin sesiones de servidor; contraseñas con factor de trabajo estándar. |
@@ -53,7 +53,7 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 
 ```
 apps/api-java/        API REST: Spring Boot 3.5, Java 21, H2 + Flyway
-apps/web-angular/     SPA: Angular 21 standalone, signals, SCSS propio
+apps/web-angular/     SPA: Angular 22 standalone, signals, SCSS propio
 technical-audit-rs/   módulo EXTERNO de auditoría técnica (Rust, sin crates): otro proceso,
                       otra base de datos (SQLite), otra autenticación. No es una aplicación
                       del producto y por eso no vive en apps/: la administración funcional

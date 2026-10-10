@@ -4,6 +4,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.105.0] — 2026-10-10
+
+### Cambiado
+
+- La SPA sube a **Angular 22.2** con **TypeScript 6.0** y `angular-eslint` 22.5 (ADR 0021, la
+  ronda que faltaba de ADR 0017). Los diez usos de `?.` que la migración oficial habría envuelto
+  en `$safeNavigationMigration(…)` se revisaron uno a uno —todos sus receptores admiten
+  `undefined`— y quedan limpios, sin suprimir diagnósticos. `HttpClient` sigue en XHR a propósito
+  (`withXhr()` con su motivo en `app.config.ts`); pasar a `fetch` y a zoneless son decisiones
+  aparte, en el ROADMAP.
+
+### Seguridad y límites
+
+- `.deps-audit.json` pierde el aviso aceptado de `uuid` (desaparece con el CLI 22) y conserva solo
+  el de `braces` (herramienta de compilación, no se despliega).
+
+### Verificación
+
+- `make web-typecheck` (TypeScript 6), Jest 685/685 en 103 suites, `ng lint`, build de producción
+  sin avisos (inicial 551,6 kB brutos / 144,2 kB transferidos, en 9 ficheros frente a 28), a11y-check,
+  deps-check, gates-check.
+
 ## [2.104.12] — 2026-10-10
 
 ### Añadido

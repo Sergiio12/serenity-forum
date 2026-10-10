@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.104.12-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.105.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -17,7 +17,7 @@ flujo local ni las migraciones H2 históricas.
 | Capa       | Tecnología                                                                     |
 | ---------- | ------------------------------------------------------------------------------ |
 | API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 (por defecto) · PostgreSQL 16 (perfil opcional) |
-| Web        | Angular 21 (standalone + signals) · SCSS propio, sin frameworks CSS            |
+| Web        | Angular 22 (standalone + signals) · SCSS propio, sin frameworks CSS            |
 | Auditoría técnica | Rust 1.88 sin crates + `libsqlite3` por FFI — proceso, base y credenciales propios |
 | Calidad    | JUnit 5 + MockMvc (421) · Checkstyle · Jest (586) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
 | Herramientas | 9 propias: Python 3 sin dependencias (8) y Zig (1) · sin `node_modules` ni instaladores |
@@ -653,7 +653,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
   src/main/resources/db/migration/      V1–V49 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
-apps/web-angular/                    SPA — Angular 21 standalone + signals
+apps/web-angular/                    SPA — Angular 22 standalone + signals
   src/app/core/        35 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/ (api.models.ts reexporta moderation.models.ts y export.models.ts)
   src/app/features/    23 pantallas, todas de carga perezosa
   src/app/shared/      21 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación)
@@ -772,7 +772,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | `Tests Java (JUnit + MockMvc)` | 480 pruebas de integración sobre el contexto real con H2 |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite (falla si no descubre ninguna prueba) |
 | `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción (contenedor de servicio): las 49 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las tres historias de escritura (miembro, moderación, administración: unos 110 pasos, todos 2xx). En local, `make postgres-smoke` levanta un PostgreSQL efímero sin Docker |
-| `Tests Web (Jest)` | 685 pruebas de la SPA en 105 suites, con la cobertura en el resumen del flujo |
+| `Tests Web (Jest)` | 685 pruebas de la SPA en 103 suites, con la cobertura en el resumen del flujo |
 | `Build web (Angular)` | Build de producción sin warnings, con el mismo script que `make web-build` dentro de `make check` (AOT comprueba las plantillas; `make web-typecheck` adelanta en tres segundos los errores de tipos que Jest no ve). Las métricas del build —inicial bruto y transferido, trozos perezosos, tiempo— van al resumen del flujo y al artefacto `metricas-web` (`.github/scripts/metricas_web.py`) |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |

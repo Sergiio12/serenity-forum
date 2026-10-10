@@ -15,20 +15,19 @@
     "falla con un mensaje que dice que toca revisarla, aunque el informe venga limpio.",
     "",
     "Estado del informe inicial (2026-09-12): el resumen de npm contaba 29",
-    "avisos en 1.332 dependencias. Tras la subida a Angular 20 y 21 (2026-10-09, ADR 0017)",
-    "los avisos de runtime del framework desaparecieron y quedan dos de herramientas",
-    "de compilación, aceptados abajo. La lista aceptada se revisa contra el informe",
+    "avisos en 1.332 dependencias. Tras la subida a Angular 20, 21 y 22 (2026-10-09/10, ADR 0017",
+    "y 0021) los avisos de runtime del framework desaparecieron y queda uno de herramientas",
+    "de compilación, aceptado abajo. La lista aceptada se revisa contra el informe",
     "actual en cada CI y se poda cuando un aviso deja de aparecer."
   ],
   "fail-at": "high",
   "review-by": "2027-06-30",
   "accepted": [
     {
-      "reason": "Herramientas de compilación y empaquetado (devDependencies): braces y uuid, arrastrados por webpack-dev-server/sockjs dentro de @angular-devkit/build-angular 21.2. No se despliegan ni llegan al usuario: viven en la máquina de quien compila o en el runner de la CI; `ng serve` solo escucha en local. La corrección llega con la siguiente subida del CLI de Angular; `npm audit fix` sin forzar no los mueve.",
+      "reason": "Herramienta de compilación (devDependencies): braces, arrastrado por http-proxy-middleware/micromatch y chokidar dentro de @angular-devkit/build-angular 22.2 (la subida a 22 se llevó el aviso de uuid). No se despliega ni llega al usuario: vive en la máquina de quien compila o en el runner de la CI; `ng serve` solo escucha en local. La corrección llega con la siguiente subida del CLI de Angular; `npm audit fix` sin forzar no lo mueve.",
       "review-by": "2027-06-30",
       "advisories": [
-        "GHSA-vfj7-8cjw-p6xm",
-        "GHSA-w5hq-g745-h8pq"
+        "GHSA-vfj7-8cjw-p6xm"
       ]
     }
   ]

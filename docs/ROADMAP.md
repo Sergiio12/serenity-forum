@@ -84,7 +84,8 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Copia y restauración de datos verificadas: volumen H2 + avatares (`deploy/data-backup.sh`) y PostgreSQL (`deploy/postgres-backup.sh`) | ✅ v2.99.0 |
 | Framework al día, un salto mayor por ronda (ADR 0017): Angular 20.3 LTS | ✅ v2.100.0 |
 | Angular 21.2 LTS (`jest-preset-angular` 16, `angular-eslint` 21; zona explícita en `app.config.ts`) | ✅ v2.101.0 |
-| Angular 22 (actual) y, después, migración a zoneless como decisión propia | ⏳ |
+| Angular 22.2 (actual) con TypeScript 6.0, `angular-eslint` 22; `?.` en plantillas con semántica JS; HttpClient sigue en XHR a propósito (ADR 0021) | ✅ v2.105.0 |
+| Migración a zoneless como decisión propia (y, después, HttpClient con fetch) | ⏳ |
 | Endpoint de salud/versión para monitorización externa | ✅ v2.76.0: `/api/health` aporta liveness/versión y `/api/health/ready` comprueba conexión de base de datos sin filtrar detalles |
 
 ## Convenciones que no negociamos

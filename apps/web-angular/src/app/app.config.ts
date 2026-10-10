@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 
 import { authInterceptor } from './core/auth.interceptor';
@@ -20,6 +20,9 @@ export const appConfig: ApplicationConfig = {
       // adelante sigue empezando arriba. Los anchors internos siguen activos.
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
-    provideHttpClient(withInterceptors([authInterceptor, apiErrorInterceptor])),
+    // Angular 22 usa fetch por defecto; la SPA sigue con XHR a propósito (ADR 0021):
+    // el mismo transporte que hasta ahora, verificado; cambiar a fetch es una
+    // decisión aparte, con su ronda de pruebas, no un efecto lateral de la subida.
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor, apiErrorInterceptor])),
   ],
 };
