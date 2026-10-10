@@ -48,9 +48,12 @@ defecto; en producción se combina `prod,postgres` con credenciales de entorno.
 
 ### Smoke test real de PostgreSQL
 
-La suite normal continúa usando H2. El motor de producción lo comprueba
-`PostgresSmokeTest`, condicionado a `SERENITY_RUN_POSTGRES_TESTS`, y desde la
-2.104.3 forma parte de `make check`:
+La suite normal continúa usando H2. El motor de producción lo comprueban
+`PostgresSmokeTest` (migraciones, esquema y barrido de todos los GET) y
+`PostgresWriteSmokeTest` (las escrituras, como tres historias: miembro, equipo
+de moderación y administración; cada paso debe responder 2xx), ambos
+condicionados a `SERENITY_RUN_POSTGRES_TESTS`; desde la 2.104.3 forman parte
+de `make check`:
 
 ```bash
 make postgres-smoke          # servidor efímero (PostgreSQL 16 de bootstrap-tools.sh)

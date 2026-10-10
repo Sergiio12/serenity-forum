@@ -30,6 +30,11 @@ por iguales porque ignoraba justo la sentencia que fallaba.
    por fichero —el número se lee del classpath, no se escribe a mano— y recorre
    por HTTP los caminos que se comportan distinto en PostgreSQL (escrituras,
    búsqueda, exportación en transacción de solo lectura, colas de la consola).
+   Desde la 2.104.6 barre además todos los GET que Spring publica (B-29) y
+   desde la 2.104.11 recorre las escrituras como tres historias
+   (`PostgresWriteSmokeTest`: miembro, moderación con el camino de crisis,
+   administración), donde cada paso debe responder 2xx y los fallos se
+   anotan en lugar de lanzarse, para que uno no tape a los siguientes (B-34).
 2. **En local no hace falta Docker ni un servidor instalado.**
    `bootstrap-tools.sh` instala `pgserver` desde PyPI con `--no-deps` (solo se
    usan sus binarios: PostgreSQL 16 completo, ~33 MB, ruedas para Linux, macOS

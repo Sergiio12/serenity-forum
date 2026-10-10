@@ -210,7 +210,7 @@ jobs:
           SERENITY_DB_URL: jdbc:postgresql://localhost:5432/serenity
           SERENITY_DB_USERNAME: serenity
           SERENITY_DB_PASSWORD: serenity
-        run: mvn -B --no-transfer-progress -f apps/api-java/pom.xml -Dtest=PostgresSmokeTest -Dsurefire.failIfNoSpecifiedTests=true test
+        run: mvn -B --no-transfer-progress -f apps/api-java/pom.xml -Dtest=PostgresSmokeTest,PostgresWriteSmokeTest -Dsurefire.failIfNoSpecifiedTests=true test
 
   # ── La vía de escape: compilar y probar sin Maven ─────────────────────────
   # `scripts-agent-ai/api-*.sh` es lo que se usa cuando no hay Maven Central (o no hay

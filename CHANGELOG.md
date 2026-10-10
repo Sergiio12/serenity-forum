@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.11] — 2026-10-10
+
+### Añadido
+
+- `PostgresWriteSmokeTest`: las escrituras de la API recorridas sobre PostgreSQL como tres
+  historias —un miembro que usa la comunidad entera (47 pasos), el equipo que modera, incluido el
+  camino de crisis término → señal → revisión (40 pasos), y la administración que da forma al foro
+  (23 pasos)—. Cada paso debe responder 2xx; los fallos se anotan con el cuerpo de la respuesta en
+  lugar de lanzarse, para que uno no tape a los siguientes. Hasta ahora las ~105 rutas de escritura
+  solo se probaban en H2.
+
+### Cambiado
+
+- `scripts-agent-ai/api-test.sh` acepta varias clases en `API_TEST_SELECT` separadas por comas;
+  `postgres-smoke.sh` y el trabajo `postgres` de la CI ejecutan los dos smoke de PostgreSQL.
+
+### Verificación
+
+- `make postgres-smoke`: 8/8 sobre PostgreSQL 16 (110 escrituras, ningún fallo; no apareció
+  ningún defecto nuevo del motor), `make api-checkstyle`, `make lint-sh`.
+
 ## [2.104.10] — 2026-10-10
 
 ### Cambiado

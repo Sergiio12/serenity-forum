@@ -3,7 +3,8 @@
 #
 # La suite normal corre sobre H2; esto es lo único que comprueba que las 49
 # migraciones del dialecto PostgreSQL se aplican de verdad y que las entidades
-# validan contra ese esquema (`PostgresSmokeTest`). Dos maneras de tener el
+# validan contra ese esquema (`PostgresSmokeTest`), y que las escrituras de la
+# API (`PostgresWriteSmokeTest`) terminan bien ahí. Dos maneras de tener el
 # servidor:
 #
 #   · SERENITY_DB_URL definido → se usa ese servidor tal cual (la CI pasa aquí
@@ -20,7 +21,7 @@
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
-TEST_CLASS="com.serenity.forum.config.PostgresSmokeTest"
+TEST_CLASS="com.serenity.forum.config.PostgresSmokeTest,com.serenity.forum.config.PostgresWriteSmokeTest"
 DATA_DIR=""
 PG_BIN=""
 
@@ -86,7 +87,7 @@ if [ "$status" -ne 0 ]; then
 fi
 if grep -qE '\[ +0 tests successful' "$log" || ! grep -qE '\[ +[1-9][0-9]* tests successful' "$log"; then
   rm -f "$log"
-  fail "PostgresSmokeTest no llegó a ejecutarse (¿SERENITY_RUN_POSTGRES_TESTS no ha llegado a la JVM?)"
+  fail "Los smoke de PostgreSQL no llegaron a ejecutarse (¿SERENITY_RUN_POSTGRES_TESTS no ha llegado a la JVM?)"
 fi
 rm -f "$log"
 ok "POSTGRES SMOKE OK: la aplicación arranca contra PostgreSQL con todas las migraciones aplicadas"
