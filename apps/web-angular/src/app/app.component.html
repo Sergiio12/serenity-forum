@@ -1,26 +1,26 @@
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<a class="skip-link" href="#main-content">{{ 'Saltar al contenido principal' | t }}</a>
 <header class="site-header" [class.scrolled]="scrolled()">
   <div class="header-inner">
     <a class="brand" routerLink="/">
       <span class="brand-dot" aria-hidden="true"></span>
       <span class="brand-name">Serenity</span>
-      <span class="brand-sub">foro de salud mental</span>
+      <span class="brand-sub">{{ 'foro de salud mental' | t }}</span>
     </a>
 
     <form class="header-search" role="search" (submit)="submitSearch(searchDesk.value); $event.preventDefault()">
       <app-icon name="search" [size]="14" />
-      <input #searchDesk type="search" placeholder="Buscar hilos, mensajes y miembros…"
-             aria-label="Buscar en el foro"
+      <input #searchDesk type="search" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t"
+             [attr.aria-label]="'Buscar en el foro' | t"
              autocomplete="off" spellcheck="false" role="combobox" aria-haspopup="listbox"
              aria-controls="quick-search-results"
              [attr.aria-expanded]="quick() !== null"
              (input)="onSearchInput(searchDesk.value)"
              (keydown)="onSearchKeydown($event)" />
-      <button class="btn btn-primary btn-sm" type="submit">Buscar</button>
+      <button class="btn btn-primary btn-sm" type="submit">{{ 'Buscar' | t }}</button>
       @if (quick() !== null) {
-        <div class="quick-results" id="quick-search-results" role="listbox" aria-label="Resultados sugeridos">
+        <div class="quick-results" id="quick-search-results" role="listbox" [attr.aria-label]="'Resultados sugeridos' | t">
           @if (quickOptions().length === 0) {
-            <p class="quick-empty">Sin coincidencias directas.</p>
+            <p class="quick-empty">{{ 'Sin coincidencias directas.' | t }}</p>
           }
           @for (option of quickOptions(); track option.kind + '-' + option.id; let index = $index) {
             <button type="button" class="quick-option" role="option"
@@ -35,7 +35,7 @@
           }
           <button type="button" class="quick-option quick-more" (click)="submitSearch(searchDesk.value)">
             <app-icon name="search" [size]="14" />
-            <span class="quick-label">Buscar «{{ searchDesk.value.trim() }}» en todo el foro</span>
+            <span class="quick-label">{{ 'Buscar «{q}» en todo el foro' | t: { q: searchDesk.value.trim() } }}</span>
           </button>
         </div>
       }
@@ -44,12 +44,12 @@
     <div class="header-actions">
       <button class="icon-btn" type="button" (click)="toggleCalm()"
               [class.on]="calm()" [attr.aria-pressed]="calm()"
-              aria-label="Modo calma: menos color y movimiento"
-              title="Modo calma">
+              [attr.aria-label]="'Modo calma: menos color y movimiento' | t"
+              [attr.title]="'Modo calma' | t">
         <app-icon name="leaf" [size]="17" />
       </button>
       <button class="icon-btn" type="button" (click)="theme.toggle()"
-              [attr.aria-label]="theme.theme() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro'">
+              [attr.aria-label]="theme.theme() === 'dark' ? ('Activar tema claro' | t) : ('Activar tema oscuro' | t)">
         @if (theme.theme() === 'dark') {
           <app-icon name="sun" [size]="17" />
         } @else {
@@ -59,7 +59,7 @@
 
       @if (auth.isAuthenticated()) {
         <div class="bell-menu">
-          <button class="icon-btn bell-btn" type="button" (click)="toggleBell()" aria-label="Notificaciones"
+          <button class="icon-btn bell-btn" type="button" (click)="toggleBell()" [attr.aria-label]="'Notificaciones' | t"
                   aria-haspopup="dialog" [attr.aria-expanded]="bellOpen()">
             <app-icon name="bell" [size]="17" />
             @if (notifications.badge() && !auth.isPaused()) {
@@ -67,27 +67,27 @@
             }
           </button>
           @if (bellOpen()) {
-            <div class="dropdown bell-dropdown" role="dialog" aria-label="Notificaciones recientes">
+            <div class="dropdown bell-dropdown" role="dialog" [attr.aria-label]="'Notificaciones recientes' | t">
               <div class="bell-head">
-                <strong>Notificaciones</strong>
+                <strong>{{ 'Notificaciones' | t }}</strong>
                 <span class="bell-head-actions">
                   @if (notifications.badge()) {
                     <button type="button" class="bell-mark-all" (click)="markAllFromBell()"
-                            title="Marcar todas como leídas">Marcar leídas</button>
+                            [attr.title]="'Marcar todas como leídas' | t">{{ 'Marcar leídas' | t }}</button>
                   }
-                  <a routerLink="/notificaciones" (click)="bellOpen.set(false)">Ver todas</a>
+                  <a routerLink="/notificaciones" (click)="bellOpen.set(false)">{{ 'Ver todas' | t }}</a>
                 </span>
               </div>
               @if (auth.isPaused()) {
-                <p class="bell-pause"><app-icon name="leaf" [size]="12" /> Estás en pausa de bienestar: lo nuevo te espera aquí, sin avisos ni contadores.</p>
+                <p class="bell-pause"><app-icon name="leaf" [size]="12" /> {{ 'Estás en pausa de bienestar: lo nuevo te espera aquí, sin avisos ni contadores.' | t }}</p>
               }
               <div class="bell-list">
                 @if (notifications.loading()) {
-                  <p class="bell-empty">Cargando notificaciones…</p>
+                  <p class="bell-empty">{{ 'Cargando notificaciones…' | t }}</p>
                 } @else if (notifications.failed()) {
-                  <p class="bell-empty">No se pudieron cargar. Vuelve a abrir la campana.</p>
+                  <p class="bell-empty">{{ 'No se pudieron cargar. Vuelve a abrir la campana.' | t }}</p>
                 } @else if (notifications.recent().length === 0) {
-                  <p class="bell-empty">Sin novedades por ahora. Cuando alguien responda a tus mensajes o reaccione a ellos, lo verás aquí.</p>
+                  <p class="bell-empty">{{ 'Sin novedades por ahora. Cuando alguien responda a tus mensajes o reaccione a ellos, lo verás aquí.' | t }}</p>
                 }
                 @for (notification of notifications.recent(); track notification.id) {
                   <button type="button" class="bell-item" [class.unread]="!notification.read"
@@ -99,7 +99,7 @@
                       <span class="bell-item-message">{{ notification.message }}</span>
                       <span class="bell-item-time">
                         {{ notification.createdAt | timeAgo }}
-                        @if (!notification.read) {<span class="bell-new-dot" aria-label="No leída"></span>}
+                        @if (!notification.read) {<span class="bell-new-dot" [attr.aria-label]="'No leída' | t"></span>}
                       </span>
                     </span>
                   </button>
@@ -110,113 +110,113 @@
         </div>
       }
 
-      <button class="icon-btn search-toggle" type="button" (click)="toggleSearch()" aria-label="Buscar"
+      <button class="icon-btn search-toggle" type="button" (click)="toggleSearch()" [attr.aria-label]="'Buscar' | t"
               [attr.aria-expanded]="searchOpen()">
         <app-icon name="search" [size]="17" />
       </button>
 
-      <button class="icon-btn nav-toggle" type="button" (click)="toggleMenu()" aria-label="Menú"
+      <button class="icon-btn nav-toggle" type="button" (click)="toggleMenu()" [attr.aria-label]="'Menú' | t"
               aria-haspopup="dialog" [attr.aria-expanded]="menuOpen()">
         <app-icon name="menu" [size]="17" />
       </button>
 
       @if (auth.isAuthenticated()) {
         <div class="user-menu">
-          <button class="user-btn" type="button" (click)="toggleMenu()" aria-haspopup="dialog" aria-label="Menú de la cuenta"
+          <button class="user-btn" type="button" (click)="toggleMenu()" aria-haspopup="dialog" [attr.aria-label]="'Menú de la cuenta' | t"
                   [attr.aria-expanded]="menuOpen()">
             <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="30" />
             <span class="user-name">{{ auth.user()!.username }}</span>
             <app-icon name="chevron-down" [size]="12" />
           </button>
           @if (menuOpen()) {
-            <div class="dropdown account-menu" role="dialog" aria-label="Cuenta">
+            <div class="dropdown account-menu" role="dialog" [attr.aria-label]="'Cuenta' | t">
               <div class="account-head">
                 <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="46" />
                 <div class="account-identity">
                   <a class="account-name" routerLink="/miembros/{{ auth.user()!.username }}"
                      (click)="menuOpen.set(false)">{{ auth.user()!.username }}</a>
                   <span class="muted">{{ auth.user()!.title }}</span>
-                  <span class="muted">Miembro desde: {{ memberSince() }}</span>
+                  <span class="muted">{{ 'Miembro desde: {date}' | t: { date: memberSince() } }}</span>
                 </div>
               </div>
               <div class="account-counts">
                 <a [routerLink]="['/miembros', auth.user()!.username]" [queryParams]="{ tab: 'mensajes' }"
                    (click)="menuOpen.set(false)">
                   <strong>{{ auth.user()!.postCount }}</strong>
-                  <span>mensajes</span>
+                  <span>{{ 'mensajes' | t }}</span>
                 </a>
                 <a routerLink="/clasificacion" (click)="menuOpen.set(false)">
                   <strong>{{ auth.user()!.trophyPoints }}</strong>
-                  <span>puntos</span>
+                  <span>{{ 'puntos' | t }}</span>
                 </a>
                 <a [routerLink]="['/miembros', auth.user()!.username]" [queryParams]="{ tab: 'actividad' }"
                    (click)="menuOpen.set(false)">
                   <strong>{{ auth.user()!.likesReceived }}</strong>
-                  <span>me gusta</span>
+                  <span>{{ 'me gusta' | t }}</span>
                 </a>
               </div>
               <div class="account-links">
                 <a routerLink="/miembros/{{ auth.user()!.username }}" (click)="menuOpen.set(false)">
-                  <app-icon name="users" [size]="14" /> Tu página de perfil
+                  <app-icon name="users" [size]="14" /> {{ 'Tu página de perfil' | t }}
                 </a>
                 <a [routerLink]="['/miembros', auth.user()!.username]" [queryParams]="{ tab: 'mensajes' }"
                    (click)="menuOpen.set(false)">
-                  <app-icon name="search" [size]="14" /> Tu contenido
+                  <app-icon name="search" [size]="14" /> {{ 'Tu contenido' | t }}
                 </a>
                 <a routerLink="/mensajes" (click)="menuOpen.set(false)">
-                  <app-icon name="mail" [size]="14" /> Mensajes privados
+                  <app-icon name="mail" [size]="14" /> {{ 'Mensajes privados' | t }}
                 </a>
                 <a routerLink="/vigilados" (click)="menuOpen.set(false)">
-                  <app-icon name="eye" [size]="14" /> Vigilados
+                  <app-icon name="eye" [size]="14" /> {{ 'Vigilados' | t }}
                 </a>
               </div>
               <div class="account-links account-links-secondary">
                 <a routerLink="/ajustes" (click)="menuOpen.set(false)">
-                  <app-icon name="gear" [size]="14" /> Preferencias
+                  <app-icon name="gear" [size]="14" /> {{ 'Preferencias' | t }}
                 </a>
                 <a [routerLink]="['/ajustes']" [queryParams]="{ tab: 'perfil' }" (click)="menuOpen.set(false)">
-                  <app-icon name="quote" [size]="14" /> Firma
+                  <app-icon name="quote" [size]="14" /> {{ 'Firma' | t }}
                 </a>
                 <a [routerLink]="['/ajustes']" [queryParams]="{ tab: 'cuenta' }" (click)="menuOpen.set(false)">
-                  <app-icon name="lock" [size]="14" /> Contraseña
+                  <app-icon name="lock" [size]="14" /> {{ 'Contraseña' | t }}
                 </a>
               </div>
               <button class="account-logout" type="button" (click)="logout()">
-                <app-icon name="close" [size]="14" /> Cerrar sesión
+                <app-icon name="close" [size]="14" /> {{ 'Cerrar sesión' | t }}
               </button>
             </div>
           }
         </div>
       } @else {
         <div class="auth-buttons">
-          <a class="btn btn-ghost" routerLink="/login">Entrar</a>
-          <a class="btn btn-primary" routerLink="/register">Registro</a>
+          <a class="btn btn-ghost" routerLink="/login">{{ 'Entrar' | t }}</a>
+          <a class="btn btn-primary" routerLink="/register">{{ 'Registro' | t }}</a>
         </div>
       }
     </div>
   </div>
 
-  <nav class="main-nav" [class.open]="menuOpen()" aria-label="Navegación principal">
+  <nav class="main-nav" [class.open]="menuOpen()" [attr.aria-label]="'Navegación principal' | t">
     @for (link of visibleLinks(); track link.path) {
       <a [routerLink]="link.path" routerLinkActive="active" #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: link.exact }"
          [queryParams]="link.path === '/moderacion' && notifications.moderationPending() > 0 ? { pestana: 'denuncias' } : null"
          [attr.aria-current]="rla.isActive ? 'page' : null"
          [class.nav-optional]="link.optional" [class.mail-link]="link.path === '/moderacion'"
          (click)="menuOpen.set(false)">
-        {{ link.label }}
+        {{ link.label | t }}
         @if (link.path === '/moderacion' && notifications.moderationBadge()) {
-          <span class="mail-badge" [attr.aria-label]="notifications.moderationPending() + ' pendientes de revisar'">{{ notifications.moderationBadge() }}</span>
+          <span class="mail-badge" [attr.aria-label]="'{n} pendientes de revisar' | t: { n: notifications.moderationPending() }">{{ notifications.moderationBadge() }}</span>
         }
       </a>
     }
     @if (auth.isAuthenticated()) {
       <a routerLink="/vigilados" routerLinkActive="active" #rlVig="routerLinkActive"
-         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="menuOpen.set(false)">Vigilados</a>
+         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="menuOpen.set(false)">{{ 'Vigilados' | t }}</a>
       <a routerLink="/marcadores" routerLinkActive="active" #rlMar="routerLinkActive"
-         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="menuOpen.set(false)">Marcadores</a>
+         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="menuOpen.set(false)">{{ 'Marcadores' | t }}</a>
       <a routerLink="/mensajes" routerLinkActive="active" #rlMen="routerLinkActive"
          [attr.aria-current]="rlMen.isActive ? 'page' : null" (click)="menuOpen.set(false)" class="mail-link">
-        Mensajes
+        {{ 'Mensajes' | t }}
         @if (notifications.conversationBadge() && !auth.isPaused()) {
           <span class="mail-badge">{{ notifications.conversationBadge() }}</span>
         }
@@ -226,9 +226,9 @@
 
   @if (searchOpen()) {
     <div class="search-bar">
-      <input #searchBox type="search" placeholder="Buscar hilos, mensajes y miembros…" aria-label="Buscar en el foro"
+      <input #searchBox type="search" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t" [attr.aria-label]="'Buscar en el foro' | t"
              (keyup.enter)="submitSearch(searchBox.value)" appFocusOnShow />
-      <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)">Buscar</button>
+      <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)">{{ 'Buscar' | t }}</button>
     </div>
   }
 </header>
@@ -240,22 +240,22 @@
       <app-icon [name]="!pwa.online() ? 'cloud-off' : pwa.updateAvailable() ? 'restore' : 'download'" [size]="16"
                 aria-hidden="true" />
       @if (!pwa.online()) {
-        <span><strong>Sin conexión.</strong> Puedes seguir leyendo lo que ya visitaste; las acciones se reactivarán al volver la red.</span>
+        <span><strong>{{ 'Sin conexión.' | t }}</strong> {{ 'Puedes seguir leyendo lo que ya visitaste; las acciones se reactivarán al volver la red.' | t }}</span>
       } @else if (pwa.updateAvailable()) {
-        <span><strong>Hay una versión nueva de Serenity.</strong> Recarga para aplicar las mejoras.</span>
+        <span><strong>{{ 'Hay una versión nueva de Serenity.' | t }}</strong> {{ 'Recarga para aplicar las mejoras.' | t }}</span>
       } @else {
-        <span><strong>Instala Serenity</strong> para abrir el foro más rápido y consultar tus visitas sin conexión.</span>
+        <span><strong>{{ 'Instala Serenity' | t }}</strong> {{ 'para abrir el foro más rápido y consultar tus visitas sin conexión.' | t }}</span>
       }
     </div>
     <div class="pwa-status-actions">
       @if (pwa.installable() && pwa.online()) {
         <button class="btn btn-primary btn-sm" type="button" (click)="pwa.install()">
-          <app-icon name="download" [size]="13" aria-hidden="true" /> Instalar
+          <app-icon name="download" [size]="13" aria-hidden="true" /> {{ 'Instalar' | t }}
         </button>
       }
       @if (pwa.updateAvailable() && pwa.online()) {
         <button class="btn btn-primary btn-sm" type="button" (click)="pwa.refresh()">
-          <app-icon name="restore" [size]="13" aria-hidden="true" /> Recargar
+          <app-icon name="restore" [size]="13" aria-hidden="true" /> {{ 'Recargar' | t }}
         </button>
       }
     </div>
@@ -273,8 +273,8 @@
   } @else if (siteUnavailable()) {
     <div class="boot-splash offline-boot" role="status">
       <span class="brand-dot" aria-hidden="true"></span>
-      <strong>No se pudo cargar la configuración del foro.</strong>
-      <span>Vuelve a conectarte para continuar. Tu sesión y tus datos siguen protegidos.</span>
+      <strong>{{ 'No se pudo cargar la configuración del foro.' | t }}</strong>
+      <span>{{ 'Vuelve a conectarte para continuar. Tu sesión y tus datos siguen protegidos.' | t }}</span>
     </div>
   }
 </main>
@@ -283,46 +283,53 @@
   <div class="footer-cols">
     <div>
       <p class="footer-brand"><strong>{{ site()?.siteName || 'Serenity' }}</strong></p>
-      <p>{{ site()?.tagline || 'Comunidad de apoyo entre iguales' }}. Comparte, escucha y cuida tu bienestar.
-        No sustituye la atención profesional.</p>
+      <p>{{ site()?.tagline || ('Comunidad de apoyo entre iguales' | t) }}.
+        {{ 'Comparte, escucha y cuida tu bienestar. No sustituye la atención profesional.' | t }}</p>
     </div>
     <div>
-      <h4>Comunidad</h4>
+      <h4>{{ 'Comunidad' | t }}</h4>
       <ul>
-        <li><a routerLink="/">Foros</a></li>
-        <li><a routerLink="/miembros">Miembros</a></li>
-        <li><a routerLink="/clasificacion">Clasificación</a></li>
-        <li><a routerLink="/trofeos">Trofeos</a></li>
-        <li><a href="/api/feed/rss.xml" target="_blank" rel="noopener">RSS del foro</a></li>
+        <li><a routerLink="/">{{ 'Foros' | t }}</a></li>
+        <li><a routerLink="/miembros">{{ 'Miembros' | t }}</a></li>
+        <li><a routerLink="/clasificacion">{{ 'Clasificación' | t }}</a></li>
+        <li><a routerLink="/trofeos">{{ 'Trofeos' | t }}</a></li>
+        <li><a href="/api/feed/rss.xml" target="_blank" rel="noopener">{{ 'RSS del foro' | t }}</a></li>
       </ul>
     </div>
     <div>
-      <h4>Ayuda</h4>
+      <h4>{{ 'Ayuda' | t }}</h4>
       <ul>
-        <li><a routerLink="/ayuda">Recursos y líneas de ayuda</a></li>
-        <li><a routerLink="/novedades">Novedades</a></li>
-        <li><a routerLink="/busqueda">Buscar</a></li>
+        <li><a routerLink="/ayuda">{{ 'Recursos y líneas de ayuda' | t }}</a></li>
+        <li><a routerLink="/novedades">{{ 'Novedades' | t }}</a></li>
+        <li><a routerLink="/busqueda">{{ 'Buscar' | t }}</a></li>
       </ul>
     </div>
     <div>
-      <h4>Tu cuenta</h4>
+      <h4>{{ 'Tu cuenta' | t }}</h4>
       <ul>
         @if (auth.isAuthenticated()) {
-          <li><a [routerLink]="['/miembros', auth.user()?.username]">Tu perfil</a></li>
-          <li><a routerLink="/ajustes">Ajustes</a></li>
-          <li><a routerLink="/notificaciones">Notificaciones</a></li>
-          <li><a routerLink="/mensajes">Mensajes privados</a></li>
+          <li><a [routerLink]="['/miembros', auth.user()?.username]">{{ 'Tu perfil' | t }}</a></li>
+          <li><a routerLink="/ajustes">{{ 'Ajustes' | t }}</a></li>
+          <li><a routerLink="/notificaciones">{{ 'Notificaciones' | t }}</a></li>
+          <li><a routerLink="/mensajes">{{ 'Mensajes privados' | t }}</a></li>
         } @else {
-          <li><a routerLink="/login">Iniciar sesión</a></li>
-          <li><a routerLink="/register">Crear cuenta</a></li>
-          <li><a routerLink="/ayuda">¿Problemas para entrar?</a></li>
+          <li><a routerLink="/login">{{ 'Iniciar sesión' | t }}</a></li>
+          <li><a routerLink="/register">{{ 'Crear cuenta' | t }}</a></li>
+          <li><a routerLink="/ayuda">{{ '¿Problemas para entrar?' | t }}</a></li>
         }
       </ul>
     </div>
   </div>
   <div class="footer-inner">
     <p class="crisis"><app-crisis-line /></p>
-    <p class="copy">© {{ year }} Serenity — Comunidad amable, sin juicios.</p>
+    <p class="copy">© {{ year }} Serenity — {{ 'Comunidad amable, sin juicios.' | t }}</p>
+    <p class="lang-switch" role="group" [attr.aria-label]="'Idioma de la interfaz' | t">
+      @for (option of languages; track option.code) {
+        <button type="button" class="lang-btn" [class.on]="i18n.lang() === option.code"
+                [attr.aria-pressed]="i18n.lang() === option.code" [attr.lang]="option.code"
+                (click)="i18n.set(option.code)">{{ option.label }}</button>
+      }
+    </p>
   </div>
 </footer>
 
@@ -337,6 +344,6 @@
 <app-reading-nudge />
 
 <button class="back-to-top" type="button" [class.visible]="showBackToTop()"
-        (click)="scrollTop()" aria-label="Volver arriba">
+        (click)="scrollTop()" [attr.aria-label]="'Volver arriba' | t">
   <app-icon name="chevron-down" [size]="16" class="upside" />
 </button>

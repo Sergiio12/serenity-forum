@@ -4,48 +4,47 @@
       <span class="brand-dot"></span>
       <span class="brand-name">Serenity</span>
     </div>
-    <span class="brand-sub">foro de salud mental</span>
+    <span class="brand-sub">{{ 'foro de salud mental' | t }}</span>
   </div>
 
   <section class="card auth-card">
-    <h1 class="auth-title">Entrar</h1>
+    <h1 class="auth-title">{{ 'Entrar' | t }}</h1>
 
     @if (privateBoard()) {
       <div class="auth-notice private-gate">
-        Este foro es privado: solo se entra con cuenta autorizada por la administración.
+        {{ 'Este foro es privado: solo se entra con cuenta autorizada por la administración.' | t }}
       </div>
     } @else {
       <div class="auth-notice">
-        Aquí nadie juzga — entra con tu apodo o correo. Si aún no formas parte
-        de la comunidad, <a routerLink="/register" [queryParams]="registerParams()">únete en un minuto</a>.
+        {{ 'Aquí nadie juzga — entra con tu apodo o correo. Si aún no formas parte de la comunidad,' | t }} <a routerLink="/register" [queryParams]="registerParams()">{{ 'únete en un minuto' | t }}</a>.
       </div>
     }
 
     @if (challengeToken() !== null) {
       <div class="totp-step">
         <div class="form-field">
-          <label for="totp">Código de verificación en dos pasos</label>
+          <label for="totp">{{ 'Código de verificación en dos pasos' | t }}</label>
           <input id="totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
                  placeholder="000000" class="totp-input" [ngModel]="totpCode()"
                  (ngModelChange)="totpCode.set($event)" name="totp" required appFocusOnShow />
         </div>
-        <p class="muted">Abre tu app de autenticación e introduce el código de 6 dígitos.</p>
+        <p class="muted">{{ 'Abre tu app de autenticación e introduce el código de 6 dígitos.' | t }}</p>
         <button class="btn btn-primary btn-block" type="button" [disabled]="sending()" [class.busy]="sending()"
-                (click)="verifyTotp()">Verificar</button>
+                (click)="verifyTotp()">{{ 'Verificar' | t }}</button>
         <button class="btn btn-ghost btn-block" type="button" (click)="challengeToken.set(null); totpCode.set('')">
-          Volver
+          {{ 'Volver' | t }}
         </button>
       </div>
     } @else {
     <form (ngSubmit)="submit()">
       <div class="form-field">
-        <label for="identifier">Usuario o correo</label>
+        <label for="identifier">{{ 'Usuario o correo' | t }}</label>
         <input id="identifier" type="text" autocomplete="username"
                [ngModel]="identifier()" (ngModelChange)="identifier.set($event)" name="identifier" required />
       </div>
 
       <div class="form-field">
-        <label for="password">Contraseña</label>
+        <label for="password">{{ 'Contraseña' | t }}</label>
         <input id="password" type="password" autocomplete="current-password"
                [ngModel]="password()" (ngModelChange)="password.set($event)" name="password" required />
       </div>
@@ -53,18 +52,18 @@
       <div class="auth-row">
         <label class="check-mini">
           <input type="checkbox" [ngModel]="remember()" (ngModelChange)="remember.set($event)" name="remember" />
-          <span title="Solo recuerda tu apodo; jamás tu contraseña">Recuérdame</span>
+          <span [attr.title]="'Solo recuerda tu apodo; jamás tu contraseña' | t">{{ 'Recuérdame' | t }}</span>
         </label>
-        <a class="auth-forgot" routerLink="/ayuda">¿Olvidaste tu contraseña?</a>
+        <a class="auth-forgot" routerLink="/ayuda">{{ '¿Olvidaste tu contraseña?' | t }}</a>
       </div>
 
       <button class="btn btn-primary btn-block" type="submit" [disabled]="sending()" [class.busy]="sending()">
-        Entrar
+        {{ 'Entrar' | t }}
       </button>
     </form>
     }
 
-    <p class="auth-switch muted">¿Nuevo por aquí? <a routerLink="/register" [queryParams]="registerParams()">Crear cuenta</a></p>
+    <p class="auth-switch muted">{{ '¿Nuevo por aquí?' | t }} <a routerLink="/register" [queryParams]="registerParams()">{{ 'Crear cuenta' | t }}</a></p>
   </section>
 
   <p class="auth-crisis"><app-crisis-line [helpLink]="true" /></p>

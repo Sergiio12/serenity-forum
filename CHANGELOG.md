@@ -4,6 +4,58 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.110.0] — 2026-10-11
+
+### Añadido
+
+- **Internacionalización de la interfaz, fase 1** (ADR 0026, BACKLOG B-42, ROADMAP «español
+  primero, inglés después»). `I18nService` (`core/i18n`) con el **texto español como clave**:
+  `{{ 'Iniciar sesión' | t }}` devuelve «Sign in» con el inglés activado y el texto tal cual en
+  español; interpolación `{nombre}`, `locale()` para `Intl`, elección recordada en el navegador
+  (`serenity.lang`) y reflejada en `<html lang>`. El diccionario `src/assets/i18n/en.json` viaja
+  dentro del *bundle*: sin petición ni parpadeo de claves, y lo que aún no está traducido degrada a
+  español, nunca a una clave técnica.
+- Traducidos al inglés el **cascarón** (cabecera, buscador rápido, campana, menú de cuenta, aviso PWA,
+  navegación, pie), **entrada** (login y registro), **portada**, **búsqueda**, **ajustes** (todas las
+  pestañas, baja de cuenta y resumen por correo), **ayuda** (normas y el catálogo completo de países y
+  líneas), **404**, la **línea de crisis**, la **paginación** y los **tiempos relativos** («hace 5 min»
+  → «5 min ago»): 542 claves, 12 de 69 plantillas completas.
+- Selector de idioma («Español · English») en el **pie de página** —visible sin sesión— y en
+  **Ajustes › Apariencia**; icono `globe` en el catálogo.
+- `tools/i18n-map` (Python, librería estándar): `check` cruza las claves `'texto' | t`, `t('…')` y
+  `tk('…')` con los diccionarios y falla ante claves sin traducir, entradas huérfanas, `{marcadores}`
+  que no coinciden o **pantallas a medias** (una plantilla que usa `t` y deja texto fuera del pipe);
+  `report` mide la cobertura por plantilla, `keys` lista lo que falta como JSON y `wrap` envuelve una
+  plantilla nueva (nodos de texto y `aria-label`/`placeholder`/`title`/`alt`). Objetivos
+  `make i18n-check` (en `make check` y en la CI) y `make i18n-report`; 13 pruebas en `tools-test`.
+
+### Cambiado
+
+- `RelativeTimePipe` (`timeAgo`) y el pipe `t` son impuros: el cambio de idioma repinta las marcas de
+  tiempo y los textos ya en pantalla sin recargar; singular y plural son claves distintas.
+- Las etiquetas de navegación, las opciones de ajustes (pestañas, portadas, políticas de contacto,
+  avisos), los filtros de búsqueda, los estados de ánimo y el catálogo de países (`help-countries.ts`)
+  se declaran con `tk('…')` y la plantilla los traduce con `| t`; los toasts y diálogos de esas pantallas
+  pasan por `this.i18n.t(...)`. Las fechas largas de la pausa, la baja y el resumen usan `i18n.locale()`.
+- `tsconfig.json` activa `resolveJsonModule` (importación estática del diccionario).
+
+### Seguridad y límites
+
+- El idioma es un detalle de comodidad del navegador, no un dato de la cuenta: no viaja a la API ni se
+  registra. El español sigue siendo el idioma por defecto y no se detecta el del navegador hasta que la
+  cobertura sea completa (una interfaz a medias no se impone a nadie).
+- Los textos del servidor (`ProblemDetail`, correos, RSS/ICS) siguen en español (B-43); la SPA antepone
+  su propio texto traducido a la mayoría de errores.
+
+### Verificación
+
+- `i18n.service.spec` (4: arranque en español, traducción con degradación, marcadores, persistencia y
+  códigos desconocidos), `t.pipe.spec` (cambio en caliente bajo OnPush), `relative-time.pipe.spec`
+  (+1 en inglés), `app.component.spec` (+1: el selector del pie traduce cabecera y pie, persiste y marca
+  `<html lang>`); `tools/i18n-map/tests` (13: extracción, heurística con bloques de control anidados,
+  componentes con plantilla en línea, `wrap`, `check`/`keys`/`report`); `make i18n-check` 0 hallazgos;
+  typecheck, lint, build AOT y suite web completa en verde.
+
 ## [2.109.0] — 2026-10-10
 
 ### Añadido

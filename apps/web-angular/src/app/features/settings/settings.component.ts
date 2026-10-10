@@ -23,6 +23,8 @@ import { renderRichText } from '../../shared/rich-text';
 import { saveTextFile } from '../../shared/download';
 import { AccountDeletionComponent } from './account-deletion.component';
 import { EmailDigestComponent } from './email-digest.component';
+import { I18nService, LANGS, tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 type SettingsTab = 'cuenta' | 'perfil' | 'notificaciones' | 'privacidad' | 'apariencia';
 
@@ -53,7 +55,7 @@ interface CoverOption {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent,
+  imports: [TPipe, BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent,
     AccountDeletionComponent, EmailDigestComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
@@ -64,6 +66,8 @@ export class SettingsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
+  readonly i18n = inject(I18nService);
+  readonly languages = LANGS;
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);
   readonly theme = inject(ThemeService);
@@ -79,40 +83,40 @@ export class SettingsComponent implements OnInit {
   readonly pauseActive = computed(() => pauseActive(this.settings()?.quietUntil));
   readonly pauseUntilLabel = computed(() => {
     const until = this.settings()?.quietUntil;
-    return until ? new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+    return until ? new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'long', day: 'numeric', month: 'long' })
       .format(new Date(until)) : '';
   });
   readonly loading = signal(true);
   protected readonly renderRichText = renderRichText;
 
   readonly tabs: ReadonlyArray<{ id: SettingsTab; label: string; icon: string }> = [
-    { id: 'cuenta', label: 'Cuenta', icon: 'lock' },
-    { id: 'perfil', label: 'Perfil y firma', icon: 'edit' },
-    { id: 'notificaciones', label: 'Notificaciones', icon: 'bell' },
-    { id: 'privacidad', label: 'Privacidad', icon: 'shield' },
-    { id: 'apariencia', label: 'Apariencia', icon: 'sun' },
+    { id: 'cuenta', label: tk('Cuenta'), icon: 'lock' },
+    { id: 'perfil', label: tk('Perfil y firma'), icon: 'edit' },
+    { id: 'notificaciones', label: tk('Notificaciones'), icon: 'bell' },
+    { id: 'privacidad', label: tk('Privacidad'), icon: 'shield' },
+    { id: 'apariencia', label: tk('Apariencia'), icon: 'sun' },
   ];
 
   readonly coverOptions: ReadonlyArray<CoverOption> = [
-    { value: 'AURORA', label: 'Aurora' },
-    { value: 'EMBER', label: 'Brasa' },
-    { value: 'OCEAN', label: 'Océano' },
-    { value: 'FOREST', label: 'Bosque' },
-    { value: 'SLATE', label: 'Pizarra' },
+    { value: 'AURORA', label: tk('Aurora') },
+    { value: 'EMBER', label: tk('Brasa') },
+    { value: 'OCEAN', label: tk('Océano') },
+    { value: 'FOREST', label: tk('Bosque') },
+    { value: 'SLATE', label: tk('Pizarra') },
   ];
 
   readonly policyOptions: ReadonlyArray<PolicyOption> = [
-    { value: 'EVERYONE', label: 'Todos los miembros', hint: 'Cualquiera puede escribirte.' },
-    { value: 'FOLLOWING', label: 'Solo quien yo sigo', hint: 'Únicamente los perfiles que tú sigues.' },
-    { value: 'NOBODY', label: 'Nadie', hint: 'Bloquea todo contacto por esta vía.' },
+    { value: 'EVERYONE', label: tk('Todos los miembros'), hint: tk('Cualquiera puede escribirte.') },
+    { value: 'FOLLOWING', label: tk('Solo quien yo sigo'), hint: tk('Únicamente los perfiles que tú sigues.') },
+    { value: 'NOBODY', label: tk('Nadie'), hint: tk('Bloquea todo contacto por esta vía.') },
   ];
 
   readonly notificationToggles: ReadonlyArray<ToggleOption> = [
-    { key: 'notifyReplies', label: 'Respuestas', hint: 'Cuando alguien responde a tus hilos o a los que vigilas.' },
-    { key: 'notifyMentions', label: 'Menciones', hint: 'Cuando alguien te nombra con @tu-usuario.' },
-    { key: 'notifyLikes', label: 'Reacciones y agradecimientos', hint: 'Cuando reaccionan o dan las gracias a tus mensajes del foro.' },
-    { key: 'notifyMessages', label: 'Mensajes privados', hint: 'Cuando te escriben por mensaje interno.' },
-    { key: 'notifyFollows', label: 'Seguidores', hint: 'Cuando alguien empieza a seguirte.' },
+    { key: 'notifyReplies', label: tk('Respuestas'), hint: tk('Cuando alguien responde a tus hilos o a los que vigilas.') },
+    { key: 'notifyMentions', label: tk('Menciones'), hint: tk('Cuando alguien te nombra con @tu-usuario.') },
+    { key: 'notifyLikes', label: tk('Reacciones y agradecimientos'), hint: tk('Cuando reaccionan o dan las gracias a tus mensajes del foro.') },
+    { key: 'notifyMessages', label: tk('Mensajes privados'), hint: tk('Cuando te escriben por mensaje interno.') },
+    { key: 'notifyFollows', label: tk('Seguidores'), hint: tk('Cuando alguien empieza a seguirte.') },
   ];
 
   readonly signature = signal('');
@@ -161,7 +165,7 @@ export class SettingsComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.toast.error('No se pudieron cargar tus ajustes.');
+        this.toast.error(this.i18n.t('No se pudieron cargar tus ajustes.'));
         this.loading.set(false);
       },
     });
@@ -199,12 +203,12 @@ export class SettingsComponent implements OnInit {
         this.pauseSaving.set(false);
         this.settings.set(saved);
         this.auth.setQuietUntil(saved.quietUntil);
-        this.toast.info(days === 0 ? 'Pausa terminada. Todo lo que llegó te espera en la campana.'
-          : 'Pausa de bienestar activada hasta el ' + this.pauseUntilLabel() + '.');
+        this.toast.info(days === 0 ? this.i18n.t('Pausa terminada. Todo lo que llegó te espera en la campana.')
+          : this.i18n.t('Pausa de bienestar activada hasta el {date}.', { date: this.pauseUntilLabel() }));
       },
       error: (error) => {
         this.pauseSaving.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo cambiar la pausa.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cambiar la pausa.')));
       },
     });
   }
@@ -253,13 +257,13 @@ export class SettingsComponent implements OnInit {
         const saved = previousAvatar && self.avatarUrl && previousAvatar.startsWith(self.avatarUrl)
           ? { ...self, avatarUrl: previousAvatar } : self;
         this.auth.updateUser(saved);
-        this.toast.info('Perfil público actualizado.');
+        this.toast.info(this.i18n.t('Perfil público actualizado.'));
       },
       error: (error) => {
         this.savingProfile.set(false);
         // The API names the field («la biografía no puede superar los 500
         // caracteres», «la fecha de nacimiento no puede estar en el futuro»).
-        this.toast.error(problemMessage(error, 'No se pudo guardar el perfil.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo guardar el perfil.')));
       },
     });
   }
@@ -272,7 +276,7 @@ export class SettingsComponent implements OnInit {
       return;
     }
     if (file.size > 1_048_576) {
-      this.toast.error('El avatar no puede superar 1 MB.');
+      this.toast.error(this.i18n.t('El avatar no puede superar 1 MB.'));
       return;
     }
     this.avatarSaving.set(true);
@@ -286,11 +290,11 @@ export class SettingsComponent implements OnInit {
           // the current session without exposing the storage key.
           this.auth.updateUser({ ...current, avatarUrl: `${response.avatarUrl}?v=${Date.now()}` });
         }
-        this.toast.info('Avatar actualizado.');
+        this.toast.info(this.i18n.t('Avatar actualizado.'));
       },
       error: (error) => {
         this.avatarSaving.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo subir el avatar.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo subir el avatar.')));
       },
     });
   }
@@ -307,11 +311,11 @@ export class SettingsComponent implements OnInit {
         if (current) {
           this.auth.updateUser({ ...current, avatarUrl: null });
         }
-        this.toast.info('Avatar eliminado.');
+        this.toast.info(this.i18n.t('Avatar eliminado.'));
       },
       error: (error) => {
         this.avatarSaving.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo eliminar el avatar.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el avatar.')));
       },
     });
   }
@@ -320,7 +324,7 @@ export class SettingsComponent implements OnInit {
   startTotpSetup(): void {
     this.api.setupTotp().subscribe({
       next: (setup) => this.totpSetup.set(setup),
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo generar la clave de verificación.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo generar la clave de verificación.'))),
     });
   }
 
@@ -337,11 +341,11 @@ export class SettingsComponent implements OnInit {
         this.totpSetup.set(null);
         this.totpEnableCode.set('');
         this.refreshSelf();
-        this.toast.success('Verificación en dos pasos activada.');
+        this.toast.success(this.i18n.t('Verificación en dos pasos activada.'));
       },
       error: (error) => {
         this.savingTotp.set(false);
-        this.toast.error(problemMessage(error, 'Código incorrecto. Inténtalo con el código actual de tu app.'));
+        this.toast.error(problemMessage(error, this.i18n.t('Código incorrecto. Inténtalo con el código actual de tu app.')));
       },
     });
   }
@@ -358,11 +362,11 @@ export class SettingsComponent implements OnInit {
         this.savingTotp.set(false);
         this.totpDisableCode.set('');
         this.refreshSelf();
-        this.toast.success('Verificación en dos pasos desactivada.');
+        this.toast.success(this.i18n.t('Verificación en dos pasos desactivada.'));
       },
       error: (error) => {
         this.savingTotp.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo desactivar: código incorrecto.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo desactivar: código incorrecto.')));
       },
     });
   }
@@ -388,7 +392,7 @@ export class SettingsComponent implements OnInit {
       return;
     }
     if (next !== repeated) {
-      this.toast.error('Las dos contraseñas nuevas no coinciden.');
+      this.toast.error(this.i18n.t('Las dos contraseñas nuevas no coinciden.'));
       return;
     }
     this.savingPassword.set(true);
@@ -402,11 +406,11 @@ export class SettingsComponent implements OnInit {
         // sesiones mueren) y devuelve un token de recambio para este equipo.
         // Lo adoptamos: la sesión aquí sigue; allá fuera, todo cerrado.
         this.auth.applyResponse(response);
-        this.toast.info('Contraseña actualizada. El resto de tus sesiones se han cerrado.');
+        this.toast.info(this.i18n.t('Contraseña actualizada. El resto de tus sesiones se han cerrado.'));
       },
       error: (error) => {
         this.savingPassword.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo cambiar la contraseña: revisa la actual.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cambiar la contraseña: revisa la actual.')));
       },
     });
   }
@@ -421,10 +425,10 @@ export class SettingsComponent implements OnInit {
       return;
     }
     const confirmed = await this.confirm.confirm({
-      title: 'Cerrar sesión en todos los dispositivos',
-      message: 'Todas tus sesiones abiertas —incluida esta— dejarán de valer ahora mismo. '
-        + 'Tendrás que entrar de nuevo con tu contraseña.',
-      confirmLabel: 'Cerrar todo',
+      title: this.i18n.t('Cerrar sesión en todos los dispositivos'),
+      message: this.i18n.t(
+        'Todas tus sesiones abiertas —incluida esta— dejarán de valer ahora mismo. Tendrás que entrar de nuevo con tu contraseña.'),
+      confirmLabel: this.i18n.t('Cerrar todo'),
       danger: true,
     });
     if (!confirmed) {
@@ -436,11 +440,11 @@ export class SettingsComponent implements OnInit {
         this.closingSessions.set(false);
         this.auth.logout();
         void this.router.navigate(['/login']);
-        this.toast.info('Sesión cerrada en todos los dispositivos. Entra de nuevo cuando quieras.');
+        this.toast.info(this.i18n.t('Sesión cerrada en todos los dispositivos. Entra de nuevo cuando quieras.'));
       },
       error: (error) => {
         this.closingSessions.set(false);
-        this.toast.error(problemMessage(error, 'No se pudieron cerrar las sesiones. Inténtalo otra vez.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cerrar las sesiones. Inténtalo otra vez.')));
       },
     });
   }
@@ -448,14 +452,14 @@ export class SettingsComponent implements OnInit {
   async enablePush(): Promise<void> {
     await this.push.enable();
     if (this.push.subscribed()) {
-      this.toast.success('Notificaciones activadas en este dispositivo.');
+      this.toast.success(this.i18n.t('Notificaciones activadas en este dispositivo.'));
     }
   }
 
   async disablePush(): Promise<void> {
     await this.push.disable();
     if (!this.push.subscribed() && !this.push.error()) {
-      this.toast.info('Notificaciones desactivadas en este dispositivo.');
+      this.toast.info(this.i18n.t('Notificaciones desactivadas en este dispositivo.'));
     }
   }
 
@@ -465,10 +469,10 @@ export class SettingsComponent implements OnInit {
 
   private save(current: UserSettings, changes: UserSettingsChanges): void {
     this.api.updateSettings(changes).subscribe({
-      next: () => this.toast.info('Ajustes guardados.'),
+      next: () => this.toast.info(this.i18n.t('Ajustes guardados.')),
       error: (error) => {
         this.settings.set(current);
-        this.toast.error(problemMessage(error, 'No se pudieron guardar los ajustes.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron guardar los ajustes.')));
       },
     });
   }
@@ -498,15 +502,15 @@ export class SettingsComponent implements OnInit {
           'application/json;charset=UTF-8');
         const truncated = exportSections(data).some((section) => section.truncated);
         if (truncated) {
-          this.toast.warning('Tus datos se han descargado, pero alguna sección era tan larga que se ha '
-            + 'recortado. Escribe a la administración para recibir el resto.');
+          this.toast.warning(this.i18n.t(
+            'Tus datos se han descargado, pero alguna sección era tan larga que se ha recortado. Escribe a la administración para recibir el resto.'));
         } else {
-          this.toast.success('Tus datos se han descargado.');
+          this.toast.success(this.i18n.t('Tus datos se han descargado.'));
         }
       },
       error: (error) => {
         this.exporting.set(false);
-        this.toast.error(problemMessage(error, 'No se pudieron preparar tus datos.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron preparar tus datos.')));
       },
     });
   }
@@ -516,7 +520,7 @@ export class SettingsComponent implements OnInit {
       next: () => {
         this.ignoredMembers.update((members) => members.filter((member) => member.username !== username));
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo dejar de ignorar a ' + username + '.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo dejar de ignorar a {name}.', { name: username }))),
     });
   }
 }

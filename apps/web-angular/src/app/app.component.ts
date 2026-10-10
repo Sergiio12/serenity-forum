@@ -9,6 +9,8 @@ import { AppNotification, QuickResults, SanctionView, SiteConfig } from './core/
 import { notificationKind } from './core/notification-kinds';
 import { notificationLink } from './core/notification-link';
 import { ThemeService } from './core/theme.service';
+import { I18nService, LANGS, tk } from './core/i18n/i18n.service';
+import { TPipe } from './core/i18n/t.pipe';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
 import { SupportCardComponent } from './shared/support-card/support-card.component';
 import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outlet.component';
@@ -36,7 +38,8 @@ import { CrisisLineComponent } from './shared/crisis-line/crisis-line.component'
 /**
  * Application shell: header with navigation, search box, session menu, crisis banner and footer.
  */
-const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MONTHS_SHORT = [tk('ene'), tk('feb'), tk('mar'), tk('abr'), tk('may'), tk('jun'),
+  tk('jul'), tk('ago'), tk('sep'), tk('oct'), tk('nov'), tk('dic')];
 const SITE_CONFIG_STORAGE = 'serenity.last-site-config';
 const OFFLINE_SITE_CONFIG: SiteConfig = {
   siteName: 'Serenity',
@@ -54,7 +57,7 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, SupportCardComponent, FeedbackOutletComponent,
+  imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, SupportCardComponent, FeedbackOutletComponent,
     MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent,
     FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -184,11 +187,12 @@ export class AppComponent implements OnDestroy {
     return [
       ...result.threads.map((thread) => ({
         kind: 'thread' as const, id: thread.id, label: thread.title,
-        detail: thread.replyCount === 1 ? '1 respuesta' : thread.replyCount + ' respuestas',
+        detail: thread.replyCount === 1 ? this.i18n.t('1 respuesta') : this.i18n.t('{n} respuestas', { n: thread.replyCount }),
       })),
       ...result.members.map((member) => ({
         kind: 'member' as const, id: member.username, label: member.username,
-        detail: member.role === 'ADMIN' ? 'Administración' : member.role === 'STAFF' ? 'Equipo' : 'Miembro',
+        detail: member.role === 'ADMIN' ? this.i18n.t('Administración')
+          : member.role === 'STAFF' ? this.i18n.t('Equipo') : this.i18n.t('Miembro'),
       })),
     ];
   });
@@ -200,19 +204,22 @@ export class AppComponent implements OnDestroy {
   private readonly drafts = inject(DraftStore);
   private readonly feedback = inject(FeedbackService);
 
+  /** Labels are Spanish keys (`tk`); the template translates them with the `t` pipe. */
   readonly navLinks = [
-    { path: '/', label: 'Foros', exact: true },
-    { path: '/novedades', label: 'Novedades', exact: false },
-    { path: '/calendario', label: 'Calendario', exact: false, optional: true },
-    { path: '/miembros', label: 'Miembros', exact: false },
-    { path: '/conectados', label: 'Conectados', exact: false, optional: true },
-    { path: '/etiquetas', label: 'Etiquetas', exact: false, optional: true },
-    { path: '/clasificacion', label: 'Clasificación', exact: false, optional: true },
-    { path: '/trofeos', label: 'Trofeos', exact: false, optional: true },
-    { path: '/ayuda', label: 'Ayuda', exact: false, optional: true },
-    { path: '/moderacion', label: 'Moderación', exact: false, staffOnly: true },
+    { path: '/', label: tk('Foros'), exact: true },
+    { path: '/novedades', label: tk('Novedades'), exact: false },
+    { path: '/calendario', label: tk('Calendario'), exact: false, optional: true },
+    { path: '/miembros', label: tk('Miembros'), exact: false },
+    { path: '/conectados', label: tk('Conectados'), exact: false, optional: true },
+    { path: '/etiquetas', label: tk('Etiquetas'), exact: false, optional: true },
+    { path: '/clasificacion', label: tk('Clasificación'), exact: false, optional: true },
+    { path: '/trofeos', label: tk('Trofeos'), exact: false, optional: true },
+    { path: '/ayuda', label: tk('Ayuda'), exact: false, optional: true },
+    { path: '/moderacion', label: tk('Moderación'), exact: false, staffOnly: true },
     { path: '/admin', label: 'Admin', exact: false, staffOnly: false },
   ];
+  readonly i18n = inject(I18nService);
+  readonly languages = LANGS;
 
   visibleLinks(): { path: string; label: string; exact: boolean; optional?: boolean }[] {
     return this.navLinks
@@ -486,7 +493,7 @@ export class AppComponent implements OnDestroy {
       return '';
     }
     const date = new Date(iso);
-    return `${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
+    return `${this.i18n.t(MONTHS_SHORT[date.getMonth()])} ${date.getFullYear()}`;
   }
 
   logout(): void {

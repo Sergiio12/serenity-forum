@@ -5,6 +5,8 @@ import { ForumApi } from '../../core/forum-api.service';
 import { HelpCountryService, smsHref, telHref } from '../../core/help-country.service';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Help page: community rules and mental-health resources filtered by
@@ -14,7 +16,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-help',
   standalone: true,
-  imports: [RouterLink, BreadcrumbsComponent, AppIconComponent],
+  imports: [TPipe, RouterLink, BreadcrumbsComponent, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './help.component.html',
   styleUrl: './help.component.scss',
@@ -62,11 +64,11 @@ export class HelpComponent {
   }
 
   readonly rules = [
-    'Respeta siempre a las demás personas: sin juicios, burlas ni ataques.',
-    'Comparte experiencias, no diagnósticos ni tratamientos: eso lo hace el personal sanitario.',
-    'Cuida la privacidad: no publiques datos personales tuyos ni de terceros.',
-    'Si alguien habla de hacerse daño, dile que llame a la línea de crisis de su país y avisa a la moderación.',
-    'Sin spam ni promociones: este es un espacio para cuidarnos, no para vender.',
-    'Serenity es una comunidad para personas de 16 años o más. Si tienes menos, las líneas de ayuda de esta página también te atienden; en España, la Fundación ANAR está pensada para ti.',
+    tk('Respeta siempre a las demás personas: sin juicios, burlas ni ataques.'),
+    tk('Comparte experiencias, no diagnósticos ni tratamientos: eso lo hace el personal sanitario.'),
+    tk('Cuida la privacidad: no publiques datos personales tuyos ni de terceros.'),
+    tk('Si alguien habla de hacerse daño, dile que llame a la línea de crisis de su país y avisa a la moderación.'),
+    tk('Sin spam ni promociones: este es un espacio para cuidarnos, no para vender.'),
+    tk('Serenity es una comunidad para personas de 16 años o más. Si tienes menos, las líneas de ayuda de esta página también te atienden; en España, la Fundación ANAR está pensada para ti.'),
   ];
 }

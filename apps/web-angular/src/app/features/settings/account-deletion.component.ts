@@ -7,6 +7,8 @@ import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * «Eliminar mi cuenta» (ADR 0018). Asking is not leaving: the account keeps
@@ -17,52 +19,50 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-account-deletion',
   standalone: true,
-  imports: [FormsModule, RouterLink, AppIconComponent],
+  imports: [TPipe, FormsModule, RouterLink, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="settings-block account-deletion">
-      <h3><app-icon name="trash" [size]="13" /> Eliminar mi cuenta</h3>
+      <h3><app-icon name="trash" [size]="13" /> {{ 'Eliminar mi cuenta' | t }}</h3>
       @if (scheduledFor(); as day) {
         <p class="muted" role="status">
-          Pediste la baja. Tu cuenta se eliminará el <strong>{{ dayLabel(day) }}</strong>; hasta entonces todo
-          sigue igual y puedes cambiar de idea con un clic.
+          {{ 'Pediste la baja. Tu cuenta se eliminará el' | t }} <strong>{{ dayLabel(day) }}</strong>{{ '; hasta entonces todo sigue igual y puedes cambiar de idea con un clic.' | t }}
         </p>
         <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="cancel()">
-          {{ busy() ? 'Un momento…' : 'Cancelar la baja y quedarme' }}
+          {{ busy() ? ('Un momento…' | t) : ('Cancelar la baja y quedarme' | t) }}
         </button>
       } @else if (!open()) {
         <p class="muted">
-          Si decides irte, la cuenta se elimina catorce días después de pedirlo, no hoy: un plazo para
-          pensarlo con calma, y una forma de cancelarlo aquí mismo si cambias de idea.
+          {{ 'Si decides irte, la cuenta se elimina catorce días después de pedirlo, no hoy: un plazo para pensarlo con calma, y una forma de cancelarlo aquí mismo si cambias de idea.' | t }}
         </p>
-        <button class="btn btn-ghost btn-sm" type="button" (click)="open.set(true)">Quiero eliminar mi cuenta</button>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="open.set(true)">{{ 'Quiero eliminar mi cuenta' | t }}</button>
       } @else {
-        <p class="muted">Qué pasa cuando se cumpla el plazo:</p>
+        <p class="muted">{{ 'Qué pasa cuando se cumpla el plazo:' | t }}</p>
         <ul class="deletion-facts">
-          <li><strong>Se borran</strong> tu perfil, tu avatar, tu diario de ánimo, tus marcadores, a quién sigues y las notificaciones de este dispositivo.</li>
-          <li><strong>Permanecen</strong> los mensajes que escribiste en hilos, muros y conversaciones, con tu nombre de usuario, porque forman parte de las conversaciones de otras personas; si quieres, bórralos tú antes.</li>
-          <li>Tu nombre de usuario queda reservado y no se podrá volver a entrar con la cuenta.</li>
-          <li>Puedes <strong>descargar tus datos</strong> antes desde «Mis datos», aquí arriba.</li>
+          <li><strong>{{ 'Se borran' | t }}</strong> {{ 'tu perfil, tu avatar, tu diario de ánimo, tus marcadores, a quién sigues y las notificaciones de este dispositivo.' | t }}</li>
+          <li><strong>{{ 'Permanecen' | t }}</strong> {{ 'los mensajes que escribiste en hilos, muros y conversaciones, con tu nombre de usuario, porque forman parte de las conversaciones de otras personas; si quieres, bórralos tú antes.' | t }}</li>
+          <li>{{ 'Tu nombre de usuario queda reservado y no se podrá volver a entrar con la cuenta.' | t }}</li>
+          <li>{{ 'Puedes' | t }} <strong>{{ 'descargar tus datos' | t }}</strong> {{ 'antes desde «Mis datos», aquí arriba.' | t }}</li>
         </ul>
         <p class="muted">
-          Si te vas porque lo estás pasando mal, no tienes que hacerlo en soledad:
-          <a routerLink="/ayuda">aquí hay personas disponibles para escucharte</a>. La decisión sigue siendo tuya.
+          {{ 'Si te vas porque lo estás pasando mal, no tienes que hacerlo en soledad:' | t }}
+          <a routerLink="/ayuda">{{ 'aquí hay personas disponibles para escucharte' | t }}</a>{{ '. La decisión sigue siendo tuya.' | t }}
         </p>
         <label class="field">
-          <span>Tu contraseña, para confirmar que eres tú</span>
+          <span>{{ 'Tu contraseña, para confirmar que eres tú' | t }}</span>
           <input type="password" autocomplete="current-password" [(ngModel)]="password" />
         </label>
         @if (auth.user()?.totpEnabled) {
           <label class="field">
-            <span>Código de tu aplicación de segundo factor</span>
+            <span>{{ 'Código de tu aplicación de segundo factor' | t }}</span>
             <input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" [(ngModel)]="totp" />
           </label>
         }
         <div class="deletion-actions">
           <button class="btn btn-danger" type="button" [disabled]="busy() || !password()" (click)="request()">
-            {{ busy() ? 'Enviando…' : 'Pedir la baja (se aplica en 14 días)' }}
+            {{ busy() ? ('Enviando…' | t) : ('Pedir la baja (se aplica en 14 días)' | t) }}
           </button>
-          <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="close()">Mejor no</button>
+          <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="close()">{{ 'Mejor no' | t }}</button>
         </div>
       }
     </div>
@@ -76,6 +76,7 @@ export class AccountDeletionComponent {
   readonly auth = inject(AuthStore);
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
+  private readonly i18n = inject(I18nService);
 
   readonly open = signal(false);
   readonly busy = signal(false);
@@ -85,7 +86,7 @@ export class AccountDeletionComponent {
 
   /** «jueves, 23 de octubre de 2026». */
   dayLabel(iso: string): string {
-    return new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    return new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
       .format(new Date(iso));
   }
 
@@ -105,12 +106,12 @@ export class AccountDeletionComponent {
         this.busy.set(false);
         this.auth.updateUser(user);
         this.close();
-        this.toast.info('Baja registrada. Se aplicará el ' + this.dayLabel(user.deletionScheduledFor ?? '')
-          + '; puedes cancelarla desde aquí cuando quieras.');
+        this.toast.info(this.i18n.t('Baja registrada. Se aplicará el {date}; puedes cancelarla desde aquí cuando quieras.',
+          { date: this.dayLabel(user.deletionScheduledFor ?? '') }));
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo registrar la baja. Inténtalo de nuevo.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo registrar la baja. Inténtalo de nuevo.')));
       },
     });
   }
@@ -124,11 +125,11 @@ export class AccountDeletionComponent {
       next: (user) => {
         this.busy.set(false);
         this.auth.updateUser(user);
-        this.toast.info('Baja cancelada. Nos alegra que te quedes.');
+        this.toast.info(this.i18n.t('Baja cancelada. Nos alegra que te quedes.'));
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo cancelar la baja. Inténtalo de nuevo.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cancelar la baja. Inténtalo de nuevo.')));
       },
     });
   }

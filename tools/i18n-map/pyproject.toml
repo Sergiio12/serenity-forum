@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "serenity-i18n-map"
+version = "1.0.0"
+description = "Mapa de la internacionalización del SPA de Serenity Forum: cruza las claves `| t` de las plantillas con los diccionarios, mide el texto sin traducir y envuelve plantillas nuevas"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-only" }
+authors = [{ name = "Serenity Forum" }]
+keywords = ["i18n", "angular", "docs"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Internationalization",
+]
+# Solo la librería estándar: la puerta corre sin instalar nada, en local y en CI.
+dependencies = []
+
+[project.optional-dependencies]
+lint = ["ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+serenity-i18n-map = "serenity_i18n_map.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = []
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+mypy_path = "src"

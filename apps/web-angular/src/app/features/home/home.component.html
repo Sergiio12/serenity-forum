@@ -1,36 +1,36 @@
 <div class="forum-shell">
   <!-- Central column -->
   <div class="forum-main">
-    <section class="notice-banner" aria-label="Bienvenida">
+    <section class="notice-banner" [attr.aria-label]="'Bienvenida' | t">
       <span class="notice-icon" aria-hidden="true"><app-icon name="smile-plus" [size]="19" /></span>
       <div class="notice-copy">
-        <strong>Un espacio tranquilo para hablar, escuchar y mejorar.</strong>
-        <span>Comunidad de salud mental abierta 24 h, con la guía del equipo de Serenity.</span>
+        <strong>{{ 'Un espacio tranquilo para hablar, escuchar y mejorar.' | t }}</strong>
+        <span>{{ 'Comunidad de salud mental abierta 24 h, con la guía del equipo de Serenity.' | t }}</span>
       </div>
       <div class="notice-actions">
         @if (auth.isAuthenticated()) {
           <a class="btn btn-brand" routerLink="/c/desahogo/nuevo">
-            <app-icon name="edit" [size]="14" /> Crear hilo
+            <app-icon name="edit" [size]="14" /> {{ 'Crear hilo' | t }}
           </a>
         } @else {
           <a class="btn btn-brand" routerLink="/register">
-            <app-icon name="smile-plus" [size]="14" /> Únete a Serenity
+            <app-icon name="smile-plus" [size]="14" /> {{ 'Únete a Serenity' | t }}
           </a>
         }
         <a class="btn btn-ghost" routerLink="/novedades">
-          <app-icon name="rss" [size]="14" /> Qué hay de nuevo
+          <app-icon name="rss" [size]="14" /> {{ 'Qué hay de nuevo' | t }}
         </a>
         @if (anyUnread()) {
           <button class="btn btn-ghost" type="button" (click)="markAllRead()"
-                  [disabled]="markingRead()" aria-label="Marcar todos los foros como leídos">
-            <app-icon name="check" [size]="14" /> Marcar leído
+                  [disabled]="markingRead()" [attr.aria-label]="'Marcar todos los foros como leídos' | t">
+            <app-icon name="check" [size]="14" /> {{ 'Marcar leído' | t }}
           </button>
         }
       </div>
     </section>
 
     @if (loading()) {
-      <div class="loading" role="status" aria-label="Cargando el foro">
+      <div class="loading" role="status" [attr.aria-label]="'Cargando el foro' | t">
         <div class="skeleton-block" aria-hidden="true"></div>
         <div class="skeleton-block" aria-hidden="true"></div>
         <div class="skeleton-block" aria-hidden="true"></div>
@@ -39,9 +39,9 @@
     } @else if (failed()) {
       <div class="empty-state">
         <app-icon name="warn" [size]="26" aria-hidden="true" />
-        <h3>No pudimos cargar el índice del foro</h3>
-        <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-        <button class="btn btn-ghost" type="button" (click)="loadCategories()">Reintentar</button>
+        <h3>{{ 'No pudimos cargar el índice del foro' | t }}</h3>
+        <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+        <button class="btn btn-ghost" type="button" (click)="loadCategories()">{{ 'Reintentar' | t }}</button>
       </div>
     } @else {
       @for (group of groups(); track group.slug) {
@@ -60,26 +60,26 @@
               <div class="board-row" [class.unread]="forum.unread === true">
                 <span class="board-icon" aria-hidden="true"><app-icon [name]="iconOf(forum.slug)" [size]="20" /></span>
                 <span class="read-dot" [class.on]="forum.unread === true"
-                      [attr.aria-label]="forum.unread ? 'Nuevos mensajes' : 'Sin mensajes nuevos'"></span>
+                      [attr.aria-label]="forum.unread ? ('Nuevos mensajes' | t) : ('Sin mensajes nuevos' | t)"></span>
 
                 <div class="board-main">
                   <a class="board-name" [routerLink]="['/c', forum.slug]">{{ forum.name }}</a>
                   @if ((forum.newThreads ?? 0) > 0) {
-                    <span class="new-count" [title]="forum.newThreads + (forum.newThreads === 1 ? ' hilo sin leer' : ' hilos sin leer')">
-                      {{ forum.newThreads }} nuevo{{ forum.newThreads === 1 ? '' : 's' }}
+                    <span class="new-count" [title]="forum.newThreads === 1 ? ('1 hilo sin leer' | t) : ('{n} hilos sin leer' | t: { n: forum.newThreads })">
+                      {{ forum.newThreads === 1 ? ('1 nuevo' | t) : ('{n} nuevos' | t: { n: forum.newThreads }) }}
                     </span>
                   }
                   <p class="board-desc">{{ forum.description }}</p>
                   <div class="board-links">
-                    <a [routerLink]="['/c', forum.slug]">Ver hilos</a>
+                    <a [routerLink]="['/c', forum.slug]">{{ 'Ver hilos' | t }}</a>
                     <span class="dot-sep" aria-hidden="true">·</span>
-                    <a [routerLink]="['/c', forum.slug, 'nuevo']">Publicar</a>
+                    <a [routerLink]="['/c', forum.slug, 'nuevo']">{{ 'Publicar' | t }}</a>
                     @if (forum.unread === true && auth.isAuthenticated()) {
                       <span class="dot-sep" aria-hidden="true">·</span>
                       <button class="btn-link btn-mark-read" type="button" (click)="markBoardRead(forum.slug)"
                               [disabled]="markingBoards().has(forum.slug)"
-                              [attr.aria-label]="'Marcar ' + forum.name + ' como leído'">
-                        Marcar leído
+                              [attr.aria-label]="'Marcar {name} como leído' | t: { name: forum.name }">
+                        {{ 'Marcar leído' | t }}
                       </button>
                     }
                   </div>
@@ -87,7 +87,7 @@
 
                 <div class="board-stats">
                   <div class="stat"><strong>{{ forum.threadsCount }}</strong><span>{{ forum.threadsCount === 1 ? 'hilo' : 'hilos' }}</span></div>
-                  <div class="stat"><strong>{{ forum.messagesCount }}</strong><span>mensajes</span></div>
+                  <div class="stat"><strong>{{ forum.messagesCount }}</strong><span>{{ 'mensajes' | t }}</span></div>
                 </div>
 
                 <div class="board-latest">
@@ -97,12 +97,12 @@
                     <div class="latest-text">
                       <a [routerLink]="['/t', latest.threadKey || latest.threadId]"
                          [fragment]="latest.postKey ? 'post-' + latest.postKey : undefined"
-                         class="latest-title" [title]="latest.postKey ? 'Ir al último mensaje' : latest.threadTitle">{{ latest.threadTitle }}</a>
+                         class="latest-title" [title]="latest.postKey ? ('Ir al último mensaje' | t) : latest.threadTitle">{{ latest.threadTitle }}</a>
                       <span class="muted"><a class="username-link" [routerLink]="['/miembros', latest.authorUsername]"
                          [appMemberCard]="latest.authorUsername">{{ latest.authorUsername }}</a> · {{ latest.at | timeAgo }}</span>
                     </div>
                   } @else {
-                    <span class="muted">Sin mensajes aún</span>
+                    <span class="muted">{{ 'Sin mensajes aún' | t }}</span>
                   }
                 </div>
               </div>
@@ -116,33 +116,33 @@
   <!-- Widget rail -->
   <aside class="right-rail">
     @if (auth.isAuthenticated()) {
-      <section class="card mood-widget" aria-label="Registro diario de ánimo">
+      <section class="card mood-widget" [attr.aria-label]="'Registro diario de ánimo' | t">
         <div class="card-header">
-          <h2><app-icon name="heart" [size]="15" /> ¿Cómo estás hoy?</h2>
+          <h2><app-icon name="heart" [size]="15" /> {{ '¿Cómo estás hoy?' | t }}</h2>
           @if (mood(); as m) {
             @if (m.streak > 0 && !auth.isPaused()) {
               <span class="spacer"></span>
-              <span class="mood-streak" [title]="'Mejor racha: ' + m.longest + (m.longest === 1 ? ' día' : ' días')">
-                <app-icon name="check" [size]="12" /> {{ m.streak }} día{{ m.streak === 1 ? '' : 's' }}
+              <span class="mood-streak" [title]="m.longest === 1 ? ('Mejor racha: 1 día' | t) : ('Mejor racha: {n} días' | t: { n: m.longest })">
+                <app-icon name="check" [size]="12" /> {{ m.streak === 1 ? ('1 día' | t) : ('{n} días' | t: { n: m.streak }) }}
               </span>
             }
           }
         </div>
         <div class="card-body">
-          <div class="mood-scale" role="group" aria-label="Ánimo de hoy, del 1 al 5">
+          <div class="mood-scale" role="group" [attr.aria-label]="'Ánimo de hoy, del 1 al 5' | t">
             @for (option of moodOptions; track option.value) {
               <button type="button" class="mood-btn" [class]="'mood-' + option.value"
                       [class.picked]="pickedMood() === option.value"
                       (click)="pickedMood.set(option.value)"
                       [attr.aria-pressed]="pickedMood() === option.value"
-                      [title]="option.label">{{ option.value }}</button>
+                      [title]="option.label | t">{{ option.value }}</button>
             }
           </div>
-          <div class="mood-ends" aria-hidden="true"><span>Muy bajo</span><span>Genial</span></div>
+          <div class="mood-ends" aria-hidden="true"><span>{{ 'Muy bajo' | t }}</span><span>{{ 'Genial' | t }}</span></div>
           <p class="mood-label">{{ moodLabel() }}</p>
           @if (pickedMood() !== null) {
             <input class="mood-note" type="text" maxlength="500" autocomplete="off"
-                   placeholder="Una nota para ti, solo para ti"
+                   [attr.placeholder]="'Una nota para ti, solo para ti' | t"
                    [value]="moodNote()" (input)="moodNote.set($any($event.target).value)" />
             <button class="btn btn-ghost btn-sm mood-save" type="button"
                     (click)="saveMood()" [disabled]="moodBusy()">
@@ -150,7 +150,7 @@
             </button>
           }
           @if (mood()?.recent?.length) {
-            <div class="mood-strip" aria-label="Tus últimos registros">
+            <div class="mood-strip" [attr.aria-label]="'Tus últimos registros' | t">
               @for (day of mood()!.recent; track day.date) {
                 <span class="mood-dot" [class]="'mood-' + day.mood" [title]="day.date"></span>
               }
@@ -162,20 +162,20 @@
 
     <section class="card promo-talk" aria-labelledby="promo-talk-title">
       <div class="card-header">
-        <h2 id="promo-talk-title"><app-icon name="message" [size]="15" /> ¿Te apetece hablar?</h2>
+        <h2 id="promo-talk-title"><app-icon name="message" [size]="15" /> {{ '¿Te apetece hablar?' | t }}</h2>
       </div>
       <div class="card-body">
         <p>
           @if (onlineTotal() > 1) {
-            Hay {{ onlineTotal() - (auth.isAuthenticated() ? 1 : 0) }} personas conectadas ahora mismo; siempre hay alguien que escucha.
+            {{ 'Hay {n} personas conectadas ahora mismo; siempre hay alguien que escucha.' | t: { n: onlineTotal() - (auth.isAuthenticated() ? 1 : 0) } }}
           } @else {
-            Escribe cuando lo necesites: el foro se lee a cualquier hora y alguien te responderá.
+            {{ 'Escribe cuando lo necesites: el foro se lee a cualquier hora y alguien te responderá.' | t }}
           }
         </p>
         @if (auth.isAuthenticated()) {
-          <a class="btn btn-primary btn-sm" routerLink="/mensajes/nueva"><app-icon name="edit" [size]="13" /> Escribir un mensaje</a>
+          <a class="btn btn-primary btn-sm" routerLink="/mensajes/nueva"><app-icon name="edit" [size]="13" /> {{ 'Escribir un mensaje' | t }}</a>
         } @else {
-          <a class="btn btn-primary btn-sm" routerLink="/register">Únete y participa</a>
+          <a class="btn btn-primary btn-sm" routerLink="/register">{{ 'Únete y participa' | t }}</a>
         }
       </div>
     </section>
@@ -183,9 +183,9 @@
     @if (trending().length > 0) {
       <section class="card trending-card">
         <div class="card-header">
-          <h2><app-icon name="chart" [size]="15" /> Tendencias de la semana</h2>
+          <h2><app-icon name="chart" [size]="15" /> {{ 'Tendencias de la semana' | t }}</h2>
           <span class="spacer"></span>
-          <span class="muted">Lo más activo ahora mismo</span>
+          <span class="muted">{{ 'Lo más activo ahora mismo' | t }}</span>
         </div>
         <ol class="trending-list">
           @for (thread of trending(); track thread.id; let i = $index) {
@@ -207,9 +207,9 @@
     }
 
     <section class="card team-card">
-      <div class="card-header"><h2>Equipo en línea</h2></div>
+      <div class="card-header"><h2>{{ 'Equipo en línea' | t }}</h2></div>
       @if (teamOnline().length === 0) {
-        <div class="card-body muted">El equipo está descansando ahora mismo; la cola de moderación sigue atendida.</div>
+        <div class="card-body muted">{{ 'El equipo está descansando ahora mismo; la cola de moderación sigue atendida.' | t }}</div>
       }
       @for (member of teamOnline(); track member.username) {
         <div class="team-row">
@@ -218,7 +218,7 @@
             <a class="team-name" [class.admin]="member.role === 'ADMIN'" [routerLink]="['/miembros', member.username]"
                [appMemberCard]="member">{{ member.username }}</a>
             <span class="team-role">
-              @if (member.role === 'ADMIN') { Administración } @else { Equipo de apoyo }
+              @if (member.role === 'ADMIN') { {{ 'Administración' | t }} } @else { {{ 'Equipo de apoyo' | t }} }
             </span>
           </div>
         </div>
@@ -227,22 +227,22 @@
 
     <section class="card resources-card">
       <div class="resources-body">
-        <h3>¿Necesitas ayuda urgente?</h3>
+        <h3>{{ '¿Necesitas ayuda urgente?' | t }}</h3>
         <p><app-crisis-line lead="" /></p>
-        <a class="promo-btn promo-btn--light" routerLink="/ayuda">Ver recursos</a>
+        <a class="promo-btn promo-btn--light" routerLink="/ayuda">{{ 'Ver recursos' | t }}</a>
       </div>
     </section>
 
     <section class="card stats-card">
-      <div class="card-header"><h2>Comunidad</h2></div>
+      <div class="card-header"><h2>{{ 'Comunidad' | t }}</h2></div>
       <div class="card-body stats-grid">
-        <div class="stat"><strong>{{ stats()?.members ?? '—' }}</strong><span>miembros</span></div>
+        <div class="stat"><strong>{{ stats()?.members ?? '—' }}</strong><span>{{ 'miembros' | t }}</span></div>
         <div class="stat"><strong>{{ stats()?.threads ?? '—' }}</strong><span>{{ (stats()?.threads === 1) ? 'hilo' : 'hilos' }}</span></div>
-        <div class="stat"><strong>{{ stats()?.messages ?? '—' }}</strong><span>mensajes</span></div>
+        <div class="stat"><strong>{{ stats()?.messages ?? '—' }}</strong><span>{{ 'mensajes' | t }}</span></div>
       </div>
       @if (stats()?.latestMemberUsername; as latestMember) {
         <div class="stats-latest">
-          Miembro más reciente:
+          {{ 'Miembro más reciente:' | t }}
           <a routerLink="/miembros/{{ latestMember }}" [appMemberCard]="latestMember">{{ latestMember }}</a>
         </div>
       }
@@ -251,7 +251,7 @@
     @if (birthdays().length > 0) {
       <section class="card birthdays-card">
         <div class="card-header">
-          <h2><app-icon name="cake" [size]="15" /> Cumpleaños</h2>
+          <h2><app-icon name="cake" [size]="15" /> {{ 'Cumpleaños' | t }}</h2>
         </div>
         <ul class="birthday-list">
           @for (entry of birthdays(); track entry.card.username) {
@@ -260,10 +260,11 @@
                 {{ entry.card.username }}
               </a>
               @if (entry.birthdayToday) {
-                <span class="birthday-flag">¡CUMPLE {{ entry.turningAge }} AÑOS HOY!</span>
+                <span class="birthday-flag">{{ '¡CUMPLE {n} AÑOS HOY!' | t: { n: entry.turningAge } }}</span>
               } @else {
-                <span class="muted">cumple {{ entry.turningAge }} años en
-                  {{ entry.daysUntilBirthday }} {{ entry.daysUntilBirthday === 1 ? 'día' : 'días' }}</span>
+                <span class="muted">{{ entry.daysUntilBirthday === 1
+                    ? ('cumple {age} años mañana' | t: { age: entry.turningAge })
+                    : ('cumple {age} años en {n} días' | t: { age: entry.turningAge, n: entry.daysUntilBirthday }) }}</span>
               }
             </li>
           }
@@ -274,9 +275,9 @@
     @if (tagCloud().length > 0) {
       <section class="card tags-widget-card">
         <div class="card-header">
-          <h2><app-icon name="tag" [size]="15" /> Etiquetas populares</h2>
+          <h2><app-icon name="tag" [size]="15" /> {{ 'Etiquetas populares' | t }}</h2>
           <span class="spacer"></span>
-          <a class="muted widget-link" routerLink="/etiquetas">Ver todas</a>
+          <a class="muted widget-link" routerLink="/etiquetas">{{ 'Ver todas' | t }}</a>
         </div>
         <div class="card-body tags-widget">
           @for (tag of tagCloud(); track tag.slug) {
@@ -288,9 +289,9 @@
 
     <section class="card">
       <div class="card-header">
-        <h2>En línea ahora</h2>
+        <h2>{{ 'En línea ahora' | t }}</h2>
         <span class="spacer"></span>
-        <a class="muted widget-link" routerLink="/conectados">Ver todos</a>
+        <a class="muted widget-link" routerLink="/conectados">{{ 'Ver todos' | t }}</a>
       </div>
       <div class="card-body online-widget">
         <span class="count">{{ communityOnlineCount() }} {{ communityOnlineCount() === 1 ? 'miembro conectado' : 'miembros conectados' }}</span>

@@ -11,6 +11,8 @@ import { FeedbackService } from '../../core/feedback.service';
 import { safeReturnUrl } from '../../core/return-url';
 import { problemMessage } from '../../core/problem-detail';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Registration page. The username is the member's one public identity: it is
@@ -20,7 +22,7 @@ import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.compon
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CrisisLineComponent, FormsModule, RouterLink, AppIconComponent],
+  imports: [TPipe, CrisisLineComponent, FormsModule, RouterLink, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
   styleUrl: './auth.scss',
@@ -31,6 +33,7 @@ export class RegisterComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(FeedbackService);
+  private readonly i18n = inject(I18nService);
 
   /**
    * Where the visitor was going when asked to sign in, if anywhere: a new
@@ -96,12 +99,12 @@ export class RegisterComponent {
     if (!RegisterComponent.USERNAME_PATTERN.test(candidate)) {
       this.usernameStatus.set('invalid');
       this.usernameMessage.set(candidate.length < 3 || candidate.length > 20
-          ? 'Debe tener entre 3 y 20 caracteres.'
-          : 'Solo letras, números y guion bajo, sin espacios ni acentos.');
+          ? this.i18n.t('Debe tener entre 3 y 20 caracteres.')
+          : this.i18n.t('Solo letras, números y guion bajo, sin espacios ni acentos.'));
       return;
     }
     this.usernameStatus.set('checking');
-    this.usernameMessage.set('Comprobando disponibilidad…');
+    this.usernameMessage.set(this.i18n.t('Comprobando disponibilidad…'));
     this.availabilityTimer = setTimeout(() => this.checkAvailability(candidate), 350);
   }
 
@@ -135,7 +138,7 @@ export class RegisterComponent {
       return;
     }
     if (this.accessMode() === 'PRIVATE' && !this.inviteCode().trim()) {
-      this.error.set('Este foro es privado: necesitas un código de invitación.');
+      this.error.set(this.i18n.t('Este foro es privado: necesitas un código de invitación.'));
       return;
     }
     this.sending.set(true);
@@ -148,7 +151,7 @@ export class RegisterComponent {
       },
       error: (err) => {
         this.sending.set(false);
-        this.error.set(problemMessage(err, 'No se pudo crear la cuenta.'));
+        this.error.set(problemMessage(err, this.i18n.t('No se pudo crear la cuenta.')));
       },
     });
   }

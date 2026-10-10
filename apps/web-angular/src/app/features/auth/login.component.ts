@@ -9,6 +9,8 @@ import { afterLoginUrl, safeReturnUrl } from '../../core/return-url';
 import { problemMessage } from '../../core/problem-detail';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Login page in the style of a dedicated sign-in portal: brand hero,
@@ -20,7 +22,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective],
+  imports: [TPipe, CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './auth.scss',
@@ -31,6 +33,7 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(FeedbackService);
+  private readonly i18n = inject(I18nService);
 
   /** While the board is private the login becomes the front door for everyone. */
   readonly privateBoard = signal(false);
@@ -81,7 +84,7 @@ export class LoginComponent {
         },
         error: (error) => {
           this.sending.set(false);
-          this.toast.error(problemMessage(error, 'No se pudo iniciar sesión.'));
+          this.toast.error(problemMessage(error, this.i18n.t('No se pudo iniciar sesión.')));
         },
       });
   }
@@ -101,7 +104,7 @@ export class LoginComponent {
       },
       error: () => {
         this.sending.set(false);
-        this.toast.error('Código incorrecto o caducado. Inténtalo de nuevo.');
+        this.toast.error(this.i18n.t('Código incorrecto o caducado. Inténtalo de nuevo.'));
       },
     });
   }

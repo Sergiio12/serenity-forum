@@ -4,25 +4,23 @@
       <span class="brand-dot"></span>
       <span class="brand-name">Serenity</span>
     </div>
-    <span class="brand-sub">foro de salud mental</span>
+    <span class="brand-sub">{{ 'foro de salud mental' | t }}</span>
   </div>
 
   <section class="card auth-card">
-    <h1 class="auth-title">Crear cuenta</h1>
+    <h1 class="auth-title">{{ 'Crear cuenta' | t }}</h1>
 
     <div class="auth-notice">
-      Elige un nombre de usuario único: será tu identidad en todo el foro.
-      No hace falta dar datos personales; aquí te escuchamos sin juicios.
+      {{ 'Elige un nombre de usuario único: será tu identidad en todo el foro. No hace falta dar datos personales; aquí te escuchamos sin juicios.' | t }}
     </div>
 
     <form (ngSubmit)="submit()">
       <div class="form-field">
-        <label for="username">Nombre de usuario (obligatorio y único)</label>
+        <label for="username">{{ 'Nombre de usuario (obligatorio y único)' | t }}</label>
         <input id="username" type="text" name="username" autocomplete="username" spellcheck="false"
                [ngModel]="username()" (ngModelChange)="onUsernameInput($event)" required />
         <span class="field-hint">
-          Es tu identidad en todo el foro: publicaciones, likes, sanciones… Nadie más podrá usarlo.
-          De 3 a 20 caracteres: letras, números o guion bajo.
+          {{ 'Es tu identidad en todo el foro: publicaciones, likes, sanciones… Nadie más podrá usarlo. De 3 a 20 caracteres: letras, números o guion bajo.' | t }}
         </span>
         @if (usernameStatus() !== 'idle') {
           <span class="username-status" [class]="usernameStatus()">
@@ -35,19 +33,18 @@
           </span>
         }
         @if (usernameInvalid()) {
-          <span class="field-error">Revisa el nombre de usuario: 3–20 caracteres sin espacios.</span>
+          <span class="field-error">{{ 'Revisa el nombre de usuario: 3–20 caracteres sin espacios.' | t }}</span>
         }
       </div>
 
       <div class="form-field">
-        <label for="email">Correo electrónico</label>
+        <label for="email">{{ 'Correo electrónico' | t }}</label>
         <input id="email" type="email" name="email" autocomplete="email"
                [ngModel]="email()" (ngModelChange)="email.set($event)" required />
       </div>
 
       <div class="form-field">
-        <label for="password">Contraseña (mínimo 10 caracteres, con mayúsculas, minúsculas y números,
-          sin tu nombre ni tu correo)</label>
+        <label for="password">{{ 'Contraseña (mínimo 10 caracteres, con mayúsculas, minúsculas y números, sin tu nombre ni tu correo)' | t }}</label>
         <input id="password" type="password" name="password" autocomplete="new-password"
                [ngModel]="password()" (ngModelChange)="password.set($event)" required />
         @if (passwordInvalid()) {
@@ -57,29 +54,29 @@
 
       @if (accessMode() === 'PRIVATE') {
         <div class="form-field">
-          <label for="invite">Código de invitación</label>
+          <label for="invite">{{ 'Código de invitación' | t }}</label>
           <input id="invite" type="text" name="inviteCode" maxlength="32" autocomplete="off"
-                 placeholder="XXXX-XXXX-XXXX" [ngModel]="inviteCode()" (ngModelChange)="inviteCode.set($event)" />
-          <span class="field-hint muted">Este foro es privado: la administración te habrá dado un código de un solo uso.</span>
+                 [attr.placeholder]="'XXXX-XXXX-XXXX' | t" [ngModel]="inviteCode()" (ngModelChange)="inviteCode.set($event)" />
+          <span class="field-hint muted">{{ 'Este foro es privado: la administración te habrá dado un código de un solo uso.' | t }}</span>
         </div>
       }
 
       <label class="check-row">
         <input type="checkbox" [ngModel]="acceptsRules()" (ngModelChange)="acceptsRules.set($event)" name="rules" />
-        <span>Leo y acepto las <a routerLink="/ayuda">normas de la comunidad</a>: respeto cero juicios.</span>
+        <span>{{ 'Leo y acepto las' | t }} <a routerLink="/ayuda">{{ 'normas de la comunidad' | t }}</a>{{ ': respeto cero juicios.' | t }}</span>
       </label>
 
       <label class="check-row">
         <input type="checkbox" [ngModel]="confirmsAge()" (ngModelChange)="confirmsAge.set($event)" name="age" />
-        <span>Tengo {{ minimumAge() }} años o más. Serenity es una comunidad para personas de esa edad en adelante; si tienes menos, en la <a routerLink="/ayuda">página de ayuda</a> hay líneas pensadas para ti.</span>
+        <span>{{ 'Tengo {age} años o más. Serenity es una comunidad para personas de esa edad en adelante; si tienes menos, en la' | t: { age: minimumAge() } }} <a routerLink="/ayuda">{{ 'página de ayuda' | t }}</a> {{ 'hay líneas pensadas para ti.' | t }}</span>
       </label>
 
       <button class="btn btn-brand btn-block" type="submit" [disabled]="sending() || !acceptsRules() || !confirmsAge()">
-        {{ sending() ? 'Creando cuenta…' : 'Crear cuenta' }}
+        {{ sending() ? ('Creando cuenta…' | t) : ('Crear cuenta' | t) }}
       </button>
     </form>
 
-    <p class="auth-switch muted">¿Ya tienes cuenta? <a routerLink="/login" [queryParams]="loginParams()">Entrar</a></p>
+    <p class="auth-switch muted">{{ '¿Ya tienes cuenta?' | t }} <a routerLink="/login" [queryParams]="loginParams()">{{ 'Entrar' | t }}</a></p>
   </section>
 
   <p class="auth-crisis"><app-crisis-line [helpLink]="true" /></p>

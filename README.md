@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.109.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.110.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -678,8 +678,9 @@ technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rus
   examples/demo.rs     cuadro de mando de ejemplo: `make audit-rs-demo`
   desktop/             aplicación gráfica de escritorio (Java 21 + Swing, solo JDK): `make audit-desktop-run`
   desktop/packaging/   icono del instalador de Windows (.exe por jpackage: `scripts\audit-desktop-installer.ps1`)
-tools/                               9 herramientas propias (8 en Python, 1 en Zig)
+tools/                               10 herramientas propias (9 en Python, 1 en Zig)
   a11y-audit/          contraste WCAG AA de los tokens del tema
+  i18n-map/            claves `| t` de la SPA frente a los diccionarios; cobertura y envoltura de plantillas
   api-surface-map/     cruza frontend, backend y docs/API.md (rotas, sin documentar, fantasmas)
   audit-viewer/        consola del registro de auditoría, con redacción de datos
   deps-audit/          política sobre npm audit y sobre las dependencias Maven
@@ -727,6 +728,7 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 | [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid. | `python3 -m serenity_schema_map check` |
 | [`tools/doctor`](tools/doctor/README.md) | Python | Diagnóstico del entorno: versiones, secuencia de migraciones, configuración, artefactos y servicios vivos, con la reparación junto a cada hallazgo. | `python3 -m serenity_doctor --repo .` |
 | [`tools/a11y-audit`](tools/a11y-audit/README.md) | Python | Contraste WCAG AA de los tokens del tema (claro, oscuro y modo calma), con política en `.a11y-audit.json`. | `python3 -m serenity_a11y_audit check` |
+| [`tools/i18n-map`](tools/i18n-map/README.md) | Python | Cruza las claves `'texto' \| t` y `t('texto')` de la SPA con `src/assets/i18n/*.json`: claves sin traducir, entradas huérfanas, marcadores que no coinciden y pantallas a medias fallan; `report` mide la cobertura y `wrap` envuelve una plantilla nueva. | `make i18n-check` |
 | [`tools/audit-viewer`](tools/audit-viewer/README.md) | Python + Tkinter | Lee el registro de auditoría (API o volcado), lo filtra, lo resume, lo exporta y lo redacta para poder compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
 
 ```bash
@@ -790,7 +792,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
 | `Avisos Maven (GitHub Advisory DB)` | La misma política sobre los jars del backend: `mvn dependency:list` cruzado con la GitHub Advisory Database (ADR 0022) |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
-| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff y ShellCheck (`TOOLS_STRICT=1`: si faltan, falla), pruebas del auditor, auditoría estática (`tools/guard --strict`: los avisos también bloquean), superficie API cruzada, esquema reproducido, contraste WCAG AA, variables de despliegue reenviadas por compose (`make deploy-env-check`) y el cableado de las propias puertas (`make gates-check`) |
+| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff y ShellCheck (`TOOLS_STRICT=1`: si faltan, falla), pruebas del auditor, auditoría estática (`tools/guard --strict`: los avisos también bloquean), superficie API cruzada, esquema reproducido, contraste WCAG AA, diccionarios de la interfaz sincronizados (`make i18n-check`), variables de despliegue reenviadas por compose (`make deploy-env-check`) y el cableado de las propias puertas (`make gates-check`) |
 | `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las pruebas del módulo, con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
 | `Aplicación de escritorio de la auditoría (Java 21 + Swing)` | Checkstyle con las reglas de la API y 28 pruebas JUnit en modo headless; las capturas PNG que pintan se publican como artefacto. Después, la parte portátil del instalador: JAR + runtime `jlink` + imagen `jpackage` (`make audit-desktop-package`) |
 | `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |

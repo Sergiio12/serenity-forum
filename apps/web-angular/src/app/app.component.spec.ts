@@ -255,6 +255,31 @@ describe('AppComponent — cascarón del foro', () => {
     expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
   });
 
+  it('el selector de idioma del pie traduce la cabecera y el pie, persiste y marca <html lang>', () => {
+    boot();
+    const host: HTMLElement = fixture.nativeElement;
+    const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('.lang-switch .lang-btn'));
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Español', 'English']);
+    expect(host.querySelector('.skip-link')?.textContent).toBe('Saltar al contenido principal');
+    expect(host.querySelector('.auth-buttons .btn-ghost')?.textContent).toBe('Entrar');
+
+    buttons[1].click();
+    fixture.detectChanges();
+
+    expect(host.querySelector('.skip-link')?.textContent).toBe('Skip to main content');
+    expect(host.querySelector('.auth-buttons .btn-ghost')?.textContent).toBe('Sign in');
+    expect(host.querySelector('.main-nav a')?.textContent?.trim()).toBe('Forums');
+    expect(host.querySelector('.header-search input')?.getAttribute('placeholder')).toBe('Search threads, posts and members…');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('serenity.lang')).toBe('en');
+    expect(document.documentElement.getAttribute('lang')).toBe('en');
+
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(host.querySelector('.skip-link')?.textContent).toBe('Saltar al contenido principal');
+    expect(document.documentElement.getAttribute('lang')).toBe('es');
+  });
+
   it('un clic en una @mención dentro de un mensaje navega por el router, sin recargar la página', () => {
     boot();
     const router = TestBed.inject(Router);

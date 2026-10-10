@@ -5,6 +5,8 @@ import { ForumApi } from '../../core/forum-api.service';
 import { EmailDigestState } from '../../core/models/api.models';
 import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * «Resumen semanal por correo» (ADR 0024). Asking here is only half of it: the
@@ -15,45 +17,41 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-email-digest',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [TPipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (state(); as digest) {
       @if (digest.available) {
         <div class="settings-block email-digest">
-          <h3><app-icon name="mail" [size]="13" /> Resumen semanal por correo</h3>
+          <h3><app-icon name="mail" [size]="13" /> {{ 'Resumen semanal por correo' | t }}</h3>
           @switch (digest.status) {
             @case ('active') {
               <p class="muted" role="status">
-                Activo: cada lunes recibes en <strong>{{ digest.email }}</strong> un resumen con la actividad de los
-                hilos y etiquetas que sigues y lo más comentado. Solo conversaciones públicas, nunca mensajes privados;
-                si una semana no hay nada nuevo, no se envía.
-                @if (digest.lastSentAt; as sent) { Último envío: {{ dayLabel(sent) }}. }
+                {{ 'Activo: cada lunes recibes en' | t }} <strong>{{ digest.email }}</strong>
+                {{ 'un resumen con la actividad de los hilos y etiquetas que sigues y lo más comentado. Solo conversaciones públicas, nunca mensajes privados; si una semana no hay nada nuevo, no se envía.' | t }}
+                @if (digest.lastSentAt; as sent) { {{ 'Último envío: {date}.' | t: { date: dayLabel(sent) } }} }
               </p>
               <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="cancel()">
-                {{ busy() ? 'Un momento…' : 'Dejar de recibirlo' }}
+                {{ busy() ? ('Un momento…' | t) : ('Dejar de recibirlo' | t) }}
               </button>
             }
             @case ('pending') {
               <p class="muted" role="status">
-                Te hemos enviado un enlace a <strong>{{ digest.email }}</strong>. Ábrelo para confirmar que la dirección
-                es tuya; hasta entonces no se envía ningún resumen. El enlace caduca en 48 horas.
+                {{ 'Te hemos enviado un enlace a' | t }} <strong>{{ digest.email }}</strong>{{ '. Ábrelo para confirmar que la dirección es tuya; hasta entonces no se envía ningún resumen. El enlace caduca en 48 horas.' | t }}
               </p>
               <div class="digest-actions">
                 <button class="btn btn-ghost btn-sm" type="button" [disabled]="busy()" (click)="request()">
-                  {{ busy() ? 'Enviando…' : 'Volver a enviar el enlace' }}
+                  {{ busy() ? ('Enviando…' | t) : ('Volver a enviar el enlace' | t) }}
                 </button>
-                <button class="btn btn-ghost btn-sm" type="button" [disabled]="busy()" (click)="cancel()">Cancelar</button>
+                <button class="btn btn-ghost btn-sm" type="button" [disabled]="busy()" (click)="cancel()">{{ 'Cancelar' | t }}</button>
               </div>
             }
             @default {
               <p class="muted">
-                Un correo a la semana, en texto plano, con lo que pasó en los hilos y etiquetas que sigues y lo más
-                comentado del foro. Solo contenido público; te pediremos confirmar tu dirección antes del primer envío
-                y cada correo lleva un enlace de baja de un clic.
+                {{ 'Un correo a la semana, en texto plano, con lo que pasó en los hilos y etiquetas que sigues y lo más comentado del foro. Solo contenido público; te pediremos confirmar tu dirección antes del primer envío y cada correo lleva un enlace de baja de un clic.' | t }}
               </p>
               <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="request()">
-                {{ busy() ? 'Enviando…' : 'Quiero recibirlo' }}
+                {{ busy() ? ('Enviando…' | t) : ('Quiero recibirlo' | t) }}
               </button>
             }
           }
@@ -74,6 +72,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 export class EmailDigestComponent implements OnInit {
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
+  private readonly i18n = inject(I18nService);
 
   readonly state = signal<EmailDigestState | null>(null);
   readonly busy = signal(false);
@@ -89,7 +88,7 @@ export class EmailDigestComponent implements OnInit {
 
   /** «lunes, 5 de octubre de 2026». */
   dayLabel(iso: string): string {
-    return new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    return new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
       .format(new Date(iso));
   }
 
@@ -103,11 +102,11 @@ export class EmailDigestComponent implements OnInit {
       next: (state) => {
         this.busy.set(false);
         this.state.set(state);
-        this.toast.success('Te hemos enviado un enlace de confirmación. Revisa tu correo.');
+        this.toast.success(this.i18n.t('Te hemos enviado un enlace de confirmación. Revisa tu correo.'));
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.error.set(problemMessage(err, 'No hemos podido enviar el enlace. Inténtalo más tarde.'));
+        this.error.set(problemMessage(err, this.i18n.t('No hemos podido enviar el enlace. Inténtalo más tarde.')));
       },
     });
   }
@@ -123,11 +122,11 @@ export class EmailDigestComponent implements OnInit {
         this.busy.set(false);
         const current = this.state();
         this.state.set(current ? { ...current, status: 'off', email: null, lastSentAt: null } : current);
-        this.toast.info('No recibirás más resúmenes por correo.');
+        this.toast.info(this.i18n.t('No recibirás más resúmenes por correo.'));
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.error.set(problemMessage(err, 'No hemos podido guardar el cambio. Inténtalo de nuevo.'));
+        this.error.set(problemMessage(err, this.i18n.t('No hemos podido guardar el cambio. Inténtalo de nuevo.')));
       },
     });
   }

@@ -60,7 +60,7 @@ help: ## Muestra este catálogo de objetivos
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
 check: version-check api-checkstyle api-test postgres-smoke web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
-       lint-sh guard-test api-surface schema-check schema-parity a11y-check deploy-env-check gates-check audit \
+       lint-sh guard-test api-surface schema-check schema-parity a11y-check i18n-check deploy-env-check gates-check audit \
        audit-rs-lint audit-rs-test audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
@@ -181,6 +181,7 @@ tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/a11y-audit -t tools/a11y-audit
 	$(PYTHON) -m unittest discover -s .github/scripts/tests -t .github/scripts
 	$(PYTHON) -m unittest discover -s tools/api-surface-map -t tools/api-surface-map
+	$(PYTHON) -m unittest discover -s tools/i18n-map -t tools/i18n-map
 
 api-surface: ## Cruza frontend ↔ backend ↔ docs/API.md (rotas, rutas sin documentar o fantasmas = fallo)
 	PYTHONPATH=tools/api-surface-map/src $(PYTHON) -m serenity_api_surface_map --root .
@@ -204,6 +205,12 @@ schema-parity: ## Compara la forma de los esquemas H2 y PostgreSQL
 a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
 	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check
 	@echo "Contraste del tema dentro de la política WCAG AA."
+
+i18n-check: ## Cruza las claves `| t` de la SPA con los diccionarios (claves sin traducir, huérfanas o pantallas a medias = fallo)
+	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map check
+
+i18n-report: ## Cobertura de traducción por plantilla
+	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map report
 
 deploy-env-check: ## Comprueba que cada variable de deploy/.env.example llega al contenedor vía compose
 	scripts-agent-ai/deploy-env-check.sh

@@ -1,48 +1,48 @@
-<app-breadcrumbs [items]="[{ label: author() ? 'Contenido de ' + author() : 'Búsqueda' }]" />
+<app-breadcrumbs [items]="[{ label: author() ? ('Contenido de {name}' | t: { name: author() }) : ('Búsqueda' | t) }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon [name]="author() ? 'user' : 'search'" [size]="18" /> @if (author()) {Contenido de {{ author() }}} @else {Búsqueda}</h1>
+    <h1><app-icon [name]="author() ? 'user' : 'search'" [size]="18" /> @if (author()) { {{ 'Contenido de {name}' | t: { name: author() } }} } @else { {{ 'Búsqueda' | t }} }</h1>
     @if (author()) {
       @if (scopedQuery()) {
         <p class="subtitle">
-          Hilos y mensajes de este miembro que mencionan «{{ scopedQuery() }}».
-          <a [routerLink]="['/busqueda']" [queryParams]="{ author: author() }">Ver todo su contenido</a>
+          {{ 'Hilos y mensajes de este miembro que mencionan «{q}».' | t: { q: scopedQuery() } }}
+          <a [routerLink]="['/busqueda']" [queryParams]="{ author: author() }">{{ 'Ver todo su contenido' | t }}</a>
         </p>
       } @else {
-        <p class="subtitle">Hilos y mensajes publicados por este miembro.</p>
+        <p class="subtitle">{{ 'Hilos y mensajes publicados por este miembro.' | t }}</p>
       }
     } @else if (filtering()) {
       <p class="subtitle">
-        @if (filters().in === 'titles') {Solo en los títulos de los hilos} @else {En títulos y mensajes}
-        @if (filteredForum()) { de «{{ filteredForum() }}»} @else { de todo el foro}@if (filters().since) {,
-          {{ sinceLabel() | lowercase }}}.
-        <button class="btn btn-link btn-sm" type="button" (click)="clearFilters()">Quitar filtros</button>
+        @if (filters().in === 'titles') { {{ 'Solo en los títulos de los hilos' | t }} } @else { {{ 'En títulos y mensajes' | t }} }
+        @if (filteredForum()) { {{ 'de «{forum}»' | t: { forum: filteredForum() } }}} @else { {{ 'de todo el foro' | t }}}@if (filters().since) {,
+          {{ sinceLabel() | t | lowercase }}}.
+        <button class="btn btn-link btn-sm" type="button" (click)="clearFilters()">{{ 'Quitar filtros' | t }}</button>
       </p>
     } @else {
-      <p class="subtitle">Busca en los títulos de los hilos y en el texto de los mensajes de todo el foro.</p>
+      <p class="subtitle">{{ 'Busca en los títulos de los hilos y en el texto de los mensajes de todo el foro.' | t }}</p>
     }
   </div>
 </div>
 
 <section class="card search-box">
   <div class="card-body">
-    <input type="search" placeholder="Palabras clave…" aria-label="Palabras clave"
+    <input type="search" [attr.placeholder]="'Palabras clave…' | t" [attr.aria-label]="'Palabras clave' | t"
            [(ngModel)]="query" (keyup.enter)="submit()" />
-    <button class="btn btn-primary" type="button" (click)="submit()">Buscar</button>
+    <button class="btn btn-primary" type="button" (click)="submit()">{{ 'Buscar' | t }}</button>
   </div>
   @if (!author()) {
-    <div class="filter-row" role="group" aria-label="Filtros de búsqueda">
-      <div class="segmented" role="group" aria-label="Dónde buscar">
+    <div class="filter-row" role="group" [attr.aria-label]="'Filtros de búsqueda' | t">
+      <div class="segmented" role="group" [attr.aria-label]="'Dónde buscar' | t">
         <button type="button" [class.active]="filters().in !== 'titles'" [attr.aria-pressed]="filters().in !== 'titles'"
-                (click)="setScope('all')">Todo</button>
+                (click)="setScope('all')">{{ 'Todo' | t }}</button>
         <button type="button" [class.active]="filters().in === 'titles'" [attr.aria-pressed]="filters().in === 'titles'"
-                (click)="setScope('titles')">Solo títulos</button>
+                (click)="setScope('titles')">{{ 'Solo títulos' | t }}</button>
       </div>
       <label class="filter-box">
-        <span class="muted">Foro</span>
-        <select (change)="setCategory($any($event.target).value)" aria-label="Filtrar por foro">
-          <option value="" [selected]="!filters().category">Todos los foros</option>
+        <span class="muted">{{ 'Foro' | t }}</span>
+        <select (change)="setCategory($any($event.target).value)" [attr.aria-label]="'Filtrar por foro' | t">
+          <option value="" [selected]="!filters().category">{{ 'Todos los foros' | t }}</option>
           @for (group of groups(); track group.slug) {
             <optgroup [label]="group.name">
               @for (forum of group.forums; track forum.slug) {
@@ -53,24 +53,24 @@
         </select>
       </label>
       <label class="filter-box">
-        <span class="muted">Fecha</span>
-        <select (change)="setSince($any($event.target).value)" aria-label="Filtrar por fecha">
+        <span class="muted">{{ 'Fecha' | t }}</span>
+        <select (change)="setSince($any($event.target).value)" [attr.aria-label]="'Filtrar por fecha' | t">
           @for (option of windows; track option.value) {
-            <option [value]="option.value" [selected]="(filters().since ?? '') === option.value">{{ option.label }}</option>
+            <option [value]="option.value" [selected]="(filters().since ?? '') === option.value">{{ option.label | t }}</option>
           }
         </select>
       </label>
       <label class="filter-box">
-        <span class="muted">Orden</span>
-        <select (change)="setOrder($any($event.target).value)" aria-label="Ordenar resultados">
+        <span class="muted">{{ 'Orden' | t }}</span>
+        <select (change)="setOrder($any($event.target).value)" [attr.aria-label]="'Ordenar resultados' | t">
           @for (option of orders; track option.value) {
-            <option [value]="option.value" [selected]="(filters().order ?? 'relevance') === option.value">{{ option.label }}</option>
+            <option [value]="option.value" [selected]="(filters().order ?? 'relevance') === option.value">{{ option.label | t }}</option>
           }
         </select>
       </label>
       @if (filtering()) {
         <button class="btn btn-ghost btn-sm reset-filters" type="button" (click)="clearFilters()">
-          <app-icon name="close" [size]="12" aria-hidden="true" /> Quitar filtros
+          <app-icon name="close" [size]="12" aria-hidden="true" /> {{ 'Quitar filtros' | t }}
         </button>
       }
     </div>
@@ -78,34 +78,34 @@
 </section>
 
 @if (loading()) {
-  <div class="loading">Buscando…</div>
+  <div class="loading">{{ 'Buscando…' | t }}</div>
 } @else if (failed()) {
   <div class="empty-state">
     <app-icon name="warn" [size]="26" aria-hidden="true" />
-    <h3>No pudimos completar la búsqueda</h3>
-    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-    <button class="btn btn-ghost" type="button" (click)="retry()">Reintentar</button>
+    <h3>{{ 'No pudimos completar la búsqueda' | t }}</h3>
+    <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+    <button class="btn btn-ghost" type="button" (click)="retry()">{{ 'Reintentar' | t }}</button>
   </div>
 } @else {
   @if (results(); as r) {
   @if (r.threads.totalElements === 0 && r.posts.totalElements === 0 && r.members.totalElements === 0) {
     <div class="empty-state">
-      <h3><app-icon name="search" [size]="15" /> Sin resultados</h3>
-      <p>Prueba con otras palabras clave o explora una etiqueta popular.</p>
+      <h3><app-icon name="search" [size]="15" /> {{ 'Sin resultados' | t }}</h3>
+      <p>{{ 'Prueba con otras palabras clave o explora una etiqueta popular.' | t }}</p>
       @if (popularTags().length > 0) {
-        <div class="tag-suggestions" aria-label="Etiquetas populares">
+        <div class="tag-suggestions" [attr.aria-label]="'Etiquetas populares' | t">
           @for (tag of popularTags(); track tag.slug) {
             <app-tag-chip [tag]="tag" />
           }
         </div>
       }
-      <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
+      <a class="btn btn-ghost" routerLink="/">{{ 'Explorar los foros' | t }}</a>
     </div>
   } @else {
   <section class="card">
-    <div class="card-header"><h2>Hilos ({{ r.threads.totalElements }})</h2></div>
+    <div class="card-header"><h2>{{ 'Hilos' | t }} ({{ r.threads.totalElements }})</h2></div>
     @if (r.threads.items.length === 0) {
-      <div class="empty-state slim"><app-icon name="book" [size]="20" aria-hidden="true" /><p>Sin hilos que coincidan.</p></div>
+      <div class="empty-state slim"><app-icon name="book" [size]="20" aria-hidden="true" /><p>{{ 'Sin hilos que coincidan.' | t }}</p></div>
     }
     @for (thread of r.threads.items; track thread.id) {
       <div class="result-row">
@@ -118,9 +118,9 @@
 
   @if (filters().in !== 'titles') {
   <section class="card">
-    <div class="card-header"><h2>Mensajes ({{ r.posts.totalElements }})</h2></div>
+    <div class="card-header"><h2>{{ 'Mensajes' | t }} ({{ r.posts.totalElements }})</h2></div>
     @if (r.posts.items.length === 0) {
-      <div class="empty-state slim"><app-icon name="message" [size]="20" aria-hidden="true" /><p>Sin mensajes que coincidan.</p></div>
+      <div class="empty-state slim"><app-icon name="message" [size]="20" aria-hidden="true" /><p>{{ 'Sin mensajes que coincidan.' | t }}</p></div>
     }
     @for (item of r.posts.items; track item.post.id) {
       <div class="result-row" [class.collapsed]="coverOf(item.post) === 'ignored'">
@@ -130,15 +130,15 @@
           @case ('ignored') {
             <span class="excerpt cover muted" role="note">
               <app-icon name="eye-off" [size]="13" aria-hidden="true" />
-              Estás ignorando a {{ item.post.author.username }}.
-              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)">Mostrar igualmente</button>
+              {{ 'Estás ignorando a {name}.' | t: { name: item.post.author.username } }}
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)">{{ 'Mostrar igualmente' | t }}</button>
             </span>
           }
           @case ('sensitive') {
             <span class="excerpt cover sensitive muted" role="note">
               <app-icon name="warn" [size]="13" aria-hidden="true" />
-              Contenido que algunas personas pueden encontrar difícil.
-              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)">Mostrar</button>
+              {{ 'Contenido que algunas personas pueden encontrar difícil.' | t }}
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item.post)">{{ 'Mostrar' | t }}</button>
             </span>
           }
           @default {
@@ -154,9 +154,9 @@
 
   @if (!author() && filters().in !== 'titles' && !filters().category) {
   <section class="card">
-    <div class="card-header"><h2>Miembros ({{ r.members.totalElements }})</h2></div>
+    <div class="card-header"><h2>{{ 'Miembros' | t }} ({{ r.members.totalElements }})</h2></div>
     @if (r.members.items.length === 0) {
-      <div class="empty-state slim"><app-icon name="users" [size]="20" aria-hidden="true" /><p>Sin miembros que coincidan.</p></div>
+      <div class="empty-state slim"><app-icon name="users" [size]="20" aria-hidden="true" /><p>{{ 'Sin miembros que coincidan.' | t }}</p></div>
     }
     @for (member of r.members.items; track member.username) {
       <div class="result-row member">
@@ -171,16 +171,16 @@
   }
 } @else if (searched()) {
   <div class="empty-state">
-      <h3><app-icon name="search" [size]="15" /> Sin resultados</h3>
-      <p>Prueba con otras palabras clave o explora una etiqueta popular.</p>
+      <h3><app-icon name="search" [size]="15" /> {{ 'Sin resultados' | t }}</h3>
+      <p>{{ 'Prueba con otras palabras clave o explora una etiqueta popular.' | t }}</p>
       @if (popularTags().length > 0) {
-        <div class="tag-suggestions" aria-label="Etiquetas populares">
+        <div class="tag-suggestions" [attr.aria-label]="'Etiquetas populares' | t">
           @for (tag of popularTags(); track tag.slug) {
             <app-tag-chip [tag]="tag" />
           }
         </div>
       }
-      <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
+      <a class="btn btn-ghost" routerLink="/">{{ 'Explorar los foros' | t }}</a>
     </div>
 }
 }

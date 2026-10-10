@@ -19,22 +19,24 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { excerptAround, highlightTerms } from '../../shared/rich-text';
+import { tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Time windows offered by the filter row, in the order they are shown. */
 const WINDOWS: ReadonlyArray<{ value: SearchWindow | ''; label: string }> = [
-  { value: '', label: 'Cualquier fecha' },
-  { value: 'day', label: 'Último día' },
-  { value: 'week', label: 'Última semana' },
-  { value: 'month', label: 'Último mes' },
-  { value: 'year', label: 'Último año' },
+  { value: '', label: tk('Cualquier fecha') },
+  { value: 'day', label: tk('Último día') },
+  { value: 'week', label: tk('Última semana') },
+  { value: 'month', label: tk('Último mes') },
+  { value: 'year', label: tk('Último año') },
 ];
 
 /** Orderings offered by the filter row; relevance is what the API does when none is sent. */
 const ORDERS: ReadonlyArray<{ value: SearchOrder; label: string }> = [
-  { value: 'relevance', label: 'Relevancia' },
-  { value: 'newest', label: 'Actividad reciente' },
-  { value: 'oldest', label: 'Más antiguos primero' },
-  { value: 'replies', label: 'Más respuestas' },
+  { value: 'relevance', label: tk('Relevancia') },
+  { value: 'newest', label: tk('Actividad reciente') },
+  { value: 'oldest', label: tk('Más antiguos primero') },
+  { value: 'replies', label: tk('Más respuestas') },
 ];
 
 /**
@@ -43,7 +45,7 @@ const ORDERS: ReadonlyArray<{ value: SearchOrder; label: string }> = [
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [RouterLink, FormsModule, LowerCasePipe, AvatarComponent, RelativeTimePipe, AppIconComponent, TagChipComponent, BreadcrumbsComponent],
+  imports: [TPipe, RouterLink, FormsModule, LowerCasePipe, AvatarComponent, RelativeTimePipe, AppIconComponent, TagChipComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',

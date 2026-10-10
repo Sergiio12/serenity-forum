@@ -1,7 +1,26 @@
+import { TestBed } from '@angular/core/testing';
+
+import { I18nService } from '../../core/i18n/i18n.service';
 import { RelativeTimePipe } from './relative-time.pipe';
 
 describe('RelativeTimePipe', () => {
-  const pipe = new RelativeTimePipe();
+  let pipe: RelativeTimePipe;
+
+  beforeEach(() => {
+    localStorage.clear();
+    pipe = TestBed.runInInjectionContext(() => new RelativeTimePipe());
+  });
+
+  afterEach(() => localStorage.clear());
+
+  it('follows the interface language, singular and plural included', () => {
+    TestBed.inject(I18nService).set('en');
+    expect(pipe.transform(new Date().toISOString())).toBe('just now');
+    expect(pipe.transform(new Date(Date.now() - 5 * 60_000).toISOString())).toBe('5 min ago');
+    expect(pipe.transform(new Date(Date.now() - 30 * 3_600_000).toISOString())).toBe('yesterday');
+    expect(pipe.transform(new Date(Date.now() - 40 * 86_400_000).toISOString())).toBe('1 month ago');
+    expect(pipe.transform(new Date(Date.now() - 800 * 86_400_000).toISOString())).toBe('2 years ago');
+  });
 
   it('returns an empty string for missing values', () => {
     expect(pipe.transform(null)).toBe('');

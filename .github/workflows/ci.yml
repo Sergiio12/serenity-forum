@@ -568,6 +568,9 @@ jobs:
       - name: Contraste WCAG AA del tema
         run: make a11y-check
 
+      - name: Diccionarios de la interfaz sincronizados (i18n)
+        run: make i18n-check
+
       - name: Variables de despliegue reenviadas por compose
         run: make deploy-env-check
 

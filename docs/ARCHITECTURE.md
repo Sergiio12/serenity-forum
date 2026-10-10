@@ -286,6 +286,18 @@ administración, la pestaña «Registros» es `admin-records`: la consola solo l
 administrador entra en ella y el componente se carga solo, con su propio estado de fallo y
 reintento; es una hoja de lectura sobre la pista de Envers, nada se restaura desde ahí.
 
+El **idioma de la interfaz** (ADR 0026) tiene un solo dueño: `core/i18n/i18n.service.ts`.
+El texto fuente es español y hace de clave —`{{ 'Iniciar sesión' | t }}` en plantilla,
+`this.i18n.t('…', params)` en TypeScript, `tk('…')` para marcar claves en tablas estáticas
+que la plantilla traduce después—; el diccionario inglés (`src/assets/i18n/en.json`) viaja
+dentro del *bundle*, lo que no tiene entrada se muestra en español y el pipe `t` es impuro
+para que el cambio de idioma repinte sin recargar. La elección se recuerda en el navegador
+(`serenity.lang`, selector en el pie y en Ajustes › Apariencia) y se refleja en `<html lang>`.
+`tools/i18n-map` (`make i18n-check`) exige que cada clave usada esté traducida, que ninguna
+entrada quede huérfana y que una plantilla que empiece a usar `t` no deje texto sin pasar
+por el pipe; las pantallas pendientes están en `make i18n-report` (BACKLOG B-44) y los
+textos del servidor siguen en español (B-43).
+
 Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
 país elegido en la página de ayuda (detección por zona horaria, selector recordado en
 `localStorage`, nunca enviado al servidor) y `shared/crisis-line` (`app-crisis-line`)
