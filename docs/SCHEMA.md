@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**49 migraciones (última V49) · 51 tablas de aplicación (+25 sombra `_aud`) · 657 columnas · 72 claves foráneas · 48 índices**
+**49 migraciones (última V49) · 51 tablas de aplicación (+25 sombra `_aud`) · 658 columnas · 72 claves foráneas · 48 índices**
 
 ```mermaid
 erDiagram
@@ -115,7 +115,7 @@ Relaciones:
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
 | `id` | BIGINT | no | PK · por defecto `IDENTITY` |
-| `actor` | VARCHAR(20) | no | — |
+| `actor` | VARCHAR(120) | no | — |
 | `action` | VARCHAR(60) | no | — |
 | `detail` | VARCHAR(400) | sí | — |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
@@ -383,19 +383,20 @@ Relaciones:
 Índices:
 - idx_forum_visits_user ON (user_id)
 
-## `invite_codes` — 14 columnas
+## `invite_codes` — 15 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
 | `id` | BIGINT | no | PK · por defecto `IDENTITY` |
 | `code` | VARCHAR(32) | no | UNICA |
 | `note` | VARCHAR(200) | sí | — |
-| `created_by` | VARCHAR(20) | no | — |
+| `created_by_name` | VARCHAR(20) | no | — |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
 | `expires_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `used_by` | VARCHAR(20) | sí | — |
 | `used_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `revoked` | BOOLEAN | no | por defecto `FALSE` |
+| `created_by` | BIGINT | sí | — |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `updated_by` | BIGINT | sí | — |
 | `deleted` | BOOLEAN | no | por defecto `FALSE` |
@@ -765,7 +766,7 @@ Relaciones:
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
 | `id` | BIGINT | no | PK · por defecto `IDENTITY` |
-| `post_id` | BIGINT | no | — |
+| `post_id` | BIGINT | sí | — |
 | `reporter_id` | BIGINT | no | — |
 | `reason` | VARCHAR(400) | no | — |
 | `status` | VARCHAR(12) | no | — |

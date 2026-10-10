@@ -63,6 +63,10 @@ readonly TOOLS_VENV="${SERENITY_VENV:-$HOME/.venv-tools}"
 readonly ZIG_VERSION="0.14.1"
 readonly RUFF_VERSION="0.16.7"
 readonly SHELLCHECK_VERSION="0.11.0.1"
+# PostgreSQL 16 empaquetado como rueda de PyPI (solo se usan sus binarios:
+# initdb, pg_ctl, createdb). Es lo que permite que el smoke del motor de
+# producción corra en local sin Docker ni un servidor instalado.
+readonly PGSERVER_VERSION="0.1.4"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Toolchain de Rust (módulo externo de auditoría técnica)
@@ -138,6 +142,28 @@ require_rust_or_skip() {
 tools_python() { printf '%s' "$TOOLS_VENV/bin/python"; }
 
 tools_ready() { [ -x "$(tools_python)" ]; }
+
+# Exige que el bundle offline traiga el JAR de cada artefacto indicado. El bundle
+# se regenera en la rama ci/deps-cache cuando cambia el pom (deps-cache.yml), pero
+# bootstrap-deps.sh solo comprueba que la carpeta exista: un bundle anterior a
+# una dependencia nueva compila igual y revienta en tiempo de ejecución.
+require_bundle_jars() {
+  local missing=()
+  local artifact
+  for artifact in "$@"; do
+    compgen -G "$LIBS_DIR/libs/$artifact-[0-9]*.jar" >/dev/null || missing+=("$artifact")
+  done
+  [ "${#missing[@]}" -eq 0 ] && return 0
+  fail "El bundle offline ($LIBS_DIR/libs) no trae: ${missing[*]}. Está desfasado respecto al pom: regenera la rama ci/deps-cache (deps-cache.yml, o 'mvn dependency:copy-dependencies' y copiar los JAR a $LIBS_DIR/libs)"
+}
+
+# Carpeta bin/ del PostgreSQL empaquetado en el entorno de herramientas, o
+# vacío si no está instalado (bootstrap-tools.sh lo instala; es opcional).
+postgres_bin_dir() {
+  local candidate
+  candidate="$(find "$TOOLS_VENV" -type d -path '*/pgserver/pginstall/bin' 2>/dev/null | head -1)"
+  [ -n "$candidate" ] && [ -x "$candidate/pg_ctl" ] && printf '%s' "$candidate"
+}
 
 # Ejecuta `zig` desde el compilador que haya: la variable ZIG, el PATH o el
 # paquete oficial de PyPI instalado en el entorno de herramientas.

@@ -94,7 +94,8 @@ class GovernmentDeletionFlowTest extends BaseIntegrationTest {
         postAs("/api/threads/" + threadId + "/posts", memberToken,
                 "{\"content\":\"Aquí hay otra zarandajarecuperada.\"}")
                 .andExpect(status().isCreated());
-        assertThat(jdbc.queryForObject("select quarantined from posts where thread_id = ? and quarantined = true",
+        // Counted, not read as a number: H2 casts the boolean to an int, PostgreSQL refuses to.
+        assertThat(jdbc.queryForObject("select count(*) from posts where thread_id = ? and quarantined = true",
                 Integer.class, threadId)).isEqualTo(1);
     }
 

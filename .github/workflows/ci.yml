@@ -161,6 +161,57 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # ── El motor de producción ────────────────────────────────────────────────
+  # La suite corre sobre H2. Este estado arranca la aplicación entera contra
+  # PostgreSQL 16 (un contenedor de servicio): las 49 migraciones del dialecto,
+  # la validación de entidades y un recorrido de escritura, búsqueda,
+  # exportación y consola (`PostgresSmokeTest`). Hasta la 2.104.3 vivía en un
+  # flujo aparte que solo se lanzaba a mano, y por eso una migración con
+  # sintaxis de H2 (V27) rompió todo despliegue sobre PostgreSQL sin que ningún
+  # estado lo contara. En local es `make postgres-smoke` con un servidor efímero.
+  postgres:
+    name: PostgreSQL 16 (migraciones y recorrido real)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TOOLS_STRICT: "1"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: serenity
+          POSTGRES_USER: serenity
+          POSTGRES_PASSWORD: serenity
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U serenity -d serenity"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Por Maven y no por el paquete offline: el driver de PostgreSQL y
+      # flyway-database-postgresql son `runtime` en el pom y Maven los resuelve
+      # siempre; el paquete de ci/deps-cache solo los trae si se regeneró
+      # después de añadirlos.
+      - name: Smoke contra PostgreSQL
+        env:
+          SERENITY_RUN_POSTGRES_TESTS: "true"
+          SERENITY_DB_URL: jdbc:postgresql://localhost:5432/serenity
+          SERENITY_DB_USERNAME: serenity
+          SERENITY_DB_PASSWORD: serenity
+        run: mvn -B --no-transfer-progress -f apps/api-java/pom.xml -Dtest=PostgresSmokeTest -Dsurefire.failIfNoSpecifiedTests=true test
+
   # ── La vía de escape: compilar y probar sin Maven ─────────────────────────
   # `scripts-agent-ai/api-*.sh` es lo que se usa cuando no hay Maven Central (o no hay
   # Maven): compila con javac contra el paquete de dependencias de la rama
@@ -671,6 +722,7 @@ jobs:
       - cambios
       - compilacion
       - java
+      - postgres
       - offline
       - js
       - build-web
@@ -695,6 +747,7 @@ jobs:
               "cambios": "Cambios del push",
               "compilacion": "mvn build",
               "java": "Tests Java (JUnit + MockMvc)",
+              "postgres": "PostgreSQL 16 (migraciones y recorrido real)",
               "offline": "Vía offline (sin Maven)",
               "js": "Tests Web (Jest)",
               "build-web": "Build web (Angular)",

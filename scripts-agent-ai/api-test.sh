@@ -2,6 +2,7 @@
 # Ejecuta la suite de integración de la API con la consola de JUnit y el bundle offline.
 #
 # Uso: scripts-agent-ai/api-test.sh [-- <argumentos extra para la consola JUnit>]
+#   API_TEST_SELECT=<clase.completa>  ejecuta solo esa clase (postgres-smoke.sh lo usa)
 source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
@@ -33,6 +34,11 @@ mkdir -p target/test-reports
 # Las opciones de la consola JUnit van antes del comando `execute`.
 # `--fail-if-no-tests`: un classpath mal montado que no descubra ninguna clase
 # saldría en verde con «0 tests»; así sale con código 2.
+if [ -n "${API_TEST_SELECT:-}" ]; then
+  seleccion=(--select-class "$API_TEST_SELECT")
+else
+  seleccion=(--scan-class-path target/test-classes)
+fi
 "$JDK_DIR/bin/java" -jar "$CONSOLE_JAR" "$@" \
-  execute --class-path "$CP" --scan-class-path target/test-classes \
+  execute --class-path "$CP" "${seleccion[@]}" \
   --fail-if-no-tests --reports-dir target/test-reports

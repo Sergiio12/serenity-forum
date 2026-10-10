@@ -9,6 +9,11 @@
 #   · ruff    — linter y formateador de los paquetes de Python de tools/.
 #   · shellcheck-py — ShellCheck, el linter de los scripts de shell, para que
 #               local y CI analicen los scripts con el mismo binario.
+#   · pgserver — PostgreSQL 16 empaquetado (solo sus binarios, sin las
+#               dependencias de Python), para que `make postgres-smoke` arranque
+#               el motor de producción en local sin Docker. Es opcional: si la
+#               rueda no existe para la plataforma, el resto del entorno queda
+#               igual y el smoke avisa de que se salta.
 #
 # No toca el entorno del sistema ni instala nada fuera de $HOME/.venv-tools.
 # Es idempotente: repetirlo no hace daño.
@@ -28,6 +33,14 @@ if "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check \
   ok "ziglang $ZIG_VERSION, ruff $RUFF_VERSION y ShellCheck $SHELLCHECK_VERSION en $VENV"
 else
   fail "La instalación falló: revisa la conexión con PyPI o usa un mirror con --index-url"
+fi
+
+info "Instalando pgserver==$PGSERVER_VERSION (PostgreSQL 16 para make postgres-smoke)…"
+if "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --no-deps \
+     "pgserver==$PGSERVER_VERSION"; then
+  ok "PostgreSQL $("$(postgres_bin_dir)/pg_ctl" --version | sed 's/^pg_ctl (PostgreSQL) //') en $(postgres_bin_dir)"
+else
+  warn "No se pudo instalar pgserver: make postgres-smoke se saltará (o usa SERENITY_DB_URL con un servidor propio)"
 fi
 
 info "Comprobando el compilador…"

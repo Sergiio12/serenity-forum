@@ -81,6 +81,18 @@ public class SettingsService {
     }
 
     /**
+     * The settings as a DTO without ever writing: a member who never opened
+     * the settings page gets the defaults, not a freshly inserted row. For
+     * read-only callers (the data export runs in a read-only transaction):
+     * H2 would let {@link #dtoOf} insert there anyway, PostgreSQL refuses it.
+     */
+    @Transactional(readOnly = true)
+    public UserSettingsDto snapshotOf(String username) {
+        ForumUser user = requireUser(username);
+        return toDto(settingsRepository.findByUserId(user.getId()).orElseGet(UserSettings::new));
+    }
+
+    /**
      * Applies the given changes to the member settings.
      */
     @Transactional

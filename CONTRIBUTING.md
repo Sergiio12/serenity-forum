@@ -61,6 +61,7 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | `mvn build` | Compila la API (Checkstyle incluido, en la fase `validate`) | `make api-build` |
 | `Tests Java (JUnit + MockMvc)` | Suite de integración de la API sobre H2 | `make api-test` |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts-agent-ai/api-test.sh` |
+| `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción: las 49 migraciones del dialecto, `ddl-auto: validate` y un recorrido HTTP (registro, hilo, búsqueda, exportación, consola) | `make postgres-smoke` (servidor efímero de `bootstrap-tools.sh`, o `SERENITY_DB_URL`) |
 | `Tests Web (Jest)` | Suite de la SPA, con la cobertura en el resumen | `make web-test` |
 | `Build web (Angular)` | Build de producción, sin warnings (`scripts-agent-ai/web-build.sh`, el mismo script en los dos sitios); AOT comprueba las plantillas con tipos estrictos, cosa que ni Jest ni `tsc` hacen | `make web-build` |
 | — (local) | Tipos de la SPA con `tsc --noEmit`: Jest no los comprueba entre ficheros y un modelo nuevo puede romper solo el build | `make web-typecheck` |
@@ -85,6 +86,11 @@ añade la suite E2E. Lo que se espera de cada capa:
 - **API**: la suite de integración completa en verde y Checkstyle Sun checks sin
   avisos. Una prueba nueva se escribe para que no dependa del orden en que se
   ejecute: la CI la ejecuta sola y contra una base de datos recién creada.
+  Cada migración nueva se escribe dos veces (H2 y `db/migration-postgres`) y se
+  comprueba con `make schema-parity` (misma forma y sin grafías de H2 en la
+  carpeta PostgreSQL) y `make postgres-smoke` (la aplica de verdad sobre
+  PostgreSQL 16). Un `@Transactional(readOnly = true)` no puede llamar a nada
+  que escriba: H2 lo deja pasar, PostgreSQL devuelve 500.
 - **Web**: build de producción **sin warnings**, tests en verde y ESLint sin
   errores.
 - **Herramientas**: pruebas de los siete paquetes de Python de `tools/`

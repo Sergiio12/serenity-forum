@@ -4,6 +4,63 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.3] — 2026-10-10
+
+### Corregido
+
+- **Los despliegues sobre PostgreSQL no podían pasar de la migración V27** (B-26). El dialecto
+  PostgreSQL de `V27__record_audit_trail.sql` renombraba una columna con la grafía de H2
+  (`ALTER COLUMN … RENAME TO`), que PostgreSQL rechaza: toda instalación nueva sobre el motor
+  de producción fallaba al arrancar desde que se publicó esa versión, y ningún estado lo contaba
+  porque el único smoke contra PostgreSQL vivía en un flujo que solo se lanzaba a mano (y su
+  aserción estaba desfasada: esperaba 45 migraciones con 49 en disco). Se corrige la sentencia
+  (`RENAME COLUMN … TO`). PostgreSQL deshace una migración fallida sin dejar fila en
+  `flyway_schema_history`, así que no hay checksum aplicado que preservar: actualizar y
+  arrancar basta, sin `repair`.
+- **La exportación de datos devolvía 500 en PostgreSQL** a quien nunca hubiera abierto Ajustes:
+  `MemberExportService` corre en una transacción de solo lectura y pedía los ajustes con el
+  método que los crea si no existen (un `INSERT`, que H2 tolera y PostgreSQL rechaza). Nuevo
+  `SettingsService.snapshotOf`: devuelve los valores por defecto sin escribir.
+- `docs/SCHEMA.md` tenía cuatro columnas mal (`invite_codes.created_by_name`/`created_by`,
+  `audit_log.actor VARCHAR(120)`, `reports.post_id` nula): `tools/schema-map` ignoraba los
+  renombrados y los cambios de tipo y de nulabilidad. Ahora los lee; el documento se regenera.
+- Una aserción de `GovernmentDeletionFlowTest` leía un booleano como entero (H2 lo convierte,
+  PostgreSQL no).
+
+### Añadido
+
+- `make postgres-smoke`, dentro de `make check`: arranca la aplicación entera contra PostgreSQL
+  16 —las 49 migraciones del dialecto, `ddl-auto: validate`— y recorre por HTTP registro, hilo
+  con respuesta, ánimo, búsqueda, ficha de miembro, notificaciones, exportación y las colas de
+  la consola (`PostgresSmokeTest`, que ahora extiende `BaseIntegrationTest` y lee el número de
+  migraciones esperado del classpath). Sin servidor levanta uno efímero con el PostgreSQL 16
+  que `bootstrap-tools.sh` instala desde PyPI (`pgserver`, solo sus binarios: `initdb` en una
+  carpeta temporal, puerto libre de localhost, destruido al salir); con `SERENITY_DB_URL` usa
+  el que se le indique; sin ninguno avisa y se salta, salvo con `TOOLS_STRICT=1`.
+- Estado de CI `PostgreSQL 16 (migraciones y recorrido real)` en `ci.yml`, colgado del
+  resumen, con contenedor de servicio y Maven; `postgres-smoke.yml` (manual) se retira.
+- `make schema-parity` rechaza grafías de H2 en la carpeta PostgreSQL (`ALTER COLUMN … RENAME
+  TO`, `SET NULL`, `AUTO_INCREMENT`, `IDENTITY(…)`): habría señalado V27 en milisegundos.
+- `scripts-agent-ai/api-test.sh` acepta `API_TEST_SELECT=<clase>`; `lib.sh` gana
+  `require_bundle_jars` (explica que el paquete offline está desfasado respecto al pom en vez
+  de dejar una traza de Spring).
+
+### Seguridad y límites
+
+- La exportación no cambia de contrato ni de límites; solo deja de escribir.
+
+### Verificación
+
+- Smoke 4/4 sobre PostgreSQL 16.2 en el sandbox (31 s), y 1/4 con el fallo de la exportación
+  reintroducido a propósito. Suite completa de la API ejecutada además sobre PostgreSQL:
+  472/482 (los 10 restantes son del arnés —contextos que fijan su propia URL H2 y datos
+  compartidos entre contextos—, no del producto). Suite H2 481/481 por la vía offline; Jest
+  667; `schema-map` 18 pruebas; `schema-parity` señala la V27 original y acepta la corregida;
+  `gates-check`, `tsc`, build de producción, `audit --strict` y `version-check` en verde.
+- **Pendiente de la propietaria**: regenerar la rama `ci/deps-cache` (`deps-cache.yml`,
+  `workflow_dispatch`), que no incluye `postgresql` ni `flyway-database-postgresql`; hasta
+  entonces `make postgres-smoke` lo dice y falla en local.
+
 ## [2.104.2] — 2026-10-10
 
 ### Corregido

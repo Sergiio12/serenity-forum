@@ -17,7 +17,7 @@ from pathlib import Path
 
 from serenity_schema_map import __version__, render
 from serenity_schema_map.compare import compare_schemas
-from serenity_schema_map.parser import build_schema
+from serenity_schema_map.parser import build_schema, dialect_findings
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -109,8 +109,19 @@ def main(argv: list[str] | None = None) -> int:
         )
         if findings:
             print("Los esquemas no son compatibles:")
-            print("\\n".join(findings))
+            print("\n".join(findings))
             return 1
+        # La carpeta PostgreSQL (la que se llama así, sea la principal o la
+        # comparada) tiene que estar escrita además en un SQL que PostgreSQL
+        # acepte: la misma forma con una grafía de H2 falla al desplegar.
+        for candidate in (folder, against):
+            if "postgres" not in candidate.name:
+                continue
+            dialect = dialect_findings(candidate)
+            if dialect:
+                print(f"Sintaxis que PostgreSQL rechazaría en {candidate}:")
+                print("\n".join(dialect))
+                return 1
         print(
             f"Esquemas compatibles: {len(schema.tables)} tablas, "
             f"{sum(len(table.columns) for table in schema.tables.values())} columnas, "

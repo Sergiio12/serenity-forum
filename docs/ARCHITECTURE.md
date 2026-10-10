@@ -317,7 +317,7 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V48     | `user_settings.quiet_until` (ADR 0016): fin de la pausa de bienestar; nula o pasada, comportamiento normal. |
 | V49     | `users.deletion_requested_at` (ADR 0018): cuándo pidió la baja la propia persona; nula sin petición. La cuenta sigue viva durante los 14 días de reflexión. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V48`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V50`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
 ### Perfil PostgreSQL opcional
 

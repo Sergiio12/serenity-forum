@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity schema-check a11y-check deploy-env-check gates-check \
+        schema-parity schema-check a11y-check deploy-env-check gates-check postgres-smoke \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -59,7 +59,7 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start, audit-rs-serve) · TOKEN= (audit-rs-serve, obligatoria) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: version-check api-checkstyle api-test web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
+check: version-check api-checkstyle api-test postgres-smoke web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
        lint-sh guard-test api-surface schema-check schema-parity a11y-check deploy-env-check gates-check audit \
        audit-rs-lint audit-rs-test audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
@@ -75,6 +75,13 @@ api-build: ## Compila la API (apps/api-java/target/classes)
 
 api-test: ## Ejecuta la suite de integración de la API
 	bash scripts-agent-ai/api-test.sh
+
+# La suite corre sobre H2; esto arranca la aplicación entera contra PostgreSQL 16
+# (migraciones del dialecto, validación de entidades y un recorrido de escritura,
+# búsqueda, exportación y consola). Sin servidor usa el PostgreSQL empaquetado que
+# instala bootstrap-tools.sh; con SERENITY_DB_URL usa el que se le indique.
+postgres-smoke: ## Arranca la API contra PostgreSQL 16 (efímero o SERENITY_DB_URL) y recorre sus rutas clave
+	scripts-agent-ai/postgres-smoke.sh
 
 api-checkstyle: ## Comprueba el estilo del código Java
 	bash scripts-agent-ai/api-checkstyle.sh

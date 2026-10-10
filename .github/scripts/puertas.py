@@ -12,8 +12,9 @@ agujeros silenciosos:
      `make check`, salvo los que se declaran aquí como exclusivos de la CI.
   3. Toda herramienta de Python de `tools/` con carpeta `tests/` aparece en
      `make tools-test`.
-  4. Los trabajos de la CI que pueden saltarse un linter cuando falta la
-     herramienta llevan `TOOLS_STRICT`, y el que compila Rust `AUDIT_RS_STRICT`.
+  4. Los trabajos de la CI que pueden saltarse una comprobación cuando falta la
+     herramienta (lints, smoke de PostgreSQL) llevan `TOOLS_STRICT`, y el que
+     compila Rust `AUDIT_RS_STRICT`.
 
 Sin dependencias: el YAML del flujo se lee con expresiones regulares porque su
 forma es la del propio repositorio (claves de trabajo a dos espacios, `needs`
@@ -159,7 +160,7 @@ def check(root: Path) -> list[str]:
     # 4. Los modos estrictos están puestos donde hace falta.
     for job, block in jobs.items():
         calls = set(MAKE_CALL.findall(block))
-        if calls & {"tools-lint", "lint-sh"} and "TOOLS_STRICT" not in block:
+        if calls & {"tools-lint", "lint-sh", "postgres-smoke"} and "TOOLS_STRICT" not in block:
             problems.append(f"el trabajo «{job}» ejecuta lints opcionales sin TOOLS_STRICT=1")
         if calls & {"audit-rs-lint", "audit-rs-test"} and "AUDIT_RS_STRICT" not in block:
             problems.append(f"el trabajo «{job}» ejecuta el módulo Rust sin AUDIT_RS_STRICT=1")

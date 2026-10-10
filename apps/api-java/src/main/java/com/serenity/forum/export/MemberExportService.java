@@ -103,7 +103,7 @@ public class MemberExportService {
         // One row past the cap tells truncation apart from an exact fit.
         Pageable cap = PageRequest.of(0, SECTION_CAP + 1);
         MemberExportDto export = new MemberExportDto(Instant.now(), MemberExportDto.FORMAT, profileOf(member),
-                settings.dtoOf(username),
+                settings.snapshotOf(username),
                 section(threads.findAllByAuthorForExport(id, cap), MemberExportService::toDto),
                 section(posts.findAllByAuthorForExport(id, cap), MemberExportService::toDto),
                 section(wall.posts().findAllByAuthorForExport(id, cap), MemberExportService::toDto),

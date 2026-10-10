@@ -8,6 +8,7 @@ from serenity_schema_map.compare import compare_schemas
 from serenity_schema_map.model import Schema
 from serenity_schema_map.parser import (
     build_schema,
+    dialect_findings,
     parse_columndef,
     split_statements,
 )
@@ -148,6 +149,44 @@ class EvolutionTest(unittest.TestCase):
         posts = schema.require("posts")
         self.assertEqual(len(posts.foreign_keys), 1)
         self.assertEqual(posts.foreign_keys[0].on_delete, "SET NULL")
+
+    def test_column_renames_in_both_spellings_and_type_or_null_changes(self) -> None:
+        folder = self._folder({
+            "V1__a.sql": V1,
+            "V2__b.sql": (
+                "ALTER TABLE users ALTER COLUMN bio RENAME TO bio_text;\n"
+                "ALTER TABLE users RENAME COLUMN score TO points;\n"
+                "ALTER TABLE users ALTER COLUMN username SET DATA TYPE VARCHAR(120);\n"
+                "ALTER TABLE users ALTER COLUMN flag SET NULL;\n"
+                "ALTER TABLE users ALTER COLUMN banned_at SET NOT NULL;\n"
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS bio BIGINT;\n"
+            ),
+        })
+        schema, _ = build_schema(folder)
+        users = schema.require("users")
+        self.assertIsNotNone(users.column_named("bio_text"))
+        self.assertIsNotNone(users.column_named("points"))
+        self.assertIsNone(users.column_named("score"))
+        self.assertEqual(users.column_named("username").type, "VARCHAR(120)")
+        self.assertTrue(users.column_named("flag").nullable)
+        self.assertFalse(users.column_named("banned_at").nullable)
+        # Tras el renombrado, el nombre antiguo queda libre para una columna nueva (V27 real).
+        self.assertEqual(users.column_named("bio").type, "BIGINT")
+
+    def test_h2_only_spellings_are_reported_for_the_postgres_folder(self) -> None:
+        folder = self._folder({
+            "V1__a.sql": "CREATE TABLE t (id BIGINT PRIMARY KEY, a INT);",
+            "V2__b.sql": "ALTER TABLE t ALTER COLUMN a RENAME TO b;",
+            "V3__c.sql": "ALTER TABLE t ALTER COLUMN b SET NULL;",
+            "V4__d.sql": ("ALTER TABLE t RENAME COLUMN b TO c;\n"
+                          "ALTER TABLE t ALTER COLUMN c DROP NOT NULL;"),
+        })
+        findings = dialect_findings(folder)
+        self.assertEqual(len(findings), 2)
+        self.assertIn("V2__b.sql", findings[0])
+        self.assertIn("RENAME COLUMN", findings[0])
+        self.assertIn("V3__c.sql", findings[1])
+        self.assertNotIn("V4__d.sql", "".join(findings))
 
     def test_drop_table_removes_it(self) -> None:
         folder = self._folder({"V1__a.sql": V1, "V2__b.sql": V2, "V3__c.sql": V3})

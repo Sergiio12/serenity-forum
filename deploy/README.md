@@ -46,6 +46,13 @@ un despliegue nuevo solo transfiere la última. La imagen final es
 `compose.postgres.yml` sustituye este perfil por `prod,postgres` y conserva el
 mismo volumen para los avatares.
 
+> **Si un despliegue sobre PostgreSQL anterior a la 2.104.3 no llegó a arrancar**:
+> la migración V27 del dialecto PostgreSQL tenía una grafía de H2 y fallaba en
+> todas las instalaciones. PostgreSQL ejecuta cada migración en una transacción,
+> así que Flyway la deshizo sin dejar fila en `flyway_schema_history`: basta con
+> actualizar la imagen y arrancar; V27 y las siguientes se aplican entonces. No
+> hace falta `flyway repair` ni tocar la base a mano.
+
 Las pruebas no se ejecutan dentro de la imagen: la puerta de calidad es
 `make check` antes de cada push ([ADR 0009](../docs/adr/0009-actions-desactivado-verificacion-local.md)).
 La construcción necesita Maven Central; no usa el bundle offline de

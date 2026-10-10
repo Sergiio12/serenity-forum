@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.104.2-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.104.3-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -55,7 +55,7 @@ explícito. Se instala con `scripts-agent-ai/bootstrap-rust.sh`, que lo trae del
 > alguien ejecuta `make audit-rs-build|test|lint` a mano. Es una brecha abierta; ver
 > [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 9.
 
-Zig 0.14.1, Ruff y ShellCheck —necesarios para `make audit`, `make tools-lint` y
+Zig 0.14.1, Ruff, ShellCheck y PostgreSQL 16 —necesarios para `make audit`, `make tools-lint`, `make postgres-smoke` y
 `make lint-sh`— no se instalan a mano: `make tools-setup` los trae como ruedas de PyPI a un
 entorno aislado.
 
@@ -771,6 +771,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
 | `Tests Java (JUnit + MockMvc)` | 480 pruebas de integración sobre el contexto real con H2 |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite (falla si no descubre ninguna prueba) |
+| `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción (contenedor de servicio): las 49 migraciones del dialecto, `ddl-auto: validate` y un recorrido HTTP de escritura, búsqueda, exportación y consola. En local, `make postgres-smoke` levanta un PostgreSQL efímero sin Docker |
 | `Tests Web (Jest)` | 667 pruebas de la SPA en 100 suites |
 | `Build web (Angular)` | Build de producción sin warnings, con el mismo script que `make web-build` dentro de `make check` (AOT comprueba las plantillas; `make web-typecheck` adelanta en tres segundos los errores de tipos que Jest no ve) |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
