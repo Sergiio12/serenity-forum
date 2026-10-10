@@ -50,7 +50,6 @@ server:
     mime-types: application/json,application/problem+json,application/rss+xml,application/x-ndjson,text/plain
   error:
     include-message: always
-
 serenity:
   # Public URL of the web client, used to build the links of the RSS feed.
   public-base-url: http://localhost:4200
@@ -96,6 +95,25 @@ serenity:
     private-key: ${SERENITY_PUSH_VAPID_PRIVATE_KEY:}
     subject: ${SERENITY_PUSH_VAPID_SUBJECT:mailto:admin@example.invalid}
     ttl-seconds: ${SERENITY_PUSH_TTL_SECONDS:60}
+  # Resumen semanal por correo (ADR 0024): doble consentimiento, solo texto
+  # plano y solo contenido público. «from» es el remitente; el envío
+  # programado se enciende aparte para poder probar el circuito a mano
+  # (POST /api/admin/digest/run) antes de dejarlo solo.
+  mail:
+    # Sin «host» no hay remitente: la opción desaparece de Ajustes y nada
+    # cambia respecto a una instalación sin correo. Credenciales solo por
+    # entorno; STARTTLS activo por defecto (puerto 587).
+    host: ${SERENITY_MAIL_HOST:}
+    port: ${SERENITY_MAIL_PORT:587}
+    username: ${SERENITY_MAIL_USERNAME:}
+    password: ${SERENITY_MAIL_PASSWORD:}
+    starttls: ${SERENITY_MAIL_STARTTLS:true}
+    from: ${SERENITY_MAIL_FROM:no-reply@example.invalid}
+    digest:
+      enabled: ${SERENITY_MAIL_DIGEST_ENABLED:false}
+      cron: ${SERENITY_MAIL_DIGEST_CRON:0 0 9 * * MON}
+      max-per-run: ${SERENITY_MAIL_DIGEST_MAX_PER_RUN:500}
+      lookback-days: 7
   # Puerto de IA (ADR 0014). Hoy solo hay un proveedor, local y de reglas
   # (`local-rules`), que lee el léxico de apoyo y rebaja una señal alta a media
   # cuando las coincidencias van negadas o en tono de broma. Nunca bloquea ni

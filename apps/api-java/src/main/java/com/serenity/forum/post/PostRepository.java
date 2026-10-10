@@ -94,6 +94,19 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     List<Post> findOpeningPosts(@Param("threadIds") java.util.Collection<Long> threadIds);
 
     /**
+     * Visible replies written since {@code since} in each of the given threads
+     * —the opening message does not count— as {@code [threadId, count]} rows;
+     * threads without any are absent. Feeds the "activity in the threads you
+     * watch" block of the weekly digest.
+     */
+    @Query("select p.thread.id, count(p) from Post p where p.thread.id in :threadIds "
+            + "and p.createdAt > :since and p.quarantined = false "
+            + "and p.createdAt > (select min(o.createdAt) from Post o where o.thread.id = p.thread.id) "
+            + "group by p.thread.id")
+    List<Object[]> countNewByThreadIds(@Param("threadIds") java.util.Collection<Long> threadIds,
+            @Param("since") java.time.Instant since);
+
+    /**
      * The newest visible message of each of the given threads —not deleted, not
      * held in the quarantine—, with its author preloaded: the "latest reply"
      * of the forum index and of the board listings. Two messages of one thread

@@ -106,6 +106,14 @@ respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 | `SERENITY_PUSH_VAPID_PRIVATE_KEY` | no | Escalar privada P-256 VAPID en base64url; secreto, nunca Git ni logs. |
 | `SERENITY_PUSH_VAPID_SUBJECT` | no (`mailto:admin@example.org`) | Contacto del operador incluido en el JWT VAPID. |
 | `SERENITY_PUSH_TTL_SECONDS` | no (`60`) | Tiempo que el proveedor puede retener un aviso pendiente. |
+| `SERENITY_MAIL_HOST` | no (vacío) | Relé SMTP para el resumen semanal por correo (ADR 0024). Vacío, no hay remitente y Ajustes no ofrece la opción. |
+| `SERENITY_MAIL_PORT` | no (`587`) | Puerto del relé. |
+| `SERENITY_MAIL_USERNAME` / `SERENITY_MAIL_PASSWORD` | no | Credenciales del relé; con usuario vacío no se autentica. La contraseña es secreto: nunca Git ni logs. |
+| `SERENITY_MAIL_STARTTLS` | no (`true`) | Exige STARTTLS; déjalo en `true` salvo relé local de pruebas. |
+| `SERENITY_MAIL_FROM` | no (`no-reply@example.org`) | Remitente de los correos. |
+| `SERENITY_MAIL_DIGEST_ENABLED` | no (`false`) | Enciende el envío programado. Con `false` el circuito sigue completo (confirmación, baja y «Enviar el resumen ahora» en Administración) pero los lunes no sale nada solo. |
+| `SERENITY_MAIL_DIGEST_CRON` | no (`0 0 9 * * MON`) | Cuándo corre el envío (cron de Spring, zona `TZ`). |
+| `SERENITY_MAIL_DIGEST_MAX_PER_RUN` | no (`500`) | Tope de destinatarios por ejecución; el resto espera a la siguiente. |
 | `SERENITY_AI_ENABLED` | no (`true`) | Pasarela de IA (ADR 0014). En `false` las señales de apoyo las decide el léxico a secas. |
 | `SERENITY_AI_ALLOW_EXTERNAL` | no (`false`) | Llave para registrar proveedores que saquen texto del servidor. Cerrada, un proveedor externo impide el arranque. Abrirla es una decisión del propietario con su propio ADR. |
 | `SERENITY_AI_TIMEOUT_MILLIS` | no (`250`) | Presupuesto por llamada al clasificador; agotado, responde el léxico. |

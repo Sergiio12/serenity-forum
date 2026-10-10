@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.107.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.108.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -115,7 +115,7 @@ scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 49 migraciones** de esquema automáticamente (`V1`–`V49`).
+primer arranque y **Flyway aplica las 50 migraciones** de esquema automáticamente (`V1`–`V50`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
@@ -596,6 +596,12 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Modo calma**: el botón de hoja de la cabecera desatura la interfaz y
   quita movimiento y sombras para momentos sensibles; se recuerda por
   navegador.
+- **Resumen semanal por correo, si lo pides dos veces** (ADR 0024): desde Ajustes ›
+  Notificaciones se solicita, el foro envía un enlace y solo ese enlace lo activa. Un correo
+  los lunes, en texto plano, con los títulos de los hilos vigilados con respuestas, los nuevos
+  en las etiquetas que sigues y lo más comentado; nunca mensajes privados ni extractos, y sin
+  novedades no se envía. Cada correo lleva una baja de un clic que funciona sin sesión. Solo
+  existe si el despliegue configura un relé SMTP (`SERENITY_MAIL_HOST`).
 
 ### Salud mental, el propósito del foro
 
@@ -610,7 +616,7 @@ Todo lo siguiente está operativo y verificado por los tests.
 ```
 apps/api-java/                       API REST — Spring Boot 3.5.16, Java 21
   checkstyle/checkstyle.xml          reglas de estilo (Sun checks adaptadas, 120 cols)
-  src/main/java/com/serenity/forum/  38 paquetes por dominio, 448 clases
+  src/main/java/com/serenity/forum/  39 paquetes por dominio, 473 clases
     access/          control de acceso del staff, invitaciones, registro de auditoría
     ai/              puerto de IA: `AiProvider`, pasarela con presupuesto, cortacircuitos y veto a lo externo (ADR 0014)
     audit/           pista de auditoría por entidad (Envers) y borrado lógico
@@ -627,6 +633,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.16, Java 21
     category/        categorías y subforos, visitas y marcados como leídos
     health/          GET /api/health y /api/health/ready
     ignore/          miembros ignorados
+    mail/            resumen semanal por correo: puerto `OutboundMail`, doble consentimiento, tokens HMAC, envío programado (ADR 0024)
     mention/         menciones
     moderation/      denuncias, avisos, bans, apelaciones, aislamientos, permisos (61 clases)
     mood/            diario de ánimo
@@ -652,7 +659,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.16, Java 21
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
-  src/main/resources/db/migration/      V1–V49 (Flyway, inmutables)
+  src/main/resources/db/migration/      V1–V50 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 22 standalone + signals
   src/app/core/        35 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/ (api.models.ts reexporta moderation.models.ts y export.models.ts)
@@ -772,7 +779,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
 | `Tests Java (JUnit + MockMvc)` | 481 pruebas de integración sobre el contexto real con H2, con la cobertura de JaCoCo en el resumen (artefacto `cobertura-api`) y su suelo (líneas ≥ 85 %, ramas ≥ 65 %; ADR 0023) |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite (falla si no descubre ninguna prueba) |
-| `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción (contenedor de servicio): las 49 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las tres historias de escritura (miembro, moderación, administración: unos 110 pasos, todos 2xx). En local, `make postgres-smoke` levanta un PostgreSQL efímero sin Docker |
+| `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción (contenedor de servicio): las 50 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las tres historias de escritura (miembro, moderación, administración: unos 110 pasos, todos 2xx). En local, `make postgres-smoke` levanta un PostgreSQL efímero sin Docker |
 | `Tests Web (Jest)` | 685 pruebas de la SPA en 103 suites, con la cobertura en el resumen del flujo |
 | `Build web (Angular)` | Build de producción sin warnings, con el mismo script que `make web-build` dentro de `make check` (AOT comprueba las plantillas; `make web-typecheck` adelanta en tres segundos los errores de tipos que Jest no ve). Las métricas del build —inicial bruto y transferido, trozos perezosos, tiempo— van al resumen del flujo y al artefacto `metricas-web` (`.github/scripts/metricas_web.py`) |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |

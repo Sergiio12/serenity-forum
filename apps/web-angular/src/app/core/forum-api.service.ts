@@ -51,6 +51,8 @@ import {
   ReportCategory,
   UserSettings,
   UserSettingsChanges,
+  DigestRunReport,
+  EmailDigestState,
   PushConfig,
   PushSubscriptionRequest,
   PushSubscriptionStatus,
@@ -674,6 +676,36 @@ export class ForumApi {
   /** Changes their mind: the request closes and the account was never touched. */
   cancelAccountDeletion(): Observable<SelfUser> {
     return this.http.delete<SelfUser>('/api/members/me/deletion');
+  }
+
+  /** Where the member stands with the weekly digest by mail; `available` false hides the section. */
+  digestState(): Observable<EmailDigestState> {
+    return this.http.get<EmailDigestState>('/api/digest');
+  }
+
+  /** Asks for the digest: the API mails a confirmation link and answers `pending`. */
+  requestDigest(): Observable<EmailDigestState> {
+    return this.http.post<EmailDigestState>('/api/digest', null);
+  }
+
+  /** Opt-out from Settings, with the session. */
+  cancelDigest(): Observable<void> {
+    return this.http.delete<void>('/api/digest');
+  }
+
+  /** The link in the confirmation mail; no session needed. */
+  confirmDigest(token: string): Observable<void> {
+    return this.http.post<void>('/api/digest/confirm', { token });
+  }
+
+  /** The link at the bottom of every digest; no session needed. */
+  unsubscribeDigest(token: string): Observable<void> {
+    return this.http.post<void>('/api/digest/unsubscribe', { token });
+  }
+
+  /** Runs the weekly digest job now (administrators); same six-day gap as the schedule. */
+  runDigest(): Observable<DigestRunReport> {
+    return this.http.post<DigestRunReport>('/api/admin/digest/run', null);
   }
 
   /** Reads the authenticated Web Push capability without touching public caches. */

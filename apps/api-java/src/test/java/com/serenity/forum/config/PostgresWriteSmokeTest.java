@@ -34,6 +34,9 @@ class PostgresWriteSmokeTest extends BaseIntegrationTest {
 
     private static final String PASSWORD = "Password123";
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.serenity.forum.support.MailRecorder mailbox;
+
     private final List<String> failures = new ArrayList<>();
     private int steps;
 
@@ -183,6 +186,7 @@ class PostgresWriteSmokeTest extends BaseIntegrationTest {
                 "{\"showOnline\":false,\"dmPolicy\":\"FOLLOWING\",\"wallPolicy\":\"EVERYONE\","
                         + "\"notifyMentions\":true}"));
         write(putAs("/api/mood/today", token, "{\"mood\":4,\"note\":\"Tranquila.\"}"));
+        digestWrites(token);
         // Web push stays out: without VAPID keys the API answers 400 by design,
         // and its storage is covered on H2 with keys of its own (WebPushFlowTest).
         write(postAs("/api/auth/2fa/setup", token, null));
@@ -357,6 +361,26 @@ class PostgresWriteSmokeTest extends BaseIntegrationTest {
      * with the body, so the failure message says what the API answered. Returns
      * the parsed body (empty on failure) so the story can go on with the ids.
      */
+    /**
+     * The weekly digest on the production engine (ADR 0024): the row, its two
+     * links and the scheduler's query ({@code nulls first}, the native lookup of
+     * a deleted row) are the parts PostgreSQL could read differently from H2.
+     */
+    private void digestWrites(String token) throws Exception {
+        write(getAs("/api/digest", token));
+        write(postAs("/api/digest", token, null));
+        String address = jsonOf(getAs("/api/auth/me", token)).path("email").asText();
+        String confirmation = mailbox.sentTo(address).get(0).text();
+        String confirmToken = confirmation.substring(confirmation.indexOf("token=") + "token=".length())
+                .split("\\s")[0];
+        write(postAs("/api/digest/confirm", null, "{\"token\":\"" + confirmToken + "\"}"));
+        write(postAs("/api/admin/digest/run", login("admin", "Serenidad2026"), null));
+        write(deleteAs("/api/digest", token));
+        // Asking again revives the deleted row instead of tripping the unique constraint.
+        write(postAs("/api/digest", token, null));
+        write(deleteAs("/api/digest", token));
+    }
+
     private JsonNode write(ResultActions actions) throws Exception {
         MvcResult result = actions.andReturn();
         steps++;

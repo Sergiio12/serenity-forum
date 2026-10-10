@@ -22,6 +22,9 @@ const SETTINGS: UserSettings = {
   quietUntil: null,
 };
 
+/** The notifications tab also reads the mail digest state (ADR 0024). */
+const DIGEST_OFF = { available: false, status: 'off', email: null, lastSentAt: null };
+
 describe('SettingsComponent', () => {
   let http: HttpTestingController;
   let deepLink: string | null;
@@ -161,6 +164,7 @@ describe('SettingsComponent', () => {
       flushInitialLoads();
       fixture.componentInstance.selectTab('notificaciones');
       fixture.detectChanges();
+      http.expectOne('/api/digest').flush(DIGEST_OFF);
       const until = new Date(Date.now() + 14 * 86_400_000).toISOString();
 
       fixture.componentInstance.pauseDays.set(14);
@@ -186,6 +190,7 @@ describe('SettingsComponent', () => {
       http.expectOne('/api/members/me/ignored').flush([]);
       fixture.componentInstance.selectTab('notificaciones');
       fixture.detectChanges();
+      http.expectOne('/api/digest').flush(DIGEST_OFF);
       expect(fixture.componentInstance.pauseActive()).toBe(true);
 
       fixture.componentInstance.endPause();

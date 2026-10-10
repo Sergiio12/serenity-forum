@@ -66,7 +66,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Accesibilidad AA auditada: contraste **e indicador de foco** sellados por `tools/a11y-audit`; skip-link y Escape en modales ya vivían en la app ✅ (rama arena/01a…) | ✅ |
 | Navegación por teclado verificada en las plantillas externas: `ng lint` cubre por fin `src/**/*.html` con `templateAccessibility`; 13 hallazgos corregidos (Escape en siete diálogos, `aria-controls` del buscador, `autofocus` fuera, menú «…» sin `stopPropagation`) | ✅ v2.104.1 |
 | Internacionalización (español primero, inglés después) | 💡 |
-| Email resumen semanal opcional | 💡 |
+| Email resumen semanal opcional | ✅ v2.108.0: doble consentimiento por enlace firmado, texto plano solo con titulares públicos, baja de un clic sin sesión, SMTP apagado por defecto y envío programado acotado (ADR 0024, B-40) |
 
 ## F5 — Escala y operación
 

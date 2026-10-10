@@ -19,7 +19,7 @@ Notas transversales desde la 2.19.0:
   y la respuesta lleva `Retry-After` (segundos hasta que la ventana deslizante libera un hueco, nunca 0;
   RFC 6585). CORS expone `Retry-After` y `ETag` para clientes en otro origen.
 
-Esquema de base: migraciones Flyway `V1`–`V49` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
+Esquema de base: migraciones Flyway `V1`–`V50` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
 
 ---
@@ -196,6 +196,27 @@ por qué.
 | GET    | `/whats-new`                           | Últimos mensajes de todo el foro; cada ítem lleva `openingPost` (abrió el hilo / respondió) y el mensaje tal como lo ve quien pregunta |
 | GET    | `/watched`                             | Hilos vigilados, actividad más reciente primero; `?page&size` (15 por defecto). Cada fila: `{thread (ThreadListItem, con lastPostAuthorUsername y lastPostKey), hasNewActivity, watchingSince}` |
 | GET    | `/bookmarks`                           | Marcadores sobre hilos visibles, más reciente primero; `?page&size` (15 por defecto). Cada fila: `{savedAt, thread (ThreadListItem)}` |
+
+### Resumen semanal por correo — `/digest` (ADR 0024)
+
+Opt-in con doble confirmación: pedirlo en Ajustes envía un enlace al correo de la cuenta y solo ese
+enlace activa el envío. Texto plano, solo contenido público (hilos vigilados con actividad, hilos
+nuevos en etiquetas vigiladas, lo más comentado), nunca mensajes privados ni señales de apoyo; si no
+hay novedades no se envía nada. Sin relé SMTP (`SERENITY_MAIL_HOST` vacío) `available` es `false` y la
+interfaz no ofrece la opción.
+
+| Método | Ruta                   | Descripción |
+| ------ | ---------------------- | ----------- |
+| GET    | `/digest`              | `{available, status: off\|pending\|active, email (enmascarado, `n***@dominio`), lastSentAt}` del miembro |
+| POST   | `/digest`              | Pide el resumen: crea la suscripción pendiente y envía el enlace de confirmación (caduca a las 48 h); `202` con el estado. 3 peticiones por hora (`429`); `409` sin correo configurado; `503` si el relé rechaza el envío (no queda nada pendiente) |
+| DELETE | `/digest`              | Baja desde Ajustes; idempotente, `204` |
+| POST   | `/digest/confirm`      | `{token}` del enlace del correo; **sin sesión**. Activa la suscripción; `400` si el enlace no es válido, caducó o la petición ya no existe |
+| POST   | `/digest/unsubscribe`  | `{token}` del enlace que lleva cada resumen (también en la cabecera `List-Unsubscribe`); **sin sesión**, idempotente, `204` |
+| POST   | `/admin/digest/run`    | Ejecuta ahora el envío semanal (ADMIN): `{candidates, sent, skipped, failed}`. Respeta el mismo hueco de seis días que la tarea programada (`serenity.mail.digest.cron`, lunes 9:00 por defecto) |
+
+Los tokens son HMAC-SHA256 (`propósito|usuario|caducidad`) con una clave derivada del secreto JWT: no se
+guardan en base de datos, un token de confirmación no sirve para la baja ni al revés, y caducan solos
+(confirmación 48 h, baja 180 días).
 
 ## Diario de ánimo — `/mood` (solo el propio miembro)
 

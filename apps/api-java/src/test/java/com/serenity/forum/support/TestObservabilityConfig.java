@@ -39,4 +39,15 @@ public class TestObservabilityConfig {
     public TechSignalSender recordingTechSignalSender(TechSignalRecorder recorder) {
         return recorder;
     }
+
+    /**
+     * The outbound mail port, recording instead of relaying: the suite behaves
+     * as an installation with SMTP so the digest circuit can be exercised, and
+     * {@code @Primary} wins over the adapter {@code MailConfiguration} builds.
+     */
+    @Bean
+    @Primary
+    public MailRecorder recordingOutboundMail() {
+        return new MailRecorder();
+    }
 }

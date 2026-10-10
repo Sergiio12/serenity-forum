@@ -49,6 +49,16 @@ public interface ThreadTagRepository extends JpaRepository<ThreadTag, Long> {
             + "order by tt.thread.lastPostAt desc")
     List<ForumThread> searchThreadsByTagPattern(@Param("pattern") String pattern, Pageable pageable);
 
+    /**
+     * Threads opened since {@code since} under any of the given tags, newest
+     * first: the "new in the tags you watch" block of the weekly digest.
+     */
+    @Query("select distinct tt.thread from ThreadTag tt where tt.tag.id in :tagIds "
+            + "and tt.thread.deleted = false and tt.thread.awaitingReview = false "
+            + "and tt.thread.createdAt > :since order by tt.thread.createdAt desc")
+    List<ForumThread> findNewThreadsWithTagIds(@Param("tagIds") Collection<Long> tagIds,
+            @Param("since") java.time.Instant since, Pageable pageable);
+
     /** Links currently using one canonical tag, for staff merges. */
     List<ThreadTag> findByTagId(Long tagId);
 

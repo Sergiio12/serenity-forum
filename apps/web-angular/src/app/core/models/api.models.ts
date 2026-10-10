@@ -643,6 +643,26 @@ export interface PushConfig {
   subscribed: boolean;
 }
 
+/**
+ * Where the member stands with the weekly digest by mail (ADR 0024).
+ * `available` false means the installation has no SMTP relay: the section is
+ * not shown at all. `email` is masked by the API (`n***@example.org`).
+ */
+export interface EmailDigestState {
+  available: boolean;
+  status: 'off' | 'pending' | 'active';
+  email: string | null;
+  lastSentAt: string | null;
+}
+
+/** What one run of the weekly digest did (admin). */
+export interface DigestRunReport {
+  candidates: number;
+  sent: number;
+  skipped: number;
+  failed: number;
+}
+
 /** The browser PushSubscription shape accepted by the authenticated API. */
 export interface PushSubscriptionRequest {
   endpoint: string;

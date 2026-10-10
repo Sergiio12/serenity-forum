@@ -15,7 +15,7 @@
 
   <groupId>com.serenity</groupId>
   <artifactId>serenity-forum-api</artifactId>
-  <version>2.107.0</version>
+  <version>2.108.0</version>
   <name>Serenity Forum API</name>
   <description>API REST del foro comunitario Serenity (salud mental)</description>
 
@@ -50,6 +50,13 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+    <!-- Correo saliente (ADR 0024): resumen semanal opcional, solo texto plano.
+         Sin «spring.mail.host» la autoconfiguración no crea remitente y el puerto
+         OutboundMail queda en su implementación apagada; la aplicación no cambia. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
     </dependency>
 
     <!-- Persistence -->

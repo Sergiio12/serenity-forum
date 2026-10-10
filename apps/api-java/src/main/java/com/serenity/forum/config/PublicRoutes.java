@@ -25,10 +25,14 @@ public final class PublicRoutes {
         "/api/metrics", "/api/openapi.json",
     };
 
-    /** Routes that are public on every method (sign-in, sign-up, the SSE stream). */
+    /**
+     * Routes that are public on every method (sign-in, sign-up, the SSE stream,
+     * and the two links inside the digest mails, which carry their own signed
+     * token and must work on a device without a session).
+     */
     public static final String[] PUBLIC_ANY = {
         "/api/auth/register", "/api/auth/login", "/api/auth/login/verify", "/api/auth/username-available",
-        "/api/notifications/stream", "/api/search/quick",
+        "/api/notifications/stream", "/api/search/quick", "/api/digest/confirm", "/api/digest/unsubscribe",
     };
 
     /**

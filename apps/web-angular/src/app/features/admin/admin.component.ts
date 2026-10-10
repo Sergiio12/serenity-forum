@@ -33,6 +33,7 @@ import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../
 import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './admin-audit';
 import { ManagedTagsComponent } from './managed-tags.component';
 import { SafetyTermsComponent } from './safety-terms.component';
+import { DigestRunComponent } from './digest-run.component';
 import { WordFiltersComponent } from './word-filters.component';
 import { AdminRecordsComponent } from './admin-records.component';
 
@@ -76,7 +77,7 @@ export const ADMIN_TABS = [
   selector: 'app-admin',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent,
+    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent, DigestRunComponent,
     WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',

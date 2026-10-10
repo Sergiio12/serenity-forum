@@ -34,6 +34,7 @@ un ADR nuevo que la sustituye y se marca el anterior como reemplazado.
 | [0021](0021-angular-22-y-typescript-6.md) | Angular 22.2 con TypeScript 6.0 en una ronda (ADR 0017); `?.` en plantillas con semántica JS sin envoltorios `$safeNavigationMigration` ni diagnósticos suprimidos; `HttpClient` sigue en XHR a propósito; zoneless y `fetch` quedan como decisiones aparte | aceptada |
 | [0022](0022-avisos-maven-y-linea-de-spring-boot.md) | Las dependencias Maven se juzgan con la misma política que npm (`check-maven` sobre la GitHub Advisory Database, job `Avisos Maven`, grupos por `ecosystem`); Spring Boot en el último parche de su línea con propiedades adelantadas solo por aviso; los avisos sin corrección se aceptan solo si no aplican, con fecha del salto a Boot 4 (B-38) | aceptada |
 | [0023](0023-cobertura-del-backend-con-jacoco.md) | Cobertura del backend con JaCoCo: informe en cada `mvn test` y en la vía offline (agente + CLI del paquete), un suelo por encima del cual no se discute (líneas 85 %, ramas 65 %, medidos 90,8 / 74,6) y nada de perseguir la cifra | aceptada |
+| [0024](0024-resumen-semanal-por-correo.md) | Resumen semanal por correo: doble consentimiento (enlace firmado HMAC, sin tabla de tokens), texto plano solo con titulares públicos, baja de un clic sin sesión y `List-Unsubscribe`, puerto `OutboundMail` con SMTP apagado por defecto y envío programado acotado | aceptada |
 
 Las decisiones de diseño de la aplicación que no cambian la estructura del repositorio
 (seguridad, modelo de datos, API) viven en `docs/ARCHITECTURE.md`.

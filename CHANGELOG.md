@@ -4,6 +4,66 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.108.0] — 2026-10-10
+
+### Añadido
+
+- **Resumen semanal por correo** (ADR 0024, BACKLOG B-40, ROADMAP F4 cerrado). Opt-in con doble
+  consentimiento: desde Ajustes › Notificaciones se pide (`POST /digest`, `202`), el foro envía un
+  enlace a la dirección de la cuenta y solo ese enlace lo activa (`POST /digest/confirm`, sin sesión,
+  caduca a las 48 h). Un correo los lunes a las 9:00 en **texto plano** con titulares y enlaces de los
+  hilos vigilados con respuestas nuevas, los hilos nuevos en las etiquetas vigiladas y lo más comentado
+  de la semana, más el número de avisos sin leer; **nunca** mensajes privados, señales de apoyo ni
+  extractos, y si no hay novedades no se envía nada. Cada resumen lleva una **baja de un clic** que
+  funciona sin sesión (`POST /digest/unsubscribe`, idempotente) y las cabeceras `List-Unsubscribe` /
+  `List-Unsubscribe-Post`; `DELETE /digest` desde Ajustes; `GET /digest` cuenta el estado
+  (`off`/`pending`/`active`, correo enmascarado, último envío) y `available: false` cuando la instalación
+  no tiene relé, en cuyo caso la SPA ni muestra la opción.
+- Paquete `mail`: puerto `OutboundMail` con tres adaptadores (`SmtpOutboundMail` sobre Jakarta Mail,
+  STARTTLS exigido y tiempos de espera cortos; `DisabledOutboundMail` sin `serenity.mail.host`;
+  `MailRecorder` en las pruebas), `MailTokenService` (HMAC-SHA256 de `propósito|usuario|caducidad`
+  con una clave derivada del secreto JWT: sin tabla de tokens, un enlace de confirmación no sirve
+  para la baja ni al revés), `EmailDigestComposer`, `EmailDigestScheduler` (solo con
+  `serenity.mail.digest.enabled`, `max-per-run`, hueco de seis días, cada destinatario en su propio
+  `try`, `last_sent_at` solo al entregar) y `POST /admin/digest/run` (ADMIN) con su botón «Enviar el
+  resumen ahora» en Administración › Configuración para probar el relé.
+- Migración **V50** `email_digest_subscriptions` (+ `_aud`), espejo PostgreSQL y `docs/SCHEMA.md`
+  regenerado (52 tablas). Páginas `/correo/confirmar?token=` y `/correo/baja?token=` en la SPA.
+  Códigos de auditoría `digest_requested`, `digest_confirmed`, `digest_unsubscribed` con etiqueta en la
+  consola. Variables `SERENITY_MAIL_HOST/PORT/USERNAME/PASSWORD/STARTTLS/FROM` y
+  `SERENITY_MAIL_DIGEST_ENABLED/CRON/MAX_PER_RUN` en `compose.yml`, `.env.example` y el README de despliegue.
+
+### Cambiado
+
+- `spring-boot-starter-mail` entra en el pom (excepción a R27 justificada en el ADR 0024; la versión la
+  gobierna el BOM de Boot). Sin `host` no se abre ninguna conexión y la aplicación se comporta como antes.
+- La baja de cuenta (ADR 0018) borra también la suscripción al resumen y su historial Envers
+  (`PersonalDataEraser`, «resumen por correo» en el resumen de auditoría).
+- `PublicRoutes.PUBLIC_ANY` suma `/api/digest/confirm` y `/api/digest/unsubscribe`: las dos rutas de los
+  enlaces del correo, protegidas por su propio token firmado.
+
+### Seguridad y límites
+
+- Doble consentimiento: una dirección mal escrita o ajena no recibe nunca un resumen, como mucho un correo
+  de confirmación que pide no hacer nada. Petición limitada a 3 por hora y cuenta (`429`); `409` sin relé;
+  `503` si el relé rechaza la confirmación (no queda nada pendiente). Tokens de 48 h (confirmar) y
+  180 días (baja); `400` ante token caducado, cruzado o malformado, sin distinguir el motivo.
+- Solo contenido público y solo títulos: lo que llega a un buzón es lo que vería cualquiera sin sesión.
+  Sin HTML, sin imágenes, sin identificadores de seguimiento.
+
+### Verificación
+
+- `EmailDigestFlowTest` (4), `MailTokenServiceTest` (3), `SmtpOutboundMailTest` (2: adaptador real contra un
+  relé inexistente → `MailDeliveryException`; valores por defecto y elección del adaptador),
+  `PostgresWriteSmokeTest` (+8 pasos: el circuito completo sobre PostgreSQL), `email-digest.component.spec` (5),
+  `email-link.component.spec` (4), `digest-run.component.spec` (2), paridad de etiquetas de auditoría;
+  suite H2 completa; typecheck, lint y build de producción; `api-surface`, `schema-check`,
+  `schema-parity`, `deploy-env-check`, checkstyle.
+- **Límite declarado:** el relé SMTP real solo se prueba en un despliegue; aquí el adaptador se compila
+  contra Jakarta Mail y el circuito completo se verifica con el grabador. El paquete offline trae
+  Jakarta Mail cuando el propietario lance `deps-cache.yml` (se han usado `spring-context-support`
+  6.2.9 y Angus Mail 2.0.3 copiados a mano).
+
 ## [2.107.0] — 2026-10-10
 
 ### Añadido

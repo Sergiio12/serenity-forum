@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**49 migraciones (última V49) · 51 tablas de aplicación (+25 sombra `_aud`) · 658 columnas · 72 claves foráneas · 48 índices**
+**50 migraciones (última V50) · 52 tablas de aplicación (+26 sombra `_aud`) · 669 columnas · 73 claves foráneas · 49 índices**
 
 ```mermaid
 erDiagram
@@ -23,6 +23,7 @@ erDiagram
     conversations ||--o{ conversation_participants : "conversation_id"
     users ||--o{ conversation_participants : "user_id"
     users ||--o{ conversations : "created_by_id"
+    users ||--o{ email_digest_subscriptions : "user_id"
     categories ||--o{ forum_resources : "category_id"
     users ||--o{ forum_resources : "author_id"
     categories ||--o{ forum_threads : "category_id"
@@ -298,6 +299,28 @@ Relaciones:
 
 Relaciones:
 - `created_by_id` → `users` (`id`)
+
+## `email_digest_subscriptions` — 11 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `user_id` | BIGINT | no | UNICA |
+| `confirmed_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `last_sent_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `user_id` → `users` (`id`)
+
+Índices:
+- idx_email_digest_subscriptions_due ON (deleted, confirmed_at, last_sent_at)
 
 ## `forum_resources` — 16 columnas
 

@@ -115,12 +115,12 @@ Lo que sí es decisión de arquitectura:
 
 ## Paquetes del backend (`com.serenity.forum`)
 
-**38 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
+**39 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
 repositorios y DTOs, así que un cambio de una funcionalidad toca un paquete. El
 inventario está en el `README`; la tabla que había aquí era otra copia y había
 perdido cuatro paquetes (`access`, `mood`, `security`, `tag`).
 
-De esos 38, cuatro son decisiones documentadas aparte y conviene no leerlos como un
+De esos 39, cuatro son decisiones documentadas aparte y conviene no leerlos como un
 paquete más: **`moderation`** aplica el límite de roles del ADR 0007 (lo confidencial
 y la configuración, ADMIN; las consolas de trabajo, staff) y atraviesa hilos,
 mensajes, muro, conversaciones y usuarios; **`audit`** implementa el ADR 0006, con
@@ -166,6 +166,19 @@ siempre. `SelfDto.quietUntil` se lo cuenta a la SPA en cada arranque y la cabece
 esconde los contadores (campana, mensajes, racha de ánimo). Nada se borra ni al pausar
 ni al reanudar: al terminar, lo acumulado está en la campana con su recuento. La API
 limita la petición a 30 días y la persona puede terminarla antes desde Ajustes.
+
+### Resumen semanal por correo (`mail`, ADR 0024)
+
+El único correo que envía el foro, y solo a quien lo pidió dos veces. `OutboundMail` es el
+puerto (`SmtpOutboundMail` con Jakarta Mail cuando hay `serenity.mail.host`,
+`DisabledOutboundMail` si no; `MailConfiguration` elige a mano). `EmailDigestService` lleva
+la suscripción —pendiente al pedirla desde Ajustes, activa solo con el enlace firmado del
+correo, baja sin sesión desde el enlace de cada resumen—, `MailTokenService` firma esos
+enlaces (HMAC-SHA256, clave derivada del secreto JWT, sin tabla), `EmailDigestComposer`
+escribe el texto plano con titulares públicos (hilos vigilados con respuestas, hilos nuevos en
+etiquetas vigiladas, lo más comentado; nada privado, nada de extractos; vacío = sin correo) y
+`EmailDigestScheduler` lo envía los lunes si `serenity.mail.digest.enabled`, acotado y
+destinatario a destinatario. La baja de cuenta (ADR 0018) borra la fila y su historial.
 
 ### Observabilidad por tracción y contrato generado (`observability`, `openapi`, ADR 0015)
 
@@ -333,8 +346,9 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V47     | `safety_signals.assessed_by` y `assessment_note` (ADR 0014): quién produjo el veredicto (`lexicon` o el id del clasificador) y la frase que deja a quien revisa. Nulas en señales anteriores y en avisos de miembros. |
 | V48     | `user_settings.quiet_until` (ADR 0016): fin de la pausa de bienestar; nula o pasada, comportamiento normal. |
 | V49     | `users.deletion_requested_at` (ADR 0018): cuándo pidió la baja la propia persona; nula sin petición. La cuenta sigue viva durante los 14 días de reflexión. |
+| V50     | `email_digest_subscriptions` (+ `_aud`, ADR 0024): una fila por miembro que pide el resumen semanal por correo; `confirmed_at` nula hasta que el enlace del correo la completa, `last_sent_at` para el hueco de seis días, borrado lógico en la baja. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V50`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V51`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
 ### Perfil PostgreSQL opcional
 

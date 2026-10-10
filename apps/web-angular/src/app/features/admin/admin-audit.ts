@@ -44,6 +44,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   account_deletion_requested: 'Baja de cuenta pedida',
   account_deletion_cancelled: 'Baja de cuenta cancelada',
   personal_data_erased: 'Datos personales borrados con la cuenta',
+  digest_requested: 'Resumen por correo pedido',
+  digest_confirmed: 'Resumen por correo confirmado',
+  digest_unsubscribed: 'Baja del resumen por correo',
 };
 
 /** Security events that deserve a red badge: someone was kept out. */

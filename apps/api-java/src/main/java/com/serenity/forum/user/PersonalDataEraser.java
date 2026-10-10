@@ -7,7 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Hard deletion of the rows that belong to one member and to nobody else's
- * conversation: the mood journal, the push subscriptions, the bookmarks, the
+ * conversation: the mood journal, the push and mail digest subscriptions, the bookmarks, the
  * watched threads and tags, the follow graph, the ignore list, the inbox of
  * notifications, the trophies, the per-forum visit markers and the sign-in
  * addresses (ADR 0018; second round in 2.104.0).
@@ -25,18 +25,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class PersonalDataEraser {
 
     /** How many rows each statement removed, for the audit trail. */
-    public record Erased(int moodEntries, int pushSubscriptions, int bookmarks, int watches, int follows,
-            int ignores, int notifications, int trophies, int visits, int loginAddresses) {
+    public record Erased(int moodEntries, int pushSubscriptions, int digestSubscriptions, int bookmarks,
+            int watches, int follows, int ignores, int notifications, int trophies, int visits,
+            int loginAddresses) {
 
         /** Total rows removed across every table. */
         public int total() {
-            return moodEntries + pushSubscriptions + bookmarks + watches + follows + ignores + notifications
-                    + trophies + visits + loginAddresses;
+            return moodEntries + pushSubscriptions + digestSubscriptions + bookmarks + watches + follows + ignores
+                    + notifications + trophies + visits + loginAddresses;
         }
 
         /** One-line summary for the audit record. */
         public String summary() {
-            return "ánimo " + moodEntries + ", push " + pushSubscriptions + ", marcadores " + bookmarks
+            return "ánimo " + moodEntries + ", push " + pushSubscriptions + ", resumen por correo "
+                    + digestSubscriptions + ", marcadores " + bookmarks
                     + ", seguimientos de hilos y etiquetas " + watches + ", seguidos y seguidores " + follows
                     + ", ignorados " + ignores + ", notificaciones " + notifications + ", trofeos " + trophies
                     + ", visitas " + visits + ", direcciones de acceso " + loginAddresses;
@@ -55,6 +57,8 @@ public class PersonalDataEraser {
         int moods = delete("delete from mood_entries where user_id = ?1", userId);
         delete("delete from push_subscriptions_aud where user_id = ?1", userId);
         int push = delete("delete from push_subscriptions where user_id = ?1", userId);
+        delete("delete from email_digest_subscriptions_aud where user_id = ?1", userId);
+        int digests = delete("delete from email_digest_subscriptions where user_id = ?1", userId);
         int bookmarks = delete("delete from bookmarks where user_id = ?1", userId);
         int threadWatches = delete("delete from thread_watches where user_id = ?1", userId);
         int tagWatches = delete("delete from tag_watches where user_id = ?1", userId);
@@ -66,8 +70,8 @@ public class PersonalDataEraser {
         int visits = delete("delete from forum_visits where user_id = ?1", userId);
         int logins = delete("delete from user_login_ips where username = ?1", username);
         entityManager.clear();
-        return new Erased(moods, push, bookmarks, threadWatches + tagWatches, follows, ignores, notifications,
-                trophies, visits, logins);
+        return new Erased(moods, push, digests, bookmarks, threadWatches + tagWatches, follows, ignores,
+                notifications, trophies, visits, logins);
     }
 
     private int delete(String sql, Object key) {

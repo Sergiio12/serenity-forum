@@ -23,6 +23,7 @@ const SECTION_LABELS: ReadonlyArray<readonly [string, string]> = [
   ['moderacion', 'la cola de moderación'],
   ['admin', 'el panel de administración'],
   ['ajustes', 'sus ajustes'],
+  ['correo/', 'un enlace de su correo'],
   ['miembros', 'la lista de miembros'],
   ['t/', 'un hilo'],
   ['c/', 'un foro'],
