@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.104.1-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.104.2-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -654,10 +654,10 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
   src/main/resources/db/migration/      V1–V49 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 21 standalone + signals
-  src/app/core/        35 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/api.models.ts
+  src/app/core/        35 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/ (api.models.ts reexporta moderation.models.ts y export.models.ts)
   src/app/features/    23 pantallas, todas de carga perezosa
   src/app/shared/      21 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación)
-  src/styles/          styles.scss (tokens y base) + _console.scss
+  src/styles/          styles.scss (tokens y base) + _editor, _profile-social y _console
 technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rust, sin crates)
   src/console/         consola web de exploración embebida en el binario (HTML, CSS, JS)
   src/query.rs         lenguaje de consulta de la consola, analizado en el servidor
@@ -769,23 +769,24 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | ------ | ------------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
-| `Tests Java (JUnit + MockMvc)` | 421 pruebas de integración sobre el contexto real con H2 |
-| `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
-| `Tests Web (Jest)` | 586 pruebas de la SPA en 85 suites |
-| `Build web (Angular)` | Build de producción sin warnings (`make web-typecheck` adelanta en local, en tres segundos, los errores de tipos que Jest no ve) |
+| `Tests Java (JUnit + MockMvc)` | 480 pruebas de integración sobre el contexto real con H2 |
+| `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite (falla si no descubre ninguna prueba) |
+| `Tests Web (Jest)` | 667 pruebas de la SPA en 100 suites |
+| `Build web (Angular)` | Build de producción sin warnings, con el mismo script que `make web-build` dentro de `make check` (AOT comprueba las plantillas; `make web-typecheck` adelanta en tres segundos los errores de tipos que Jest no ve) |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
-| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`), superficie API cruzada, esquema reproducido, contraste WCAG AA y variables de despliegue reenviadas por compose (`make deploy-env-check`) |
-| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 310 pruebas del módulo (303 de librería y 7 de integración), con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
+| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff y ShellCheck (`TOOLS_STRICT=1`: si faltan, falla), pruebas del auditor, auditoría estática (`tools/guard --strict`: los avisos también bloquean), superficie API cruzada, esquema reproducido, contraste WCAG AA, variables de despliegue reenviadas por compose (`make deploy-env-check`) y el cableado de las propias puertas (`make gates-check`) |
+| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las pruebas del módulo, con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
 | `Aplicación de escritorio de la auditoría (Java 21 + Swing)` | Checkstyle con las reglas de la API y 28 pruebas JUnit en modo headless; las capturas PNG que pintan se publican como artefacto. Después, la parte portátil del instalador: JAR + runtime `jlink` + imagen `jpackage` (`make audit-desktop-package`) |
 | `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |
 | `E2E navegable (Puppeteer)` | 11 flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, automoderación, tablas de administración, tema y cierre de sesión) contra un entorno real |
 | `Resumen de la verificación` | Los anteriores en un solo estado |
 
-> **El módulo Rust ya tiene puerta propia.** El trabajo `Módulo de auditoría técnica (Rust)`
-> pasa Clippy con `-D warnings`, `rustfmt` y las 244 pruebas, con `AUDIT_RS_STRICT=1` para
-> que un toolchain ausente falle en vez de saltarse en silencio.
+> **Ninguna puerta queda hueca.** Cada trabajo cuelga del `Resumen` (también el
+> de escritorio, que hasta la 2.104.2 fallaba sin que el veredicto lo contara),
+> todo `make` de la CI es requisito de `make check` y los lints opcionales corren
+> con `TOOLS_STRICT=1`; `make gates-check` lo comprueba en cada push.
 
 En local, `make check` ejecuta lo mismo sin navegador y `make check-all` añade
 la suite E2E (con una API y una SPA arrancadas). Todo lo que la CI publica se
@@ -793,7 +794,7 @@ puede reproducir en la máquina de quien desarrolla:
 
 ```bash
 make help          # catálogo de objetivos
-make check         # API, web, dependencias, herramientas y auditoría
+make check         # API, web (tipos, tests, lint, build), dependencias, herramientas, auditoría y cableado de puertas
 make check-all     # lo anterior + E2E en navegador
 ```
 

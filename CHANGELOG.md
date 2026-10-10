@@ -4,6 +4,53 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.2] — 2026-10-10
+
+### Corregido
+
+- **Puertas de calidad huecas** (B-25). Una auditoría del cableado de la verificación encontró
+  cuatro estados que podían salir en verde sin haber mirado lo que decían mirar:
+  - `make audit` terminaba con «Auditoría sin hallazgos» mientras el auditor listaba cuatro
+    ficheros por encima del techo de 1.000 líneas de `.guard` (los avisos no bloqueaban). Ahora
+    pasa `--strict`: los techos son techos y un aviso rompe la puerta.
+  - El trabajo `Aplicación de escritorio de la auditoría` no colgaba del `Resumen de la
+    verificación`: podía fallar sin que el veredicto lo contara. Entra en `needs` y en la tabla
+    del resumen, junto con el módulo Rust, que tampoco figuraba en ella.
+  - `make guard-test` (las pruebas del propio auditor) corría en la CI pero no en `make check`.
+  - `make tools-lint` y `make lint-sh` pasaban en verde sin Ruff ni ShellCheck instalados. En
+    local siguen avisando y pasando (no todo el mundo tiene el entorno); la CI exporta
+    `TOOLS_STRICT=1`, con el que una herramienta ausente es un fallo, igual que
+    `AUDIT_RS_STRICT` en el módulo Rust.
+- Los cuatro ficheros vuelven bajo el techo sin tocar comportamiento: `api.models.ts` (1.085
+  líneas) cede los contratos de moderación/seguridad y de exportación a `moderation.models.ts`
+  y `export.models.ts`, reexportados desde la misma ruta (ningún import cambia); `styles.scss`
+  (1.113) saca el editor y el social del perfil a `_editor.scss` y `_profile-social.scss`,
+  cargados con `meta.load-css` en su posición original (el CSS compilado es byte a byte el
+  mismo); la consola de moderación delega duraciones y fechas de sanción en
+  `sanction-duration.ts` y la página del hilo lee `?page=` y `#post-` con dos ayudas puras de
+  `thread-page.ts`.
+
+### Añadido
+
+- `make gates-check` (`.github/scripts/puertas.py`, también en la CI): comprueba que todo
+  trabajo de `ci.yml` cuelga del resumen, que todo `make` que ejecuta la CI es requisito de
+  `make check`, que toda herramienta de `tools/` con `tests/` está en `make tools-test` y que
+  los lints opcionales corren con `TOOLS_STRICT=1`. Sobre el árbol anterior señala los tres
+  defectos corregidos; sobre el actual, ninguno.
+- El build de producción entra en `make check` (`make web-build`, ~1 min): es el único paso
+  que compila las plantillas con AOT y tipos estrictos, cosa que ni Jest ni `web-typecheck`
+  hacen. Un solo script, `scripts-agent-ai/web-build.sh`, aplica la regla «sin avisos» en
+  local y en la CI (antes vivía duplicada en el flujo).
+- `scripts-agent-ai/api-test.sh` pasa `--fail-if-no-tests` a la consola de JUnit: un classpath
+  mal montado que no descubra ninguna clase sale con código 2, no en verde con «0 tests».
+
+### Verificación
+
+- Jest 667/667 (100 suites; +5 `sanction-duration.spec`, +2 `thread-page.spec`); `tsc` y
+  build de producción sin avisos; `make audit --strict` 0 hallazgos; `gates-check` OK; suite
+  de la API 480/480 por la vía offline; `make version-check` OK. Las cifras del README
+  (pruebas de la API, de Jest y del módulo Rust) se ponen al día.
+
 ## [2.104.1] — 2026-10-10
 
 ### Corregido

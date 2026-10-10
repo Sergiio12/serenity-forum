@@ -31,6 +31,8 @@ cp -r src/test/resources/. target/test-classes/ 2>/dev/null || true
 
 mkdir -p target/test-reports
 # Las opciones de la consola JUnit van antes del comando `execute`.
+# `--fail-if-no-tests`: un classpath mal montado que no descubra ninguna clase
+# saldría en verde con «0 tests»; así sale con código 2.
 "$JDK_DIR/bin/java" -jar "$CONSOLE_JAR" "$@" \
   execute --class-path "$CP" --scan-class-path target/test-classes \
-  --reports-dir target/test-reports
+  --fail-if-no-tests --reports-dir target/test-reports

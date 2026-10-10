@@ -156,11 +156,23 @@ python_unittest() {
   python3 -m unittest discover -s "$package_dir" -t "$package_dir"
 }
 
+# Un linter que falta no es un linter que pasa. En local se salta con un aviso
+# (no todo el mundo tiene el entorno de herramientas); con TOOLS_STRICT=1 —lo
+# que exporta la CI, igual que AUDIT_RS_STRICT— la ausencia hace fallar la
+# puerta, para que nunca pueda quedar en verde sin haber mirado nada.
+missing_linter() {
+  local tool="$1"
+  if [ "${TOOLS_STRICT:-0}" = "1" ]; then
+    fail "$tool no está instalado en $TOOLS_VENV y TOOLS_STRICT=1: ejecuta scripts-agent-ai/bootstrap-tools.sh"
+  fi
+  warn "$tool no está instalado en $TOOLS_VENV: se salta este lint (scripts-agent-ai/bootstrap-tools.sh lo instala; con TOOLS_STRICT=1 fallaría)"
+}
+
 # Pasa ShellCheck a todos los scripts del repositorio (si está disponible).
 shellcheck_check() {
   local script="$TOOLS_VENV/bin/shellcheck"
   if ! tools_ready || [ ! -x "$script" ]; then
-    warn "ShellCheck no está instalado en $TOOLS_VENV: se salta el lint de shell (scripts-agent-ai/bootstrap-tools.sh lo instala)"
+    missing_linter "ShellCheck"
     return 0
   fi
   info "ShellCheck sobre scripts-agent-ai/, deploy/ y .github/scripts/…"
@@ -181,6 +193,6 @@ ruff_check() {
     info "Ruff sobre tools/ y .github/scripts/…"
     "$TOOLS_VENV/bin/ruff" check "$TOOLS_DIR" "$REPO_ROOT/.github/scripts"
   else
-    warn "Ruff no está instalado en $TOOLS_VENV: se salta el lint (scripts-agent-ai/bootstrap-tools.sh lo instala)"
+    missing_linter "Ruff"
   fi
 }

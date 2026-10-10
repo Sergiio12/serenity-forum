@@ -247,22 +247,11 @@ jobs:
       - name: Preparar la web
         uses: ./.github/actions/setup-web
 
-      - name: Build
-        working-directory: apps/web-angular
-        run: |
-          set -o pipefail
-          npm run build 2>&1 | tee /tmp/build-web.log
-          # Este proyecto exige un build sin warnings, así que un aviso rompe el
-          # estado. El patrón busca el marcador de Angular ([WARNING], que es
-          # como salen los presupuestos) y las líneas que empiezan por
-          # «Warning:»; no casa con los avisos de npm («npm warn»), que no son
-          # del build.
-          if grep -qiE "\[warning\]|^[[:space:]]*warning[: ]" /tmp/build-web.log; then
-            echo "::error::El build ha emitido warnings (ver el log del paso)"
-            grep -inE "\[warning\]|^[[:space:]]*warning[: ]" /tmp/build-web.log | sed -n '1,10p' \
-              | while IFS= read -r line; do echo "::error::${line:0:350}"; done
-            exit 1
-          fi
+      # Este proyecto exige un build sin warnings, así que un aviso rompe el
+      # estado. La regla vive en el script, el mismo que ejecuta `make web-build`
+      # dentro de `make check`: una sola definición de «build en verde».
+      - name: Build (sin avisos)
+        run: make web-build
 
   # ── Web: estilo ───────────────────────────────────────────────────────────
   lint-web:
@@ -377,6 +366,11 @@ jobs:
     name: Herramientas (Python y Zig)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # `TOOLS_STRICT` es lo que convierte los lints en puerta: sin él, un Ruff o
+    # un ShellCheck ausentes se saltan con un aviso y el estado sale en verde
+    # sin haber mirado nada (misma idea que AUDIT_RS_STRICT más abajo).
+    env:
+      TOOLS_STRICT: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -440,6 +434,13 @@ jobs:
 
       - name: Variables de despliegue reenviadas por compose
         run: make deploy-env-check
+
+      # Que las puertas existan de verdad: todo trabajo cuelga del resumen,
+      # todo `make` de este flujo está en `make check` y nada se salta en
+      # silencio. Es la comprobación que habría detectado el trabajo de
+      # escritorio fuera del veredicto y `guard-test` fuera de `make check`.
+      - name: Cableado de las puertas
+        run: make gates-check
 
   # ── Módulo de auditoría técnica (Rust) ─────────────────────────────────────
   # Es el único componente del repositorio que no tenía ninguna puerta: ni
@@ -678,6 +679,7 @@ jobs:
       - version
       - herramientas
       - tecnica
+      - escritorio
       - compatibilidad
       - e2e
     steps:
@@ -700,6 +702,8 @@ jobs:
               "dependencias": "npm audit",
               "version": "Versión (SemVer)",
               "herramientas": "Herramientas (Python y Zig)",
+              "tecnica": "Módulo de auditoría técnica (Rust)",
+              "escritorio": "Aplicación de escritorio de la auditoría (Java 21 + Swing)",
               "compatibilidad": "Herramientas en Python 3.10 y 3.13",
               "e2e": "E2E navegable (Puppeteer)",
           }

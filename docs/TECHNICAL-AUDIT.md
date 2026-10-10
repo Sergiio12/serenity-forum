@@ -397,10 +397,10 @@ eslint.config.cjs           angular-eslint + typescript-eslint
 jest.config.mjs             jest-preset-angular, entorno jsdom
 proxy.conf.json             /api → http://localhost:8080
 src/app/app.routes.ts       26 rutas, todas de carga perezosa
-src/app/core/               22 servicios/utilidades + 20 specs + models/api.models.ts
+src/app/core/               22 servicios/utilidades + 20 specs + models/ (api.models.ts + moderation.models.ts + export.models.ts)
 src/app/features/           23 pantallas
 src/app/shared/             17 componentes reutilizables
-src/styles/                 styles.scss (tokens) + _console.scss
+src/styles/                 styles.scss (tokens) + _editor, _profile-social y _console
 ```
 
 Las 23 pantallas, con su peso:

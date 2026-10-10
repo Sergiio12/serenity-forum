@@ -49,7 +49,8 @@ import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dia
 import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
 import { ThreadDecorateDialogComponent, ThreadDecoration } from './thread-decorate-dialog.component';
 import {
-  lastPageOf, medalsOf, reactionCountOf, withPostReplaced, withQuote, withReaction, withReplyAppended, withoutPost,
+  lastPageOf, medalsOf, pageFromQuery, postRefFromFragment, reactionCountOf, withoutPost, withPostReplaced, withQuote,
+  withReaction, withReplyAppended,
 } from './thread-page';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 
@@ -191,20 +192,14 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** `?page=N` of the current URL, or null when the URL does not name one. */
   private requestedPage(): number | null {
-    const raw = this.route.snapshot.queryParamMap.get('page');
-    if (raw === null) {
-      return null;
-    }
-    const page = Number(raw);
-    return Number.isInteger(page) && page >= 0 ? page : null;
+    return pageFromQuery(this.route.snapshot.queryParamMap.get('page'));
   }
 
   /** The message key of a `#post-<key>` anchor in the current URL, if any. */
   private requestedPostRef(): string | null {
     // The router knows the fragment it is navigating to; the address bar is
     // the fallback for a page opened straight from a pasted link.
-    const fragment = this.route.snapshot.fragment ?? window.location.hash.replace(/^#/, '');
-    return fragment.startsWith('post-') && fragment.length > 'post-'.length ? fragment.slice('post-'.length) : null;
+    return postRefFromFragment(this.route.snapshot.fragment ?? window.location.hash.replace(/^#/, ''));
   }
 
   /**

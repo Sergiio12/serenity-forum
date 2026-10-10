@@ -62,12 +62,12 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | `Tests Java (JUnit + MockMvc)` | Suite de integración de la API sobre H2 | `make api-test` |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts-agent-ai/api-test.sh` |
 | `Tests Web (Jest)` | Suite de la SPA, con la cobertura en el resumen | `make web-test` |
-| `Build web (Angular)` | Build de producción, sin warnings | `make web-build` |
+| `Build web (Angular)` | Build de producción, sin warnings (`scripts-agent-ai/web-build.sh`, el mismo script en los dos sitios); AOT comprueba las plantillas con tipos estrictos, cosa que ni Jest ni `tsc` hacen | `make web-build` |
 | — (local) | Tipos de la SPA con `tsc --noEmit`: Jest no los comprueba entre ficheros y un modelo nuevo puede romper solo el build | `make web-typecheck` |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas | `make web-lint` |
 | `npm audit` | Política de dependencias (`.deps-audit.json`) y firmas de npm | `make deps-check` |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube | `make version-check` |
-| `Herramientas (Python y Zig)` | Pruebas, Ruff, ShellCheck, auditoría estática y versiones coherentes | `make tools-test tools-lint lint-sh audit version-check` |
+| `Herramientas (Python y Zig)` | Pruebas, Ruff y ShellCheck (con `TOOLS_STRICT=1`: una herramienta ausente falla, no se salta), pruebas del auditor, auditoría estática (`--strict`: los avisos también bloquean), superficie API, esquema, contraste, variables de despliegue y el cableado de las propias puertas | `make tools-test tools-lint lint-sh guard-test audit api-surface schema-check schema-parity a11y-check deploy-env-check gates-check` |
 | `Herramientas en Python 3.10` y `… 3.13` | El suelo de Python que prometen los `pyproject` (la matriz publica los dos estados) | `make tools-test` con ese Python |
 | `E2E navegable (Puppeteer)` | Flujos críticos en un navegador real (se omite si el push no toca `apps/`) | `make check-all` |
 | `Resumen de la verificación` | Resume todos los anteriores | — |
@@ -87,12 +87,22 @@ añade la suite E2E. Lo que se espera de cada capa:
   ejecute: la CI la ejecuta sola y contra una base de datos recién creada.
 - **Web**: build de producción **sin warnings**, tests en verde y ESLint sin
   errores.
-- **Herramientas**: pruebas de `tools/versioning`, `tools/audit-viewer` y
-  `tools/deps-audit` (`python3 -m unittest`), Ruff limpio, ShellCheck limpio en
-  `scripts/` y `.github/scripts/` (`make lint-sh`), auditoría del repositorio sin
-  hallazgos (`make audit`) y la versión coherente en los cinco sitios
-  (`make version-check`). Las herramientas solo usan la librería estándar y
-  declaran `requires-python >= 3.10`: se prueban en 3.10 y 3.13.
+- **Herramientas**: pruebas de los siete paquetes de Python de `tools/`
+  (`python3 -m unittest`) y del auditor en Zig (`make guard-test`), Ruff limpio,
+  ShellCheck limpio en `scripts-agent-ai/`, `deploy/` y `.github/scripts/`
+  (`make lint-sh`), auditoría del repositorio sin hallazgos **ni avisos**
+  (`make audit` pasa `--strict`: los techos de `.guard` son techos) y la versión
+  coherente en los cinco sitios (`make version-check`). Las herramientas solo
+  usan la librería estándar y declaran `requires-python >= 3.10`: se prueban en
+  3.10 y 3.13.
+- **Las puertas no pueden quedar huecas**: `make gates-check`
+  (`.github/scripts/puertas.py`) comprueba que todo trabajo de `ci.yml` cuelga
+  del resumen, que todo `make` que ejecuta la CI es requisito de `make check`,
+  que toda herramienta con `tests/` está en `make tools-test` y que los lints
+  opcionales corren con `TOOLS_STRICT=1` (y el módulo Rust con
+  `AUDIT_RS_STRICT=1`). En local, sin Ruff o ShellCheck instalados, `make
+  tools-lint` y `make lint-sh` avisan y pasan; la CI los exige. La suite de la
+  API (`api-test.sh`) falla si no descubre ninguna prueba (`--fail-if-no-tests`).
 - **Dependencias**: `make deps-check` aplica la política; ver la sección
   siguiente antes de añadir o actualizar una dependencia.
 

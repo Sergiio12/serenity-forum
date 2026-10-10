@@ -127,3 +127,17 @@ export function medalsOf(points: number): string[] {
   }
   return medals;
 }
+
+/** The page a `?page=N` parameter asks for: a non-negative integer, or null when absent or malformed. */
+export function pageFromQuery(raw: string | null): number | null {
+  if (raw === null || raw.trim() === '') {
+    return null;
+  }
+  const page = Number(raw);
+  return Number.isInteger(page) && page >= 0 ? page : null;
+}
+
+/** The message key inside a `post-<key>` anchor, or null for any other fragment. */
+export function postRefFromFragment(fragment: string): string | null {
+  return fragment.startsWith('post-') && fragment.length > 'post-'.length ? fragment.slice('post-'.length) : null;
+}

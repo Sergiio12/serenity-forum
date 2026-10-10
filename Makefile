@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity \
+        schema-parity schema-check a11y-check deploy-env-check gates-check \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -59,9 +59,9 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start, audit-rs-serve) · TOKEN= (audit-rs-serve, obligatoria) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: version-check api-checkstyle api-test web-typecheck web-test web-lint deps-check tools-test tools-lint \
-       lint-sh api-surface schema-check schema-parity a11y-check deploy-env-check audit audit-rs-lint audit-rs-test \
-       audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
+check: version-check api-checkstyle api-test web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
+       lint-sh guard-test api-surface schema-check schema-parity a11y-check deploy-env-check gates-check audit \
+       audit-rs-lint audit-rs-test audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
 # La misma verificación que la CI, con el navegador incluido (necesita una API y
@@ -86,8 +86,11 @@ api-run: ## Arranca la API en el puerto PORT (por defecto 8080)
 web-install: ## Instala las dependencias de la SPA desde el lockfile
 	cd $(WEB_DIR) && $(NPM) ci
 
-web-build: ## Build de producción de la SPA
-	cd $(WEB_DIR) && $(NPM) run build
+# El build de producción es puerta: compila las plantillas con AOT y tipos
+# estrictos (ni Jest ni web-typecheck las miran) y un aviso lo rompe, igual que
+# en la CI. Un mismo script para los dos sitios.
+web-build: ## Build de producción de la SPA (falla con avisos; AOT comprueba las plantillas)
+	scripts-agent-ai/web-build.sh
 
 # Jest transpila sin comprobar tipos entre ficheros, así que un cambio de modelo
 # puede dejar los tests en verde y el build de producción roto. Tres segundos.
@@ -191,10 +194,15 @@ a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
 deploy-env-check: ## Comprueba que cada variable de deploy/.env.example llega al contenedor vía compose
 	scripts-agent-ai/deploy-env-check.sh
 
-tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
+gates-check: ## Comprueba que las puertas (Makefile, CI, tools-test) están cableadas sin huecos
+	$(PYTHON) .github/scripts/puertas.py
+
+# Sin Ruff o ShellCheck instalados estos dos objetivos avisan y pasan; con
+# TOOLS_STRICT=1 (la CI) la ausencia es un fallo, no un verde vacío.
+tools-lint: ## Pasa Ruff a tools/ y .github/scripts (TOOLS_STRICT=1 exige que esté instalado)
 	bash -c 'source scripts-agent-ai/lib.sh && ruff_check'
 
-lint-sh: ## Pasa ShellCheck a los scripts de shell (si el entorno está preparado)
+lint-sh: ## Pasa ShellCheck a los scripts de shell (TOOLS_STRICT=1 exige que esté instalado)
 	bash -c 'source scripts-agent-ai/lib.sh && shellcheck_check'
 
 # ── Auditoría estática ───────────────────────────────────────────────────────
@@ -205,10 +213,12 @@ guard-test: ## Ejecuta las pruebas del auditor (unitarias y de oro)
 	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build test'
 	bash tools/guard/tests/golden.sh
 
-audit: ## Audita el repositorio con la política de .guard
+# `--strict`: los avisos también hacen fallar. Los techos de .guard son techos,
+# no sugerencias; sin esta opción el objetivo decía «sin hallazgos» con cuatro
+# ficheros por encima del tamaño máximo.
+audit: ## Audita el repositorio con la política de .guard (los avisos también bloquean)
 	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build'
-	tools/guard/zig-out/bin/guard --root .
-	@echo "Auditoría sin hallazgos."
+	tools/guard/zig-out/bin/guard --root . --strict
 
 # ── Versionado ───────────────────────────────────────────────────────────────
 version-show: ## Muestra la versión actual y dónde vive

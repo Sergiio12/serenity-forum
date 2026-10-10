@@ -23,6 +23,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { problemMessage } from '../../core/problem-detail';
 import { SafetyApi } from '../../core/safety-api.service';
 import { SafetyQueueComponent } from './safety-queue.component';
+import { DURATION_PRESETS, DurationPreset, durationSeconds, durationText, longDateTime } from './sanction-duration';
 import { NotificationStore } from '../../core/notification-store';
 
 type QueueFilter = ReportStatus | 'ALL';
@@ -149,13 +150,7 @@ export class ModerationComponent {
   readonly banDialogOpen = signal(false);
   readonly banTarget = signal('');
   readonly banReason = signal('');
-  /** Quick durations for the sanction dialog; the fields stay editable. */
-  readonly durationPresets = [
-    { label: '1 h', days: 0, hours: 1, minutes: 0, seconds: 0 },
-    { label: '24 h', days: 1, hours: 0, minutes: 0, seconds: 0 },
-    { label: '7 días', days: 7, hours: 0, minutes: 0, seconds: 0 },
-    { label: '30 días', days: 30, hours: 0, minutes: 0, seconds: 0 },
-  ] as const;
+  readonly durationPresets = DURATION_PRESETS;
 
   readonly banPermanent = signal(true);
   readonly banDays = signal(0);
@@ -734,7 +729,7 @@ export class ModerationComponent {
 
   /* ---------- Sanciones ---------- */
 
-  applyDuration(preset: (typeof this.durationPresets)[number]): void {
+  applyDuration(preset: DurationPreset): void {
     this.banPermanent.set(false);
     this.banDays.set(preset.days);
     this.banHours.set(preset.hours);
@@ -773,8 +768,9 @@ export class ModerationComponent {
     if (this.banPermanent()) {
       return null;
     }
-    const total = this.banDays() * 86_400 + this.banHours() * 3_600 + this.banMinutes() * 60 + this.banSeconds();
-    return total > 0 ? total : null;
+    return durationSeconds({
+      days: this.banDays(), hours: this.banHours(), minutes: this.banMinutes(), seconds: this.banSeconds(),
+    });
   }
 
   createBan(): void {
@@ -856,26 +852,9 @@ export class ModerationComponent {
     return minutes + 'm ' + (seconds % 60) + 's';
   }
 
-  /** Duration in «2d 5h 12m 43s» style, every unit present and live-ticking. */
-  durationText(seconds: number): string {
-    if (seconds <= 0) {
-      return '0s';
-    }
-    const days = Math.floor(seconds / 86_400);
-    const hours = Math.floor(seconds % 86_400 / 3_600);
-    const minutes = Math.floor(seconds % 3_600 / 60);
-    const rest = Math.floor(seconds % 60);
-    if (days > 0) {
-      return `${days}d ${hours}h ${minutes}m ${rest}s`;
-    }
-    if (hours > 0) {
-      return `${hours}h ${minutes}m ${rest}s`;
-    }
-    if (minutes > 0) {
-      return `${minutes}m ${rest}s`;
-    }
-    return `${rest}s`;
-  }
+  /** Duration in «2d 5h 12m 43s» style and exact dates: pure helpers, exposed to the template. */
+  readonly durationText = durationText;
+  readonly longDateTime = longDateTime;
 
   /** Duration of the sanction as it was issued. */
   originalDuration(ban: Ban): string {
@@ -898,16 +877,6 @@ export class ModerationComponent {
     }
     const served = Math.min(Math.max(this.now() - start, 0), end - start);
     return Math.round((served / (end - start)) * 1000) / 10;
-  }
-
-  /** Exact date with time (seconds included) for the sanction audit detail. */
-  longDateTime(iso: string | null): string {
-    if (!iso) {
-      return '—';
-    }
-    return new Intl.DateTimeFormat('es-ES',
-        { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
-          second: '2-digit' }).format(new Date(iso));
   }
 
   /** Opens the detailed audit sheet of one sanction. */

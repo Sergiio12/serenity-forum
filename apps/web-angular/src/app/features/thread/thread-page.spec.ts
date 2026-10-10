@@ -1,7 +1,7 @@
 import { MemberCard, Page, Post, ThreadDetail } from '../../core/models/api.models';
 import {
-  lastPageOf, medalsOf, pagesFor, reactionCountOf, withPostReplaced, withQuote, withReaction, withReplyAppended,
-  withoutPost,
+  lastPageOf, medalsOf, pageFromQuery, pagesFor, postRefFromFragment, reactionCountOf, withPostReplaced, withQuote,
+  withReaction, withReplyAppended, withoutPost,
 } from './thread-page';
 
 const AUTHOR: MemberCard = {
@@ -103,5 +103,22 @@ describe('thread-page — la aritmética de la página del hilo', () => {
     expect(medalsOf(5)).toEqual(['bronze']);
     expect(medalsOf(25)).toEqual(['bronze', 'silver']);
     expect(medalsOf(100)).toEqual(['bronze', 'silver', 'gold']);
+  });
+
+  it('lee `?page=N` solo cuando es un entero no negativo; lo demás no nombra página', () => {
+    expect(pageFromQuery(null)).toBeNull();
+    expect(pageFromQuery('')).toBeNull();
+    expect(pageFromQuery('2')).toBe(2);
+    expect(pageFromQuery('0')).toBe(0);
+    expect(pageFromQuery('-1')).toBeNull();
+    expect(pageFromQuery('1.5')).toBeNull();
+    expect(pageFromQuery('dos')).toBeNull();
+  });
+
+  it('saca la clave del mensaje de un ancla `post-<clave>` y pasa de las demás', () => {
+    expect(postRefFromFragment('post-8f3a')).toBe('8f3a');
+    expect(postRefFromFragment('post-')).toBeNull();
+    expect(postRefFromFragment('')).toBeNull();
+    expect(postRefFromFragment('encuesta')).toBeNull();
   });
 });
