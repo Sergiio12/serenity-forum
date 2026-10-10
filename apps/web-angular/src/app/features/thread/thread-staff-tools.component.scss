@@ -1,0 +1,74 @@
+:host { display: block; }
+
+/* Franja de moderación separada de las acciones de miembro, igual que en
+   el perfil: etiqueta a la izquierda y acciones compactas a la derecha. */
+.mod-strip {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.6rem;
+  margin-bottom: 0.9rem;
+  box-shadow: var(--shadow-soft);
+
+  .mod-strip-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--text-faint);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-right: auto;
+  }
+}
+
+.mod-strip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease-out, ease), color 0.15s var(--ease-out, ease);
+
+  &:hover { color: var(--warn); background: var(--warn-soft); }
+
+  &.danger:hover { color: var(--danger-text); background: var(--danger-soft); }
+
+  &.restore:hover { color: var(--brand); background: var(--brand-soft); }
+}
+
+.staff-panel {
+  margin: 0.8rem 0 1.2rem;
+
+  h3 {
+    margin: 0 0 0.7rem;
+    font-size: 0.95rem;
+    color: var(--text-strong);
+  }
+
+  label {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0 0.7rem 0.5rem 0;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+
+    input,
+    select {
+      min-width: 15rem;
+    }
+  }
+}

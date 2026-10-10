@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { MemberCard, Page, Post, ThreadDetail } from '../../core/models/api.models';
 import { ThreadComponent } from './thread.component';
+import { ThreadStaffToolsComponent } from './thread-staff-tools.component';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -95,6 +97,10 @@ describe('ThreadComponent — herramientas de moderación', () => {
     return fixture.componentInstance;
   };
 
+  /** The staff strip the page renders for staff; its state lives in the child. */
+  const staffTools = (): ThreadStaffToolsComponent =>
+    fixture.debugElement.query(By.directive(ThreadStaffToolsComponent)).componentInstance;
+
   const bootReload = () => {
     http.expectOne('/api/threads/7?page=0&size=15').flush(detail());
     fixture.detectChanges();
@@ -144,33 +150,71 @@ describe('ThreadComponent — herramientas de moderación', () => {
 
   afterEach(() => http.verify());
 
-  it('el panel se abre precargado con el título y el foro actuales', () => {
+  it('fijar y cerrar describen el único indicador que cambia y el hilo del padre lo refleja', async () => {
     const component = create();
-    component.toggleStaffPanel();
 
-    expect(component.staffPanelOpen()).toBe(true);
-    expect(component.renameBox()).toBe('Cómo gestiono la ansiedad antes de dormir');
-    expect(component.moveTarget()).toBe('apoyo');
+    await staffTools().moderate(true, false);
+    http.expectOne('/api/threads/7/moderate').flush({});
+    fixture.detectChanges();
+    await staffTools().moderate(true, true);
+    http.expectOne('/api/threads/7/moderate').flush({});
+    fixture.detectChanges();
+    await staffTools().moderate(false, true);
+    http.expectOne('/api/threads/7/moderate').flush({});
+
+    expect(confirmPrompts.map((entry) => entry.title)).toEqual(['Fijar hilo', 'Cerrar hilo', 'Dejar de fijar el hilo']);
+    expect(component.thread()!.sticky).toBe(false);
+    expect(component.thread()!.locked).toBe(true);
+  });
+
+  it('si el servidor rechaza la moderación el hilo vuelve a su estado y avisa', async () => {
+    const component = create();
+
+    await staffTools().moderate(true, false);
+    expect(component.thread()!.sticky).toBe(true);
+    http.expectOne('/api/threads/7/moderate').flush('no', { status: 403, statusText: 'Forbidden' });
+
+    expect(component.thread()!.sticky).toBe(false);
+    expect(toasts).toEqual(['Acción de moderación rechazada.']);
+  });
+
+  it('el panel se abre precargado con el título y el foro actuales', () => {
+    create();
+    staffTools().togglePanel();
+
+    expect(staffTools().panelOpen()).toBe(true);
+    expect(staffTools().renameBox()).toBe('Cómo gestiono la ansiedad antes de dormir');
+    expect(staffTools().moveTarget()).toBe('apoyo');
+  });
+
+  it('Escape cierra el panel desde el propio documento', () => {
+    create();
+    staffTools().togglePanel();
+    expect(staffTools().panelOpen()).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(staffTools().panelOpen()).toBe(false);
   });
 
   it('un título de menos de 5 caracteres no sale: aviso sincero al moderador', () => {
-    const component = create();
-    component.toggleStaffPanel();
-    component.renameBox.set('cort');
+    create();
+    staffTools().togglePanel();
+    staffTools().renameBox.set('cort');
 
-    component.applyRename();
+    staffTools().applyRename();
 
     expect(toasts).toEqual(['El título necesita al menos 5 caracteres.']);
     http.expectNone('/api/threads/7/rename');
-    expect(component.staffPanelOpen()).toBe(true);
+    expect(staffTools().panelOpen()).toBe(true);
   });
 
   it('renombrar recorta, viaja, aplica el hilo recibido y cierra el panel', () => {
     const component = create();
-    component.toggleStaffPanel();
-    component.renameBox.set('  Ansiedad para dormir: guía amable  ');
+    staffTools().togglePanel();
+    staffTools().renameBox.set('  Ansiedad para dormir: guía amable  ');
 
-    component.applyRename();
+    staffTools().applyRename();
 
     const call = http.expectOne('/api/threads/7/rename');
     expect(call.request.method).toBe('POST');
@@ -179,39 +223,39 @@ describe('ThreadComponent — herramientas de moderación', () => {
     fixture.detectChanges();
 
     expect(component.thread()!.title).toBe('Ansiedad para dormir: guía amable');
-    expect(component.staffPanelOpen()).toBe(false);
+    expect(staffTools().panelOpen()).toBe(false);
   });
 
   it('si el renombrado falla el panel sigue abierto y avisa', () => {
     const component = create();
-    component.toggleStaffPanel();
-    component.renameBox.set('Título suficientemente largo');
+    staffTools().togglePanel();
+    staffTools().renameBox.set('Título suficientemente largo');
 
-    component.applyRename();
+    staffTools().applyRename();
     http.expectOne('/api/threads/7/rename').flush('boom', { status: 500, statusText: 'Server Error' });
 
     expect(toasts).toEqual(['No se pudo renombrar el hilo.']);
-    expect(component.staffPanelOpen()).toBe(true);
+    expect(staffTools().panelOpen()).toBe(true);
     expect(component.thread()!.title).toBe('Cómo gestiono la ansiedad antes de dormir');
   });
 
   it('mover al MISMO foro no molesta al servidor', () => {
-    const component = create();
-    component.toggleStaffPanel();
-    component.moveTarget.set('apoyo');
+    create();
+    staffTools().togglePanel();
+    staffTools().moveTarget.set('apoyo');
 
-    component.applyMove();
+    staffTools().applyMove();
 
     http.expectNone('/api/threads/7/move');
-    expect(component.staffPanelOpen()).toBe(true);
+    expect(staffTools().panelOpen()).toBe(true);
   });
 
   it('mover a otro foro viaja y recarga la vista actual', () => {
-    const component = create();
-    component.toggleStaffPanel();
-    component.moveTarget.set('desahogo');
+    create();
+    staffTools().togglePanel();
+    staffTools().moveTarget.set('desahogo');
 
-    component.applyMove();
+    staffTools().applyMove();
 
     const call = http.expectOne('/api/threads/7/move');
     expect(call.request.method).toBe('POST');
@@ -219,14 +263,14 @@ describe('ThreadComponent — herramientas de moderación', () => {
     call.flush(detail({ categorySlug: 'desahogo', categoryName: 'Desahogo' }));
     bootReload();
 
-    expect(component.staffPanelOpen()).toBe(false);
+    expect(staffTools().panelOpen()).toBe(false);
   });
 
   it('eliminar exige confirmación peligrosa; cancelar no toca el servidor', async () => {
-    const component = create();
+    create();
     confirmAnswer = false;
 
-    await component.removeThread();
+    await staffTools().removeThread();
 
     expect(confirmPrompts.length).toBe(1);
     expect(confirmPrompts[0].title).toBe('Eliminar hilo');
@@ -235,9 +279,9 @@ describe('ThreadComponent — herramientas de moderación', () => {
   });
 
   it('eliminar confirmado borra con motivo y recarga; un error manda el aviso', async () => {
-    const component = create();
+    create();
 
-    await component.removeThread();
+    await staffTools().removeThread();
 
     const call = http.expectOne((request) => request.method === 'DELETE' && request.url === '/api/threads/7');
     expect(call.request.body).toEqual({ reason: 'Eliminado desde el hilo' });
@@ -245,7 +289,7 @@ describe('ThreadComponent — herramientas de moderación', () => {
     expect(toasts).toEqual(['No se pudo eliminar el hilo.']);
     toasts.length = 0;
 
-    await component.removeThread();
+    await staffTools().removeThread();
     http.expectOne((request) => request.method === 'DELETE').flush({ id: 7 });
     bootReload();
     expect(toasts).toEqual([]);
@@ -254,8 +298,9 @@ describe('ThreadComponent — herramientas de moderación', () => {
   it('restaurar confirma sin marcar peligro y vuelve a cargar el hilo', async () => {
     const component = create();
     component.thread.set(detail({ deleted: true }));
+    fixture.detectChanges();
 
-    await component.restoreThread();
+    await staffTools().restoreThread();
 
     expect(confirmPrompts.length).toBe(1);
     expect(confirmPrompts[0].title).toBe('Restaurar hilo');
@@ -269,7 +314,7 @@ describe('ThreadComponent — herramientas de moderación', () => {
     component.thread.set(detail({ deleted: true }));
     confirmAnswer = false;
 
-    await component.restoreThread();
+    await staffTools().restoreThread();
 
     http.expectNone('/api/threads/7/restore');
   });

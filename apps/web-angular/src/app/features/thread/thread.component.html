@@ -43,31 +43,7 @@
     </div>
 
     @if (auth.isStaff()) {
-      <div class="mod-strip">
-        <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> Moderación</span>
-        <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)" [attr.aria-pressed]="t.sticky">
-          <app-icon name="pin" [size]="13" /> {{ t.sticky ? 'Quitar fijado' : 'Fijar' }}
-        </button>
-        <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)" [attr.aria-pressed]="t.locked">
-          @if (t.locked) {
-            <app-icon name="unlock" [size]="13" /> Abrir
-          } @else {
-            <app-icon name="lock" [size]="13" /> Cerrar
-          }
-        </button>
-        <button class="mod-strip-btn" type="button" (click)="toggleStaffPanel()" [attr.aria-expanded]="staffPanelOpen()">
-          <app-icon name="gear" [size]="13" /> Gestionar
-        </button>
-        @if (t.deleted) {
-          <button class="mod-strip-btn restore" type="button" (click)="restoreThread()">
-            <app-icon name="restore" [size]="13" /> Restaurar
-          </button>
-        } @else {
-          <button class="mod-strip-btn danger" type="button" (click)="removeThread()">
-            <app-icon name="trash" [size]="13" /> Eliminar hilo
-          </button>
-        }
-      </div>
+      <app-thread-staff-tools [thread]="t" (threadChanged)="thread.set($event)" (reloadRequested)="reload()" />
     }
 
     @if (t.tags.length > 0) {
@@ -81,37 +57,6 @@
     @if (t.poll; as poll) {
       <app-poll-box [poll]="poll" [threadId]="t.id"
                     [canManage]="auth.isStaff() || auth.user()?.username === t.author.username" />
-    }
-
-    @if (auth.isStaff() && staffPanelOpen()) {
-      <div class="card staff-panel">
-        <div class="card-body">
-          <h3>Herramientas del hilo</h3>
-          <label>
-            Nuevo título
-            <input type="text" maxlength="150" [value]="renameBox()"
-                   (input)="renameBox.set($any($event.target).value)" />
-          </label>
-          <button class="btn btn-primary btn-sm" type="button" (click)="applyRename()">
-            <app-icon name="edit" [size]="13" /> Renombrar
-          </button>
-          <label>
-            Mover al foro
-            <select [value]="moveTarget()" (change)="moveTarget.set($any($event.target).value)">
-              @for (group of boards(); track group.slug) {
-                <optgroup [label]="group.name">
-                  @for (forum of group.forums; track forum.slug) {
-                    <option [value]="forum.slug">{{ forum.name }}</option>
-                  }
-                </optgroup>
-              }
-            </select>
-          </label>
-          <button class="btn btn-primary btn-sm" type="button" (click)="applyMove()">
-            <app-icon name="move" [size]="13" /> Mover
-          </button>
-        </div>
-      </div>
     }
 
     @if (newReplies()) {

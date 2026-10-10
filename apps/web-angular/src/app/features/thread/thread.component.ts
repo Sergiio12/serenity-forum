@@ -8,7 +8,6 @@ import { filter } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 
 import {
-  CategoryGroup,
   Post,
   ThreadDetail,
   ReactionKind,
@@ -48,6 +47,7 @@ import { ReactorsDialogComponent } from './reactors-dialog.component';
 import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
 import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
 import { ThreadDecorateDialogComponent, ThreadDecoration } from './thread-decorate-dialog.component';
+import { ThreadStaffToolsComponent } from './thread-staff-tools.component';
 import {
   lastPageOf, medalsOf, pageFromQuery, postRefFromFragment, reactionCountOf, withoutPost, withPostReplaced, withQuote,
   withReaction, withReplyAppended,
@@ -62,15 +62,16 @@ const REPLY_MAX_LENGTH = 20000;
 /**
  * Thread page: chronological messages with author cards, likes, replies,
  * watching and staff moderation — the heart of the XenForo experience. The
- * dialogs (report, warn, prefix and tags, who reacted, edit history) and the
- * page arithmetic (`thread-page.ts`) live in their own files.
+ * dialogs (report, warn, prefix and tags, who reacted, edit history), the
+ * staff strip (`thread-staff-tools.component.ts`) and the page arithmetic
+ * (`thread-page.ts`) live in their own files.
  */
 @Component({
   selector: 'app-thread',
   standalone: true,
   imports: [CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
-    ThreadDecorateDialogComponent, MenuKeysDirective,
+    ThreadDecorateDialogComponent, ThreadStaffToolsComponent, MenuKeysDirective,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
@@ -130,10 +131,6 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly editBox = signal('');
   readonly editReasonBox = signal('');
   readonly sending = signal(false);
-  readonly staffPanelOpen = signal(false);
-  readonly renameBox = signal('');
-  readonly boards = signal<CategoryGroup[]>([]);
-  readonly moveTarget = signal('');
   readonly reportingPostId = signal<number | null>(null);
   protected readonly renderRichText = renderRichText;
   protected readonly medalsOf = medalsOf;
@@ -161,9 +158,6 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.watchNewReplies(ref);
       }
     });
-    if (this.auth.isStaff()) {
-      this.api.categories().subscribe((tree) => this.boards.set(tree));
-    }
   }
 
   ngOnDestroy(): void {
@@ -297,9 +291,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (this.historyPostId() !== null) {
       this.historyPostId.set(null);
     }
-    if (this.staffPanelOpen()) {
-      this.staffPanelOpen.set(false);
-    }
+    // The staff panel closes itself: `ThreadStaffToolsComponent` listens too.
   }
 
   /** Focuses the composer to answer the thread (mobile-friendly shortcut). */
@@ -575,122 +567,6 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
   }
 
-  async moderate(sticky: boolean, locked: boolean): Promise<void> {
-    const current = this.thread();
-    if (!current) {
-      return;
-    }
-    // Describe the one flag that changes, not the pair: the two strip buttons
-    // flip one each, and the dialog used to talk about sticking even when the
-    // member was closing the thread.
-    const change = sticky !== current.sticky
-      ? {
-        title: sticky ? 'Fijar hilo' : 'Dejar de fijar el hilo',
-        message: sticky
-          ? 'El hilo se mostrará al principio de su foro.'
-          : 'El hilo volverá a ordenarse por su última respuesta.',
-      }
-      : {
-        title: locked ? 'Cerrar hilo' : 'Reabrir hilo',
-        message: locked
-          ? 'El hilo no admitirá más respuestas hasta que se reabra.'
-          : 'El hilo volverá a admitir respuestas.',
-      };
-    const confirmed = await this.confirm.confirm({ ...change, confirmLabel: 'Aplicar' });
-    if (!confirmed) {
-      return;
-    }
-    const previous = { sticky: current.sticky, locked: current.locked };
-    this.thread.set({ ...current, sticky, locked });
-    this.api.moderate(current.id, sticky, locked).subscribe({
-      error: (error) => {
-        this.thread.set({ ...current, ...previous });
-        this.toast.error(problemMessage(error, 'Acción de moderación rechazada.'));
-      },
-    });
-  }
-
-  toggleStaffPanel(): void {
-    const current = this.thread();
-    this.staffPanelOpen.update((open) => !open);
-    this.renameBox.set(current?.title ?? '');
-    this.moveTarget.set(current?.categorySlug ?? '');
-  }
-
-  applyRename(): void {
-    const current = this.thread();
-    const title = this.renameBox().trim();
-    if (!current || title.length < 5) {
-      this.toast.error('El título necesita al menos 5 caracteres.');
-      return;
-    }
-    this.api.renameThread(current.id, title).subscribe({
-      next: (updated) => {
-        this.staffPanelOpen.set(false);
-        this.thread.set(updated);
-      },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo renombrar el hilo.')),
-    });
-  }
-
-  applyMove(): void {
-    const current = this.thread();
-    const target = this.moveTarget();
-    if (!current || !target || target === current.categorySlug) {
-      return;
-    }
-    this.api.moveThread(current.id, target).subscribe({
-      next: () => {
-        this.staffPanelOpen.set(false);
-        this.load(current.id, this.currentPage());
-      },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo mover el hilo.')),
-    });
-  }
-
-  async removeThread(): Promise<void> {
-    const current = this.thread();
-    if (!current) {
-      return;
-    }
-    const confirmed = await this.confirm.confirm({
-      title: 'Eliminar hilo',
-      message: 'El hilo desaparecerá para los miembros, pero podrás restaurarlo desde aquí.',
-      confirmLabel: 'Eliminar',
-      danger: true,
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.api.deleteThread(current.id, 'Eliminado desde el hilo').subscribe({
-      next: () => {
-        this.load(current.id, this.currentPage());
-      },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo eliminar el hilo.')),
-    });
-  }
-
-  async restoreThread(): Promise<void> {
-    const confirmed = await this.confirm.confirm({
-      title: 'Restaurar hilo',
-      message: 'El hilo volverá a ser visible para todos los miembros.',
-      confirmLabel: 'Restaurar',
-    });
-    if (!confirmed) {
-      return;
-    }
-    const current = this.thread();
-    if (!current) {
-      return;
-    }
-    this.api.restoreThread(current.id).subscribe({
-      next: () => {
-        this.load(current.id, this.currentPage());
-      },
-      error: () => this.toast.error('No se pudo restaurar el hilo.'),
-    });
-  }
-
   askReport(post: Post): void {
     if (!this.auth.isAuthenticated()) {
       void this.router.navigate(['/login']);
@@ -859,6 +735,14 @@ export class ThreadComponent implements OnDestroy, OnInit {
   canManage(post: Post): boolean {
     const user = this.auth.user();
     return this.auth.isStaff() || user?.username === post.author.username;
+  }
+
+  /** Fetches the current page again (the staff tools moved, hid or restored the thread). */
+  reload(): void {
+    const current = this.thread();
+    if (current) {
+      this.load(current.id, this.currentPage());
+    }
   }
 
   goToPage(page: number): void {

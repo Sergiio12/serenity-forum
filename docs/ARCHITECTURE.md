@@ -231,8 +231,13 @@ escalera de puntos que la consola; el editor de **prefijo y etiquetas**
 equipo** del perfil (`staff-notes`) se cargan a sí mismas; la aritmética de la página
 —añadir, quitar o sustituir un mensaje, la reacción optimista, la cita sin anidar, las
 medallas— son funciones puras en `thread-page.ts` con su spec; y el teclado de un menú
-contextual es la directiva `appMenuKeys`. El panel del equipo sigue dentro del hilo a
-propósito: está trenzado con la carga de la página y separarlo a ciegas no compensa.
+contextual es la directiva `appMenuKeys`. La **franja del equipo** (fijar, cerrar,
+renombrar, mover, eliminar, restaurar) es `thread-staff-tools`, que solo existe para el
+staff y devuelve al hilo dos cosas: el hilo tal y como debe verse ahora (`threadChanged`:
+el cambio optimista de un indicador o el hilo renombrado que devolvió la API) o la orden
+de volver a cargar la página (`reloadRequested`: el hilo se movió, desapareció o volvió).
+El padre no sabe nada más; la página del hilo baja así de las 1000 líneas que `make audit`
+impone como techo.
 
 Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
 país elegido en la página de ayuda (detección por zona horaria, selector recordado en

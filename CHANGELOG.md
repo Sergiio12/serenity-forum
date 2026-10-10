@@ -4,6 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.7] — 2026-10-10
+
+### Cambiado
+
+- La franja de moderación de la página del hilo (fijar, cerrar, gestionar, eliminar,
+  restaurar) y su panel «Herramientas del hilo» (renombrar, mover) son un componente propio,
+  `thread-staff-tools`, con su estado, su plantilla y sus estilos (B-30). El hilo solo lo
+  renderiza para el equipo y recibe de él el hilo tal y como debe verse (`threadChanged`) o la
+  orden de recargar la página (`reloadRequested`). `thread.component.ts` baja de 1000 a 884
+  líneas; mismos textos, mismas confirmaciones, Escape sigue cerrando el panel. Único cambio
+  visible: el panel se despliega justo debajo de la franja, no debajo de la encuesta.
+
+### Verificación
+
+- Jest 669 (+2: Escape cierra el panel desde el documento; una moderación rechazada por el
+  servidor devuelve el hilo a su estado y avisa). Las pruebas del panel pasan por el componente
+  hijo renderizado dentro del hilo, así que cubren también el cableado entre ambos. `tsc`,
+  `ng lint`, lint de plantillas, build de producción (534 kB) y `audit --strict` en verde.
+
 ## [2.104.6] — 2026-10-10
 
 ### Añadido
