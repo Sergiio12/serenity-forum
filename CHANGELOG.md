@@ -4,6 +4,74 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.109.0] — 2026-10-10
+
+### Añadido
+
+- **Índice de búsqueda propio** (ADR 0025, BACKLOG B-41, ROADMAP F1 cerrado). Hilos y mensajes se buscan
+  en dos tablas invertidas (`search_thread_terms`, `search_post_terms`) sin ninguna dependencia nueva:
+  **todas** las palabras deben aparecer, sin distinguir mayúsculas, acentos ni plural («emoción» encuentra
+  «Emociones»; «respiracion», «Respiración»), la última palabra vale como prefijo desde tres letras (la
+  búsqueda escrita a medias ya responde) y los resultados salen por **relevancia** (peso de título,
+  etiqueta y foro sobre el cuerpo; a igualdad, actividad reciente). El hilo indexa título, nombre del
+  foro, etiquetas y sinónimos; el mensaje, su texto.
+- Paquete `search`: `SearchAnalyzer` (NFD, minúsculas, palabras vacías del castellano, raíz ligera de
+  plural, `VERSION`), `SearchIndexWriter` + `SearchSql` (`MERGE … KEY` en H2, `ON CONFLICT` en PostgreSQL),
+  `SearchIndexListener` (oyente de Hibernate que anota lo que toca cada transacción —solo si cambió una
+  propiedad indexada— y lo reescribe en la misma conexión **antes del commit**: un *rollback* se lleva el
+  índice con lo demás; ningún servicio tiene que acordarse), `SearchIndexQuery` (página y total en una
+  sentencia con `COUNT(*) OVER ()`; visibilidad —borrado, cuarentena, revisión— y filtros resueltos
+  uniendo con las tablas de origen, nunca copiados al índice) y `SearchIndexRebuilder` (lotes de 200 en
+  transacciones cortas; corre al arrancar si el índice falta o lo construyó otra versión del analizador).
+- `POST /api/admin/search/reindex` (ADMIN; `409` si ya hay una en marcha) con el informe
+  `{threads, posts, analyzerVersion, durationMillis, rebuiltAt}`, código de auditoría `search_reindexed`
+  y botón «Reconstruir el índice» en Administración › Configuración.
+- Migración **V51** (`search_thread_terms`, `search_post_terms`, `search_index_state`; `ON DELETE CASCADE`
+  desde su documento, sin `_aud`: el índice se reconstruye, no se audita), espejo PostgreSQL y
+  `docs/SCHEMA.md` regenerado (55 tablas).
+
+### Cambiado
+
+- `order=relevance` es el nuevo valor por defecto de `/api/search` y la primera opción del selector de la
+  SPA («Relevancia»); `newest`, `oldest` y `replies` siguen igual. Los filtros `category`, `since` e `in`
+  y la búsqueda por autor viajan dentro de las mismas dos lecturas del índice.
+- `SearchService` reescrito sobre el índice; fuera `SearchSpecifications` y las seis consultas `LIKE`
+  de los repositorios (`searchByTitle*`, `searchByCategoryName`, `searchByContent*`,
+  `searchThreadsByTagPattern`). Los miembros siguen buscándose por fragmento de nombre.
+- Una consulta hecha solo de palabras vacías («para la») devuelve vacío en vez de todo; la subcadena
+  dentro de palabra («mandar» → «mandarina») ya no coincide salvo como prefijo del último término.
+- `tools/schema-map` 1.1.0: `check` deja fuera de la regla «toda tabla lleva `created_at`» las tablas
+  derivadas `search_*` (se reconstruyen desde su fuente, no son dato propio), igual que ya hacía con
+  `revinfo`; prueba y README del tool actualizados.
+
+### Corregido
+
+- `QueryBudgetTest` medía una búsqueda **sin resultados**: el `%20` de la plantilla de MockMvc se
+  codificaba dos veces y la clave llegaba como `presupuesto%20buscable`. Ahora la clave va como parámetro,
+  la prueba exige las seis coincidencias y el presupuesto queda en lo medido (11 sentencias sin sesión, 15
+  con sesión y con filtros), constante con 3 y con 9 coincidencias.
+
+### Seguridad y límites
+
+- El índice no guarda ningún estado de visibilidad: lo borrado, lo que espera revisión y lo que está en
+  cuarentena desaparecen de la búsqueda en el mismo commit que los oculta, sin que el índice intervenga.
+  Las filas de un hilo o mensaje borrados físicamente caen con él (`ON DELETE CASCADE`).
+- Los términos son letras y dígitos: ningún `%` ni `_` del usuario llega a un `LIKE`; los parámetros van
+  siempre ligados, nunca concatenados.
+- El renombrado de una etiqueta o un sinónimo reindexa en la misma transacción todos los hilos que la
+  llevan (correcto y acotado para los tamaños de hoy; anotado en el ADR como primer sitio a mover a lotes).
+  La primera reconstrucción tras la migración es síncrona al arrancar (milisegundos en el sembrado;
+  segundos en una instalación grande, con la API ya respondiendo).
+
+### Verificación
+
+- `SearchAnalyzerTest` (4), `SearchIndexFlowTest` (5: acentos, plural y palabras vacías; todas las palabras,
+  prefijo, relevancia y `quick`; edición, renombrado, traslado y borrados; etiqueta, sinónimo y foro;
+  reconstrucción ADMIN/403 con estado y auditoría), `PostgresWriteSmokeTest` (+4 pasos: índice,
+  reconstrucción y búsqueda sobre PostgreSQL), `search-reindex.component.spec` (2), paridad de etiquetas
+  de auditoría; suite H2 completa; typecheck, lint y build de producción; `api-surface`, `schema-check`,
+  `schema-parity`, checkstyle.
+
 ## [2.108.0] — 2026-10-10
 
 ### Añadido

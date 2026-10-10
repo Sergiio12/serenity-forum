@@ -42,7 +42,7 @@ public class SearchController {
      * member's content when both arrive together. The keyword search also
      * takes the advanced filters: {@code category} (forum slug),
      * {@code since} (day|week|month|year), {@code in} (all|titles) and
-     * {@code order} (newest|oldest|replies); an unknown value is a 400 and an
+     * {@code order} (relevance|newest|oldest|replies); an unknown value is a 400 and an
      * unknown forum a 404, never a silently widened search.
      */
     @GetMapping

@@ -64,7 +64,7 @@
         <span class="muted">Orden</span>
         <select (change)="setOrder($any($event.target).value)" aria-label="Ordenar resultados">
           @for (option of orders; track option.value) {
-            <option [value]="option.value" [selected]="(filters().order ?? 'newest') === option.value">{{ option.label }}</option>
+            <option [value]="option.value" [selected]="(filters().order ?? 'relevance') === option.value">{{ option.label }}</option>
           }
         </select>
       </label>

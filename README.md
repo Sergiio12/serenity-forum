@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.108.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.109.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -115,7 +115,7 @@ scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 50 migraciones** de esquema automáticamente (`V1`–`V50`).
+primer arranque y **Flyway aplica las 51 migraciones** de esquema automáticamente (`V1`–`V51`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
@@ -431,9 +431,13 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Descubrimiento y actividad
 
-- **Buscador global** (hilos, mensajes, miembros) que encuentra por **título del
-  hilo, contenido de los mensajes, etiqueta y nombre del foro**: buscar «ansiedad»
-  devuelve tanto el hilo etiquetado como las discusiones de ese foro. Si no hay
+- **Buscador global** (hilos, mensajes, miembros) sobre un **índice propio** (ADR 0025, sin
+  dependencias): encuentra por **título del hilo, contenido de los mensajes, etiqueta,
+  sinónimo y nombre del foro**, sin distinguir mayúsculas, acentos ni plural («emoción»
+  encuentra «Emociones»), exige todas las palabras, toma la última como prefijo y ordena por
+  relevancia (o actividad, antigüedad, respuestas). Buscar «ansiedad» devuelve tanto el hilo
+  etiquetado como las discusiones de ese foro. El índice se actualiza en la misma transacción
+  que cada cambio y puede reconstruirse desde Administración. Si no hay
   resultados, la página sugiere las etiquetas más usadas. También admite
   resultados paginados y
   **búsqueda de todo el contenido de un miembro** (`/busqueda?author=usuario`,
@@ -659,7 +663,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.16, Java 21
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
-  src/main/resources/db/migration/      V1–V50 (Flyway, inmutables)
+  src/main/resources/db/migration/      V1–V51 (Flyway, inmutables)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 22 standalone + signals
   src/app/core/        35 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/ (api.models.ts reexporta moderation.models.ts y export.models.ts)

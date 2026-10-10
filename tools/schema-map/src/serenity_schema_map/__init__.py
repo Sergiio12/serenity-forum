@@ -8,4 +8,4 @@ dibujarlo en Mermaid. Todo offline: el estado del esquema no necesita
 levantar el foro ni tocar la base real.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

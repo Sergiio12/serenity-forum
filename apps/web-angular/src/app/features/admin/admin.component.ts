@@ -34,6 +34,7 @@ import { AUDIT_ALERT_ACTIONS, auditActionLabel, auditActionOptions } from './adm
 import { ManagedTagsComponent } from './managed-tags.component';
 import { SafetyTermsComponent } from './safety-terms.component';
 import { DigestRunComponent } from './digest-run.component';
+import { SearchReindexComponent } from './search-reindex.component';
 import { WordFiltersComponent } from './word-filters.component';
 import { AdminRecordsComponent } from './admin-records.component';
 
@@ -78,7 +79,7 @@ export const ADMIN_TABS = [
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
     AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent, DigestRunComponent,
-    WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent],
+    SearchReindexComponent, WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',

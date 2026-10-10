@@ -44,6 +44,12 @@ class Table:
         """Las tablas `_aud` de Envers no se documentan: ya las cuenta la base."""
         return self.name.endswith("_aud")
 
+    @property
+    def is_derived(self) -> bool:
+        """Tablas derivadas de otras y reconstruibles (el índice de búsqueda, ADR 0025):
+        no son dato propio, así que no llevan la pista de auditoría ni `created_at`."""
+        return self.name.startswith("search_")
+
 
 @dataclass(slots=True)
 class Schema:

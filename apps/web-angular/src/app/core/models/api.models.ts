@@ -663,6 +663,15 @@ export interface DigestRunReport {
   failed: number;
 }
 
+/** Outcome of one rebuild of the search index (ADR 0025). */
+export interface SearchReindexReport {
+  threads: number;
+  posts: number;
+  analyzerVersion: number;
+  durationMillis: number;
+  rebuiltAt: string;
+}
+
 /** The browser PushSubscription shape accepted by the authenticated API. */
 export interface PushSubscriptionRequest {
   endpoint: string;
@@ -772,8 +781,8 @@ export interface ReactorGroup {
 /** Time windows the search accepts, as the API spells them. */
 export type SearchWindow = 'day' | 'week' | 'month' | 'year';
 
-/** Orderings of the search results. */
-export type SearchOrder = 'newest' | 'oldest' | 'replies';
+/** Orderings of the search results; relevance (best match first) is the default. */
+export type SearchOrder = 'relevance' | 'newest' | 'oldest' | 'replies';
 
 /**
  * Optional narrowing of a keyword search: one forum, a time window, titles

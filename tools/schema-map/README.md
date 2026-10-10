@@ -68,7 +68,9 @@ explícitas, todas probadas:
 
 - Claves foráneas que apuntan a una tabla inexistente.
 - Tablas de aplicación sin `created_at` (romperían la convención de auditoría
-  del proyecto).
+  del proyecto). Quedan fuera `revinfo` (su instante es `revtstmp`) y las tablas
+  derivadas `search_*` del índice de búsqueda (ADR 0025): se reconstruyen desde
+  su fuente, no son dato propio.
 
 ## Desarrollo
 

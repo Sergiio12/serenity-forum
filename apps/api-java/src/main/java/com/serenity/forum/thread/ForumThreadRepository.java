@@ -129,31 +129,6 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
             Pageable pageable);
 
     /**
-     * Searches threads by title, case insensitive.
-     */
-    @Query(value = "select t from ForumThread t join fetch t.author where t.deleted = false "
-            + "and t.awaitingReview = false and lower(t.title) like lower(:pattern)",
-            countQuery = "select count(t.id) from ForumThread t where t.deleted = false "
-                    + "and t.awaitingReview = false and lower(t.title) like lower(:pattern)")
-    Page<ForumThread> searchByTitle(String pattern, Pageable pageable);
-
-    /**
-     * Searches threads by title restricted to one author: the keyword search
-     * scoped to the content of a member.
-     */
-    @Query("select t from ForumThread t where t.deleted = false and t.awaitingReview = false "
-            + "and t.author.id = :authorId and lower(t.title) like lower(:pattern)")
-    Page<ForumThread> searchByTitleAndAuthor(String pattern, Long authorId, Pageable pageable);
-
-    /**
-     * Searches threads by the name of the forum they live in, so looking up
-     * a board like "ansiedad" surfaces its discussions too.
-     */
-    @Query("select t from ForumThread t where t.deleted = false and t.awaitingReview = false "
-            + "and lower(t.category.name) like lower(:pattern)")
-    Page<ForumThread> searchByCategoryName(String pattern, Pageable pageable);
-
-    /**
      * Counts threads currently soft deleted, shown in the moderation dashboard.
      */
     long countByDeletedTrue();
@@ -172,4 +147,11 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
     @Query("select t from ForumThread t join fetch t.author join fetch t.category "
             + "where t.deleted = false and t.awaitingReview = false order by t.lastPostAt desc")
     java.util.List<ForumThread> findLatestForFeed(Pageable pageable);
+
+    /**
+     * Threads by id with author and board loaded: the search loads the page
+     * its index ranked in one read and restores the ranking itself.
+     */
+    @Query("select t from ForumThread t join fetch t.author join fetch t.category where t.id in :ids")
+    List<ForumThread> findWithAuthorAndCategoryByIdIn(@Param("ids") java.util.Collection<Long> ids);
 }

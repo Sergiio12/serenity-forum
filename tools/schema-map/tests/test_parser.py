@@ -226,6 +226,23 @@ class EvolutionTest(unittest.TestCase):
         self.assertEqual(len(findings), 1)
         self.assertIn("flags.enabled", findings[0])
 
+    def test_check_skips_envers_meta_and_derived_search_tables(self) -> None:
+        from serenity_schema_map.parser import apply_create_table
+        from serenity_schema_map.render import render_check
+
+        schema = Schema()
+        apply_create_table(schema, "CREATE TABLE revinfo (rev BIGINT PRIMARY KEY, revtstmp BIGINT)")
+        apply_create_table(
+            schema, "CREATE TABLE search_post_terms (post_id BIGINT NOT NULL, term VARCHAR(40))"
+        )
+        apply_create_table(schema, "CREATE TABLE notes (id BIGINT PRIMARY KEY, body VARCHAR(10))")
+
+        findings = render_check(schema)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("notes", findings[0])
+        self.assertNotIn("search_post_terms", findings[0])
+        self.assertNotIn("revinfo", findings[0])
+
 
 if __name__ == "__main__":
 

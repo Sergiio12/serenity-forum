@@ -120,6 +120,7 @@ def render_check(schema: Schema) -> list[str]:
         table.name for table in schema.alive()
         if table.column_named("created_at") is None
         and table.name != "revinfo"  # tabla meta de Envers: su instante es revtstmp
+        and not table.is_derived  # índice de búsqueda: se reconstruye, no se audita
     ]
     if no_created:
         findings.append(

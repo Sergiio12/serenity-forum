@@ -47,6 +47,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   digest_requested: 'Resumen por correo pedido',
   digest_confirmed: 'Resumen por correo confirmado',
   digest_unsubscribed: 'Baja del resumen por correo',
+  search_reindexed: 'Índice de búsqueda reconstruido',
 };
 
 /** Security events that deserve a red badge: someone was kept out. */

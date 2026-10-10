@@ -52,6 +52,7 @@ import {
   UserSettings,
   UserSettingsChanges,
   DigestRunReport,
+  SearchReindexReport,
   EmailDigestState,
   PushConfig,
   PushSubscriptionRequest,
@@ -708,6 +709,11 @@ export class ForumApi {
     return this.http.post<DigestRunReport>('/api/admin/digest/run', null);
   }
 
+  /** Rebuilds the whole search index now (administrators); 409 while another rebuild runs. */
+  reindexSearch(): Observable<SearchReindexReport> {
+    return this.http.post<SearchReindexReport>('/api/admin/search/reindex', null);
+  }
+
   /** Reads the authenticated Web Push capability without touching public caches. */
   pushConfig(): Observable<PushConfig> {
     return this.http.get<PushConfig>('/api/notifications/push/config');
@@ -881,7 +887,7 @@ export class ForumApi {
     if (filters.in === 'titles') {
       params['in'] = 'titles';
     }
-    if (filters.order && filters.order !== 'newest') {
+    if (filters.order && filters.order !== 'relevance') {
       params['order'] = filters.order;
     }
     return this.http.get<SearchResults>('/api/search', { params });

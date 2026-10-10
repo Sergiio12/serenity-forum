@@ -29,7 +29,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Contador «Nuevos» por foro en la portada (no solo punto leído/no leído) | ✅ v2.8.0 |
 | Sinónimos de etiquetas y fusión de etiquetas desde moderación | ✅ v2.75.0: alias resolubles, migración de enlaces/vigilancias, deduplicación y consola de Administración |
 | Filtro por foro dentro de resultados de búsqueda | ✅ ya existente: `category` en `/api/search`, selector agrupado por categorías y combinación con fecha/ámbito/orden |
-| Índice de buscador propio (H2 + tabla invertida ligera, sin dependencias) | 💡 |
+| Índice de buscador propio (H2 + tabla invertida ligera, sin dependencias) | ✅ v2.109.0 (ADR 0025): `search_thread_terms`/`search_post_terms` mantenidas por un oyente de Hibernate antes del commit, analizador propio (acentos, plural, palabras vacías), todas las palabras + prefijo, relevancia por defecto, reconstrucción al arrancar y desde Administración |
 
 ## F2 — Comunidad y participación
 

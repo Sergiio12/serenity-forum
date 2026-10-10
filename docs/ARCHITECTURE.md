@@ -180,6 +180,28 @@ etiquetas vigiladas, lo más comentado; nada privado, nada de extractos; vacío 
 `EmailDigestScheduler` lo envía los lunes si `serenity.mail.digest.enabled`, acotado y
 destinatario a destinatario. La baja de cuenta (ADR 0018) borra la fila y su historial.
 
+### Índice de búsqueda propio (`search`, ADR 0025)
+
+El buscador de hilos y mensajes no recorre `LIKE %q%` sobre las tablas: lee dos tablas
+invertidas (`search_thread_terms`, `search_post_terms`) sin ninguna dependencia nueva.
+`SearchAnalyzer` es el contrato de los dos lados (documento y consulta): minúsculas, sin
+acentos, troceo por letras y dígitos, lista corta de palabras vacías en castellano y raíz
+ligera de plural; `VERSION` cambia cuando cambia su salida y el arranque reconstruye el
+índice si el guardado (`search_index_state`) lo construyó otra versión. `SearchIndexWriter`
+reescribe las filas de un documento leyéndolo de su tabla (título, nombre del foro, etiquetas
+y sinónimos para el hilo; el texto para el mensaje) con un *upsert* por motor (`SearchSql`:
+`MERGE` en H2, `ON CONFLICT` en PostgreSQL). `SearchIndexListener` es un oyente de Hibernate
+(`PostInsert/Update/Delete`) que anota los ids que toca cada transacción —solo si cambió una
+propiedad indexada— y los reescribe en la **misma conexión justo antes del commit**
+(`BeforeTransactionCompletionProcess`, después del *flush*): un *rollback* se lleva también
+el índice y ningún punto de escritura tiene que acordarse de él. `SearchIndexQuery` responde
+página y total en una sola sentencia (`COUNT(*) OVER ()`), exige **todos** los términos
+(`HAVING` sobre un `CASE` por término), toma el último como prefijo desde tres letras y
+resuelve la visibilidad (borrado, cuarentena, revisión) y los filtros uniendo con las tablas
+de origen, nunca copiándolas al índice. `SearchIndexRebuilder` reconstruye por lotes de 200
+en transacciones cortas al arrancar si hace falta y bajo demanda (`POST /api/admin/search/reindex`).
+Los miembros siguen buscándose por fragmento de nombre, como en el listado.
+
 ### Observabilidad por tracción y contrato generado (`observability`, `openapi`, ADR 0015)
 
 La observabilidad técnica se **empuja** al servicio externo de auditoría
@@ -347,8 +369,9 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V48     | `user_settings.quiet_until` (ADR 0016): fin de la pausa de bienestar; nula o pasada, comportamiento normal. |
 | V49     | `users.deletion_requested_at` (ADR 0018): cuándo pidió la baja la propia persona; nula sin petición. La cuenta sigue viva durante los 14 días de reflexión. |
 | V50     | `email_digest_subscriptions` (+ `_aud`, ADR 0024): una fila por miembro que pide el resumen semanal por correo; `confirmed_at` nula hasta que el enlace del correo la completa, `last_sent_at` para el hueco de seis días, borrado lógico en la baja. |
+| V51     | `search_thread_terms`, `search_post_terms`, `search_index_state` (ADR 0025): tabla invertida ligera del buscador propio; una fila por término normalizado y documento (`source` distingue título, etiqueta y foro en los hilos), `ON DELETE CASCADE` desde su documento, sin copiar visibilidad; una fila de estado con la versión del analizador que lo construyó. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V51`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V52`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
 ### Perfil PostgreSQL opcional
 

@@ -267,27 +267,6 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     long countByAuthorIdAndQuarantinedFalse(Long authorId);
 
     /**
-     * Searches messages by content, case insensitive.
-     */
-    @Query(value = "select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
-            + "where t.deleted = false and p.quarantined = false and lower(p.content) like lower(:pattern)",
-            countQuery = "select count(p.id) from Post p where p.thread.deleted = false "
-                    + "and p.quarantined = false and lower(p.content) like lower(:pattern)")
-    Page<Post> searchByContent(String pattern, Pageable pageable);
-
-    /**
-     * Searches messages by content restricted to one author: the keyword search
-     * scoped to the content of a member.
-     */
-    @Query(value = "select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
-            + "where t.deleted = false and p.quarantined = false and p.author.id = :authorId "
-            + "and lower(p.content) like lower(:pattern)",
-            countQuery = "select count(p.id) from Post p where p.thread.deleted = false "
-                    + "and p.quarantined = false and p.author.id = :authorId "
-                    + "and lower(p.content) like lower(:pattern)")
-    Page<Post> searchByContentAndAuthor(String pattern, Long authorId, Pageable pageable);
-
-    /**
      * Quarantined messages waiting for the staff, oldest first, with the
      * thread and the author each row shows fetched in the same read.
      */
@@ -297,4 +276,12 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
 
     /** Count of quarantined messages, for the moderation counters. */
     long countByQuarantinedTrue();
+
+    /**
+     * Messages by id with thread, board and author loaded: the search loads
+     * the page its index ranked in one read and restores the ranking itself.
+     */
+    @Query("select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
+            + "where p.id in :ids")
+    List<Post> findWithThreadAndCategoryByIdIn(@Param("ids") Collection<Long> ids);
 }

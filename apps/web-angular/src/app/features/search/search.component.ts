@@ -29,8 +29,9 @@ const WINDOWS: ReadonlyArray<{ value: SearchWindow | ''; label: string }> = [
   { value: 'year', label: 'Último año' },
 ];
 
-/** Orderings offered by the filter row. */
+/** Orderings offered by the filter row; relevance is what the API does when none is sent. */
 const ORDERS: ReadonlyArray<{ value: SearchOrder; label: string }> = [
+  { value: 'relevance', label: 'Relevancia' },
   { value: 'newest', label: 'Actividad reciente' },
   { value: 'oldest', label: 'Más antiguos primero' },
   { value: 'replies', label: 'Más respuestas' },
@@ -61,7 +62,7 @@ export class SearchComponent implements OnInit {
   /** True when at least one filter narrows the search: shows the reset link. */
   readonly filtering = computed(() => {
     const f = this.filters();
-    return Boolean(f.category || f.since || f.in === 'titles' || (f.order && f.order !== 'newest'));
+    return Boolean(f.category || f.since || f.in === 'titles' || (f.order && f.order !== 'relevance'));
   });
   /** Name of the forum currently filtered, for the subtitle. */
   readonly filteredForum = computed(() => {
@@ -216,7 +217,7 @@ export class SearchComponent implements OnInit {
         category: f.category ?? null,
         since: f.since ?? null,
         in: f.in === 'titles' ? 'titles' : null,
-        order: f.order && f.order !== 'newest' ? f.order : null,
+        order: f.order && f.order !== 'relevance' ? f.order : null,
       },
       replaceUrl: true,
     });
@@ -315,7 +316,7 @@ function readFilters(category: string | null, since: string | null, scope: strin
   if (scope === 'titles') {
     filters.in = 'titles';
   }
-  if (ORDERS.some((option) => option.value === order) && order !== 'newest') {
+  if (ORDERS.some((option) => option.value === order) && order !== 'relevance') {
     filters.order = order as SearchOrder;
   }
   return filters;

@@ -188,9 +188,9 @@ por qué.
 | PUT    | `/notifications/push/subscription`     | Registra o rota `{endpoint, keys: {p256dh, auth}}`; responde `201` con el estado del dispositivo |
 | POST   | `/notifications/push/subscription/status` | Comprueba si el endpoint exacto pertenece al miembro, sin revelar el dueño de otro dispositivo |
 | DELETE | `/notifications/push/subscription?endpoint=` | Revoca el endpoint del miembro; idempotente, `204` |
-| GET    | `/search/quick?q=`                     | Resultados en vivo para el desplegable de la cabecera: pocos hilos, mensajes y miembros, sin paginar |
-| GET    | `/search?q=`                           | Hilos (por título, etiqueta o nombre del foro), mensajes y miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`) |
-| GET    | `/search?q=&category=&since=&in=&order=` | La misma búsqueda con filtros: `category` (slug del foro; 404 si no existe), `since` (`day`, `week`, `month`, `year`), `in` (`all`, `titles`: solo títulos, sin mensajes ni miembros), `order` (`newest`, `oldest`, `replies`). Un valor desconocido es 400; con foro elegido no hay sección de miembros |
+| GET    | `/search/quick?q=`                     | Resultados en vivo para el desplegable de la cabecera: cuatro hilos del índice y cuatro miembros, sin paginar |
+| GET    | `/search?q=`                           | Hilos (por título, etiqueta, sinónimo o nombre del foro), mensajes (por su texto) y miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`). Hilos y mensajes salen del índice propio (ADR 0025): **todas** las palabras deben aparecer, sin distinguir mayúsculas, acentos ni plural («emoción» encuentra «Emociones»); la última palabra vale como prefijo desde tres letras; una consulta solo de palabras vacías («para la») no devuelve nada; menos de dos caracteres es 400 |
+| GET    | `/search?q=&category=&since=&in=&order=` | La misma búsqueda con filtros: `category` (slug del foro; 404 si no existe), `since` (`day`, `week`, `month`, `year`), `in` (`all`, `titles`: solo títulos, sin mensajes ni miembros), `order` (`relevance` por defecto: mejor coincidencia y, a igualdad, actividad reciente; `newest`, `oldest`, `replies`). Un valor desconocido es 400; con foro elegido no hay sección de miembros |
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
 | GET    | `/search?q=&author=`                   | La clave solo en el contenido de ese miembro |
 | GET    | `/whats-new`                           | Últimos mensajes de todo el foro; cada ítem lleva `openingPost` (abrió el hilo / respondió) y el mensaje tal como lo ve quien pregunta |
@@ -217,6 +217,16 @@ interfaz no ofrece la opción.
 Los tokens son HMAC-SHA256 (`propósito|usuario|caducidad`) con una clave derivada del secreto JWT: no se
 guardan en base de datos, un token de confirmación no sirve para la baja ni al revés, y caducan solos
 (confirmación 48 h, baja 180 días).
+
+## Índice de búsqueda — `/admin/search` (ADMIN)
+
+El índice propio (ADR 0025) sigue solo cada escritura; esta ruta es la red de seguridad del operador
+(tras restaurar una copia, o si una búsqueda no encuentra lo que debería). También lo reconstruye el
+arranque cuando el índice no existe o lo construyó otra versión del analizador.
+
+| Método | Ruta                     | Descripción |
+| ------ | ------------------------ | ----------- |
+| POST   | `/admin/search/reindex`  | Reconstruye el índice entero por lotes de 200 documentos, cada lote en su transacción (el foro sigue respondiendo): `{threads, posts, analyzerVersion, durationMillis, rebuiltAt}`. `409` si ya hay una reconstrucción en marcha. Deja `search_reindexed` en la pista de auditoría |
 
 ## Diario de ánimo — `/mood` (solo el propio miembro)
 

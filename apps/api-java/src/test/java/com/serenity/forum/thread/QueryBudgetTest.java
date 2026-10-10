@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -252,27 +254,28 @@ class QueryBudgetTest extends BaseIntegrationTest {
                     "{\"content\":\"Respuesta presupuesto buscable " + i + " del mismo autor.\"}")
                     .andExpect(status().isCreated());
         }
-        long guest = statementsOf(() -> getAs("/api/search?q=presupuesto%20buscable", null)
-                .andExpect(status().isOk()));
-        long member = statementsOf(() -> getAs("/api/search?q=presupuesto%20buscable", author)
+        // The query goes as a parameter: a «%20» inside the path template is
+        // encoded again by MockMvc, and this budget used to measure a search
+        // that matched nothing.
+        long guest = statementsOf(() -> search("presupuesto buscable", null, "")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.threads.totalElements").value(6)));
+        long member = statementsOf(() -> search("presupuesto buscable", author, "")
                 .andExpect(status().isOk()));
 
-        // Threads by title (page and count) with their batched metadata,
-        // messages (page and count) with their reactions and the settings of
-        // their authors, and members with their cards, once each whatever the
-        // number of matches (measured: 6). A member adds their own row, their
-        // ignores and their own reactions (measured: 9). The title query used
-        // to run twice, once for the total and once more inside the merge.
-        assertThat(guest).as("guest searching a keyword").isLessThanOrEqualTo(8);
-        assertThat(member).as("member searching a keyword").isLessThanOrEqualTo(11);
+        // Per section one index read (page and total in one statement) and
+        // one load by id, then the batched metadata: tags, latest message and
+        // author cards (two reads) for the threads; reactions and author
+        // settings for the messages; the member page. Measured 11 for 3 and
+        // for 9 matches. A member adds their own row, their ignores and their
+        // own reactions (measured: 15).
+        assertThat(guest).as("guest searching a keyword").isLessThanOrEqualTo(11);
+        assertThat(member).as("member searching a keyword").isLessThanOrEqualTo(15);
 
-        // The filtered search runs one criteria query per section (page and
-        // count) plus the forum lookup, with the same batched metadata; a
-        // forum filter skips the member section (measured: 7).
-        long filtered = statementsOf(() -> getAs(
-                "/api/search?q=presupuesto%20buscable&category=desahogo&since=week&order=replies", author)
-                .andExpect(status().isOk()));
-        assertThat(filtered).as("member searching with filters").isLessThanOrEqualTo(9);
+        // The filters travel inside the same two index reads; a forum filter
+        // adds the forum lookup and skips the member section (measured: 15).
+        long filtered = statementsOf(() -> search("presupuesto buscable", author,
+                "?category=desahogo&since=week&order=replies").andExpect(status().isOk()));
+        assertThat(filtered).as("member searching with filters").isLessThanOrEqualTo(15);
     }
 
     @Test
@@ -400,6 +403,11 @@ class QueryBudgetTest extends BaseIntegrationTest {
         // One atomic update of the counter, no entity flush: no audit revision.
         assertThat(statistics.getEntityUpdateCount()).as("entity updates on a first read").isZero();
         assertThat(statistics.getEntityInsertCount()).as("audit rows on a first read").isZero();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions search(String query, String token, String filters)
+            throws Exception {
+        return mockMvc.perform(withToken(get("/api/search" + filters).param("q", query), token));
     }
 
     private long statementsOf(Request request) throws Exception {

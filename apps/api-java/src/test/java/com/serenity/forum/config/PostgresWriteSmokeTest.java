@@ -326,6 +326,32 @@ class PostgresWriteSmokeTest extends BaseIntegrationTest {
         write(postAs("/api/admin/tags/" + target + "/aliases", admin, "{\"alias\":\"humo-alias-" + stamp + "\"}"));
         write(deleteAs("/api/admin/tags/" + target + "/aliases/humo-alias-" + stamp, admin));
         write(postAs("/api/admin/tags/" + source + "/merge", admin, "{\"target\":\"" + target + "\"}"));
+        searchIndexWrites(admin, stamp);
+    }
+
+    /**
+     * The search index on the production engine (ADR 0025): its PostgreSQL
+     * upserts and window count, the listener behind a write, and the full
+     * rebuild the operator can ask for.
+     */
+    private void searchIndexWrites(String admin, String stamp) throws Exception {
+        String word = "alhucema" + stamp;
+        long threadId = write(postAs("/api/categories/off-topic/threads", admin,
+                "{\"title\":\"Hilo indexado con " + word + "\",\"content\":\"Cuerpo con la palabra " + word
+                        + " para el índice.\"}")).path("id").asLong();
+        JsonNode found = write(getAs("/api/search?q=" + word, admin));
+        if (found.path("threads").path("totalElements").asLong() != 1
+                || found.path("posts").path("totalElements").asLong() != 1) {
+            failures.add("GET /api/search?q=" + word + " -> hilo " + threadId + " no indexado: " + found);
+        }
+        JsonNode report = write(postAs("/api/admin/search/reindex", admin, null));
+        if (report.path("threads").asLong() < 1 || report.path("posts").asLong() < 1) {
+            failures.add("POST /api/admin/search/reindex -> informe vacío: " + report);
+        }
+        JsonNode again = write(getAs("/api/search?q=" + word + "&order=newest", admin));
+        if (again.path("threads").path("items").path(0).path("id").asLong() != threadId) {
+            failures.add("GET /api/search tras reconstruir -> hilo " + threadId + " ausente: " + again);
+        }
     }
 
     // ---- Administrator: access, permissions, accounts ----

@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**50 migraciones (última V50) · 52 tablas de aplicación (+26 sombra `_aud`) · 669 columnas · 73 claves foráneas · 49 índices**
+**51 migraciones (última V51) · 55 tablas de aplicación (+26 sombra `_aud`) · 681 columnas · 75 claves foráneas · 51 índices**
 
 ```mermaid
 erDiagram
@@ -60,6 +60,8 @@ erDiagram
     users ||--o{ safety_signals : "user_id"
     users ||--o{ safety_signals : "reporter_id"
     users ||--o{ safety_signals : "reviewed_by_id"
+    posts ||--|{ search_post_terms : "post_id"
+    forum_threads ||--|{ search_thread_terms : "thread_id"
     tags ||--|{ tag_aliases : "tag_id"
     tags ||--|{ tag_watches : "tag_id"
     users ||--o{ tag_watches : "user_id"
@@ -882,6 +884,45 @@ Relaciones:
 Índices:
 - UNIQUE uq_safety_terms_pattern ON (pattern)
 - idx_safety_terms_enabled ON (enabled, deleted)
+
+## `search_index_state` — 5 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | SMALLINT | no | — |
+| `analyzer_version` | INTEGER | no | — |
+| `rebuilt_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `thread_count` | BIGINT | no | — |
+| `post_count` | BIGINT | no | — |
+
+## `search_post_terms` — 3 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `post_id` | BIGINT | no | — |
+| `term` | VARCHAR(40) | no | — |
+| `weight` | SMALLINT | no | — |
+
+Relaciones:
+- `post_id` → `posts` (`id`), al borrar: CASCADE
+
+Índices:
+- idx_search_post_terms_term ON (term)
+
+## `search_thread_terms` — 4 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `thread_id` | BIGINT | no | — |
+| `term` | VARCHAR(40) | no | — |
+| `source` | SMALLINT | no | — |
+| `weight` | SMALLINT | no | — |
+
+Relaciones:
+- `thread_id` → `forum_threads` (`id`), al borrar: CASCADE
+
+Índices:
+- idx_search_thread_terms_term ON (term)
 
 ## `site_settings` — 9 columnas
 
