@@ -305,7 +305,7 @@
                 <button class="post-action" type="button" (click)="focusComposer()" title="Responder al hilo">
                   <app-icon name="reply" [size]="14" />
                 </button>
-                <span class="menu-anchor" (click)="$event.stopPropagation()">
+                <span class="menu-anchor">
                   <button class="post-action" type="button" (click)="togglePostMenu(post)"
                           [class.active]="menuFor() === post.id"
                           [attr.aria-expanded]="menuFor() === post.id"

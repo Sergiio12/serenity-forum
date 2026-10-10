@@ -27,7 +27,7 @@
           <label for="totp">Código de verificación en dos pasos</label>
           <input id="totp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
                  placeholder="000000" class="totp-input" [ngModel]="totpCode()"
-                 (ngModelChange)="totpCode.set($event)" name="totp" required autofocus />
+                 (ngModelChange)="totpCode.set($event)" name="totp" required appFocusOnShow />
         </div>
         <p class="muted">Abre tu app de autenticación e introduce el código de 6 dígitos.</p>
         <button class="btn btn-primary btn-block" type="button" [disabled]="sending()" [class.busy]="sending()"

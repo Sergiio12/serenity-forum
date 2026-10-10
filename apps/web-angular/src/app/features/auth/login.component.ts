@@ -8,6 +8,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { afterLoginUrl, safeReturnUrl } from '../../core/return-url';
 import { problemMessage } from '../../core/problem-detail';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 
 /**
  * Login page in the style of a dedicated sign-in portal: brand hero,
@@ -19,7 +20,7 @@ import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.compon
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CrisisLineComponent, FormsModule, RouterLink],
+  imports: [CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './auth.scss',

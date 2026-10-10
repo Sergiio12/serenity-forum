@@ -4,6 +4,47 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.1] — 2026-10-10
+
+### Corregido
+
+- **Accesibilidad por teclado en siete diálogos** (B-24): nueva sanción y detalle de sanción
+  (moderación), seguidores/siguiendo y suspender (perfil), prefijo y etiquetas, denunciar y
+  avisar. El fondo cierra con `dismiss($event)` solo cuando el clic cae fuera de la tarjeta y
+  con Escape desde cualquier campo; desaparece el `(click)="$event.stopPropagation()"` de
+  las tarjetas.
+- Buscador global: el `combobox` declara `aria-controls` hacia la lista de sugerencias.
+- Sin `autofocus` (login 2FA y buscador móvil): `appFocusOnShow`, el mismo mecanismo que
+  usan los diálogos.
+- Moderación › Nueva sanción: «Duración» es ahora un grupo etiquetado y los campos d/h/min/s
+  llevan nombre accesible (Días, Horas, Minutos, Segundos).
+- Hilo: el anclaje del menú «…» ya no es un `span` con clic; el cierre por clic en el
+  documento ignora los clics dentro del anclaje.
+
+### Cambiado
+
+- `ng lint` (y con él `make web-lint` y la CI) **lee por fin las plantillas externas**:
+  `lintFilePatterns` solo listaba `src/**/*.ts`, así que el set `templateAccessibility`
+  declarado para `src/**/*.html` nunca se aplicaba a ellas. Los 13 hallazgos que destapó
+  son los de arriba; CONTRIBUTING recoge el patrón de diálogo para no volver a romperlos.
+
+- **El build de producción de la SPA estaba roto desde 2.103.0** y Jest no lo veía: dos
+  literales de `SiteConfig` (configuración sin conexión de `app.component` y el formulario de
+  administración) no llevaban el nuevo `minimumAge`. Corregido: la primera lo toma de
+  `core/age-policy.ts`; la segunda envía `SiteConfigChanges` (`Omit<SiteConfig, 'minimumAge'>`),
+  porque la edad mínima no se edita desde la consola (ADR 0019).
+
+### Añadido
+
+- `make web-typecheck` (`tsc -p tsconfig.app.json --noEmit`, tres segundos) dentro de
+  `make check`, para que esa clase de error no vuelva a depender de lanzar el build entero.
+
+### Verificación
+
+- `report-dialog.component.spec` (+1), `thread-actions.spec` (+1); `ng lint` en verde sobre
+  TypeScript y las 42 plantillas externas; `ng build --configuration production` en verde;
+  Jest y el resto de `make check` sin cambios.
+
 ## [2.104.0] — 2026-10-10
 
 ### Añadido

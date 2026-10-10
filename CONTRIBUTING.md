@@ -63,6 +63,7 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts-agent-ai/api-test.sh` |
 | `Tests Web (Jest)` | Suite de la SPA, con la cobertura en el resumen | `make web-test` |
 | `Build web (Angular)` | Build de producción, sin warnings | `make web-build` |
+| — (local) | Tipos de la SPA con `tsc --noEmit`: Jest no los comprueba entre ficheros y un modelo nuevo puede romper solo el build | `make web-typecheck` |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas | `make web-lint` |
 | `npm audit` | Política de dependencias (`.deps-audit.json`) y firmas de npm | `make deps-check` |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube | `make version-check` |
@@ -107,9 +108,15 @@ añade la suite E2E. Lo que se espera de cada capa:
 - **Diálogos anchos y accesibles**: todo modal nuevo debe cerrarse con
   Escape y revisarse en `onEscape()` del hilo cuando aplique.
 - **Accesibilidad de plantillas verificada**: ESLint aplica el set
-  `templateAccessibility` de angular-eslint a todos los HTML (clicks con
-  teclado, etiquetas asociadas, aria válido); `make web-lint` falla si
-  una plantilla nueva la rompe.
+  `templateAccessibility` de angular-eslint a todos los HTML, externos e
+  inline (clicks con teclado, etiquetas asociadas, aria válido, sin
+  `autofocus`); `make web-lint` falla si una plantilla nueva la rompe. Los
+  externos entraron de verdad en 2.104.1 (`lintFilePatterns` solo listaba
+  `*.ts` hasta entonces): no vuelvas a estrechar ese patrón.
+- **Fondo de un diálogo**: cierra con `dismissX($event)` (solo si
+  `event.target === event.currentTarget`) y `(keydown.escape)`; nada de
+  `(click)="$event.stopPropagation()"` en la tarjeta, que es justo lo que la
+  regla de teclado detecta. Para enfocar un campo al aparecer, `appFocusOnShow`.
 - Mensajería informativa solo para cambios no visibles sin refresco;
   nada de toasts para acciones triviales.
 

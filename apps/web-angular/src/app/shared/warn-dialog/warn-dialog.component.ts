@@ -69,6 +69,17 @@ export class WarnDialogComponent {
     this.submitted.emit({ reason, points: this.points() });
   }
 
+  /**
+   * A click on the shade around the dialog closes it; a click inside the
+   * card bubbles up to the same element and is ignored, so nothing inside
+   * needs to swallow events. Escape closes it too, from wherever the focus is.
+   */
+  dismiss(event: Event): void {
+    if (event.target === event.currentTarget) {
+      this.cancel();
+    }
+  }
+
   cancel(): void {
     this.cancelled.emit();
   }

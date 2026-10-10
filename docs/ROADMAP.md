@@ -64,6 +64,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | PWA instalable con lectura sin conexión de lo ya visitado | ✅ v2.73.0: manifiesto, iconos, service worker con caché pública network-first, fallback del shell y franja de estado/actualización; v2.74.0 conserva la última configuración pública y falla cerrado si nunca estuvo disponible |
 | Notificaciones push web (además de SSE) | ✅ v2.74.0: endpoints autenticados, VAPID configurable, cifrado aes128gcm RFC 8291, cola posterior al commit, UI de activación y eventos push del service worker |
 | Accesibilidad AA auditada: contraste **e indicador de foco** sellados por `tools/a11y-audit`; skip-link y Escape en modales ya vivían en la app ✅ (rama arena/01a…) | ✅ |
+| Navegación por teclado verificada en las plantillas externas: `ng lint` cubre por fin `src/**/*.html` con `templateAccessibility`; 13 hallazgos corregidos (Escape en siete diálogos, `aria-controls` del buscador, `autofocus` fuera, menú «…» sin `stopPropagation`) | ✅ v2.104.1 |
 | Internacionalización (español primero, inglés después) | 💡 |
 | Email resumen semanal opcional | 💡 |
 

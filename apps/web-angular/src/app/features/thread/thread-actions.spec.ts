@@ -286,6 +286,22 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('app-reactors-dialog')).toBeNull();
   });
 
+  it('el menú «…» sobrevive a los clics dentro de su anclaje y se cierra con cualquier otro', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector('.menu-anchor button') as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+    expect(component.menuFor()).not.toBeNull();
+
+    // A click on an item inside the anchor bubbles to the document without closing the menu by itself.
+    component.onDocumentClick({ target: root.querySelector('.post-menu') } as unknown as Event);
+    expect(component.menuFor()).not.toBeNull();
+
+    component.onDocumentClick({ target: root.querySelector('h1') } as unknown as Event);
+    expect(component.menuFor()).toBeNull();
+  });
+
   it('un fallo deja el mensaje EXACTAMENTE como estaba y avisa', () => {
     const component = create();
     const before = { ...postOf(component, 5), reactions: [...postOf(component, 5).reactions] };

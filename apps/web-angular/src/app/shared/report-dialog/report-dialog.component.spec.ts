@@ -56,4 +56,13 @@ describe('ReportDialogComponent — denuncia compartida', () => {
     (element().querySelector('.modal-backdrop') as HTMLElement).click();
     expect(cancelled).toBe(1);
   });
+
+  it('un clic dentro de la tarjeta no cierra; Escape desde cualquier campo sí (paridad de teclado)', () => {
+    (element().querySelector('.modal-card') as HTMLElement).click();
+    expect(cancelled).toBe(0);
+
+    const textarea = element().querySelector('textarea') as HTMLTextAreaElement;
+    textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(cancelled).toBe(1);
+  });
 });

@@ -1,6 +1,5 @@
-<div class="modal-backdrop" role="presentation" (click)="close()">
-  <div class="modal-card decorate-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Prefijo y etiquetas del hilo"
-       (click)="$event.stopPropagation()">
+<div class="modal-backdrop" role="presentation" (click)="dismiss($event)" (keydown.escape)="close()">
+  <div class="modal-card decorate-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Prefijo y etiquetas del hilo">
     <h3><app-icon name="tag" [size]="15" /> Prefijo y etiquetas</h3>
     <p class="muted">Elige cómo se lee tu hilo en los listados del foro.</p>
     <div class="form-field">

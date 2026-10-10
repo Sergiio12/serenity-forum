@@ -42,7 +42,7 @@ BUMP ?= patch
 AUDIT_RS_RELEASE ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
+.PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
         schema-parity \
@@ -59,7 +59,7 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start, audit-rs-serve) · TOKEN= (audit-rs-serve, obligatoria) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: version-check api-checkstyle api-test web-test web-lint deps-check tools-test tools-lint \
+check: version-check api-checkstyle api-test web-typecheck web-test web-lint deps-check tools-test tools-lint \
        lint-sh api-surface schema-check schema-parity a11y-check deploy-env-check audit audit-rs-lint audit-rs-test \
        audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
@@ -88,6 +88,12 @@ web-install: ## Instala las dependencias de la SPA desde el lockfile
 
 web-build: ## Build de producción de la SPA
 	cd $(WEB_DIR) && $(NPM) run build
+
+# Jest transpila sin comprobar tipos entre ficheros, así que un cambio de modelo
+# puede dejar los tests en verde y el build de producción roto. Tres segundos.
+web-typecheck: ## Comprueba los tipos de la SPA (tsc, sin emitir)
+	cd $(WEB_DIR) && npx tsc -p tsconfig.app.json --noEmit
+	@echo "Tipos de la SPA correctos."
 
 web-test: ## Ejecuta los tests de la SPA (Jest)
 	cd $(WEB_DIR) && $(NPM) test -- --watch=false

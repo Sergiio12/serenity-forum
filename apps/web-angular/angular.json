@@ -22,9 +22,21 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/assets",
-              { "glob": "robots.txt", "input": "src", "output": "/" },
-              { "glob": "manifest.webmanifest", "input": "src", "output": "/" },
-              { "glob": "sw.js", "input": "src", "output": "/" }
+              {
+                "glob": "robots.txt",
+                "input": "src",
+                "output": "/"
+              },
+              {
+                "glob": "manifest.webmanifest",
+                "input": "src",
+                "output": "/"
+              },
+              {
+                "glob": "sw.js",
+                "input": "src",
+                "output": "/"
+              }
             ],
             "styles": [
               "src/styles/styles.scss"
@@ -76,7 +88,8 @@
           "builder": "@angular-eslint/builder:lint",
           "options": {
             "lintFilePatterns": [
-              "src/**/*.ts"
+              "src/**/*.ts",
+              "src/**/*.html"
             ]
           }
         }

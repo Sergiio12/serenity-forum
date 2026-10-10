@@ -753,6 +753,17 @@ export class ModerationComponent {
     this.banDialogOpen.set(true);
   }
 
+  /**
+   * A click on the shade around the dialog closes it; a click inside the
+   * card bubbles up to the same element and is ignored, so nothing inside
+   * needs to swallow events. Escape closes it too, from wherever the focus is.
+   */
+  dismissBanDialog(event: Event): void {
+    if (event.target === event.currentTarget) {
+      this.closeBanDialog();
+    }
+  }
+
   closeBanDialog(): void {
     this.banDialogOpen.set(false);
   }
@@ -902,6 +913,13 @@ export class ModerationComponent {
   /** Opens the detailed audit sheet of one sanction. */
   openBanDetail(ban: Ban): void {
     this.banDetail.set(ban);
+  }
+
+  /** Same shade rule as the sanction dialog. */
+  dismissBanDetail(event: Event): void {
+    if (event.target === event.currentTarget) {
+      this.closeBanDetail();
+    }
   }
 
   closeBanDetail(): void {

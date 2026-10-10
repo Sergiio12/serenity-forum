@@ -644,6 +644,24 @@ export class ProfileComponent implements OnInit {
     });
   }
 
+  /**
+   * A click on the shade around the dialog closes it; a click inside the
+   * card bubbles up to the same element and is ignored, so nothing inside
+   * needs to swallow events. Escape closes it too, from wherever the focus is.
+   */
+  dismissSocial(event: Event): void {
+    if (event.target === event.currentTarget) {
+      this.closeSocial();
+    }
+  }
+
+  /** Same shade rule for the suspension dialog. */
+  dismissBanDialog(event: Event): void {
+    if (event.target === event.currentTarget) {
+      this.banDialogOpen.set(false);
+    }
+  }
+
   closeSocial(): void {
     this.socialDialog.set(null);
   }

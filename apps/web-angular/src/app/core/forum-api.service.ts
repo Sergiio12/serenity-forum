@@ -75,6 +75,7 @@ import {
   RecordEntityOption,
   RecordRevision,
   MemberExport,
+  SiteConfigChanges,
 } from './models/api.models';
 
 /**
@@ -422,7 +423,7 @@ export class ForumApi {
   }
 
   /** Updates the board configuration. Administrators only. */
-  updateSite(config: SiteConfig): Observable<SiteConfig> {
+  updateSite(config: SiteConfigChanges): Observable<SiteConfig> {
     return this.http.put<SiteConfig>('/api/admin/site', config);
   }
 

@@ -732,6 +732,9 @@ export interface SiteConfig {
   minimumAge: number;
 }
 
+/** Lo que la administración puede cambiar de la configuración: la edad mínima no (ADR 0019). */
+export type SiteConfigChanges = Omit<SiteConfig, 'minimumAge'>;
+
 /** Código de invitación de un solo uso (foro privado). */
 export interface InviteCode {
   id: number;

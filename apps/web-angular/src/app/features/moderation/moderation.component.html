@@ -693,9 +693,8 @@
 }
 
 @if (banDialogOpen()) {
-  <div class="modal-backdrop" role="presentation" (click)="closeBanDialog()">
-    <div class="modal-card ban-dialog" role="dialog" aria-modal="true" aria-label="Nueva sanción"
-         appFocusOnShow (click)="$event.stopPropagation()">
+  <div class="modal-backdrop" role="presentation" (click)="dismissBanDialog($event)" (keydown.escape)="closeBanDialog()">
+    <div class="modal-card ban-dialog" role="dialog" aria-modal="true" aria-label="Nueva sanción" appFocusOnShow>
       <header class="dialog-head danger">
         <app-icon name="lock" [size]="16" />
         <div>
@@ -720,21 +719,21 @@
         </label>
       </div>
       @if (!banPermanent()) {
-        <div class="form-field">
-          <label>Duración</label>
+        <div class="form-field" role="group" aria-labelledby="ban-duration-label">
+          <span class="field-label" id="ban-duration-label">Duración</span>
           <div class="duration-presets">
             @for (preset of durationPresets; track preset.label) {
               <button type="button" class="chip" (click)="applyDuration(preset)">{{ preset.label }}</button>
             }
           </div>
           <div class="duration-row">
-            <label>d <input type="number" min="0" max="365" [ngModel]="banDays()"
+            <label>d <input type="number" min="0" max="365" aria-label="Días" [ngModel]="banDays()"
                             (ngModelChange)="banDays.set($any($event.target).valueAsNumber)" /></label>
-            <label>h <input type="number" min="0" max="23" [ngModel]="banHours()"
+            <label>h <input type="number" min="0" max="23" aria-label="Horas" [ngModel]="banHours()"
                             (ngModelChange)="banHours.set($any($event.target).valueAsNumber)" /></label>
-            <label>min <input type="number" min="0" max="59" [ngModel]="banMinutes()"
+            <label>min <input type="number" min="0" max="59" aria-label="Minutos" [ngModel]="banMinutes()"
                               (ngModelChange)="banMinutes.set($any($event.target).valueAsNumber)" /></label>
-            <label>s <input type="number" min="0" max="59" [ngModel]="banSeconds()"
+            <label>s <input type="number" min="0" max="59" aria-label="Segundos" [ngModel]="banSeconds()"
                               (ngModelChange)="banSeconds.set($any($event.target).valueAsNumber)" /></label>
           </div>
         </div>
@@ -751,10 +750,9 @@
 }
 
 @if (banDetail(); as detail) {
-  <div class="modal-backdrop" role="presentation" (click)="closeBanDetail()">
+  <div class="modal-backdrop" role="presentation" (click)="dismissBanDetail($event)" (keydown.escape)="closeBanDetail()">
     <div class="modal-card ban-detail-dialog" role="dialog" aria-modal="true"
-         [attr.aria-label]="'Detalle de la sanción ' + detail.id"
-         appFocusOnShow (click)="$event.stopPropagation()">
+         [attr.aria-label]="'Detalle de la sanción ' + detail.id" appFocusOnShow>
       <header class="dialog-head neutral">
         <app-icon name="lock" [size]="16" />
         <div>

@@ -271,8 +271,16 @@ export class ThreadComponent implements OnDestroy, OnInit {
     trigger?.focus();
   }
 
-  @HostListener('document:click')
-  onDocumentClick(): void {
+  /**
+   * A click anywhere else closes the open menu and reaction picker. Clicks
+   * inside the menu anchor are the menu's own business (the items close it
+   * themselves once their action ran), so they are left alone.
+   */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    if (event.target instanceof Element && event.target.closest('.menu-anchor')) {
+      return;
+    }
     this.closePostMenu();
     this.reactionPickerFor.set(null);
   }

@@ -615,10 +615,9 @@
 
 @if (profile(); as p) {
   @if (socialDialog() !== null) {
-    <div class="modal-backdrop" role="presentation" (click)="closeSocial()">
+    <div class="modal-backdrop" role="presentation" (click)="dismissSocial($event)" (keydown.escape)="closeSocial()">
     <div class="modal-card social-dialog" role="dialog" appFocusOnShow aria-modal="true"
-         [attr.aria-label]="socialDialog() === 'followers' ? 'Seguidores' : 'Siguiendo'"
-         (click)="$event.stopPropagation()">
+         [attr.aria-label]="socialDialog() === 'followers' ? 'Seguidores' : 'Siguiendo'">
       <h3>
         <app-icon name="users" [size]="15" />
         {{ socialDialog() === 'followers' ? 'Seguidores de ' + p.member.username : p.member.username + ' sigue a' }}
@@ -669,9 +668,9 @@
 
 @if (profile(); as p) {
   @if (banDialogOpen()) {
-  <div class="modal-backdrop" role="presentation" (click)="banDialogOpen.set(false)">
-    <div class="modal-card warn-dialog ban-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Suspender cuenta"
-         (click)="$event.stopPropagation()">
+  <div class="modal-backdrop" role="presentation" (click)="dismissBanDialog($event)"
+       (keydown.escape)="banDialogOpen.set(false)">
+    <div class="modal-card warn-dialog ban-dialog" role="dialog" appFocusOnShow aria-modal="true" aria-label="Suspender cuenta">
       <h3><app-icon name="lock" [size]="15" /> Suspender a {{ p.member.username }}</h3>
       <p class="muted">
         Bloquea el acceso a la cuenta durante el tiempo elegido. El miembro puede apelar; la suspensión queda en el registro.

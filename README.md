@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.104.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.104.1-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -772,7 +772,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | `Tests Java (JUnit + MockMvc)` | 421 pruebas de integración sobre el contexto real con H2 |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
 | `Tests Web (Jest)` | 586 pruebas de la SPA en 85 suites |
-| `Build web (Angular)` | Build de producción sin warnings |
+| `Build web (Angular)` | Build de producción sin warnings (`make web-typecheck` adelanta en local, en tres segundos, los errores de tipos que Jest no ve) |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |

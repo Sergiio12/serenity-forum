@@ -15,6 +15,8 @@ import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outle
 import { CalmService } from './core/calm.service';
 import { ReadingNudgeService } from './core/reading-nudge.service';
 import { ReadingNudgeComponent } from './shared/reading-nudge/reading-nudge.component';
+import { FocusOnShowDirective } from './shared/focus-on-show/focus-on-show.directive';
+import { MINIMUM_AGE } from './core/age-policy';
 import { NotificationStore } from './core/notification-store';
 import { NotificationStreamService } from './core/notification-stream.service';
 import { DraftStore } from './core/draft-store';
@@ -45,6 +47,7 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
   // has ever been observed. A board that was private must not become public
   // merely because its capability endpoint is unavailable.
   accessMode: 'PRIVATE',
+  minimumAge: MINIMUM_AGE,
 };
 
 /** Icon per notification type, shared with the full notifications page. */
@@ -52,7 +55,8 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
   selector: 'app-root',
   standalone: true,
   imports: [CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, SupportCardComponent, FeedbackOutletComponent,
-    MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent],
+    MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent,
+    FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
