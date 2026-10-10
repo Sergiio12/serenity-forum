@@ -87,6 +87,21 @@ jobs:
                 <artifactId>junit-platform-console-standalone</artifactId>
                 <version>1.10.3</version>
               </dependency>
+              <!-- Cobertura por la vía offline (scripts-agent-ai/api-coverage.sh,
+                   ADR 0023): el agente y la CLI, la misma versión que el plugin
+                   del pom (jacoco.version). -->
+              <dependency>
+                <groupId>org.jacoco</groupId>
+                <artifactId>org.jacoco.agent</artifactId>
+                <version>0.8.15</version>
+                <classifier>runtime</classifier>
+              </dependency>
+              <dependency>
+                <groupId>org.jacoco</groupId>
+                <artifactId>org.jacoco.cli</artifactId>
+                <version>0.8.15</version>
+                <classifier>nodeps</classifier>
+              </dependency>
             </dependencies>
           </project>
           EOF

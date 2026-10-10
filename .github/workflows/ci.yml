@@ -8,7 +8,7 @@ name: CI
 # Estados que publica este flujo (son los nombres que se marcan como
 # obligatorios en la protección de ramas):
 #   · mvn build                     compila la API y pasa Checkstyle
-#   · Tests Java (JUnit + MockMvc)  suite de integración de la API
+#   · Tests Java (JUnit + MockMvc)  suite de integración de la API, con su cobertura (JaCoCo)
 #   · Vía offline (sin Maven)       la vía de escape (scripts/ + paquete de deps)
 #   · Tests Web (Jest)              suite de la SPA, con su cobertura
 #   · Build web (Angular)           build de producción sin warnings
@@ -131,8 +131,26 @@ jobs:
           java-version: "21"
           cache: maven
 
+      # `mvn test` deja también la cobertura de JaCoCo (informe en
+      # target/site/jacoco y suelo del pom, ADR 0023): si la suite baja del
+      # suelo, este paso falla con el detalle de JaCoCo en el log.
       - name: Tests
         run: mvn -B --no-transfer-progress -f apps/api-java/pom.xml test
+
+      - name: Cobertura en el resumen
+        if: always()
+        run: |
+          python3 .github/scripts/cobertura.py --jacoco apps/api-java/target/site/jacoco/jacoco.xml \
+            --titulo "Cobertura de la API (JaCoCo)" || true
+
+      - name: Publicar el informe de cobertura
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: cobertura-api
+          path: apps/api-java/target/site/jacoco/
+          if-no-files-found: ignore
+          retention-days: 7
 
       # Con `mvn test` los fallos no aparecen como anotación, y el log del job
       # no siempre es descargable. Este paso traduce el informe de Surefire a

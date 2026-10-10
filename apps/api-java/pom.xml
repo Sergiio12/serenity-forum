@@ -15,7 +15,7 @@
 
   <groupId>com.serenity</groupId>
   <artifactId>serenity-forum-api</artifactId>
-  <version>2.106.0</version>
+  <version>2.107.0</version>
   <name>Serenity Forum API</name>
   <description>API REST del foro comunitario Serenity (salud mental)</description>
 
@@ -23,6 +23,11 @@
     <java.version>21</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <checkstyle.version>10.12.4</checkstyle.version>
+    <jacoco.version>0.8.15</jacoco.version>
+    <!-- Suelo de cobertura del backend (ADR 0023): no es un examen, es la red
+         contra una caída grande. Medido el 2026-10-10: líneas 90,8 %, ramas 74,6 %. -->
+    <jacoco.min-lines>0.85</jacoco.min-lines>
+    <jacoco.min-branches>0.65</jacoco.min-branches>
     <!-- Versiones por encima de las que gestiona Spring Boot 3.5.16, fijadas por
          los avisos de seguridad de la auditoría de 2026-10 (GitHub Advisory DB).
          Se retiran cuando el BOM las alcance; son del mismo menor que el BOM
@@ -162,6 +167,57 @@
             <goals>
               <goal>check</goal>
             </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Cobertura del backend (ADR 0023). El agente se engancha a Surefire,
+           el informe (XML + HTML en target/site/jacoco) y el suelo se producen
+           en la misma fase `test`, de modo que `mvn test` —lo que corre la CI—
+           ya deja ambos. La vía offline usa el mismo agente y la CLI de JaCoCo
+           (scripts-agent-ai/api-coverage.sh). -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <executions>
+          <execution>
+            <id>coverage-agent</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>coverage-report</id>
+            <phase>test</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>coverage-floor</id>
+            <phase>test</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.min-lines}</minimum>
+                    </limit>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.min-branches}</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
           </execution>
         </executions>
       </plugin>

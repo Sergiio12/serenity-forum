@@ -16,7 +16,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | E2E integrado en CI (arrancar API + SPA en el runner y ejecutar la suite) | ✅ v2.8.0 |
 | Auditoría de bundle documentada y presupuestos de Angular vigilados | ✅ |
 | Métricas del build (tiempo, tamaño initial, trozos perezosos) en el resumen del flujo y como artefacto JSON | ✅ v2.104.12 (`metricas_web.py`; el comentario en el PR no hace falta: el resumen del flujo se ve en la misma página) |
-| Cobertura de tests visible | ✅ frontend (Jest, resumen del flujo + artefacto `cobertura-web`) · 💡 backend: requiere JaCoCo (nueva dependencia de build), pendiente de decisión |
+| Cobertura de tests visible | ✅ frontend (Jest, resumen del flujo + artefacto `cobertura-web`) · ✅ v2.107.0 backend (JaCoCo en `mvn test` y en la vía offline, artefacto `cobertura-api`, suelo líneas ≥ 85 % / ramas ≥ 65 %; ADR 0023) |
 
 ## F1 — Descubrimiento y contenido
 

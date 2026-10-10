@@ -4,6 +4,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.107.0] — 2026-10-10
+
+### Añadido
+
+- **Cobertura del backend con JaCoCo** (ADR 0023, BACKLOG B-39, ROADMAP F0 cerrado). `jacoco-maven-plugin`
+  0.8.15 en el pom: `mvn test` deja el informe (XML, CSV, HTML en `target/site/jacoco`) y aplica un
+  suelo a nivel de bundle —líneas ≥ 85 %, ramas ≥ 65 % (`jacoco.min-lines`, `jacoco.min-branches`)—
+  unos puntos por debajo de lo medido hoy: **líneas 90,8 %, instrucciones 90,3 %, métodos 89,6 %,
+  ramas 74,6 %** sobre 481 pruebas. Es un suelo, no un objetivo: no se exige por clase ni por paquete.
+- **La misma medida sin Maven**: `scripts-agent-ai/api-coverage.sh` (`make api-coverage`) corre la
+  suite con el agente de JaCoCo del paquete offline, genera el informe en la misma ruta que Maven y
+  aplica el mismo suelo leído del pom con `.github/scripts/cobertura.py --jacoco` (que gana el lector
+  del XML de JaCoCo y los suelos `--minimo-lineas`/`--minimo-ramas`; 6 pruebas nuevas).
+  `deps-cache.yml` añade el agente y la CLI (0.8.15) a `tools/`.
+- CI: el job `Tests Java` publica la cobertura en el resumen y el informe como artefacto
+  `cobertura-api`, como la web con `cobertura-web`.
+
+### Verificación
+
+- Medición offline real (JaCoCo 0.8.11 sobre la suite completa): 481/481, suelo cumplido;
+  `cobertura.py` 6/6; `make check` completa.
+- **Límite declarado:** el plugin del pom se ejecuta en la CI (`mvn test`), no en este entorno sin
+  Maven Central; el paquete offline trae los jars de JaCoCo cuando el propietario lance
+  `deps-cache.yml` (aquí se han usado el agente y la CLI 0.8.11 copiados a mano en `tools/`).
+
 ## [2.106.0] — 2026-10-10
 
 Auditoría de seguridad completa del proyecto antes de abrir las áreas nuevas de la hoja de ruta

@@ -43,7 +43,7 @@ AUDIT_RS_RELEASE ?=
 
 .DEFAULT_GOAL := help
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
-        web-test web-lint web-start deps-check deps-check-maven tools-setup tools-test tools-lint lint-sh api-surface \
+        web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
         schema-parity schema-check a11y-check deploy-env-check gates-check postgres-smoke \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
@@ -75,6 +75,9 @@ api-build: ## Compila la API (apps/api-java/target/classes)
 
 api-test: ## Ejecuta la suite de integración de la API
 	bash scripts-agent-ai/api-test.sh
+
+api-coverage: ## Suite de la API con JaCoCo: informe en target/site/jacoco y suelo del pom (ADR 0023)
+	PYTHON=$(PYTHON) bash scripts-agent-ai/api-coverage.sh
 
 # La suite corre sobre H2; esto arranca la aplicación entera contra PostgreSQL 16
 # (migraciones del dialecto, validación de entidades y un recorrido de escritura,

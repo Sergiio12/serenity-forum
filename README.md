@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.106.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.107.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -106,7 +106,8 @@ scripts-agent-ai/bootstrap-deps.sh
 
 scripts-agent-ai/api-build.sh        # compila a apps/api-java/target/classes
 scripts-agent-ai/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts-agent-ai/api-test.sh         # 421 tests de integración
+scripts-agent-ai/api-test.sh         # suite de integración (481 pruebas)
+scripts-agent-ai/api-coverage.sh     # la misma suite con JaCoCo: informe en target/site/jacoco y suelo
 scripts-agent-ai/api-checkstyle.sh   # estilo de código
 scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API en marcha vía HTTP
 ```
@@ -769,7 +770,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | ------ | ------------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
-| `Tests Java (JUnit + MockMvc)` | 480 pruebas de integración sobre el contexto real con H2 |
+| `Tests Java (JUnit + MockMvc)` | 481 pruebas de integración sobre el contexto real con H2, con la cobertura de JaCoCo en el resumen (artefacto `cobertura-api`) y su suelo (líneas ≥ 85 %, ramas ≥ 65 %; ADR 0023) |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite (falla si no descubre ninguna prueba) |
 | `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción (contenedor de servicio): las 49 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las tres historias de escritura (miembro, moderación, administración: unos 110 pasos, todos 2xx). En local, `make postgres-smoke` levanta un PostgreSQL efímero sin Docker |
 | `Tests Web (Jest)` | 685 pruebas de la SPA en 103 suites, con la cobertura en el resumen del flujo |

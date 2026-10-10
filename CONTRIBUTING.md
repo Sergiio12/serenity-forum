@@ -59,7 +59,7 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | ------ | ------------- | -------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación | — |
 | `mvn build` | Compila la API (Checkstyle incluido, en la fase `validate`) | `make api-build` |
-| `Tests Java (JUnit + MockMvc)` | Suite de integración de la API sobre H2 | `make api-test` |
+| `Tests Java (JUnit + MockMvc)` | Suite de integración de la API sobre H2, con cobertura JaCoCo y su suelo (ADR 0023) | `make api-test` · `make api-coverage` |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts-agent-ai/api-test.sh` |
 | `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción: las 49 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las historias de escritura de miembro, moderación y administración | `make postgres-smoke` (servidor efímero de `bootstrap-tools.sh`, o `SERENITY_DB_URL`) |
 | `Tests Web (Jest)` | Suite de la SPA, con la cobertura en el resumen | `make web-test` |
