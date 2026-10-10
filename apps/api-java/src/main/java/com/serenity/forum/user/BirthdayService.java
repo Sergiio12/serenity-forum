@@ -78,6 +78,9 @@ public class BirthdayService {
         if (parsed.isBefore(LocalDate.of(1900, 1, 1))) {
             throw new BadRequestException("La fecha de nacimiento no puede ser anterior a 1900.");
         }
+        if (!AgePolicy.isAllowed(parsed, today)) {
+            throw new BadRequestException(AgePolicy.UNDERAGE_MESSAGE);
+        }
         return parsed;
     }
 

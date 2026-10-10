@@ -64,7 +64,12 @@ export const HELP_COUNTRIES: readonly HelpCountry[] = [
       { name: 'Línea 024', detail: 'atención a la conducta suicida, gratuita, 24 horas, toda España', tel: '024', urgent: true },
       { name: 'Emergencias', detail: 'atención inmediata', tel: '112', urgent: true },
       { name: 'Teléfono de la Esperanza', detail: 'escucha anónima', tel: '717003717', urgent: false },
-      { name: 'Fundación ARED', detail: 'información y apoyo: asociaciones locales de salud mental', urgent: false },
+      // Fundación ANAR: línea para niños, niñas y adolescentes (y otra para familias),
+      // gratuita, confidencial y 24 horas; anar.org.
+      { name: 'Fundación ANAR', detail: 'si tienes menos de 18 años: ayuda a niños, niñas y adolescentes, gratuita, confidencial, 24 horas', tel: '900202010', url: 'https://www.anar.org/', urgent: false },
+      // Confederación SALUD MENTAL ESPAÑA: agrupa las asociaciones autonómicas y
+      // locales de personas con problemas de salud mental y familias; consaludmental.org.
+      { name: 'Confederación SALUD MENTAL ESPAÑA', detail: 'información y apoyo entre iguales: asociaciones de salud mental de tu comunidad', url: 'https://consaludmental.org/', urgent: false },
     ],
   },
   {

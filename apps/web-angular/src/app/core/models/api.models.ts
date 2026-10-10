@@ -728,6 +728,8 @@ export interface SiteConfig {
   rulesText: string;
   /** PUBLIC: lectura abierta. PRIVATE: todo el foro pide sesión. */
   accessMode: 'PUBLIC' | 'PRIVATE';
+  /** Edad mínima de la comunidad (ADR 0019); el registro la declara y el perfil la respeta. */
+  minimumAge: number;
 }
 
 /** Código de invitación de un solo uso (foro privado). */

@@ -39,7 +39,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
         {
           provide: ForumApi,
           useValue: {
-            site: () => of({ accessMode: 'PUBLIC', name: 'Serenity', privateMessage: '', announcements: [] }),
+            site: () => of({ accessMode: 'PUBLIC', name: 'Serenity', privateMessage: '', announcements: [], minimumAge: 16 }),
             usernameAvailable: (name: string) => {
               availabilityCalls.push(name);
               return of({ available, reason: available ? '¡Está libre!' : 'Ya está en uso.' });
@@ -114,6 +114,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.email.set('x@y.z');
     component.password.set('Password123');
     component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
     component.submit();
 
     expect(registerCalls).toEqual([]);
@@ -140,6 +141,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.email.set('viento@correo.es');
     component.password.set('Password123');
     component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
 
     component.submit();
     expect(registerCalls).toEqual([{ username: 'viento_sur', email: 'viento@correo.es', password: 'Password123', inviteCode: undefined }]);
@@ -164,6 +166,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.email.set('viento@correo.es');
     component.password.set('Password123');
     component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
     component.submit();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/t/abc-123#post-k9');
   });

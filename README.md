@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.102.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.103.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -513,6 +513,9 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Techos anti-flood por cuenta**: hilos 5/h, respuestas 60/h, acciones de muro 30/h, privados
   120/h y reportes 10/h; una cuenta dañada no puede ahogar el foro y cada 429 explica el canal
   y dice cuándo se libera (`Retry-After`), que la SPA traduce a «podrás volver a intentarlo en…».
+- **Dieciséis años o más**: el registro pide declararlo en una casilla propia, el perfil no
+  acepta fechas de nacimiento por debajo y la ayuda incluye líneas para menores (ADR 0019).
+  Sin verificación documental ni perfilado: una regla clara, no una sospecha.
 - **Irse es un derecho, no una emergencia**: cualquier miembro puede pedir la baja desde
   Ajustes (contraseña y, si la usa, segundo factor); la cuenta sigue viva 14 días con un botón
   para cancelar, y después se aplica la tumba y se borran diario de ánimo, push, marcadores,

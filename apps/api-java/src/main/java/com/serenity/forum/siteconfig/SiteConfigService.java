@@ -1,5 +1,6 @@
 package com.serenity.forum.siteconfig;
 
+import com.serenity.forum.user.AgePolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,7 +42,8 @@ public class SiteConfigService {
                 value(SITE_TAGLINE, DEFAULT_TAGLINE),
                 registrationOpen(),
                 value(RULES_TEXT, ""),
-                accessMode());
+                accessMode(),
+                AgePolicy.MINIMUM_AGE);
     }
 
     /**

@@ -4,6 +4,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.103.0] — 2026-10-10
+
+### Añadido
+
+- **Edad mínima de la comunidad: dieciséis años** (ADR 0019, B-22). `POST /api/auth/register`
+  exige `ageConfirmed: true` (ausente o falso → `400` con el motivo); el formulario de alta lo
+  pide en una casilla propia, nunca premarcada, que explica dónde acudir si la persona no
+  cumple la edad. `GET /api/site` publica `minimumAge` y la SPA muestra ese número.
+- `AgePolicy` (API) y `core/age-policy.ts` (SPA): un único sitio para el número y para la
+  última fecha de nacimiento admitida.
+- Página de ayuda, España: Fundación ANAR (900 20 20 10, menores de 18, gratuita y 24 h) y
+  Confederación SALUD MENTAL ESPAÑA (asociaciones por comunidad) sustituyen a una entrada que
+  no se pudo contrastar («Fundación ARED»). Nueva norma 6 en las normas sembradas y en la ayuda.
+
+### Cambiado
+
+- `PUT /api/members/me` rechaza con `400` una `birthDate` que indique menos de dieciséis años,
+  con un mensaje que remite a la ayuda; el selector de Ajustes se limita a la última fecha
+  admitida. La fecha sigue siendo opcional. Las cuentas existentes no se tocan.
+
+### Verificación
+
+- `AgePolicyFlowTest` (+3: declaración obligatoria, borde exacto de la fecha, campo opcional,
+  `minimumAge` público); `age-policy.spec` (+3); pruebas de registro, `auth-store` y ayuda
+  actualizadas.
+
 ## [2.102.0] — 2026-10-09
 
 ### Añadido

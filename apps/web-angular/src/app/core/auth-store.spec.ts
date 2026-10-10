@@ -56,7 +56,7 @@ describe('AuthStore', () => {
   it('opens a short-lived session in sessionStorage after register', () => {
     const { store } = buildStore();
 
-    store.register('nube_tinta', 'ana@test.local', 'Password123').subscribe();
+    store.register('nube_tinta', 'ana@test.local', 'Password123', undefined, true).subscribe();
 
     expect(store.isAuthenticated()).toBe(true);
     expect(store.token()).toBe('jwt-token');
@@ -193,7 +193,7 @@ describe('AuthStore', () => {
 
   it('la pausa de bienestar se lee de la cuenta y se puede actualizar sin volver a pedir el perfil', () => {
     const { store } = buildStore();
-    store.register('nube_tinta', 'ana@test.local', 'Password123').subscribe();
+    store.register('nube_tinta', 'ana@test.local', 'Password123', undefined, true).subscribe();
     expect(store.isPaused()).toBe(false);
 
     const until = new Date(Date.now() + 3 * 86_400_000).toISOString();

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthStore } from '../../core/auth-store';
+import { MINIMUM_AGE } from '../../core/age-policy';
 import { passwordProblem } from '../../core/password-policy';
 import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
@@ -52,11 +53,22 @@ export class RegisterComponent {
   readonly password = signal('');
   readonly inviteCode = signal('');
   readonly accessMode = signal<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  /** Minimum age the API enforces (ADR 0019); the form shows the same number it will validate. */
+  readonly minimumAge = signal(MINIMUM_AGE);
 
   constructor() {
-    this.api.site().subscribe({ next: (config) => this.accessMode.set(config.accessMode) });
+    this.api.site().subscribe({
+      next: (config) => {
+        this.accessMode.set(config.accessMode);
+        if (config.minimumAge > 0) {
+          this.minimumAge.set(config.minimumAge);
+        }
+      },
+    });
   }
   readonly acceptsRules = signal(false);
+  /** The person's own declaration of being at least `minimumAge`; a required checkbox, never preticked. */
+  readonly confirmsAge = signal(false);
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -119,7 +131,7 @@ export class RegisterComponent {
     this.passwordMessage.set(passwordReason ?? '');
     this.passwordInvalid.set(passwordReason !== null);
     if (this.usernameInvalid() || this.passwordInvalid() || this.usernameStatus() === 'taken'
-        || !this.acceptsRules() || this.sending()) {
+        || !this.acceptsRules() || !this.confirmsAge() || this.sending()) {
       return;
     }
     if (this.accessMode() === 'PRIVATE' && !this.inviteCode().trim()) {
@@ -129,7 +141,7 @@ export class RegisterComponent {
     this.sending.set(true);
     this.error.set(null);
     this.auth.register(candidate, this.email().trim(), this.password(),
-      this.inviteCode().trim() || undefined).subscribe({
+      this.inviteCode().trim() || undefined, this.confirmsAge()).subscribe({
       next: () => {
         this.sending.set(false);
         void this.router.navigateByUrl(this.returnUrl() ?? '/c/presentaciones');

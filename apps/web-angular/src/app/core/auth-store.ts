@@ -125,10 +125,14 @@ export class AuthStore {
     }
   }
 
-  /** Creates a new account and opens a short-lived session. */
-  register(username: string, email: string, password: string, inviteCode?: string) {
+  /**
+   * Creates a new account and opens a short-lived session. `ageConfirmed` is
+   * the person's own declaration of the community minimum age (ADR 0019): the
+   * API refuses the registration without it, so it is never sent implicitly.
+   */
+  register(username: string, email: string, password: string, inviteCode: string | undefined, ageConfirmed: boolean) {
     return this.http
-      .post<AuthResponse>('/api/auth/register', { username, email, password, inviteCode })
+      .post<AuthResponse>('/api/auth/register', { username, email, password, inviteCode, ageConfirmed })
       .pipe(tap((response) => this.store(response)));
   }
 

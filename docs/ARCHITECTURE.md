@@ -260,6 +260,9 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
   generador de OpenAPI para marcar `security: []`.
 - `JwtAuthenticationFilter` valida el token en cada petición; el espectador (viewer) se propaga
   a los servicios para **privacidad efectiva** (ignorados, sanciones, muros privados).
+- **Edad mínima** (ADR 0019): dieciséis años, declarados en el alta (`ageConfirmed`) y
+  respetados por la fecha de nacimiento del perfil; `AgePolicy` es el único sitio donde vive
+  el número y `GET /site` lo publica para que la SPA enseñe el mismo que la API exige.
 - **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona
   (`members/me/deletion`, ADR 0018: contraseña —y segundo factor— para pedirla, 14 días
   de reflexión con la cuenta en uso y cancelación en un clic, tumba V15 más borrado del

@@ -1,5 +1,7 @@
 package com.serenity.forum.auth;
 
+import com.serenity.forum.user.AgePolicy;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -27,5 +29,9 @@ public record RegisterRequest(
 
         /** Required only while the board runs in private mode. */
         @Size(max = 32, message = "el código de invitación no puede superar los 32 caracteres")
-        String inviteCode) {
+        String inviteCode,
+
+        /** The person declares to be at least {@link AgePolicy#MINIMUM_AGE}; absent counts as false. */
+        @AssertTrue(message = AgePolicy.DECLARATION_MESSAGE)
+        boolean ageConfirmed) {
 }

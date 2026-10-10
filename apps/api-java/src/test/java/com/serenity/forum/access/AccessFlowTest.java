@@ -70,12 +70,12 @@ class AccessFlowTest extends BaseIntegrationTest {
         // Registration without an invite is rejected; with a live one it works and burns the code.
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register").contentType("application/json")
-                        .content("{\"username\":\"sin_invitacion\",\"email\":\"si@test.local\","
+                        .content("{\"ageConfirmed\":true,\"username\":\"sin_invitacion\",\"email\":\"si@test.local\","
                                 + "\"password\":\"Password123\"}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register").contentType("application/json")
-                        .content("{\"username\":\"sin_invitacion\",\"email\":\"si@test.local\","
+                        .content("{\"ageConfirmed\":true,\"username\":\"sin_invitacion\",\"email\":\"si@test.local\","
                                 + "\"password\":\"Password123\",\"inviteCode\":\"XXXX-XXXX-XXXX\"}"))
                 .andExpect(status().isBadRequest());
 
@@ -83,14 +83,14 @@ class AccessFlowTest extends BaseIntegrationTest {
         String code = created.path("code").asText();
         var session = jsonOf(mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register").contentType("application/json")
-                        .content("{\"username\":\"autorizada\",\"email\":\"auto@test.local\","
+                        .content("{\"ageConfirmed\":true,\"username\":\"autorizada\",\"email\":\"auto@test.local\","
                                 + "\"password\":\"Password123\",\"inviteCode\":\"" + code + "\"}"))
                 .andExpect(status().isCreated()));
         assertThat(session.path("token").asText()).isNotBlank();
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register").contentType("application/json")
-                        .content("{\"username\":\"autorizada2\",\"email\":\"auto2@test.local\","
+                        .content("{\"ageConfirmed\":true,\"username\":\"autorizada2\",\"email\":\"auto2@test.local\","
                                 + "\"password\":\"Password123\",\"inviteCode\":\"" + code + "\"}"))
                 .andExpect(status().isBadRequest());
 

@@ -69,7 +69,12 @@
         <span>Leo y acepto las <a routerLink="/ayuda">normas de la comunidad</a>: respeto cero juicios.</span>
       </label>
 
-      <button class="btn btn-brand btn-block" type="submit" [disabled]="sending() || !acceptsRules()">
+      <label class="check-row">
+        <input type="checkbox" [ngModel]="confirmsAge()" (ngModelChange)="confirmsAge.set($event)" name="age" />
+        <span>Tengo {{ minimumAge() }} años o más. Serenity es una comunidad para personas de esa edad en adelante; si tienes menos, en la <a routerLink="/ayuda">página de ayuda</a> hay líneas pensadas para ti.</span>
+      </label>
+
+      <button class="btn btn-brand btn-block" type="submit" [disabled]="sending() || !acceptsRules() || !confirmsAge()">
         {{ sending() ? 'Creando cuenta…' : 'Crear cuenta' }}
       </button>
     </form>

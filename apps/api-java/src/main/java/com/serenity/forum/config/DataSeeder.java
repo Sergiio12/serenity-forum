@@ -140,6 +140,8 @@ public class DataSeeder implements ApplicationRunner {
                 4. Si sientes que vas a hacerte daño, abre la página de ayuda: tiene las líneas de tu país, \
                 también por chat o mensaje si no puedes llamar. Si hay peligro inmediato, llama a emergencias.
                 5. Los mensajes de promoción o spam se eliminan sin aviso.
+                6. Serenity es una comunidad para personas de 16 años o más. Si tienes menos, la página de ayuda \
+                tiene líneas pensadas para ti.
                 Gracias por hacer de Serenity un lugar amable."""));
         discovery.dress(rules.id(), "AVISO", List.of("normas", "comunidad"));
         pin(rules);

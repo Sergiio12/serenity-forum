@@ -67,5 +67,6 @@ export class HelpComponent {
     'Cuida la privacidad: no publiques datos personales tuyos ni de terceros.',
     'Si alguien habla de hacerse daño, dile que llame a la línea de crisis de su país y avisa a la moderación.',
     'Sin spam ni promociones: este es un espacio para cuidarnos, no para vender.',
+    'Serenity es una comunidad para personas de 16 años o más. Si tienes menos, las líneas de ayuda de esta página también te atienden; en España, la Fundación ANAR está pensada para ti.',
   ];
 }

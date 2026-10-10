@@ -40,7 +40,7 @@ class SiteConfigFlowTest extends BaseIntegrationTest {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register")
                         .contentType("application/json")
-                        .content("{\"username\":\"rechazado\",\"email\":\"r@test.local\","
+                        .content("{\"ageConfirmed\":true,\"username\":\"rechazado\",\"email\":\"r@test.local\","
                                 + "\"password\":\"Password123\"}"))
                 .andExpect(status().isBadRequest());
 

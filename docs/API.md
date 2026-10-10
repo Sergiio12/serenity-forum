@@ -29,7 +29,7 @@ que se genera desde las propias migraciones).
 | Método | Ruta               | Cuerpo                                  | Respuesta                              |
 | ------ | ------------------ | --------------------------------------- | -------------------------------------- |
 | GET    | `/auth/username-available?username=` | Comprobación en vivo de unicidad: `{available, reason}`; rechaza duplicados y nombres reservados |
-| POST   | `/auth/register`   | `{username, email, password}`           | `201 SelfUser` + token                 |
+| POST   | `/auth/register`   | `{username, email, password, ageConfirmed, inviteCode?}` — `ageConfirmed` es la declaración de tener la edad mínima (16, ADR 0019): ausente o `false` → `400` | `201 SelfUser` + token                 |
 | POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser}`       |
 | GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**, `avatarUrl`, `quietUntil` si hay pausa de bienestar activa) |
 | POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`                                  |
@@ -137,7 +137,7 @@ por qué.
 | GET    | `/members/online`                 | Conectados ahora como fichas planas (equipo primero, hasta 60). Misma fuente que `/presence/online`; la SPA usa esta última |
 | GET    | `/members/{username}`             | Perfil completo: birthDate, birthdayToday, **gender**, **age**, **status** (última publicación del propio muro), **followsYou**, **lastSection** («viendo …»; `null` si el miembro oculta su presencia) y **warningPoints** (`null` salvo para el propio miembro y el staff) |
 | GET    | `/members/birthdays?windowDays=7` | **Widget de cumpleaños** (público): `[{card, birthDate, birthdayToday, daysUntilBirthday, turningAge}]` — hoy primero, orden por días y nombre; 29-F se celebra el 28 en años no bisiestos |
-| PUT    | `/members/me`                     | Actualizar perfil `{bio, location, signature, birthDate}` — `birthDate` `yyyy-MM-dd` o `""`/`null` para quitar; rechaza fechas futuras o anteriores a 1900 |
+| PUT    | `/members/me`                     | Actualizar perfil `{bio, location, signature, birthDate}` — `birthDate` `yyyy-MM-dd` o `""`/`null` para quitar; rechaza fechas futuras o anteriores a 1900; una `birthDate` que indique menos de 16 años se rechaza con `400` y un mensaje que remite a la ayuda (ADR 0019) |
 | PUT    | `/members/me/avatar`               | Multipart autenticado con la parte `file`; PNG/JPEG/GIF, hasta 1 MiB y 4.194.304 píxeles; se normaliza a JPEG y responde `{avatarUrl}` |
 | DELETE | `/members/me/avatar`               | Elimina el avatar actual; idempotente, `204` |
 | GET    | `/members/{username}/avatar`       | JPEG normalizado público, `404` si no existe; la clave de almacenamiento nunca aparece en el JSON |
@@ -281,7 +281,7 @@ por qué.
 
 | Método | Ruta                        | Descripción                                                     |
 | ------ | --------------------------- | --------------------------------------------------------------- |
-| GET    | `/site`                     | Configuración pública: `{siteName, tagline, registrationOpen, rulesText, accessMode}` |
+| GET    | `/site`                     | Configuración pública: `{siteName, tagline, registrationOpen, rulesText, accessMode, minimumAge}` (`minimumAge` = 16, ADR 0019: el formulario de alta muestra el mismo número que la API exige) |
 | PUT    | `/admin/site`               | Actualiza la configuración (ADMIN); cambiar `accessMode` se audita |
 | DELETE | `/admin/users/{username}`   | Elimina una cuenta (ADMIN): sin login, perfil 404, nombre reservado; las cuentas del equipo devuelven 400 |
 | POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (ADMIN)             |

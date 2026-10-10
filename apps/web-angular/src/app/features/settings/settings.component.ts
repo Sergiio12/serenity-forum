@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { passwordProblem } from '../../core/password-policy';
+import { latestAllowedBirthDate } from '../../core/age-policy';
 import { AuthStore, pauseActive } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { ContactPolicy, CoverStyle, UserSettings, UserSettingsChanges, TotpSetup } from '../../core/models/api.models';
@@ -135,6 +136,8 @@ export class SettingsComponent implements OnInit {
   readonly avatarSaving = signal(false);
   /** Upper bound of the birth-date picker: the API refuses future dates. */
   readonly today = new Date().toISOString().slice(0, 10);
+  /** Latest birth date the API accepts: the community minimum age (ADR 0019), today minus sixteen years. */
+  readonly latestBirthDate = latestAllowedBirthDate(new Date());
 
   readonly ignoredMembers = signal<MemberCard[]>([]);
   readonly exporting = signal(false);

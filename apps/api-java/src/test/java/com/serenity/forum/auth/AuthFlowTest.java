@@ -40,7 +40,7 @@ class AuthFlowTest extends BaseIntegrationTest {
     void rejectsDuplicatedUsernames() throws Exception {
         String username = "dup" + System.nanoTime();
         String body = """
-                {"username":"%s","email":"%s@test.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Password123"}
                 """.formatted(username, username);
         postAs("/api/auth/register", null, body).andExpect(status().isCreated());
         postAs("/api/auth/register", null, body).andExpect(status().isConflict());
@@ -50,11 +50,11 @@ class AuthFlowTest extends BaseIntegrationTest {
     void rejectsCaseInsensitiveDuplicates() throws Exception {
         String username = "case" + System.nanoTime();
         String body = """
-                {"username":"%s","email":"%s@test.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Password123"}
                 """.formatted(username, username);
         postAs("/api/auth/register", null, body).andExpect(status().isCreated());
         String upperBody = """
-                {"username":"%s","email":"%s@other.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"%s","email":"%s@other.local","password":"Password123"}
                 """.formatted(username.toUpperCase(java.util.Locale.ROOT), username);
         postAs("/api/auth/register", null, upperBody).andExpect(status().isConflict());
     }
@@ -62,7 +62,7 @@ class AuthFlowTest extends BaseIntegrationTest {
     @Test
     void rejectsReservedUsernames() throws Exception {
         String body = """
-                {"username":"staff","email":"staffuser%s@test.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"staff","email":"staffuser%s@test.local","password":"Password123"}
                 """.formatted(System.nanoTime());
         postAs("/api/auth/register", null, body)
                 .andExpect(status().isConflict())
@@ -99,7 +99,7 @@ class AuthFlowTest extends BaseIntegrationTest {
     @Test
     void rejectsInvalidRegistrations() throws Exception {
         String body = """
-                {"username":"a","email":"not-an-email","password":"123"}
+                {"ageConfirmed":true,"username":"a","email":"not-an-email","password":"123"}
                 """;
                 postAs("/api/auth/register", null, body)
                 .andExpect(status().isBadRequest())
@@ -111,7 +111,8 @@ class AuthFlowTest extends BaseIntegrationTest {
         // Larga pero sin clases de caracteres: la política es la misma en la
         // API que en la SPA; no depende de lo que pida el cliente.
         String body = """
-                {"username":"debilsinclases","email":"debil@test.local","password":"solo-letras-aqui"}
+                {"ageConfirmed":true,"username":"debilsinclases","email":"debil@test.local",
+                 "password":"solo-letras-aqui"}
                 """;
         postAs("/api/auth/register", null, body)
                 .andExpect(status().isBadRequest())
@@ -132,7 +133,8 @@ class AuthFlowTest extends BaseIntegrationTest {
     void revokesEverySessionOnDemand() throws Exception {
         String account = "comprospecto";
         String registration = """
-                {"username":"comprospecto","email":"comprospecto@test.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"comprospecto","email":"comprospecto@test.local",
+                 "password":"Password123"}
                 """;
         postAs("/api/auth/register", null, registration).andExpect(status().isCreated());
         String token = login(account, "Password123");
