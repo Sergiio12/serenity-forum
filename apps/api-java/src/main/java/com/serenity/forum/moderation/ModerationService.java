@@ -263,7 +263,8 @@ public class ModerationService {
                 throw new BadRequestException("Acción de auditoría desconocida: " + action);
             }
         }
-        String moderatorName = moderator == null || moderator.isBlank() ? null : moderator.trim();
+        String moderatorName = moderator == null || moderator.isBlank()
+                ? null : moderator.trim().toLowerCase(Locale.ROOT);
         Pageable pageRequest = Pagination.limited(page, size);
         Page<ModerationLog> entries = (actionEnum == null && moderatorName == null)
                 ? logRepository.findAllByOrderByCreatedAtDesc(pageRequest)

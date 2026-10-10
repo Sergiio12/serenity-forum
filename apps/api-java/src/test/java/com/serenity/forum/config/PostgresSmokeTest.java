@@ -101,6 +101,10 @@ class PostgresSmokeTest extends BaseIntegrationTest {
         getAs("/api/moderation/overview", admin).andExpect(status().isOk());
         getAs("/api/reports?status=OPEN", admin).andExpect(status().isOk());
         getAs("/api/moderation/log", admin).andExpect(status().isOk());
+        getAs("/api/moderation/log?action=WARN", admin).andExpect(status().isOk());
+        getAs("/api/moderation/log?moderator=admin", admin).andExpect(status().isOk());
+        getAs("/api/moderation/log?action=WARN&moderator=admin", admin).andExpect(status().isOk());
+        getAs("/api/admin/audit?actor=admin&action=invite_created", admin).andExpect(status().isOk());
         getAs("/api/moderation/safety", admin).andExpect(status().isOk());
         getAs("/api/admin/audit", admin).andExpect(status().isOk());
         getAs("/api/stats", admin).andExpect(status().isOk());

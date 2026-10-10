@@ -4,6 +4,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.5] — 2026-10-10
+
+### Corregido
+
+- **El filtro del registro de moderación devolvía 500 en PostgreSQL** (B-28).
+  `GET /api/moderation/log?action=…` (o `?moderator=…`) usaba `lower(:moderator)` sobre un
+  parámetro que puede llegar nulo; PostgreSQL no sabe tiparlo (`function lower(bytea) does not
+  exist`) y H2 sí, así que las pruebas existentes pasaban. Los dos parámetros opcionales van
+  ahora con `cast(… as string)` —la técnica que ya usaba la auditoría de accesos— y el
+  nombre se pasa en minúsculas desde el servicio. Sin cambio de contrato.
+
+### Cambiado
+
+- El smoke de PostgreSQL (`make postgres-smoke`) recorre también los filtros de la consola:
+  `moderation/log?action`, `?moderator`, ambos, y `admin/audit?actor&action`. Fue añadirlos
+  y aparecer el fallo.
+
+### Verificación
+
+- Smoke 4/4 sobre PostgreSQL 16.2 (1/4 antes de la corrección); suite H2 480/480;
+  Checkstyle. Revisadas las demás consultas JPQL con parámetros opcionales:
+  `AuditEntryRepository` ya castea, `SafetySignalRepository` usa consultas separadas y los
+  `lower(:pattern)` de la búsqueda nunca reciben nulo (y el smoke los ejecuta).
+
 ## [2.104.4] — 2026-10-10
 
 ### Añadido
