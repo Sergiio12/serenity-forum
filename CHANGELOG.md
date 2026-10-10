@@ -4,6 +4,36 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.4] — 2026-10-10
+
+### Añadido
+
+- `tools/doctor` revisa dos cosas que B-26 demostró que nadie miraba: el frente **Paquete
+  offline** compara las dependencias directas del `pom.xml` con los JAR de
+  `~/.m2/serenity/libs` (o `SERENITY_LIBS`) y falla nombrando los que faltan, con el remedio
+  (regenerar `ci/deps-cache`); sin paquete solo informa. Y en **Migraciones Flyway** comprueba
+  que `db/migration-postgres` —la carpeta que corre en producción— tiene exactamente los
+  mismos ficheros que `db/migration`.
+- `scripts-agent-ai/bootstrap-deps.sh` hace la misma comparación al restaurar el paquete o al
+  encontrarlo ya restaurado: aviso con los artefactos que faltan, y con `TOOLS_STRICT=1` fallo.
+  Antes solo comprobaba que la carpeta existiera, y un paquete anterior al driver de
+  PostgreSQL pasaba la suite entera sobre H2 (B-27).
+
+### Cambiado
+
+- Los trabajos `offline` y `escritorio` de `ci.yml` llevan `TOOLS_STRICT=1`, y `puertas.py`
+  exige la variable a todo trabajo que ejecute `bootstrap-deps.sh` (al añadir la regla señaló
+  `escritorio`, que no la tenía).
+
+### Verificación
+
+- `tools/doctor` 27 pruebas (+4: lectura del pom sin los bloques de plugins, paquete ausente,
+  paquete desfasado, espejo PostgreSQL). `bootstrap-deps.sh` probado retirando un JAR: aviso y
+  salida 0; con `TOOLS_STRICT=1`, salida 1. `make check` completo en verde, con el smoke de
+  PostgreSQL.
+- Sigue pendiente de la propietaria regenerar `ci/deps-cache` (`deps-cache.yml`): hasta
+  entonces `offline` y `escritorio` fallarán en la CI con ese mensaje. Es el estado real.
+
 ## [2.104.3] — 2026-10-10
 
 ### Corregido

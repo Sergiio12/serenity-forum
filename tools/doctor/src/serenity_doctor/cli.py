@@ -1,7 +1,7 @@
 """Línea de órdenes del doctor: una sola orden, cero sorpresas.
 
 `serenity-doctor` sin argumentos recorre los frentes pasivos-legibles
-(entorno, migraciones, configuración, artefactos). Los frentes que miden el
+(entorno, migraciones, configuración, artefactos, paquete offline). Los frentes que miden el
 mundo exterior son optativos: ``--ports`` toma los puertos, ``--live URL``
 llama a la API si está encendida.
 
@@ -12,6 +12,7 @@ al menos un fallo que arreglar antes de seguir, ``2`` uso incorrecto.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -35,6 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _libs_dir() -> Path:
+    """La misma carpeta que scripts-agent-ai/lib.sh: SERENITY_LIBS o ~/.m2/serenity."""
+    return Path(os.environ.get("SERENITY_LIBS") or Path.home() / ".m2" / "serenity") / "libs"
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     repo = Path(args.repo).resolve()
@@ -48,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
         checks.check_migrations(repo),
         checks.check_config(repo),
         checks.check_build_artifacts(repo),
+        checks.check_offline_bundle(repo, _libs_dir()),
     ]
     if args.ports:
         sections.append(checks.check_ports([8080, 4200]))

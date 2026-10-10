@@ -143,6 +143,23 @@ tools_python() { printf '%s' "$TOOLS_VENV/bin/python"; }
 
 tools_ready() { [ -x "$(tools_python)" ]; }
 
+# artifactId de cada dependencia directa del pom (solo el bloque <dependencies>
+# raíz, no los de los plugins). Misma lectura que tools/doctor.
+pom_artifacts() {
+  sed -n '/^  <dependencies>/,/^  <\/dependencies>/p' "$API_DIR/pom.xml" \
+    | sed -n 's/.*<artifactId>[[:space:]]*\([^<[:space:]]*\)[[:space:]]*<\/artifactId>.*/\1/p' \
+    | awk '!seen[$0]++'
+}
+
+# Dependencias del pom sin JAR en el bundle offline, una por línea (vacío = al día).
+bundle_missing_artifacts() {
+  local artifact
+  while IFS= read -r artifact; do
+    [ -n "$artifact" ] || continue
+    compgen -G "$LIBS_DIR/libs/$artifact-[0-9]*.jar" >/dev/null || printf '%s\n' "$artifact"
+  done < <(pom_artifacts)
+}
+
 # Exige que el bundle offline traiga el JAR de cada artefacto indicado. El bundle
 # se regenera en la rama ci/deps-cache cuando cambia el pom (deps-cache.yml), pero
 # bootstrap-deps.sh solo comprueba que la carpeta exista: un bundle anterior a

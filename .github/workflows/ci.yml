@@ -221,6 +221,11 @@ jobs:
     name: Vía offline (sin Maven)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # Un paquete anterior al pom no es una vía offline: bootstrap-deps.sh lo
+      # convierte en fallo con nombre en vez de dejar que la suite pase sobre H2
+      # sin el driver de producción.
+      TOOLS_STRICT: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -228,9 +233,10 @@ jobs:
       # El paquete se regenera solo cuando cambia el pom.xml, así que su hash
       # identifica también la caché: mientras el pom no cambie, no se descarga.
       # La clave es exacta a propósito: restaurar el paquete de un pom anterior
-      # entrega unos JARs incompletos y bootstrap-deps.sh los da por buenos
-      # (solo comprueba que la carpeta existe), así que la compilación revienta
-      # con la dependencia nueva sin descargar.
+      # entrega unos JARs incompletos. Desde la 2.104.4 bootstrap-deps.sh compara
+      # el pom con los JAR y, con TOOLS_STRICT=1, un paquete desfasado es fallo
+      # con nombre (antes solo miraba que la carpeta existiera y la dependencia
+      # nueva reventaba al compilar, o peor, al arrancar si era `runtime`).
       - name: Caché del paquete de dependencias
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -542,6 +548,8 @@ jobs:
     name: Aplicación de escritorio de la auditoría (Java 21 + Swing)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TOOLS_STRICT: "1"  # bootstrap-deps.sh: un paquete desfasado es fallo
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

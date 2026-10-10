@@ -89,7 +89,11 @@ añade la suite E2E. Lo que se espera de cada capa:
   Cada migración nueva se escribe dos veces (H2 y `db/migration-postgres`) y se
   comprueba con `make schema-parity` (misma forma y sin grafías de H2 en la
   carpeta PostgreSQL) y `make postgres-smoke` (la aplica de verdad sobre
-  PostgreSQL 16). Un `@Transactional(readOnly = true)` no puede llamar a nada
+  PostgreSQL 16); `tools/doctor` avisa si falta la copia.
+- **Dependencias nuevas del pom**: el paquete offline de `ci/deps-cache` no se
+  actualiza solo. Tras cambiar `pom.xml`, lanza `deps-cache.yml`
+  (`workflow_dispatch`); mientras tanto `bootstrap-deps.sh` y `tools/doctor`
+  nombran los JAR que faltan, y en la CI (`TOOLS_STRICT=1`) es fallo. Un `@Transactional(readOnly = true)` no puede llamar a nada
   que escriba: H2 lo deja pasar, PostgreSQL devuelve 500.
 - **Web**: build de producción **sin warnings**, tests en verde y ESLint sin
   errores.

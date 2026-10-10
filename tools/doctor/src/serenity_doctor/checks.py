@@ -134,7 +134,36 @@ def check_migrations(repo: Path) -> Section:
         Finding.ok("secuencia",
                    f"V1…V{highest} cerrada, sin huecos ni duplicados ({len(versions)} ficheros)")
     )
+    section.findings.append(_postgres_mirror(folder, set(versions.values())))
     return section
+
+
+def _postgres_mirror(h2_folder: Path, h2_names: set[str]) -> Finding:
+    """Cada migración se escribe dos veces; la copia PostgreSQL es la que corre en producción.
+
+    Solo compara nombres: la forma de las sentencias la juzga `make schema-parity`
+    y la prueba de verdad es `make postgres-smoke`. Pero una migración que falta
+    en la carpeta PostgreSQL ya cuenta un despliegue que no arrancará.
+    """
+    pg_folder = h2_folder.with_name("migration-postgres")
+    if not pg_folder.is_dir():
+        return Finding.fail("dialecto", f"No existe {pg_folder}",
+                            "La aplicación corre en producción sobre PostgreSQL con esa "
+                            "carpeta; restáurala del repositorio.")
+    pg_names = {f.name for f in pg_folder.glob("V*__*.sql")}
+    only_h2 = sorted(h2_names - pg_names)
+    only_pg = sorted(pg_names - h2_names)
+    if only_h2 or only_pg:
+        parts = []
+        if only_h2:
+            parts.append("sin copia PostgreSQL: " + ", ".join(only_h2[:4]))
+        if only_pg:
+            parts.append("solo en PostgreSQL: " + ", ".join(only_pg[:4]))
+        return Finding.fail("dialecto", "; ".join(parts),
+                            "Cada migración vive en db/migration y db/migration-postgres con "
+                            "el mismo nombre; make schema-parity compara su forma.")
+    return Finding.ok("dialecto",
+                      f"db/migration-postgres refleja las {len(pg_names)} migraciones")
 
 
 # ── Configuración ─────────────────────────────────────────────────────────
@@ -229,6 +258,68 @@ def check_build_artifacts(repo: Path) -> Section:
     else:
         section.findings.append(
             Finding.info("h2", "sin base H2 aún: se crea sola al primer arranque de la API")
+        )
+    return section
+
+
+# ── Paquete offline ────────────────────────────────────────────────────────
+
+_DEPENDENCY_BLOCK = re.compile(r"<dependency>(.*?)</dependency>", re.S)
+_ARTIFACT_ID = re.compile(r"<artifactId>\s*([^<\s]+)\s*</artifactId>")
+
+
+def pom_artifacts(pom: Path) -> list[str]:
+    """artifactId de cada dependencia directa del pom (solo el bloque <dependencies> raíz)."""
+    text = pom.read_text(encoding="utf-8")
+    start = text.find("<dependencies>")
+    end = text.find("</dependencies>", start)
+    if start < 0 or end < 0:
+        return []
+    found: list[str] = []
+    for block in _DEPENDENCY_BLOCK.findall(text[start:end]):
+        match = _ARTIFACT_ID.search(block)
+        if match and match.group(1) not in found:
+            found.append(match.group(1))
+    return found
+
+
+def check_offline_bundle(repo: Path, libs_dir: Path | None = None) -> Section:
+    """El paquete de `ci/deps-cache` compila igual aunque le falte una dependencia nueva.
+
+    bootstrap-deps.sh solo miraba que la carpeta existiera, y un paquete anterior
+    al driver de PostgreSQL pasó la suite entera (H2) y reventó al arrancar sobre
+    el motor de producción. Aquí se compara el pom con los JAR de verdad.
+    """
+    section = Section(title="Paquete offline (scripts-agent-ai)")
+    libs = libs_dir if libs_dir is not None else Path.home() / ".m2" / "serenity" / "libs"
+    pom = repo / "apps" / "api-java" / "pom.xml"
+    if not pom.is_file():
+        section.findings.append(
+            Finding.fail("pom", f"No existe {pom}",
+                         "¿Estás en la raíz del repositorio? Pasa --repo con la ruta correcta.")
+        )
+        return section
+    if not libs.is_dir():
+        section.findings.append(
+            Finding.info("bundle",
+                         f"sin paquete offline en {libs} (solo hace falta sin Maven Central); "
+                         "scripts-agent-ai/bootstrap-deps.sh lo restaura")
+        )
+        return section
+    artifacts = pom_artifacts(pom)
+    missing = [a for a in artifacts if not any(libs.glob(f"{a}-[0-9]*.jar"))]
+    if missing:
+        section.findings.append(
+            Finding.fail("bundle",
+                         f"el paquete de {libs} no trae {', '.join(missing)} "
+                         f"({len(artifacts) - len(missing)}/{len(artifacts)} dependencias del pom)",
+                         "El paquete es anterior al pom: regenera la rama ci/deps-cache "
+                         "(deps-cache.yml) o copia los JAR de `mvn dependency:copy-dependencies`.")
+        )
+    else:
+        section.findings.append(
+            Finding.ok("bundle",
+                       f"{len(artifacts)} dependencias directas del pom presentes en {libs}")
         )
     return section
 
