@@ -74,8 +74,10 @@ escribe a mano— y que V27, V45 y V49 dejaron su huella; después recorre, por
 HTTP, lo que se comporta distinto en PostgreSQL: registro, hilo con respuesta,
 ánimo, búsqueda, ficha de miembro, notificaciones, **exportación de datos** (una
 escritura dentro de una transacción de solo lectura, que H2 permite y PostgreSQL
-no) y las colas de la consola. En la CI es el estado `PostgreSQL 16 (migraciones
-y recorrido real)`, con un contenedor de servicio y Maven.
+no) y las colas de la consola. Por último barre **todas las rutas GET** que
+Spring tiene registradas (93 hoy, leídas en tiempo de ejecución), como admin y
+como miembro: ninguna puede terminar en 5xx. En la CI es el estado `PostgreSQL
+16 (migraciones y recorrido real)`, con un contenedor de servicio y Maven.
 
 Lo que ese smoke encontró la primera vez que corrió (2.104.3): la migración V27
 del dialecto PostgreSQL usaba `ALTER COLUMN … RENAME TO` (grafía de H2), así que

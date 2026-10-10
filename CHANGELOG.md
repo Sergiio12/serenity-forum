@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.104.6] — 2026-10-10
+
+### Añadido
+
+- El smoke de PostgreSQL barre **todas las rutas GET de la API** (B-29): las lee de Spring en
+  tiempo de ejecución (`RequestMappingHandlerMapping`, 93 hoy; una ruta nueva entra en el
+  barrido por existir), rellena las variables de ruta con un miembro, un hilo y un mensaje
+  recién creados y los parámetros obligatorios con valores de muestra, y las pide como admin
+  y como miembro: ninguna puede terminar en 5xx. Los 403 y 404 son respuestas legítimas; un
+  500 es una consulta que H2 acepta y PostgreSQL no (los dos fallos anteriores, B-26 y B-28,
+  estaban en rutas que nadie había listado a mano). El barrido exige además ≥ 90 rutas y
+  ≥ 100 respuestas 200 para no pasar en vacío.
+
+### Verificación
+
+- Smoke 5/5 sobre PostgreSQL 16.2 (32 s): 93 rutas, 139 respuestas 200, 35 × 403, 8 × 404,
+  2 × 400, ningún 5xx. Checkstyle en verde; la suite H2 no cambia (480).
+
 ## [2.104.5] — 2026-10-10
 
 ### Corregido
