@@ -4,6 +4,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ForumApi } from '../../core/forum-api.service';
 import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Which of the two links in the digest mails this page serves. */
 export type EmailLinkAction = 'confirm' | 'unsubscribe';
@@ -18,38 +20,37 @@ export type EmailLinkAction = 'confirm' | 'unsubscribe';
 @Component({
   selector: 'app-email-link',
   standalone: true,
-  imports: [RouterLink, AppIconComponent],
+  imports: [TPipe, RouterLink, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="empty-state email-link" role="status" aria-live="polite">
       @switch (outcome()) {
         @case ('working') {
-          <h1>Un momento…</h1>
-          <p>{{ action() === 'confirm' ? 'Confirmando tu dirección de correo.' : 'Dándote de baja del resumen semanal.' }}</p>
+          <h1>{{ 'Un momento…' | t }}</h1>
+          <p>{{ action() === 'confirm' ? ('Confirmando tu dirección de correo.' | t) : ('Dándote de baja del resumen semanal.' | t) }}</p>
         }
         @case ('done') {
           <p class="mark" aria-hidden="true"><app-icon name="check" [size]="28" /></p>
           @if (action() === 'confirm') {
-            <h1>Dirección confirmada</h1>
-            <p>A partir de ahora recibirás el resumen semanal los lunes. Si una semana no hay nada nuevo, no se envía;
-              y cada correo lleva un enlace para dejar de recibirlo.</p>
+            <h1>{{ 'Dirección confirmada' | t }}</h1>
+            <p>{{ 'A partir de ahora recibirás el resumen semanal los lunes. Si una semana no hay nada nuevo, no se envía; y cada correo lleva un enlace para dejar de recibirlo.' | t }}</p>
           } @else {
-            <h1>Ya no recibirás más resúmenes</h1>
-            <p>Hecho: no hace falta nada más. Si algún día quieres volver a recibirlos, puedes pedirlo desde
-              <a routerLink="/ajustes" [queryParams]="{ tab: 'notificaciones' }">Ajustes › Notificaciones</a>.</p>
+            <h1>{{ 'Ya no recibirás más resúmenes' | t }}</h1>
+            <p>{{ 'Hecho: no hace falta nada más. Si algún día quieres volver a recibirlos, puedes pedirlo desde' | t }}
+              <a routerLink="/ajustes" [queryParams]="{ tab: 'notificaciones' }">{{ 'Ajustes › Notificaciones' | t }}</a>.</p>
           }
         }
         @default {
-          <h1>{{ action() === 'confirm' ? 'No hemos podido confirmar la dirección' : 'No hemos podido darte de baja' }}</h1>
+          <h1>{{ action() === 'confirm' ? ('No hemos podido confirmar la dirección' | t) : ('No hemos podido darte de baja' | t) }}</h1>
           <p>{{ error() }}</p>
-          <p>Puedes gestionar el resumen desde
-            <a routerLink="/ajustes" [queryParams]="{ tab: 'notificaciones' }">Ajustes › Notificaciones</a>
-            @if (action() === 'unsubscribe') { (ahí la baja funciona siempre, sin enlace) }.
+          <p>{{ 'Puedes gestionar el resumen desde' | t }}
+            <a routerLink="/ajustes" [queryParams]="{ tab: 'notificaciones' }">{{ 'Ajustes › Notificaciones' | t }}</a>
+            @if (action() === 'unsubscribe') { {{ '(ahí la baja funciona siempre, sin enlace)' | t }} }.
           </p>
         }
       }
-      <nav class="shortcuts" aria-label="Volver">
-        <a routerLink="/"><app-icon name="leaf" [size]="14" /> Volver al foro</a>
+      <nav class="shortcuts" [attr.aria-label]="'Volver' | t">
+        <a routerLink="/"><app-icon name="leaf" [size]="14" /> {{ 'Volver al foro' | t }}</a>
       </nav>
     </div>
   `,
@@ -67,6 +68,7 @@ export type EmailLinkAction = 'confirm' | 'unsubscribe';
 })
 export class EmailLinkComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
 
   /** Set by the route data; which link this page serves. */
@@ -78,13 +80,13 @@ export class EmailLinkComponent implements OnInit {
   ngOnInit(): void {
     const token = this.route.snapshot.queryParamMap.get('token')?.trim() ?? '';
     if (!token) {
-      this.fail('Al enlace le falta el código. Ábrelo tal y como venía en el correo.');
+      this.fail(this.i18n.t('Al enlace le falta el código. Ábrelo tal y como venía en el correo.'));
       return;
     }
     const call = this.action() === 'confirm' ? this.api.confirmDigest(token) : this.api.unsubscribeDigest(token);
     call.subscribe({
       next: () => this.outcome.set('done'),
-      error: (err: unknown) => this.fail(problemMessage(err, 'El enlace no es válido o ha caducado.')),
+      error: (err: unknown) => this.fail(problemMessage(err, this.i18n.t('El enlace no es válido o ha caducado.'))),
     });
   }
 

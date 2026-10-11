@@ -9,6 +9,8 @@ import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 
 /**
@@ -19,13 +21,14 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 @Component({
   selector: 'app-leaderboard',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, AvatarComponent, RankBadgeComponent, MemberHoverDirective, BreadcrumbsComponent],
+  imports: [TPipe, AppIconComponent, RouterLink, AvatarComponent, RankBadgeComponent, MemberHoverDirective, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './leaderboard.component.html',
   styleUrl: './leaderboard.component.scss',
 })
 export class LeaderboardComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   readonly auth = inject(AuthStore);
 
   readonly members = signal<MemberCard[]>([]);
@@ -48,7 +51,7 @@ export class LeaderboardComponent implements OnInit {
   /** Renders the server's UTC period in the language of the interface. */
   periodLabel(period: string): string {
     const [year, month] = period.split('-').map(Number);
-    return new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    return new Intl.DateTimeFormat(this.i18n.locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(Date.UTC(year, month - 1, 1)));
   }
 
@@ -56,7 +59,7 @@ export class LeaderboardComponent implements OnInit {
   highlightForumLabel(): string {
     const slug = this.highlightForum();
     if (!slug) {
-      return 'todo el foro';
+      return this.i18n.t('todo el foro');
     }
     for (const group of this.highlightGroups()) {
       const forum = group.forums.find((candidate) => candidate.slug === slug);

@@ -11,6 +11,8 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 interface CalendarMonth {
   year: number;
@@ -26,13 +28,14 @@ interface CalendarMonth {
 @Component({
   selector: 'app-events',
   standalone: true,
-  imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent, MemberHoverDirective],
+  imports: [TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent, MemberHoverDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './events.component.html',
   styleUrl: './events.component.scss',
 })
 export class EventsComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly feedback = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
 
@@ -57,7 +60,7 @@ export class EventsComponent implements OnInit {
 
   readonly monthLabel = computed(() => {
     const current = this.month();
-    return new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' })
+    return new Intl.DateTimeFormat(this.i18n.locale(), { month: 'long', year: 'numeric' })
       .format(new Date(current.year, current.month - 1, 1));
   });
 
@@ -131,12 +134,12 @@ export class EventsComponent implements OnInit {
     }
     const start = this.toInstant(this.startsAt);
     if (!this.title.trim() || !this.description.trim() || !start) {
-      this.feedback.warning('Completa el título, la descripción y una fecha de inicio válida.');
+      this.feedback.warning(this.i18n.t('Completa el título, la descripción y una fecha de inicio válida.'));
       return;
     }
     const end = this.endsAt.trim() ? this.toInstant(this.endsAt) : null;
     if (this.endsAt.trim() && !end) {
-      this.feedback.warning('La fecha de finalización no es válida.');
+      this.feedback.warning(this.i18n.t('La fecha de finalización no es válida.'));
       return;
     }
     const payload: CommunityEventPayload = {
@@ -158,21 +161,21 @@ export class EventsComponent implements OnInit {
         this.saving.set(false);
         this.formOpen.set(false);
         this.editing.set(null);
-        this.feedback.success(current ? 'Evento actualizado.' : 'Evento publicado.');
+        this.feedback.success(current ? this.i18n.t('Evento actualizado.') : this.i18n.t('Evento publicado.'));
         this.load();
       },
       error: () => {
         this.saving.set(false);
-        this.feedback.error('No se pudo guardar el evento. Comprueba los datos e inténtalo de nuevo.');
+        this.feedback.error(this.i18n.t('No se pudo guardar el evento. Comprueba los datos e inténtalo de nuevo.'));
       },
     });
   }
 
   async remove(event: CommunityEvent): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Retirar evento',
-      message: '«' + event.title + '» dejará de aparecer en el calendario. Esta acción se conserva en el historial del foro.',
-      confirmLabel: 'Retirar',
+      title: this.i18n.t('Retirar evento'),
+      message: this.i18n.t('«{title}» dejará de aparecer en el calendario. Esta acción se conserva en el historial del foro.', { title: event.title }),
+      confirmLabel: this.i18n.t('Retirar'),
       danger: true,
     });
     if (!confirmed || this.deleting()) {
@@ -182,32 +185,32 @@ export class EventsComponent implements OnInit {
     this.api.deleteCommunityEvent(event.publicKey).subscribe({
       next: () => {
         this.deleting.set(null);
-        this.feedback.success('Evento retirado del calendario.');
+        this.feedback.success(this.i18n.t('Evento retirado del calendario.'));
         this.load();
       },
       error: () => {
         this.deleting.set(null);
-        this.feedback.error('No se pudo retirar el evento.');
+        this.feedback.error(this.i18n.t('No se pudo retirar el evento.'));
       },
     });
   }
 
   dayNumber(event: CommunityEvent): string {
-    return new Intl.DateTimeFormat('es-ES', { day: '2-digit' }).format(new Date(event.startsAt));
+    return new Intl.DateTimeFormat(this.i18n.locale(), { day: '2-digit' }).format(new Date(event.startsAt));
   }
 
   dayName(event: CommunityEvent): string {
-    return new Intl.DateTimeFormat('es-ES', { weekday: 'short', month: 'short' })
+    return new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'short', month: 'short' })
       .format(new Date(event.startsAt)).replace('.', '');
   }
 
   timeRange(event: CommunityEvent): string {
     const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
-    const start = new Intl.DateTimeFormat('es-ES', options).format(new Date(event.startsAt));
+    const start = new Intl.DateTimeFormat(this.i18n.locale(), options).format(new Date(event.startsAt));
     if (!event.endsAt) {
       return start;
     }
-    const end = new Intl.DateTimeFormat('es-ES', options).format(new Date(event.endsAt));
+    const end = new Intl.DateTimeFormat(this.i18n.locale(), options).format(new Date(event.endsAt));
     return start + ' – ' + end;
   }
 

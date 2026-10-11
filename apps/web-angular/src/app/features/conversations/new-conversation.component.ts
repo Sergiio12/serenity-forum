@@ -11,6 +11,8 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { MESSAGE_MAX_LENGTH } from './conversation-detail.component';
 import { problemMessage } from '../../core/problem-detail';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Same ceiling as `CreateConversationRequest` on the API. */
 export const MAX_RECIPIENTS = 5;
@@ -21,13 +23,14 @@ export const MAX_RECIPIENTS = 5;
 @Component({
   selector: 'app-new-conversation',
   standalone: true,
-  imports: [PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent],
+  imports: [TPipe, PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-conversation.component.html',
   styleUrl: './new-conversation.component.scss',
 })
 export class NewConversationComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -93,7 +96,7 @@ export class NewConversationComponent implements OnInit {
         this.sending.set(false);
         // The API says exactly what is wrong (unknown member, closed inbox,
         // isolation…); that beats a generic guess about the usernames.
-        this.error.set(problemMessage(error, 'No se pudo iniciar la conversación. Revisa los nombres de usuario.'));
+        this.error.set(problemMessage(error, this.i18n.t('No se pudo iniciar la conversación. Revisa los nombres de usuario.')));
       },
     });
   }
@@ -101,26 +104,26 @@ export class NewConversationComponent implements OnInit {
   /** Client-side mirror of the API rules, so the form explains before asking. */
   private validate(recipients: string[], subject: string, body: string): string | null {
     if (recipients.length === 0) {
-      return 'Escribe al menos un destinatario.';
+      return this.i18n.t('Escribe al menos un destinatario.');
     }
     if (recipients.length > MAX_RECIPIENTS) {
-      return `Una conversación admite como mucho ${MAX_RECIPIENTS} destinatarios.`;
+      return this.i18n.t('Una conversación admite como mucho {n} destinatarios.', { n: MAX_RECIPIENTS });
     }
     const seen = new Set<string>();
     for (const recipient of recipients) {
       if (seen.has(recipient.toLowerCase())) {
-        return `«${recipient}» aparece repetido entre los destinatarios.`;
+        return this.i18n.t('«{name}» aparece repetido entre los destinatarios.', { name: recipient });
       }
       seen.add(recipient.toLowerCase());
     }
     if (subject.length < 3) {
-      return 'El asunto necesita al menos 3 caracteres.';
+      return this.i18n.t('El asunto necesita al menos 3 caracteres.');
     }
     if (body.length === 0) {
-      return 'Escribe el primer mensaje de la conversación.';
+      return this.i18n.t('Escribe el primer mensaje de la conversación.');
     }
     if (body.length > MESSAGE_MAX_LENGTH) {
-      return `El mensaje supera los ${MESSAGE_MAX_LENGTH} caracteres.`;
+      return this.i18n.t('El mensaje supera los {n} caracteres.', { n: MESSAGE_MAX_LENGTH });
     }
     return null;
   }

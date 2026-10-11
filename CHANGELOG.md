@@ -4,6 +4,45 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.112.0] — 2026-10-11
+
+### Añadido
+
+- **Internacionalización, fase 2b: la comunidad** (BACKLOG B-44, ADR 0026). En inglés ya se leen y usan
+  el **perfil** completo (cabecera, presencia, seguidores y seguidos, trofeos, actividad, hilos y mensajes,
+  información, edición del perfil, herramientas de moderación con silencios, avisos, aislamientos,
+  suspensión y rol), el **muro** y sus comentarios, las **notas del equipo**, el **directorio de
+  miembros**, **quién está conectado**, las **etiquetas** (nube e hilos por etiqueta, vigilar etiqueta),
+  los **mensajes privados** (bandeja, conversación y nueva conversación), el **calendario de eventos**,
+  los **recursos** de cada foro, la **clasificación**, los **trofeos y títulos**, el diálogo de aviso y la
+  página de los enlaces del correo (confirmación y baja del resumen). 1290 claves (+409) y 50 de 62
+  plantillas con texto completas.
+- Los *helpers* de formato del perfil (`profile-format.ts`: fecha corta, «Hoy a las 20:15», «A X y a 2
+  persona(s) más les gusta esto.») reciben el traductor del componente (`Translate` + `untranslated`
+  exportados por `core/i18n`) y los meses se declaran con `tk`; las fechas largas de eventos,
+  clasificación y cumpleaños usan `i18n.locale()`. Los catálogos (orden del directorio, duraciones de
+  silencio, métricas de trofeos) van con `tk()` y se traducen al pintarse.
+
+### Cambiado
+
+- Recuentos y frases con hueco en lugar de concatenaciones («{n} personas forman la comunidad.»,
+  «Te faltan {n} puntos para {title}», «Hay {n} miembros en línea;», «puesto {position} de {total}»).
+- El diálogo de aviso traduce su introducción al pintarla, como el de denuncia.
+
+### Corregido
+
+- `likeSummary` encadenaba mal la cola («…les gusta esto. y a 2 persona(s) más.»); ahora: «A ana, bea y
+  carla y a 2 persona(s) más les gusta esto.». Errata «Cuéntalgo» en el editor del perfil.
+
+### Verificación
+
+- `make i18n-check` 0 hallazgos (1290 claves, 50/62 plantillas); specs web +3 en inglés (directorio de
+  miembros: subtítulo con recuento, pestañas y unidad; bandeja de mensajes: subtítulo, fila vacía y
+  «You:»; `profile-format` con traductor: «8 Jun 2020», «Today at», «ana, bea and carla and 2 more like
+  this.»); las 15 suites de las pantallas tocadas (105 pruebas), typecheck y build AOT en verde.
+- El *bundle* inicial crece 48 kB sin comprimir (13 kB transferidos) por el diccionario; si al completar
+  B-44 pasa de ~700 kB, se cargará el `en.json` bajo demanda.
+
 ## [2.111.0] — 2026-10-11
 
 ### Añadido

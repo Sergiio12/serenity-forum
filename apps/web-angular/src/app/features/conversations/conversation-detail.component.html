@@ -1,12 +1,11 @@
 @if (notFound()) {
-  <app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: 'No encontrada' }]" />
+  <app-breadcrumbs [items]="[{ label: 'Mensajes privados' | t, link: '/mensajes' }, { label: 'No encontrada' | t }]" />
   <section class="card">
     <div class="empty-state">
       <app-icon name="mail" [size]="26" aria-hidden="true" />
-      <h3>Conversación no encontrada</h3>
-      <p>Puede que el enlace esté mal copiado o que ya no seas participante: las conversaciones privadas
-        solo pueden leerlas quienes están en ellas.</p>
-      <button class="btn btn-ghost" type="button" (click)="back()">Volver a la bandeja</button>
+      <h3>{{ 'Conversación no encontrada' | t }}</h3>
+      <p>{{ 'Puede que el enlace esté mal copiado o que ya no seas participante: las conversaciones privadas solo pueden leerlas quienes están en ellas.' | t }}</p>
+      <button class="btn btn-ghost" type="button" (click)="back()">{{ 'Volver a la bandeja' | t }}</button>
     </div>
   </section>
 } @else if (loading() && !conversation()) {
@@ -15,12 +14,12 @@
   <div class="skeleton-block" aria-hidden="true"></div>
 } @else {
   @if (conversation(); as c) {
-    <app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: c.title }]" />
+    <app-breadcrumbs [items]="[{ label: 'Mensajes privados' | t, link: '/mensajes' }, { label: c.title }]" />
 
     <div class="page-head conversation-head">
       <div class="who">
         <h1><app-icon name="mail" [size]="18" /> {{ c.title }}</h1>
-        <div class="participants subtitle" aria-label="Participantes">
+        <div class="participants subtitle" [attr.aria-label]="'Participantes' | t">
           @for (participant of c.participants; track participant.username) {
             <span class="participant" [class.me]="participant.username === auth.user()?.username">
               <app-avatar [username]="participant.username" [avatarUrl]="participant.avatarUrl" [size]="22" />
@@ -31,7 +30,7 @@
       </div>
       @if (!hasLeft) {
         <button class="btn btn-ghost btn-sm" type="button" (click)="leave()">
-          <app-icon name="close" [size]="13" /> Abandonar
+          <app-icon name="close" [size]="13" /> {{ 'Abandonar' | t }}
         </button>
       }
     </div>
@@ -40,7 +39,7 @@
       <div class="thread">
         @if (hiddenOlder > 0) {
           <p class="older-note">
-            Se muestran los {{ c.messages.length }} mensajes más recientes de {{ c.messageCount }}.
+            {{ 'Se muestran los {shown} mensajes más recientes de {total}.' | t: { shown: c.messages.length, total: c.messageCount } }}
           </p>
         }
         @for (message of c.messages; track message.id) {
@@ -60,20 +59,20 @@
 
       @if (hasLeft) {
         <div class="card-body left-note">
-          Has abandonado esta conversación; puedes leerla pero no escribir en ella.
+          {{ 'Has abandonado esta conversación; puedes leerla pero no escribir en ella.' | t }}
         </div>
       } @else {
         <div class="card-body composer">
           <app-post-editor [(value)]="replyBody" [rows]="3" [maxLength]="maxLength" (saveShortcut)="send()"
-                           placeholder="Escribe un mensaje amable…" />
+                           [placeholder]="'Escribe un mensaje amable…' | t" />
           <div class="composer-foot">
             <span class="hint" [class.over]="overLimit" aria-live="polite">
-              Ctrl+Enter para enviar
-              @if (overLimit) { · demasiado largo ({{ replyBody().length }}/{{ maxLength }}) }
+              {{ 'Ctrl+Enter para enviar' | t }}
+              @if (overLimit) { · {{ 'demasiado largo ({n}/{max})' | t: { n: replyBody().length, max: maxLength } }} }
             </span>
             <button class="btn btn-primary" type="button"
                     [disabled]="sending() || overLimit || replyBody().trim().length === 0"
-                    (click)="send()">{{ sending() ? 'Enviando…' : 'Enviar' }}</button>
+                    (click)="send()">{{ sending() ? ('Enviando…' | t) : ('Enviar' | t) }}</button>
           </div>
         </div>
       }

@@ -27,12 +27,14 @@ import { ProfileWallComponent } from './profile-wall.component';
 import { shortDate, xenDate } from './profile-format';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage } from '../../core/problem-detail';
+import { I18nService, tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 const MUTE_OPTIONS = [
-  { hours: 1, label: 'Silenciar 1 hora', short: '1 h' },
-  { hours: 24, label: 'Silenciar 24 horas', short: '24 h' },
-  { hours: 168, label: 'Silenciar 7 días', short: '7 d' },
-  { hours: 720, label: 'Silenciar 30 días', short: '30 d' },
+  { hours: 1, label: tk('Silenciar 1 hora'), short: '1 h' },
+  { hours: 24, label: tk('Silenciar 24 horas'), short: '24 h' },
+  { hours: 168, label: tk('Silenciar 7 días'), short: '7 d' },
+  { hours: 720, label: tk('Silenciar 30 días'), short: '30 d' },
 ];
 
 type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
@@ -46,7 +48,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
+  imports: [TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
     MemberHoverDirective, FocusOnShowDirective, BreadcrumbsComponent, WarnDialogComponent,
     StaffNotesComponent, ProfileWallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +58,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 export class ProfileComponent implements OnInit {
 
   private readonly title = inject(Title);
+  private readonly i18n = inject(I18nService);
   private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
@@ -135,8 +138,8 @@ export class ProfileComponent implements OnInit {
   }
 
   /** Dates in the forum tone, shared with the wall (`profile-format.ts`). */
-  protected readonly shortDate = shortDate;
-  protected readonly xenDate = xenDate;
+  protected readonly shortDate = (iso: string) => shortDate(iso, this.i18n.t.bind(this.i18n));
+  protected readonly xenDate = (iso: string) => xenDate(iso, this.i18n.t.bind(this.i18n), this.i18n.locale());
 
   openTab(tab: ProfileTab): void {
     this.tab.set(tab);
@@ -211,7 +214,7 @@ export class ProfileComponent implements OnInit {
         this.editing.set(false);
         this.reload(username);
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo guardar el perfil.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo guardar el perfil.'))),
     });
   }
 
@@ -267,9 +270,9 @@ export class ProfileComponent implements OnInit {
 
   async isolate(): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Aislar perfiles',
-      message: 'El miembro dejará de poder interactuar con el perfil indicado.',
-      confirmLabel: 'Aislar',
+      title: this.i18n.t('Aislar perfiles'),
+      message: this.i18n.t('El miembro dejará de poder interactuar con el perfil indicado.'),
+      confirmLabel: this.i18n.t('Aislar'),
       danger: true,
     });
     if (!confirmed) {
@@ -285,7 +288,7 @@ export class ProfileComponent implements OnInit {
         this.isolateTarget.set('');
         this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
       },
-      error: () => this.toast.error('No se pudo crear el aislamiento.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo crear el aislamiento.')),
     });
   }
 
@@ -298,9 +301,9 @@ export class ProfileComponent implements OnInit {
       return '';
     }
     const date = new Date(birth + 'T00:00:00');
-    const day = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long' }).format(date);
+    const day = new Intl.DateTimeFormat(this.i18n.locale(), { day: 'numeric', month: 'long' }).format(date);
     const age = Math.floor((Date.now() - date.getTime()) / (365.25 * 24 * 3600 * 1000));
-    return day + ' · ' + age + ' años';
+    return day + ' · ' + this.i18n.t('{n} años', { n: age });
   }
 
   /** Whether the member has a public birth date at all. */
@@ -346,14 +349,14 @@ export class ProfileComponent implements OnInit {
     if (this.profile()?.viewerIgnores) {
       this.ignore.unignore(username).subscribe({
         next: () => this.reload(username),
-        error: () => this.toast.error('No se pudo dejar de ignorar.'),
+        error: () => this.toast.error(this.i18n.t('No se pudo dejar de ignorar.')),
       });
     } else {
       this.ignore.ignore(username).subscribe({
         next: () => {
           this.reload(username);
         },
-        error: () => this.toast.error('No se pudo ignorar al miembro.'),
+        error: () => this.toast.error(this.i18n.t('No se pudo ignorar al miembro.')),
       });
     }
   }
@@ -379,7 +382,7 @@ export class ProfileComponent implements OnInit {
       next: () => undefined,
       error: () => {
         this.profile.set(previous);
-        this.toast.error('No se pudo actualizar el seguimiento.');
+        this.toast.error(this.i18n.t('No se pudo actualizar el seguimiento.'));
       },
     });
   }
@@ -478,9 +481,9 @@ export class ProfileComponent implements OnInit {
   /** The dialog has validated the warning; the page asks for a confirmation and sends it. */
   async sendWarn(warning: WarnSubmission): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Enviar aviso formal',
-      message: 'El miembro recibirá el aviso con sus puntos y quedará en su historial.',
-      confirmLabel: 'Enviar aviso',
+      title: this.i18n.t('Enviar aviso formal'),
+      message: this.i18n.t('El miembro recibirá el aviso con sus puntos y quedará en su historial.'),
+      confirmLabel: this.i18n.t('Enviar aviso'),
       danger: true,
     });
     if (!confirmed) {
@@ -493,20 +496,20 @@ export class ProfileComponent implements OnInit {
     this.moderationApi.warnUser(username, warning.reason, warning.points).subscribe({
       next: () => {
         this.warnDialogOpen.set(false);
-        this.toast.info('Aviso enviado a ' + username + '.');
+        this.toast.info(this.i18n.t('Aviso enviado a {name}.', { name: username }));
         if (this.warningsOpen()) {
           this.moderationApi.userWarnings(username).subscribe((list) => this.warnings.set(list));
         }
       },
-      error: () => this.toast.error('No se pudo enviar el aviso.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo enviar el aviso.')),
     });
   }
 
   async liftIsolation(target: string): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Retirar aislamiento',
-      message: 'El miembro volverá a poder interactuar con el perfil indicado.',
-      confirmLabel: 'Retirar',
+      title: this.i18n.t('Retirar aislamiento'),
+      message: this.i18n.t('El miembro volverá a poder interactuar con el perfil indicado.'),
+      confirmLabel: this.i18n.t('Retirar'),
       danger: false,
     });
     if (!confirmed) {
@@ -520,15 +523,15 @@ export class ProfileComponent implements OnInit {
       next: () => {
         this.moderationApi.userIsolations(username).subscribe((list) => this.isolations.set(list));
       },
-      error: () => this.toast.error('No se pudo retirar el aislamiento.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo retirar el aislamiento.')),
     });
   }
 
   async mute(): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Silenciar miembro',
-      message: 'El miembro no podrá escribir en hilos, muros ni conversaciones durante el tiempo indicado.',
-      confirmLabel: 'Silenciar',
+      title: this.i18n.t('Silenciar miembro'),
+      message: this.i18n.t('El miembro no podrá escribir en hilos, muros ni conversaciones durante el tiempo indicado.'),
+      confirmLabel: this.i18n.t('Silenciar'),
       danger: true,
     });
     if (!confirmed) {
@@ -540,15 +543,15 @@ export class ProfileComponent implements OnInit {
     }
     this.moderationApi.muteUser(username, this.muteHours(), this.staffReason().trim()).subscribe({
       next: () => this.afterStaffAction(),
-      error: () => this.toast.error('No se pudo silenciar al miembro.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo silenciar al miembro.')),
     });
   }
 
   async unmute(): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Levantar silencio',
-      message: 'El miembro recuperará la palabra en todo el foro.',
-      confirmLabel: 'Levantar',
+      title: this.i18n.t('Levantar silencio'),
+      message: this.i18n.t('El miembro recuperará la palabra en todo el foro.'),
+      confirmLabel: this.i18n.t('Levantar'),
       danger: false,
     });
     if (!confirmed) {
@@ -560,7 +563,7 @@ export class ProfileComponent implements OnInit {
     }
     this.moderationApi.unmuteUser(username).subscribe({
       next: () => this.afterStaffAction(),
-      error: () => this.toast.error('No se pudo levantar el silencio.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo levantar el silencio.')),
     });
   }
 
@@ -583,9 +586,9 @@ export class ProfileComponent implements OnInit {
     const seconds = this.banSeconds();
     const label = banDurationLabel(seconds).toLowerCase();
     const confirmed = await this.confirm.confirm({
-      title: 'Suspender cuenta',
-      message: `El acceso de ${username} quedará bloqueado (${label}). Podrá apelar desde su cuenta.`,
-      confirmLabel: 'Suspender',
+      title: this.i18n.t('Suspender cuenta'),
+      message: this.i18n.t('El acceso de {name} quedará bloqueado ({duration}). Podrá apelar desde su cuenta.', { name: username, duration: label }),
+      confirmLabel: this.i18n.t('Suspender'),
       danger: true,
     });
     if (!confirmed) {
@@ -597,7 +600,7 @@ export class ProfileComponent implements OnInit {
         this.toast.info(`Cuenta de ${username} suspendida (${label}).`);
         this.afterStaffAction();
       },
-      error: () => this.toast.error('No se pudo suspender la cuenta.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo suspender la cuenta.')),
     });
   }
 
@@ -608,15 +611,15 @@ export class ProfileComponent implements OnInit {
     }
     this.moderationApi.unbanUser(username).subscribe({
       next: () => this.afterStaffAction(),
-      error: () => this.toast.error('No se pudo levantar la suspensión.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo levantar la suspensión.')),
     });
   }
 
   async changeRole(): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Cambiar rol',
-      message: 'El nuevo rol se aplicará al miembro y quedará en el registro de moderación.',
-      confirmLabel: 'Cambiar rol',
+      title: this.i18n.t('Cambiar rol'),
+      message: this.i18n.t('El nuevo rol se aplicará al miembro y quedará en el registro de moderación.'),
+      confirmLabel: this.i18n.t('Cambiar rol'),
       danger: false,
     });
     if (!confirmed) {
@@ -628,7 +631,7 @@ export class ProfileComponent implements OnInit {
     }
     this.moderationApi.changeRole(username, this.staffRole()).subscribe({
       next: () => this.afterStaffAction(),
-      error: () => this.toast.error('No se pudo cambiar el rol.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo cambiar el rol.')),
     });
   }
 
@@ -664,13 +667,13 @@ export class ProfileComponent implements OnInit {
   genderLabel(): string {
     const gender = this.profile()?.gender;
     if (gender === 'FEMALE') {
-      return 'Femenino';
+      return this.i18n.t('Femenino');
     }
     if (gender === 'MALE') {
-      return 'Masculino';
+      return this.i18n.t('Masculino');
     }
     if (gender === 'OTHER') {
-      return 'Otro';
+      return this.i18n.t('Otro');
     }
     return '';
   }

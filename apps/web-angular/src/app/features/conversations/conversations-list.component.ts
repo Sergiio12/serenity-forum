@@ -9,6 +9,8 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 const PAGE_SIZE = 20;
 
@@ -18,13 +20,14 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-conversations-list',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, PaginationComponent, BreadcrumbsComponent],
+  imports: [TPipe, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, PaginationComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conversations-list.component.html',
   styleUrl: './conversations-list.component.scss',
 })
 export class ConversationsListComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   readonly auth = inject(AuthStore);
 
   readonly conversations = signal<ConversationSummary[]>([]);
@@ -79,10 +82,10 @@ export class ConversationsListComponent implements OnInit {
   previewOf(conversation: ConversationSummary): string {
     const last = conversation.lastMessage;
     if (!last) {
-      return 'Sin mensajes todavía.';
+      return this.i18n.t('Sin mensajes todavía.');
     }
     if (last.authorUsername === this.auth.user()?.username) {
-      return `Tú: ${last.excerpt}`;
+      return this.i18n.t('Tú: {excerpt}', { excerpt: last.excerpt });
     }
     return this.othersOf(conversation).length > 1 ? `${last.authorUsername}: ${last.excerpt}` : last.excerpt;
   }

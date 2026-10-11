@@ -84,6 +84,12 @@ export class I18nService {
   }
 }
 
+/** Signature of `I18nService.t`, for helpers that format text outside a component. */
+export type Translate = (text: string, params?: I18nParams) => string;
+
+/** The source text with its placeholders filled: what `t` returns when nothing is translated. */
+export const untranslated: Translate = (text, params) => (params ? interpolate(text, params) : text);
+
 function interpolate(text: string, params: I18nParams): string {
   return text.replace(/\{(\w+)\}/g, (match, key: string) =>
     Object.prototype.hasOwnProperty.call(params, key) ? String(params[key] ?? '') : match,

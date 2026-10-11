@@ -6,6 +6,7 @@ import { ConversationsListComponent } from './conversations-list.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConversationSummary, MemberCard, Page } from '../../core/models/api.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const buildCard = (over: Partial<MemberCard> = {}): MemberCard => ({
   username: 'sergio',
@@ -84,6 +85,23 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
     expect(rows[0].querySelector('.with')!.textContent!.trim()).toBe('Eva'); // con quién, sin la persona que lee
     expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('Una conversación con mensajes nuevos');
     expect(el.querySelector('app-pagination')).toBeNull(); // una sola página: sin paginador
+  });
+
+  it('en inglés la bandeja traduce el subtítulo, la fila sin mensajes y el prefijo «Tú:» (B-44)', () => {
+    setup();
+    const i18n = TestBed.inject(I18nService);
+    i18n.set('en');
+    try {
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.page-head .subtitle')!.textContent).toContain('One conversation with new messages.');
+      expect(el.textContent).toContain('No messages yet.');
+      expect(fixture.componentInstance.previewOf(buildConversation(5, {
+        lastMessage: { authorUsername: 'sergio', excerpt: 'vale, gracias', at: '2026-10-01T10:00:00Z' },
+      }))).toBe('You: vale, gracias');
+    } finally {
+      i18n.set('es');
+    }
   });
 
   it('una bandeja larga pagina de 20 en 20 y volver a pedir sube al principio', () => {

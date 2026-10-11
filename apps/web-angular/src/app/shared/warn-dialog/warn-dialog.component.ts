@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 
 import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../icon/icon.component';
+import { tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** What the staff member sends: the reason and the points the warning weighs. */
 export interface WarnSubmission {
@@ -27,7 +29,7 @@ export const WARN_DEFAULT_POINTS = 2;
 @Component({
   selector: 'app-warn-dialog',
   standalone: true,
-  imports: [AppIconComponent, FocusOnShowDirective],
+  imports: [TPipe, AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './warn-dialog.component.html',
   styleUrl: './warn-dialog.component.scss',
@@ -36,7 +38,7 @@ export class WarnDialogComponent {
   /** Member who receives the warning. */
   readonly username = input.required<string>();
   /** One sentence telling the staff member what the warning does. */
-  readonly intro = input('El miembro verá el aviso en sus notificaciones; los puntos quedan en su historial y en el registro.');
+  readonly intro = input(tk('El miembro verá el aviso en sus notificaciones; los puntos quedan en su historial y en el registro.'));
   /** The parent is sending the warning and the button should wait. */
   readonly busy = input(false);
 

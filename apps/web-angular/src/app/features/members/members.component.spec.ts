@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { MembersComponent } from './members.component';
 import { ForumApi } from '../../core/forum-api.service';
 import { MemberCard, Page } from '../../core/models/api.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 type MembersCall = { page: number; size: number; sort: string; query: string | undefined };
 
@@ -183,6 +184,21 @@ describe('MembersComponent — directorio de miembros', () => {
     expect(calls.length).toBe(2);
     expect(component.failed()).toBe(false);
     expect(element().textContent).toContain('nube_tinta');
+  });
+
+  it('en inglés el subtítulo con recuento, las pestañas de orden y la unidad salen traducidos (B-44)', () => {
+    setup();
+    const i18n = TestBed.inject(I18nService);
+    i18n.set('en');
+    try {
+      fixture.detectChanges();
+      expect(element().querySelector('.subtitle')!.textContent).toContain('2 people make up the community.');
+      expect(element().textContent).toContain('Trophy points');
+      expect(element().querySelector('.lead')!.textContent).toContain('points');
+      expect(element().textContent).not.toContain('personas forman');
+    } finally {
+      i18n.set('es');
+    }
   });
 
   it('el directorio vacío muestra el estado de comunidad nueva', () => {

@@ -1,22 +1,22 @@
-<section class="card staff-notes" aria-label="Notas del equipo">
+<section class="card staff-notes" [attr.aria-label]="'Notas del equipo' | t">
   <div class="card-header">
-    <h2><app-icon name="eye" [size]="14" /> Notas del equipo</h2>
+    <h2><app-icon name="eye" [size]="14" /> {{ 'Notas del equipo' | t }}</h2>
     <span class="spacer"></span>
-    <span class="muted">Privadas del staff, invisibles para el miembro</span>
+    <span class="muted">{{ 'Privadas del staff, invisibles para el miembro' | t }}</span>
   </div>
   <div class="card-body">
     <div class="note-composer">
       <input type="text" [attr.maxlength]="maxLength"
-             placeholder="Contexto para el equipo: advertencias, patrones, acuerdos…"
+             [attr.placeholder]="'Contexto para el equipo: advertencias, patrones, acuerdos…' | t"
              [value]="draft()" (input)="draft.set($any($event.target).value)"
-             (keyup.enter)="add()" aria-label="Nueva nota del equipo" />
+             (keyup.enter)="add()" [attr.aria-label]="'Nueva nota del equipo' | t" />
       <button class="btn btn-primary btn-sm" type="button" (click)="add()"
               [disabled]="busy() || draft().trim().length === 0">
-        <app-icon name="plus" [size]="13" /> Guardar nota
+        <app-icon name="plus" [size]="13" /> {{ 'Guardar nota' | t }}
       </button>
     </div>
     @if (notes().length === 0) {
-      <p class="muted note-empty">Sin notas sobre este miembro todavía.</p>
+      <p class="muted note-empty">{{ 'Sin notas sobre este miembro todavía.' | t }}</p>
     } @else {
       <ul class="note-list">
         @for (note of notes(); track note.id) {
@@ -26,7 +26,7 @@
                  [appMemberCard]="note.authorUsername">{{ note.authorUsername }}</a>
               <span class="muted">{{ note.createdAt | timeAgo }}</span>
               <button class="note-remove" type="button" (click)="remove(note.id)"
-                      aria-label="Eliminar nota" title="Eliminar nota">
+                      [attr.aria-label]="'Eliminar nota' | t" [attr.title]="'Eliminar nota' | t">
                 <app-icon name="trash" [size]="12" />
               </button>
             </div>

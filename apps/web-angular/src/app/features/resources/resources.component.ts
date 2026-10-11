@@ -14,6 +14,8 @@ import { BreadcrumbsComponent, Crumb } from '../../shared/breadcrumbs/breadcrumb
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 const EMPTY_PAGE: Page<ForumResource> = {
   items: [],
@@ -31,7 +33,7 @@ const EMPTY_PAGE: Page<ForumResource> = {
 @Component({
   selector: 'app-resources',
   standalone: true,
-  imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent,
+  imports: [TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent,
     MemberHoverDirective, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './resources.component.html',
@@ -39,6 +41,7 @@ const EMPTY_PAGE: Page<ForumResource> = {
 })
 export class ResourcesComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly feedback = inject(FeedbackService);
@@ -67,11 +70,11 @@ export class ResourcesComponent implements OnInit {
     const current = this.board();
     const resource = this.selected();
     if (!current) {
-      return [{ label: 'Recursos del foro' }];
+      return [{ label: this.i18n.t('Recursos del foro') }];
     }
     const items: Crumb[] = [
       { label: current.name, link: ['/c', current.slug] },
-      { label: 'Recursos' },
+      { label: this.i18n.t('Recursos') },
     ];
     if (resource) {
       items.push({ label: resource.title });
@@ -176,7 +179,7 @@ export class ResourcesComponent implements OnInit {
       return;
     }
     if (!this.title.trim() || !this.summary.trim() || !this.body.trim()) {
-      this.feedback.warning('Completa el título, el resumen y el contenido del recurso.');
+      this.feedback.warning(this.i18n.t('Completa el título, el resumen y el contenido del recurso.'));
       return;
     }
     const payload: ForumResourcePayload = {
@@ -195,7 +198,7 @@ export class ResourcesComponent implements OnInit {
         this.saving.set(false);
         this.formOpen.set(false);
         this.editing.set(null);
-        this.feedback.success(current ? 'Recurso actualizado.' : 'Recurso publicado.');
+        this.feedback.success(current ? this.i18n.t('Recurso actualizado.') : this.i18n.t('Recurso publicado.'));
         if (this.resourceRef()) {
           this.selected.set(resource);
         } else {
@@ -204,7 +207,7 @@ export class ResourcesComponent implements OnInit {
       },
       error: () => {
         this.saving.set(false);
-        this.feedback.error('No se pudo guardar el recurso. Comprueba los datos e inténtalo de nuevo.');
+        this.feedback.error(this.i18n.t('No se pudo guardar el recurso. Comprueba los datos e inténtalo de nuevo.'));
       },
     });
   }
@@ -215,9 +218,9 @@ export class ResourcesComponent implements OnInit {
       return;
     }
     const confirmed = await this.confirm.confirm({
-      title: 'Retirar recurso',
-      message: '«' + resource.title + '» dejará de aparecer en este foro. Su historial se conservará.',
-      confirmLabel: 'Retirar',
+      title: this.i18n.t('Retirar recurso'),
+      message: this.i18n.t('«{title}» dejará de aparecer en este foro. Su historial se conservará.', { title: resource.title }),
+      confirmLabel: this.i18n.t('Retirar'),
       danger: true,
     });
     if (!confirmed || this.deleting()) {
@@ -227,12 +230,12 @@ export class ResourcesComponent implements OnInit {
     this.api.deleteForumResource(slug, resource.publicKey).subscribe({
       next: () => {
         this.deleting.set(null);
-        this.feedback.success('Recurso retirado del foro.');
+        this.feedback.success(this.i18n.t('Recurso retirado del foro.'));
         void this.router.navigate(['/c', slug, 'recursos']);
       },
       error: () => {
         this.deleting.set(null);
-        this.feedback.error('No se pudo retirar el recurso.');
+        this.feedback.error(this.i18n.t('No se pudo retirar el recurso.'));
       },
     });
   }

@@ -291,7 +291,9 @@ El texto fuente es español y hace de clave —`{{ 'Iniciar sesión' | t }}` en 
 `this.i18n.t('…', params)` en TypeScript, `tk('…')` para marcar claves en tablas estáticas
 que la plantilla traduce después—; el diccionario inglés (`src/assets/i18n/en.json`) viaja
 dentro del *bundle*, lo que no tiene entrada se muestra en español y el pipe `t` es impuro
-para que el cambio de idioma repinte sin recargar. La elección se recuerda en el navegador
+para que el cambio de idioma repinte sin recargar. Los *helpers* puros que componen frases
+(`profile-format.ts`) reciben el traductor como parámetro (`Translate`, con `untranslated`
+por defecto) y las fechas largas usan `i18n.locale()`. La elección se recuerda en el navegador
 (`serenity.lang`, selector en el pie y en Ajustes › Apariencia) y se refleja en `<html lang>`.
 `tools/i18n-map` (`make i18n-check`) exige que cada clave usada esté traducida, que ninguna
 entrada quede huérfana y que una plantilla que empiece a usar `t` no deje texto sin pasar

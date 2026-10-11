@@ -6,6 +6,7 @@ import { ModerationApi } from '../../core/moderation-api.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** `MemberNoteRequest` on the API caps a note at 1000 characters. */
 export const STAFF_NOTE_MAX = 1000;
@@ -19,7 +20,7 @@ export const STAFF_NOTE_MAX = 1000;
 @Component({
   selector: 'app-staff-notes',
   standalone: true,
-  imports: [RouterLink, AppIconComponent, MemberHoverDirective, RelativeTimePipe],
+  imports: [TPipe, RouterLink, AppIconComponent, MemberHoverDirective, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-notes.component.html',
   styleUrl: './staff-notes.component.scss',

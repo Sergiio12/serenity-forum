@@ -19,6 +19,8 @@ import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component
 import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
 import { renderRichText } from '../../shared/rich-text';
 import { likeSummary, xenDate } from './profile-format';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Public wall of a member profile (XenForo profile posts): the composer, the
@@ -30,7 +32,7 @@ import { likeSummary, xenDate } from './profile-format';
 @Component({
   selector: 'app-profile-wall',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, MemberHoverDirective,
+  imports: [TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, MemberHoverDirective,
     PostEditorComponent, ReportDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-wall.component.html',
@@ -42,6 +44,7 @@ export class ProfileWallComponent implements OnChanges {
   private static readonly COMMENT_PREVIEW = 3;
 
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
   private readonly supportNudge = inject(SupportNudgeService);
@@ -72,8 +75,8 @@ export class ProfileWallComponent implements OnChanges {
   readonly expandedPosts = signal<Set<number>>(new Set());
 
   protected readonly renderRichText = renderRichText;
-  protected readonly xenDate = xenDate;
-  protected readonly likeSummary = likeSummary;
+  protected readonly xenDate = (iso: string) => xenDate(iso, this.i18n.t.bind(this.i18n), this.i18n.locale());
+  protected readonly likeSummary = (names: string[], total: number) => likeSummary(names, total, this.i18n.t.bind(this.i18n));
 
   ngOnChanges(): void {
     this.posts.set([]);
@@ -99,7 +102,7 @@ export class ProfileWallComponent implements OnChanges {
         this.total.set(result.totalElements);
         this.posts.update((posts) => reset ? result.items : [...posts, ...result.items]);
       },
-      error: () => this.toast.error('No se pudo cargar el muro.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo cargar el muro.')),
     });
   }
 
@@ -121,7 +124,7 @@ export class ProfileWallComponent implements OnChanges {
       },
       error: (error) => {
         this.sending.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo publicar en el muro.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo publicar en el muro.')));
       },
     });
   }
@@ -129,15 +132,15 @@ export class ProfileWallComponent implements OnChanges {
   like(post: ProfilePost): void {
     this.api.likeProfilePost(post.publicKey || post.id).subscribe({
       next: (fresh) => this.replacePost(fresh),
-      error: () => this.toast.error('No se pudo registrar el «me gusta».'),
+      error: () => this.toast.error(this.i18n.t('No se pudo registrar el «me gusta».')),
     });
   }
 
   async remove(post: ProfilePost): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Eliminar publicación del muro',
-      message: 'La publicación desaparecerá del perfil y no se puede recuperar.',
-      confirmLabel: 'Eliminar',
+      title: this.i18n.t('Eliminar publicación del muro'),
+      message: this.i18n.t('La publicación desaparecerá del perfil y no se puede recuperar.'),
+      confirmLabel: this.i18n.t('Eliminar'),
       danger: true,
     });
     if (!ok) {
@@ -148,7 +151,7 @@ export class ProfileWallComponent implements OnChanges {
         this.posts.update((posts) => posts.filter((candidate) => candidate.id !== post.id));
         this.total.update((total) => Math.max(0, total - 1));
       },
-      error: () => this.toast.error('No se pudo eliminar la publicación.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo eliminar la publicación.')),
     });
   }
 
@@ -190,7 +193,7 @@ export class ProfileWallComponent implements OnChanges {
         this.editingPostId.set(null);
         this.replacePost(fresh);
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo guardar la edición.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo guardar la edición.'))),
     });
   }
 
@@ -213,9 +216,9 @@ export class ProfileWallComponent implements OnChanges {
     this.api.createWallReport(target, report.reason, report.category).subscribe({
       next: () => {
         this.reportingPostId.set(null);
-        this.toast.info('Denuncia enviada. El equipo la revisará pronto.');
+        this.toast.info(this.i18n.t('Denuncia enviada. El equipo la revisará pronto.'));
       },
-      error: () => this.toast.error('No se pudo enviar la denuncia.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo enviar la denuncia.')),
     });
   }
 
@@ -275,7 +278,7 @@ export class ProfileWallComponent implements OnChanges {
           this.supportNudge.offer();
         }
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo publicar el comentario.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo publicar el comentario.'))),
     });
   }
 
@@ -287,7 +290,7 @@ export class ProfileWallComponent implements OnChanges {
           ? { ...candidate, comments: candidate.comments.map((c) => c.id === freshComment.id ? freshComment : c) }
           : candidate));
       },
-      error: () => this.toast.error('No se pudo registrar el «me gusta».'),
+      error: () => this.toast.error(this.i18n.t('No se pudo registrar el «me gusta».')),
     });
   }
 
