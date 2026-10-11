@@ -293,12 +293,15 @@ que la plantilla traduce después—; el diccionario inglés (`src/assets/i18n/e
 dentro del *bundle*, lo que no tiene entrada se muestra en español y el pipe `t` es impuro
 para que el cambio de idioma repinte sin recargar. Los *helpers* puros que componen frases
 (`profile-format.ts`) reciben el traductor como parámetro (`Translate`, con `untranslated`
-por defecto) y las fechas largas usan `i18n.locale()`. La elección se recuerda en el navegador
-(`serenity.lang`, selector en el pie y en Ajustes › Apariencia) y se refleja en `<html lang>`.
-`tools/i18n-map` (`make i18n-check`) exige que cada clave usada esté traducida, que ninguna
-entrada quede huérfana y que una plantilla que empiece a usar `t` no deje texto sin pasar
-por el pipe; las pantallas pendientes están en `make i18n-report` (BACKLOG B-44) y los
-textos del servidor siguen en español (B-43).
+por defecto) y las fechas largas usan `i18n.locale()`. Una palabra con dos traducciones
+lleva su contexto en la clave (`'Registro||bitácora'`): en español se muestra solo lo que
+precede a `||`. Sin elección guardada manda el primer idioma de `navigator.languages` que
+el foro hable; la elección (`serenity.lang`, selector en el pie y en Ajustes › Apariencia)
+se recuerda en el navegador y se refleja en `<html lang>`. `tools/i18n-map`
+(`make i18n-check`) exige que cada clave usada esté traducida, que ninguna entrada quede
+huérfana y que una plantilla que empiece a usar `t` no deje texto sin pasar por el pipe;
+`make i18n-report` mide la cobertura (62/62 plantillas desde v2.113.0) y los textos del
+servidor siguen en español (B-43).
 
 Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
 país elegido en la página de ayuda (detección por zona horaria, selector recordado en

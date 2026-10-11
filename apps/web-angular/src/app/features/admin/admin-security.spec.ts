@@ -10,6 +10,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { AuthStore } from '../../core/auth-store';
 import { InviteCode, MemberCard } from '../../core/models/api.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const buildInvite = (over: Partial<InviteCode> = {}): InviteCode => ({
   id: 1,
@@ -191,6 +192,21 @@ describe('AdminComponent — seguridad', () => {
       .toBe('Usada por nube_tinta');
     expect(component.inviteState(buildInvite({ expiresAt: '2020-01-01T00:00:00Z' }))).toBe('Caducada');
     expect(component.inviteState(buildInvite({ expiresAt: null }))).toBe('Activa'); // sin caducidad
+  });
+
+  it('en inglés el estado del código y el filtro de eventos se traducen y se ordenan por su etiqueta inglesa (B-44)', () => {
+    const component = setup();
+    const i18n = TestBed.inject(I18nService);
+    i18n.set('en');
+    try {
+      expect(component.inviteState(buildInvite({ usedBy: 'nube_tinta' }))).toBe('Used by nube_tinta');
+      expect(component.inviteState(buildInvite({ revoked: true }))).toBe('Revoked');
+      const labels = component.auditActions().slice(1).map((option) => i18n.t(option.label));
+      expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
+      expect(labels).toContain('Access rejected');
+    } finally {
+      i18n.set('es');
+    }
   });
 
   it('eliminar una cuenta es irreversible: danger, bloqueo y refresco', async () => {

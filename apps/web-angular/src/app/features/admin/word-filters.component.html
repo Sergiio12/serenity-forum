@@ -1,58 +1,57 @@
 <div class="config-block">
-  <h3>Nueva regla</h3>
+  <h3>{{ 'Nueva regla' | t }}</h3>
   <div class="console-form-row">
     <label class="field">
-      <span>Expresión</span>
-      <input type="text" maxlength="80" placeholder="Ej.: compra seguidores barato"
+      <span>{{ 'Expresión' | t }}</span>
+      <input type="text" maxlength="80" [attr.placeholder]="'Ej.: compra seguidores barato' | t"
              [value]="pattern()" (input)="pattern.set($any($event.target).value)"
              (keyup.enter)="create()" />
     </label>
     <label class="field">
-      <span>Qué hacer cuando salte</span>
+      <span>{{ 'Qué hacer cuando salte' | t }}</span>
       <select [value]="action()"
               (change)="action.set($any($event.target).value)">
-        <option value="QUARANTINE">Retener para el equipo</option>
-        <option value="BLOCK">Rechazar el mensaje</option>
+        <option value="QUARANTINE">{{ 'Retener para el equipo' | t }}</option>
+        <option value="BLOCK">{{ 'Rechazar el mensaje' | t }}</option>
       </select>
     </label>
     <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="create()">
       <app-icon name="plus" [size]="13" />
-      {{ saving() ? 'Añadiendo…' : 'Añadir regla' }}
+      {{ saving() ? ('Añadiendo…' | t) : ('Añadir regla' | t) }}
     </button>
   </div>
   <p class="panel-hint">
-    «Retener» publica el mensaje pero lo deja en la cola de cuarentena hasta que el equipo lo
-    revise. «Rechazar» impide publicarlo y avisa a quien escribe.
+    {{ '«Retener» publica el mensaje pero lo deja en la cola de cuarentena hasta que el equipo lo revise. «Rechazar» impide publicarlo y avisa a quien escribe.' | t }}
   </p>
 </div>
 
 <div class="config-block">
-  <h3>Reglas activas</h3>
+  <h3>{{ 'Reglas activas' | t }}</h3>
   @if (failed()) {
     <div class="console-failed" role="alert">
       <app-icon name="warn" [size]="22" aria-hidden="true" />
       <div>
-        <strong>No pudimos cargar las reglas</strong>
-        <p>Las reglas siguen aplicándose en el servidor; solo falló mostrarlas aquí.</p>
+        <strong>{{ 'No pudimos cargar las reglas' | t }}</strong>
+        <p>{{ 'Las reglas siguen aplicándose en el servidor; solo falló mostrarlas aquí.' | t }}</p>
       </div>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">Reintentar</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (loading()) {
     <div class="skeleton-block" aria-hidden="true"></div>
   } @else if (filters().length === 0) {
     <div class="empty-line muted">
-      No hay reglas. Mientras no añadas ninguna, la automoderación no revisa nada.
+      {{ 'No hay reglas. Mientras no añadas ninguna, la automoderación no revisa nada.' | t }}
     </div>
   } @else {
     <div class="table-wrap">
       <table class="console-table">
         <thead>
           <tr>
-            <th>Expresión</th>
-            <th>Acción</th>
-            <th>Estado</th>
-            <th>Mensajes</th>
-            <th>Creada</th>
+            <th>{{ 'Expresión' | t }}</th>
+            <th>{{ 'Acción' | t }}</th>
+            <th>{{ 'Estado' | t }}</th>
+            <th>{{ 'Mensajes' | t }}</th>
+            <th>{{ 'Creada' | t }}</th>
             <th></th>
           </tr>
         </thead>
@@ -60,8 +59,8 @@
           @for (filter of filters(); track filter.id) {
             <tr [class.is-off]="!filter.enabled">
               <td><code>{{ filter.pattern }}</code></td>
-              <td>{{ actionLabel(filter.action) }}</td>
-              <td>{{ filter.enabled ? 'Activa' : 'Pausada' }}</td>
+              <td>{{ actionLabel(filter.action) | t }}</td>
+              <td>{{ filter.enabled ? ('Activa' | t) : ('Pausada' | t) }}</td>
               <td class="num">{{ filter.hits }}</td>
               <td>
                 {{ filter.createdAt | timeAgo }}
@@ -70,13 +69,13 @@
               <td><span class="row-actions">
                 <button class="row-action" type="button"
                         [disabled]="busyId() === filter.id" (click)="toggle(filter)">
-                  <app-icon [name]="filter.enabled ? 'eye-off' : 'eye'" [size]="12" /> {{ filter.enabled ? 'Pausar' : 'Reactivar' }}
+                  <app-icon [name]="filter.enabled ? 'eye-off' : 'eye'" [size]="12" /> {{ filter.enabled ? ('Pausar' | t) : ('Reactivar' | t) }}
                 </button>
                 <span class="row-sep" aria-hidden="true"></span>
-                <button class="row-action danger" type="button" aria-label="Eliminar filtro"
+                <button class="row-action danger" type="button" [attr.aria-label]="'Eliminar filtro' | t"
                         [disabled]="busyId() === filter.id" (click)="remove(filter)"
-                        title="Eliminar filtro">
-                  <app-icon name="trash" [size]="12" /> Eliminar
+                        [attr.title]="'Eliminar filtro' | t">
+                  <app-icon name="trash" [size]="12" /> {{ 'Eliminar' | t }}
                 </button>
               </span></td>
             </tr>

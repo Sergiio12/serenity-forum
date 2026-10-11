@@ -1,37 +1,36 @@
 <section class="panel safety-panel">
   <header class="section-head">
-    <h2><app-icon name="heart" [size]="16" /> Señales de apoyo</h2>
+    <h2><app-icon name="heart" [size]="16" /> {{ 'Señales de apoyo' | t }}</h2>
     <p class="muted">
-      Mensajes cuyas palabras pueden indicar que alguien lo está pasando mal. Nada se bloquea ni se
-      oculta: aquí se decide quién se acerca a la persona y se deja constancia.
+      {{ 'Mensajes cuyas palabras pueden indicar que alguien lo está pasando mal. Nada se bloquea ni se oculta: aquí se decide quién se acerca a la persona y se deja constancia.' | t }}
     </p>
-    <button type="button" class="btn btn-ghost btn-sm" (click)="load(page()?.page ?? 0)" [disabled]="loading()">Refrescar</button>
+    <button type="button" class="btn btn-ghost btn-sm" (click)="load(page()?.page ?? 0)" [disabled]="loading()">{{ 'Refrescar' | t }}</button>
   </header>
 
   @if (overview(); as counters) {
     <div class="safety-counters" aria-live="polite">
-      <span class="stat" [class.attention]="counters.openHigh > 0"><strong>{{ counters.openHigh }}</strong> urgentes</span>
-      <span class="stat"><strong>{{ counters.open }}</strong> abiertas</span>
-      <span class="stat"><strong>{{ counters.reviewed }}</strong> revisadas</span>
+      <span class="stat" [class.attention]="counters.openHigh > 0"><strong>{{ counters.openHigh }}</strong> {{ 'urgentes' | t }}</span>
+      <span class="stat"><strong>{{ counters.open }}</strong> {{ 'abiertas' | t }}</span>
+      <span class="stat"><strong>{{ counters.reviewed }}</strong> {{ 'revisadas' | t }}</span>
     </div>
   }
 
-  <div class="filter-row" role="tablist" aria-label="Estado de las señales">
-    <button type="button" class="chip" [class.active]="status() === 'OPEN'" (click)="setStatus('OPEN')">Abiertas</button>
-    <button type="button" class="chip" [class.active]="status() === 'REVIEWED'" (click)="setStatus('REVIEWED')">Revisadas</button>
-    <button type="button" class="chip" [class.active]="status() === null" (click)="setStatus(null)">Todas</button>
+  <div class="filter-row" role="tablist" [attr.aria-label]="'Estado de las señales' | t">
+    <button type="button" class="chip" [class.active]="status() === 'OPEN'" (click)="setStatus('OPEN')">{{ 'Abiertas' | t }}</button>
+    <button type="button" class="chip" [class.active]="status() === 'REVIEWED'" (click)="setStatus('REVIEWED')">{{ 'Revisadas' | t }}</button>
+    <button type="button" class="chip" [class.active]="status() === null" (click)="setStatus(null)">{{ 'Todas' | t }}</button>
   </div>
 
   @if (failed()) {
     <div class="empty-state" role="alert">
       <app-icon name="warn" [size]="22" aria-hidden="true" />
-      <p>No pudimos cargar la cola. Comprueba la conexión y vuelve a intentarlo.</p>
-      <button type="button" class="btn btn-ghost btn-sm" (click)="load(0)">Reintentar</button>
+      <p>{{ 'No pudimos cargar la cola. Comprueba la conexión y vuelve a intentarlo.' | t }}</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="load(0)">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (!loading() && items().length === 0) {
     <div class="empty-state">
       <span class="empty-icon"><app-icon name="check" [size]="20" /></span>
-      <p>{{ status() === 'OPEN' ? 'Nadie espera ahora mismo.' : 'No hay señales que mostrar.' }}</p>
+      <p>{{ status() === 'OPEN' ? ('Nadie espera ahora mismo.' | t) : ('No hay señales que mostrar.' | t) }}</p>
     </div>
   }
 
@@ -39,82 +38,82 @@
     <article class="report-card safety-card" [class.high]="signal.severity === 'HIGH'" [class.resolved]="signal.status === 'REVIEWED'">
       <header class="report-head">
         <span class="status-badge" [class.open]="signal.status === 'OPEN'" [class.resolved]="signal.status === 'REVIEWED'">
-          {{ signal.status === 'OPEN' ? 'Abierta' : 'Revisada' }}
+          {{ signal.status === 'OPEN' ? ('Abierta' | t) : ('Revisada' | t) }}
         </span>
         <span class="severity-badge" [class.high]="signal.severity === 'HIGH'">
-          {{ signal.severity === 'HIGH' ? 'Urgente' : 'A valorar' }}
+          {{ signal.severity === 'HIGH' ? ('Urgente' | t) : ('A valorar' | t) }}
         </span>
         @if (signal.source === 'MEMBER_REPORT') {
-          <span class="source-badge"><app-icon name="users" [size]="12" /> Aviso de un miembro</span>
+          <span class="source-badge"><app-icon name="users" [size]="12" /> {{ 'Aviso de un miembro' | t }}</span>
         }
-        <span class="meta">{{ signal.createdAt | timeAgo }} · {{ contentLabel(signal) }}</span>
+        <span class="meta">{{ signal.createdAt | timeAgo }} · {{ contentLabel(signal) | t }}</span>
       </header>
 
       <div class="safety-member">
         <app-avatar [username]="signal.member.username" [avatarUrl]="signal.member.avatarUrl" [size]="34" [appMemberCard]="signal.member" />
         <div>
           <a class="username-link" [routerLink]="['/miembros', signal.member.username]">{{ signal.member.username }}</a>
-          <span class="meta"> · {{ signal.member.postCount }} mensajes</span>
+          <span class="meta"> · {{ '{n} mensajes' | t: { n: signal.member.postCount } }}</span>
         </div>
         @if (linkOf(signal); as link) {
           <a class="btn btn-ghost btn-sm context-link" [routerLink]="link.commands" [fragment]="link.fragment">
-            <app-icon name="eye" [size]="13" /> Ver en contexto
+            <app-icon name="eye" [size]="13" /> {{ 'Ver en contexto' | t }}
           </a>
         }
       </div>
 
       @if (signal.contentDeleted) {
-        <p class="muted deleted-note">El contenido ya no está en el foro.</p>
+        <p class="muted deleted-note">{{ 'El contenido ya no está en el foro.' | t }}</p>
       } @else if (signal.excerpt) {
         <blockquote class="reported">
           <p class="reported-text">{{ signal.excerpt }}</p>
           @if (signal.threadTitle) {
             <footer>en «{{ signal.threadTitle }}»</footer>
           } @else if (signal.profileOwnerUsername) {
-            <footer>en el muro de {{ signal.profileOwnerUsername }}</footer>
+            <footer>{{ 'en el muro de {name}' | t: { name: signal.profileOwnerUsername } }}</footer>
           }
         </blockquote>
       }
 
       @if (signal.reporterUsername) {
         <p class="reporter-note">
-          <strong>{{ signal.reporterUsername }}</strong> avisó:
-          <em>{{ signal.reporterNote || 'sin más detalle' }}</em>
+          <strong>{{ signal.reporterUsername }}</strong> {{ 'avisó:' | t }}
+          <em>{{ signal.reporterNote || ('sin más detalle' | t) }}</em>
         </p>
       }
       @if (signal.matchedTerms.length > 0) {
         <p class="matched-terms muted">
-          Coincidencias: @for (term of signal.matchedTerms; track term) {<code>{{ term }}</code> }
+          {{ 'Coincidencias:' | t }} @for (term of signal.matchedTerms; track term) {<code>{{ term }}</code> }
         </p>
       }
       @if (signal.assessmentNote) {
         <p class="assessment-note">
           <app-icon name="leaf" [size]="12" aria-hidden="true" />
-          <span><strong>Nota del clasificador local:</strong> {{ signal.assessmentNote }}</span>
+          <span><strong>{{ 'Nota del clasificador local:' | t }}</strong> {{ signal.assessmentNote }}</span>
         </p>
       }
 
       <button type="button" class="context-toggle" [attr.aria-expanded]="historyOf() === signal.member.username"
               (click)="toggleHistory(signal.member.username)">
         <app-icon [name]="historyOf() === signal.member.username ? 'close' : 'clock'" [size]="12" />
-        {{ historyOf() === signal.member.username ? 'Ocultar señales anteriores' : 'Señales anteriores de ' + signal.member.username }}
+        {{ historyOf() === signal.member.username ? ('Ocultar señales anteriores' | t) : ('Señales anteriores de {name}' | t: { name: signal.member.username }) }}
       </button>
       @if (historyOf() === signal.member.username) {
         <ul class="history-list">
           @if (historyLoading()) {
-            <li class="muted">Cargando…</li>
+            <li class="muted">{{ 'Cargando…' | t }}</li>
           } @else {
             @for (past of history(); track past.key) {
               @if (past.key !== signal.key) {
                 <li>
                   <span class="meta">{{ past.createdAt | timeAgo }}</span>
-                  <span class="severity-badge" [class.high]="past.severity === 'HIGH'">{{ past.severity === 'HIGH' ? 'Urgente' : 'A valorar' }}</span>
-                  {{ past.status === 'REVIEWED' ? outcomeLabel(past.outcome) : 'Abierta' }}
+                  <span class="severity-badge" [class.high]="past.severity === 'HIGH'">{{ past.severity === 'HIGH' ? ('Urgente' | t) : ('A valorar' | t) }}</span>
+                  {{ past.status === 'REVIEWED' ? (outcomeLabel(past.outcome) | t) : ('Abierta' | t) }}
                   @if (past.reviewedByUsername) { <span class="meta">· {{ past.reviewedByUsername }}</span> }
                 </li>
               }
             } @empty {
-              <li class="muted">Es la primera señal sobre esta persona.</li>
+              <li class="muted">{{ 'Es la primera señal sobre esta persona.' | t }}</li>
             }
           }
         </ul>
@@ -123,8 +122,8 @@
       @if (signal.status === 'REVIEWED') {
         <p class="review-summary">
           <app-icon name="check" [size]="13" />
-          <strong>{{ outcomeLabel(signal.outcome) }}</strong>
-          por {{ signal.reviewedByUsername }} · {{ signal.reviewedAt! | timeAgo }}
+          <strong>{{ outcomeLabel(signal.outcome) | t }}</strong>
+          {{ 'por {name}' | t: { name: signal.reviewedByUsername } }} · {{ signal.reviewedAt! | timeAgo }}
           @if (signal.reviewNote) {
             <span> — {{ signal.reviewNote }}</span>
           }
@@ -132,31 +131,31 @@
       } @else if (reviewing() === signal.key) {
         <form class="review-form" (ngSubmit)="submitReview(signal)">
           <fieldset>
-            <legend>¿Qué se ha hecho?</legend>
+            <legend>{{ '¿Qué se ha hecho?' | t }}</legend>
             @for (option of outcomes; track option.value) {
               <label class="outcome-option" [class.selected]="outcome() === option.value">
                 <input type="radio" name="outcome" [value]="option.value" [checked]="outcome() === option.value"
                        (change)="outcome.set(option.value)" />
-                <span><strong>{{ option.label }}</strong><small>{{ option.hint }}</small></span>
+                <span><strong>{{ option.label | t }}</strong><small>{{ option.hint | t }}</small></span>
               </label>
             }
           </fieldset>
           <label class="field">
-            <span>Nota para el equipo (opcional)</span>
+            <span>{{ 'Nota para el equipo (opcional)' | t }}</span>
             <textarea rows="2" maxlength="1000" [ngModel]="note()" (ngModelChange)="note.set($event)" name="note"
-                      placeholder="Qué se dijo, a quién se derivó, qué conviene saber la próxima vez…"></textarea>
+                      [attr.placeholder]="'Qué se dijo, a quién se derivó, qué conviene saber la próxima vez…' | t"></textarea>
           </label>
           <div class="row-actions">
             <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">
-              {{ saving() ? 'Guardando…' : 'Registrar revisión' }}
+              {{ saving() ? ('Guardando…' | t) : ('Registrar revisión' | t) }}
             </button>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReview()">Cancelar</button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReview()">{{ 'Cancelar' | t }}</button>
           </div>
         </form>
       } @else {
         <footer class="report-actions row-actions">
           <button type="button" class="row-action" (click)="openReview(signal)">
-            <app-icon name="check" [size]="13" /> Marcar como revisada
+            <app-icon name="check" [size]="13" /> {{ 'Marcar como revisada' | t }}
           </button>
         </footer>
       }

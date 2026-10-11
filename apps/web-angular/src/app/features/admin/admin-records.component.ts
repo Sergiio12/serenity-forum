@@ -6,6 +6,8 @@ import { FeedbackService } from '../../core/feedback.service';
 import { RecordAudit, RecordEntityOption, RecordRevision } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /**
  * «Registros» tab of the administration console: what was deleted, by whom
@@ -17,12 +19,14 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 @Component({
   selector: 'app-admin-records',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, RelativeTimePipe],
+  imports: [FormsModule, AppIconComponent, RelativeTimePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-records.component.html',
   styleUrl: './admin-records.component.scss',
 })
 export class AdminRecordsComponent implements OnInit {
+
+  private readonly i18n = inject(I18nService);
 
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
@@ -60,7 +64,7 @@ export class AdminRecordsComponent implements OnInit {
       },
       error: () => {
         this.failed.set(true);
-        this.toast.error('No se pudo cargar qué se puede auditar.');
+        this.toast.error(this.i18n.t('No se pudo cargar qué se puede auditar.'));
       },
     });
   }
@@ -97,7 +101,7 @@ export class AdminRecordsComponent implements OnInit {
         error: () => {
           this.recordLoading.set(false);
           this.failed.set(true);
-          this.toast.error('No se pudo cargar la ventana de cambios.');
+          this.toast.error(this.i18n.t('No se pudo cargar la ventana de cambios.'));
         },
       });
       return;
@@ -112,7 +116,7 @@ export class AdminRecordsComponent implements OnInit {
         error: () => {
           this.recordLoading.set(false);
           this.failed.set(true);
-          this.toast.error('No se pudo cargar el contenido borrado.');
+          this.toast.error(this.i18n.t('No se pudo cargar el contenido borrado.'));
         },
       });
   }
@@ -160,7 +164,7 @@ export class AdminRecordsComponent implements OnInit {
     this.recordHistory.set([]);
     this.api.recordHistory(row.entity, row.id).subscribe({
       next: (revisions) => this.recordHistory.set(revisions),
-      error: () => this.toast.error('No se pudo cargar el historial de revisiones.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo cargar el historial de revisiones.')),
     });
     this.api.recordCard(row.entity, row.id).subscribe({
       next: (card) => {
@@ -169,7 +173,7 @@ export class AdminRecordsComponent implements OnInit {
       },
       error: () => {
         this.recordDetailLoading.set(false);
-        this.toast.error('No se pudo abrir la ficha del registro.');
+        this.toast.error(this.i18n.t('No se pudo abrir la ficha del registro.'));
       },
     });
   }

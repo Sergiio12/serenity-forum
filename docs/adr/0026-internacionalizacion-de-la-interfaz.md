@@ -52,12 +52,20 @@ Se adopta la tercera vía, como **fase 1 (solo frontend)**:
    TypeScript (etiquetas de navegación, opciones de ajustes, nombres y notas del catálogo
    de países) que la plantilla traduce después con `| t`. Los textos resueltos en el
    momento (toasts, diálogos de confirmación) llaman a `this.i18n.t(...)`.
-4. **Español por defecto hasta completar la cobertura.** No se detecta el idioma del
-   navegador todavía: con la mitad de las pantallas traducidas, alguien con navegador en
-   inglés vería una mezcla sin haberla pedido. El inglés se activa desde el **pie de
-   página** (visible sin sesión) y desde **Ajustes › Apariencia**, y se recuerda en este
-   navegador, no en la cuenta (igual que el modo calma o el país de las líneas de ayuda:
-   un detalle de comodidad, no un dato personal).
+4. **Español por defecto hasta completar la cobertura; después, el navegador decide.**
+   Durante las fases 1 y 2 no se detectó el idioma del navegador: con la mitad de las
+   pantallas traducidas, alguien con navegador en inglés habría visto una mezcla sin
+   haberla pedido. Con las 62 plantillas completas (v2.113.0), sin elección guardada
+   manda el primer idioma de `navigator.languages` que el foro hable (`en-US` → `en`) y
+   el español es el repliegue. La elección explícita —desde el **pie de página** (visible
+   sin sesión) y desde **Ajustes › Apariencia**— se recuerda en este navegador, no en la
+   cuenta (igual que el modo calma o el país de las líneas de ayuda: un detalle de
+   comodidad, no un dato personal).
+4b. **Contexto en la clave cuando una palabra tiene dos traducciones.** `'Registro'` es a
+   la vez el botón de crear cuenta («Sign up») y la pestaña del registro de moderación
+   («Log»): la segunda se escribe `'Registro||bitácora'`. El diccionario indexa la clave
+   completa y en español solo se muestra lo que precede a `||` (`sourceText`), así el
+   texto fuente no cambia por culpa de la traducción.
 5. **Convenciones legibles por una máquina.** Cada literal lleva su propio pipe
    (`cond ? ('A' | t) : ('B' | t)`), nunca `(cond ? 'A' : 'B') | t`, y los `t()` de
    TypeScript reciben un literal, no una concatenación. Así `tools/i18n-map` puede
@@ -83,9 +91,9 @@ la **línea de crisis**, la **paginación** y los **tiempos relativos**: 542 cla
   los mismos textos como clave) y no bloquea la fase 1 porque la SPA antepone su propio
   texto a la mayoría de errores (`problemMessage(error, fallback)` traduce el *fallback*).
 - Las 57 plantillas restantes se traducen pantalla a pantalla (B-44) con el mismo flujo:
-  `wrap` → revisar el diff → `keys` → traducir → `check` en verde. Cuando la cobertura
-  sea completa se activará la detección por `navigator.language` y se añadirá `lang` a
-  `UserSettings` para que la elección viaje con la cuenta.
+  `wrap` → revisar el diff → `keys` → traducir → `check` en verde (hecho en v2.111.0,
+  v2.112.0 y v2.113.0: 62/62). Queda añadir `lang` a `UserSettings` para que la elección
+  viaje con la cuenta, y los textos del servidor (B-43).
 - El inglés de los recursos de ayuda es una traducción de la ficha, no de los servicios:
   las líneas siguen atendiendo en el idioma del país (se dice en la propia ficha, p. ej.
   «press 2 for Spanish»). Los nombres propios de organizaciones no se traducen.

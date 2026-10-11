@@ -6,6 +6,8 @@ import { ForumApi } from '../../core/forum-api.service';
 import { WordFilter, WordFilterAction } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService, tk } from '../../core/i18n/i18n.service';
 
 /**
  * Word filters of the automoderation tab: the rules that screen every new
@@ -16,12 +18,13 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 @Component({
   selector: 'app-word-filters',
   standalone: true,
-  imports: [AppIconComponent, RelativeTimePipe],
+  imports: [AppIconComponent, RelativeTimePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './word-filters.component.html',
   styleUrl: './word-filters.component.scss',
 })
 export class WordFiltersComponent implements OnInit {
+  private readonly i18n = inject(I18nService);
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
@@ -53,7 +56,7 @@ export class WordFiltersComponent implements OnInit {
       error: () => {
         this.loading.set(false);
         this.failed.set(true);
-        this.toast.error('No se pudo cargar la automoderación.');
+        this.toast.error(this.i18n.t('No se pudo cargar la automoderación.'));
       },
     });
   }
@@ -69,12 +72,12 @@ export class WordFiltersComponent implements OnInit {
       next: (created) => {
         this.saving.set(false);
         this.pattern.set('');
-        this.toast.success('Filtro añadido: ' + created.pattern);
+        this.toast.success(this.i18n.t('Filtro añadido: {pattern}', { pattern: created.pattern }));
         this.load();
       },
       error: () => {
         this.saving.set(false);
-        this.toast.error('No se pudo añadir el filtro. Puede que ya exista.');
+        this.toast.error(this.i18n.t('No se pudo añadir el filtro. Puede que ya exista.'));
       },
     });
   }
@@ -89,7 +92,7 @@ export class WordFiltersComponent implements OnInit {
       },
       error: () => {
         this.busyId.set(null);
-        this.toast.error('No se pudo cambiar el filtro.');
+        this.toast.error(this.i18n.t('No se pudo cambiar el filtro.'));
       },
     });
   }
@@ -97,9 +100,9 @@ export class WordFiltersComponent implements OnInit {
   /** Removes a rule after explicit confirmation. */
   async remove(filter: WordFilter): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Eliminar filtro',
-      message: 'La expresión «' + filter.pattern + '» dejará de revisarse. Esta acción no se puede deshacer.',
-      confirmLabel: 'Eliminar',
+      title: this.i18n.t('Eliminar filtro'),
+      message: this.i18n.t('La expresión «{pattern}» dejará de revisarse. Esta acción no se puede deshacer.', { pattern: filter.pattern }),
+      confirmLabel: this.i18n.t('Eliminar'),
     });
     if (!confirmed) {
       return;
@@ -108,18 +111,18 @@ export class WordFiltersComponent implements OnInit {
     this.api.deleteWordFilter(filter.id).subscribe({
       next: () => {
         this.busyId.set(null);
-        this.toast.success('Filtro eliminado.');
+        this.toast.success(this.i18n.t('Filtro eliminado.'));
         this.load();
       },
       error: () => {
         this.busyId.set(null);
-        this.toast.error('No se pudo eliminar el filtro.');
+        this.toast.error(this.i18n.t('No se pudo eliminar el filtro.'));
       },
     });
   }
 
   /** What the rule does, in the words of the console. */
   actionLabel(action: WordFilterAction): string {
-    return action === 'BLOCK' ? 'Rechazar el mensaje' : 'Retener para el equipo';
+    return action === 'BLOCK' ? tk('Rechazar el mensaje') : tk('Retener para el equipo');
   }
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Ban } from '../../core/models/api.models';
@@ -6,6 +6,8 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { banProgress, durationText, liveSeconds, longDateTime, originalDuration } from './sanction-duration';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Audit sheet of one sanction: state, live countdown with the share already
@@ -16,7 +18,7 @@ import { banProgress, durationText, liveSeconds, longDateTime, originalDuration 
 @Component({
   selector: 'app-ban-detail-dialog',
   standalone: true,
-  imports: [RouterLink, AppIconComponent, FocusOnShowDirective, MemberHoverDirective],
+  imports: [RouterLink, AppIconComponent, FocusOnShowDirective, MemberHoverDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ban-detail-dialog.component.html',
   styleUrl: './ban-detail-dialog.component.scss',
@@ -30,8 +32,12 @@ export class BanDetailDialogComponent {
   readonly closed = output<void>();
 
   protected readonly durationText = durationText;
-  protected readonly longDateTime = longDateTime;
+  private readonly i18n = inject(I18nService);
   protected readonly originalDuration = originalDuration;
+
+  protected longDateTime(iso: string | null): string {
+    return longDateTime(iso, this.i18n.locale());
+  }
 
   liveSeconds(): number {
     return liveSeconds(this.ban(), this.now());

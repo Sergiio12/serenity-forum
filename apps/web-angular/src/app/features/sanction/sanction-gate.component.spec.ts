@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { AuthStore } from '../../core/auth-store';
 import { SanctionView } from '../../core/models/api.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const FIXED_NOW = new Date('2026-09-15T12:00:00Z');
 
@@ -98,6 +99,21 @@ describe('SanctionGateComponent — puerta de sanción', () => {
     expect(component.appealLabel('PENDING')).toBe('en revisión');
     expect(component.appealLabel('ACCEPTED')).toBe('aceptada');
     expect(component.appealLabel('REJECTED')).toBe('rechazada');
+  });
+
+  it('en inglés la puerta explica la sanción y el estado de la apelación traducidos (B-44)', () => {
+    const component = setup();
+    const i18n = TestBed.inject(I18nService);
+    i18n.set('en');
+    try {
+      fixture.detectChanges();
+      expect(component.appealLabel('PENDING')).toBe('under review');
+      expect(component.appealLabel('REJECTED')).toBe('rejected');
+      expect(fixture.nativeElement.textContent).toContain('Account suspended');
+      expect(fixture.nativeElement.textContent).not.toContain('Cuenta suspendida');
+    } finally {
+      i18n.set('es');
+    }
   });
 
   it('la apelación exige al menos diez caracteres y respeta el envío en curso', () => {

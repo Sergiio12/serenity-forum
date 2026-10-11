@@ -1,14 +1,14 @@
 <section class="panel tags-admin-panel">
   <div class="panel-heading-row">
     <div>
-      <h2 class="panel-title"><app-icon name="tag" [size]="15" /> Sinónimos y fusiones</h2>
-      <p class="panel-hint">Renombra sin cambiar el enlace, conserva enlaces antiguos y unifica vocabulario sin perder los hilos ni las vigilancias de una etiqueta.</p>
+      <h2 class="panel-title"><app-icon name="tag" [size]="15" /> {{ 'Sinónimos y fusiones' | t }}</h2>
+      <p class="panel-hint">{{ 'Renombra sin cambiar el enlace, conserva enlaces antiguos y unifica vocabulario sin perder los hilos ni las vigilancias de una etiqueta.' | t }}</p>
     </div>
     <div class="tag-search">
-      <input type="search" placeholder="Filtrar etiquetas…" aria-label="Filtrar etiquetas"
+      <input type="search" [attr.placeholder]="'Filtrar etiquetas…' | t" [attr.aria-label]="'Filtrar etiquetas' | t"
              [value]="query()" (input)="query.set($any($event.target).value)"
              (keyup.enter)="load()" />
-      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">Buscar</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Buscar' | t }}</button>
     </div>
   </div>
 
@@ -16,10 +16,10 @@
     <div class="console-failed" role="alert">
       <app-icon name="warn" [size]="22" aria-hidden="true" />
       <div>
-        <strong>No pudimos cargar las etiquetas</strong>
-        <p>El catálogo no llegó; no conviene editar sin saber el estado actual.</p>
+        <strong>{{ 'No pudimos cargar las etiquetas' | t }}</strong>
+        <p>{{ 'El catálogo no llegó; no conviene editar sin saber el estado actual.' | t }}</p>
       </div>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">Reintentar</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (loading()) {
     <div class="skeleton-table" aria-hidden="true">
@@ -28,7 +28,7 @@
       <div class="skeleton-block"></div>
     </div>
   } @else if (tags().length === 0) {
-    <p class="empty-line muted">No hay etiquetas que coincidan con el filtro.</p>
+    <p class="empty-line muted">{{ 'No hay etiquetas que coincidan con el filtro.' | t }}</p>
   } @else {
     <div class="managed-tags-list">
       @for (tag of tags(); track tag.slug) {
@@ -36,12 +36,12 @@
           <div class="managed-tag-main">
             @if (renameTarget() === tag.slug) {
               <div class="managed-tag-rename-form">
-                <input type="text" [attr.maxlength]="titleMax" [attr.aria-label]="'Nuevo título de ' + tag.slug"
+                <input type="text" [attr.maxlength]="titleMax" [attr.aria-label]="'Nuevo título de {tag}' | t: { tag: tag.slug }"
                        [value]="renameDraft()" (input)="renameDraft.set($any($event.target).value)"
                        (keyup.enter)="rename()" (keyup.escape)="cancelRename()" appFocusOnShow />
                 <button class="btn btn-primary btn-sm" type="button"
-                        [disabled]="!!operation() || renameDraft().trim().length < titleMin" (click)="rename()">Guardar</button>
-                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRename()">Cancelar</button>
+                        [disabled]="!!operation() || renameDraft().trim().length < titleMin" (click)="rename()">{{ 'Guardar' | t }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="cancelRename()">{{ 'Cancelar' | t }}</button>
               </div>
             } @else {
               <div>
@@ -49,21 +49,21 @@
                 <code>{{ tag.slug }}</code>
                 <button class="row-action" type="button" [attr.aria-label]="'Renombrar ' + tag.title"
                         [disabled]="!!operation()" (click)="startRename(tag)">
-                  <app-icon name="edit" [size]="12" /> Renombrar
+                  <app-icon name="edit" [size]="12" /> {{ 'Renombrar' | t }}
                 </button>
               </div>
             }
-            <span class="managed-tag-count">{{ tag.useCount }} usos</span>
+            <span class="managed-tag-count">{{ '{n} usos' | t: { n: tag.useCount } }}</span>
           </div>
           <div class="managed-tag-aliases">
-            <span class="managed-label">Sinónimos:</span>
+            <span class="managed-label">{{ 'Sinónimos:' | t }}</span>
             @if (tag.aliases.length === 0) {
-              <span class="muted">ninguno</span>
+              <span class="muted">{{ 'ninguno' | t }}</span>
             } @else {
               @for (alias of tag.aliases; track alias) {
                 <span class="alias-chip">
                   {{ alias }}
-                  <button type="button" [attr.aria-label]="'Retirar sinónimo ' + alias" [disabled]="!!operation()"
+                  <button type="button" [attr.aria-label]="'Retirar sinónimo {alias}' | t: { alias }" [disabled]="!!operation()"
                           (click)="removeAlias(tag, alias)">×</button>
                 </span>
               }
@@ -71,17 +71,17 @@
           </div>
           @if (aliasTarget() === tag.slug) {
             <div class="managed-tag-alias-form">
-              <input type="text" maxlength="60" placeholder="p. ej. ataques-de-panico"
+              <input type="text" maxlength="60" [attr.placeholder]="'p. ej. ataques-de-panico' | t"
                      [value]="newAlias()" (input)="newAlias.set($any($event.target).value)"
                      (keyup.enter)="addAlias()" />
               <button class="btn btn-primary btn-sm" type="button" [disabled]="!!operation()" (click)="addAlias()">
-                <app-icon name="plus" [size]="12" /> Añadir sinónimo
+                <app-icon name="plus" [size]="12" /> {{ 'Añadir sinónimo' | t }}
               </button>
-              <button class="btn btn-ghost btn-sm" type="button" (click)="aliasTarget.set(''); newAlias.set('')">Cancelar</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="aliasTarget.set(''); newAlias.set('')">{{ 'Cancelar' | t }}</button>
             </div>
           } @else {
             <button class="row-action" type="button" (click)="aliasTarget.set(tag.slug); newAlias.set('')">
-              <app-icon name="plus" [size]="12" /> Añadir sinónimo
+              <app-icon name="plus" [size]="12" /> {{ 'Añadir sinónimo' | t }}
             </button>
           }
         </article>
@@ -89,22 +89,22 @@
     </div>
 
     <div class="tag-merge-box">
-      <h3><app-icon name="restore" [size]="14" /> Fusionar dos etiquetas</h3>
-      <p class="panel-hint">La etiqueta de origen desaparece del catálogo y su slug se conserva como sinónimo de la de destino.</p>
+      <h3><app-icon name="restore" [size]="14" /> {{ 'Fusionar dos etiquetas' | t }}</h3>
+      <p class="panel-hint">{{ 'La etiqueta de origen desaparece del catálogo y su slug se conserva como sinónimo de la de destino.' | t }}</p>
       <div class="tag-merge-fields">
         <label>
-          Origen
+          {{ 'Origen' | t }}
           <select [value]="mergeSource()" (change)="mergeSource.set($any($event.target).value)">
-            <option value="">— elige —</option>
+            <option value="">{{ '— elige —' | t }}</option>
             @for (tag of tags(); track tag.slug) {
               <option [value]="tag.slug">{{ tag.title }} · {{ tag.slug }}</option>
             }
           </select>
         </label>
         <label>
-          Destino
+          {{ 'Destino' | t }}
           <select [value]="mergeTarget()" (change)="mergeTarget.set($any($event.target).value)">
-            <option value="">— elige —</option>
+            <option value="">{{ '— elige —' | t }}</option>
             @for (tag of tags(); track tag.slug) {
               <option [value]="tag.slug">{{ tag.title }} · {{ tag.slug }}</option>
             }
@@ -112,7 +112,7 @@
         </label>
         <button class="btn btn-danger" type="button" [disabled]="!!operation() || !mergeSource() || !mergeTarget() || mergeSource() === mergeTarget()"
                 (click)="merge()">
-          <app-icon name="restore" [size]="13" /> Fusionar
+          <app-icon name="restore" [size]="13" /> {{ 'Fusionar' | t }}
         </button>
       </div>
     </div>

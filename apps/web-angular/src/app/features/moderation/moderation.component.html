@@ -1,25 +1,25 @@
-<app-breadcrumbs [items]="[{ label: 'Moderación' }]" />
+<app-breadcrumbs [items]="[{ label: ('Moderación' | t) }]" />
 
 <div class="page-head console-head">
   <div class="console-title">
-    <p class="eyebrow">Equipo del foro</p>
-    <h1>Centro de moderación</h1>
-    <p class="subtitle">Denuncias, sanciones con apelación, aislamientos y auditoría del equipo.</p>
+    <p class="eyebrow">{{ 'Equipo del foro' | t }}</p>
+    <h1>{{ 'Centro de moderación' | t }}</h1>
+    <p class="subtitle">{{ 'Denuncias, sanciones con apelación, aislamientos y auditoría del equipo.' | t }}</p>
   </div>
   @if (overview(); as snapshot) {
-    <div class="console-stats" aria-label="Estado de la cola">
+    <div class="console-stats" [attr.aria-label]="'Estado de la cola' | t">
       <span class="stat" [class.attention]="snapshot.openReports > 0">
-        <strong>{{ snapshot.openReports }}</strong> denuncias abiertas
+        <strong>{{ snapshot.openReports }}</strong> {{ 'denuncias abiertas' | t }}
       </span>
       <span class="stat" [class.attention]="snapshot.quarantined > 0">
-        <strong>{{ snapshot.quarantined }}</strong> en cuarentena
+        <strong>{{ snapshot.quarantined }}</strong> {{ 'en cuarentena' | t }}
       </span>
-      <span class="stat"><strong>{{ snapshot.activeBans }}</strong> sanciones activas</span>
-      <span class="stat"><strong>{{ snapshot.openAppeals }}</strong> apelaciones</span>
+      <span class="stat"><strong>{{ snapshot.activeBans }}</strong> {{ 'sanciones activas' | t }}</span>
+      <span class="stat"><strong>{{ snapshot.openAppeals }}</strong> {{ 'apelaciones' | t }}</span>
       <button type="button" class="btn btn-ghost btn-sm refresh-overview" (click)="loadOverview()"
-              [disabled]="overviewLoading()" [title]="overviewAt() ? 'Actualizado ' + (overviewAt() | timeAgo) : 'Actualizar'">
+              [disabled]="overviewLoading()" [title]="overviewAt() ? ('Actualizado {when}' | t: { when: overviewAt() | timeAgo }) : ('Actualizar' | t)">
         <app-icon name="restore" [size]="13" aria-hidden="true" />
-        {{ overviewLoading() ? 'Actualizando…' : 'Actualizar' }}
+        {{ overviewLoading() ? ('Actualizando…' | t) : ('Actualizar' | t) }}
       </button>
     </div>
   }
@@ -45,7 +45,7 @@
       @if (tab.id === 'safety' && safetyOpen() > 0) {
         <span class="tab-badge">{{ safetyOpen() }}</span>
       }
-      {{ tab.label }}
+      {{ tab.label | t }}
     </button>
   }
 </nav>
@@ -54,9 +54,9 @@
   @if (overviewFailed()) {
     <div class="empty-state overview-failed" role="alert">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
-      <h3>No pudimos cargar el resumen</h3>
-      <p>Las colas siguen disponibles en sus pestañas; comprueba tu conexión y vuelve a intentarlo.</p>
-      <button class="btn btn-ghost" type="button" (click)="loadOverview()" [disabled]="overviewLoading()">Reintentar</button>
+      <h3>{{ 'No pudimos cargar el resumen' | t }}</h3>
+      <p>{{ 'Las colas siguen disponibles en sus pestañas; comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+      <button class="btn btn-ghost" type="button" (click)="loadOverview()" [disabled]="overviewLoading()">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (!overview()) {
     <div class="skeleton-block" aria-hidden="true"></div>
@@ -66,63 +66,63 @@
     <div class="overview-grid">
       <button type="button" class="stat-card" [class.attention]="snapshot.quarantined > 0" (click)="selectTab('quarantine')">
         <span class="value">{{ snapshot.quarantined }}</span>
-        <span class="label">En cuarentena</span>
+        <span class="label">{{ 'En cuarentena' | t }}</span>
       </button>
       <button type="button" class="stat-card" [class.attention]="snapshot.openReports > 0" (click)="selectTab('reports')">
         <span class="value">{{ snapshot.openReports }}</span>
-        <span class="label">Denuncias abiertas</span>
+        <span class="label">{{ 'Denuncias abiertas' | t }}</span>
       </button>
       <div class="stat-card">
         <span class="value">{{ snapshot.resolvedReports }}</span>
-        <span class="label">Denuncias resueltas</span>
+        <span class="label">{{ 'Denuncias resueltas' | t }}</span>
       </div>
       <button type="button" class="stat-card" (click)="selectTab('bans')">
         <span class="value">{{ snapshot.activeBans }}</span>
-        <span class="label">Sanciones activas</span>
+        <span class="label">{{ 'Sanciones activas' | t }}</span>
       </button>
       <button type="button" class="stat-card" [class.attention]="snapshot.openAppeals > 0" (click)="selectTab('appeals')">
         <span class="value">{{ snapshot.openAppeals }}</span>
-        <span class="label">Apelaciones pendientes</span>
+        <span class="label">{{ 'Apelaciones pendientes' | t }}</span>
       </button>
       <button type="button" class="stat-card" (click)="selectTab('isolations')">
         <span class="value">{{ snapshot.isolations }}</span>
-        <span class="label">Aislamientos</span>
+        <span class="label">{{ 'Aislamientos' | t }}</span>
       </button>
       <button type="button" class="stat-card warning" (click)="selectTab('bans')">
         <span class="value">{{ snapshot.warnings }}</span>
-        <span class="label">Avisos emitidos</span>
+        <span class="label">{{ 'Avisos emitidos' | t }}</span>
       </button>
       <button type="button" class="stat-card warning" (click)="openLogFor('MUTE')">
         <span class="value">{{ snapshot.mutedUsers }}</span>
-        <span class="label">Miembros silenciados</span>
+        <span class="label">{{ 'Miembros silenciados' | t }}</span>
       </button>
       <button type="button" class="stat-card" (click)="openLogFor('DELETE_THREAD')">
         <span class="value">{{ snapshot.deletedThreads }}</span>
-        <span class="label">Hilos eliminados</span>
+        <span class="label">{{ 'Hilos eliminados' | t }}</span>
       </button>
       <button type="button" class="stat-card" (click)="openLogFor('')">
         <span class="value">{{ snapshot.logEntries }}</span>
-        <span class="label">Acciones registradas</span>
+        <span class="label">{{ 'Acciones registradas' | t }}</span>
       </button>
     </div>
   }
 
   <section class="inspector-panel" aria-labelledby="inspector-title">
     <header class="section-head">
-      <h2 id="inspector-title"><app-icon name="search" [size]="16" /> Inspector de miembros</h2>
+      <h2 id="inspector-title"><app-icon name="search" [size]="16" /> {{ 'Inspector de miembros' | t }}</h2>
     </header>
     <form class="inspector-form" (ngSubmit)="inspectMember()">
-      <input type="text" maxlength="30" placeholder="Nombre de usuario"
-             aria-label="Inspeccionar el estado de un miembro"
+      <input type="text" maxlength="30" [attr.placeholder]="'Nombre de usuario' | t"
+             [attr.aria-label]="'Inspeccionar el estado de un miembro' | t"
              [value]="inspectorQuery()" (input)="inspectorQuery.set($any($event.target).value)" />
       <button type="submit" class="btn btn-primary btn-sm"
               [disabled]="inspectorLoading() || !inspectorQuery().trim()">
-        {{ inspectorLoading() ? 'Buscando…' : 'Inspeccionar' }}
+        {{ inspectorLoading() ? ('Buscando…' | t) : ('Inspeccionar' | t) }}
       </button>
     </form>
     @if (inspectorFailed()) {
       <p class="inspector-error" role="alert">
-        No se encontró a «{{ inspectorQuery().trim() }}» o no se pudo cargar su ficha.
+        {{ 'No se encontró a «{query}» o no se pudo cargar su ficha.' | t: { query: inspectorQuery().trim() } }}
       </p>
     }
     @if (inspector(); as inspected) {
@@ -137,19 +137,19 @@
 @if (activeTab() === 'quarantine') {
   <section class="panel quarantine-panel">
     <header class="section-head">
-      <h2><app-icon name="shield" [size]="16" /> Mensajes en cuarentena</h2>
-      <p class="muted">Primeras publicaciones de cuentas nuevas, retenidas hasta que el equipo las revise.</p>
-      <button type="button" class="btn btn-ghost btn-sm" (click)="loadQuarantine()">Refrescar</button>
+      <h2><app-icon name="shield" [size]="16" /> {{ 'Mensajes en cuarentena' | t }}</h2>
+      <p class="muted">{{ 'Primeras publicaciones de cuentas nuevas, retenidas hasta que el equipo las revise.' | t }}</p>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="loadQuarantine()">{{ 'Refrescar' | t }}</button>
     </header>
     @if (quarantine().length === 0) {
-      <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>No hay mensajes pendientes de revisión.</p></div>
+      <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>{{ 'No hay mensajes pendientes de revisión.' | t }}</p></div>
     }
     @for (item of quarantine(); track item.postId) {
       <article class="report-card quarantine-card">
         <header class="report-head">
-          <span class="status-badge pending">EN REVISIÓN</span>
+          <span class="status-badge pending">{{ 'EN REVISIÓN' | t }}</span>
           @if (item.sensitiveContent) {
-            <span class="status-badge sensitive">CONTENIDO SENSIBLE</span>
+            <span class="status-badge sensitive">{{ 'CONTENIDO SENSIBLE' | t }}</span>
           }
           <span class="meta">{{ item.createdAt | timeAgo }} · en
             <a [routerLink]="['/t', item.threadKey ?? item.threadId]"
@@ -159,14 +159,14 @@
           <app-avatar [username]="item.author.username" [avatarUrl]="item.author.avatarUrl" [size]="34" [appMemberCard]="item.author" />
           <div>
             <a class="username-link" [routerLink]="['/miembros', item.author.username]">{{ item.author.username }}</a>
-            <span class="meta"> · {{ item.author.postCount }} mensajes · {{ item.author.trophyPoints }} puntos</span>
+            <span class="meta"> · {{ '{n} mensajes' | t: { n: item.author.postCount } }} · {{ '{n} puntos' | t: { n: item.author.trophyPoints } }}</span>
           </div>
         </div>
         @if (isQuarantineCovered(item)) {
           <div class="quarantine-cover">
-            <p>El autor marcó este mensaje como sensible. Se muestra solo cuando lo pidas.</p>
+            <p>{{ 'El autor marcó este mensaje como sensible. Se muestra solo cuando lo pidas.' | t }}</p>
             <button type="button" class="btn btn-ghost btn-sm" (click)="revealQuarantine(item)">
-              <app-icon name="eye" [size]="13" /> Mostrar el texto
+              <app-icon name="eye" [size]="13" /> {{ 'Mostrar el texto' | t }}
             </button>
           </div>
         } @else {
@@ -176,8 +176,8 @@
                 [attr.aria-expanded]="openContext() === item.author.username"
                 (click)="toggleContext(item.author.username)">
           <app-icon [name]="openContext() === item.author.username ? 'close' : 'users'" [size]="12" />
-          {{ openContext() === item.author.username ? 'Ocultar ficha del autor'
-            : 'Ficha de ' + item.author.username }}
+          {{ openContext() === item.author.username ? ('Ocultar ficha del autor' | t)
+            : ('Ficha de {name}' | t: { name: item.author.username }) }}
         </button>
         @if (openContext() === item.author.username) {
           <ng-container *ngTemplateOutlet="dossierTpl; context: {
@@ -187,11 +187,11 @@
         }
         <footer class="report-actions row-actions">
           <button type="button" class="row-action" (click)="approveQuarantine(item.postId)">
-            <app-icon name="check" [size]="13" /> Aprobar y publicar
+            <app-icon name="check" [size]="13" /> {{ 'Aprobar y publicar' | t }}
           </button>
           <span class="row-sep" aria-hidden="true"></span>
           <button type="button" class="row-action danger" (click)="rejectQuarantine(item.postId)">
-            <app-icon name="close" [size]="13" /> Rechazar
+            <app-icon name="close" [size]="13" /> {{ 'Rechazar' | t }}
           </button>
         </footer>
       </article>
@@ -208,7 +208,7 @@
     @for (option of filters; track option) {
       <button type="button" class="chip" [class.active]="filter() === option" (click)="setFilter(option)"
               [attr.aria-pressed]="filter() === option">
-        {{ filterLabels[option] }}
+        {{ filterLabels[option] | t }}
       </button>
     }
     @if (selectableReports().length > 0) {
@@ -216,30 +216,30 @@
       <label class="select-all">
         <input type="checkbox" [checked]="allSelected()"
                (change)="toggleSelectAll($any($event.target).checked)" />
-        Seleccionar abiertas
+        {{ 'Seleccionar abiertas' | t }}
       </label>
     }
   </div>
 
   @if (selected().size > 0) {
-    <div class="bulk-bar" role="group" aria-label="Acciones por lote">
+    <div class="bulk-bar" role="group" [attr.aria-label]="'Acciones por lote' | t">
       <span class="bulk-count">
         <strong>{{ selected().size }}</strong>
-        {{ selected().size === 1 ? 'denuncia seleccionada' : 'denuncias seleccionadas' }}
+        {{ selected().size === 1 ? ('denuncia seleccionada' | t) : ('denuncias seleccionadas' | t) }}
       </span>
       <input type="text" class="bulk-note" maxlength="400"
-             aria-label="Nota común para el lote (opcional)"
-             placeholder="Nota común para el lote (opcional)"
+             [attr.aria-label]="'Nota común para el lote (opcional)' | t"
+             [attr.placeholder]="'Nota común para el lote (opcional)' | t"
              [value]="bulkNote()" (input)="bulkNote.set($any($event.target).value)" />
       <button class="btn btn-primary btn-sm" type="button" [disabled]="bulkBusy()"
               (click)="bulkClose('RESOLVE')">
-        <app-icon name="check" [size]="13" /> Resolver
+        <app-icon name="check" [size]="13" /> {{ 'Resolver' | t }}
       </button>
       <button class="btn btn-ghost btn-sm" type="button" [disabled]="bulkBusy()"
               (click)="bulkClose('DISMISS')">
-        <app-icon name="close" [size]="13" /> Descartar
+        <app-icon name="close" [size]="13" /> {{ 'Descartar' | t }}
       </button>
-      <button class="btn btn-ghost btn-sm" type="button" (click)="clearSelection()">Quitar selección</button>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="clearSelection()">{{ 'Quitar selección' | t }}</button>
     </div>
   }
 
@@ -251,7 +251,7 @@
     @if (page.items.length === 0) {
       <div class="empty-state">
         <span class="empty-icon"><app-icon name="check" [size]="20" /></span>
-        <p>No hay denuncias en esta cola. La comunidad está tranquila.</p>
+        <p>{{ 'No hay denuncias en esta cola. La comunidad está tranquila.' | t }}</p>
       </div>
     }
     @for (report of page.items; track report.id) {
@@ -260,16 +260,16 @@
         <header>
           @if (report.status === 'OPEN') {
             <input type="checkbox" class="pick" [checked]="isSelected(report.id)"
-                   [attr.aria-label]="'Seleccionar denuncia ' + report.id"
+                   [attr.aria-label]="'Seleccionar denuncia {id}' | t: { id: report.id }"
                    (change)="toggleSelect(report.id, $any($event.target).checked)" />
           }
           <span class="status-badge" [class]="'status-badge ' + report.status.toLowerCase()">
-            {{ filterLabels[report.status] }}
+            {{ filterLabels[report.status] | t }}
           </span>
           @if (report.category === 'SPAM') {
-            <span class="spam-badge"><app-icon name="warn" [size]="12" /> Spam</span>
+            <span class="spam-badge"><app-icon name="warn" [size]="12" /> {{ 'Spam' | t }}</span>
           }
-          <span class="meta">Denuncia #{{ report.id }} · {{ report.createdAt | timeAgo }}</span>
+          <span class="meta">{{ 'Denuncia #{id}' | t: { id: report.id } }} · {{ report.createdAt | timeAgo }}</span>
         </header>
 
         @if (report.content; as content) {
@@ -280,7 +280,7 @@
                  [appMemberCard]="content.authorUsername">{{ content.authorUsername }}</a>
               <span class="meta">{{ content.createdAt | timeAgo }}</span>
               @if (content.sensitive) {
-                <span class="sensitive-badge"><app-icon name="eye-off" [size]="11" /> Contenido sensible</span>
+                <span class="sensitive-badge"><app-icon name="eye-off" [size]="11" /> {{ 'Contenido sensible' | t }}</span>
               }
             </footer>
           </blockquote>
@@ -288,16 +288,16 @@
 
         <p class="reason">«{{ report.reason }}»</p>
         <p class="target">
-          Denunciado por <strong>{{ report.reporterUsername }}</strong> en
+          {{ 'Denunciado por' | t }} <strong>{{ report.reporterUsername }}</strong> en
           @if (report.contextType === 'MURO') {
             <a [routerLink]="['/miembros', report.contextOwner]">{{ report.contextLabel }}</a>
           } @else if (report.contextType === 'HILO') {
             <a [routerLink]="['/t', report.threadId]" [fragment]="'post-' + (report.postKey || report.postId)">{{ report.threadTitle }}</a>
             <a class="jump" [routerLink]="['/t', report.threadId]" [fragment]="'post-' + (report.postKey || report.postId)">
-              <app-icon name="reply" [size]="11" /> Ver mensaje
+              <app-icon name="reply" [size]="11" /> {{ 'Ver mensaje' | t }}
             </a>
           } @else {
-            <span class="meta">{{ report.contextLabel ?? 'contenido eliminado' }}</span>
+            <span class="meta">{{ report.contextLabel ?? ('contenido eliminado' | t) }}</span>
           }
         </p>
 
@@ -306,8 +306,8 @@
                   [attr.aria-expanded]="openContext() === report.content.authorUsername"
                   (click)="toggleContext(report.content.authorUsername)">
             <app-icon [name]="openContext() === report.content.authorUsername ? 'close' : 'users'" [size]="12" />
-            {{ openContext() === report.content.authorUsername ? 'Ocultar ficha del autor'
-              : 'Ficha de ' + report.content.authorUsername }}
+            {{ openContext() === report.content.authorUsername ? ('Ocultar ficha del autor' | t)
+              : ('Ficha de {name}' | t: { name: report.content.authorUsername }) }}
           </button>
           @if (openContext() === report.content.authorUsername) {
             <ng-container *ngTemplateOutlet="dossierTpl; context: {
@@ -319,19 +319,19 @@
 
         @if (report.status === 'OPEN') {
           <div class="resolution">
-            <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"
-                   [attr.aria-label]="'Nota de resolución para el reporte #' + report.id"
+            <input type="text" maxlength="400" [attr.placeholder]="'Nota de resolución (opcional)' | t"
+                   [attr.aria-label]="'Nota de resolución para el reporte #{id}' | t: { id: report.id }"
                    [value]="note(report.id)" (input)="writeNote(report.id, $any($event.target).value)" />
             <button class="btn btn-primary btn-sm" type="button" (click)="resolve(report)">
-              <app-icon name="check" [size]="13" /> Resolver
+              <app-icon name="check" [size]="13" /> {{ 'Resolver' | t }}
             </button>
             <button class="row-action" type="button" (click)="dismiss(report)">
-              <app-icon name="close" [size]="13" /> Descartar
+              <app-icon name="close" [size]="13" /> {{ 'Descartar' | t }}
             </button>
             @if (report.content; as content) {
               <span class="row-sep" aria-hidden="true"></span>
               <button class="row-action" type="button" (click)="openBanDialog(content.authorUsername)">
-                <app-icon name="lock" [size]="13" /> Sancionar autor
+                <app-icon name="lock" [size]="13" /> {{ 'Sancionar autor' | t }}
               </button>
             }
             @if (report.postId) {
@@ -340,15 +340,15 @@
                       [disabled]="destroying() === report.id"
                       (click)="deleteReported(report)">
                 <app-icon name="trash" [size]="13" />
-                {{ destroying() === report.id ? 'Eliminando…' : 'Eliminar mensaje' }}
+                {{ destroying() === report.id ? ('Eliminando…' | t) : ('Eliminar mensaje' | t) }}
               </button>
             }
           </div>
         } @else {
           <p class="handled">
-            {{ report.status === 'RESOLVED' ? 'Resuelta' : 'Descartada' }}
+            {{ report.status === 'RESOLVED' ? ('Resuelta' | t) : ('Descartada' | t) }}
             @if (report.handledByUsername) {
-              por <strong>{{ report.handledByUsername }}</strong>
+              {{ 'por' | t }} <strong>{{ report.handledByUsername }}</strong>
             } @if (report.handledAt) {
               · {{ report.handledAt | timeAgo }}
             }
@@ -372,14 +372,14 @@
     <div class="filter-row">
       <button type="button" class="chip" [class.active]="banFilter() === 'active'"
               [attr.aria-pressed]="banFilter() === 'active'"
-              (click)="setBanFilter('active')">Activas</button>
+              (click)="setBanFilter('active')">{{ 'Activas' | t }}</button>
       <button type="button" class="chip" [class.active]="banFilter() === 'history'"
               [attr.aria-pressed]="banFilter() === 'history'"
-              (click)="setBanFilter('history')">Historial</button>
+              (click)="setBanFilter('history')">{{ 'Historial' | t }}</button>
     </div>
     <span class="spacer"></span>
     <button class="btn btn-primary" type="button" (click)="openBanDialog()">
-      <app-icon name="lock" [size]="13" /> Nueva sanción
+      <app-icon name="lock" [size]="13" /> {{ 'Nueva sanción' | t }}
     </button>
   </div>
 
@@ -388,11 +388,11 @@
   } @else {
     @if (bans(); as page) {
       @if (page.items.length === 0) {
-        <div class="empty-state"><span class="empty-icon"><app-icon name="lock" [size]="20" /></span><p>No hay sanciones registradas.</p></div>
+        <div class="empty-state"><span class="empty-icon"><app-icon name="lock" [size]="20" /></span><p>{{ 'No hay sanciones registradas.' | t }}</p></div>
       } @else {
       <table class="log-table console-table">
         <thead>
-          <tr><th>Miembro</th><th>Motivo</th><th>Emitida por</th><th>Restante</th><th>Estado</th><th></th></tr>
+          <tr><th>{{ 'Miembro' | t }}</th><th>{{ 'Motivo' | t }}</th><th>{{ 'Emitida por' | t }}</th><th>{{ 'Restante' | t }}</th><th>{{ 'Estado' | t }}</th><th></th></tr>
         </thead>
         <tbody>
           @for (ban of page.items; track ban.id) {
@@ -408,23 +408,23 @@
               </td>
               <td class="detail">{{ ban.reason }}</td>
               <td>{{ ban.issuedByUsername }}</td>
-              <td class="remaining" [attr.title]="liveSeconds(ban) > 0 ? durationText(liveSeconds(ban)) : null">{{ remainingLabel(ban) }}</td>
+              <td class="remaining" [attr.title]="liveSeconds(ban) > 0 ? durationText(liveSeconds(ban)) : null">{{ remainingLabel(ban) | t }}</td>
               <td>
                 @if (ban.liftedAt) {
-                  <span class="state-badge lifted">Levantada</span>
+                  <span class="state-badge lifted">{{ 'Levantada' | t }}</span>
                 } @else if (ban.remainingSeconds === 0) {
-                  <span class="state-badge expired">Expirada</span>
+                  <span class="state-badge expired">{{ 'Expirada' | t }}</span>
                 } @else {
-                  <span class="state-badge active">En curso</span>
+                  <span class="state-badge active">{{ 'En curso' | t }}</span>
                 }
               </td>
               <td><span class="row-actions">
                 <button class="row-action" type="button" (click)="openBanDetail(ban)">
-                  <app-icon name="eye" [size]="13" /> Ficha
+                  <app-icon name="eye" [size]="13" /> {{ 'Ficha' | t }}
                 </button>
                 @if (!ban.liftedAt && ban.remainingSeconds !== 0) {
                   <button class="row-action" type="button" (click)="liftBan(ban)">
-                    <app-icon name="unlock" [size]="13" /> Levantar
+                    <app-icon name="unlock" [size]="13" /> {{ 'Levantar' | t }}
                   </button>
                 }
               </span></td>
@@ -443,10 +443,10 @@
 
 @if (activeTab() === 'bans' && warnings().length > 0) {
   <section class="warn-panel">
-    <h3><app-icon name="warn" [size]="14" /> Últimos avisos ({{ warnings().length }})</h3>
+    <h3><app-icon name="warn" [size]="14" /> {{ 'Últimos avisos ({n})' | t: { n: warnings().length } }}</h3>
     <table class="data-table console-table">
       <thead>
-        <tr><th>Miembro</th><th>Motivo</th><th>Puntos</th><th>Por</th><th>Cuándo</th></tr>
+        <tr><th>{{ 'Miembro' | t }}</th><th>{{ 'Motivo' | t }}</th><th>{{ 'Puntos' | t }}</th><th>{{ 'Por' | t }}</th><th>{{ 'Cuándo' | t }}</th></tr>
       </thead>
       <tbody>
         @for (warning of warnings(); track warning.id) {
@@ -475,8 +475,8 @@
       <button type="button" class="chip" [class.active]="appealFilter() === option"
               [attr.aria-pressed]="appealFilter() === option"
               (click)="setAppealFilter(option)">
-        {{ option === 'PENDING' ? 'Pendientes' : option === 'ACCEPTED' ? 'Aceptadas'
-          : option === 'REJECTED' ? 'Rechazadas' : 'Todas' }}
+        {{ option === 'PENDING' ? ('Pendientes' | t) : option === 'ACCEPTED' ? ('Aceptadas' | t)
+          : option === 'REJECTED' ? ('Rechazadas' | t) : ('Todas' | t) }}
       </button>
     }
   </div>
@@ -486,7 +486,7 @@
   } @else {
     @if (appeals(); as page) {
       @if (page.items.length === 0) {
-        <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>No hay apelaciones en este estado.</p></div>
+        <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>{{ 'No hay apelaciones en este estado.' | t }}</p></div>
       } @else {
       @for (appeal of page.items; track appeal.id) {
         <article class="report-card appeal-card" [class.resolved]="appeal.status !== 'PENDING'">
@@ -494,31 +494,31 @@
             <span class="state-badge" [class.active]="appeal.status === 'PENDING'"
                   [class.lifted]="appeal.status === 'ACCEPTED'"
                   [class.expired]="appeal.status === 'REJECTED'">
-              {{ appeal.status === 'PENDING' ? 'Pendiente' : appeal.status === 'ACCEPTED' ? 'Aceptada'
-                : 'Rechazada' }}
+              {{ appeal.status === 'PENDING' ? ('Pendiente' | t) : appeal.status === 'ACCEPTED' ? ('Aceptada' | t)
+                : ('Rechazada' | t) }}
             </span>
-            <span class="meta">Apelación #{{ appeal.id }} · {{ appeal.createdAt | timeAgo }}</span>
+            <span class="meta">{{ 'Apelación #{id}' | t: { id: appeal.id } }} · {{ appeal.createdAt | timeAgo }}</span>
             <span class="spacer"></span>
             <a class="muted" routerLink="/miembros/{{ appeal.username }}" [appMemberCard]="appeal.username">{{ appeal.username }}</a>
           </header>
           <p class="reason">«{{ appeal.message }}»</p>
           <p class="target">
-            Sanción <strong>{{ appeal.banExpiresAt === null ? 'permanente' : 'temporal' }}</strong>
-            por <strong>{{ appeal.banReason }}</strong>
+            {{ 'Sanción' | t }} <strong>{{ appeal.banExpiresAt === null ? ('permanente' | t) : ('temporal' | t) }}</strong>
+            {{ 'por' | t }} <strong>{{ appeal.banReason }}</strong>
           </p>
-          <p class="target">Asignada a:
+          <p class="target">{{ 'Asignada a:' | t }}
             @if (appeal.assignedToUsername) {
               <strong>&#64;{{ appeal.assignedToUsername }}</strong>
             } @else {
-              <span class="muted">sin asignar</span>
+              <span class="muted">{{ 'sin asignar' | t }}</span>
             }
           </p>
           <button type="button" class="context-toggle"
                   [attr.aria-expanded]="openContext() === appeal.username"
                   (click)="toggleContext(appeal.username)">
             <app-icon [name]="openContext() === appeal.username ? 'close' : 'users'" [size]="12" />
-            {{ openContext() === appeal.username ? 'Ocultar ficha del apelante'
-              : 'Ficha de ' + appeal.username }}
+            {{ openContext() === appeal.username ? ('Ocultar ficha del apelante' | t)
+              : ('Ficha de {name}' | t: { name: appeal.username }) }}
           </button>
           @if (openContext() === appeal.username) {
             <ng-container *ngTemplateOutlet="dossierTpl; context: {
@@ -528,28 +528,28 @@
           }
           @if (appeal.status === 'PENDING') {
             <div class="resolution">
-              <input type="text" maxlength="30" placeholder="Reasignar a… (vacío = yo)"
-                     aria-label="Reasignar la apelación a otro moderador; vacío te la asigna a ti"
+              <input type="text" maxlength="30" [attr.placeholder]="'Reasignar a… (vacío = yo)' | t"
+                     [attr.aria-label]="'Reasignar la apelación a otro moderador; vacío te la asigna a ti' | t"
                      [value]="assignee(appeal.id)" (input)="writeAssignee(appeal.id, $any($event.target).value)" />
               <button class="row-action" type="button" (click)="assignToMe(appeal)">
-                <app-icon name="at" [size]="13" /> Asignármela
+                <app-icon name="at" [size]="13" /> {{ 'Asignármela' | t }}
               </button>
               @if (assignee(appeal.id).trim()) {
                 <button class="row-action" type="button" (click)="assignToWritten(appeal)">
-                  <app-icon name="users" [size]="13" /> Asignar
+                  <app-icon name="users" [size]="13" /> {{ 'Asignar' | t }}
                 </button>
               }
             </div>
             <div class="resolution">
-              <input type="text" maxlength="400" placeholder="Nota de resolución (opcional)"
-                     [attr.aria-label]="'Nota de resolución para la apelación #' + appeal.id"
+              <input type="text" maxlength="400" [attr.placeholder]="'Nota de resolución (opcional)' | t"
+                     [attr.aria-label]="'Nota de resolución para la apelación #{id}' | t: { id: appeal.id }"
                      [value]="appealNote(appeal.id)"
                      (input)="writeAppealNote(appeal.id, $any($event.target).value)" />
               <button class="btn btn-primary btn-sm" type="button" (click)="resolveAppeal(appeal, true)">
-                <app-icon name="check" [size]="13" /> Aceptar
+                <app-icon name="check" [size]="13" /> {{ 'Aceptar' | t }}
               </button>
               <button class="btn btn-danger btn-sm" type="button" (click)="resolveAppeal(appeal, false)">
-                <app-icon name="close" [size]="13" /> Rechazar
+                <app-icon name="close" [size]="13" /> {{ 'Rechazar' | t }}
               </button>
             </div>
           } @else if (appeal.resolutionNote) {
@@ -569,22 +569,21 @@
 @if (activeTab() === 'isolations') {
   <section class="card isolation-form">
     <div class="card-body">
-      <h3><app-icon name="users" [size]="14" /> Nuevo aislamiento</h3>
-      <p class="muted">El miembro aislado no podrá reaccionar a los mensajes del perfil objetivo, escribir
-        en su muro ni escribirle por mensaje privado, hasta que se retire.</p>
+      <h3><app-icon name="users" [size]="14" /> {{ 'Nuevo aislamiento' | t }}</h3>
+      <p class="muted">{{ 'El miembro aislado no podrá reaccionar a los mensajes del perfil objetivo, escribir en su muro ni escribirle por mensaje privado, hasta que se retire.' | t }}</p>
       <div class="isolation-fields">
-        <input type="text" maxlength="30" placeholder="Miembro aislado" aria-label="Miembro aislado"
+        <input type="text" maxlength="30" [attr.placeholder]="'Miembro aislado' | t" [attr.aria-label]="'Miembro aislado' | t"
                [ngModel]="isolationUser()" (ngModelChange)="isolationUser.set($event)" />
-        <span class="muted">no puede interactuar con</span>
-        <input type="text" maxlength="30" placeholder="Perfil objetivo" aria-label="Perfil objetivo de la restricción"
+        <span class="muted">{{ 'no puede interactuar con' | t }}</span>
+        <input type="text" maxlength="30" [attr.placeholder]="'Perfil objetivo' | t" [attr.aria-label]="'Perfil objetivo de la restricción' | t"
                [ngModel]="isolationTarget()" (ngModelChange)="isolationTarget.set($event)" />
       </div>
       <div class="resolution">
-        <input type="text" maxlength="400" placeholder="Motivo (opcional, queda en el registro)"
-               aria-label="Motivo de la restricción (opcional; queda en el registro)"
+        <input type="text" maxlength="400" [attr.placeholder]="'Motivo (opcional, queda en el registro)' | t"
+               [attr.aria-label]="'Motivo de la restricción (opcional; queda en el registro)' | t"
                [ngModel]="isolationReason()" (ngModelChange)="isolationReason.set($event)" />
         <button class="btn btn-primary" type="button" (click)="createIsolation()">
-          <app-icon name="eye-off" [size]="13" /> Aislar
+          <app-icon name="eye-off" [size]="13" /> {{ 'Aislar' | t }}
         </button>
       </div>
     </div>
@@ -595,11 +594,11 @@
   } @else {
     @if (isolations(); as list) {
       @if (list.length === 0) {
-        <div class="empty-state"><p>No hay miembros aislados.</p></div>
+        <div class="empty-state"><p>{{ 'No hay miembros aislados.' | t }}</p></div>
       }
       <table class="log-table console-table">
         <thead>
-          <tr><th>Miembro aislado</th><th>No puede interactuar con</th><th>Motivo</th><th>Emitido por</th><th></th></tr>
+          <tr><th>{{ 'Miembro aislado' | t }}</th><th>{{ 'No puede interactuar con' | t }}</th><th>{{ 'Motivo' | t }}</th><th>{{ 'Emitido por' | t }}</th><th></th></tr>
         </thead>
         <tbody>
           @for (iso of list; track iso.id) {
@@ -618,7 +617,7 @@
               <td>{{ iso.issuedByUsername }}</td>
               <td>
                 <button class="row-action" type="button" (click)="removeIsolation(iso)">
-                  <app-icon name="restore" [size]="13" /> Retirar
+                  <app-icon name="restore" [size]="13" /> {{ 'Retirar' | t }}
                 </button>
               </td>
             </tr>
@@ -635,36 +634,36 @@
   } @else {
     @if (log(); as page) {
     @if (page.items.length === 0) {
-      <div class="empty-state"><p>Aún no hay acciones registradas.</p></div>
+      <div class="empty-state"><p>{{ 'Aún no hay acciones registradas.' | t }}</p></div>
     } @else {
       <div class="log-filters">
         <select [value]="logAction()" (change)="logAction.set($any($event.target).value); applyLogFilters()"
-                aria-label="Filtrar por tipo de acción">
+                [attr.aria-label]="'Filtrar por tipo de acción' | t">
           @for (option of logActions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
+            <option [value]="option.value">{{ option.label | t }}</option>
           }
         </select>
-        <input type="text" placeholder="Filtrar por moderador…" maxlength="30"
-               aria-label="Filtrar el registro por moderador"
+        <input type="text" [attr.placeholder]="'Filtrar por moderador…' | t" maxlength="30"
+               [attr.aria-label]="'Filtrar el registro por moderador' | t"
                [value]="logModerator()" (input)="logModerator.set($any($event.target).value)"
                (keyup.enter)="applyLogFilters()" />
         <button class="btn btn-ghost btn-sm" type="button" (click)="applyLogFilters()">
-          <app-icon name="search" [size]="13" /> Filtrar
+          <app-icon name="search" [size]="13" /> {{ 'Filtrar' | t }}
         </button>
         @if (logAction() || logModerator().trim()) {
           <button class="btn btn-ghost btn-sm" type="button" (click)="clearLogFilters()">
-            <app-icon name="close" [size]="13" /> Quitar filtros
+            <app-icon name="close" [size]="13" /> {{ 'Quitar filtros' | t }}
           </button>
         }
       </div>
       <table class="log-table console-table">
         <thead>
-          <tr><th>Acción</th><th>Objetivo</th><th>Detalle</th><th>Moderador</th><th>Cuándo</th></tr>
+          <tr><th>{{ 'Acción' | t }}</th><th>{{ 'Objetivo' | t }}</th><th>{{ 'Detalle' | t }}</th><th>{{ 'Moderador' | t }}</th><th>{{ 'Cuándo' | t }}</th></tr>
         </thead>
         <tbody>
           @for (entry of page.items; track entry.id) {
             <tr>
-              <td><span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) }}</span></td>
+              <td><span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) | t }}</span></td>
               <td>
                 @if (entry.targetType) {
                   <span class="target-type">{{ entry.targetType | lowercase }}</span>
@@ -703,38 +702,37 @@
 <ng-template #dossierTpl let-dossier let-loading="loading">
   <div class="member-context">
     @if (loading) {
-      <p class="muted">Cargando la ficha…</p>
+      <p class="muted">{{ 'Cargando la ficha…' | t }}</p>
     }
     @if (dossier) {
       <dl>
-        <div><dt>Rol</dt>
-          <dd>{{ dossier.staff ? 'Equipo del foro' : 'Miembro' }} · desde
-            {{ dossier.joinedAt | timeAgo }}</dd></div>
-        <div [class.alert]="dossier.warningPoints > 0"><dt>Puntos de aviso</dt>
+        <div><dt>{{ 'Rol' | t }}</dt>
+          <dd>{{ dossier.staff ? ('Equipo del foro' | t) : ('Miembro' | t) }} · {{ 'desde {when}' | t: { when: dossier.joinedAt | timeAgo } }}</dd></div>
+        <div [class.alert]="dossier.warningPoints > 0"><dt>{{ 'Puntos de aviso' | t }}</dt>
           <dd>{{ dossier.warningPoints }} en {{ dossier.warningCount }}
             {{ dossier.warningCount === 1 ? 'aviso' : 'avisos' }}</dd></div>
-        <div [class.alert]="dossier.openContentReports > 0"><dt>Contenido denunciado</dt>
-          <dd>{{ dossier.openContentReports }} abiertas de {{ dossier.contentReports }}</dd></div>
-        <div><dt>Denuncias presentadas</dt><dd>{{ dossier.reportsFiled }}</dd></div>
-        <div><dt>Notas del equipo</dt><dd>{{ dossier.noteCount }}</dd></div>
-        <div><dt>Aislamientos</dt><dd>{{ dossier.isolationCount }}</dd></div>
+        <div [class.alert]="dossier.openContentReports > 0"><dt>{{ 'Contenido denunciado' | t }}</dt>
+          <dd>{{ '{open} abiertas de {total}' | t: { open: dossier.openContentReports, total: dossier.contentReports } }}</dd></div>
+        <div><dt>{{ 'Denuncias presentadas' | t }}</dt><dd>{{ dossier.reportsFiled }}</dd></div>
+        <div><dt>{{ 'Notas del equipo' | t }}</dt><dd>{{ dossier.noteCount }}</dd></div>
+        <div><dt>{{ 'Aislamientos' | t }}</dt><dd>{{ dossier.isolationCount }}</dd></div>
       </dl>
       <p class="context-flags">
         @if (dossier.banned) {
           <span class="flag danger"><app-icon name="lock" [size]="11" />
-            Sancionado{{ dossier.bannedUntil ? ' hasta ' + (dossier.bannedUntil | timeAgo) : ' de forma permanente' }}
+            {{ dossier.bannedUntil ? ('Sancionado hasta {when}' | t: { when: dossier.bannedUntil | timeAgo }) : ('Sancionado de forma permanente' | t) }}
           </span>
         }
         @if (dossier.muted) {
-          <span class="flag warning"><app-icon name="eye-off" [size]="11" /> Silenciado</span>
+          <span class="flag warning"><app-icon name="eye-off" [size]="11" /> {{ 'Silenciado' | t }}</span>
         }
         @if (!dossier.banned && !dossier.muted) {
-          <span class="flag calm"><app-icon name="check" [size]="11" /> Sin sanciones activas</span>
+          <span class="flag calm"><app-icon name="check" [size]="11" /> {{ 'Sin sanciones activas' | t }}</span>
         }
-        <a class="flag link" [routerLink]="['/miembros', dossier.username]">Abrir perfil</a>
+        <a class="flag link" [routerLink]="['/miembros', dossier.username]">{{ 'Abrir perfil' | t }}</a>
         @if (!dossier.banned) {
           <button type="button" class="row-action dossier-ban" (click)="openBanDialog(dossier.username)">
-            <app-icon name="lock" [size]="12" /> Sancionar a {{ dossier.username }}
+            <app-icon name="lock" [size]="12" /> {{ 'Sancionar a {name}' | t: { name: dossier.username } }}
           </button>
         }
       </p>
@@ -742,9 +740,9 @@
         <div class="related-block">
           @if (related()[dossier.username]; as found) {
           @if (found.length === 0) {
-            <p class="muted">Sin cuentas relacionadas conocidas.</p>
+            <p class="muted">{{ 'Sin cuentas relacionadas conocidas.' | t }}</p>
           } @else {
-            <p class="related-title"><app-icon name="users" [size]="12" /> Cuentas relacionadas</p>
+            <p class="related-title"><app-icon name="users" [size]="12" /> {{ 'Cuentas relacionadas' | t }}</p>
             <ul class="related-list">
               @for (candidate of found; track candidate.member.username) {
                 <li>
@@ -760,7 +758,7 @@
                   [disabled]="relatedLoading() === dossier.username"
                     (click)="loadRelated(dossier.username)">
               <app-icon name="users" [size]="12" />
-              {{ relatedLoading() === dossier.username ? 'Comprobando…' : 'Comprobar cuentas relacionadas' }}
+              {{ relatedLoading() === dossier.username ? ('Comprobando…' | t) : ('Comprobar cuentas relacionadas' | t) }}
             </button>
           }
         </div>

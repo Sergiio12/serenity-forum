@@ -7,6 +7,8 @@ import { ModerationApi } from '../../core/moderation-api.service';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { DURATION_PRESETS, DurationPreset, durationSeconds } from './sanction-duration';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /**
  * «Nueva sanción» dialog of the moderation console: who, why and for how
@@ -17,12 +19,14 @@ import { DURATION_PRESETS, DurationPreset, durationSeconds } from './sanction-du
 @Component({
   selector: 'app-new-ban-dialog',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, FocusOnShowDirective],
+  imports: [FormsModule, AppIconComponent, FocusOnShowDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-ban-dialog.component.html',
   styleUrl: './new-ban-dialog.component.scss',
 })
 export class NewBanDialogComponent implements OnInit {
+
+  private readonly i18n = inject(I18nService);
 
   private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
@@ -79,12 +83,12 @@ export class NewBanDialogComponent implements OnInit {
     const target = this.target().trim();
     const reason = this.reason().trim();
     if (!target || !reason) {
-      this.toast.error('Indica el usuario y el motivo de la sanción.');
+      this.toast.error(this.i18n.t('Indica el usuario y el motivo de la sanción.'));
       return;
     }
     const duration = this.computedDurationSeconds();
     if (!this.permanent() && duration === null) {
-      this.toast.error('Con duración limitada, indica días, horas, minutos o segundos.');
+      this.toast.error(this.i18n.t('Con duración limitada, indica días, horas, minutos o segundos.'));
       return;
     }
     this.banning.set(true);
@@ -95,7 +99,7 @@ export class NewBanDialogComponent implements OnInit {
       },
       error: (error) => {
         this.banning.set(false);
-        this.toast.error(error?.error?.message ?? 'No se pudo aplicar la sanción.');
+        this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo aplicar la sanción.'));
       },
     });
   }

@@ -17,26 +17,28 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService, tk } from '../../core/i18n/i18n.service';
 
 /** What the reviewer can record, in the order the team reads them. */
 export const SAFETY_OUTCOMES: ReadonlyArray<{ value: SafetyOutcome; label: string; hint: string }> = [
-  { value: 'SUPPORT_OFFERED', label: 'Apoyo ofrecido', hint: 'Alguien del equipo ha escrito a la persona.' },
-  { value: 'ESCALATED', label: 'Escalado', hint: 'Derivado a quien corresponda fuera de la cola.' },
-  { value: 'NO_ACTION', label: 'Sin acción', hint: 'Visto; el contexto no pedía nada más.' },
-  { value: 'FALSE_POSITIVE', label: 'Falsa alarma', hint: 'La frase no significaba lo que parecía.' },
+  { value: 'SUPPORT_OFFERED', label: tk('Apoyo ofrecido'), hint: tk('Alguien del equipo ha escrito a la persona.') },
+  { value: 'ESCALATED', label: tk('Escalado'), hint: tk('Derivado a quien corresponda fuera de la cola.') },
+  { value: 'NO_ACTION', label: tk('Sin acción'), hint: tk('Visto; el contexto no pedía nada más.') },
+  { value: 'FALSE_POSITIVE', label: tk('Falsa alarma'), hint: tk('La frase no significaba lo que parecía.') },
 ];
 
 const OUTCOME_LABEL: Record<SafetyOutcome, string> = {
-  SUPPORT_OFFERED: 'Apoyo ofrecido',
-  ESCALATED: 'Escalado',
-  NO_ACTION: 'Sin acción',
-  FALSE_POSITIVE: 'Falsa alarma',
+  SUPPORT_OFFERED: tk('Apoyo ofrecido'),
+  ESCALATED: tk('Escalado'),
+  NO_ACTION: tk('Sin acción'),
+  FALSE_POSITIVE: tk('Falsa alarma'),
 };
 
 const CONTENT_LABEL: Record<SafetySignal['contentType'], string> = {
-  POST: 'mensaje',
-  PROFILE_POST: 'publicación en un muro',
-  PROFILE_COMMENT: 'comentario en un muro',
+  POST: tk('mensaje'),
+  PROFILE_POST: tk('publicación en un muro'),
+  PROFILE_COMMENT: tk('comentario en un muro'),
 };
 
 /**
@@ -49,12 +51,13 @@ const CONTENT_LABEL: Record<SafetySignal['contentType'], string> = {
   selector: 'app-safety-queue',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, AppIconComponent, MemberHoverDirective, PaginationComponent,
-    RelativeTimePipe],
+    RelativeTimePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './safety-queue.component.html',
   styleUrl: './safety-queue.component.scss',
 })
 export class SafetyQueueComponent {
+  private readonly i18n = inject(I18nService);
   private readonly api = inject(SafetyApi);
   private readonly toast = inject(FeedbackService);
 
@@ -125,12 +128,12 @@ export class SafetyQueueComponent {
           ...current,
           items: current.items.map((item) => (item.key === reviewed.key ? reviewed : item)),
         });
-        this.toast.success('Señal revisada. Gracias por mirar.');
+        this.toast.success(this.i18n.t('Señal revisada. Gracias por mirar.'));
         this.load(this.page()?.page ?? 0);
       },
       error: (error) => {
         this.saving.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo registrar la revisión.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo registrar la revisión.')));
       },
     });
   }
@@ -152,7 +155,7 @@ export class SafetyQueueComponent {
       error: (error) => {
         this.historyLoading.set(false);
         this.historyOf.set(null);
-        this.toast.error(problemMessage(error, 'No se pudo cargar el historial.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el historial.')));
       },
     });
   }

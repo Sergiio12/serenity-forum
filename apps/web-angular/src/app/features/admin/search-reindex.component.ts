@@ -4,6 +4,8 @@ import { ForumApi } from '../../core/forum-api.service';
 import { SearchReindexReport } from '../../core/models/api.models';
 import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /**
  * «Índice de búsqueda», inside the configuration tab of the administration
@@ -15,24 +17,22 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-search-reindex',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [AppIconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="config-block search-reindex">
-      <h3><app-icon name="search" [size]="14" /> Índice de búsqueda</h3>
+      <h3><app-icon name="search" [size]="14" /> {{ 'Índice de búsqueda' | t }}</h3>
       <p class="panel-hint">
-        El buscador usa un índice propio que se actualiza con cada hilo, mensaje, etiqueta o foro que cambia.
-        Reconstruirlo lo rehace entero desde el contenido, por lotes y sin cortar el servicio; sirve tras
-        restaurar una copia de seguridad o si una búsqueda no encuentra lo que debería.
+        {{ 'El buscador usa un índice propio que se actualiza con cada hilo, mensaje, etiqueta o foro que cambia. Reconstruirlo lo rehace entero desde el contenido, por lotes y sin cortar el servicio; sirve tras restaurar una copia de seguridad o si una búsqueda no encuentra lo que debería.' | t }}
       </p>
       <div class="search-reindex-actions">
         <button class="btn btn-ghost" type="button" [disabled]="running()" (click)="run()">
-          <app-icon name="search" [size]="13" /> {{ running() ? 'Reconstruyendo…' : 'Reconstruir el índice' }}
+          <app-icon name="search" [size]="13" /> {{ running() ? ('Reconstruyendo…' | t) : ('Reconstruir el índice' | t) }}
         </button>
         @if (report(); as result) {
           <span class="search-reindex-report" role="status">
-            {{ result.threads }} hilos · {{ result.posts }} mensajes · {{ result.durationMillis }} ms ·
-            analizador v{{ result.analyzerVersion }}
+            {{ '{n} hilos' | t: { n: result.threads } }} · {{ '{n} mensajes' | t: { n: result.posts } }} ·
+            {{ '{n} ms' | t: { n: result.durationMillis } }} · {{ 'analizador v{version}' | t: { version: result.analyzerVersion } }}
           </span>
         }
       </div>
@@ -48,6 +48,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
   `],
 })
 export class SearchReindexComponent {
+  private readonly i18n = inject(I18nService);
   private readonly api = inject(ForumApi);
 
   readonly running = signal(false);
@@ -67,7 +68,7 @@ export class SearchReindexComponent {
       },
       error: (err: unknown) => {
         this.running.set(false);
-        this.error.set(problemMessage(err, 'No se pudo reconstruir el índice.'));
+        this.error.set(problemMessage(err, this.i18n.t('No se pudo reconstruir el índice.')));
       },
     });
   }

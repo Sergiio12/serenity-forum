@@ -584,7 +584,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
     const seconds = this.banSeconds();
-    const label = banDurationLabel(seconds).toLowerCase();
+    const label = this.i18n.t(banDurationLabel(seconds)).toLowerCase();
     const confirmed = await this.confirm.confirm({
       title: this.i18n.t('Suspender cuenta'),
       message: this.i18n.t('El acceso de {name} quedará bloqueado ({duration}). Podrá apelar desde su cuenta.', { name: username, duration: label }),

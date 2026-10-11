@@ -23,6 +23,20 @@ export function tk(text: string): string {
   return text;
 }
 
+/**
+ * Separator of a disambiguating context inside a key: `'Registro||bitácora'`.
+ * The same Spanish word can need different translations («Registro» is both
+ * the sign-up button and the moderation log); the dictionary indexes the full
+ * key and Spanish shows only what precedes the separator.
+ */
+export const CONTEXT_SEPARATOR = '||';
+
+/** The Spanish text of a key, without its context. */
+export function sourceText(key: string): string {
+  const at = key.indexOf(CONTEXT_SEPARATOR);
+  return at < 0 ? key : key.slice(0, at);
+}
+
 /** Values a dictionary entry may interpolate: `{name}` placeholders (nullish → empty). */
 export type I18nParams = Record<string, string | number | null | undefined>;
 
@@ -38,8 +52,8 @@ const DICTIONARIES: Readonly<Record<Exclude<Lang, 'es'>, Dictionary>> = { en };
  * that is not translated yet degrades to Spanish instead of to a key. The
  * dictionaries ship with the bundle (no request, no flash of keys), the
  * choice persists in `localStorage` and is reflected in `<html lang>`.
- * Spanish stays the default until the English coverage is complete; English
- * is something the person turns on.
+ * Without a stored choice the browser's preferred languages decide (the first
+ * one the forum speaks); Spanish is the fallback.
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
@@ -75,11 +89,12 @@ export class I18nService {
 
   /**
    * The text in the current language, with `{placeholders}` filled in. The
-   * Spanish text is the key; a missing entry returns it unchanged.
+   * Spanish text is the key; a missing entry returns it unchanged (minus any
+   * `||context`).
    */
   t(text: string, params?: I18nParams): string {
     const lang = this.lang();
-    const translated = lang === 'es' ? text : (DICTIONARIES[lang][text] ?? text);
+    const translated = lang === 'es' ? sourceText(text) : (DICTIONARIES[lang][text] ?? sourceText(text));
     return params ? interpolate(translated, params) : translated;
   }
 }
@@ -88,7 +103,8 @@ export class I18nService {
 export type Translate = (text: string, params?: I18nParams) => string;
 
 /** The source text with its placeholders filled: what `t` returns when nothing is translated. */
-export const untranslated: Translate = (text, params) => (params ? interpolate(text, params) : text);
+export const untranslated: Translate = (text, params) =>
+  (params ? interpolate(sourceText(text), params) : sourceText(text));
 
 function interpolate(text: string, params: I18nParams): string {
   return text.replace(/\{(\w+)\}/g, (match, key: string) =>
@@ -99,8 +115,23 @@ function interpolate(text: string, params: I18nParams): string {
 function readStoredLang(): Lang {
   try {
     const stored = localStorage.getItem(LANG_STORAGE_KEY);
-    return LANGS.some((option) => option.code === stored) ? (stored as Lang) : 'es';
+    if (LANGS.some((option) => option.code === stored)) {
+      return stored as Lang;
+    }
   } catch {
-    return 'es';
+    // Private mode or storage unavailable: fall through to the browser's preference.
   }
+  return browserLang();
+}
+
+/** The first browser language the forum speaks (`en-US` → `en`), Spanish otherwise. */
+export function browserLang(preferred: readonly string[] = navigator.languages ?? [navigator.language]): Lang {
+  for (const tag of preferred) {
+    const base = (tag ?? '').toLowerCase().split('-')[0];
+    const match = LANGS.find((option) => option.code === base);
+    if (match) {
+      return match.code;
+    }
+  }
+  return 'es';
 }

@@ -6,6 +6,8 @@ import { ForumApi } from '../../core/forum-api.service';
 import { ManagedTag, Tag } from '../../core/models/api.models';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /** Same floor as `RenameTagRequest` in the API (2–60 characters). */
 export const TAG_TITLE_MIN = 2;
@@ -20,12 +22,13 @@ export const TAG_TITLE_MAX = 60;
 @Component({
   selector: 'app-managed-tags',
   standalone: true,
-  imports: [AppIconComponent, FocusOnShowDirective],
+  imports: [AppIconComponent, FocusOnShowDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './managed-tags.component.html',
   styleUrl: './managed-tags.component.scss',
 })
 export class ManagedTagsComponent implements OnInit {
+  private readonly i18n = inject(I18nService);
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
@@ -66,7 +69,7 @@ export class ManagedTagsComponent implements OnInit {
       error: () => {
         this.loading.set(false);
         this.failed.set(true);
-        this.toast.error('No se pudo cargar el catálogo de etiquetas.');
+        this.toast.error(this.i18n.t('No se pudo cargar el catálogo de etiquetas.'));
       },
     });
   }
@@ -84,11 +87,11 @@ export class ManagedTagsComponent implements OnInit {
         this.operation.set('');
         this.newAlias.set('');
         this.replaceTag(tag);
-        this.toast.success('Sinónimo añadido: ' + tag.slug + '.');
+        this.toast.success(this.i18n.t('Sinónimo añadido: {tag}.', { tag: tag.slug }));
       },
       error: () => {
         this.operation.set('');
-        this.toast.error('No se pudo añadir el sinónimo. Puede que ya esté reservado.');
+        this.toast.error(this.i18n.t('No se pudo añadir el sinónimo. Puede que ya esté reservado.'));
       },
     });
   }
@@ -122,11 +125,11 @@ export class ManagedTagsComponent implements OnInit {
         this.operation.set('');
         this.replaceTag({ ...current, ...renamed });
         this.cancelRename();
-        this.toast.success('Etiqueta renombrada: ' + renamed.title + '.');
+        this.toast.success(this.i18n.t('Etiqueta renombrada: {title}.', { title: renamed.title }));
       },
       error: () => {
         this.operation.set('');
-        this.toast.error('No se pudo renombrar la etiqueta.');
+        this.toast.error(this.i18n.t('No se pudo renombrar la etiqueta.'));
       },
     });
   }
@@ -141,11 +144,11 @@ export class ManagedTagsComponent implements OnInit {
       next: (updated) => {
         this.operation.set('');
         this.replaceTag(updated);
-        this.toast.success('Sinónimo retirado.');
+        this.toast.success(this.i18n.t('Sinónimo retirado.'));
       },
       error: () => {
         this.operation.set('');
-        this.toast.error('No se pudo retirar el sinónimo.');
+        this.toast.error(this.i18n.t('No se pudo retirar el sinónimo.'));
       },
     });
   }
@@ -158,10 +161,11 @@ export class ManagedTagsComponent implements OnInit {
       return;
     }
     const confirmed = await this.confirm.confirm({
-      title: 'Fusionar etiquetas',
-      message: 'Los hilos y vigilancias de «' + source + '» pasarán a «' + target
-          + '». El slug de origen quedará como sinónimo para no romper enlaces.',
-      confirmLabel: 'Fusionar',
+      title: this.i18n.t('Fusionar etiquetas'),
+      message: this.i18n.t(
+        'Los hilos y vigilancias de «{source}» pasarán a «{target}». El slug de origen quedará como sinónimo para no romper enlaces.',
+        { source, target }),
+      confirmLabel: this.i18n.t('Fusionar'),
       danger: true,
     });
     if (!confirmed) {
@@ -176,11 +180,11 @@ export class ManagedTagsComponent implements OnInit {
         this.tags.update((tags) => tags.filter((tag) => tag.slug !== source)
           .map((tag) => tag.slug === merged.slug ? merged : tag));
         this.aliasTarget.set(merged.slug);
-        this.toast.success('Etiquetas fusionadas.');
+        this.toast.success(this.i18n.t('Etiquetas fusionadas.'));
       },
       error: () => {
         this.operation.set('');
-        this.toast.error('No se pudieron fusionar las etiquetas.');
+        this.toast.error(this.i18n.t('No se pudieron fusionar las etiquetas.'));
       },
     });
   }

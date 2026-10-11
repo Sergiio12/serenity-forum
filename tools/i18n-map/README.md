@@ -31,6 +31,9 @@ PYTHONPATH=tools/i18n-map/src python3 -m serenity_i18n_map wrap apps/web-angular
 - **TypeScript**: `this.i18n.t('texto', params?)` para texto resuelto en el momento (toasts,
   diálogos) y `tk('texto')` para marcar una clave en una tabla estática que la plantilla
   traducirá después con `| t` (etiquetas de navegación, opciones, datos de países).
+- **Contexto**: `'Registro||bitácora'` cuando una misma palabra española necesita dos
+  traducciones. El diccionario indexa la clave entera (con `||`) y la SPA muestra en español
+  solo lo que precede al separador; para la herramienta es una clave más.
 - **Texto que no se traduce**: la marca, siglas y los nombres de los idiomas
   (`Serenity`, `RSS`, `Español`…). Un comentario `<!-- i18n-ignore -->` justo antes de un
   nodo lo excluye de la medida.

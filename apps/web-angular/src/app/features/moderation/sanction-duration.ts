@@ -1,3 +1,5 @@
+import { tk } from '../../core/i18n/i18n.service';
+
 /**
  * Duración de una sanción en el diálogo de la consola: atajos y la suma de
  * días/horas/minutos/segundos. Puro, sin Angular, para probarlo sin montar
@@ -19,8 +21,8 @@ export interface DurationPreset extends DurationParts {
 export const DURATION_PRESETS: readonly DurationPreset[] = [
   { label: '1 h', days: 0, hours: 1, minutes: 0, seconds: 0 },
   { label: '24 h', days: 1, hours: 0, minutes: 0, seconds: 0 },
-  { label: '7 días', days: 7, hours: 0, minutes: 0, seconds: 0 },
-  { label: '30 días', days: 30, hours: 0, minutes: 0, seconds: 0 },
+  { label: tk('7 días'), days: 7, hours: 0, minutes: 0, seconds: 0 },
+  { label: tk('30 días'), days: 30, hours: 0, minutes: 0, seconds: 0 },
 ];
 
 /** Total en segundos; `null` cuando no suma nada (la API lo leería como permanente). */
@@ -51,11 +53,11 @@ export function durationText(seconds: number): string {
 }
 
 /** Exact date with time (seconds included) for the sanction audit detail. */
-export function longDateTime(iso: string | null): string {
+export function longDateTime(iso: string | null, locale = 'es-ES'): string {
   if (!iso) {
     return '—';
   }
-  return new Intl.DateTimeFormat('es-ES',
+  return new Intl.DateTimeFormat(locale,
       { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
         second: '2-digit' }).format(new Date(iso));
 }
@@ -85,10 +87,10 @@ export function liveSeconds(ban: SanctionWindow, nowMs: number): number {
 /** Compact remaining time for the table («2d 5h», «3h 12m», «4m 10s»), or the state word. */
 export function remainingLabel(ban: SanctionWindow, nowMs: number): string {
   if (ban.remainingSeconds < 0) {
-    return 'Permanente';
+    return tk('Permanente');
   }
   if (ban.liftedAt) {
-    return 'Levantada';
+    return tk('Levantada');
   }
   const seconds = liveSeconds(ban, nowMs);
   const days = Math.floor(seconds / 86_400);
@@ -106,7 +108,7 @@ export function remainingLabel(ban: SanctionWindow, nowMs: number): string {
 /** Duration of the sanction as it was issued. */
 export function originalDuration(ban: SanctionWindow): string {
   if (!ban.expiresAt || ban.remainingSeconds < 0) {
-    return 'Permanente';
+    return tk('Permanente');
   }
   const span = Math.floor((new Date(ban.expiresAt).getTime() - new Date(ban.createdAt).getTime()) / 1000);
   return durationText(Math.max(0, span));

@@ -37,6 +37,8 @@ import { DigestRunComponent } from './digest-run.component';
 import { SearchReindexComponent } from './search-reindex.component';
 import { WordFiltersComponent } from './word-filters.component';
 import { AdminRecordsComponent } from './admin-records.component';
+import { I18nService, tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Pending sanction being composed for a member. */
 interface SanctionDraft {
@@ -62,13 +64,13 @@ const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
  */
 /** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
 export const ADMIN_TABS = [
-  { id: 'users', slug: 'miembros', label: 'Miembros', icon: 'users' },
-  { id: 'forums', slug: 'estructura', label: 'Estructura del foro', icon: 'list' },
-  { id: 'tags', slug: 'etiquetas', label: 'Etiquetas', icon: 'tag' },
-  { id: 'automod', slug: 'automoderacion', label: 'Automoderación', icon: 'warn' },
-  { id: 'security', slug: 'seguridad', label: 'Acceso y seguridad', icon: 'lock' },
-  { id: 'settings', slug: 'configuracion', label: 'Configuración', icon: 'gear' },
-  { id: 'records', slug: 'registros', label: 'Auditoría de registros', icon: 'search' },
+  { id: 'users', slug: 'miembros', label: tk('Miembros'), icon: 'users' },
+  { id: 'forums', slug: 'estructura', label: tk('Estructura del foro'), icon: 'list' },
+  { id: 'tags', slug: 'etiquetas', label: tk('Etiquetas'), icon: 'tag' },
+  { id: 'automod', slug: 'automoderacion', label: tk('Automoderación'), icon: 'warn' },
+  { id: 'security', slug: 'seguridad', label: tk('Acceso y seguridad'), icon: 'lock' },
+  { id: 'settings', slug: 'configuracion', label: tk('Configuración'), icon: 'gear' },
+  { id: 'records', slug: 'registros', label: tk('Auditoría de registros'), icon: 'search' },
 ] as const;
 
 /**
@@ -79,12 +81,13 @@ export const ADMIN_TABS = [
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
     AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent, DigestRunComponent,
-    SearchReindexComponent, WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent],
+    SearchReindexComponent, WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
 })
 export class AdminComponent {
+  private readonly i18n = inject(I18nService);
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
@@ -160,7 +163,7 @@ export class AdminComponent {
   /** Whether the NDJSON download is in flight. */
   readonly auditExporting = signal(false);
   /** The options of the event filter, built from the counts; see `auditActionOptions`. */
-  readonly auditActions = computed(() => auditActionOptions(this.auditActionCounts()));
+  readonly auditActions = computed(() => auditActionOptions(this.auditActionCounts(), (key) => this.i18n.t(key)));
 
 
 
@@ -202,7 +205,7 @@ export class AdminComponent {
       error: () => {
         this.invitesLoading.set(false);
         this.markFailed('invites', true);
-        this.toast.error('No se pudieron cargar las invitaciones.');
+        this.toast.error(this.i18n.t('No se pudieron cargar las invitaciones.'));
       },
     });
   }
@@ -228,7 +231,7 @@ export class AdminComponent {
       error: () => {
         this.auditLoading.set(false);
         this.markFailed('audit', true);
-        this.toast.error('No se pudo cargar el registro de seguridad.');
+        this.toast.error(this.i18n.t('No se pudo cargar el registro de seguridad.'));
       },
     });
     this.api.auditActionCounts().subscribe({
@@ -256,11 +259,11 @@ export class AdminComponent {
         const rows = ndjson === '' ? 0 : ndjson.trimEnd().split('\n').length;
         saveTextFile('serenity-audit-' + new Date().toISOString().slice(0, 10) + '.ndjson', ndjson,
           'application/x-ndjson;charset=UTF-8');
-        this.toast.success(rows === 1 ? 'Exportado 1 evento.' : 'Exportados ' + rows + ' eventos.');
+        this.toast.success(rows === 1 ? this.i18n.t('Exportado 1 evento.') : this.i18n.t('Exportados {n} eventos.', { n: rows }));
       },
       error: () => {
         this.auditExporting.set(false);
-        this.toast.error('No se pudo exportar el registro de seguridad.');
+        this.toast.error(this.i18n.t('No se pudo exportar el registro de seguridad.'));
       },
     });
   }
@@ -297,12 +300,12 @@ export class AdminComponent {
         this.inviteMinting.set(false);
         this.lastMintedCode.set(invite.code);
         this.inviteNote.set('');
-        this.toast.info('Invitación creada: ' + invite.code);
+        this.toast.info(this.i18n.t('Invitación creada: {code}', { code: invite.code }));
         void this.loadSecurity();
       },
       error: () => {
         this.inviteMinting.set(false);
-        this.toast.error('No se pudo crear la invitación.');
+        this.toast.error(this.i18n.t('No se pudo crear la invitación.'));
       },
     });
   }
@@ -310,9 +313,9 @@ export class AdminComponent {
   /** Withdraws an unused invite code after explicit confirmation. */
   async revokeInvite(code: string): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Retirar invitación',
-      message: 'El código ' + code + ' dejará de poder canjearse. Esta acción no se puede deshacer.',
-      confirmLabel: 'Retirar',
+      title: this.i18n.t('Retirar invitación'),
+      message: this.i18n.t('El código {code} dejará de poder canjearse. Esta acción no se puede deshacer.', { code }),
+      confirmLabel: this.i18n.t('Retirar'),
     });
     if (!confirmed) {
       return;
@@ -321,7 +324,7 @@ export class AdminComponent {
       next: () => {
         void this.loadSecurity();
       },
-      error: () => this.toast.error('No se pudo retirar la invitación.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo retirar la invitación.')),
     });
   }
 
@@ -336,15 +339,15 @@ export class AdminComponent {
 
   inviteState(invite: InviteCode): string {
     if (invite.revoked) {
-      return 'Retirada';
+      return this.i18n.t('Retirada');
     }
     if (invite.usedBy) {
-      return 'Usada por ' + invite.usedBy;
+      return this.i18n.t('Usada por {name}', { name: invite.usedBy });
     }
     if (invite.expiresAt && new Date(invite.expiresAt).getTime() < Date.now()) {
-      return 'Caducada';
+      return this.i18n.t('Caducada');
     }
-    return 'Activa';
+    return this.i18n.t('Activa');
   }
 
   // ---- Configuración del foro ----
@@ -360,16 +363,16 @@ export class AdminComponent {
         this.siteRegistrationOpen.set(config.registrationOpen);
         this.siteAccessMode.set(config.accessMode);
       },
-      error: () => this.toast.error('No se pudo cargar la configuración del foro.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo cargar la configuración del foro.')),
     });
   }
 
   /** Persists the board configuration draft. */
   async saveSiteConfig(): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Guardar configuración',
-      message: 'Los cambios se aplican al instante para toda la comunidad.',
-      confirmLabel: 'Guardar',
+      title: this.i18n.t('Guardar configuración'),
+      message: this.i18n.t('Los cambios se aplican al instante para toda la comunidad.'),
+      confirmLabel: this.i18n.t('Guardar'),
     });
     if (!confirmed) {
       return;
@@ -385,11 +388,11 @@ export class AdminComponent {
       next: (config) => {
         this.savingSite.set(false);
         this.siteConfig.set(config);
-        this.toast.info('Configuración del foro guardada.');
+        this.toast.info(this.i18n.t('Configuración del foro guardada.'));
       },
       error: () => {
         this.savingSite.set(false);
-        this.toast.error('No se pudo guardar la configuración.');
+        this.toast.error(this.i18n.t('No se pudo guardar la configuración.'));
       },
     });
   }
@@ -398,10 +401,11 @@ export class AdminComponent {
    * protected by the backend and hidden here. */
   async deleteAccount(member: MemberCard): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Eliminar cuenta',
-      message: 'La cuenta de ' + member.username + ' quedará eliminada: no podrá iniciar sesión, '
-          + 'su perfil desaparecerá y su nombre no podrá registrarse de nuevo. Esta acción no se puede deshacer.',
-      confirmLabel: 'Eliminar cuenta',
+      title: this.i18n.t('Eliminar cuenta'),
+      message: this.i18n.t(
+        'La cuenta de {name} quedará eliminada: no podrá iniciar sesión, su perfil desaparecerá y su nombre no podrá registrarse de nuevo. Esta acción no se puede deshacer.',
+        { name: member.username }),
+      confirmLabel: this.i18n.t('Eliminar cuenta'),
       danger: true,
     });
     if (!confirmed) {
@@ -415,7 +419,7 @@ export class AdminComponent {
       },
       error: () => {
         this.deleting.set('');
-        this.toast.error('No se pudo eliminar la cuenta.');
+        this.toast.error(this.i18n.t('No se pudo eliminar la cuenta.'));
       },
     });
   }
@@ -445,7 +449,7 @@ export class AdminComponent {
         this.loading.set(false);
       },
       error: () => {
-        this.toast.error('No se pudo cargar la lista de miembros.');
+        this.toast.error(this.i18n.t('No se pudo cargar la lista de miembros.'));
         this.loading.set(false);
         this.markFailed('members', true);
       },
@@ -481,7 +485,7 @@ export class AdminComponent {
       },
       error: () => {
         this.historyLoading.set(false);
-        this.toast.error('No se pudo cargar el historial de ' + username + '.');
+        this.toast.error(this.i18n.t('No se pudo cargar el historial de {name}.', { name: username }));
       },
     });
   }
@@ -505,10 +509,10 @@ export class AdminComponent {
             this.permissionDialog.set({ username: member.username, effective: perms.effective,
               overrides: perms.overrides });
           },
-          error: () => this.toast.error('No se pudieron cargar los permisos.'),
+          error: () => this.toast.error(this.i18n.t('No se pudieron cargar los permisos.')),
         });
       },
-      error: () => this.toast.error('No se pudo cargar el catálogo de permisos.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo cargar el catálogo de permisos.')),
     });
   }
 
@@ -537,9 +541,9 @@ export class AdminComponent {
       return;
     }
     const confirmed = await this.confirm.confirm({
-      title: 'Guardar permisos',
-      message: 'Se actualizarán los permisos de ' + dialog.username + '. Los cambios son inmediatos.',
-      confirmLabel: 'Guardar',
+      title: this.i18n.t('Guardar permisos'),
+      message: this.i18n.t('Se actualizarán los permisos de {name}. Los cambios son inmediatos.', { name: dialog.username }),
+      confirmLabel: this.i18n.t('Guardar'),
     });
     if (!confirmed) {
       return;
@@ -554,7 +558,7 @@ export class AdminComponent {
       },
       error: () => {
         this.savingPermissions.set(false);
-        this.toast.error('No se pudieron guardar los permisos.');
+        this.toast.error(this.i18n.t('No se pudieron guardar los permisos.'));
       },
     });
   }
@@ -566,25 +570,27 @@ export class AdminComponent {
     }
     const reason = this.draftReason().trim();
     if (pending.type === 'warn' && !reason) {
-      this.toast.error('Un aviso necesita un motivo: el miembro lo leerá.');
+      this.toast.error(this.i18n.t('Un aviso necesita un motivo: el miembro lo leerá.'));
       return;
     }
     const banLabel = banDurationLabel(this.draftBanSeconds());
     const prompts = {
       ban: {
-        title: 'Suspender miembro',
-        message: `El acceso de ${pending.username} quedará bloqueado (${banLabel.toLowerCase()}).`,
-        confirmLabel: 'Suspender',
+        title: this.i18n.t('Suspender miembro'),
+        message: this.i18n.t('El acceso de {name} quedará bloqueado ({duration}).',
+          { name: pending.username, duration: this.i18n.t(banLabel).toLowerCase() }),
+        confirmLabel: this.i18n.t('Suspender'),
       },
       mute: {
-        title: 'Silenciar miembro',
-        message: `${pending.username} no podrá escribir durante ${this.draftHours()} horas.`,
-        confirmLabel: 'Silenciar',
+        title: this.i18n.t('Silenciar miembro'),
+        message: this.i18n.t('{name} no podrá escribir durante {n} horas.', { name: pending.username, n: this.draftHours() }),
+        confirmLabel: this.i18n.t('Silenciar'),
       },
       warn: {
-        title: 'Advertir al miembro',
-        message: `${pending.username} recibirá un aviso de ${this.draftPoints()} punto(s) con el motivo indicado.`,
-        confirmLabel: 'Advertir',
+        title: this.i18n.t('Advertir al miembro'),
+        message: this.i18n.t('{name} recibirá un aviso de {n} punto(s) con el motivo indicado.',
+          { name: pending.username, n: this.draftPoints() }),
+        confirmLabel: this.i18n.t('Advertir'),
       },
     };
     const confirmed = await this.confirm.confirm({ ...prompts[pending.type], danger: pending.type !== 'warn' });
@@ -600,7 +606,7 @@ export class AdminComponent {
     };
     const onError = () => {
       this.saving.set(false);
-      this.toast.error('No se pudo aplicar la sanción.');
+      this.toast.error(this.i18n.t('No se pudo aplicar la sanción.'));
     };
     if (pending.type === 'ban') {
       this.moderationApi.banUser(pending.username, reason || 'Sin motivo indicado', this.draftBanSeconds())
@@ -612,7 +618,7 @@ export class AdminComponent {
       this.moderationApi.warnUser(pending.username, reason, this.draftPoints()).subscribe({
         next: () => {
           onDone();
-          this.toast.info('Aviso registrado y notificado a ' + pending.username + '.');
+          this.toast.info(this.i18n.t('Aviso registrado y notificado a {name}.', { name: pending.username }));
         },
         error: onError,
       });
@@ -621,9 +627,9 @@ export class AdminComponent {
 
   async liftSanction(username: string, kind: 'ban' | 'mute'): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: kind === 'ban' ? 'Levantar suspensión' : 'Levantar silencio',
-      message: `¿Restaurar el acceso completo de ${username}?`,
-      confirmLabel: 'Levantar',
+      title: kind === 'ban' ? this.i18n.t('Levantar suspensión') : this.i18n.t('Levantar silencio'),
+      message: this.i18n.t('¿Restaurar el acceso completo de {name}?', { name: username }),
+      confirmLabel: this.i18n.t('Levantar'),
     });
     if (!confirmed) {
       return;
@@ -633,7 +639,7 @@ export class AdminComponent {
       next: () => {
         void this.searchMembers();
       },
-      error: () => this.toast.error('No se pudo levantar la sanción.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo levantar la sanción.')),
     });
   }
 
@@ -644,9 +650,10 @@ export class AdminComponent {
       return;
     }
     const confirmed = await this.confirm.confirm({
-      title: 'Cambiar rol',
-      message: `¿Convertir a ${member.username} en ${role.toLowerCase()}? Se aplicará en su próximo inicio de sesión.`,
-      confirmLabel: 'Cambiar',
+      title: this.i18n.t('Cambiar rol'),
+      message: this.i18n.t('¿Convertir a {name} en {role}? Se aplicará en su próximo inicio de sesión.',
+        { name: member.username, role: role.toLowerCase() }),
+      confirmLabel: this.i18n.t('Cambiar'),
       danger: role === 'MEMBER',
     });
     if (!confirmed) {
@@ -659,7 +666,7 @@ export class AdminComponent {
         void this.searchMembers();
       },
       error: () => {
-        this.toast.error('No se pudo cambiar el rol.');
+        this.toast.error(this.i18n.t('No se pudo cambiar el rol.'));
         void this.searchMembers();
       },
     });
@@ -673,7 +680,7 @@ export class AdminComponent {
       next: (tree) => this.groups.set(tree),
       error: () => {
         this.markFailed('structure', true);
-        this.toast.error('No se pudo cargar la estructura del foro.');
+        this.toast.error(this.i18n.t('No se pudo cargar la estructura del foro.'));
       },
     });
   }
@@ -698,7 +705,7 @@ export class AdminComponent {
         this.cancelEdit();
         void this.loadGroups();
       },
-      error: () => this.toast.error('No se pudo actualizar el foro.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo actualizar el foro.')),
     });
   }
 
@@ -706,7 +713,7 @@ export class AdminComponent {
     const parent = this.newForumParent();
     const name = this.newForumName().trim();
     if (!parent || name.length < 3) {
-      this.toast.error('Elige un foro padre y un nombre de al menos 3 letras.');
+      this.toast.error(this.i18n.t('Elige un foro padre y un nombre de al menos 3 letras.'));
       return;
     }
     this.api.createForum(parent, name, this.newForumDescription().trim()).subscribe({
@@ -715,14 +722,14 @@ export class AdminComponent {
         this.newForumDescription.set('');
         void this.loadGroups();
       },
-      error: () => this.toast.error('No se pudo crear el foro.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo crear el foro.')),
     });
   }
 
   createCategory(): void {
     const name = this.newCategoryName().trim();
     if (name.length < 3) {
-      this.toast.error('El nombre de la categoría es demasiado corto.');
+      this.toast.error(this.i18n.t('El nombre de la categoría es demasiado corto.'));
       return;
     }
     this.api.createCategory(name, this.newCategoryDescription().trim()).subscribe({
@@ -731,7 +738,7 @@ export class AdminComponent {
         this.newCategoryDescription.set('');
         void this.loadGroups();
       },
-      error: () => this.toast.error('No se pudo crear la categoría.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo crear la categoría.')),
     });
   }
 

@@ -26,6 +26,8 @@ import { durationText, liveSeconds, remainingLabel } from './sanction-duration';
 import { NewBanDialogComponent } from './new-ban-dialog.component';
 import { BanDetailDialogComponent } from './ban-detail-dialog.component';
 import { NotificationStore } from '../../core/notification-store';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService, tk } from '../../core/i18n/i18n.service';
 
 type QueueFilter = ReportStatus | 'ALL';
 type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appeals' | 'isolations' | 'log';
@@ -36,14 +38,14 @@ type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appea
  */
 /** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
 export const MODERATION_TABS = [
-  { id: 'overview', slug: 'resumen', label: 'Resumen', icon: 'chart' },
-  { id: 'reports', slug: 'denuncias', label: 'Denuncias', icon: 'flag' },
-  { id: 'quarantine', slug: 'cuarentena', label: 'Cuarentena', icon: 'shield' },
-  { id: 'safety', slug: 'senales', label: 'Señales', icon: 'heart' },
-  { id: 'bans', slug: 'sanciones', label: 'Sanciones', icon: 'lock' },
-  { id: 'appeals', slug: 'apelaciones', label: 'Apelaciones', icon: 'reply' },
-  { id: 'isolations', slug: 'aislamientos', label: 'Aislamientos', icon: 'users' },
-  { id: 'log', slug: 'registro', label: 'Registro', icon: 'list' },
+  { id: 'overview', slug: 'resumen', label: tk('Resumen'), icon: 'chart' },
+  { id: 'reports', slug: 'denuncias', label: tk('Denuncias'), icon: 'flag' },
+  { id: 'quarantine', slug: 'cuarentena', label: tk('Cuarentena'), icon: 'shield' },
+  { id: 'safety', slug: 'senales', label: tk('Señales'), icon: 'heart' },
+  { id: 'bans', slug: 'sanciones', label: tk('Sanciones'), icon: 'lock' },
+  { id: 'appeals', slug: 'apelaciones', label: tk('Apelaciones'), icon: 'reply' },
+  { id: 'isolations', slug: 'aislamientos', label: tk('Aislamientos'), icon: 'users' },
+  { id: 'log', slug: 'registro', label: tk('Registro||bitácora'), icon: 'list' },
 ] as const;
 
 
@@ -57,12 +59,13 @@ export const MODERATION_TABS = [
   standalone: true,
   imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent,
     RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective,
-    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent],
+    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
 })
 export class ModerationComponent {
+  private readonly i18n = inject(I18nService);
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
@@ -88,10 +91,10 @@ export class ModerationComponent {
   readonly appealFilters = ['PENDING', 'ACCEPTED', 'REJECTED', 'ALL'] as const;
 
   readonly filterLabels: Record<QueueFilter, string> = {
-    OPEN: 'Abiertas',
-    RESOLVED: 'Resueltas',
-    DISMISSED: 'Descartadas',
-    ALL: 'Todas',
+    OPEN: tk('Abiertas'),
+    RESOLVED: tk('Resueltas'),
+    DISMISSED: tk('Descartadas'),
+    ALL: tk('Todas'),
   };
 
   readonly filter = signal<QueueFilter>('OPEN');
@@ -119,7 +122,7 @@ export class ModerationComponent {
     { value: '', label: 'Todas las acciones' },
     ...Object.entries(ACTION_LABELS)
       .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'es')),
+      .sort((a, b) => this.i18n.t(a.label).localeCompare(this.i18n.t(b.label))),
   ];
   readonly banPage = signal(0);
   readonly appealPage = signal(0);
@@ -245,7 +248,7 @@ export class ModerationComponent {
   loadQuarantine(): void {
     this.api.quarantineQueue().subscribe({
       next: (items) => this.quarantine.set(items),
-      error: () => this.toast.error('No se pudo cargar la cola de cuarentena.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo cargar la cola de cuarentena.')),
     });
   }
 
@@ -255,18 +258,18 @@ export class ModerationComponent {
       next: () => {
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
         this.loadOverview();
-        this.toast.success('Mensaje aprobado y publicado.');
+        this.toast.success(this.i18n.t('Mensaje aprobado y publicado.'));
       },
-      error: () => this.toast.error('No se pudo aprobar el mensaje.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo aprobar el mensaje.')),
     });
   }
 
   /** Rejects a quarantined message: removed, and the author is notified. */
   async rejectQuarantine(postId: number): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Rechazar mensaje',
-      message: 'El mensaje se eliminará y su autor recibirá un aviso del equipo. Esta acción no se puede deshacer.',
-      confirmLabel: 'Rechazar mensaje',
+      title: this.i18n.t('Rechazar mensaje'),
+      message: this.i18n.t('El mensaje se eliminará y su autor recibirá un aviso del equipo. Esta acción no se puede deshacer.'),
+      confirmLabel: this.i18n.t('Rechazar mensaje'),
       danger: true,
     });
     if (!ok) {
@@ -276,9 +279,9 @@ export class ModerationComponent {
       next: () => {
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
         this.loadOverview();
-        this.toast.success('Mensaje rechazado.');
+        this.toast.success(this.i18n.t('Mensaje rechazado.'));
       },
-      error: () => this.toast.error('No se pudo rechazar el mensaje.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo rechazar el mensaje.')),
     });
   }
 
@@ -293,7 +296,7 @@ export class ModerationComponent {
       },
       error: () => {
         this.loading.set(false);
-        this.toast.error('No se pudieron cargar los reportes.');
+        this.toast.error(this.i18n.t('No se pudieron cargar los reportes.'));
       },
     });
   }
@@ -350,15 +353,15 @@ export class ModerationComponent {
   async bulkClose(action: BulkReportAction): Promise<void> {
     const ids = [...this.selected()];
     if (ids.length === 0) {
-      this.toast.error('Selecciona al menos una denuncia.');
+      this.toast.error(this.i18n.t('Selecciona al menos una denuncia.'));
       return;
     }
     const resolve = action === 'RESOLVE';
     const ok = await this.confirm.confirm({
-      title: resolve ? 'Resolver en lote' : 'Descartar en lote',
-      message: `${ids.length} ${ids.length === 1 ? 'denuncia se cerrará' : 'denuncias se cerrarán'} como `
-        + (resolve ? 'contenido que rompió las normas.' : 'archivadas sin sanción.'),
-      confirmLabel: resolve ? 'Resolver' : 'Descartar',
+      title: resolve ? this.i18n.t('Resolver en lote') : this.i18n.t('Descartar en lote'),
+      message: (ids.length === 1 ? this.i18n.t('1 denuncia se cerrará como') : this.i18n.t('{n} denuncias se cerrarán como', { n: ids.length }))
+        + ' ' + (resolve ? this.i18n.t('contenido que rompió las normas.') : this.i18n.t('archivadas sin sanción.')),
+      confirmLabel: resolve ? this.i18n.t('Resolver') : this.i18n.t('Descartar'),
     });
     if (!ok) {
       return;
@@ -371,15 +374,15 @@ export class ModerationComponent {
         this.loadReports();
         this.loadOverview();
         if (result.skipped > 0) {
-          this.toast.info(`${result.processed} cerradas; ${result.skipped} ya estaban revisadas.`);
+          this.toast.info(this.i18n.t('{n} cerradas; {skipped} ya estaban revisadas.', { n: result.processed, skipped: result.skipped }));
         } else {
-          this.toast.success(`${result.processed} ${result.processed === 1 ? 'denuncia cerrada'
-            : 'denuncias cerradas'}.`);
+          this.toast.success(result.processed === 1 ? this.i18n.t('1 denuncia cerrada.')
+            : this.i18n.t('{n} denuncias cerradas.', { n: result.processed }));
         }
       },
       error: (error) => {
         this.bulkBusy.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo cerrar el lote de denuncias.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cerrar el lote de denuncias.')));
       },
     });
   }
@@ -439,10 +442,11 @@ export class ModerationComponent {
   /** Short human-readable confidence hint for a related-account candidate. */
   relatedHint(candidate: RelatedAccount): string {
     if (candidate.sharesLastAddress) {
-      return 'Posible cuenta relacionada · mismo último acceso';
+      return this.i18n.t('Posible cuenta relacionada · mismo último acceso');
     }
     const count = candidate.sharedAccesses ?? 0;
-    return `Posible cuenta relacionada · ${count} ${count === 1 ? 'acceso compartido' : 'accesos compartidos'}`;
+    return count === 1 ? this.i18n.t('Posible cuenta relacionada · 1 acceso compartido')
+      : this.i18n.t('Posible cuenta relacionada · {n} accesos compartidos', { n: count });
   }
 
   /** Opens the author dossier, fetching it the first time it is asked for. */
@@ -461,7 +465,7 @@ export class ModerationComponent {
         },
         error: () => {
           this.contextLoading.set(null);
-          this.toast.error('No se pudo cargar la ficha de ' + username + '.');
+          this.toast.error(this.i18n.t('No se pudo cargar la ficha de {name}.', { name: username }));
         },
       });
     }
@@ -477,7 +481,7 @@ export class ModerationComponent {
       },
       error: () => {
         this.loading.set(false);
-        this.toast.error('No se pudo cargar el registro de auditoría.');
+        this.toast.error(this.i18n.t('No se pudo cargar el registro de auditoría.'));
       },
     });
   }
@@ -508,7 +512,7 @@ export class ModerationComponent {
         if (this.overview() === null) {
           this.overviewFailed.set(true);
         } else {
-          this.toast.info('No se pudo actualizar el resumen de moderación.');
+          this.toast.info(this.i18n.t('No se pudo actualizar el resumen de moderación.'));
         }
       },
     });
@@ -523,7 +527,7 @@ export class ModerationComponent {
       },
       error: () => {
         this.loading.set(false);
-        this.toast.error('No se pudo cargar la lista de sanciones.');
+        this.toast.error(this.i18n.t('No se pudo cargar la lista de sanciones.'));
       },
     });
     this.loadRecentWarnings();
@@ -556,7 +560,7 @@ export class ModerationComponent {
       },
       error: () => {
         this.loading.set(false);
-        this.toast.error('No se pudieron cargar las apelaciones.');
+        this.toast.error(this.i18n.t('No se pudieron cargar las apelaciones.'));
       },
     });
   }
@@ -576,7 +580,7 @@ export class ModerationComponent {
       },
       error: () => {
         this.loading.set(false);
-        this.toast.error('No se pudieron cargar los aislamientos.');
+        this.toast.error(this.i18n.t('No se pudieron cargar los aislamientos.'));
       },
     });
   }
@@ -653,9 +657,9 @@ export class ModerationComponent {
 
   async resolve(report: Report): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Resolver denuncia',
-      message: 'La denuncia de «' + report.threadTitle + '» se cerrará como contenido que rompió las normas.',
-      confirmLabel: 'Resolver',
+      title: this.i18n.t('Resolver denuncia'),
+      message: this.i18n.t('La denuncia de «{title}» se cerrará como contenido que rompió las normas.', { title: report.threadTitle }),
+      confirmLabel: this.i18n.t('Resolver'),
     });
     if (!ok) {
       return;
@@ -666,7 +670,7 @@ export class ModerationComponent {
       next: () => this.loadOverview(),
       error: () => {
         this.loadReports();
-        this.toast.error('No se pudo resolver la denuncia.');
+        this.toast.error(this.i18n.t('No se pudo resolver la denuncia.'));
       },
     });
   }
@@ -678,9 +682,9 @@ export class ModerationComponent {
       return;
     }
     const ok = await this.confirm.confirm({
-      title: 'Eliminar mensaje denunciado',
-      message: 'El mensaje desaparecerá del hilo. La denuncia seguirá abierta para que puedas registrar su resolución.',
-      confirmLabel: 'Eliminar mensaje',
+      title: this.i18n.t('Eliminar mensaje denunciado'),
+      message: this.i18n.t('El mensaje desaparecerá del hilo. La denuncia seguirá abierta para que puedas registrar su resolución.'),
+      confirmLabel: this.i18n.t('Eliminar mensaje'),
       danger: true,
     });
     if (!ok) {
@@ -690,21 +694,21 @@ export class ModerationComponent {
     this.api.deletePost(report.postId).subscribe({
       next: () => {
         this.destroying.set(null);
-        this.toast.success('Mensaje eliminado.');
+        this.toast.success(this.i18n.t('Mensaje eliminado.'));
         this.loadReports();
       },
       error: () => {
         this.destroying.set(null);
-        this.toast.error('No se pudo eliminar el mensaje.');
+        this.toast.error(this.i18n.t('No se pudo eliminar el mensaje.'));
       },
     });
   }
 
   async dismiss(report: Report): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Descartar denuncia',
-      message: 'La denuncia de «' + report.threadTitle + '» se archivará sin sanción.',
-      confirmLabel: 'Descartar',
+      title: this.i18n.t('Descartar denuncia'),
+      message: this.i18n.t('La denuncia de «{title}» se archivará sin sanción.', { title: report.threadTitle }),
+      confirmLabel: this.i18n.t('Descartar'),
     });
     if (!ok) {
       return;
@@ -715,7 +719,7 @@ export class ModerationComponent {
       next: () => this.loadOverview(),
       error: () => {
         this.loadReports();
-        this.toast.error('No se pudo descartar la denuncia.');
+        this.toast.error(this.i18n.t('No se pudo descartar la denuncia.'));
       },
     });
   }
@@ -751,9 +755,9 @@ export class ModerationComponent {
 
   async liftBan(ban: Ban): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Levantar sanción',
-      message: '¿Levantar la sanción de ' + ban.username + '? Podrá participar de nuevo.',
-      confirmLabel: 'Levantar',
+      title: this.i18n.t('Levantar sanción'),
+      message: this.i18n.t('¿Levantar la sanción de {name}? Podrá participar de nuevo.', { name: ban.username }),
+      confirmLabel: this.i18n.t('Levantar'),
     });
     if (!ok) {
       return;
@@ -763,7 +767,7 @@ export class ModerationComponent {
         this.loadBans();
         this.loadOverview();
       },
-      error: () => this.toast.error('No se pudo levantar la sanción.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo levantar la sanción.')),
     });
   }
 
@@ -783,7 +787,7 @@ export class ModerationComponent {
       next: () => {
         this.loadAppeals();
       },
-      error: () => this.toast.error('No se pudo asignar la apelación.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo asignar la apelación.')),
     });
   }
 
@@ -796,17 +800,17 @@ export class ModerationComponent {
       next: () => {
         this.loadAppeals();
       },
-      error: (error) => this.toast.error(error?.error?.message ?? 'No se pudo asignar la apelación.'),
+      error: (error) => this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo asignar la apelación.')),
     });
   }
 
   async resolveAppeal(appeal: Appeal, accept: boolean): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: accept ? 'Aceptar apelación' : 'Rechazar apelación',
+      title: accept ? this.i18n.t('Aceptar apelación') : this.i18n.t('Rechazar apelación'),
       message: accept
-        ? 'Se levantará la sanción de ' + appeal.username + ' y quedará registrada la decisión.'
-        : 'La sanción de ' + appeal.username + ' seguirá en vigor.',
-      confirmLabel: accept ? 'Aceptar' : 'Rechazar',
+        ? this.i18n.t('Se levantará la sanción de {name} y quedará registrada la decisión.', { name: appeal.username })
+        : this.i18n.t('La sanción de {name} seguirá en vigor.', { name: appeal.username }),
+      confirmLabel: accept ? this.i18n.t('Aceptar') : this.i18n.t('Rechazar'),
       danger: !accept,
     });
     if (!ok) {
@@ -817,7 +821,7 @@ export class ModerationComponent {
         this.loadAppeals();
         this.loadOverview();
       },
-      error: (error) => this.toast.error(error?.error?.message ?? 'No se pudo resolver la apelación.'),
+      error: (error) => this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo resolver la apelación.')),
     });
   }
 
@@ -827,7 +831,7 @@ export class ModerationComponent {
     const user = this.isolationUser().trim();
     const target = this.isolationTarget().trim();
     if (!user || !target) {
-      this.toast.error('Indica el miembro aislado y el perfil de destino.');
+      this.toast.error(this.i18n.t('Indica el miembro aislado y el perfil de destino.'));
       return;
     }
     this.moderationApi.isolateUser(user, target, this.isolationReason().trim() || null).subscribe({
@@ -838,15 +842,15 @@ export class ModerationComponent {
         this.loadIsolations();
         this.loadOverview();
       },
-      error: (error) => this.toast.error(error?.error?.message ?? 'No se pudo crear el aislamiento.'),
+      error: (error) => this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo crear el aislamiento.')),
     });
   }
 
   async removeIsolation(isolation: Isolation): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Retirar aislamiento',
-      message: isolation.username + ' volverá a poder interactuar con ' + isolation.targetUsername + '.',
-      confirmLabel: 'Retirar',
+      title: this.i18n.t('Retirar aislamiento'),
+      message: this.i18n.t('{name} volverá a poder interactuar con {target}.', { name: isolation.username, target: isolation.targetUsername }),
+      confirmLabel: this.i18n.t('Retirar'),
     });
     if (!ok) {
       return;
@@ -856,7 +860,7 @@ export class ModerationComponent {
         this.loadIsolations();
         this.loadOverview();
       },
-      error: () => this.toast.error('No se pudo retirar el aislamiento.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo retirar el aislamiento.')),
     });
   }
 }

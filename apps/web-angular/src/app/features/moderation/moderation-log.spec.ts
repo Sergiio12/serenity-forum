@@ -13,6 +13,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
 import { SafetyApi } from '../../core/safety-api.service';
 import { LogEntry, MemberCard, ModerationOverview, Page, QuarantinedPost } from '../../core/models/api.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { ACTION_LABELS } from '../../shared/moderation-actions';
 import { ModerationComponent } from './moderation.component';
 
@@ -131,6 +132,27 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.actionTone('WARN')).toBe('warn');
     expect(component.actionTone('CREATE_FORUM')).toBe('info');
     expect(component.actionTone('DISMISS_REPORT')).toBe('neutral');
+  });
+
+  it('en inglés las pestañas, los filtros de la cola y las etiquetas del registro salen traducidos (B-44)', () => {
+    const component = setup({ pestana: 'registro' });
+    const i18n = TestBed.inject(I18nService);
+    i18n.set('en');
+    try {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Moderation centre');
+      expect(text).toContain('Quarantine');
+      expect(text).toContain('No actions logged yet.');
+      expect(text).toContain('Log');
+      expect(text).not.toContain('Sign up'); // «Registro||bitácora» no es el botón de registro
+      expect(text).not.toContain('Cuarentena');
+      expect(i18n.t(component.logActions.find((option) => option.value === 'POST_APPROVED')!.label))
+        .toBe('Quarantine: approved');
+      expect(component.actionLabel('POST_APPROVED')).toBe('Cuarentena: aprobado'); // la clave no cambia
+    } finally {
+      i18n.set('es');
+    }
   });
 
   it('una tarjeta del resumen abre el registro ya filtrado por la acción', () => {

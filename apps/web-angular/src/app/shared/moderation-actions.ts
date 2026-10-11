@@ -1,3 +1,5 @@
+import { tk } from '../core/i18n/i18n.service';
+
 /**
  * Human labels and tones of the audited staff actions (`ModAction` in the API).
  * Shared by the moderation log and the moderation history of a profile so
@@ -12,48 +14,48 @@
  * the table against the enum so a new action cannot slip through unlabeled.
  */
 export const ACTION_LABELS: Record<string, string> = {
-  BAN: 'Suspensión',
-  UNBAN: 'Levantó suspensión',
-  BAN_EXPIRED: 'Sanción expirada',
-  MUTE: 'Silencio',
-  UNMUTE: 'Levantó silencio',
-  WARN: 'Aviso emitido',
-  CHANGE_ROLE: 'Cambio de rol',
-  PERMISSION_CHANGE: 'Permisos ajustados',
-  DELETE_ACCOUNT: 'Cuenta eliminada',
-  MEMBER_NOTE: 'Nota del equipo',
-  MEMBER_NOTE_REMOVED: 'Nota del equipo retirada',
-  RENAME_THREAD: 'Hilo renombrado',
-  MOVE_THREAD: 'Hilo movido',
-  DELETE_THREAD: 'Hilo eliminado',
-  RESTORE_THREAD: 'Hilo restaurado',
-  STICKY_THREAD: 'Fijar/cerrar hilo',
-  LOCK_THREAD: 'Cerrar hilo',
-  BEST_ANSWER: 'Mejor respuesta',
-  CLOSE_POLL: 'Encuesta cerrada',
-  DELETE_POST: 'Mensaje eliminado',
-  PIN_POST: 'Mensaje fijado',
-  SPAM_FLAG: 'Marcado como spam',
-  POST_APPROVED: 'Cuarentena: aprobado',
-  POST_REJECTED: 'Cuarentena: rechazado',
-  EDIT_PROFILE_POST: 'Muro: mensaje editado',
-  DELETE_PROFILE_POST: 'Muro: mensaje eliminado',
-  RESOLVE_REPORT: 'Denuncia resuelta',
-  DISMISS_REPORT: 'Denuncia descartada',
-  APPEAL_ASSIGN: 'Apelación asignada',
-  APPEAL_RESOLVE: 'Apelación resuelta',
-  ISOLATE: 'Aislamiento creado',
-  UNISOLATE: 'Aislamiento retirado',
-  CREATE_CATEGORY: 'Categoría creada',
-  CREATE_FORUM: 'Foro creado',
-  UPDATE_FORUM: 'Foro actualizado',
-  WORD_FILTER_CREATED: 'Filtro creado',
-  WORD_FILTER_TOGGLED: 'Filtro pausado/reactivado',
-  WORD_FILTER_REMOVED: 'Filtro eliminado',
-  SAFETY_REVIEWED: 'Señal de apoyo revisada',
-  SAFETY_TERM_CREATED: 'Expresión de apoyo añadida',
-  SAFETY_TERM_TOGGLED: 'Expresión de apoyo pausada/reactivada',
-  SAFETY_TERM_REMOVED: 'Expresión de apoyo retirada',
+  BAN: tk('Suspensión'),
+  UNBAN: tk('Levantó suspensión'),
+  BAN_EXPIRED: tk('Sanción expirada'),
+  MUTE: tk('Silencio'),
+  UNMUTE: tk('Levantó silencio'),
+  WARN: tk('Aviso emitido'),
+  CHANGE_ROLE: tk('Cambio de rol'),
+  PERMISSION_CHANGE: tk('Permisos ajustados'),
+  DELETE_ACCOUNT: tk('Cuenta eliminada'),
+  MEMBER_NOTE: tk('Nota del equipo'),
+  MEMBER_NOTE_REMOVED: tk('Nota del equipo retirada'),
+  RENAME_THREAD: tk('Hilo renombrado'),
+  MOVE_THREAD: tk('Hilo movido'),
+  DELETE_THREAD: tk('Hilo eliminado'),
+  RESTORE_THREAD: tk('Hilo restaurado'),
+  STICKY_THREAD: tk('Fijar/cerrar hilo'),
+  LOCK_THREAD: tk('Cerrar hilo'),
+  BEST_ANSWER: tk('Mejor respuesta'),
+  CLOSE_POLL: tk('Encuesta cerrada'),
+  DELETE_POST: tk('Mensaje eliminado'),
+  PIN_POST: tk('Mensaje fijado'),
+  SPAM_FLAG: tk('Marcado como spam'),
+  POST_APPROVED: tk('Cuarentena: aprobado'),
+  POST_REJECTED: tk('Cuarentena: rechazado'),
+  EDIT_PROFILE_POST: tk('Muro: mensaje editado'),
+  DELETE_PROFILE_POST: tk('Muro: mensaje eliminado'),
+  RESOLVE_REPORT: tk('Denuncia resuelta'),
+  DISMISS_REPORT: tk('Denuncia descartada'),
+  APPEAL_ASSIGN: tk('Apelación asignada'),
+  APPEAL_RESOLVE: tk('Apelación resuelta'),
+  ISOLATE: tk('Aislamiento creado'),
+  UNISOLATE: tk('Aislamiento retirado'),
+  CREATE_CATEGORY: tk('Categoría creada'),
+  CREATE_FORUM: tk('Foro creado'),
+  UPDATE_FORUM: tk('Foro actualizado'),
+  WORD_FILTER_CREATED: tk('Filtro creado'),
+  WORD_FILTER_TOGGLED: tk('Filtro pausado/reactivado'),
+  WORD_FILTER_REMOVED: tk('Filtro eliminado'),
+  SAFETY_REVIEWED: tk('Señal de apoyo revisada'),
+  SAFETY_TERM_CREATED: tk('Expresión de apoyo añadida'),
+  SAFETY_TERM_TOGGLED: tk('Expresión de apoyo pausada/reactivada'),
+  SAFETY_TERM_REMOVED: tk('Expresión de apoyo retirada'),
 };
 
 /**
@@ -80,14 +82,14 @@ export type ActionTone = 'danger' | 'warn' | 'calm' | 'info' | 'neutral';
 export const BAN_DURATIONS: ReadonlyArray<{ label: string; seconds: number | null }> = [
   { label: '1 hora', seconds: 3600 },
   { label: '24 horas', seconds: 86400 },
-  { label: '7 días', seconds: 7 * 86400 },
-  { label: '30 días', seconds: 30 * 86400 },
-  { label: 'Permanente', seconds: null },
+  { label: tk('7 días'), seconds: 7 * 86400 },
+  { label: tk('30 días'), seconds: 30 * 86400 },
+  { label: tk('Permanente'), seconds: null },
 ];
 
 /** Human label of a suspension length, for confirmations and records. */
 export function banDurationLabel(seconds: number | null): string {
-  return BAN_DURATIONS.find((option) => option.seconds === seconds)?.label ?? 'Permanente';
+  return BAN_DURATIONS.find((option) => option.seconds === seconds)?.label ?? tk('Permanente');
 }
 
 /** Spanish label of an action; an unknown code renders as-is rather than vanish. */
