@@ -32,7 +32,8 @@ describe('I18nService — idioma de la interfaz (ADR 0026)', () => {
     expect(service.t('hace {n} min', { n: 5 })).toBe('hace 5 min');
     service.set('en');
     expect(service.t('hace {n} min', { n: 5 })).toBe('5 min ago');
-    expect(service.t('{a} y {b}', { a: 'x' })).toBe('{a} y {b}'.replace('{a}', 'x'));
+    // Clave sin entrada en el diccionario: se interpola en español y deja el hueco desconocido.
+    expect(service.t('{a} junto a {b}', { a: 'x' })).toBe('x junto a {b}');
   });
 
   it('recuerda la elección entre arranques e ignora códigos desconocidos', () => {
