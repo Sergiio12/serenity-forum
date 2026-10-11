@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 import { ReportCategory } from '../../core/models/api.models';
 import { FocusOnShowDirective } from '../focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { tk } from '../../core/i18n/i18n.service';
 
 /** What the member sends: a reason and the kind of concern it is. */
 export interface ReportSubmission {
@@ -21,9 +23,9 @@ export const REPORT_CATEGORIES: ReadonlyArray<{
   label: string;
   hint: string;
 }> = [
-  { value: 'RULE_BREAK', label: 'Rompe las normas', hint: 'Faltas de respeto, contenido inadecuado…' },
-  { value: 'SPAM', label: 'Spam o publicidad', hint: 'Promoción, bots, enlaces engañosos…' },
-  { value: 'CONCERN', label: 'Me preocupa esta persona', hint: 'Crees que quien escribe puede necesitar apoyo' },
+  { value: 'RULE_BREAK', label: tk('Rompe las normas'), hint: tk('Faltas de respeto, contenido inadecuado…') },
+  { value: 'SPAM', label: tk('Spam o publicidad'), hint: tk('Promoción, bots, enlaces engañosos…') },
+  { value: 'CONCERN', label: tk('Me preocupa esta persona'), hint: tk('Crees que quien escribe puede necesitar apoyo') },
 ] as const;
 
 /**
@@ -35,7 +37,7 @@ export const REPORT_CATEGORIES: ReadonlyArray<{
 @Component({
   selector: 'app-report-dialog',
   standalone: true,
-  imports: [AppIconComponent, FocusOnShowDirective],
+  imports: [TPipe, AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './report-dialog.component.html',
   styleUrl: './report-dialog.component.scss',
@@ -44,7 +46,7 @@ export class ReportDialogComponent {
   /** Heading of the dialog («Denunciar mensaje», «Denunciar publicación del muro»). */
   readonly title = input.required<string>();
   /** One sentence telling the member what happens with the report. */
-  readonly intro = input('El equipo de moderación lo revisará. Tu nombre no se muestra al autor.');
+  readonly intro = input(tk('El equipo de moderación lo revisará. Tu nombre no se muestra al autor.'));
   /** The parent is sending the report and the button should wait. */
   readonly busy = input(false);
 

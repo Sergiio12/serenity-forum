@@ -11,11 +11,13 @@ from pathlib import Path
 
 from serenity_i18n_map import cli
 from serenity_i18n_map.scan import (
+    inline_template_span,
     plain_text_nodes,
     scan_file,
     strip_control_flow,
     template_keys,
     typescript_keys,
+    unescape_key,
 )
 from serenity_i18n_map.wrap import wrap_component, wrap_template
 
@@ -106,6 +108,15 @@ class WrapTest(unittest.TestCase):
         self.assertIn("<b>{{ n }} nuevos</b>", wrapped)  # mezcla: a mano
         self.assertIn('title="Hola {{ name }}"', wrapped)
 
+    def test_angle_brackets_inside_attribute_values_do_not_open_a_text_node(self) -> None:
+        template = (
+            '<span [class.on]="a > 0" [class.off]="a < 0">Puntuación: {{ a }}</span><b>Hola</b>'
+        )
+        wrapped, keys = wrap_template(template)
+        self.assertEqual(keys, ["Hola"])
+        self.assertIn('[class.on]="a > 0" [class.off]="a < 0">Puntuación: {{ a }}</span>', wrapped)
+        self.assertEqual(plain_text_nodes(template), ["Puntuación:", "Hola"])
+
     def test_escapes_single_quotes_and_collapses_whitespace(self) -> None:
         wrapped, keys = wrap_template("<p>\n  Rock 'n'\n  roll\n</p>")
         self.assertEqual(keys, ["Rock 'n' roll"])
@@ -162,10 +173,14 @@ class CliTest(unittest.TestCase):
         code, out = self.run_cli("--web", str(web), "keys")
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out), {"Dos": "Dos"})
+        (web / "src" / "app" / "features" / "icon.component.html").write_text(
+            '<svg><use [attr.href]="icon" /></svg>', encoding="utf-8"
+        )
         code, out = self.run_cli("--web", str(web), "report")
         self.assertEqual(code, 0)
         self.assertIn("completa", out)
-        self.assertIn("1/1 plantillas completas; 0 textos pendientes.", out)
+        self.assertIn("sin texto", out)  # el icono no cuenta ni a favor ni en contra
+        self.assertIn("1/1 plantillas completas; 0 textos pendientes; 1 sin texto.", out)
 
     def test_wrap_writes_the_template_in_place(self) -> None:
         web = self.make_web("<h1>Título</h1>", {})
@@ -178,3 +193,42 @@ class CliTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TemplateStatementsTest(unittest.TestCase):
+    def test_let_statements_and_entities_are_not_text(self) -> None:
+        template = (
+            "@let msg = parts(notification.message);\n"
+            "<a>{{ 'Autor' | t }}</a>&ngsp;<b>&nbsp;·&nbsp;</b>\n"
+        )
+        self.assertEqual(plain_text_nodes(template), [])
+        wrapped, keys = wrap_template(template)
+        self.assertEqual(keys, [])
+        self.assertEqual(wrapped, template)
+
+    def test_a_translated_key_does_not_leak_into_the_next_literal(self) -> None:
+        template = "{{ 'Nuevo hilo en «{board}»' | t: { board: board()?.name ?? '…' } }}"
+        self.assertEqual(plain_text_nodes(template), [])
+
+    def test_an_escaped_backtick_does_not_close_the_inline_template(self) -> None:
+        source = (
+            "@Component({ template: `<button (click)=\"wrap('\\\\`')\">Código</button>"
+            "<p>Texto después</p>` })"
+        )
+        start, end = inline_template_span(source)
+        self.assertEqual(plain_text_nodes(source[start:end]), ["Código", "Texto después"])
+
+    def test_component_inputs_are_bound_as_inputs_not_dom_attributes(self) -> None:
+        wrapped, keys = wrap_template(
+            '<app-report-dialog title="Denunciar mensaje" /><input placeholder="Tu nombre" />'
+        )
+        self.assertEqual(keys, ["Denunciar mensaje", "Tu nombre"])
+        self.assertIn("""<app-report-dialog [title]="'Denunciar mensaje' | t" />""", wrapped)
+        self.assertIn("""<input [attr.placeholder]="'Tu nombre' | t" />""", wrapped)
+
+    def test_typescript_escapes_are_resolved_in_keys(self) -> None:
+        self.assertEqual(
+            unescape_key("Hoy aprendí que…\\n\\n**Lo que me funcionó:**"),
+            "Hoy aprendí que…\n\n**Lo que me funcionó:**",
+        )
+        self.assertEqual(unescape_key("l\\'eau \\\\ fin"), "l'eau \\ fin")

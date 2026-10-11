@@ -53,6 +53,8 @@ import {
   withReaction, withReplyAppended,
 } from './thread-page';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /** Backup poll for new replies; the live channel is the fast path. */
 const POLL_EVERY_MS = 60000;
@@ -69,7 +71,7 @@ const REPLY_MAX_LENGTH = 20000;
 @Component({
   selector: 'app-thread',
   standalone: true,
-  imports: [CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+  imports: [TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
     ThreadDecorateDialogComponent, ThreadStaffToolsComponent, MenuKeysDirective,
     PresenceDotComponent, MemberHoverDirective,
@@ -82,6 +84,7 @@ const REPLY_MAX_LENGTH = 20000;
 export class ThreadComponent implements OnDestroy, OnInit {
 
   private readonly title = inject(Title);
+  private readonly i18n = inject(I18nService);
   private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
@@ -321,7 +324,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.warningPost.set(null);
         this.toast.info(`Aviso enviado a ${post.author.username}.`);
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo enviar el aviso.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar el aviso.'))),
     });
   }
 
@@ -415,17 +418,17 @@ export class ThreadComponent implements OnDestroy, OnInit {
   /** Staff: quick action that sends the message to the queue as spam. */
   async flagSpam(post: Post): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Marcar como spam',
-      message: 'Se abrirá una denuncia automática y el mensaje quedará señalado para el equipo.',
-      confirmLabel: 'Marcar spam',
+      title: this.i18n.t('Marcar como spam'),
+      message: this.i18n.t('Se abrirá una denuncia automática y el mensaje quedará señalado para el equipo.'),
+      confirmLabel: this.i18n.t('Marcar spam'),
       danger: true,
     });
     if (!confirmed) {
       return;
     }
     this.moderationApi.flagPostAsSpam(post.id).subscribe({
-      next: () => this.toast.info('Mensaje marcado como spam y enviado a la cola de revisión.'),
-      error: () => this.toast.error('No se pudo marcar como spam.'),
+      next: () => this.toast.info(this.i18n.t('Mensaje marcado como spam y enviado a la cola de revisión.')),
+      error: () => this.toast.error(this.i18n.t('No se pudo marcar como spam.')),
     });
   }
 
@@ -449,7 +452,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
       },
       error: () => {
         this.replacePost(previous);
-        this.toast.error('No se pudo registrar la reacción.');
+        this.toast.error(this.i18n.t('No se pudo registrar la reacción.'));
       },
     });
   }
@@ -480,7 +483,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         const current = this.thread()?.posts.items.find((item) => item.id === post.id);
         this.replacePost({ ...(current ?? post), thanksCount: previous.thanksCount,
           thankedByMe: previous.thankedByMe });
-        this.toast.error('No se pudo registrar el agradecimiento.');
+        this.toast.error(this.i18n.t('No se pudo registrar el agradecimiento.'));
       },
     });
   }
@@ -526,7 +529,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
       },
       error: (error) => {
         this.sending.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo publicar la respuesta.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo publicar la respuesta.')));
       },
     });
   }
@@ -588,9 +591,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.api.createReport(postId, report.reason, report.category).subscribe({
       next: () => {
         this.reportingPostId.set(null);
-        this.toast.info('Denuncia enviada. El equipo la revisará pronto.');
+        this.toast.info(this.i18n.t('Denuncia enviada. El equipo la revisará pronto.'));
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo enviar la denuncia.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar la denuncia.'))),
     });
   }
 
@@ -627,7 +630,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.api.setBestAnswer(current.publicKey || current.id, post.publicKey || post.id).subscribe({
       error: () => {
         this.thread.set({ ...current, bestAnswerPostId: previous });
-        this.toast.error('No se pudo marcar la solución.');
+        this.toast.error(this.i18n.t('No se pudo marcar la solución.'));
       },
     });
   }
@@ -642,7 +645,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.api.clearBestAnswer(current.publicKey || current.id).subscribe({
       error: () => {
         this.thread.set({ ...current, bestAnswerPostId: previous });
-        this.toast.error('No se pudo retirar la solución.');
+        this.toast.error(this.i18n.t('No se pudo retirar la solución.'));
       },
     });
   }
@@ -654,7 +657,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     const url = window.location.origin + window.location.pathname
         + '?page=' + this.currentPage() + '#post-' + (post.publicKey || post.id);
     void navigator.clipboard?.writeText(url);
-    this.toast.info('Enlace del mensaje copiado.');
+    this.toast.info(this.i18n.t('Enlace del mensaje copiado.'));
   }
 
   // ---- Borrador de respuesta ----
@@ -688,7 +691,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
           this.supportNudge.offer();
         }
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo editar el mensaje.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo editar el mensaje.'))),
     });
   }
 
@@ -708,11 +711,11 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     const lastOne = current.posts.totalElements <= 1;
     const confirmed = await this.confirm.confirm({
-      title: 'Eliminar mensaje',
+      title: this.i18n.t('Eliminar mensaje'),
       message: lastOne
-          ? 'Es el único mensaje del hilo: el hilo completo se eliminará con él.'
-          : 'El mensaje dejará de verse en el hilo. Esta acción se registra.',
-      confirmLabel: 'Eliminar',
+          ? this.i18n.t('Es el único mensaje del hilo: el hilo completo se eliminará con él.')
+          : this.i18n.t('El mensaje dejará de verse en el hilo. Esta acción se registra.'),
+      confirmLabel: this.i18n.t('Eliminar'),
       danger: true,
     });
     if (!confirmed) {
@@ -721,14 +724,14 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.api.deletePost(post.publicKey || post.id).subscribe({
       next: () => {
         if (lastOne) {
-          this.toast.info('El hilo se ha eliminado con su último mensaje.');
+          this.toast.info(this.i18n.t('El hilo se ha eliminado con su último mensaje.'));
           void this.router.navigate(['/c', current.categorySlug]);
           return;
         }
         this.dropPost(post);
-        this.toast.info('Mensaje eliminado.');
+        this.toast.info(this.i18n.t('Mensaje eliminado.'));
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo eliminar el mensaje.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el mensaje.'))),
     });
   }
 
@@ -826,13 +829,13 @@ export class ThreadComponent implements OnDestroy, OnInit {
         const draft = this.drafts.load('reply.' + thread.id);
         if (draft && !this.replyBox().trim()) {
           this.replyBox.set(draft);
-          this.toast.info('Hemos recuperado el borrador que dejaste a medio escribir.');
+          this.toast.info(this.i18n.t('Hemos recuperado el borrador que dejaste a medio escribir.'));
         }
         this.scrollToHash();
       },
       error: () => {
         this.loading.set(false);
-        this.toast.error('Hilo no encontrado.');
+        this.toast.error(this.i18n.t('Hilo no encontrado.'));
       },
     });
   }
@@ -863,7 +866,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         });
         this.load(current.publicKey || current.id, location.page);
       },
-      error: () => this.toast.info('Ese mensaje ya no está disponible.'),
+      error: () => this.toast.info(this.i18n.t('Ese mensaje ya no está disponible.')),
     });
   }
 

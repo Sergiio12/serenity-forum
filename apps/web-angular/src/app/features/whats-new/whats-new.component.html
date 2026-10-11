@@ -2,29 +2,29 @@
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="clock" [size]="18" /> Novedades</h1>
-    <p class="subtitle">Los últimos mensajes de todo el foro, del más reciente al más antiguo.</p>
+    <h1><app-icon name="clock" [size]="18" /> {{ 'Novedades' | t }}</h1>
+    <p class="subtitle">{{ 'Los últimos mensajes de todo el foro, del más reciente al más antiguo.' | t }}</p>
   </div>
 </div>
 
 <section class="card">
   <div class="card-header">
-    <h2>Últimos mensajes</h2>
+    <h2>{{ 'Últimos mensajes' | t }}</h2>
     <span class="spacer"></span>
     <span class="muted">{{ feed().totalElements }} {{ feed().totalElements === 1 ? 'mensaje' : 'mensajes' }}</span>
   </div>
 
   @if (loading()) {
-    <div class="loading">Cargando novedades…</div>
+    <div class="loading">{{ 'Cargando novedades…' | t }}</div>
   } @else if (failed()) {
     <div class="empty-state">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
-      <h3>No pudimos cargar las novedades</h3>
-      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-      <button class="btn btn-ghost" type="button" (click)="load(currentPage())">Reintentar</button>
+      <h3>{{ 'No pudimos cargar las novedades' | t }}</h3>
+      <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+      <button class="btn btn-ghost" type="button" (click)="load(currentPage())">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (feed().items.length === 0) {
-    <div class="empty-state"><h3>Todavía tranquilo por aquí</h3><p>No hay mensajes publicados todavía.</p></div>
+    <div class="empty-state"><h3>{{ 'Todavía tranquilo por aquí' | t }}</h3><p>{{ 'No hay mensajes publicados todavía.' | t }}</p></div>
   } @else {
     @for (item of feed().items; track item.post.id) {
       <article class="feed-row" [class.collapsed]="isIgnored(item)">
@@ -32,27 +32,27 @@
         <div class="feed-main">
           <div class="feed-line">
             <a [routerLink]="['/miembros', item.post.author.username]" [appMemberCard]="item.post.author"><strong>{{ item.post.author.username }}</strong></a>
-            <span class="muted">{{ item.openingPost ? 'abrió el hilo' : 'respondió en' }}</span>
+            <span class="muted">{{ item.openingPost ? ('abrió el hilo' | t) : ('respondió en' | t) }}</span>
             <a [routerLink]="['/t', item.threadKey || item.threadId]" [fragment]="postFragment(item)">{{ item.threadTitle }}</a>
           </div>
           @if (isIgnored(item)) {
             <p class="excerpt cover ignored" role="note">
               <app-icon name="eye-off" [size]="13" aria-hidden="true" />
-              Estás ignorando a {{ item.post.author.username }}.
-              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item)">Mostrar igualmente</button>
+              {{ 'Estás ignorando a {name}.' | t: { name: item.post.author.username } }}
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item)">{{ 'Mostrar igualmente' | t }}</button>
             </p>
           } @else if (isCovered(item)) {
             <p class="excerpt cover sensitive" role="note">
               <app-icon name="warn" [size]="13" aria-hidden="true" />
-              Contenido que algunas personas pueden encontrar difícil.
-              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item)">Mostrar</button>
+              {{ 'Contenido que algunas personas pueden encontrar difícil.' | t }}
+              <button class="btn btn-link btn-sm" type="button" (click)="reveal(item)">{{ 'Mostrar' | t }}</button>
             </p>
           } @else {
             <p class="excerpt">{{ plainExcerpt(item.post.content) }}</p>
           }
           <span class="muted">{{ item.categoryName }} · {{ item.post.createdAt | timeAgo }}</span>
         </div>
-        <div class="feed-like muted" title="Puntuación de reacciones"><app-icon name="star" [size]="13" /> {{ item.post.reactionScore }}</div>
+        <div class="feed-like muted" [attr.title]="'Puntuación de reacciones' | t"><app-icon name="star" [size]="13" /> {{ item.post.reactionScore }}</div>
       </article>
     }
 

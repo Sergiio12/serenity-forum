@@ -10,4 +10,4 @@ pipe y envuelve plantillas nuevas para que el trabajo de traducir empiece
 desde una lista y no desde cero. Todo offline y con la librería estándar.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

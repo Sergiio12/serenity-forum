@@ -9,6 +9,8 @@ import { EditHistoryService } from '../../core/edit-history.service';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { renderRichText } from '../rich-text';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /**
  * Modal listing the edit history of a message with a restore action per
@@ -17,7 +19,7 @@ import { renderRichText } from '../rich-text';
 @Component({
   selector: 'app-edit-history-dialog',
   standalone: true,
-  imports: [AppIconComponent, AvatarComponent, RelativeTimePipe, FocusOnShowDirective],
+  imports: [TPipe, AppIconComponent, AvatarComponent, RelativeTimePipe, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './edit-history-dialog.component.html',
   styles: `
@@ -89,6 +91,7 @@ export class EditHistoryDialogComponent implements OnInit {
   readonly restored = output<Post>();
 
   private readonly history = inject(EditHistoryService);
+  private readonly i18n = inject(I18nService);
   private readonly toast = inject(FeedbackService);
 
   readonly auth = inject(AuthStore);
@@ -107,7 +110,7 @@ export class EditHistoryDialogComponent implements OnInit {
       },
       error: () => {
         this.loading.set(false);
-        this.toast.error('No se pudo cargar el historial de ediciones.');
+        this.toast.error(this.i18n.t('No se pudo cargar el historial de ediciones.'));
       },
     });
   }
@@ -126,7 +129,7 @@ export class EditHistoryDialogComponent implements OnInit {
       },
       error: () => {
         this.restoringId.set(null);
-        this.toast.error('No se pudo restaurar la revisión.');
+        this.toast.error(this.i18n.t('No se pudo restaurar la revisión.'));
       },
     });
   }

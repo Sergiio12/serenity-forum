@@ -11,26 +11,28 @@ import { notificationLink } from '../../core/notification-link';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const PAGE_SIZE = 15;
 
 const DAY_MS = 86_400_000;
 
 /** «Hoy», «Ayer», then the weekday inside the week, then the date. */
-function dayLabel(iso: string): string {
+function dayLabel(iso: string, i18n: I18nService): string {
   const date = new Date(iso);
   const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOf(new Date()) - startOf(date)) / DAY_MS);
   if (days <= 0) {
-    return 'Hoy';
+    return i18n.t('Hoy');
   }
   if (days === 1) {
-    return 'Ayer';
+    return i18n.t('Ayer');
   }
   const options: Intl.DateTimeFormatOptions = days < 7
     ? { weekday: 'long' }
     : { day: 'numeric', month: 'long', ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) };
-  const label = new Intl.DateTimeFormat('es-ES', options).format(date);
+  const label = new Intl.DateTimeFormat(i18n.locale(), options).format(date);
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
@@ -43,13 +45,14 @@ function dayLabel(iso: string): string {
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [AppIconComponent, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe],
+  imports: [TPipe, AppIconComponent, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',
 })
 export class NotificationsComponent {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
   private readonly store = inject(NotificationStore);
@@ -66,7 +69,7 @@ export class NotificationsComponent {
     const items = this.page()?.items ?? [];
     const groups: { label: string; items: AppNotification[] }[] = [];
     for (const item of items) {
-      const label = dayLabel(item.createdAt);
+      const label = dayLabel(item.createdAt, this.i18n);
       const last = groups[groups.length - 1];
       if (last && last.label === label) {
         last.items.push(item);
@@ -98,7 +101,7 @@ export class NotificationsComponent {
         this.store.refresh();
       },
       error: () => {
-        this.toast.error('No se pudieron cargar las notificaciones.');
+        this.toast.error(this.i18n.t('No se pudieron cargar las notificaciones.'));
         this.loading.set(false);
         this.failed.set(true);
       },

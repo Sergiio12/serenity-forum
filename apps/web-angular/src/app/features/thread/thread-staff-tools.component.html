@@ -1,26 +1,26 @@
 @let t = thread();
 <div class="mod-strip">
-  <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> Moderación</span>
+  <span class="mod-strip-label"><app-icon name="shield" [size]="13" /> {{ 'Moderación' | t }}</span>
   <button class="mod-strip-btn" type="button" (click)="moderate(!t.sticky, t.locked)" [attr.aria-pressed]="t.sticky">
-    <app-icon name="pin" [size]="13" /> {{ t.sticky ? 'Quitar fijado' : 'Fijar' }}
+    <app-icon name="pin" [size]="13" /> {{ t.sticky ? ('Quitar fijado' | t) : ('Fijar' | t) }}
   </button>
   <button class="mod-strip-btn" type="button" (click)="moderate(t.sticky, !t.locked)" [attr.aria-pressed]="t.locked">
     @if (t.locked) {
-      <app-icon name="unlock" [size]="13" /> Abrir
+      <app-icon name="unlock" [size]="13" /> {{ 'Abrir' | t }}
     } @else {
-      <app-icon name="lock" [size]="13" /> Cerrar
+      <app-icon name="lock" [size]="13" /> {{ 'Cerrar' | t }}
     }
   </button>
   <button class="mod-strip-btn" type="button" (click)="togglePanel()" [attr.aria-expanded]="panelOpen()">
-    <app-icon name="gear" [size]="13" /> Gestionar
+    <app-icon name="gear" [size]="13" /> {{ 'Gestionar' | t }}
   </button>
   @if (t.deleted) {
     <button class="mod-strip-btn restore" type="button" (click)="restoreThread()">
-      <app-icon name="restore" [size]="13" /> Restaurar
+      <app-icon name="restore" [size]="13" /> {{ 'Restaurar' | t }}
     </button>
   } @else {
     <button class="mod-strip-btn danger" type="button" (click)="removeThread()">
-      <app-icon name="trash" [size]="13" /> Eliminar hilo
+      <app-icon name="trash" [size]="13" /> {{ 'Eliminar hilo' | t }}
     </button>
   }
 </div>
@@ -28,17 +28,17 @@
 @if (panelOpen()) {
   <div class="card staff-panel">
     <div class="card-body">
-      <h3>Herramientas del hilo</h3>
+      <h3>{{ 'Herramientas del hilo' | t }}</h3>
       <label>
-        Nuevo título
+        {{ 'Nuevo título' | t }}
         <input type="text" maxlength="150" [value]="renameBox()"
                (input)="renameBox.set($any($event.target).value)" />
       </label>
       <button class="btn btn-primary btn-sm" type="button" (click)="applyRename()">
-        <app-icon name="edit" [size]="13" /> Renombrar
+        <app-icon name="edit" [size]="13" /> {{ 'Renombrar' | t }}
       </button>
       <label>
-        Mover al foro
+        {{ 'Mover al foro' | t }}
         <select [value]="moveTarget()" (change)="moveTarget.set($any($event.target).value)">
           @for (group of boards(); track group.slug) {
             <optgroup [label]="group.name">
@@ -50,7 +50,7 @@
         </select>
       </label>
       <button class="btn btn-primary btn-sm" type="button" (click)="applyMove()">
-        <app-icon name="move" [size]="13" /> Mover
+        <app-icon name="move" [size]="13" /> {{ 'Mover' | t }}
       </button>
     </div>
   </div>

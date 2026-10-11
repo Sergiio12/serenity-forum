@@ -5,6 +5,7 @@ import { MemberCard } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../icon/icon.component';
 import { renderRichText } from '../rich-text';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 // Prefijos únicos por instancia: un hilo puede mostrar varios editores a la vez.
 let nextEditorId = 0;
@@ -17,33 +18,33 @@ let nextEditorId = 0;
 @Component({
   selector: 'app-post-editor',
   standalone: true,
-  imports: [FormsModule, AppIconComponent],
+  imports: [TPipe, FormsModule, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="post-editor">
-      <div class="editor-toolbar" role="toolbar" aria-label="Formato del mensaje">
-        <button class="tool-btn" type="button" title="Negrita" (click)="wrapSelection('**')" aria-label="Negrita">
+      <div class="editor-toolbar" role="toolbar" [attr.aria-label]="'Formato del mensaje' | t">
+        <button class="tool-btn" type="button" [attr.title]="'Negrita' | t" (click)="wrapSelection('**')" [attr.aria-label]="'Negrita' | t">
           <app-icon name="bold" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Cursiva" (click)="wrapSelection('*')" aria-label="Cursiva">
+        <button class="tool-btn" type="button" [attr.title]="'Cursiva' | t" (click)="wrapSelection('*')" [attr.aria-label]="'Cursiva' | t">
           <app-icon name="italic" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Cita" (click)="prefixLines('> ')" aria-label="Cita">
+        <button class="tool-btn" type="button" [attr.title]="'Cita' | t" (click)="prefixLines('> ')" [attr.aria-label]="'Cita' | t">
           <app-icon name="quote" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Código" (click)="wrapSelection('\`')" aria-label="Código">
+        <button class="tool-btn" type="button" [attr.title]="'Código' | t" (click)="wrapSelection('\`')" [attr.aria-label]="'Código' | t">
           <app-icon name="code" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Lista" (click)="prefixLines('- ')" aria-label="Lista">
+        <button class="tool-btn" type="button" [attr.title]="'Lista' | t" (click)="prefixLines('- ')" [attr.aria-label]="'Lista' | t">
           <app-icon name="list" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Mencionar a alguien" (click)="insertAtCursor('@')" aria-label="Mencionar">
+        <button class="tool-btn" type="button" [attr.title]="'Mencionar a alguien' | t" (click)="insertAtCursor('@')" [attr.aria-label]="'Mencionar' | t">
           <app-icon name="at" [size]="14" />
         </button>
         <span class="spacer"></span>
         <button class="tool-btn preview-toggle" type="button" (click)="preview.set(!preview())"
-                [class.active]="preview()" aria-label="Vista previa">
-          <app-icon name="eye" [size]="14" /> Vista previa
+                [class.active]="preview()" [attr.aria-label]="'Vista previa' | t">
+          <app-icon name="eye" [size]="14" /> {{ 'Vista previa' | t }}
         </button>
       </div>
 
@@ -65,7 +66,7 @@ let nextEditorId = 0;
       }
 
       @if (suggestions().length > 0) {
-        <ul class="mention-list" role="listbox" aria-label="Miembros" [id]="uid + '-mentions'">
+        <ul class="mention-list" role="listbox" [attr.aria-label]="'Miembros' | t" [id]="uid + '-mentions'">
           @for (option of suggestions(); track option.username; let i = $index) {
             <li role="option" [id]="uid + '-mention-' + i" [attr.aria-selected]="i === activeSuggestion()"
                 [class.active]="i === activeSuggestion()" (mousedown)="pickSuggestion(option.username)">

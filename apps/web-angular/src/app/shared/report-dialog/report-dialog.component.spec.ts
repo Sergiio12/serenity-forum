@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ReportDialogComponent, ReportSubmission } from './report-dialog.component';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 describe('ReportDialogComponent — denuncia compartida', () => {
   let fixture: ComponentFixture<ReportDialogComponent>;
@@ -19,6 +20,18 @@ describe('ReportDialogComponent — denuncia compartida', () => {
   });
 
   const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
+
+  afterEach(() => TestBed.inject(I18nService).set('es'));
+
+  it('los motivos del catálogo (tk) y el título del padre se traducen al cambiar de idioma (B-44)', () => {
+    TestBed.inject(I18nService).set('en');
+    fixture.detectChanges();
+
+    const labels = Array.from(element().querySelectorAll('.report-category-label')).map((chip) => chip.textContent!.trim());
+    expect(labels).toEqual(['Breaks the rules', 'Spam or advertising', "I'm worried about this person"]);
+    expect(element().querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('Report post');
+    expect(element().querySelector('.muted')!.textContent).toContain('The moderation team will review it.');
+  });
 
   it('ofrece los tres motivos de siempre y arranca en «rompe las normas»', () => {
     const chips = Array.from(element().querySelectorAll<HTMLButtonElement>('.report-category'));

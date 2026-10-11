@@ -7,6 +7,8 @@ import { problemMessage } from '../../core/problem-detail';
 import { TagService } from '../../core/tag.service';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /** What the dialog saved, for the thread header to show at once. */
 export interface ThreadDecoration {
@@ -23,13 +25,14 @@ export interface ThreadDecoration {
 @Component({
   selector: 'app-thread-decorate-dialog',
   standalone: true,
-  imports: [AppIconComponent, FocusOnShowDirective],
+  imports: [TPipe, AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread-decorate-dialog.component.html',
   styleUrl: './thread-decorate-dialog.component.scss',
 })
 export class ThreadDecorateDialogComponent {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly tagService = inject(TagService);
   private readonly toast = inject(FeedbackService);
 
@@ -93,13 +96,13 @@ export class ThreadDecorateDialogComponent {
           },
           error: (error) => {
             this.saving.set(false);
-            this.toast.error(problemMessage(error, 'No se pudieron guardar las etiquetas.'));
+            this.toast.error(problemMessage(error, this.i18n.t('No se pudieron guardar las etiquetas.')));
           },
         });
       },
       error: (error) => {
         this.saving.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo guardar el prefijo.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo guardar el prefijo.')));
       },
     });
   }

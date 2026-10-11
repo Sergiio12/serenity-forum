@@ -1,18 +1,18 @@
 @if (notFound()) {
-  <app-breadcrumbs [items]="[{ label: 'Foro no encontrado' }]" />
+  <app-breadcrumbs [items]="[{ label: 'Foro no encontrado' | t }]" />
   <div class="empty-state">
     <app-icon name="warn" [size]="26" aria-hidden="true" />
-    <h3>Este foro no existe</h3>
-    <p>No hay dónde publicar el hilo: puede que el enlace esté mal escrito o que el equipo lo haya reorganizado.</p>
-    <a class="btn btn-ghost" routerLink="/">Volver a la portada</a>
+    <h3>{{ 'Este foro no existe' | t }}</h3>
+    <p>{{ 'No hay dónde publicar el hilo: puede que el enlace esté mal escrito o que el equipo lo haya reorganizado.' | t }}</p>
+    <a class="btn btn-ghost" routerLink="/">{{ 'Volver a la portada' | t }}</a>
   </div>
 } @else {
 <app-breadcrumbs [items]="crumbs()" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="edit" [size]="18" /> Nuevo hilo en «{{ board()?.name ?? '…' }}»</h1>
-    <p class="subtitle">Un título claro y un primer mensaje con contexto consiguen mejores respuestas.</p>
+    <h1><app-icon name="edit" [size]="18" /> {{ 'Nuevo hilo en «{board}»' | t: { board: board()?.name ?? '…' } }}</h1>
+    <p class="subtitle">{{ 'Un título claro y un primer mensaje con contexto consiguen mejores respuestas.' | t }}</p>
   </div>
 </div>
 
@@ -24,7 +24,7 @@
 
     <form (ngSubmit)="submit()">
       <div class="form-field">
-        <label for="title">Título (5–150 caracteres)</label>
+        <label for="title">{{ 'Título (5–150 caracteres)' | t }}</label>
         <input id="title" type="text" name="title" maxlength="150"
                [ngModel]="title()" (ngModelChange)="onTitleInput($event)" required />
         <div class="char-count" aria-hidden="true">{{ title().length }} / 150</div>
@@ -32,20 +32,20 @@
 
       @if (similar().length > 0) {
         <div class="similar-threads" role="note">
-          <h4><app-icon name="book" [size]="13" /> Hilos similares</h4>
-          <p class="muted">Quizá tu duda ya tenga respuesta en estos hilos:</p>
+          <h4><app-icon name="book" [size]="13" /> {{ 'Hilos similares' | t }}</h4>
+          <p class="muted">{{ 'Quizá tu duda ya tenga respuesta en estos hilos:' | t }}</p>
           <ul>
             @for (item of similar(); track item.id) {
               <li><a [routerLink]="['/t', item.publicKey || item.id]">{{ item.title }}</a>
-                <span class="muted">· {{ item.replyCount }} respuestas</span></li>
+                <span class="muted">· {{ '{n} respuestas' | t: { n: item.replyCount } }}</span></li>
             }
           </ul>
         </div>
       }
 
       @if (templatesVisible) {
-        <div class="guided-starts" aria-label="Plantillas guiadas">
-          <span class="guided-title"><app-icon name="template" [size]="14" /> ¿No sabes por dónde empezar?</span>
+        <div class="guided-starts" [attr.aria-label]="'Plantillas guiadas' | t">
+          <span class="guided-title"><app-icon name="template" [size]="14" /> {{ '¿No sabes por dónde empezar?' | t }}</span>
           @for (template of templates; track template.id) {
             <button type="button" class="guided-chip" [class.used]="templateUsed() === template.id"
                     (click)="applyTemplate(template.id)" [title]="template.hint">
@@ -56,18 +56,18 @@
       }
 
       <div class="form-field">
-        <label for="content">Mensaje (10–20000 caracteres)</label>
+        <label for="content">{{ 'Mensaje (10–20000 caracteres)' | t }}</label>
         <app-post-editor inputId="content" [value]="content()" (valueChange)="onContentInput($event)" [rows]="10" [maxLength]="20000"
                          (saveShortcut)="submit()"
-                         placeholder="Cuenta qué llevas dentro. Experiencias sí, diagnósticos no." />
+                         [placeholder]="'Cuenta qué llevas dentro. Experiencias sí, diagnósticos no.' | t" />
         <div class="char-count" [class.over]="content().length > 20000" aria-hidden="true">{{ content().length }} / 20000</div>
       </div>
 
       <div class="form-grid-2">
         <div class="form-field">
-          <label for="prefix">Prefijo del hilo (opcional)</label>
+          <label for="prefix">{{ 'Prefijo del hilo (opcional)' | t }}</label>
           <select id="prefix" name="prefix" [ngModel]="prefix()" (ngModelChange)="prefix.set($event)">
-            <option value="">Sin prefijo</option>
+            <option value="">{{ 'Sin prefijo' | t }}</option>
             @for (option of prefixList(); track option.key) {
               <option [value]="option.key">{{ option.title }}</option>
             }
@@ -75,19 +75,19 @@
         </div>
 
         <div class="form-field">
-          <label for="tags">Etiquetas (hasta 5, separadas por comas)</label>
+          <label for="tags">{{ 'Etiquetas (hasta 5, separadas por comas)' | t }}</label>
           <input id="tags" type="text" name="tags" autocomplete="off" [ngModel]="tagBox()"
                  (ngModelChange)="onTagInput($event)"
-                 placeholder="p. ej. ansiedad, respiración, hábitos" list="tag-suggestions" />
+                 [attr.placeholder]="'p. ej. ansiedad, respiración, hábitos' | t" list="tag-suggestions" />
           <datalist id="tag-suggestions">
             @for (suggestion of tagSuggestions(); track suggestion.slug) {
-              <option [value]="suggestion.title">{{ suggestion.useCount }} usos</option>
+              <option [value]="suggestion.title">{{ '{n} usos' | t: { n: suggestion.useCount } }}</option>
             }
           </datalist>
           @if (tooManyTags) {
-            <p class="field-hint warn" role="status">Un hilo admite hasta 5 etiquetas: solo se guardarán las cinco primeras.</p>
+            <p class="field-hint warn" role="status">{{ 'Un hilo admite hasta 5 etiquetas: solo se guardarán las cinco primeras.' | t }}</p>
           } @else if (tagCount > 0) {
-            <p class="field-hint" aria-hidden="true">{{ tagCount }} / 5 etiquetas</p>
+            <p class="field-hint" aria-hidden="true">{{ '{n} / 5 etiquetas' | t: { n: tagCount } }}</p>
           }
         </div>
       </div>
@@ -95,48 +95,48 @@
       <div class="form-field sensitive-toggle">
         <label class="check-label">
           <input type="checkbox" [checked]="sensitive()" (change)="sensitive.set($any($event.target).checked)" />
-          <app-icon name="warn" [size]="13" /> Marcar como contenido sensible
+          <app-icon name="warn" [size]="13" /> {{ 'Marcar como contenido sensible' | t }}
         </label>
       </div>
 
       <div class="form-field poll-toggle">
         <label class="check-label">
           <input type="checkbox" [checked]="pollEnabled()" (change)="togglePoll()" />
-          <app-icon name="chart" [size]="13" /> Añadir una encuesta al hilo
+          <app-icon name="chart" [size]="13" /> {{ 'Añadir una encuesta al hilo' | t }}
         </label>
       </div>
 
       @if (pollEnabled()) {
         <div class="poll-editor">
           <div class="form-field">
-            <label for="poll-question">Pregunta de la encuesta (3–200 caracteres)</label>
+            <label for="poll-question">{{ 'Pregunta de la encuesta (3–200 caracteres)' | t }}</label>
             <input id="poll-question" type="text" name="pollQuestion" maxlength="200"
                    [ngModel]="pollQuestion()" (ngModelChange)="pollQuestion.set($event)"
-                   placeholder="p. ej. ¿Qué te ayuda más cuando estás ansioso/a?" />
+                   [attr.placeholder]="'p. ej. ¿Qué te ayuda más cuando estás ansioso/a?' | t" />
           </div>
-          <p class="poll-hint">Entre 2 y 10 opciones, de hasta 120 caracteres y sin repetir. Cada miembro emite un voto y puede cambiarlo hasta que cierres la encuesta.</p>
+          <p class="poll-hint">{{ 'Entre 2 y 10 opciones, de hasta 120 caracteres y sin repetir. Cada miembro emite un voto y puede cambiarlo hasta que cierres la encuesta.' | t }}</p>
           @for (option of pollOptions(); track $index) {
             <div class="poll-option-row">
               <input type="text" maxlength="120" [ngModel]="option" (ngModelChange)="writePollOption($index, $event)"
-                     [placeholder]="'Opción ' + ($index + 1)" [attr.aria-label]="'Opción ' + ($index + 1)" />
+                     [placeholder]="'Opción {n}' | t: { n: $index + 1 }" [attr.aria-label]="'Opción {n}' | t: { n: $index + 1 }" />
               @if (pollOptions().length > 2) {
                 <button class="btn btn-ghost btn-sm" type="button" (click)="removePollOption($index)"
-                        [attr.aria-label]="'Quitar opción ' + ($index + 1)"><app-icon name="close" [size]="11" /></button>
+                        [attr.aria-label]="'Quitar opción {n}' | t: { n: $index + 1 }"><app-icon name="close" [size]="11" /></button>
               }
             </div>
           }
           @if (pollOptions().length < 10) {
-            <button class="btn btn-ghost btn-sm" type="button" (click)="addPollOption()">+ Añadir opción</button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="addPollOption()">{{ '+ Añadir opción' | t }}</button>
           }
         </div>
       }
 
       <div class="editor-actions">
-        <a class="btn btn-ghost" [routerLink]="['/c', board()?.slug]">Cancelar</a>
+        <a class="btn btn-ghost" [routerLink]="['/c', board()?.slug]">{{ 'Cancelar' | t }}</a>
         <span class="spacer"></span>
         <button class="btn btn-brand" type="submit" [disabled]="sending() || !board()" [class.busy]="sending()"
-                title="Ctrl+Intro también publica">
-          Publicar hilo
+                [attr.title]="'Ctrl+Intro también publica' | t">
+          {{ 'Publicar hilo' | t }}
         </button>
       </div>
     </form>

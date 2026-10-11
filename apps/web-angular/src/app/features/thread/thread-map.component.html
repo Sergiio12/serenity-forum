@@ -1,12 +1,12 @@
 @if (summary(); as map) {
-  <section class="thread-map" [class.open]="open()" aria-label="Mapa del hilo">
+  <section class="thread-map" [class.open]="open()" [attr.aria-label]="'Mapa del hilo' | t">
     <button type="button" class="map-strip" (click)="toggle()" [attr.aria-expanded]="open()">
       <dl class="map-stats">
-        <div><dt>Respuestas</dt><dd>{{ map.replies }}</dd></div>
-        <div><dt>Participantes</dt><dd>{{ map.participants }}</dd></div>
-        <div><dt>Vistas</dt><dd>{{ map.views }}</dd></div>
-        <div><dt>Reacciones</dt><dd>{{ map.reactions }}</dd></div>
-        <div class="map-when"><dt>Última actividad</dt><dd>{{ map.lastPostAt | timeAgo }}</dd></div>
+        <div><dt>{{ 'Respuestas' | t }}</dt><dd>{{ map.replies }}</dd></div>
+        <div><dt>{{ 'Participantes' | t }}</dt><dd>{{ map.participants }}</dd></div>
+        <div><dt>{{ 'Vistas' | t }}</dt><dd>{{ map.views }}</dd></div>
+        <div><dt>{{ 'Reacciones' | t }}</dt><dd>{{ map.reactions }}</dd></div>
+        <div class="map-when"><dt>{{ 'Última actividad' | t }}</dt><dd>{{ map.lastPostAt | timeAgo }}</dd></div>
       </dl>
       <span class="map-faces" aria-hidden="true">
         @for (entry of map.topPosters; track entry.member.username) {
@@ -14,7 +14,7 @@
         }
       </span>
       <span class="map-toggle">
-        {{ open() ? 'Cerrar mapa' : 'Mapa del hilo' }}
+        {{ open() ? ('Cerrar mapa' | t) : ('Mapa del hilo' | t) }}
         <app-icon name="chevron-down" [size]="14" aria-hidden="true" />
       </span>
     </button>
@@ -22,7 +22,7 @@
     @if (open()) {
       <div class="map-body">
         <div class="map-column">
-          <h4><app-icon name="users" [size]="13" aria-hidden="true" /> Quién participa</h4>
+          <h4><app-icon name="users" [size]="13" aria-hidden="true" /> {{ 'Quién participa' | t }}</h4>
           <ul class="map-people">
             @for (entry of map.topPosters; track entry.member.username) {
               <li>
@@ -30,21 +30,21 @@
                 <a [routerLink]="['/miembros', entry.member.username]" [appMemberCard]="entry.member">
                   {{ entry.member.username }}
                 </a>
-                <span class="map-count">{{ entry.posts }} {{ entry.posts === 1 ? 'mensaje' : 'mensajes' }}</span>
+                <span class="map-count">{{ entry.posts }} {{ entry.posts === 1 ? ('mensaje' | t) : ('mensajes' | t) }}</span>
               </li>
             }
           </ul>
           @if (map.participants > map.topPosters.length) {
-            <p class="map-more muted">y {{ map.participants - map.topPosters.length }} más</p>
+            <p class="map-more muted">{{ 'y {n} más' | t: { n: map.participants - map.topPosters.length } }}</p>
           }
           <p class="map-since muted">
-            <app-icon name="clock" [size]="12" aria-hidden="true" /> Abierto {{ map.createdAt | timeAgo }}
+            <app-icon name="clock" [size]="12" aria-hidden="true" /> {{ 'Abierto {when}' | t: { when: (map.createdAt | timeAgo) } }}
           </p>
         </div>
         <div class="map-column">
-          <h4><app-icon name="heart" [size]="13" aria-hidden="true" /> Mensajes destacados</h4>
+          <h4><app-icon name="heart" [size]="13" aria-hidden="true" /> {{ 'Mensajes destacados' | t }}</h4>
           @if (map.popularPosts.length === 0) {
-            <p class="muted map-empty">Todavía ningún mensaje ha recibido reacciones.</p>
+            <p class="muted map-empty">{{ 'Todavía ningún mensaje ha recibido reacciones.' | t }}</p>
           } @else {
             <ul class="map-popular">
               @for (item of map.popularPosts; track item.postId) {
@@ -53,7 +53,7 @@
                     <span class="map-excerpt">{{ item.excerpt }}</span>
                     <span class="map-meta muted">
                       {{ item.author }} · {{ item.createdAt | timeAgo }} ·
-                      <strong>{{ item.reactions }}</strong> {{ item.reactions === 1 ? 'reacción' : 'reacciones' }}
+                      <strong>{{ item.reactions }}</strong> {{ item.reactions === 1 ? ('reacción' | t) : ('reacciones' | t) }}
                     </span>
                   </button>
                 </li>

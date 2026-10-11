@@ -110,7 +110,7 @@ def run_check(web: Path) -> int:
     for problem in problems:
         print(problem)
     translated = sum(1 for u in usages if u.is_template and u.complete)
-    total = sum(1 for u in usages if u.is_template)
+    total = sum(1 for u in usages if u.is_template and not u.textless)
     keys = len(used_keys(usages))
     print(f"i18n: {keys} claves, {translated}/{total} plantillas traducidas,"
           f" {len(problems)} hallazgo(s).")
@@ -119,17 +119,26 @@ def run_check(web: Path) -> int:
 
 def run_report(web: Path) -> int:
     usages = [u for u in scan_tree(web / "src" / "app") if u.is_template]
-    rows = sorted(usages, key=lambda u: (u.complete, -len(u.plain), str(u.path)))
+    rows = sorted(usages, key=lambda u: (u.complete or u.textless, -len(u.plain), str(u.path)))
     width = max(len(rel(web, u.path)) for u in rows)
     print(f"{'plantilla'.ljust(width)}  claves  sin traducir  estado")
     for usage in rows:
-        state = "completa" if usage.complete else ("a medias" if usage.translated else "pendiente")
         print(f"{rel(web, usage.path).ljust(width)}  {len(usage.keys):>6}  {len(usage.plain):>12}"
-              f"  {state}")
+              f"  {state_of(usage)}")
     pending = sum(len(u.plain) for u in usages)
     done = sum(1 for u in usages if u.complete)
-    print(f"\n{done}/{len(usages)} plantillas completas; {pending} textos pendientes.")
+    total = sum(1 for u in usages if not u.textless)
+    print(f"\n{done}/{total} plantillas completas; {pending} textos pendientes;"
+          f" {len(usages) - total} sin texto.")
     return 0
+
+
+def state_of(usage: FileUsage) -> str:
+    if usage.textless:
+        return "sin texto"
+    if usage.complete:
+        return "completa"
+    return "a medias" if usage.translated else "pendiente"
 
 
 def run_keys(web: Path, lang: str) -> int:

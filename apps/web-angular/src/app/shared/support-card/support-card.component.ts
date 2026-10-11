@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { HelpCountryService, HelpWrite, telHref, writeHref } from '../../core/help-country.service';
 import { SupportNudgeService } from '../../core/support-nudge.service';
 import { AppIconComponent } from '../icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * The calm card offered to a member right after a difficult message. It
@@ -14,34 +15,33 @@ import { AppIconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-support-card',
   standalone: true,
-  imports: [RouterLink, AppIconComponent],
+  imports: [TPipe, RouterLink, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (nudge.visible()) {
       <aside class="support-card" role="status" aria-live="polite" aria-labelledby="support-card-title">
         <span class="support-icon" aria-hidden="true"><app-icon name="heart" [size]="18" /></span>
         <div class="support-body">
-          <h2 id="support-card-title">Gracias por contarlo aquí</h2>
+          <h2 id="support-card-title">{{ 'Gracias por contarlo aquí' | t }}</h2>
           <p>
-            Si ahora mismo lo estás pasando mal, no tienes que atravesarlo en soledad. Hay personas
-            disponibles para escucharte a cualquier hora, de forma gratuita y confidencial.
+            {{ 'Si ahora mismo lo estás pasando mal, no tienes que atravesarlo en soledad. Hay personas disponibles para escucharte a cualquier hora, de forma gratuita y confidencial.' | t }}
           </p>
           <ul class="support-lines">
             @if (country().crisis.tel; as tel) {
-              <li><a [href]="href(tel)"><app-icon name="megaphone" [size]="13" /> Línea {{ tel }}</a> <small>{{ country().crisis.note }}</small></li>
+              <li><a [href]="href(tel)"><app-icon name="megaphone" [size]="13" /> {{ 'Línea {tel}' | t: { tel: tel } }}</a> <small>{{ country().crisis.note }}</small></li>
             }
-            <li><a [href]="href(country().emergency)"><app-icon name="megaphone" [size]="13" /> {{ country().emergency }}</a> <small>emergencias, si hay peligro inmediato</small></li>
+            <li><a [href]="href(country().emergency)"><app-icon name="megaphone" [size]="13" /> {{ country().emergency }}</a> <small>{{ 'emergencias, si hay peligro inmediato' | t }}</small></li>
             @if (country().write; as write) {
               <li>
                 <a [href]="writeHref(write)" [attr.target]="write.sms ? null : '_blank'" [attr.rel]="write.sms ? null : 'noopener'"><app-icon name="mail" [size]="13" /> {{ write.label }}</a>
-                <small>si prefieres escribir: {{ write.detail }}</small>
+                <small>{{ 'si prefieres escribir: {detail}' | t: { detail: write.detail } }}</small>
               </li>
             }
-            <li><a routerLink="/ayuda" (click)="nudge.dismiss()"><app-icon name="book" [size]="13" /> Recursos de ayuda</a> <small>otros países y maneras de pedir apoyo</small></li>
+            <li><a routerLink="/ayuda" (click)="nudge.dismiss()"><app-icon name="book" [size]="13" /> {{ 'Recursos de ayuda' | t }}</a> <small>{{ 'otros países y maneras de pedir apoyo' | t }}</small></li>
           </ul>
-          <p class="support-note">Este foro no sustituye la atención profesional; el equipo está cerca si lo necesitas.</p>
+          <p class="support-note">{{ 'Este foro no sustituye la atención profesional; el equipo está cerca si lo necesitas.' | t }}</p>
         </div>
-        <button type="button" class="support-close" (click)="nudge.dismiss()" aria-label="Cerrar">
+        <button type="button" class="support-close" (click)="nudge.dismiss()" [attr.aria-label]="'Cerrar' | t">
           <app-icon name="close" [size]="14" />
         </button>
       </aside>

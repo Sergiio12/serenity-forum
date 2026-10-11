@@ -4,6 +4,48 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.111.0] — 2026-10-11
+
+### Añadido
+
+- **Internacionalización, fase 2a: leer y participar** (BACKLOG B-44, ADR 0026). En inglés ya se puede
+  recorrer un **foro** (listado, orden, filtro por prefijo, estados vacíos), leer y escribir en un
+  **hilo** (cabecera, mensajes, presencia, ediciones e historial, reacciones y agradecimientos, cita
+  múltiple, menú de acciones, denuncia, cuarentena y revisión, mapa del hilo, encuesta, quién
+  reaccionó, herramientas y decoración del equipo, compositor de respuesta), abrir un **hilo nuevo**
+  (plantillas guiadas, etiquetas, encuesta, hilos similares) y seguir la actividad propia
+  (**notificaciones** agrupadas por día en el idioma elegido, **novedades**, **guardados**, **vigilados**).
+  También las piezas compartidas que esas pantallas usan: editor de mensajes, tarjeta de apoyo, pausa
+  de lectura, migas, tarjeta flotante de miembro, punto de presencia, iconos de hilo y avisos.
+  881 claves (+339) y 34 de 62 plantillas con texto completas.
+- Los **toasts y diálogos de confirmación** de esas pantallas (publicar, editar, eliminar, fijar,
+  cerrar, mover, restaurar, denunciar, marcar spam, votar, cerrar encuesta, vigilar…) pasan por
+  `this.i18n.t(...)`; los catálogos estáticos (orden del foro, motivos de denuncia, plantillas
+  guiadas con su texto de arranque) se declaran con `tk('…')` y se traducen al pintarse.
+- Claves con marcador para los recuentos («{n} votos», «Editado ({n})», «Tienes {n} sin leer.»,
+  «Y {n} más.») en lugar de concatenar número y palabra, para que cada idioma ordene la frase.
+
+### Cambiado
+
+- `tools/i18n-map` 1.1.0: `wrap` ya no confunde un `>` dentro de un atributo (`[class.on]="a > 0"`)
+  con el cierre de la etiqueta, salta `@let x = …;` y las entidades (`&ngsp;`), y en un componente
+  propio (`<app-…>`) enlaza el atributo como *input* (`[title]="'…' | t"`) y no como `[attr.title]`,
+  que nunca llegaría al componente. `check`/`keys` resuelven los escapes de TypeScript en las claves
+  (`\n` de las plantillas guiadas), no dejan que una clave ya traducida «abra» un literal falso y
+  leen la plantilla en línea entera aunque contenga un acento grave escapado. `report` marca
+  `sin texto` las plantillas sin prosa (avatar, icono, salidas de diálogo) y las saca del denominador.
+- El diálogo de denuncia traduce su título y su introducción al pintarlos, de modo que el padre puede
+  pasar la clave española o el texto ya traducido.
+
+### Verificación
+
+- `make i18n-check` 0 hallazgos (881 claves, 34/62 plantillas); `tools/i18n-map/tests` 19 (+6:
+  `>` en atributos, `@let` y entidades, literal tras clave traducida, acento grave escapado,
+  escapes de TypeScript, *inputs* de componente, `sin texto` en `report`); specs web +3 en inglés
+  (notificaciones: días «Today/Yesterday/2 March 2025» y «You have 2 unread»; diálogo de denuncia:
+  catálogo `tk` y título del padre; encuesta: «Poll closed» y «8 votes»); las 20 suites de las
+  pantallas tocadas (154 pruebas), typecheck y build AOT en verde.
+
 ## [2.110.0] — 2026-10-11
 
 ### Añadido

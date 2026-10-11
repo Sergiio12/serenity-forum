@@ -12,6 +12,8 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { BreadcrumbsComponent, Crumb } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { DraftStore } from '../../core/draft-store';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService, tk } from '../../core/i18n/i18n.service';
 
 /**
  * New thread editor for a board.
@@ -19,13 +21,14 @@ import { DraftStore } from '../../core/draft-store';
 @Component({
   selector: 'app-new-thread',
   standalone: true,
-  imports: [AppIconComponent, FormsModule, RouterLink, PostEditorComponent, BreadcrumbsComponent],
+  imports: [TPipe, AppIconComponent, FormsModule, RouterLink, PostEditorComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-thread.component.html',
   styleUrl: './new-thread.component.scss',
 })
 export class NewThreadComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
@@ -40,8 +43,8 @@ export class NewThreadComponent implements OnInit {
   crumbs(): Crumb[] {
     const board = this.board();
     return board
-      ? [{ label: board.name, link: ['/c', board.slug] }, { label: 'Nuevo hilo' }]
-      : [{ label: 'Nuevo hilo' }];
+      ? [{ label: board.name, link: ['/c', board.slug] }, { label: this.i18n.t('Nuevo hilo') }]
+      : [{ label: this.i18n.t('Nuevo hilo') }];
   }
   readonly title = signal('');
   /**
@@ -70,21 +73,21 @@ export class NewThreadComponent implements OnInit {
   readonly templates = [
     {
       id: 'semana',
-      label: 'Mi semana',
-      hint: 'Repasa los últimos siete días con calma',
-      body: '**Lo mejor de la semana:**\n\n**Lo más difícil:**\n\n**Cómo me he cuidado:**\n\n**Qué quiero para la próxima:**\n',
+      label: tk('Mi semana'),
+      hint: tk('Repasa los últimos siete días con calma'),
+      body: tk('**Lo mejor de la semana:**\n\n**Lo más difícil:**\n\n**Cómo me he cuidado:**\n\n**Qué quiero para la próxima:**\n'),
     },
     {
       id: 'aprendido',
-      label: 'Lo que aprendí',
-      hint: 'Comparte algo que te haya ayudado',
-      body: 'Hoy aprendí que…\n\n**Lo que me funcionó:**\n\n**Lo que quiero recordar la próxima vez:**\n',
+      label: tk('Lo que aprendí'),
+      hint: tk('Comparte algo que te haya ayudado'),
+      body: tk('Hoy aprendí que…\n\n**Lo que me funcionó:**\n\n**Lo que quiero recordar la próxima vez:**\n'),
     },
     {
       id: 'desahogo',
-      label: 'Necesito desahogarme',
-      hint: 'Una guía para soltar lo que pesa',
-      body: '**Lo que me pesa:**\n\n**Desde cuándo:**\n\n**Lo que me gustaría que cambiara:**\n',
+      label: tk('Necesito desahogarme'),
+      hint: tk('Una guía para soltar lo que pesa'),
+      body: tk('**Lo que me pesa:**\n\n**Desde cuándo:**\n\n**Lo que me gustaría que cambiara:**\n'),
     },
   ];
   readonly templateUsed = signal<string | null>(null);
@@ -167,14 +170,14 @@ export class NewThreadComponent implements OnInit {
         if (draftTitle || draftBody) {
           this.title.set(draftTitle);
           this.content.set(draftBody);
-          this.toast.info('Hemos recuperado el borrador de tu hilo.');
+          this.toast.info(this.i18n.t('Hemos recuperado el borrador de tu hilo.'));
         }
       },
       error: (error) => {
         if (problemStatus(error) === 404) {
           this.notFound.set(true);
         } else {
-          this.error.set('No pudimos cargar el foro. Comprueba tu conexión y recarga la página.');
+          this.error.set(this.i18n.t('No pudimos cargar el foro. Comprueba tu conexión y recarga la página.'));
         }
       },
     });
@@ -217,7 +220,7 @@ export class NewThreadComponent implements OnInit {
       return;
     }
     if (title.length < 5 || content.length < 10) {
-      this.error.set('El título necesita al menos 5 caracteres y el mensaje al menos 10.');
+      this.error.set(this.i18n.t('El título necesita al menos 5 caracteres y el mensaje al menos 10.'));
       return;
     }
     let poll: NewPoll | undefined;
@@ -225,7 +228,7 @@ export class NewThreadComponent implements OnInit {
       const options = this.pollOptions().map((option) => option.trim()).filter((option) => option.length > 0);
       const question = this.pollQuestion().trim();
       if (question.length < 3 || options.length < 2) {
-        this.error.set('La encuesta necesita una pregunta (3+ caracteres) y al menos 2 opciones.');
+        this.error.set(this.i18n.t('La encuesta necesita una pregunta (3+ caracteres) y al menos 2 opciones.'));
         return;
       }
       poll = { question, options };
@@ -247,7 +250,7 @@ export class NewThreadComponent implements OnInit {
         this.sending.set(false);
         // Validation answers list what is wrong per field; the helper surfaces
         // that line instead of the generic «campos inválidos».
-        this.error.set(problemMessage(err, 'No se pudo publicar el hilo.'));
+        this.error.set(problemMessage(err, this.i18n.t('No se pudo publicar el hilo.')));
       },
     });
   }

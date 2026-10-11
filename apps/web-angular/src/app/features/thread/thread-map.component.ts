@@ -7,6 +7,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Replies a thread needs before its map says anything a glance does not. */
 export const MAP_MIN_REPLIES = 2;
@@ -20,7 +21,7 @@ export const MAP_MIN_REPLIES = 2;
 @Component({
   selector: 'app-thread-map',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, AppIconComponent, MemberHoverDirective, RelativeTimePipe],
+  imports: [TPipe, RouterLink, AvatarComponent, AppIconComponent, MemberHoverDirective, RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread-map.component.html',
   styleUrl: './thread-map.component.scss',

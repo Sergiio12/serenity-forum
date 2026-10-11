@@ -8,6 +8,8 @@ import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
 import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /**
  * Staff strip and «herramientas del hilo» panel of a thread page: pin, lock,
@@ -20,7 +22,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-thread-staff-tools',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [TPipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread-staff-tools.component.html',
   styleUrl: './thread-staff-tools.component.scss',
@@ -28,6 +30,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 export class ThreadStaffToolsComponent implements OnInit {
 
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
 
@@ -52,18 +55,18 @@ export class ThreadStaffToolsComponent implements OnInit {
     // member was closing the thread.
     const change = sticky !== current.sticky
       ? {
-        title: sticky ? 'Fijar hilo' : 'Dejar de fijar el hilo',
+        title: sticky ? this.i18n.t('Fijar hilo') : this.i18n.t('Dejar de fijar el hilo'),
         message: sticky
-          ? 'El hilo se mostrará al principio de su foro.'
-          : 'El hilo volverá a ordenarse por su última respuesta.',
+          ? this.i18n.t('El hilo se mostrará al principio de su foro.')
+          : this.i18n.t('El hilo volverá a ordenarse por su última respuesta.'),
       }
       : {
-        title: locked ? 'Cerrar hilo' : 'Reabrir hilo',
+        title: locked ? this.i18n.t('Cerrar hilo') : this.i18n.t('Reabrir hilo'),
         message: locked
-          ? 'El hilo no admitirá más respuestas hasta que se reabra.'
-          : 'El hilo volverá a admitir respuestas.',
+          ? this.i18n.t('El hilo no admitirá más respuestas hasta que se reabra.')
+          : this.i18n.t('El hilo volverá a admitir respuestas.'),
       };
-    const confirmed = await this.confirm.confirm({ ...change, confirmLabel: 'Aplicar' });
+    const confirmed = await this.confirm.confirm({ ...change, confirmLabel: this.i18n.t('Aplicar') });
     if (!confirmed) {
       return;
     }
@@ -71,7 +74,7 @@ export class ThreadStaffToolsComponent implements OnInit {
     this.api.moderate(current.id, sticky, locked).subscribe({
       error: (error) => {
         this.threadChanged.emit({ ...current });
-        this.toast.error(problemMessage(error, 'Acción de moderación rechazada.'));
+        this.toast.error(problemMessage(error, this.i18n.t('Acción de moderación rechazada.')));
       },
     });
   }
@@ -95,7 +98,7 @@ export class ThreadStaffToolsComponent implements OnInit {
     const current = this.thread();
     const title = this.renameBox().trim();
     if (title.length < 5) {
-      this.toast.error('El título necesita al menos 5 caracteres.');
+      this.toast.error(this.i18n.t('El título necesita al menos 5 caracteres.'));
       return;
     }
     this.api.renameThread(current.id, title).subscribe({
@@ -103,7 +106,7 @@ export class ThreadStaffToolsComponent implements OnInit {
         this.panelOpen.set(false);
         this.threadChanged.emit(updated);
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo renombrar el hilo.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo renombrar el hilo.'))),
     });
   }
 
@@ -118,16 +121,16 @@ export class ThreadStaffToolsComponent implements OnInit {
         this.panelOpen.set(false);
         this.reloadRequested.emit();
       },
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo mover el hilo.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo mover el hilo.'))),
     });
   }
 
   async removeThread(): Promise<void> {
     const current = this.thread();
     const confirmed = await this.confirm.confirm({
-      title: 'Eliminar hilo',
-      message: 'El hilo desaparecerá para los miembros, pero podrás restaurarlo desde aquí.',
-      confirmLabel: 'Eliminar',
+      title: this.i18n.t('Eliminar hilo'),
+      message: this.i18n.t('El hilo desaparecerá para los miembros, pero podrás restaurarlo desde aquí.'),
+      confirmLabel: this.i18n.t('Eliminar'),
       danger: true,
     });
     if (!confirmed) {
@@ -135,23 +138,23 @@ export class ThreadStaffToolsComponent implements OnInit {
     }
     this.api.deleteThread(current.id, 'Eliminado desde el hilo').subscribe({
       next: () => this.reloadRequested.emit(),
-      error: (error) => this.toast.error(problemMessage(error, 'No se pudo eliminar el hilo.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el hilo.'))),
     });
   }
 
   async restoreThread(): Promise<void> {
     const current = this.thread();
     const confirmed = await this.confirm.confirm({
-      title: 'Restaurar hilo',
-      message: 'El hilo volverá a ser visible para todos los miembros.',
-      confirmLabel: 'Restaurar',
+      title: this.i18n.t('Restaurar hilo'),
+      message: this.i18n.t('El hilo volverá a ser visible para todos los miembros.'),
+      confirmLabel: this.i18n.t('Restaurar'),
     });
     if (!confirmed) {
       return;
     }
     this.api.restoreThread(current.id).subscribe({
       next: () => this.reloadRequested.emit(),
-      error: () => this.toast.error('No se pudo restaurar el hilo.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo restaurar el hilo.')),
     });
   }
 }

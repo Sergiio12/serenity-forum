@@ -25,15 +25,17 @@ TEXT_ATTRIBUTES = ("aria-label", "aria-description", "placeholder", "title", "al
 ATTRIBUTE = re.compile(
     r"(?<![\[\w.-])(" + "|".join(re.escape(a) for a in TEXT_ATTRIBUTES) + r')="([^"]*)"'
 )
-#: Un nodo de texto: lo que queda entre dos etiquetas sin interpolaciones ni bloques.
-TEXT_NODE = re.compile(r">([^<>{}]*)<")
-#: Lo mismo admitiendo interpolaciones y bloques de control, que `plain_text_nodes` descarta.
-LOOSE_TEXT_NODE = re.compile(r">([^<>]*)<")
+#: Una etiqueta entera; un `>` o `<` entre comillas (`[class.on]="a > 0"`) no la cierra.
+TAG = re.compile(r'<(?:[^<>"]|"[^"]*")*>')
 INTERPOLATION = re.compile(r"\{\{.*?\}\}", re.DOTALL)
 CONTROL_KEYWORD = re.compile(r"@\w+")
+#: Entidades HTML (`&ngsp;`, `&nbsp;`, `&middot;`): espaciado o símbolos, no texto.
+ENTITY = re.compile(r"&#?\w+;")
 #: Una cadena literal en un enlace o interpolación que no pasa por el pipe.
-LITERAL = re.compile(r"'((?:[^'\\\n]|\\.)*)'(?!\s*\|\s*t\b)")
+LITERAL = re.compile(r"'((?:[^'\\\n]|\\.)*)'(\s*\|\s*t\b)?")
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+ESCAPE = re.compile(r"\\(.)", re.DOTALL)
+ESCAPES = {"n": "\n", "t": "\t", "r": "\r"}
 IGNORE_MARK = "i18n-ignore"
 LETTERS = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
 WORD = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,}")
@@ -45,8 +47,8 @@ NEUTRAL_TEXT = frozenset({
 
 
 def unescape_key(raw: str) -> str:
-    """La clave tal y como la ve el servicio: sin escapes de la plantilla."""
-    return raw.replace("\\'", "'").replace("\\\\", "\\")
+    """La clave tal y como la ve el servicio: sin escapes de la plantilla ni de TypeScript."""
+    return ESCAPE.sub(lambda m: ESCAPES.get(m.group(1), m.group(1)), raw)
 
 
 def normalize_text(raw: str) -> str:
@@ -64,7 +66,9 @@ def typescript_keys(text: str) -> list[str]:
 
 def is_translatable(text: str) -> bool:
     """¿Es un texto que una persona lee y que no es un nombre propio o una sigla?"""
-    words = WORD.findall(text)
+    if text.startswith("@"):
+        return False  # `@let x = …;` u otra sentencia de plantilla, no prosa
+    words = WORD.findall(ENTITY.sub(" ", text))
     if not words:
         return False
     stripped = " ".join(words).casefold()
@@ -87,6 +91,19 @@ def looks_like_prose(literal: str) -> bool:
     return " " in stripped and stripped[0].isupper()
 
 
+def text_segments(markup: str) -> list[tuple[int, int]]:
+    """Los tramos de texto entre etiquetas, como pares (inicio, fin) sobre ``markup``."""
+    segments: list[tuple[int, int]] = []
+    cursor = 0
+    for match in TAG.finditer(markup):
+        if match.start() > cursor:
+            segments.append((cursor, match.start()))
+        cursor = match.end()
+    if cursor < len(markup):
+        segments.append((cursor, len(markup)))
+    return segments
+
+
 def strip_control_flow(text: str) -> str:
     """Quita ``@if (cond) {``, ``} @else {``, ``@for (…; track …) {``… y las llaves sueltas.
 
@@ -99,6 +116,10 @@ def strip_control_flow(text: str) -> str:
         match = CONTROL_KEYWORD.match(text, index)
         if match:
             index = match.end()
+            if match.group(0) == "@let":  # `@let x = expr;` entera, hasta el punto y coma
+                end = text.find(";", index)
+                index = len(text) if end < 0 else end + 1
+                continue
             while index < len(text) and text[index].isspace():
                 index += 1
             if match.group(0) == "@else" and text.startswith("if", index):
@@ -135,19 +156,21 @@ def plain_text_nodes(text: str) -> list[str]:
     # Sin interpolaciones ni bloques de control, para que un `>` dentro de una
     # condición no corte un nodo de texto por la mitad.
     markup = strip_control_flow(INTERPOLATION.sub(" ", cleaned))
-    for match in LOOSE_TEXT_NODE.finditer(markup):
-        before = markup[max(0, match.start() - 160):match.start()]
+    for start, end in text_segments(markup):
+        before = markup[max(0, start - 160):start]
         if IGNORE_MARK in before:
             continue
-        value = normalize_text(match.group(1))
+        value = normalize_text(markup[start:end])
         if is_translatable(value):
             found.append(value)
     for _, value in ATTRIBUTE.findall(cleaned):
         normalized = normalize_text(value)
         if is_translatable(normalized):
             found.append(normalized)
-    for literal in LITERAL.findall(cleaned):
-        value = unescape_key(literal)
+    for match in LITERAL.finditer(cleaned):
+        if match.group(2):
+            continue  # ya pasa por el pipe; y el cursor salta la clave entera
+        value = unescape_key(match.group(1))
         if looks_like_prose(value) and is_translatable(value):
             found.append(value)
     return found
@@ -168,6 +191,11 @@ class FileUsage:
         return bool(self.keys)
 
     @property
+    def textless(self) -> bool:
+        """Una plantilla sin texto para personas (un avatar, un icono): no cuenta."""
+        return self.is_template and not self.keys and not self.plain
+
+    @property
     def complete(self) -> bool:
         return self.translated and not self.plain
 
@@ -182,6 +210,8 @@ def inline_template_span(text: str) -> tuple[int, int] | None:
         return None
     start = match.end()
     end = text.find("`", start)
+    while end > 0 and text[end - 1] == "\\":  # un acento grave escapado (`\``) no cierra
+        end = text.find("`", end + 1)
     return (start, end) if end > start else None
 
 
