@@ -39,7 +39,8 @@ proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza
 - `make i18n-check` 0 hallazgos (1290 claves, 50/62 plantillas); specs web +3 en inglés (directorio de
   miembros: subtítulo con recuento, pestañas y unidad; bandeja de mensajes: subtítulo, fila vacía y
   «You:»; `profile-format` con traductor: «8 Jun 2020», «Today at», «ana, bea and carla and 2 more like
-  this.»); `web-test` 711/711, `web-lint`, typecheck y build AOT en verde (el spec del servicio usaba «{a} y {b}» como clave inexistente y ahora es una clave real: se cambió el ejemplo).
+  this.»); `web-test` 711/711, `web-lint`, typecheck y build AOT en verde (el spec del servicio usaba
+  «{a} y {b}» como ejemplo de clave inexistente y ahora es una clave real: se cambió el ejemplo).
 - El *bundle* inicial crece 48 kB sin comprimir (13 kB transferidos) por el diccionario; si al completar
   B-44 pasa de ~700 kB, se cargará el `en.json` bajo demanda.
 
