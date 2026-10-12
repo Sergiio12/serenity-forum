@@ -4,6 +4,47 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.113.0] — 2026-10-12
+
+### Añadido
+
+- **Internacionalización, fase 2c: las consolas del equipo** (BACKLOG B-44, ADR 0026). Se traducen la
+  **consola de administración** (miembros, sanciones y permisos, estructura del foro, etiquetas
+  gestionadas, automoderación, léxico de apoyo, acceso y seguridad con invitaciones y registro,
+  configuración, auditoría de registros, envío del resumen y reindexado), el **centro de moderación**
+  (resumen, denuncias, cuarentena, señales de apoyo, sanciones con alta y ficha, apelaciones,
+  aislamientos y registro) y la **puerta de sanción** que ve un miembro suspendido. Con ello la
+  interfaz queda **completa: 62 de 62 plantillas y 1917 claves** (+627). Los catálogos compartidos
+  (`moderation-actions`, `admin-audit`, `sanction-duration`, resultados de las señales) van con `tk()`
+  y el filtro de eventos se ordena por su etiqueta traducida.
+- **El navegador elige el idioma la primera vez.** Sin elección guardada manda el primer idioma de
+  `navigator.languages` que el foro hable (`en-US` → inglés); el español sigue siendo el repliegue y el
+  selector del pie o de Ajustes manda sobre ambos. Era el paso previsto en el ADR al completar la
+  cobertura.
+- **Contexto en la clave para homónimos**: `'Registro||bitácora'` («Log») frente a `'Registro'`
+  («Sign up»). El diccionario indexa la clave completa y en español se muestra solo lo que precede a
+  `||` (`sourceText`), de modo que la traducción nunca obliga a cambiar el texto fuente.
+
+### Cambiado
+
+- Frases de las consolas con hueco en lugar de concatenación («Ficha de {name}», «Sancionado hasta
+  {when}», «{open} abiertas de {total}», «Posible cuenta relacionada · {n} accesos compartidos»,
+  «{n} hilos · {n} mensajes · {n} ms»), y las fechas largas de la ficha de sanción y de la puerta usan
+  `i18n.locale()`.
+- Los motivos que viajan al servidor como dato («Sin motivo indicado», «Levantada desde el panel de
+  sanciones») se dejan a propósito en español: son contenido del registro, no interfaz.
+
+### Verificación
+
+- `make i18n-check` 0 hallazgos (1917 claves, 62/62 plantillas); specs nuevos: servicio (contexto `||`
+  y `browserLang` con listas de preferencia), centro de moderación en inglés (pestañas, registro vacío,
+  etiqueta de acción, sin colisión con «Sign up»), consola (estado del código de invitación y filtro de
+  eventos ordenado en inglés) y puerta de sanción («Account suspended», «under review»).
+  `setup-jest.ts` fija el navegador de pruebas en español para que cada spec active el inglés a
+  propósito. `web-test` 716/716, `web-lint`, typecheck, build AOT y `tools-test` en verde.
+- El *bundle* inicial queda en 686 kB sin comprimir (182 kB transferidos) con el diccionario dentro;
+  un tercer idioma deberá cargarse bajo demanda (anotado en ADR 0026).
+
 ## [2.112.0] — 2026-10-11
 
 ### Añadido

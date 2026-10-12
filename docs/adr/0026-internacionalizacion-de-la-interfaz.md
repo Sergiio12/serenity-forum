@@ -97,7 +97,9 @@ la **línea de crisis**, la **paginación** y los **tiempos relativos**: 542 cla
 - El inglés de los recursos de ayuda es una traducción de la ficha, no de los servicios:
   las líneas siguen atendiendo en el idioma del país (se dice en la propia ficha, p. ej.
   «press 2 for Spanish»). Los nombres propios de organizaciones no se traducen.
-- Coste medido: el diccionario añade ~22 kB sin comprimir al *bundle* inicial; el pipe
+- Coste medido (fase 1): el diccionario añade ~22 kB sin comprimir al *bundle* inicial
+  (~100 kB con las 1917 claves de v2.113.0: 686 kB iniciales, 182 kB transferidos; un
+  tercer idioma se cargará bajo demanda en vez de viajar en el *bundle*); el pipe
   impuro no aparece en los presupuestos de `angular.json` ni en el tiempo de las 698
   pruebas.
 - Riesgo asumido: una cadena fuente que cambie en español rompe su traducción (la clave
