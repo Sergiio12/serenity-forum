@@ -10,6 +10,7 @@ import { notificationKind } from './core/notification-kinds';
 import { notificationLink } from './core/notification-link';
 import { ThemeService } from './core/theme.service';
 import { I18nService, LANGS, tk } from './core/i18n/i18n.service';
+import { LanguagePreferenceService } from './core/i18n/language-preference.service';
 import { TPipe } from './core/i18n/t.pipe';
 import { ConfirmOutletComponent } from './shared/confirm-outlet/confirm-outlet.component';
 import { SupportCardComponent } from './shared/support-card/support-card.component';
@@ -219,6 +220,7 @@ export class AppComponent implements OnDestroy {
     { path: '/admin', label: 'Admin', exact: false, staffOnly: false },
   ];
   readonly i18n = inject(I18nService);
+  readonly languagePreference = inject(LanguagePreferenceService);
   readonly languages = LANGS;
 
   visibleLinks(): { path: string; label: string; exact: boolean; optional?: boolean }[] {

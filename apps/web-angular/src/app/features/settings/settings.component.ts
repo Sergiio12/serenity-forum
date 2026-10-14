@@ -24,6 +24,7 @@ import { saveTextFile } from '../../shared/download';
 import { AccountDeletionComponent } from './account-deletion.component';
 import { EmailDigestComponent } from './email-digest.component';
 import { I18nService, LANGS, tk } from '../../core/i18n/i18n.service';
+import { LanguagePreferenceService } from '../../core/i18n/language-preference.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 type SettingsTab = 'cuenta' | 'perfil' | 'notificaciones' | 'privacidad' | 'apariencia';
@@ -67,6 +68,7 @@ export class SettingsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
   readonly i18n = inject(I18nService);
+  readonly languagePreference = inject(LanguagePreferenceService);
   readonly languages = LANGS;
   private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthStore);

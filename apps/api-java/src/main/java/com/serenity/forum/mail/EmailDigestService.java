@@ -6,9 +6,11 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.RateLimitedException;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.security.RateLimiter;
 import com.serenity.forum.siteconfig.SiteConfigService;
 import com.serenity.forum.user.ForumUser;
+import com.serenity.forum.user.SettingsService;
 import com.serenity.forum.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -49,12 +52,14 @@ public class EmailDigestService {
     private final AuditService audit;
     private final RateLimiter limiter;
     private final SiteConfigService site;
+    private final SettingsService settings;
+    private final ServerMessages messages;
     private final String publicBaseUrl;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public EmailDigestService(EmailDigestSubscriptionRepository subscriptions, UserRepository users,
             OutboundMail mail, MailTokenService tokens, AuditService audit, RateLimiter limiter,
-            SiteConfigService site,
+            SiteConfigService site, SettingsService settings, ServerMessages messages,
             @Value("${serenity.public-base-url:http://localhost:4200}") String publicBaseUrl) {
         this.subscriptions = subscriptions;
         this.users = users;
@@ -63,6 +68,8 @@ public class EmailDigestService {
         this.audit = audit;
         this.limiter = limiter;
         this.site = site;
+        this.settings = settings;
+        this.messages = messages;
         this.publicBaseUrl = publicBaseUrl.endsWith("/")
                 ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1) : publicBaseUrl;
     }
@@ -166,15 +173,19 @@ public class EmailDigestService {
         String siteName = site.current().siteName();
         String link = publicBaseUrl + "/correo/confirmar?token="
                 + tokens.issue(MailTokenService.Purpose.CONFIRM, user.getUsername(), CONFIRM_TTL);
-        String text = "Hola " + user.getUsername() + ",\n\n"
-                + "Alguien —esperamos que tú— ha pedido recibir el resumen semanal de " + siteName
-                + " en esta dirección.\n\n"
-                + "Para confirmarlo, abre este enlace (caduca en 48 horas):\n" + link + "\n\n"
-                + "Si no lo has pedido, no hagas nada: sin confirmación no se enviará ningún resumen.\n"
+        // In the language saved in the account (ADR 0027); Spanish when none is.
+        Locale locale = settings.localeOf(user);
+        String text = messages.translate("Hola {0},", locale, user.getUsername()) + "\n\n"
+                + messages.translate("Alguien —esperamos que tú— ha pedido recibir el resumen semanal de {0}"
+                        + " en esta dirección.", locale, siteName) + "\n\n"
+                + messages.translate("Para confirmarlo, abre este enlace (caduca en 48 horas):", locale)
+                + "\n" + link + "\n\n"
+                + messages.translate("Si no lo has pedido, no hagas nada: sin confirmación no se enviará"
+                        + " ningún resumen.", locale) + "\n"
                 + "\n--\n" + siteName + " · " + publicBaseUrl + "\n";
         try {
-            mail.send(new OutboundMessage(user.getEmail(), "Confirma tu resumen semanal de " + siteName, text,
-                    null));
+            mail.send(new OutboundMessage(user.getEmail(),
+                    messages.translate("Confirma tu resumen semanal de {0}", locale, siteName), text, null));
         } catch (MailDeliveryException e) {
             log.warn("El relé rechazó el correo de confirmación del resumen para {}: {}", user.getUsername(),
                     e.getCause() == null ? e.getMessage() : e.getCause().getMessage());

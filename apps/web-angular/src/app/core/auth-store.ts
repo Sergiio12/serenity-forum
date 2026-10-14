@@ -6,6 +6,7 @@ import { tap } from 'rxjs';
 
 import { AuthResponse, SelfUser } from './models/api.models';
 import { FeedbackService } from './feedback.service';
+import { I18nService, isLang } from './i18n/i18n.service';
 
 const STORAGE_KEY = 'serenity.session';
 const REMEMBERED_KEY = 'serenity.remember';
@@ -78,6 +79,7 @@ export class AuthStore {
   private readonly http = inject(HttpClient);
   private readonly feedback = inject(FeedbackService);
   private readonly stream = inject(NotificationStreamService);
+  private readonly i18n = inject(I18nService);
 
   constructor() {
     // Restored session (tab refresh): reopen the live notification channel.
@@ -271,6 +273,26 @@ export class AuthStore {
       this.writeSession({ ...session, user });
     }
     this.currentUser.set(user);
+    this.applyLanguage(user);
+  }
+
+  /** Records the language just saved in the account on the cached user. */
+  setLang(lang: string): void {
+    const user = this.currentUser();
+    if (user) {
+      this.updateUser({ ...user, lang });
+    }
+  }
+
+  /**
+   * The language saved in the account wins over the one this browser had:
+   * the choice travels with the member (ADR 0027). Accounts without one keep
+   * whatever the browser decided.
+   */
+  private applyLanguage(user: SelfUser): void {
+    if (isLang(user.lang)) {
+      this.i18n.set(user.lang);
+    }
   }
 
   private clearLocal(notice: string | null, withLoginAction = false): void {
@@ -306,6 +328,9 @@ export class AuthStore {
     this.currentToken.set(response.token);
     this.epoch.update((value) => value + 1);
     this.stream.sync(response.token);
+    if (response.user) {
+      this.applyLanguage(response.user);
+    }
   }
 
   private writeSession(session: StoredSession): void {

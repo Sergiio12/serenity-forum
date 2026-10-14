@@ -82,7 +82,7 @@ public class EmailDigestScheduler {
             }
             String unsubscribe = digests.unsubscribeUrl(user);
             try {
-                mail.send(new OutboundMessage(user.getEmail(), composer.subject(),
+                mail.send(new OutboundMessage(user.getEmail(), composer.subject(user),
                         composer.render(user, digest.get(), unsubscribe), unsubscribe));
                 subscription.setLastSentAt(now);
                 subscriptions.save(subscription);

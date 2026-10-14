@@ -127,6 +127,8 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   quietUntil?: string | null;
   /** Day the account will be erased unless the member cancels (ADR 0018); absent when nothing is pending. */
   deletionScheduledFor?: string | null;
+  /** Language saved in the account ('es' | 'en'); null/absent when the browser decides (ADR 0027). */
+  lang?: string | null;
 }
 
 /** A member with an upcoming birthday, for the widget. */
@@ -628,6 +630,8 @@ export interface UserSettings {
   coverStyle: CoverStyle;
   /** End of the wellbeing pause (ISO instant), or null when there is none. */
   quietUntil: string | null;
+  /** Language of the interface and the emails ('es' | 'en'); null when nothing was chosen. */
+  lang: string | null;
 }
 
 /**

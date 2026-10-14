@@ -327,7 +327,7 @@
       @for (option of languages; track option.code) {
         <button type="button" class="lang-btn" [class.on]="i18n.lang() === option.code"
                 [attr.aria-pressed]="i18n.lang() === option.code" [attr.lang]="option.code"
-                (click)="i18n.set(option.code)">{{ option.label }}</button>
+                (click)="languagePreference.choose(option.code)">{{ option.label }}</button>
       }
     </p>
   </div>

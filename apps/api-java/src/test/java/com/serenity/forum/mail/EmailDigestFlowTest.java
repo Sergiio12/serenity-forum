@@ -163,6 +163,41 @@ class EmailDigestFlowTest extends BaseIntegrationTest {
         postAs("/api/admin/digest/run", token, null).andExpect(status().isForbidden());
     }
 
+    @Test
+    void mailsFollowTheLanguageSavedInTheAccount() throws Exception {
+        String token = register("anglofono");
+        String username = jsonOf(getAs("/api/auth/me", token)).path("username").asText();
+        String address = username + "@test.local";
+        putAs("/api/members/me/settings", token, "{\"lang\":\"en\"}").andExpect(status().isOk());
+
+        postAs("/api/digest", token, null).andExpect(status().isAccepted());
+        OutboundMessage confirmation = outbox.sentTo(address).get(0);
+        assertThat(confirmation.subject()).startsWith("Confirm your weekly digest of");
+        assertThat(confirmation.text()).startsWith("Hi " + username + ",")
+                .contains("To confirm it, open this link", "/correo/confirmar?token=")
+                .doesNotContain("Para confirmarlo");
+        postAs("/api/digest/confirm", null, "{\"token\":\"" + tokenIn(confirmation.text()) + "\"}")
+                .andExpect(status().isNoContent());
+
+        String other = register("vecina");
+        long watched = createThread(other, "ansiedad", "Hilo vigilado en ingles",
+                "Un hilo que alguien vigila y lee en otro idioma.");
+        postAs("/api/threads/" + watched + "/watch", token, null).andExpect(status().isOk());
+        for (int i = 0; i < 2; i++) {
+            postAs("/api/threads/" + watched + "/posts", other,
+                    "{\"content\":\"Respuesta numero " + i + " en el hilo vigilado.\"}")
+                    .andExpect(status().isCreated());
+        }
+
+        assertThat(scheduler.run().sent()).isGreaterThanOrEqualTo(1);
+        OutboundMessage digest = outbox.sentTo(address).get(1);
+        assertThat(digest.subject()).startsWith("Your weekly digest of");
+        assertThat(digest.text())
+                .contains("This is your weekly digest of", "THREADS YOU FOLLOW WITH ACTIVITY",
+                        "Hilo vigilado en ingles (2 new replies)", "Unsubscribe with one click: ")
+                .doesNotContain("respuestas nuevas", "HILOS QUE SIGUES");
+    }
+
     private static String tokenIn(String text) {
         Matcher matcher = TOKEN.matcher(text);
         assertThat(matcher.find()).as("token en %s", text).isTrue();

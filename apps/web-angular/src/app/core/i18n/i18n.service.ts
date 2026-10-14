@@ -11,6 +11,11 @@ export const LANGS: ReadonlyArray<{ code: Lang; label: string }> = [
   { code: 'en', label: 'English' },
 ];
 
+/** Whether a value (a stored string, a field of the API) names a language the interface speaks. */
+export function isLang(value: unknown): value is Lang {
+  return LANGS.some((option) => option.code === value);
+}
+
 /** Where the choice lives in the browser; anonymous visitors keep it too. */
 export const LANG_STORAGE_KEY = 'serenity.lang';
 
@@ -76,7 +81,7 @@ export class I18nService {
 
   /** Switches the language; unknown codes are ignored. */
   set(lang: Lang): void {
-    if (!LANGS.some((option) => option.code === lang)) {
+    if (!isLang(lang)) {
       return;
     }
     this.lang.set(lang);
@@ -115,8 +120,8 @@ function interpolate(text: string, params: I18nParams): string {
 function readStoredLang(): Lang {
   try {
     const stored = localStorage.getItem(LANG_STORAGE_KEY);
-    if (LANGS.some((option) => option.code === stored)) {
-      return stored as Lang;
+    if (isLang(stored)) {
+      return stored;
     }
   } catch {
     // Private mode or storage unavailable: fall through to the browser's preference.

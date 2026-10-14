@@ -69,6 +69,14 @@ public class UserSettings extends AuditableEntity {
     @Column(name = "quiet_until")
     private Instant quietUntil;
 
+    /**
+     * Language the member chose in the interface ({@code es}, {@code en}), or
+     * null when nothing was chosen: the browser decides on screen and the
+     * emails go out in Spanish.
+     */
+    @Column(name = "lang", length = 5)
+    private String lang;
+
     public Long getId() {
         return id;
     }
@@ -167,6 +175,14 @@ public class UserSettings extends AuditableEntity {
 
     public void setQuietUntil(Instant quietUntil) {
         this.quietUntil = quietUntil;
+    }
+
+    public String getLang() {
+        return lang;
+    }
+
+    public void setLang(String lang) {
+        this.lang = lang;
     }
 
     /** Whether the wellbeing pause is running at the given instant. */

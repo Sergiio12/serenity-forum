@@ -315,8 +315,16 @@ responden antes de MVC (`SecurityRejectionHandler`, `PrivateModeFilter`) leen la
 con `ServerMessages.localeOf(request)` y no la `Locale` de la JVM. La puerta es
 `tools/i18n-map server-check` (dentro de `make i18n-check`): lee las fuentes Java, pliega
 constantes y falla ante una clave sin traducir, una entrada huérfana, marcadores que no
-coinciden o **un literal concatenado con una variable**. Correos, notificaciones guardadas
-y *feeds* siguen en español hasta que la cuenta tenga `lang`.
+coinciden o **un literal concatenado con una variable**.
+
+El **idioma de la cuenta** (ADR 0028) cierra el hueco de lo que se escribe sin petición
+delante: `user_settings.lang` (V52; nulo = sin elección) se guarda solo cuando la persona
+toca el selector con sesión (`core/i18n/language-preference.service.ts` → `PUT
+/api/members/me/settings`), vuelve en `SelfDto.lang` con el *login* y `GET /api/auth/me`
+—`AuthStore` lo aplica: la cuenta gana al navegador— y `SettingsService.localeOf(user)` da
+el `Locale` con el que `EmailDigestComposer`/`EmailDigestService` traducen la confirmación y
+el resumen semanal con el mismo diccionario. Notificaciones guardadas, registros de
+moderación y *feeds* siguen en español a propósito (B-45).
 
 Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
 país elegido en la página de ayuda (detección por zona horaria, selector recordado en

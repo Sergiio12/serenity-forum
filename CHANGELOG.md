@@ -4,6 +4,51 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.115.0] — 2026-10-14
+
+### Añadido
+
+- **El idioma vive en la cuenta** (BACKLOG B-43 cerrado, ADR 0028). `user_settings.lang` (migración
+  V52, H2 y PostgreSQL; nulo = sin elección) se guarda cuando la persona toca el selector del pie o
+  de Ajustes con sesión iniciada (`PUT /api/members/me/settings {"lang":"en"}`), vuelve con la sesión
+  (`SelfDto.lang` en `login`, `register` y `GET /api/auth/me`) y la SPA lo aplica al entrar y en cada
+  verificación: la cuenta gana al navegador; sin elección guardada todo sigue como antes.
+- **Correos en el idioma del miembro**: la confirmación del resumen semanal y el resumen mismo (ADR
+  0024) se escriben con `SettingsService.localeOf(user)` y el diccionario del servidor (`i18n/en.json`,
+  +22 claves). Las líneas del resumen guardan plantilla y argumentos (`Entry(…, MessageKey note,
+  noteArgs)`), así un mismo resumen se lee en cualquier idioma.
+- SPA: `core/i18n/language-preference.service.ts` (`choose(lang)`: cambia la pantalla y, con sesión,
+  guarda en la cuenta; si el guardado falla la pantalla conserva el idioma nuevo), `isLang()` en
+  `I18nService`, `AuthStore.setLang()`.
+
+### Cambiado
+
+- `UserSettingsDto`, `UpdateUserSettingsRequest` y `SelfDto` llevan `lang`; `UpdateUserSettingsRequest`
+  lo valida con `@Pattern("es|en")` («idioma no disponible»). `EmailDigestComposer.subject(user)`
+  recibe al destinatario. El texto de Ajustes ya no dice que el idioma «se recuerda en este navegador,
+  no en tu cuenta».
+- `docs/SCHEMA.md` regenerado (52 migraciones, 682 columnas); `docs/API.md`, `ARCHITECTURE.md`,
+  `BACKLOG.md` (B-43 cerrado, B-45 nuevo), `ROADMAP.md`.
+
+### Seguridad y límites
+
+- Solo se aceptan los idiomas que el foro habla; `lang` no entra en la tarjeta pública de miembro ni en
+  la pista de auditoría (es una preferencia, no identidad), sí en la exportación de datos y se borra
+  con la cuenta. Nunca se guarda en silencio a partir de `Accept-Language`: solo cuando la persona elige.
+- Notificaciones guardadas, registros de moderación y *feeds* RSS/ICS siguen en español a propósito
+  (B-45).
+
+### Verificación
+
+- `SettingsFlowTest.accountLanguageIsOptionalTravelsWithTheSessionAndOnlyAcceptsSpokenOnes` (nulo por
+  defecto, `PUT` → `/auth/me` y `login`, `fr`/`en-US` → 400, actualización parcial no lo toca, tarjeta
+  pública sin él) y `EmailDigestFlowTest.mailsFollowTheLanguageSavedInTheAccount` (confirmación y resumen
+  en inglés, sin restos en español); **api-test 516/516** (H2), Checkstyle en verde. SPA:
+  `auth-store.spec` (+1: entrada, verificación con nulo/desconocido/`es`, `setLang`),
+  `language-preference.service.spec` (3) → **web-test 723/723**, lint, typecheck y build AOT
+  (687 kB iniciales). `make i18n-check` 0 hallazgos (SPA 1917 claves; servidor 322 claves, 11 pasos de
+  variable). `schema-check`, `schema-parity`, `api-surface`, `guard-test`, `a11y-check` en verde.
+
 ## [2.114.0] — 2026-10-14
 
 ### Añadido

@@ -42,7 +42,11 @@ public record UpdateUserSettingsRequest(
          */
         @Min(value = 0, message = "la pausa no puede ser negativa")
         @Max(value = MAX_PAUSE_DAYS, message = "la pausa dura como mucho 30 días")
-        Integer pauseDays) {
+        Integer pauseDays,
+
+        /** Language of the interface and the emails; null leaves it untouched. */
+        @Pattern(regexp = "es|en", message = "idioma no disponible")
+        String lang) {
 
     /** Longest pause one request can set; the member can always ask again. */
     public static final int MAX_PAUSE_DAYS = 30;

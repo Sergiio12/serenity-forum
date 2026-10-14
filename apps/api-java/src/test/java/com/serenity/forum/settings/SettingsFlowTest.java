@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -46,6 +47,37 @@ class SettingsFlowTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.coverStyle").value("EMBER"))
                 .andExpect(jsonPath("$.member.online").value(false))
                 .andExpect(jsonPath("$.member.lastSeenAt").doesNotExist());
+    }
+
+    @Test
+    void accountLanguageIsOptionalTravelsWithTheSessionAndOnlyAcceptsSpokenOnes() throws Exception {
+        String member = registerNamed("polyglot");
+        String token = login(member, "Password123");
+
+        // Nothing chosen yet: the browser decides on screen, Spanish in the mails.
+        getAs("/api/members/me/settings", token).andExpect(jsonPath("$.lang").value(nullValue()));
+        getAs("/api/auth/me", token).andExpect(jsonPath("$.lang").value(nullValue()));
+
+        putAs("/api/members/me/settings", token, "{\"lang\":\"en\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lang").value("en"));
+        // The choice comes back with the session, so another browser picks it up.
+        getAs("/api/auth/me", token).andExpect(jsonPath("$.lang").value("en"));
+        postAs("/api/auth/login", null,
+                "{\"identifier\":\"" + member + "\",\"password\":\"Password123\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.lang").value("en"));
+
+        // Only languages the forum speaks; a partial update leaves it alone.
+        putAs("/api/members/me/settings", token, "{\"lang\":\"fr\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0]").value("lang: idioma no disponible"));
+        putAs("/api/members/me/settings", token, "{\"lang\":\"en-US\"}").andExpect(status().isBadRequest());
+        putAs("/api/members/me/settings", token, "{\"notifyLikes\":false}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lang").value("en"));
+        // The public card never carries it.
+        getAs("/api/members/" + member, token).andExpect(jsonPath("$.member.lang").doesNotExist());
     }
 
     @Test

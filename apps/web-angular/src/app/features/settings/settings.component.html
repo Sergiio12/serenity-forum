@@ -324,10 +324,10 @@
             </div>
             <div class="settings-block">
               <h3><app-icon name="globe" [size]="13" /> {{ 'Idioma de la interfaz' | t }}</h3>
-              <p class="muted">{{ 'El español es el idioma original del foro; el inglés está en marcha y lo que aún no está traducido se muestra en español. Se recuerda en este navegador, no en tu cuenta.' | t }}</p>
+              <p class="muted">{{ 'El español es el idioma original del foro; el inglés está en marcha y lo que aún no está traducido se muestra en español. Se guarda en tu cuenta: te sigue a otros navegadores y los correos del foro salen en ese idioma.' | t }}</p>
               <div class="theme-row" role="group" [attr.aria-label]="'Idioma de la interfaz' | t">
                 @for (option of languages; track option.code) {
-                  <button type="button" [class.selected]="i18n.lang() === option.code" (click)="i18n.set(option.code)"
+                  <button type="button" [class.selected]="i18n.lang() === option.code" (click)="languagePreference.choose(option.code)"
                     [attr.aria-pressed]="i18n.lang() === option.code" [attr.lang]="option.code">
                     {{ option.label }}
                   </button>

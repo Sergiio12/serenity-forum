@@ -8,8 +8,11 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+
+import com.serenity.forum.common.i18n.I18nConfig;
 
 /**
  * Member settings: defaults on first use, privacy checks for private
@@ -132,7 +135,27 @@ public class SettingsService {
             settings.setQuietUntil(request.pauseDays() == 0 ? null
                     : Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(Duration.ofDays(request.pauseDays())));
         }
+        if (request.lang() != null) {
+            settings.setLang(request.lang());
+        }
         return toDto(settings);
+    }
+
+    /** The language the member chose ({@code es}, {@code en}), or null when none is saved. */
+    @Transactional(readOnly = true)
+    public String langOf(ForumUser user) {
+        UserSettings settings = read(user);
+        return settings == null ? null : settings.getLang();
+    }
+
+    /**
+     * The locale the forum writes to this member in (emails): the chosen
+     * language, Spanish when none was chosen.
+     */
+    @Transactional(readOnly = true)
+    public Locale localeOf(ForumUser user) {
+        String lang = langOf(user);
+        return lang == null ? I18nConfig.DEFAULT_LOCALE : Locale.forLanguageTag(lang);
     }
 
     /**
@@ -239,6 +262,6 @@ public class SettingsService {
         return new UserSettingsDto(settings.isShowOnline(), settings.getDmPolicy(), settings.getWallPolicy(),
                 settings.isNotifyReplies(), settings.isNotifyMentions(), settings.isNotifyLikes(),
                 settings.isNotifyMessages(), settings.isNotifyFollows(), settings.isSignatureEnabled(),
-                settings.getCoverStyle(), settings.getQuietUntil());
+                settings.getCoverStyle(), settings.getQuietUntil(), settings.getLang());
     }
 }

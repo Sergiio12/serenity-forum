@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**51 migraciones (última V51) · 55 tablas de aplicación (+26 sombra `_aud`) · 681 columnas · 75 claves foráneas · 51 índices**
+**52 migraciones (última V52) · 55 tablas de aplicación (+26 sombra `_aud`) · 682 columnas · 75 claves foráneas · 51 índices**
 
 ```mermaid
 erDiagram
@@ -1175,7 +1175,7 @@ Relaciones:
 Relaciones:
 - `user_id` → `users` (`id`)
 
-## `user_settings` — 20 columnas
+## `user_settings` — 21 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
@@ -1199,6 +1199,7 @@ Relaciones:
 | `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `deleted_by` | BIGINT | sí | — |
 | `quiet_until` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `lang` | VARCHAR(5) | sí | — |
 
 Relaciones:
 - `user_id` → `users` (`id`)

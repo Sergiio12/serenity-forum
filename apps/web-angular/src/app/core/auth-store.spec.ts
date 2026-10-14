@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { AuthStore, pauseActive } from './auth-store';
 import { FeedbackService } from './feedback.service';
 import { NotificationStreamService } from './notification-stream.service';
+import { I18nService } from './i18n/i18n.service';
 import { SelfUser } from './models/api.models';
 
 const fakeUser: SelfUser = {
@@ -204,6 +205,38 @@ describe('AuthStore', () => {
 
     store.setQuietUntil(null);
     expect(store.isPaused()).toBe(false);
+  });
+
+  it('el idioma guardado en la cuenta se aplica al entrar y al refrescar; sin él manda el navegador', () => {
+    const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: { ...fakeUser, lang: 'en' } }));
+    const get = jest.fn()
+      .mockReturnValueOnce(of({ ...fakeUser, lang: null }))
+      .mockReturnValueOnce(of({ ...fakeUser, lang: 'xx' }))
+      .mockReturnValueOnce(of({ ...fakeUser, lang: 'es' }));
+    const { store } = buildStore({ post, get });
+    // buildStore resets the testing module: the service the store uses lives after it.
+    const i18n = TestBed.inject(I18nService);
+    i18n.set('es');
+    try {
+      store.login('nube_tinta', 'Password123', true).subscribe();
+      expect(i18n.lang()).toBe('en');
+      expect(localStorage.getItem('serenity.lang')).toBe('en');
+
+      // No choice in the account, or one the interface does not speak: nothing changes.
+      store.verifySession();
+      expect(i18n.lang()).toBe('en');
+      store.verifySession();
+      expect(i18n.lang()).toBe('en');
+
+      store.verifySession();
+      expect(i18n.lang()).toBe('es');
+
+      store.setLang('en');
+      expect(i18n.lang()).toBe('en');
+      expect(JSON.parse(sessionStorage.getItem('serenity.session') ?? '{}').user.lang).toBe('en');
+    } finally {
+      i18n.set('es');
+    }
   });
 
   it('pauseActive solo cuenta instantes futuros y tolera valores rotos', () => {
