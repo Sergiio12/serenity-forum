@@ -504,7 +504,7 @@ residente donde el FFI con `libsqlite3` justifica el lenguaje.
 | `hibernate-envers` | pista de auditoría por entidad (ADR 0006) |
 | `flyway-core` | migraciones |
 | `h2` (runtime) | base embebida |
-| `spring-boot-starter-test`, `spring-security-test` (test) | JUnit 5, MockMvc |
+| `spring-boot-starter-test` (test) | JUnit 5, MockMvc (la cadena de seguridad entra por los filtros reales; `spring-security-test` se retiró en 2.116.0 al no usarse) |
 | `com.puppycrawl.tools:checkstyle` 10.12.4 (plugin) | estilo |
 
 **Notablemente ausente, a propósito:** no hay librería de JWT, ni de rate limiting, ni de

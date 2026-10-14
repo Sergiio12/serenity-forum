@@ -4,6 +4,40 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.116.0] — 2026-10-14
+
+### Añadido
+
+- **Spring Boot 4, fase 0** (BACKLOG B-38, ADR 0029). `docs/BOOT4-MIGRACION.md`: por qué el salto no se
+  hace a ciegas (sin Maven Central ni paquete `ci/deps-cache` 4.x verificable; los `.m2` ajenos de GitHub
+  se descartan por cadena de suministro), inventario medido de lo que cambia (0 patrones bloqueantes; 8
+  ficheros de `main` con imports de Jackson 2, 2 con SPI de Hibernate, 3 con paquetes de Boot que se
+  mueven), pom propuesto con los *starters* nuevos y guion de la fase 1 con criterio de aceptación.
+- `make boot4-readiness` (`scripts-agent-ai/boot4-readiness.sh`, en `make check` y en la CI): falla si
+  vuelve a entrar un patrón ya retirado en 4.x y con sustituto en 3.5 (`@MockBean`, `javax.annotation`,
+  DSL de seguridad sin lambdas, `AntPathRequestMatcher`, beans `HttpMessageConverter`, `HttpHeaders` como
+  `MultiValueMap`, `spring.jackson.*`, `@SpringBootTest` con MockMvc sin `@AutoConfigureMockMvc`, `@Mock`
+  sin `MockitoExtension`, `spring-security-test`); `--inventory` lista los ficheros del resto.
+
+### Cambiado
+
+- `spring-security-test` sale del pom: ningún test lo usaba (la cadena de seguridad entra por los filtros
+  reales de MockMvc) y Boot 4 lo sustituye por `spring-boot-starter-security-test`.
+- `docs/BACKLOG.md` (B-38 fase 0), `ROADMAP.md`, `security/AUDITORIA-2026-10.md`, `TECHNICAL-AUDIT.md`,
+  `CONTRIBUTING.md`/`README.md` (tabla de puertas).
+
+### Seguridad y límites
+
+- Sin cambio funcional ni de dependencias de ejecución. La línea 3.5 sigue sin parches OSS; S-01 y
+  `deps-check-maven` siguen siendo la vigilancia hasta la fase 1.
+
+### Verificación
+
+- `api-test` **516/516** con el JAR de `spring-security-test` fuera del classpath (misma suite que con él);
+  `boot4-readiness` 0 bloqueantes, y falla al quitar `@AutoConfigureMockMvc` de `BaseIntegrationTest` o
+  `MockitoExtension` de `AvatarStorageServiceTest` (probado y revertido). ShellCheck, `gates-check`,
+  `version-check` en verde.
+
 ## [2.115.0] — 2026-10-14
 
 ### Añadido

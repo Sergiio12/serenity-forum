@@ -574,6 +574,9 @@ jobs:
       - name: Variables de despliegue reenviadas por compose
         run: make deploy-env-check
 
+      - name: Compatibilidad hacia Spring Boot 4 (patrones retirados)
+        run: make boot4-readiness
+
       # Que las puertas existan de verdad: todo trabajo cuelga del resumen,
       # todo `make` de este flujo está en `make check` y nada se salta en
       # silencio. Es la comprobación que habría detectado el trabajo de

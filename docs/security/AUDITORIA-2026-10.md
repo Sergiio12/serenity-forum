@@ -194,7 +194,7 @@ nombres públicos. Prueba `rejectsEndpointsInsideTheDeployment` en
 
 | Id | Qué | Dónde |
 | --- | --- | --- |
-| B-38 | Spring Boot 4.x (salto mayor, una ronda propia) | BACKLOG, ROADMAP |
+| B-38 | Spring Boot 4.x (salto mayor, una ronda propia) — fase 0 en v2.116.0: `docs/BOOT4-MIGRACION.md`, ADR 0029, `make boot4-readiness` | BACKLOG, ROADMAP |
 | — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
 | — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |
 | S-06 | Minimizar la fecha de nacimiento pública | ronda de privacidad |

@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity schema-check a11y-check deploy-env-check gates-check postgres-smoke \
+        schema-parity schema-check a11y-check deploy-env-check gates-check postgres-smoke boot4-readiness \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -60,7 +60,7 @@ help: ## Muestra este catálogo de objetivos
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
 check: version-check api-checkstyle api-test postgres-smoke web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
-       lint-sh guard-test api-surface schema-check schema-parity a11y-check i18n-check deploy-env-check gates-check audit \
+       lint-sh guard-test api-surface schema-check schema-parity a11y-check i18n-check deploy-env-check boot4-readiness gates-check audit \
        audit-rs-lint audit-rs-test audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
@@ -216,6 +216,9 @@ i18n-report: ## Cobertura de traducción por plantilla y textos del servidor por
 
 deploy-env-check: ## Comprueba que cada variable de deploy/.env.example llega al contenedor vía compose
 	scripts-agent-ai/deploy-env-check.sh
+
+boot4-readiness: ## Puerta de compatibilidad hacia Spring Boot 4 (B-38, ADR 0029): patrones retirados e inventario
+	scripts-agent-ai/boot4-readiness.sh
 
 gates-check: ## Comprueba que las puertas (Makefile, CI, tools-test) están cableadas sin huecos
 	$(PYTHON) .github/scripts/puertas.py
