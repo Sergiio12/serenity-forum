@@ -4,6 +4,7 @@ import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
@@ -67,7 +68,7 @@ public class PostThanksService {
     private void notifyAuthor(Post post, ForumUser member, ForumUser author) {
         ForumThread thread = post.getThread();
         notificationService.notify(author, member, NotificationType.THANK, thread.getId(), post.getId(),
-                thread.getTitle(), member.getUsername() + " te ha dado las gracias por tu mensaje en «"
-                        + thread.getTitle() + "».");
+                thread.getTitle(), Notice.of("{0} te ha dado las gracias por tu mensaje en «{1}».",
+                        member.getUsername(), thread.getTitle()));
     }
 }

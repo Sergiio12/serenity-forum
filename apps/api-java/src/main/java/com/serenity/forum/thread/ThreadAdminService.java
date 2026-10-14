@@ -8,6 +8,7 @@ import com.serenity.forum.access.AuditService;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
@@ -78,7 +79,7 @@ public class ThreadAdminService {
         moderationService.log(username, ModAction.RENAME_THREAD, TARGET_THREAD, thread.getId() + "",
                 "\"" + previous + "\" → \"" + title + "\"");
         notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
-                "Tu hilo «" + previous + "» ha sido renombrado a «" + title + "».");
+                Notice.of("Tu hilo «{0}» ha sido renombrado a «{1}».", previous, title));
         return threadService.get(threadId, username, 0, ThreadService.DEFAULT_PAGE_SIZE);
     }
 
@@ -95,7 +96,7 @@ public class ThreadAdminService {
         moderationService.log(username, ModAction.MOVE_THREAD, TARGET_THREAD, thread.getTitle(),
                 "→ " + destination.getName());
         notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
-                "Tu hilo «" + thread.getTitle() + "» se ha movido a " + destination.getName() + ".");
+                Notice.of("Tu hilo «{0}» se ha movido a {1}.", thread.getTitle(), destination.getName()));
         return threadService.get(threadId, username, 0, ThreadService.DEFAULT_PAGE_SIZE);
     }
 
@@ -126,7 +127,7 @@ public class ThreadAdminService {
         moderationService.log(username, ModAction.DELETE_THREAD, TARGET_THREAD, thread.getTitle(), reason);
         audit.record(username, "record_deleted", "Hilo " + threadId + " borrado por la moderación");
         notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
-                "Tu hilo «" + thread.getTitle() + "» ha sido eliminado por la moderación.");
+                Notice.of("Tu hilo «{0}» ha sido eliminado por la moderación.", thread.getTitle()));
         return threadService.toListItem(thread);
     }
 
@@ -174,7 +175,7 @@ public class ThreadAdminService {
     }
 
     private void notifyAuthor(ForumThread thread, String moderatorUsername, NotificationType type,
-            String message) {
+            Notice message) {
         notificationService.notify(thread.getAuthor(), userRepository.findByUsername(moderatorUsername)
                 .orElse(null), type, thread.getId(), thread.getTitle(), message);
     }

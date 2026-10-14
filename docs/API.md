@@ -73,7 +73,7 @@ categoryName, title, summary, body, externalUrl, author, createdAt, updatedAt}`.
 | Método | Ruta | Descripción |
 | ------ | ---- | ----------- |
 | GET | `/events?year=&month=&page=&size=` | Agenda del mes UTC (por defecto, el mes actual), ordenada por inicio; incluye eventos que atraviesan el mes y responde `PageResponse<CommunityEventDto>` |
-| GET | `/events/calendar.ics` | Suscripción pública iCalendar (RFC 5545), con eventos en curso y de los próximos 12 meses; mantiene las cancelaciones para que los clientes las retiren |
+| GET | `/events/calendar.ics` | Suscripción pública iCalendar (RFC 5545), con eventos en curso y de los próximos 12 meses; mantiene las cancelaciones para que los clientes las retiren. Nombre del calendario y «Enlace de reunión» según `Accept-Language` (es/en), con `Vary: Accept-Language` |
 | GET | `/events/{ref}` | Ficha pública de un evento por `publicKey` (o PK numérico desde herramientas de staff) |
 | POST | `/events` | Publicar `{title, description, startsAt, endsAt?, location?, meetingUrl?, cancelled?}`; solo STAFF/ADMIN, `201` |
 | PUT | `/events/{ref}` | Editar los mismos campos; solo STAFF/ADMIN |
@@ -179,11 +179,11 @@ por qué.
 
 | Método | Ruta                                   | Descripción                       |
 | ------ | -------------------------------------- | --------------------------------- |
-| GET    | `/notifications?page&size&unread`, `…/unread-count` | Campana; `unread=true` lista solo las no leídas. Cada aviso lleva `threadKey` y, si ocurrió en un mensaje que aún existe, `postId`/`postKey` para abrir su página |
+| GET    | `/notifications?page&size&unread`, `…/unread-count` | Campana; `unread=true` lista solo las no leídas. Cada aviso lleva `threadKey` y, si ocurrió en un mensaje que aún existe, `postId`/`postKey` para abrir su página. `message` se compone en el idioma de `Accept-Language` (es/en; ADR 0030) a partir de la plantilla y los argumentos guardados; los avisos anteriores a v2.117.0 y los que no cupieron salen en español tal como se guardaron |
 | POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
 | POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |
-| GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica |
+| GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica. El `message` del evento `notification` —y el del Web Push— va en el idioma de la cuenta (`lang`), español si no se eligió |
 | GET    | `/notifications/push/config`           | Capacidad Web Push y clave pública VAPID; devuelve solo el estado del miembro autenticado |
 | PUT    | `/notifications/push/subscription`     | Registra o rota `{endpoint, keys: {p256dh, auth}}`; responde `201` con el estado del dispositivo |
 | POST   | `/notifications/push/subscription/status` | Comprueba si el endpoint exacto pertenece al miembro, sin revelar el dueño de otro dispositivo |
@@ -412,4 +412,4 @@ contenido anterior a esa migración no tiene historia, y no se inventa.
 | ------ | ---------------------- | --------------------------------------------------------------- |
 | GET    | `/health`              | Liveness y versión ejecutada (`{"status":"UP","version":"…"}`); no consulta la base de datos |
 | GET    | `/health/ready`        | Readiness (`200 {"status":"READY",…}` o `503 {"status":"DOWN",…}`); comprueba una conexión sin revelar detalles del driver |
-| GET    | `/feed/rss.xml`        | **RSS 2.0** (público, `application/rss+xml`): 20 últimos hilos por actividad; `title/link/guid/pubDate (RFC 822 GMT)/description` con extracto de 280 caracteres del primer mensaje. El host público se configura con `serenity.public-base-url` |
+| GET    | `/feed/rss.xml`        | **RSS 2.0** (público, `application/rss+xml`): 20 últimos hilos por actividad; `title/link/guid/pubDate (RFC 822 GMT)/description` con extracto de 280 caracteres del primer mensaje. El host público se configura con `serenity.public-base-url`. Título, descripción del canal, `<language>` y «Abierto por {0} en «{1}».» siguen `Accept-Language` (es/en), con `Vary: Accept-Language`; títulos y extractos se citan como se escribieron |

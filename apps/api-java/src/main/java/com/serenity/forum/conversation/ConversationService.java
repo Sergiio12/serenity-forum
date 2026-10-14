@@ -8,6 +8,7 @@ import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
@@ -110,8 +111,8 @@ public class ConversationService {
         ConversationMessage opening = saveMessage(conversation, viewer, request.message().trim());
         for (ForumUser recipient : recipients) {
             notificationService.notify(recipient, viewer, NotificationType.MESSAGE, conversation.getId(),
-                    conversation.getTitle(), viewer.getUsername() + " te ha escrito: "
-                            + excerpt(request.message().trim()));
+                    conversation.getTitle(), Notice.of("{0} te ha escrito: {1}", viewer.getUsername(),
+                            excerpt(request.message().trim())));
         }
         return toDetail(conversation, List.of(opening), 1);
     }
@@ -210,7 +211,8 @@ public class ConversationService {
         for (ConversationParticipant participant : participantRepository
                 .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversation.getId())) {
             notificationService.notify(participant.getUser(), author, NotificationType.MESSAGE, conversation.getId(),
-                    conversation.getTitle(), author.getUsername() + " te ha escrito: " + excerpt(message.getBody()));
+                    conversation.getTitle(), Notice.of("{0} te ha escrito: {1}", author.getUsername(),
+                            excerpt(message.getBody())));
         }
     }
 

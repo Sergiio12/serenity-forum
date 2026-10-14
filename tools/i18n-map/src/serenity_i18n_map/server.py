@@ -28,6 +28,7 @@ from pathlib import Path
 
 #: Llamadas que emiten un texto y la posición (0-based) del argumento que lo lleva.
 MESSAGE_CALLS: dict[str, int] = {
+    "Notice.of": 0,
     "new BadRequestException": 0,
     "new ConflictException": 0,
     "new ForbiddenException": 0,

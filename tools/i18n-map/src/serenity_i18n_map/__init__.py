@@ -12,4 +12,4 @@ emite el servidor Java (``server-check``, ADR 0027). Todo offline y con la
 librería estándar.
 """
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"

@@ -1,10 +1,12 @@
 package com.serenity.forum.feed;
 
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ForumThreadRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,19 +37,25 @@ public class RssFeedService {
     private final ForumThreadRepository threads;
     private final PostRepository posts;
     private final String publicBaseUrl;
+    private final ServerMessages messages;
 
     public RssFeedService(ForumThreadRepository threads, PostRepository posts,
-            @Value("${serenity.public-base-url:http://localhost:4200}") String publicBaseUrl) {
+            @Value("${serenity.public-base-url:http://localhost:4200}") String publicBaseUrl,
+            ServerMessages messages) {
         this.threads = threads;
         this.posts = posts;
         this.publicBaseUrl = publicBaseUrl;
+        this.messages = messages;
     }
 
     /**
      * The whole RSS document: channel metadata plus one item per recent thread.
+     * The fixed texts follow the request language (the titles and messages
+     * are quoted as written); the controller marks the answer as varying on it.
      */
     @Transactional(readOnly = true)
     public String render() {
+        Locale locale = LocaleContextHolder.getLocale();
         List<ForumThread> latest = threads.findLatestForFeed(PageRequest.of(0, FEED_SIZE));
         // The opening message of every item in one read; two openers with the
         // same instant (the demo seed) keep the first one seen.
@@ -60,29 +68,33 @@ public class RssFeedService {
         StringBuilder xml = new StringBuilder(4096);
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
                 .append("<rss version=\"2.0\">\n<channel>\n")
-                .append("  <title>Serenity — Foro de salud mental</title>\n")
+                .append("  <title>").append(escape(messages.translate("Serenity — Foro de salud mental", locale)))
+                .append("</title>\n")
                 .append("  <link>").append(escape(publicBaseUrl)).append("</link>\n")
-                .append("  <description>Lo último que se habla en la comunidad de Serenity.</description>\n")
-                .append("  <language>es</language>\n");
+                .append("  <description>")
+                .append(escape(messages.translate("Lo último que se habla en la comunidad de Serenity.", locale)))
+                .append("</description>\n")
+                .append("  <language>").append(locale.getLanguage()).append("</language>\n");
         for (ForumThread thread : latest) {
-            renderItem(xml, thread, openers.get(thread.getId()));
+            renderItem(xml, thread, openers.get(thread.getId()), locale);
         }
         xml.append("</channel>\n</rss>\n");
         return xml.toString();
     }
 
-    private void renderItem(StringBuilder xml, ForumThread thread, Post opener) {
+    private void renderItem(StringBuilder xml, ForumThread thread, Post opener, Locale locale) {
         String link = publicBaseUrl + "/t/" + thread.getId();
         xml.append("  <item>\n")
                 .append("    <title>").append(escape(thread.getTitle())).append("</title>\n")
                 .append("    <link>").append(escape(link)).append("</link>\n")
                 .append("    <guid isPermaLink=\"true\">").append(escape(link)).append("</guid>\n")
                 .append("    <pubDate>").append(RFC_822.format(thread.getLastPostAt())).append("</pubDate>\n")
-                .append("    <description>").append(escape(descriptionOf(thread, opener))).append("</description>\n")
+                .append("    <description>").append(escape(descriptionOf(thread, opener, locale)))
+                .append("</description>\n")
                 .append("  </item>\n");
     }
 
-    private String descriptionOf(ForumThread thread, Post opener) {
+    private String descriptionOf(ForumThread thread, Post opener, Locale locale) {
         String author = thread.getAuthor().getUsername();
         String board = thread.getCategory().getName();
         // The feed is read by nobody in particular, so it shows what a guest
@@ -94,7 +106,7 @@ public class RssFeedService {
                         ? content.substring(0, EXCERPT_LENGTH) + "…"
                         : content)
                 .orElse("");
-        return "Abierto por " + author + " en «" + board + "». " + excerpt;
+        return messages.translate("Abierto por {0} en «{1}».", locale, author, board) + " " + excerpt;
     }
 
     private String escape(String raw) {

@@ -4,6 +4,50 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.117.0] — 2026-10-14
+
+### Añadido
+
+- **Notificaciones en el idioma de quien lee** (BACKLOG B-45, ADR 0030). `notification.Notice`
+  (`Notice.of("{0} respondió en «{1}».", usuario, título)`) sustituye al `String` en las dos sobrecargas de
+  `NotificationService.notify(...)`: la fila guarda la plantilla española y los argumentos (V53
+  `notifications.template`/`args`, también en `_aud`) además del español compuesto en `message`, y la API
+  compone el texto al servirlo: `GET /api/notifications` con el `Locale` de `Accept-Language`, el evento SSE
+  y el Web Push con el idioma de la cuenta (`lang`, ADR 0028). Los 33 puntos de emisión pasan a plantilla;
+  «permanente», las reacciones («Me gusta», «Me encanta»…) y «resuelta»/«descartada» viajan como `MessageKey`.
+- Los *feeds* públicos (`/api/feed/rss.xml`, `/api/events/calendar.ics`) traducen sus textos fijos (título
+  y descripción del canal, «Abierto por {0} en «{1}».», `<language>`, nombre del calendario, «Enlace de
+  reunión») según `Accept-Language` y responden `Vary: Accept-Language`.
+- `tools/i18n-map` 1.3.0: el escáner `server-check` conoce `Notice.of(` (41 claves nuevas; 371 en el
+  diccionario del servidor).
+
+### Cambiado
+
+- Los avisos anteriores a esta versión y los que no caben en las columnas (un extracto largo) no tienen
+  plantilla y se sirven con el español guardado, en cualquier idioma; sin cabecera o con `es` el JSON es el
+  mismo de antes.
+- Los registros de moderación **se quedan en español a propósito**: son evidencia de auditoría y la SPA ya
+  traduce sus códigos (razonamiento en ADR 0030).
+- `docs/ARCHITECTURE.md` (i18n, tabla de migraciones V52/V53), `API.md`, `SCHEMA.md` regenerado, `BACKLOG.md`
+  (B-45 cerrado), `ROADMAP.md`, `adr/README.md`.
+
+### Seguridad y límites
+
+- Los argumentos se guardan como JSON de cadenas y `{"key": …}`; al leer, un JSON ilegible o que no es una
+  lista cae al texto español guardado, nunca a un error. `template` ≤ 300 y `args` ≤ 600 caracteres; el texto
+  compuesto se recorta a 300 como antes. Los títulos, extractos y nombres se citan como se escribieron, sin
+  pasar por el diccionario.
+
+### Verificación
+
+- `NotificationLanguageFlowTest` (5): reacción en es/en según cabecera con la fila inspeccionada
+  (`template`, `args`, `message`), fila heredada sin plantilla servida tal cual en inglés, evento SSE en el
+  idioma de la cuenta y campana española con la misma fila, argumentos de 700 caracteres sin plantilla y
+  `message` de 300, RSS/ICS en inglés con `Vary`. `NotificationFlowTest` sin cambios (frases españolas byte a
+  byte). `CommunityEventIcsServiceTest` con `ServerMessages`. Escáner: `Notice.of` en el servicio de muestra.
+  api-test 521/521, checkstyle, `i18n-check` 0 hallazgos, `tools-test`, `tools-lint`, `schema-check`,
+  `schema-parity`, `api-surface`, `guard-test`, `version-check`.
+
 ## [2.116.0] — 2026-10-14
 
 ### Añadido

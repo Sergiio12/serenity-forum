@@ -13,6 +13,8 @@ import com.serenity.forum.profilepost.ProfilePost;
 import com.serenity.forum.profilepost.WallStores;
 import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.common.i18n.MessageKey;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.user.ForumUser;
@@ -385,24 +387,24 @@ public class ModerationService {
         report.setHandledBy(moderator);
         report.setHandledAt(Instant.now());
         reportRepository.save(report);
-        boolean resolved = status == ReportStatus.RESOLVED;
-        String verdict;
+        MessageKey outcome = MessageKey.of(status == ReportStatus.RESOLVED ? "resuelta" : "descartada");
+        Notice verdict;
         Post reportedPost = reportedPost(report);
         ProfilePost reportedWall = reportedWallPost(report);
         if (reportedPost != null) {
             String title = reportedPost.getThread().getTitle();
-            verdict = "Tu denuncia sobre «" + title + "» fue " + (resolved ? "resuelta." : "descartada.");
+            verdict = Notice.of("Tu denuncia sobre «{0}» fue {1}.", title, outcome);
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     reportedPost.getThread().getId(), title, verdict);
         } else if (reportedWall != null) {
-            String label = "el muro de @" + reportedWall.getOwner().getUsername();
-            verdict = "Tu denuncia sobre " + label + " fue " + (resolved ? "resuelta." : "descartada.");
+            verdict = Notice.of("Tu denuncia sobre el muro de @{0} fue {1}.", reportedWall.getOwner().getUsername(),
+                    outcome);
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     null, null, verdict);
         } else {
             // The reported content was deleted before the review: the verdict
             // still reaches the reporter, without a link to follow.
-            verdict = "Tu denuncia sobre un contenido eliminado fue " + (resolved ? "resuelta." : "descartada.");
+            verdict = Notice.of("Tu denuncia sobre un contenido eliminado fue {0}.", outcome);
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     null, null, verdict);
         }

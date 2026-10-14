@@ -4,6 +4,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.AccountErasureService;
 import com.serenity.forum.user.ForumUser;
@@ -66,7 +67,7 @@ public class UserAdminService {
                 hours + " h. " + nullToBlank(reason));
         notificationService.notify(target, requireUser(moderatorUsername),
                 NotificationType.SANCTION, null, null,
-                "Has sido silenciado durante " + hours + " h. Motivo: " + nullToBlank(reason));
+                Notice.of("Has sido silenciado durante {0} h. Motivo: {1}", hours, nullToBlank(reason)));
     }
 
     /**
@@ -82,7 +83,7 @@ public class UserAdminService {
         target.setMutedReason(null);
         moderationService.log(moderatorUsername, ModAction.UNMUTE, TARGET_USER, target.getUsername(), null);
         notificationService.notify(target, requireUser(moderatorUsername),
-                NotificationType.SANCTION_LIFTED, null, null, "Tu silencio ha sido levantado.");
+                NotificationType.SANCTION_LIFTED, null, null, Notice.of("Tu silencio ha sido levantado."));
     }
 
     /**
@@ -124,7 +125,7 @@ public class UserAdminService {
         target.setRole(role);
         moderationService.log(adminUsername, ModAction.CHANGE_ROLE, TARGET_USER, target.getUsername(), role.name());
         notificationService.notify(target, admin, NotificationType.ROLE_CHANGE, null, null,
-                "Tu rol ahora es " + role.name() + ".");
+                Notice.of("Tu rol ahora es {0}.", role.name()));
         return userMapper.toSelf(target);
     }
 

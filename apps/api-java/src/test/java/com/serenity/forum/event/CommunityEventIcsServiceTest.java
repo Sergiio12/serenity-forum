@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.serenity.forum.common.i18n.ServerMessages;
 import org.junit.jupiter.api.Test;
 
 /** Unit tests for the bounded iCalendar renderer. */
@@ -26,7 +28,7 @@ class CommunityEventIcsServiceTest {
         when(event.isCancelled()).thenReturn(false);
 
         CommunityEventIcsService service = new CommunityEventIcsService(mock(CommunityEventRepository.class),
-                "https://foro.example.org/");
+                "https://foro.example.org/", new ServerMessages(new ObjectMapper()));
         String feed = service.render(List.of(event), Instant.parse("2030-05-01T00:00:00Z"));
 
         assertThat(feed).contains("SUMMARY:Calma\\, sí\\; con \\\\ cuidado")
@@ -50,7 +52,7 @@ class CommunityEventIcsServiceTest {
         when(event.isCancelled()).thenReturn(true);
 
         CommunityEventIcsService service = new CommunityEventIcsService(mock(CommunityEventRepository.class),
-                "https://foro.example.org");
+                "https://foro.example.org", new ServerMessages(new ObjectMapper()));
         assertThat(service.render(List.of(event), Instant.parse("2030-05-01T00:00:00Z")))
                 .contains("STATUS:CANCELLED");
     }

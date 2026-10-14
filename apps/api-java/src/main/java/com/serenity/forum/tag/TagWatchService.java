@@ -2,6 +2,7 @@ package com.serenity.forum.tag;
 
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
@@ -91,8 +92,8 @@ public class TagWatchService {
             firstWatchPerMember.putIfAbsent(watch.getUser().getId(), watch);
         }
         for (TagWatch watch : firstWatchPerMember.values()) {
-            String message = actor.getUsername() + " abrió «" + thread.getTitle() + "» con la etiqueta «"
-                    + watch.getTag().getTitle() + "».";
+            Notice message = Notice.of("{0} abrió «{1}» con la etiqueta «{2}».", actor.getUsername(),
+                    thread.getTitle(), watch.getTag().getTitle());
             notifications.notify(watch.getUser(), actor, NotificationType.TAG_THREAD, thread.getId(),
                     thread.getTitle(), message);
         }

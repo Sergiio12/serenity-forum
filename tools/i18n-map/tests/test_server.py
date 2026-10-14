@@ -42,6 +42,8 @@ public class FollowService {
         users.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
         throw NotFoundException.of("No sigues a {0}", username);
+        notifications.notify(followed, follower, NotificationType.FOLLOW, null, null,
+                Notice.of("{0} ahora te sigue.", follower.getUsername()));
     }
 
     void mixed(String name) {
@@ -123,6 +125,7 @@ EXPECTED_KEYS = {
     "Como mucho 50 seguidos.",
     "Usuario",
     "No sigues a {0}",
+    "{0} ahora te sigue.",
     "el nombre no puede estar vacío",
     "el nombre no puede superar los 20 caracteres",
     "Falta el parámetro obligatorio '{0}'.",
@@ -180,7 +183,7 @@ class JavaReadingTest(unittest.TestCase):
         usage = scan_java_tree(make_api() / "src" / "main" / "java")
         self.assertEqual(set(usage.keys), EXPECTED_KEYS)
         self.assertEqual([m.text for m in usage.mixed], ['"Hola " + name + "."'])
-        self.assertEqual([m.line for m in usage.mixed], [27])
+        self.assertEqual([m.line for m in usage.mixed], [29])
         self.assertEqual(
             sorted(m.text for m in usage.dynamic),
             ["ex.getReason() == null ? status.getReasonPhrase() : ex.getReason()", "reason"],
@@ -197,8 +200,8 @@ class ServerCliTest(unittest.TestCase):
     def test_server_check_reports_the_mixed_concatenation_only(self) -> None:
         code, out = self.run_cli("--api", str(make_api()), "server-check")
         self.assertEqual(code, 1)
-        self.assertIn("FollowService.java:27: texto concatenado con una variable", out)
-        self.assertIn("12 claves", out)
+        self.assertIn("FollowService.java:29: texto concatenado con una variable", out)
+        self.assertIn("13 claves", out)
         self.assertIn("2 paso(s) de variable", out)
         self.assertIn("1 hallazgo(s)", out)
 
@@ -223,7 +226,7 @@ class ServerCliTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("com/serenity/forum/user/FollowService.java", out)
         self.assertIn("Pasos de variable", out)
-        self.assertIn("FollowService.java:31: reason", out)
+        self.assertIn("FollowService.java:33: reason", out)
 
     def test_server_check_refuses_a_folder_without_sources(self) -> None:
         with self.assertRaises(SystemExit):

@@ -1,6 +1,7 @@
 package com.serenity.forum.mention;
 
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
@@ -61,8 +62,8 @@ public class MentionService {
                 continue;
             }
             notificationService.notify(user, author, NotificationType.MENTION, threadId, postId, threadTitle,
-                    author.getUsername() + " te ha mencionado"
-                            + (threadTitle == null ? "." : " en «" + threadTitle + "»."));
+                    threadTitle == null ? Notice.of("{0} te ha mencionado.", author.getUsername())
+                            : Notice.of("{0} te ha mencionado en «{1}».", author.getUsername(), threadTitle));
         }
     }
 }

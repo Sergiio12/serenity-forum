@@ -46,7 +46,7 @@ PYTHONPATH=tools/i18n-map/src python3 -m serenity_i18n_map wrap apps/web-angular
 - **Java** (`server-*`): el argumento del mensaje de `new BadRequestException(` /
   `ConflictException` / `ForbiddenException` / `NotFoundException` / `RateLimitedException` /
   `BadCredentialsException` / `MailUnavailableException`, `NotFoundException.of(`,
-  `MessageKey.of(`, `messages.translate(`, `build(HttpStatus.X, …)`, `super(HttpStatus.X, …)`,
+  `MessageKey.of(`, `Notice.of(` (plantilla de notificación, ADR 0030), `messages.translate(`, `build(HttpStatus.X, …)`, `super(HttpStatus.X, …)`,
   `PublicRef.idOf(…, …, …, "…")`, `rejections.reject(…, …, …, "…")` y `message = "…"` dentro de
   una anotación. Se aceptan literales unidos con `+`, constantes `static final` de texto o
   número (se pliegan como hace el compilador, también entre ficheros: `AgePolicy.UNDERAGE_MESSAGE`

@@ -12,6 +12,7 @@ import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationLog;
 import com.serenity.forum.moderation.ModerationLogRepository;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
@@ -241,8 +242,9 @@ public class SafetySignalService {
     }
 
     private void pageTheTeam(SafetySignal signal, ForumUser subject) {
-        String message = "Señal de apoyo: un mensaje de " + subject.getUsername()
-                + " puede indicar que necesita ayuda. Revísalo en Moderación › Señales.";
+        Notice message = Notice.of(
+                "Señal de apoyo: un mensaje de {0} puede indicar que necesita ayuda. Revísalo en Moderación › Señales.",
+                subject.getUsername());
         for (ForumUser staff : users.findByRoleInAndDeletedAtIsNull(List.of(Role.STAFF, Role.ADMIN))) {
             notifications.notify(staff, subject, NotificationType.SAFETY_SIGNAL, signal.getThreadId(),
                     signal.getPostId(), null, message);

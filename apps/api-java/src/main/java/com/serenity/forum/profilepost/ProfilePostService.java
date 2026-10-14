@@ -12,6 +12,7 @@ import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.safety.SafetySignalService;
@@ -105,7 +106,7 @@ public class ProfilePostService {
         wordFilters.refuseIfMatched(request.body(), author);
         ProfilePost post = stores.posts().save(new ProfilePost(owner, author, request.body().trim(), Instant.now()));
         notificationService.notify(owner, author, NotificationType.PROFILE_POST, null, null,
-                author.getUsername() + " ha escrito en tu perfil: " + excerpt(post.getBody()));
+                Notice.of("{0} ha escrito en tu perfil: {1}", author.getUsername(), excerpt(post.getBody())));
         mentionService.notifyMentions(post.getBody(), author, null, null);
         ProfilePostDto dto = toDto(post, author);
         return safety.screenWallPost(post) ? dto.withSupportOffered() : dto;
@@ -126,7 +127,7 @@ public class ProfilePostService {
             stores.likes().save(new ProfilePostLike(post, user, Instant.now()));
             post.setLikeCount(post.getLikeCount() + 1);
             notificationService.notify(post.getOwner(), user, NotificationType.LIKE, null, null,
-                    "A " + user.getUsername() + " le gusta tu publicación en el perfil.");
+                    Notice.of("A {0} le gusta tu publicación en el perfil.", user.getUsername()));
         }
         stores.posts().save(post);
         return toDto(post, user);
@@ -152,7 +153,8 @@ public class ProfilePostService {
                 .save(new ProfilePostComment(post, commenter, request.body().trim(), Instant.now()));
         if (!postAuthor.getId().equals(commenter.getId())) {
             notificationService.notify(postAuthor, commenter, NotificationType.PROFILE_REPLY, null, null,
-                    commenter.getUsername() + " ha comentado tu publicación: " + excerpt(saved.getBody()));
+                    Notice.of("{0} ha comentado tu publicación: {1}", commenter.getUsername(),
+                            excerpt(saved.getBody())));
         }
         mentionService.notifyMentions(saved.getBody(), commenter, null, null);
         ProfilePostDto dto = toDto(post, commenter);
@@ -176,7 +178,7 @@ public class ProfilePostService {
             comment.setLikeCount(comment.getLikeCount() + 1);
             if (!comment.getAuthor().getId().equals(user.getId())) {
                 notificationService.notify(comment.getAuthor(), user, NotificationType.LIKE, null, null,
-                        "A " + user.getUsername() + " le gusta tu comentario.");
+                        Notice.of("A {0} le gusta tu comentario.", user.getUsername()));
             }
         }
         stores.comments().save(comment);

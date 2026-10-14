@@ -3,6 +3,7 @@ package com.serenity.forum.moderation;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserMapper;
@@ -53,7 +54,7 @@ public class WarningService {
         moderationService.log(moderatorUsername, ModAction.WARN, "USUARIO", user.getUsername(),
                 warning.getPoints() + " pts · " + request.reason());
         notificationService.notify(user, moderator, NotificationType.WARNING, null, null,
-                "Has recibido un aviso (" + warning.getPoints() + " pts): " + request.reason());
+                Notice.of("Has recibido un aviso ({0} pts): {1}", warning.getPoints(), request.reason()));
         return toDto(warning);
     }
 

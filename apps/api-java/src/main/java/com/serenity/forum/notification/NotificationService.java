@@ -4,10 +4,14 @@ import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.i18n.I18nConfig;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.user.UserSettings;
 import com.serenity.forum.user.UserSettingsRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -19,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,6 +35,7 @@ import java.util.Set;
 public class NotificationService {
 
     private static final int MAX_MESSAGE_LENGTH = 300;
+    private static final int MAX_ARGS_LENGTH = 600;
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
@@ -40,6 +46,8 @@ public class NotificationService {
     private final com.serenity.forum.thread.ForumThreadRepository threads;
     private final com.serenity.forum.conversation.ConversationRepository conversations;
     private final com.serenity.forum.post.PostRepository posts;
+    private final ServerMessages messages;
+    private final ObjectMapper mapper;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
@@ -47,7 +55,7 @@ public class NotificationService {
             PushDeliveryService pushDelivery,
             com.serenity.forum.thread.ForumThreadRepository threads,
             com.serenity.forum.conversation.ConversationRepository conversations,
-            com.serenity.forum.post.PostRepository posts) {
+            com.serenity.forum.post.PostRepository posts, ServerMessages messages, ObjectMapper mapper) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.settingsRepository = settingsRepository;
@@ -56,15 +64,19 @@ public class NotificationService {
         this.threads = threads;
         this.conversations = conversations;
         this.posts = posts;
+        this.messages = messages;
+        this.mapper = mapper;
     }
 
     /**
      * Delivers a notification unless the recipient is the actor themselves.
+     * The notice is stored as template plus arguments, so the bell, the live
+     * stream and the push all say it in the reader's language.
      */
     @Transactional(propagation = Propagation.REQUIRED)
     public void notify(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId,
-            String threadTitle, String message) {
-        notify(recipient, actor, type, threadId, null, threadTitle, message);
+            String threadTitle, Notice notice) {
+        notify(recipient, actor, type, threadId, null, threadTitle, notice);
     }
 
     /**
@@ -73,7 +85,7 @@ public class NotificationService {
      */
     @Transactional(propagation = Propagation.REQUIRED)
     public void notify(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
-            String threadTitle, String message) {
+            String threadTitle, Notice notice) {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
             return;
         }
@@ -88,21 +100,45 @@ public class NotificationService {
         notification.setThreadId(threadId);
         notification.setPostId(postId);
         notification.setThreadTitle(truncate(threadTitle, 150));
-        notification.setMessage(truncate(message, MAX_MESSAGE_LENGTH));
+        notification.setMessage(truncate(notice.text(), MAX_MESSAGE_LENGTH));
+        String args = notice.argsJson(mapper);
+        if (notice.template().length() <= MAX_MESSAGE_LENGTH && args.length() <= MAX_ARGS_LENGTH) {
+            notification.setTemplate(notice.template());
+            notification.setArgs(args);
+        }
         notificationRepository.save(notification);
         if (!deliversLive(settings, type)) {
             return;
         }
+        // No request behind a live delivery: the account language decides.
+        Locale locale = settings == null || settings.getLang() == null
+                ? I18nConfig.DEFAULT_LOCALE : Locale.forLanguageTag(settings.getLang());
+        String text = textOf(notification, locale);
         stream.push(recipient.getUsername(), "notification", java.util.Map.of(
                 "type", type.name(),
-                "message", notification.getMessage() == null ? "" : notification.getMessage(),
+                "message", text,
                 "unread", unreadCount(recipient.getUsername())));
         String target = type == NotificationType.MESSAGE && threadId != null ? "/mensajes/" + threadId
                 : threadId == null ? "/notificaciones" : "/t/" + threadId;
-        String pushMessage = notification.getMessage() == null
-                ? "Tienes una notificación nueva." : notification.getMessage();
+        String pushMessage = text.isEmpty()
+                ? messages.translate("Tienes una notificación nueva.", locale) : text;
         pushDelivery.enqueue(recipient.getUsername(), new PushDeliveryService.Payload(
                 "Serenity", pushMessage, target, "notification-" + notification.getId()));
+    }
+
+    /**
+     * The text of a notification in the given language: rendered from the
+     * template when the row has one, the stored Spanish otherwise (rows from
+     * before templates, or arguments that did not fit the column).
+     */
+    String textOf(Notification notification, Locale locale) {
+        if (notification.getTemplate() != null) {
+            Object[] args = Notice.parseArgs(mapper, notification.getArgs());
+            if (args != null) {
+                return truncate(messages.translate(notification.getTemplate(), locale, args), MAX_MESSAGE_LENGTH);
+            }
+        }
+        return notification.getMessage() == null ? "" : notification.getMessage();
     }
 
     /**
@@ -232,6 +268,7 @@ public class NotificationService {
         if (!postIds.isEmpty()) {
             posts.findAllById(postIds).forEach(p -> postKeys.put(p.getId(), p.getPublicKey()));
         }
+        Locale locale = LocaleContextHolder.getLocale();
         List<NotificationDto> rendered = new ArrayList<>(notifications.size());
         for (Notification notification : notifications) {
             Long linkId = notification.getThreadId();
@@ -243,7 +280,7 @@ public class NotificationService {
                     notification.getActor() == null ? null : notification.getActor().getUsername(),
                     notification.getType().name(), linkId, threadKey,
                     notification.getPostId(), postKey,
-                    notification.getThreadTitle(), notification.getMessage(), notification.getReadAt() != null,
+                    notification.getThreadTitle(), textOf(notification, locale), notification.getReadAt() != null,
                     notification.getCreatedAt()));
         }
         return rendered;

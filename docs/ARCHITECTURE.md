@@ -323,8 +323,17 @@ toca el selector con sesión (`core/i18n/language-preference.service.ts` → `PU
 /api/members/me/settings`), vuelve en `SelfDto.lang` con el *login* y `GET /api/auth/me`
 —`AuthStore` lo aplica: la cuenta gana al navegador— y `SettingsService.localeOf(user)` da
 el `Locale` con el que `EmailDigestComposer`/`EmailDigestService` traducen la confirmación y
-el resumen semanal con el mismo diccionario. Notificaciones guardadas, registros de
-moderación y *feeds* siguen en español a propósito (B-45).
+el resumen semanal con el mismo diccionario.
+
+Las **notificaciones guardadas** (ADR 0030) no se congelan en un idioma:
+`NotificationService.notify(...)` recibe un `notification.Notice` —plantilla española con
+`{n}` más argumentos, `MessageKey` para los sustantivos traducibles— y guarda en la fila el
+español compuesto (`message`, compatibilidad y filas anteriores) junto con `template` y
+`args` (V53, JSON). `GET /api/notifications` compone con el `Locale` de la petición; el
+evento SSE y el *push*, sin petición delante, con el idioma de la cuenta. Los *feeds*
+RSS/ICS traducen sus textos fijos y responden `Vary: Accept-Language`. Los registros de
+moderación se quedan en español a propósito: son evidencia de auditoría y la SPA ya
+traduce sus códigos.
 
 Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
 país elegido en la página de ayuda (detección por zona horaria, selector recordado en
@@ -410,8 +419,10 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V49     | `users.deletion_requested_at` (ADR 0018): cuándo pidió la baja la propia persona; nula sin petición. La cuenta sigue viva durante los 14 días de reflexión. |
 | V50     | `email_digest_subscriptions` (+ `_aud`, ADR 0024): una fila por miembro que pide el resumen semanal por correo; `confirmed_at` nula hasta que el enlace del correo la completa, `last_sent_at` para el hueco de seis días, borrado lógico en la baja. |
 | V51     | `search_thread_terms`, `search_post_terms`, `search_index_state` (ADR 0025): tabla invertida ligera del buscador propio; una fila por término normalizado y documento (`source` distingue título, etiqueta y foro en los hilos), `ON DELETE CASCADE` desde su documento, sin copiar visibilidad; una fila de estado con la versión del analizador que lo construyó. |
+| V52     | `user_settings.lang` (ADR 0028): idioma elegido por la persona (`es`/`en`); nula sin elección. |
+| V53     | `notifications.template` y `notifications.args` (+ `_aud`, ADR 0030): plantilla española y argumentos JSON con los que se compone el aviso en el idioma de quien lee; nulas en las filas anteriores, que se sirven con `message`. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V52`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V54`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
 ### Perfil PostgreSQL opcional
 

@@ -4,6 +4,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,7 +50,7 @@ public class FollowService {
         follow.setFollowed(followed);
         followRepository.save(follow);
         notificationService.notify(followed, follower, NotificationType.FOLLOW, null, null,
-                follower.getUsername() + " ahora te sigue.");
+                Notice.of("{0} ahora te sigue.", follower.getUsername()));
     }
 
     /**

@@ -4,6 +4,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserMapper;
@@ -68,7 +69,7 @@ public class IsolationService {
         moderationService.log(moderatorUsername, ModAction.ISOLATE, "USUARIO", user.getUsername(),
                 "Aislado de " + target.getUsername() + " · " + nullToBlank(reason));
         notificationService.notify(user, moderator, NotificationType.SANCTION, null, null,
-                "Ya no puedes interactuar con " + target.getUsername() + ". Motivo: " + nullToBlank(reason));
+                Notice.of("Ya no puedes interactuar con {0}. Motivo: {1}", target.getUsername(), nullToBlank(reason)));
         return toDto(isolation);
     }
 

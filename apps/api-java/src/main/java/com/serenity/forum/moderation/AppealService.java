@@ -6,6 +6,7 @@ import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
@@ -62,7 +63,7 @@ public class AppealService {
         appeal.setAssignedTo(issuer);
         appealRepository.save(appeal);
         notificationService.notify(issuer, user, NotificationType.APPEAL_FILED, null, null,
-                user.getUsername() + " ha apelado su sanción. Revísala en el panel de apelaciones.");
+                Notice.of("{0} ha apelado su sanción. Revísala en el panel de apelaciones.", user.getUsername()));
         return toDto(appeal);
     }
 
@@ -94,7 +95,7 @@ public class AppealService {
         appeal.setAssignedTo(assignee);
         appealRepository.save(appeal);
         notificationService.notify(assignee, requireUser(moderatorUsername), NotificationType.APPEAL_FILED,
-                null, null, "Se te ha asignado la apelación de " + appeal.getUser().getUsername() + ".");
+                null, null, Notice.of("Se te ha asignado la apelación de {0}.", appeal.getUser().getUsername()));
         moderationService.log(moderatorUsername, ModAction.APPEAL_ASSIGN, "APELACION",
                 "Apelación #" + appealId, "Asignada a " + assignee.getUsername());
         return toDto(appeal);
@@ -124,8 +125,8 @@ public class AppealService {
                     + (note == null ? "" : note));
         }
         notificationService.notify(appeal.getUser(), moderator, NotificationType.APPEAL_RESOLVED, null, null,
-                accept ? "Tu apelación ha sido ACEPTADA. Tu sanción quedó levantada."
-                        : "Tu apelación ha sido rechazada. Revisa las normas de la comunidad.");
+                accept ? Notice.of("Tu apelación ha sido ACEPTADA. Tu sanción quedó levantada.")
+                        : Notice.of("Tu apelación ha sido rechazada. Revisa las normas de la comunidad."));
         moderationService.log(moderatorUsername, ModAction.APPEAL_RESOLVE, "APELACION",
                 "Apelación #" + appealId, (accept ? "Aceptada" : "Rechazada") + " · " + nullToBlank(note));
         return toDto(appeal);
