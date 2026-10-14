@@ -62,6 +62,15 @@ SERENITY_DB_USERNAME=serenity SERENITY_DB_PASSWORD=serenity \
 make postgres-smoke          # contra un servidor propio
 ```
 
+Antes que el smoke, `make postgres-migrate` (`scripts-agent-ai/postgres-migrate.sh`)
+aplica las migraciones del dialecto con `psql`, una a una y cada una en su
+transacción, en ese mismo PostgreSQL efímero (o en el de `PG_DSN`, que debe estar
+vacío) y coteja `information_schema.columns` con lo que el texto promete
+(`serenity_schema_map live`: tablas, columnas, tipo y nulabilidad, también en
+las sombras `_aud`). No necesita JVM ni driver JDBC, así que funciona aunque el
+paquete offline no traiga `postgresql`/`flyway-database-postgresql`; el smoke
+añade después la validación de entidades y el recorrido de la API.
+
 Sin servidor ni `SERENITY_DB_URL` el objetivo avisa y se salta; con
 `TOOLS_STRICT=1` (la CI) faltar es fallar. El script
 (`scripts-agent-ai/postgres-smoke.sh`) hace `initdb` en una carpeta temporal,

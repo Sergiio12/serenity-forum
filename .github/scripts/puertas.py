@@ -161,7 +161,7 @@ def check(root: Path) -> list[str]:
     # 4. Los modos estrictos están puestos donde hace falta.
     for job, block in jobs.items():
         calls = set(MAKE_CALL.findall(block))
-        strict_needed = calls & {"tools-lint", "lint-sh", "postgres-smoke"} \
+        strict_needed = calls & {"tools-lint", "lint-sh", "postgres-smoke", "postgres-migrate"} \
             or "bootstrap-deps.sh" in block
         if strict_needed and "TOOLS_STRICT" not in block:
             problems.append(f"el trabajo «{job}» ejecuta comprobaciones que se saltan sin TOOLS_STRICT=1")

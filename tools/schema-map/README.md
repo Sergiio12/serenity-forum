@@ -29,6 +29,12 @@ PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map check
 PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map \
   --migrations apps/api-java/src/main/resources/db/migration-postgres compare \
   --against apps/api-java/src/main/resources/db/migration
+
+# Las migraciones frente al catálogo de un PostgreSQL que acaba de aplicarlas
+# (CSV de information_schema.columns: tabla,columna,data_type,longitud,is_nullable;
+# lo produce scripts-agent-ai/postgres-migrate.sh = `make postgres-migrate`)
+PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map \
+  --migrations apps/api-java/src/main/resources/db/migration-postgres live --catalog catalogo.csv
 ```
 
 Las migraciones se leen de `apps/api-java/src/main/resources/db/migration`

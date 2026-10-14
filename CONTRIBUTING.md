@@ -69,7 +69,7 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | `npm audit` | Política de dependencias (`.deps-audit.json`) y firmas de npm | `make deps-check` |
 | `Avisos Maven (GitHub Advisory DB)` | La misma política sobre las dependencias del pom | `make deps-check-maven` |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube | `make version-check` |
-| `Herramientas (Python y Zig)` | Pruebas, Ruff y ShellCheck (con `TOOLS_STRICT=1`: una herramienta ausente falla, no se salta), pruebas del auditor, auditoría estática (`--strict`: los avisos también bloquean), superficie API, esquema, contraste, diccionarios de la interfaz, variables de despliegue, compatibilidad hacia Spring Boot 4 (patrones ya retirados en la 4.x) y el cableado de las propias puertas | `make tools-test tools-lint lint-sh guard-test audit api-surface schema-check schema-parity a11y-check i18n-check deploy-env-check boot4-readiness gates-check` |
+| `Herramientas (Python y Zig)` | Pruebas, Ruff y ShellCheck (con `TOOLS_STRICT=1`: una herramienta ausente falla, no se salta), pruebas del auditor, auditoría estática (`--strict`: los avisos también bloquean), superficie API, esquema, paridad y **migraciones aplicadas en un PostgreSQL 16 real con el catálogo cotejado**, contraste, diccionarios de la interfaz, variables de despliegue, compatibilidad hacia Spring Boot 4 (patrones ya retirados en la 4.x) y el cableado de las propias puertas | `make tools-test tools-lint lint-sh guard-test audit api-surface schema-check schema-parity postgres-migrate a11y-check i18n-check deploy-env-check boot4-readiness gates-check` |
 | `Herramientas en Python 3.10` y `… 3.13` | El suelo de Python que prometen los `pyproject` (la matriz publica los dos estados) | `make tools-test` con ese Python |
 | `E2E navegable (Puppeteer)` | Flujos críticos en un navegador real (se omite si el push no toca `apps/`) | `make check-all` |
 | `Resumen de la verificación` | Resume todos los anteriores | — |
@@ -89,8 +89,10 @@ añade la suite E2E. Lo que se espera de cada capa:
   ejecute: la CI la ejecuta sola y contra una base de datos recién creada.
   Cada migración nueva se escribe dos veces (H2 y `db/migration-postgres`) y se
   comprueba con `make schema-parity` (misma forma y sin grafías de H2 en la
-  carpeta PostgreSQL) y `make postgres-smoke` (la aplica de verdad sobre
-  PostgreSQL 16); `tools/doctor` avisa si falta la copia.
+  carpeta PostgreSQL), `make postgres-migrate` (la aplica de verdad en un
+  PostgreSQL 16 efímero, sin JVM, y coteja el catálogo con el texto) y
+  `make postgres-smoke` (arranca la aplicación entera encima); `tools/doctor`
+  avisa si falta la copia.
 - **Dependencias nuevas del pom**: el paquete offline de `ci/deps-cache` no se
   actualiza solo. Tras cambiar `pom.xml`, lanza `deps-cache.yml`
   (`workflow_dispatch`); mientras tanto `bootstrap-deps.sh` y `tools/doctor`

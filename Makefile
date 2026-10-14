@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity schema-check a11y-check deploy-env-check gates-check postgres-smoke boot4-readiness \
+        schema-parity schema-check a11y-check deploy-env-check gates-check postgres-smoke postgres-migrate boot4-readiness \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -59,7 +59,7 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start, audit-rs-serve) · TOKEN= (audit-rs-serve, obligatoria) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: version-check api-checkstyle api-test postgres-smoke web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
+check: version-check api-checkstyle api-test postgres-migrate postgres-smoke web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
        lint-sh guard-test api-surface schema-check schema-parity a11y-check i18n-check deploy-env-check boot4-readiness gates-check audit \
        audit-rs-lint audit-rs-test audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
@@ -85,6 +85,9 @@ api-coverage: ## Suite de la API con JaCoCo: informe en target/site/jacoco y sue
 # instala bootstrap-tools.sh; con SERENITY_DB_URL usa el que se le indique.
 postgres-smoke: ## Arranca la API contra PostgreSQL 16 (efímero o SERENITY_DB_URL) y recorre sus rutas clave
 	scripts-agent-ai/postgres-smoke.sh
+
+postgres-migrate: ## Aplica las migraciones del dialecto en un PostgreSQL 16 real (sin JVM) y coteja su catálogo
+	scripts-agent-ai/postgres-migrate.sh
 
 api-checkstyle: ## Comprueba el estilo del código Java
 	bash scripts-agent-ai/api-checkstyle.sh

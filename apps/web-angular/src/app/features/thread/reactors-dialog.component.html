@@ -22,10 +22,10 @@
             <button type="button" class="reactors-tab" role="tab"
                     [class]="'reactors-tab r-' + group.type"
                     [class.active]="tab() === group.type" [attr.aria-selected]="tab() === group.type"
-                    [attr.aria-label]="group.label + ': ' + group.count"
+                    [attr.aria-label]="(group.label | t) + ': ' + group.count"
                     (click)="select(group.type)">
               <app-icon [name]="iconOf(group.type)" [size]="14" />
-              <span class="reactors-tab-label">{{ group.label }}</span>
+              <span class="reactors-tab-label">{{ group.label | t }}</span>
               <span class="reactors-count">{{ group.count }}</span>
             </button>
           }

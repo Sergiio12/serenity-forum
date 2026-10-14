@@ -68,6 +68,6 @@ Opciones consideradas:
 - Una notificación nueva se escribe con `Notice.of(...)`; una frase con dos formas
   («te ha mencionado.» / «te ha mencionado en «{1}».») son dos plantillas, no un texto
   ensamblado.
-- Pendiente, fuera de alcance: las etiquetas de las reacciones en la SPA
-  (`core/reaction-kinds.ts`) siguen en español en los botones del hilo; en la campana ya
-  salen traducidas.
+- Las etiquetas de las reacciones en la SPA (`core/reaction-kinds.ts`) son claves `tk()` y
+  los botones del hilo y el diálogo «Quién reaccionó» las pasan por `t` (v2.118.0), con
+  las mismas traducciones que la campana.

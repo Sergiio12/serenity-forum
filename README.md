@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.117.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.118.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -725,7 +725,7 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 | [`tools/guard`](tools/guard/README.md) | Zig | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
 | [`tools/api-surface-map`](tools/api-surface-map/README.md) | Python | Cruza cada llamada del frontend con la ruta del backend que la sirve, y las rutas del backend con `docs/API.md`; una llamada rota, una ruta sin documentar o una fila fantasma hacen fallar la comprobación. | `make api-surface` |
 | [`tools/deps-audit`](tools/deps-audit/README.md) | Python | Convierte `npm audit` y los avisos Maven (GitHub Advisory Database sobre `mvn dependency:list`) en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
-| [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid. | `python3 -m serenity_schema_map check` |
+| [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid; `compare` cruza H2 con PostgreSQL y `live` cruza las migraciones con el catálogo de un PostgreSQL que acaba de aplicarlas (`make postgres-migrate`). | `python3 -m serenity_schema_map check` |
 | [`tools/doctor`](tools/doctor/README.md) | Python | Diagnóstico del entorno: versiones, secuencia de migraciones, configuración, artefactos y servicios vivos, con la reparación junto a cada hallazgo. | `python3 -m serenity_doctor --repo .` |
 | [`tools/a11y-audit`](tools/a11y-audit/README.md) | Python | Contraste WCAG AA de los tokens del tema (claro, oscuro y modo calma), con política en `.a11y-audit.json`. | `python3 -m serenity_a11y_audit check` |
 | [`tools/i18n-map`](tools/i18n-map/README.md) | Python | Cruza las claves `'texto' \| t` y `t('texto')` de la SPA con `src/assets/i18n/*.json`, y los textos que emite la API (`new XException("…")`, `message = "…"`, `build(HttpStatus.X, "…")`) con `apps/api-java/src/main/resources/i18n/*.json`: claves sin traducir, entradas huérfanas, marcadores que no coinciden, pantallas a medias y literales concatenados con variables fallan; `report`/`server-report` miden la cobertura y `wrap` envuelve una plantilla nueva. | `make i18n-check` |
@@ -792,7 +792,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
 | `Avisos Maven (GitHub Advisory DB)` | La misma política sobre los jars del backend: `mvn dependency:list` cruzado con la GitHub Advisory Database (ADR 0022) |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
-| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff y ShellCheck (`TOOLS_STRICT=1`: si faltan, falla), pruebas del auditor, auditoría estática (`tools/guard --strict`: los avisos también bloquean), superficie API cruzada, esquema reproducido, contraste WCAG AA, diccionarios de la interfaz sincronizados (`make i18n-check`), variables de despliegue reenviadas por compose (`make deploy-env-check`), compatibilidad hacia Spring Boot 4 (`make boot4-readiness`, ADR 0029) y el cableado de las propias puertas (`make gates-check`) |
+| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff y ShellCheck (`TOOLS_STRICT=1`: si faltan, falla), pruebas del auditor, auditoría estática (`tools/guard --strict`: los avisos también bloquean), superficie API cruzada, esquema reproducido y paridad, migraciones aplicadas en un PostgreSQL 16 real con el catálogo cotejado (`make postgres-migrate`, sin JVM), contraste WCAG AA, diccionarios de la interfaz sincronizados (`make i18n-check`), variables de despliegue reenviadas por compose (`make deploy-env-check`), compatibilidad hacia Spring Boot 4 (`make boot4-readiness`, ADR 0029) y el cableado de las propias puertas (`make gates-check`) |
 | `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las pruebas del módulo, con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
 | `Aplicación de escritorio de la auditoría (Java 21 + Swing)` | Checkstyle con las reglas de la API y 28 pruebas JUnit en modo headless; las capturas PNG que pintan se publican como artefacto. Después, la parte portátil del instalador: JAR + runtime `jlink` + imagen `jpackage` (`make audit-desktop-package`) |
 | `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |

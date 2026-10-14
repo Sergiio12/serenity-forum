@@ -565,6 +565,12 @@ jobs:
       - name: Paridad estructural H2/PostgreSQL
         run: make schema-parity
 
+      # Las 53 migraciones del dialecto, aplicadas de verdad en el PostgreSQL 16
+      # de pgserver (sin JVM ni driver JDBC) y el catálogo cotejado con el texto;
+      # el trabajo `postgres` arranca después la aplicación entera encima.
+      - name: Migraciones aplicadas en PostgreSQL 16 (catálogo cotejado)
+        run: make postgres-migrate
+
       - name: Contraste WCAG AA del tema
         run: make a11y-check
 

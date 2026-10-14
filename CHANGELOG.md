@@ -4,6 +4,46 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.118.0] — 2026-10-14
+
+### Añadido
+
+- **`make postgres-migrate`** (BACKLOG B-46; `scripts-agent-ai/postgres-migrate.sh`, en `make check` y en el
+  trabajo `tools` de la CI): aplica las 53 migraciones de `db/migration-postgres` con `psql` en un PostgreSQL 16
+  efímero (`pgserver`, de `bootstrap-tools.sh`; o el de `PG_DSN`, vacío), una a una y cada una en su
+  transacción como hace Flyway, y coteja `information_schema.columns` con lo que el texto promete. No necesita
+  JVM ni driver JDBC: es la mitad de `postgres-smoke` que sigue funcionando cuando el paquete offline no trae
+  `postgresql`/`flyway-database-postgresql`. Primera ejecución real de V50–V53 en el motor de producción.
+- `tools/schema-map` 1.2.0: orden `live --catalog CSV` (módulo `live.py`): tablas, columnas, tipo (con las
+  familias de `compare`) y nulabilidad, también en las sombras `_aud`; códigos 0/1/2; 6 pruebas.
+- Las etiquetas de las reacciones de la SPA (`core/reaction-kinds.ts`) son claves `tk()`: los botones del hilo
+  y las pestañas de «Quién reaccionó» (que reciben el nombre español de la API) pasan por `t`; 5 claves nuevas
+  en el diccionario de la interfaz (1922).
+
+### Cambiado
+
+- `puertas.py` exige `TOOLS_STRICT=1` donde se llame a `postgres-migrate`, como con `postgres-smoke`.
+- `.guard`: los diccionarios de traducción (`assets/i18n/**`, `resources/i18n/**`) se apartan de la regla de
+  tamaño `oversized-file` con su motivo (el de la SPA pasaba de 1000 líneas desde la fase 2 de B-42 y
+  `make audit` avisaba); `i18n-check` sigue vigilándolos.
+- `README.md` (puertas y tabla de herramientas), `CONTRIBUTING.md`, `docs/API-STARTUP.md`, `BACKLOG.md`
+  (B-46), ADR 0030 (nota de las reacciones), `tools/schema-map/README.md`.
+
+### Seguridad y límites
+
+- `postgres-migrate` se niega a usar una base de `PG_DSN` que no esté vacía y nunca toca la de la aplicación;
+  el servidor efímero escucha solo en localhost, sin contraseña, y se destruye al salir. Sin `psql` avisa y se
+  salta; con `TOOLS_STRICT=1` falla. Los binarios de pgjdbc de GitHub Releases y el código de Flyway desde
+  Lombok se descartaron como vía: el primero sale por un host no permitido y el segundo exigiría un JAR
+  compilado a mano con anotaciones expandidas (no es el artefacto que despliega producción).
+
+### Verificación
+
+- `make postgres-migrate`: 53 migraciones aplicadas en PostgreSQL 16.2, catálogo conforme (81 tablas, 1084
+  columnas); inyectando una columna ausente, un tipo o una nulabilidad distintos el cotejo los señala.
+  `tools-test` (schema-map 26), `tools-lint`, `lint-sh`, `gates-check`, `i18n-check` 0 hallazgos,
+  `reactors-dialog` 8/8 (pestañas en inglés), web-typecheck/lint/build, `version-check`.
+
 ## [2.117.0] — 2026-10-14
 
 ### Añadido
