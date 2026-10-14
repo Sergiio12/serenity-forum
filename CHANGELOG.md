@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.118.1] — 2026-10-14
+
+### Corregido
+
+- **El pom no compilaba con Maven**: `tomcat.version` fijaba 10.1.58, el número que la GitHub Advisory
+  Database da como corregido, pero esa etiqueta de Tomcat fue una votación fallida («not released» en su
+  `changelog.xml`) y no existe en Maven Central (`Could not find artifact
+  org.apache.tomcat.embed:tomcat-embed-core:jar:10.1.58`). Pasa a **10.1.61** (anunciada el 2026-10-12;
+  10.1.59 fue la primera publicada con las correcciones). Jackson 2.21.7 y pgjdbc 42.7.14 sí resuelven.
+  El fallo no se vio antes porque el entorno sin red compila contra el paquete offline (Boot 3.5.4) y los
+  trabajos de la CI con Maven están parados por la facturación de Actions (ADR 0029).
+- ADR 0022, `AUDITORIA-2026-10.md`, `BACKLOG.md` (B-37) y `ROADMAP.md` recogen la versión y la regla: la
+  propiedad se toma de lo anunciado por el proyecto, no del número del aviso.
+
 ## [2.118.0] — 2026-10-14
 
 ### Añadido

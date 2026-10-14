@@ -71,7 +71,7 @@ Dependabot está apuntado a `main` (y la CI apagada, ADR 0009).
 Framework 6.2.19, Spring Security 6.5.11, Spring Data 2025.0.13, Hibernate
 6.6.53, Jackson 2.21.4, Tomcat 10.1.55, Logback 1.5.34, pgjdbc 42.7.11) y
 tres propiedades por encima del BOM, del mismo menor, para cerrar lo que el
-BOM todavía deja: `tomcat.version` 10.1.58, `jackson-bom.version` 2.21.7,
+BOM todavía deja: `tomcat.version` 10.1.61 (10.1.58, la que citaba el aviso, fue una votación fallida sin artefacto en Central; corregido en 2.118.1), `jackson-bom.version` 2.21.7,
 `postgresql.version` 42.7.14. Con esa lista, la misma consulta devuelve **2
 avisos, los dos de Spring Framework 6.2 sin corrección en su línea** (S-03).
 

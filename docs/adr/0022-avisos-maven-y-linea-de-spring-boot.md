@@ -39,9 +39,13 @@ corrigen en 7.x.
 4. **La línea de Spring Boot se mantiene en su último parche** mientras siga
    en la mayor actual (3.5.16 hoy), y las propiedades del BOM se adelantan
    solo dentro del mismo menor y solo por un aviso con nombre
-   (`tomcat.version` 10.1.58, `jackson-bom.version` 2.21.7,
+   (`tomcat.version` 10.1.61, `jackson-bom.version` 2.21.7,
    `postgresql.version` 42.7.14). Cada propiedad lleva su motivo en el pom y
-   se retira cuando el BOM la alcance.
+   se retira cuando el BOM la alcance. La versión se toma de lo **anunciado**
+   por el proyecto, no del número que cita el aviso: Tomcat etiqueta cada
+   candidata y una votación fallida deja un número sin artefacto (10.1.58,
+   «not released» en su `changelog.xml`), que Maven Central no tiene; el pom
+   lo llevó así en 2.116.0–2.118.0 y solo se vio al compilar con Maven.
 5. **Los avisos sin corrección en la línea se aceptan solo si no aplican**,
    con la prueba escrita en el motivo (aquí: ningún renderizado de vistas en
    la API) y con la fecha del salto que los cierra de verdad. El salto a

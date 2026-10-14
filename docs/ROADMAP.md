@@ -86,7 +86,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Angular 21.2 LTS (`jest-preset-angular` 16, `angular-eslint` 21; zona explícita en `app.config.ts`) | ✅ v2.101.0 |
 | Angular 22.2 (actual) con TypeScript 6.0, `angular-eslint` 22; `?.` en plantillas con semántica JS; HttpClient sigue en XHR a propósito (ADR 0021) | ✅ v2.105.0 |
 | Migración a zoneless como decisión propia (y, después, HttpClient con fetch) | ⏳ |
-| Backend en el último parche de su línea de Spring Boot, con sus jars vigilados por la misma política que npm (`check-maven` sobre la GitHub Advisory Database, ADR 0022) | ✅ v2.106.0: 3.5.16 + Tomcat 10.1.58, Jackson 2.21.7, pgjdbc 42.7.14; job `Avisos Maven`; auditoría en `docs/security/AUDITORIA-2026-10.md` |
+| Backend en el último parche de su línea de Spring Boot, con sus jars vigilados por la misma política que npm (`check-maven` sobre la GitHub Advisory Database, ADR 0022) | ✅ v2.106.0: 3.5.16 + Tomcat 10.1.61, Jackson 2.21.7, pgjdbc 42.7.14; job `Avisos Maven`; auditoría en `docs/security/AUDITORIA-2026-10.md` |
 | Spring Boot 4.x (salto mayor: Framework 7, Security 7, Hibernate 7, Jackson 3), ronda propia con la CI activa (B-38) | ⏳ fase 0 en v2.116.0 (ADR 0029): inventario medido en `docs/BOOT4-MIGRACION.md`, puerta `make boot4-readiness`, `spring-security-test` fuera; fase 1 espera un paquete de dependencias 4.x verificable |
 | Endpoint de salud/versión para monitorización externa | ✅ v2.76.0: `/api/health` aporta liveness/versión y `/api/health/ready` comprueba conexión de base de datos sin filtrar detalles |
 
