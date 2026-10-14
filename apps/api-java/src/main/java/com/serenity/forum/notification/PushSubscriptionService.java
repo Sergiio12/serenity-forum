@@ -196,7 +196,7 @@ public class PushSubscriptionService {
                 throw new IllegalArgumentException();
             }
         } catch (IllegalArgumentException ex) {
-            throw new BadRequestException("La clave push " + label + " no tiene el formato esperado.");
+            throw new BadRequestException("La clave push {0} no tiene el formato esperado.", label);
         }
     }
 

@@ -532,7 +532,7 @@ public class SafetySignalService {
         try {
             return SafetySignalStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException unknown) {
-            throw new BadRequestException("Estado de señal desconocido: " + status);
+            throw new BadRequestException("Estado de señal desconocido: {0}", status);
         }
     }
 

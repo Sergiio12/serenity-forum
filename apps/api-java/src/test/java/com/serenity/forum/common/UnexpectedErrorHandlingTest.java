@@ -19,6 +19,9 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.serenity.forum.common.i18n.I18nConfig;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.observability.TechIncidentRecorder;
 import com.serenity.forum.observability.TechSignalEmitter;
 import com.serenity.forum.observability.TechSignalSender;
@@ -51,8 +54,11 @@ class UnexpectedErrorHandlingTest {
 
     private final RecordingIncidents incidents = new RecordingIncidents();
 
+    private final ServerMessages messages = new ServerMessages(new ObjectMapper());
+
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new FailingController())
-            .setControllerAdvice(new RestExceptionHandler(incidents))
+            .setControllerAdvice(new RestExceptionHandler(incidents, messages))
+            .setLocaleResolver(new I18nConfig().localeResolver())
             .build();
 
     @Test
@@ -93,7 +99,8 @@ class UnexpectedErrorHandlingTest {
             return null;
         };
         MockMvc watched = MockMvcBuilders.standaloneSetup(new FailingController())
-                .setControllerAdvice(new RestExceptionHandler(incidents))
+                .setControllerAdvice(new RestExceptionHandler(incidents, messages))
+                .setLocaleResolver(new I18nConfig().localeResolver())
                 .setHandlerExceptionResolvers(adviceResolver(), sentinel)
                 .build();
 
@@ -107,7 +114,7 @@ class UnexpectedErrorHandlingTest {
     /** The resolver MVC builds for {@code @ControllerAdvice}, wired to this handler by hand. */
     private ExceptionHandlerExceptionResolver adviceResolver() {
         StaticApplicationContext context = new StaticApplicationContext();
-        context.registerBean(RestExceptionHandler.class, () -> new RestExceptionHandler(incidents));
+        context.registerBean(RestExceptionHandler.class, () -> new RestExceptionHandler(incidents, messages));
         context.refresh();
         ExceptionHandlerExceptionResolver resolver = new ExceptionHandlerExceptionResolver();
         resolver.setApplicationContext(context);

@@ -260,7 +260,7 @@ public class ModerationService {
             try {
                 actionEnum = ModAction.valueOf(action.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException ignored) {
-                throw new BadRequestException("Acción de auditoría desconocida: " + action);
+                throw new BadRequestException("Acción de auditoría desconocida: {0}", action);
             }
         }
         String moderatorName = moderator == null || moderator.isBlank()
@@ -486,7 +486,7 @@ public class ModerationService {
         try {
             return ReportStatus.valueOf(status);
         } catch (IllegalArgumentException exception) {
-            throw new BadRequestException("Estado de denuncia desconocido: " + status);
+            throw new BadRequestException("Estado de denuncia desconocido: {0}", status);
         }
     }
 

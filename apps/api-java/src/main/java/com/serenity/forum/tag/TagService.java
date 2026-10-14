@@ -110,11 +110,11 @@ public class TagService {
             }
             String title = raw.trim();
             if (title.length() > MAX_TAG_LENGTH) {
-                throw new BadRequestException("La etiqueta «" + title + "» supera los " + MAX_TAG_LENGTH
-                        + " caracteres permitidos.");
+                throw new BadRequestException("La etiqueta «{0}» supera los {1} caracteres permitidos.",
+                        title, MAX_TAG_LENGTH);
             }
             if (unique.size() >= MAX_TAGS_PER_THREAD) {
-                throw new BadRequestException("Un hilo admite como máximo " + MAX_TAGS_PER_THREAD + " etiquetas.");
+                throw new BadRequestException("Un hilo admite como máximo {0} etiquetas.", MAX_TAGS_PER_THREAD);
             }
             String slug = slugOf(title);
             if (slug.isBlank() || unique.containsKey(slug)) {
@@ -250,12 +250,12 @@ public class TagService {
             throw new BadRequestException("El sinónimo ya es el slug canónico de la etiqueta.");
         }
         if (tags.findBySlug(aliasSlug).isPresent()) {
-            throw new ConflictException("Ya existe una etiqueta canónica con el slug «" + aliasSlug + "».");
+            throw new ConflictException("Ya existe una etiqueta canónica con el slug «{0}».", aliasSlug);
         }
         TagAlias existing = aliases.findBySlug(aliasSlug).orElse(null);
         if (existing != null) {
             if (!existing.getTag().getId().equals(tag.getId())) {
-                throw new ConflictException("El sinónimo «" + aliasSlug + "» ya apunta a otra etiqueta.");
+                throw new ConflictException("El sinónimo «{0}» ya apunta a otra etiqueta.", aliasSlug);
             }
             return toManagement(tag);
         }
@@ -353,7 +353,7 @@ public class TagService {
         Tag tag = requireTag(slug);
         String title = newTitle.trim();
         if (title.length() > MAX_TAG_LENGTH) {
-            throw new BadRequestException("El título supera los " + MAX_TAG_LENGTH + " caracteres permitidos.");
+            throw new BadRequestException("El título supera los {0} caracteres permitidos.", MAX_TAG_LENGTH);
         }
         String previous = tag.getTitle();
         tag.setTitle(title);

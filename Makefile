@@ -206,11 +206,13 @@ a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
 	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check
 	@echo "Contraste del tema dentro de la política WCAG AA."
 
-i18n-check: ## Cruza las claves `| t` de la SPA con los diccionarios (claves sin traducir, huérfanas o pantallas a medias = fallo)
+i18n-check: ## Cruza las claves `| t` de la SPA y los textos Java del servidor con sus diccionarios (sin traducir, huérfanas, a medias o concatenadas = fallo)
 	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map check
+	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map server-check
 
-i18n-report: ## Cobertura de traducción por plantilla
+i18n-report: ## Cobertura de traducción por plantilla y textos del servidor por fichero
 	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map report
+	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map server-report
 
 deploy-env-check: ## Comprueba que cada variable de deploy/.env.example llega al contenedor vía compose
 	scripts-agent-ai/deploy-env-check.sh

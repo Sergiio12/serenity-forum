@@ -57,7 +57,7 @@ public class IsolationService {
         ForumUser target = requireUser(targetUsername);
         ForumUser moderator = requireUser(moderatorUsername);
         if (isolationRepository.existsByUserIdAndTargetId(user.getId(), target.getId())) {
-            throw new ConflictException(user.getUsername() + " ya está aislado de " + target.getUsername() + ".");
+            throw new ConflictException("{0} ya está aislado de {1}.", user.getUsername(), target.getUsername());
         }
         UserIsolation isolation = new UserIsolation();
         isolation.setUser(user);
@@ -80,7 +80,7 @@ public class IsolationService {
         requireUser(username);
         requireUser(targetUsername);
         if (!isolationRepository.existsByUserUsernameAndTargetUsername(username, targetUsername)) {
-            throw new NotFoundException("Aislamiento entre " + username + " y " + targetUsername);
+            throw NotFoundException.of("Aislamiento entre {0} y {1}", username, targetUsername);
         }
         isolationRepository.deleteByUserIdAndTargetId(
                 userRepository.findByUsername(username).orElseThrow().getId(),

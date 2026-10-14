@@ -157,7 +157,7 @@ public class SearchService {
     private String requireQuery(String rawQuery) {
         String query = normalizeQuery(rawQuery);
         if (query.length() < MIN_QUERY_LENGTH) {
-            throw new BadRequestException("La búsqueda necesita al menos " + MIN_QUERY_LENGTH + " caracteres.");
+            throw new BadRequestException("La búsqueda necesita al menos {0} caracteres.", MIN_QUERY_LENGTH);
         }
         return query;
     }

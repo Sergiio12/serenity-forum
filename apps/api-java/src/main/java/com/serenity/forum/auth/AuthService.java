@@ -116,10 +116,7 @@ public class AuthService {
         if (!siteConfig.registrationOpen()) {
             throw new BadRequestException("El registro está cerrado temporalmente. Vuelve a intentarlo más tarde.");
         }
-        PasswordPolicy.problem(request.password(), request.username(), request.email())
-                .ifPresent(reason -> {
-                    throw new BadRequestException(reason);
-                });
+        PasswordPolicy.require(request.password(), request.username(), request.email());
         boolean inviteRequired = siteConfig.isPrivate();
         InviteCode invite = inviteRequired ? invites.requireUsable(request.inviteCode()) : null;
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
@@ -344,10 +341,7 @@ public class AuthService {
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new BadRequestException("La contraseña actual no es correcta.");
         }
-        PasswordPolicy.problem(request.newPassword(), user.getUsername(), user.getEmail())
-                .ifPresent(reason -> {
-                    throw new BadRequestException(reason);
-                });
+        PasswordPolicy.require(request.newPassword(), user.getUsername(), user.getEmail());
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         // Every previously issued session dies here; the caller receives a
         // fresh token so the current device stays signed in.

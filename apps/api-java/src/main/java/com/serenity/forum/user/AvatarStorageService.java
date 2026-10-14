@@ -114,7 +114,7 @@ public class AvatarStorageService {
             throw new BadRequestException("Selecciona una imagen de avatar.");
         }
         if (file.getSize() > properties.maxAvatarBytes()) {
-            throw new BadRequestException("El avatar no puede superar " + properties.maxAvatarBytes() + " bytes.");
+            throw new BadRequestException("El avatar no puede superar {0} bytes.", properties.maxAvatarBytes());
         }
     }
 

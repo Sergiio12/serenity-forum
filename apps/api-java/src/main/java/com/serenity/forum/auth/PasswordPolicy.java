@@ -1,5 +1,6 @@
 package com.serenity.forum.auth;
 
+import com.serenity.forum.common.BadRequestException;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -58,6 +59,20 @@ public final class PasswordPolicy {
             return Optional.of(RULE);
         }
         return carriesIdentity(password, username, email) ? Optional.of(CARRIES_IDENTITY) : Optional.empty();
+    }
+
+    /**
+     * Refuses a candidate that {@link #problem} would reject, as the 400 the
+     * registration and the password change answer. Each text is thrown where
+     * it is declared so the dictionary check can see it.
+     */
+    public static void require(String password, String username, String email) {
+        if (!valid(password)) {
+            throw new BadRequestException(RULE);
+        }
+        if (carriesIdentity(password, username, email)) {
+            throw new BadRequestException(CARRIES_IDENTITY);
+        }
     }
 
     private static boolean carriesIdentity(String password, String username, String email) {

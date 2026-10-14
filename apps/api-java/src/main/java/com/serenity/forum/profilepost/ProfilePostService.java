@@ -96,11 +96,10 @@ public class ProfilePostService {
         ForumUser author = userService.requireUser(authorUsername);
         WriteAccess.requireWritable(author);
         if (!owner.getId().equals(author.getId()) && isolationService.blocks(author, owner)) {
-            throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de "
-                    + owner.getUsername() + ".");
+            throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de {0}.", owner.getUsername());
         }
         if (!settingsService.acceptsWallPosts(owner, author)) {
-            throw new ForbiddenException(owner.getUsername() + " no acepta publicaciones en su muro.");
+            throw new ForbiddenException("{0} no acepta publicaciones en su muro.", owner.getUsername());
         }
         // The wall has no quarantine: the filters refuse here what they would hold in a thread.
         wordFilters.refuseIfMatched(request.body(), author);

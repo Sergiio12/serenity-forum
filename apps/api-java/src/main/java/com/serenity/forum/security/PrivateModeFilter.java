@@ -2,6 +2,7 @@ package com.serenity.forum.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.serenity.forum.common.ProblemResponses;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.siteconfig.SiteConfigService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -38,10 +40,12 @@ public class PrivateModeFilter extends OncePerRequestFilter {
 
     private final SiteConfigService siteConfig;
     private final ObjectMapper objectMapper;
+    private final ServerMessages messages;
 
-    public PrivateModeFilter(SiteConfigService siteConfig, ObjectMapper objectMapper) {
+    public PrivateModeFilter(SiteConfigService siteConfig, ObjectMapper objectMapper, ServerMessages messages) {
         this.siteConfig = siteConfig;
         this.objectMapper = objectMapper;
+        this.messages = messages;
     }
 
     @Override
@@ -61,8 +65,10 @@ public class PrivateModeFilter extends OncePerRequestFilter {
         if (!open) {
             // Mismo documento RFC 7807 que el resto de la API, con un título
             // propio porque aquí el motivo no es la sesión sino el modo privado.
+            Locale locale = messages.localeOf(request);
             ProblemResponses.write(objectMapper, response, HttpServletResponse.SC_UNAUTHORIZED,
-                    "Foro privado", "Este foro es privado: inicia sesión para entrar.", path);
+                    messages.translate("Foro privado", locale),
+                    messages.translate("Este foro es privado: inicia sesión para entrar.", locale), path);
             return;
         }
         filterChain.doFilter(request, response);

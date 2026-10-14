@@ -4,6 +4,7 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 
 import { authInterceptor } from './core/auth.interceptor';
 import { apiErrorInterceptor } from './core/api-error.interceptor';
+import { languageInterceptor } from './core/language.interceptor';
 import { routes } from './app.routes';
 
 /** Root application configuration: routing + HTTP with the auth interceptor. */
@@ -23,6 +24,6 @@ export const appConfig: ApplicationConfig = {
     // Angular 22 usa fetch por defecto; la SPA sigue con XHR a propósito (ADR 0021):
     // el mismo transporte que hasta ahora, verificado; cambiar a fetch es una
     // decisión aparte, con su ronda de pruebas, no un efecto lateral de la subida.
-    provideHttpClient(withXhr(), withInterceptors([authInterceptor, apiErrorInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor, languageInterceptor, apiErrorInterceptor])),
   ],
 };

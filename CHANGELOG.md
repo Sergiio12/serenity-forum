@@ -4,6 +4,60 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.114.0] — 2026-10-14
+
+### Añadido
+
+- **Textos del servidor en el idioma del cliente** (BACKLOG B-43, ADR 0027). La API responde en el
+  idioma de `Accept-Language` —`es` por defecto, `en` con diccionario, cualquier otro en español— en
+  toda la cadena: el `detail` de las excepciones de dominio («Thread not found: 42», «You already
+  follow ana.»), los errores de enlace de Spring («Missing required parameter 'username'.»), los
+  mensajes de validación de los cuerpos (`errors[]`, uno a uno), las credenciales incorrectas y las
+  respuestas de los filtros que contestan antes de MVC («Not authenticated.», «This forum is private:
+  sign in to enter.»). Mismo contrato que la interfaz: el texto español es la clave y
+  `apps/api-java/src/main/resources/i18n/en.json` (300 entradas) da la traducción; lo que no tiene
+  entrada sale en español, nunca como clave.
+- `ApiException(status, template, args...)`: las excepciones llevan la **plantilla y los argumentos por
+  separado** (`getTemplate()`/`getArgs()`), con marcadores posicionales `{0}`; `getMessage()` sigue
+  siendo el español relleno. `NotFoundException.of(template, args)` para los 404 con dato; `MessageKey`
+  marca un sustantivo traducible («Usuario» → «User») frente a un dato libre que se respeta tal cual.
+- `common/i18n/ServerMessages` (diccionario, `translate`, `localeOf(request)` para los filtros),
+  `Interpolation` (relleno propio: los datos llegan intactos, sin las trampas de `MessageFormat`) e
+  `I18nConfig` (`AcceptHeaderLocaleResolver`, soportados `es`/`en`).
+- La SPA envía `Accept-Language` con el idioma elegido en el pie (`core/language.interceptor.ts`, solo a
+  URLs relativas), así el error del servidor llega en el idioma de la pantalla que lo muestra.
+- `tools/i18n-map` 1.2.0: `server-check`, `server-report` y `server-keys` leen las fuentes Java (llamadas
+  que emiten texto, `message = "…"` de anotaciones, constantes plegadas entre ficheros, condicionales) y
+  las cruzan con el diccionario de la API. `make i18n-check` ejecuta las dos mitades.
+
+### Cambiado
+
+- Veintidós mensajes que concatenaban el dato en el texto («Ya sigues a » + usuario, «La encuesta
+  necesita entre » + MIN + « y » + MAX…) pasan a plantillas con `{n}`: la clave es estable y el dato se
+  rellena después de traducir. `PasswordPolicy.require(...)` lanza sus textos donde los declara;
+  `EditHistoryService` pasa la acción como `MessageKey`.
+- `RestExceptionHandler`, `SecurityRejectionHandler` y `PrivateModeFilter` reciben `ServerMessages`.
+
+### Seguridad y límites
+
+- Sin cabecera `Accept-Language` la respuesta es española aunque la JVM del anfitrión prefiera otro
+  idioma: los filtros leen la cabecera y no `request.getLocale()`. No se guarda nada ni se pone *cookie*.
+- Un literal concatenado con una variable en un mensaje del servidor es ahora un fallo de la puerta
+  (`server-check`); las variables sin literal se listan en `server-report` para revisión.
+- Correos, notificaciones guardadas, registros de moderación y *feeds* siguen en español a propósito:
+  necesitan `lang` en la cuenta (siguiente paso).
+
+### Verificación
+
+- `ServerMessagesTest` (diccionario, `en-US`, idioma sin diccionario, `MessageKey` frente a dato,
+  relleno sin interpretar, plantilla y argumentos de la excepción, `LocaleContextHolder`, `localeOf` sin
+  cabecera y con preferencias), `ServerLanguageFlowTest` (dominio, enlace, validación, filtro de
+  seguridad, credenciales; sin cabecera español), `UnexpectedErrorHandlingTest` y `PrivateModeFilterTest`
+  adaptados; **api-test 514/514** (H2). `language.interceptor.spec` (3) → web-test 719/719, lint,
+  typecheck y build AOT (686 kB iniciales) en verde. `tools-test` +10 pruebas del escáner Java;
+  `make i18n-check` 0 hallazgos (SPA 1917 claves, servidor 300 claves, 9 pasos de variable listados).
+  Checkstyle en verde.
+
 ## [2.113.0] — 2026-10-12
 
 ### Añadido

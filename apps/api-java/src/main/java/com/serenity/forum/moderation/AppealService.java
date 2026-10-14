@@ -155,7 +155,7 @@ public class AppealService {
     private ForumUser requireStaff(String username) {
         ForumUser user = requireUser(username);
         if (!user.isStaff()) {
-            throw new BadRequestException(username + " no es parte del equipo de moderación.");
+            throw new BadRequestException("{0} no es parte del equipo de moderación.", username);
         }
         return user;
     }
@@ -164,7 +164,7 @@ public class AppealService {
         try {
             return AppealStatus.valueOf(status);
         } catch (IllegalArgumentException exception) {
-            throw new BadRequestException("Estado de apelación desconocido: " + status);
+            throw new BadRequestException("Estado de apelación desconocido: {0}", status);
         }
     }
 

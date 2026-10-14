@@ -48,8 +48,7 @@ public class PostThanksService {
             throw new ForbiddenException("No puedes agradecer tu propio mensaje.");
         }
         if (isolationService.blocks(member, author)) {
-            throw new ForbiddenException("Estás aislado: no puedes interactuar con "
-                    + author.getUsername() + ".");
+            throw new ForbiddenException("Estás aislado: no puedes interactuar con {0}.", author.getUsername());
         }
 
         var existing = thanksRepository.findByPostIdAndUserId(postId, member.getId());

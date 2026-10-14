@@ -45,7 +45,7 @@ public class IgnoreService {
         }
         ForumUser target = requireTarget(ignorer, targetUsername);
         if (ignores.existsByIgnorerIdAndIgnoredId(ignorer.getId(), target.getId())) {
-            throw new ConflictException("Ya estás ignorando a " + target.getUsername() + ".");
+            throw new ConflictException("Ya estás ignorando a {0}.", target.getUsername());
         }
         UserIgnore relationship = new UserIgnore();
         relationship.setIgnorer(ignorer);

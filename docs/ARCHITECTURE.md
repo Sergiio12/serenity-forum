@@ -300,8 +300,23 @@ el foro hable; la elección (`serenity.lang`, selector en el pie y en Ajustes �
 se recuerda en el navegador y se refleja en `<html lang>`. `tools/i18n-map`
 (`make i18n-check`) exige que cada clave usada esté traducida, que ninguna entrada quede
 huérfana y que una plantilla que empiece a usar `t` no deje texto sin pasar por el pipe;
-`make i18n-report` mide la cobertura (62/62 plantillas desde v2.113.0) y los textos del
-servidor siguen en español (B-43).
+`make i18n-report` mide la cobertura (62/62 plantillas desde v2.113.0).
+
+El **idioma de lo que escribe el servidor** (ADR 0027) sigue el mismo contrato desde la
+otra orilla: `common/i18n/ServerMessages` carga `i18n/en.json` del *classpath* —texto
+español como clave— y `RestExceptionHandler.build(status, template, args)` traduce el
+`detail` de cada problema según `Accept-Language` (`I18nConfig`: `es` y `en`, por defecto
+`es`; la SPA envía la cabecera con `core/language.interceptor.ts`). Las excepciones de
+dominio llevan **plantilla y argumentos separados** (`new ConflictException("Ya sigues a
+{0}.", username)`; `getMessage()` sigue siendo el español relleno), un sustantivo traducible
+viaja como `MessageKey` («Usuario» de «{0} no encontrado: {1}») y el relleno es propio
+(`Interpolation`, nunca `MessageFormat`: los datos llegan intactos). Los filtros que
+responden antes de MVC (`SecurityRejectionHandler`, `PrivateModeFilter`) leen la cabecera
+con `ServerMessages.localeOf(request)` y no la `Locale` de la JVM. La puerta es
+`tools/i18n-map server-check` (dentro de `make i18n-check`): lee las fuentes Java, pliega
+constantes y falla ante una clave sin traducir, una entrada huérfana, marcadores que no
+coinciden o **un literal concatenado con una variable**. Correos, notificaciones guardadas
+y *feeds* siguen en español hasta que la cuenta tenga `lang`.
 
 Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
 país elegido en la página de ayuda (detección por zona horaria, selector recordado en

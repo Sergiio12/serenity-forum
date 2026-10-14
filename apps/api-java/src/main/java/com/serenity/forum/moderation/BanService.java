@@ -62,7 +62,7 @@ public class BanService {
         validateDuration(durationSeconds);
         ForumUser target = requireManageable(targetUsername, moderatorUsername);
         if (activeBan(target.getId()) != null) {
-            throw new ConflictException(target.getUsername() + " ya está suspendido.");
+            throw new ConflictException("{0} ya está suspendido.", target.getUsername());
         }
         ForumUser moderator = requireUser(moderatorUsername);
         Instant now = Instant.now();
@@ -122,7 +122,7 @@ public class BanService {
         ForumUser target = requireManageable(targetUsername, moderatorUsername);
         Ban ban = activeBan(target.getId());
         if (ban == null) {
-            throw new BadRequestException(target.getUsername() + " no está suspendido.");
+            throw new BadRequestException("{0} no está suspendido.", target.getUsername());
         }
         return lift(ban.getId(), moderatorUsername, note);
     }

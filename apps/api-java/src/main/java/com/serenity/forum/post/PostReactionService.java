@@ -64,8 +64,7 @@ public class PostReactionService {
             throw new ForbiddenException("No puedes reaccionar a tu propio mensaje.");
         }
         if (isolationService.blocks(member, author)) {
-            throw new ForbiddenException("Estás aislado: no puedes interactuar con "
-                    + author.getUsername() + ".");
+            throw new ForbiddenException("Estás aislado: no puedes interactuar con {0}.", author.getUsername());
         }
 
         var existing = reactionRepository.findByPostIdAndUserId(postId, member.getId());

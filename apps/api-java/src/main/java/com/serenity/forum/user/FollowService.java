@@ -42,7 +42,7 @@ public class FollowService {
         ForumUser follower = requireUser(followerUsername);
         ForumUser followed = requireUser(targetUsername);
         if (followRepository.existsByFollowerIdAndFollowedId(follower.getId(), followed.getId())) {
-            throw new ConflictException("Ya sigues a " + followed.getUsername() + ".");
+            throw new ConflictException("Ya sigues a {0}.", followed.getUsername());
         }
         UserFollow follow = new UserFollow();
         follow.setFollower(follower);
@@ -63,7 +63,7 @@ public class FollowService {
         ForumUser followed = requireUser(targetUsername);
         long removed = followRepository.deleteByFollowerIdAndFollowedId(follower.getId(), followed.getId());
         if (removed == 0) {
-            throw new NotFoundException("No sigues a " + targetUsername);
+            throw NotFoundException.of("No sigues a {0}", targetUsername);
         }
     }
 

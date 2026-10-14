@@ -76,7 +76,7 @@ public class UserAdminService {
     public void unmute(String targetUsername, String moderatorUsername) {
         ForumUser target = requireManageable(targetUsername, moderatorUsername);
         if (target.getMutedUntil() == null) {
-            throw new BadRequestException(target.getUsername() + " no está silenciado.");
+            throw new BadRequestException("{0} no está silenciado.", target.getUsername());
         }
         target.setMutedUntil(null);
         target.setMutedReason(null);

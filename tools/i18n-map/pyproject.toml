@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "serenity-i18n-map"
-version = "1.1.0"
-description = "Mapa de la internacionalización del SPA de Serenity Forum: cruza las claves `| t` de las plantillas con los diccionarios, mide el texto sin traducir y envuelve plantillas nuevas"
+version = "1.2.0"
+description = "Mapa de la internacionalización de Serenity Forum: cruza las claves `| t` de la SPA y los textos Java del servidor con sus diccionarios, mide el texto sin traducir y envuelve plantillas nuevas"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0-only" }

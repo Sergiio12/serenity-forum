@@ -244,7 +244,7 @@ public class UserService {
             case "likes" -> "likesReceived";
             case "newest" -> "createdAt";
             default -> throw new BadRequestException(
-                    "Orden desconocido: " + truncate(sort, MAX_QUERY_LENGTH) + ". Usa points, posts, likes o newest.");
+                    "Orden desconocido: {0}. Usa points, posts, likes o newest.", truncate(sort, MAX_QUERY_LENGTH));
         };
     }
 }

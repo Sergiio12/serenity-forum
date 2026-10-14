@@ -66,7 +66,7 @@ public class PermissionService {
     public void require(ForumUser user, String key) {
         if (!has(user, key)) {
             rejections.recordPermissionDenied(user.getUsername(), key);
-            throw new ForbiddenException("No tienes el permiso necesario: " + key);
+            throw new ForbiddenException("No tienes el permiso necesario: {0}", key);
         }
     }
 

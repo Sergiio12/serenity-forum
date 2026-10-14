@@ -1,6 +1,7 @@
 package com.serenity.forum.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.siteconfig.SiteConfigService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,8 @@ import static org.mockito.Mockito.when;
 class PrivateModeFilterTest {
 
     private final SiteConfigService siteConfig = mock(SiteConfigService.class);
-    private final PrivateModeFilter filter = new PrivateModeFilter(siteConfig, new ObjectMapper());
+    private final PrivateModeFilter filter = new PrivateModeFilter(siteConfig, new ObjectMapper(),
+            new ServerMessages(new ObjectMapper()));
 
     @AfterEach
     void cleanContext() {

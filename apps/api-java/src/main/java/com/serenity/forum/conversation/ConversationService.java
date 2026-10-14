@@ -93,12 +93,10 @@ public class ConversationService {
         List<ForumUser> recipients = resolveRecipients(viewer, request.recipients());
         for (ForumUser recipient : recipients) {
             if (isolationService.blocks(viewer, recipient)) {
-                throw new ForbiddenException("Estás aislado: no puedes escribir a "
-                        + recipient.getUsername() + ".");
+                throw new ForbiddenException("Estás aislado: no puedes escribir a {0}.", recipient.getUsername());
             }
             if (!settingsService.acceptsDirectMessages(recipient, viewer)) {
-                throw new ForbiddenException(recipient.getUsername()
-                        + " no acepta conversaciones privadas.");
+                throw new ForbiddenException("{0} no acepta conversaciones privadas.", recipient.getUsername());
             }
         }
 

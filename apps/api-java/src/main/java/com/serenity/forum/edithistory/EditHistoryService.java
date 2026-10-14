@@ -2,6 +2,7 @@ package com.serenity.forum.edithistory;
 
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
 import com.serenity.forum.user.ForumUser;
@@ -56,7 +57,7 @@ public class EditHistoryService {
         if (post.isEmpty()) {
             return List.of();
         }
-        requireAuthorOrStaff(post.get(), viewer, "consultar el historial de ediciones");
+        requireAuthorOrStaff(post.get(), viewer, MessageKey.of("consultar el historial de ediciones"));
         return revisions.findByPostIdOrderByEditedAtDesc(postId).stream()
                 .map(this::toDto)
                 .toList();
@@ -70,7 +71,7 @@ public class EditHistoryService {
     public Post restore(Long postId, Long revisionId, ForumUser restorer) {
         Post post = posts.findWithRelationsById(postId)
                 .orElseThrow(() -> new NotFoundException("Mensaje", postId));
-        requireAuthorOrStaff(post, restorer, "restaurar ediciones");
+        requireAuthorOrStaff(post, restorer, MessageKey.of("restaurar ediciones"));
         PostEditHistory revision = revisions.findById(revisionId)
                 .filter(candidate -> postId.equals(candidate.getPostId()))
                 .orElseThrow(() -> new NotFoundException("Revisión", revisionId));
@@ -84,10 +85,10 @@ public class EditHistoryService {
      * Only the author of the message or the staff may read its revisions or
      * restore one of them.
      */
-    private void requireAuthorOrStaff(Post post, ForumUser user, String action) {
+    private void requireAuthorOrStaff(Post post, ForumUser user, MessageKey action) {
         boolean author = post.getAuthor().getId().equals(user.getId());
         if (!author && !user.isStaff()) {
-            throw new ForbiddenException("Solo el autor del mensaje o el equipo pueden " + action + ".");
+            throw new ForbiddenException("Solo el autor del mensaje o el equipo pueden {0}.", action);
         }
     }
 
