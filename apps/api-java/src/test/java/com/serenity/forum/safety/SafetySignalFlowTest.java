@@ -188,7 +188,7 @@ class SafetySignalFlowTest extends BaseIntegrationTest {
     @Test
     void theWallIsScreenedAndTheTeamIsExempt() throws Exception {
         String owner = registerNamed("muro_dueno");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         String visitorToken = register("muro_visita");
         String staffToken = login(STAFF, STAFF_PASSWORD);
 
@@ -357,7 +357,7 @@ class SafetySignalFlowTest extends BaseIntegrationTest {
     @Test
     void reviewedSignalsLeaveWithTheRetentionWindowAndWithTheAccount() throws Exception {
         String username = registerNamed("retencion");
-        String memberToken = login(username, "Password123");
+        String memberToken = login(username, "Serenidad123");
         String staffToken = login(STAFF, STAFF_PASSWORD);
         String adminToken = login("admin", STAFF_PASSWORD);
         long threadId = createThread(memberToken, "ansiedad", "Retención", "Nada que ver aquí.");

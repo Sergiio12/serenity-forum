@@ -190,6 +190,38 @@ nombres públicos. Prueba `rejectsEndpointsInsideTheDeployment` en
 - Web: build de producción sin avisos, `index.html` sin scripts en línea.
 - Puertas: `make check` completa (ver CHANGELOG 2.106.0).
 
+## Segunda ronda — 2026-10-14 (v2.119.0): credenciales y perímetro
+
+Con las dependencias al día y la CSP en su sitio, la segunda pasada miró lo
+que la primera dio por bueno: cómo se guardan las contraseñas, qué se acepta
+como contraseña, qué cabeceras faltan, qué puede hacer una sola dirección
+contra el borde y con qué privilegios corren los contenedores. Método: lectura
+de `AuthService`, `PasswordPolicy`, `SecurityConfig`, `SecurityHeadersFilter`,
+`deploy/` entero, y una batería de peticiones reales contra la API local.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-10 | ALTO | BCrypt con el coste por defecto de Spring (10). A 10, una tarjeta gráfica de consumo prueba decenas de miles de candidatos por segundo contra una tabla filtrada; el OWASP Password Storage Cheat Sheet recomienda ≥ 10 y el proyecto puede permitirse 12 (≈ 250 ms por verificación en el servidor, cuatro veces más caro para el atacante). | corregido: `serenity.security.password-cost` (12 por defecto, 4 en pruebas, rango 4..31 validado al arrancar); los hashes antiguos se recalculan en el siguiente inicio de sesión de su dueño (`upgradeEncoding`); el hash señuelo de la mitigación de tiempos lleva el mismo coste, para que una cuenta inexistente tarde lo mismo que una real |
+| S-11 | ALTO | La regla de forma (10–72, letra, mayúscula y dígito) dejaba pasar `Password123`, `Qwerty2024!`, `Welcome2026`: la contraseña de la mayoría de las intrusiones por relleno de credenciales. | corregido: lista de 13 304 contraseñas comunes (`passwords/common.txt`, unión de dos listas públicas de SecLists, MIT, ≥ 5 caracteres) consultada en registro, cambio y restablecimiento; se compara también la raíz sin dígitos ni símbolos por delante o detrás (`Password2026!` es `password`); mensaje propio (`TOO_COMMON`) traducido; la regla de identidad sigue teniendo prioridad |
+| S-12 | MEDIO | Las respuestas de la API y de nginx no llevaban `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` ni `X-Permitted-Cross-Domain-Policies`, y `Permissions-Policy` solo apagaba cámara, micrófono y geolocalización. | corregido en `SecurityHeadersFilter` (prueba `everyAnswerCarriesTheHardeningHeaders`) y en `deploy/nginx/security-headers.conf`, un único fichero incluido en el `server` y en cada `location` con `add_header` propio (nginx descarta las cabeceras heredadas al declarar una nueva) |
+| S-13 | MEDIO | nginx anunciaba su versión (`Server: nginx/1.28.x`) y no limitaba peticiones: el guardián de inicios de sesión de la API es por cuenta y por dirección, pero un único origen podía saturar la API con lecturas públicas o enumerar nombres a la velocidad de la red. | corregido: `server_tokens off`; `limit_req` por dirección (`serenity_api` 30 r/s, ráfaga 60; `serenity_auth` 20 r/min, ráfaga 10, para `login`, `login/verify`, `register`, `change-password`, `logout-sessions` y `2fa/*`), respuesta 429; `/api/auth/me` y `username-available` quedan en la zona general para no castigar la navegación normal |
+| S-14 | MEDIO | Los contenedores corrían con las capacidades por defecto de Docker y sistema de ficheros escribible: una ejecución remota de código tendría dónde dejar binarios y con qué escalar. | corregido en `deploy/compose.yml` (y la variante PostgreSQL): `no-new-privileges`, `cap_drop: ALL`, API con `read_only: true` + `tmpfs /tmp`; la web solo recupera `CHOWN SETGID SETUID NET_BIND_SERVICE`, las cuatro que la imagen oficial necesita para arrancar y bajar a `nginx` |
+| S-15 | BAJO | Sin `security.txt` (RFC 9116): quien encontrara un fallo no tenía un canal declarado. | corregido: `/.well-known/security.txt` servido por la SPA (y por nginx con `Cache-Control` corto), con `Contact`, `Policy` (`.github/SECURITY.md`), `Preferred-Languages` y `Expires` 2027-10-14 |
+
+Verificación: `PasswordPolicyTest` (12, dos nuevas), `LoginHardeningTest`
+(`theDecoyHashCarriesTheConfiguredCost`,
+`aHashMadeWithALowerCostIsReplacedOnTheNextSignIn`),
+`SecurityHeadersFilterTest` (6, aserciones nuevas en `everyAnswerCarriesTheHardeningHeaders`); suite completa 525/525; `make i18n-check`
+con la clave nueva en los dos diccionarios; el build de producción emite
+`.well-known/security.txt`.
+
+**Límites de esta ronda.** El entorno de trabajo no tiene nginx ni Docker:
+`default.conf.template`, los dos `snippets` y los cambios de `compose.yml`
+están revisados a mano contra la documentación de nginx 1.28 y de Compose,
+pero no ejecutados. Antes de desplegar: `docker compose config` y
+`nginx -t` dentro de la imagen (`deploy/README.md` lo explica, con la vuelta
+atrás de `read_only` si alguna ruta de escritura se nos ha pasado).
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
@@ -198,3 +230,4 @@ nombres públicos. Prueba `rejectsEndpointsInsideTheDeployment` en
 | — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
 | — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |
 | S-06 | Minimizar la fecha de nacimiento pública | ronda de privacidad |
+| S-13/S-14 | Ejecutar `nginx -t` y `docker compose config` con la configuración nueva en un host con Docker; ajustar `limit_req` si el tráfico real lo pide | operación |

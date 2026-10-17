@@ -15,11 +15,11 @@ class BookmarkFlowTest extends BaseIntegrationTest {
     @Test
     void togglesBookmarksAndKeepsTheListPrivate() throws Exception {
         String owner = registerNamed("bmauthor");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         long threadId = createThread(ownerToken, "habitos", "Rutina de sueño para guardar",
                 "Guardo esta rutina para revisarla cada semana.");
         String friend = registerNamed("bmfriend");
-        String friendToken = login(friend, "Password123");
+        String friendToken = login(friend, "Serenidad123");
 
         var first = jsonOf(postAs("/api/threads/" + threadId + "/bookmark", friendToken, null));
         assertThat(first.path("bookmarked").asBoolean()).isTrue();
@@ -45,7 +45,7 @@ class BookmarkFlowTest extends BaseIntegrationTest {
     @Test
     void anonymousMembersCannotSaveThreads() throws Exception {
         String owner = registerNamed("bmsolo");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         long threadId = createThread(ownerToken, "desahogo", "Hilo para marcar después",
                 "Lo dejo aquí guardado para volver mañana.");
 
@@ -61,7 +61,7 @@ class BookmarkFlowTest extends BaseIntegrationTest {
     void rankingOrdersMembersByTrophyPoints() throws Exception {
         String low = registerNamed("bmlow");
         String high = registerNamed("bmhigh");
-        String highToken = login(high, "Password123");
+        String highToken = login(high, "Serenidad123");
         createThread(highToken, "presentaciones", "Presentación para ganar puntos",
                 "Publico por primera vez y gano mi trofeo de bienvenida.");
 

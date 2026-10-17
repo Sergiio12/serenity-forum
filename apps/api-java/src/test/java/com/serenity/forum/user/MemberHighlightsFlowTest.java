@@ -20,14 +20,14 @@ class MemberHighlightsFlowTest extends BaseIntegrationTest {
     @Test
     void recognisesVisibleCurrentMonthContributionsAndReturnsTheirBreakdown() throws Exception {
         String author = registerNamed("mesautor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         long firstThread = createThread(authorToken, "desahogo", "Una aportación del mes",
                 "Un primer mensaje visible.");
         createThread(authorToken, "desahogo", "Otra aportación del mes", "Un segundo mensaje visible.");
         long firstPost = starterPostOf(firstThread, authorToken);
 
         String voter = registerNamed("mesvotante");
-        String voterToken = login(voter, "Password123");
+        String voterToken = login(voter, "Serenidad123");
         postAs("/api/posts/" + firstPost + "/react", voterToken, "{\"type\":\"LOVE\"}")
                 .andExpect(status().isOk());
 

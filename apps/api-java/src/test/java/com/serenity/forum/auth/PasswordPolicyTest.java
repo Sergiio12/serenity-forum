@@ -87,4 +87,25 @@ class PasswordPolicyTest {
     void anOrdinaryPasswordThatHappensToRhymeIsAccepted() {
         assertThat(PasswordPolicy.problem("Serena2026calma", "nube_tinta", "nube@prueba.local")).isEmpty();
     }
+
+    @Test
+    void aPasswordEverybodyTriesFirstIsRefusedEvenWhenItsShapeHolds() {
+        assertThat(PasswordPolicy.commonListSize()).isGreaterThan(10_000);
+        // Shape rule satisfied (upper, lower, digit, ten characters): without
+        // the list these would pass.
+        assertThat(PasswordPolicy.common("Password123")).as("entrada literal, en otra caja").isTrue();
+        assertThat(PasswordPolicy.common("Password2026!")).as("palabra común decorada con año y símbolo").isTrue();
+        assertThat(PasswordPolicy.common("!!Iloveyou2026")).as("decoración por delante y por detrás").isTrue();
+        assertThat(PasswordPolicy.problem("Password2026", "nube_tinta", "nube@prueba.local"))
+                .contains(PasswordPolicy.TOO_COMMON);
+        assertThat(PasswordPolicy.common("Calma2026serena")).isFalse();
+        assertThat(PasswordPolicy.common("Serenidad2026")).isFalse();
+    }
+
+    @Test
+    void theIdentityRuleStillComesBeforeTheList() {
+        // Both apply; the one about the member's own name is the one worth saying.
+        assertThat(PasswordPolicy.problem("Password2026", "password", "otra@prueba.local"))
+                .contains(PasswordPolicy.CARRIES_IDENTITY);
+    }
 }

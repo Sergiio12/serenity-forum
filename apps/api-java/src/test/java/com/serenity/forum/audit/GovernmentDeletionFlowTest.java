@@ -31,7 +31,7 @@ class GovernmentDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void removingAWordFilterStopsScreeningAndKeepsTheRow() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
-        String memberToken = login(registerNamed("filtradogobierno"), "Password123");
+        String memberToken = login(registerNamed("filtradogobierno"), "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo del filtro retirado",
                 "Mensaje inicial sin la palabra filtrada.");
 
@@ -63,7 +63,7 @@ class GovernmentDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void creatingARemovedPatternAgainBringsTheSameRuleBack() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
-        String memberToken = login(registerNamed("resucitado"), "Password123");
+        String memberToken = login(registerNamed("resucitado"), "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo del filtro recuperado",
                 "Mensaje inicial sin la palabra filtrada.");
 

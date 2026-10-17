@@ -95,7 +95,7 @@ public abstract class BaseIntegrationTest {
     protected String register(String name) throws Exception {
         String username = name + SEQUENCE.incrementAndGet();
         String body = """
-                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Serenidad123"}
                 """.formatted(username, username);
         MvcResult result = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -122,7 +122,7 @@ public abstract class BaseIntegrationTest {
     protected String registerNamed(String prefix) throws Exception {
         String username = prefix + SEQUENCE.incrementAndGet();
         String body = """
-                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Serenidad123"}
                 """.formatted(username, username);
         MvcResult result = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

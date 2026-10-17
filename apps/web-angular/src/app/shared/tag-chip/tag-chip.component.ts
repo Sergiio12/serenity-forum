@@ -25,7 +25,8 @@ import { AppIconComponent } from '../icon/icon.component';
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 1px 8px 2px;
+      min-height: 24px; /* objetivo táctil mínimo; el chip sigue viéndose fino */
+      padding: 1px 9px 2px;
       border-radius: 999px;
       border: 1px solid var(--line);
       background: var(--panel-raised);

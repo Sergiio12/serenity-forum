@@ -28,11 +28,15 @@
   }
 }
 
+/* 28 px de alto y de ancho mínimo: un objetivo táctil, no un icono suelto. */
 .tool-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 4px 7px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 7px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;

@@ -25,7 +25,7 @@ class MoodFlowTest extends BaseIntegrationTest {
     @Test
     void savesUpdatesAndCountsStreaksPrivately() throws Exception {
         String memberName = registerNamed("mooduser");
-        String member = login(memberName, "Password123");
+        String member = login(memberName, "Serenidad123");
 
         // journal starts empty
         var empty = jsonOf(getAs("/api/mood/me", member));
@@ -65,9 +65,9 @@ class MoodFlowTest extends BaseIntegrationTest {
     @Test
     void journalsAreStrictlyPrivate() throws Exception {
         String owner = registerNamed("moodowner");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         String other = registerNamed("moodother");
-        String otherToken = login(other, "Password123");
+        String otherToken = login(other, "Serenidad123");
 
         putAs("/api/mood/today", ownerToken, "{\"mood\":1,\"note\":\"Duro.\"}")
                 .andExpect(status().isOk());

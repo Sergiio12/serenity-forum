@@ -21,16 +21,16 @@ class NotificationFlowTest extends BaseIntegrationTest {
     @Test
     void repliesReachWatchersAndTheAuthor() throws Exception {
         String author = registerNamed("watched");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String watcher = registerNamed("watcher");
-        String watcherToken = login(watcher, "Password123");
+        String watcherToken = login(watcher, "Serenidad123");
 
         long threadId = createThread(authorToken, "ansiedad", "Hilo vigilado con notificaciones",
                 "El autor y un vigilante deberían recibir notificaciones");
         postAs("/api/threads/" + threadId + "/watch", watcherToken, null).andExpect(status().isOk());
 
         String replier = registerNamed("replier");
-        String replierToken = login(replier, "Password123");
+        String replierToken = login(replier, "Serenidad123");
         postAs("/api/threads/" + threadId + "/posts", replierToken, "{\"content\":\"respuesta notificada\"}")
                 .andExpect(status().isCreated());
 
@@ -56,14 +56,14 @@ class NotificationFlowTest extends BaseIntegrationTest {
     @Test
     void likesNotifyThePostAuthor() throws Exception {
         String author = registerNamed("liked");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
 
         long threadId = createThread(authorToken, "habitos", "Hilo para recibir me gusta",
                 "Contenido que recibirá un me gusta");
         long postId = firstPostId(threadId);
 
         String liker = registerNamed("liker");
-        String likerToken = login(liker, "Password123");
+        String likerToken = login(liker, "Serenidad123");
         postAs("/api/posts/" + postId + "/react", likerToken, "{\"type\":\"LIKE\"}").andExpect(status().isOk());
 
         var notifications = jsonOf(getAs("/api/notifications", authorToken));
@@ -78,9 +78,9 @@ class NotificationFlowTest extends BaseIntegrationTest {
     @Test
     void aMentionPointsAtTheMessageAndAMovedOnEventDoesNot() throws Exception {
         String mentioned = registerNamed("citado");
-        String mentionedToken = login(mentioned, "Password123");
+        String mentionedToken = login(mentioned, "Serenidad123");
         String writer = registerNamed("citador");
-        String writerToken = login(writer, "Password123");
+        String writerToken = login(writer, "Serenidad123");
 
         long threadId = createThread(writerToken, "habitos", "Hilo con una mención",
                 "Apertura sin menciones");
@@ -102,11 +102,11 @@ class NotificationFlowTest extends BaseIntegrationTest {
     @Test
     void aNotificationOutlivesItsMessageWithoutAKey() throws Exception {
         String author = registerNamed("borrado");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         long threadId = createThread(authorToken, "habitos", "Hilo cuya respuesta se borra",
                 "Apertura del hilo cuya respuesta se borra");
         String replier = registerNamed("borrador");
-        String replierToken = login(replier, "Password123");
+        String replierToken = login(replier, "Serenidad123");
         var reply = jsonOf(postAs("/api/threads/" + threadId + "/posts", replierToken,
                 "{\"content\":\"Respuesta que luego se borra\"}").andExpect(status().isCreated()));
         long replyId = reply.path("id").asLong();
@@ -123,7 +123,7 @@ class NotificationFlowTest extends BaseIntegrationTest {
     @Test
     void sanctionsAndReportsNotifyTheAffectedMember() throws Exception {
         String member = registerNamed("sanctioned");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         postAs("/api/moderation/users/" + member + "/mute", staff, "{\"hours\":2,\"reason\":\"humo\"}")
@@ -138,7 +138,7 @@ class NotificationFlowTest extends BaseIntegrationTest {
     @Test
     void readMarkersWorkPerNotificationAndGlobally() throws Exception {
         String member = registerNamed("marker");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         postAs("/api/moderation/users/" + member + "/mute", staff, "{\"hours\":1,\"reason\":\"marca\"}")
@@ -168,7 +168,7 @@ class NotificationFlowTest extends BaseIntegrationTest {
                 .isZero();
 
         String outsider = registerNamed("outsider");
-        String outsiderToken = login(outsider, "Password123");
+        String outsiderToken = login(outsider, "Serenidad123");
         mockMvc.perform(post("/api/notifications/" + firstId + "/read")
                         .header("Authorization", "Bearer " + outsiderToken))
                 .andExpect(status().isForbidden());
@@ -205,7 +205,7 @@ class NotificationFlowTest extends BaseIntegrationTest {
     @Test
     void pageSizesAreCappedAtTheSharedCeiling() throws Exception {
         String member = registerNamed("tamanopagina");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
 
         var oversized = jsonOf(getAs("/api/notifications?size=9999", memberToken));
         assertThat(oversized.path("size").asInt()).isEqualTo(100);

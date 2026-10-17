@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 class SelfServiceDeletionFlowTest extends BaseIntegrationTest {
 
-    private static final String PASSWORD = "Password123";
+    private static final String PASSWORD = "Serenidad123";
 
     @Autowired
     private AccountDeletionService deletions;
@@ -63,7 +63,7 @@ class SelfServiceDeletionFlowTest extends BaseIntegrationTest {
 
     @Test
     void whenThePeriodIsOverTheAccountIsErasedWithItsPersonalRows() throws Exception {
-        String member = registerNamed("sevadeverdad");
+        String member = registerNamed("sevadeveras");
         String token = login(member, PASSWORD);
         String friend = registerNamed("sequeda");
         String friendToken = login(friend, PASSWORD);

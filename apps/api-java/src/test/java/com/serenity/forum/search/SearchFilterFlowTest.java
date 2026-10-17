@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class SearchFilterFlowTest extends BaseIntegrationTest {
 
-    private static final String PASSWORD = "Password123";
+    private static final String PASSWORD = "Serenidad123";
 
     @Test
     void filtersNarrowTheKeywordSearchWithoutWideningIt() throws Exception {

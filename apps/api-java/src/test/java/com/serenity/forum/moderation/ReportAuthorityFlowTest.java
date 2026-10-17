@@ -16,9 +16,9 @@ class ReportAuthorityFlowTest extends BaseIntegrationTest {
     @Test
     void memberMessagesCanBeReportedButNotTheTeamsNorYourOwn() throws Exception {
         String author = registerNamed("escritor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String reader = registerNamed("lector");
-        String readerToken = login(reader, "Password123");
+        String readerToken = login(reader, "Serenidad123");
         String staffToken = login("EquipoSerenidad", DEMO_PASSWORD);
 
         long threadId = createThread(authorToken, "habitos", "Hilo para probar denuncias",

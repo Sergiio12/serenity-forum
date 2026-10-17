@@ -24,9 +24,9 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
     @Test
     void theQueueCarriesTheReportedContentAndItsAuthor() throws Exception {
         String author = registerNamed("autordenunciado");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String reporter = registerNamed("denunciaco");
-        String reporterToken = login(reporter, "Password123");
+        String reporterToken = login(reporter, "Serenidad123");
         String staff = login("admin", DEMO_PASSWORD);
 
         long threadId = createThread(authorToken, "desahogo", "Hilo con contenido denunciable",
@@ -69,9 +69,9 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
     @Test
     void aBulkVerdictClosesOpenReportsAndSkipsTheRest() throws Exception {
         String author = registerNamed("autorlote");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String reporter = registerNamed("denunciantelote");
-        String reporterToken = login(reporter, "Password123");
+        String reporterToken = login(reporter, "Serenidad123");
         String staff = login("admin", DEMO_PASSWORD);
 
         long threadId = createThread(authorToken, "habitos", "Hilo para el cierre por lotes",
@@ -113,7 +113,7 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
     void bulkVerdictsAreValidatedAndReservedToTheStaff() throws Exception {
         String staff = login("admin", DEMO_PASSWORD);
         String member = registerNamed("forasterolote");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
 
         postAs("/api/reports/bulk", staff, "{\"ids\":[],\"action\":\"RESOLVE\"}")
                 .andExpect(status().isBadRequest());
@@ -130,9 +130,9 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
     @Test
     void theMemberDossierGathersEveryStaffFact() throws Exception {
         String target = registerNamed("contexto");
-        String targetToken = login(target, "Password123");
+        String targetToken = login(target, "Serenidad123");
         String other = registerNamed("vecinocontexto");
-        String otherToken = login(other, "Password123");
+        String otherToken = login(other, "Serenidad123");
         String staff = login("admin", DEMO_PASSWORD);
 
         getAs("/api/moderation/users/" + target + "/context", targetToken).andExpect(status().isForbidden());
@@ -217,9 +217,9 @@ class ReportQueueFlowTest extends BaseIntegrationTest {
     @Test
     void moderationActionsLandInTheModerationLog() throws Exception {
         String author = registerNamed("autordiario");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String reporter = registerNamed("denunciodia");
-        String reporterToken = login(reporter, "Password123");
+        String reporterToken = login(reporter, "Serenidad123");
         String staff = login("admin", DEMO_PASSWORD);
 
         long threadId = createThread(authorToken, "desahogo", "Hilo para el diario unificado",

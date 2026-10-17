@@ -39,9 +39,9 @@ class WebPushFlowTest extends BaseIntegrationTest {
     @Test
     void registersAndRevokesOnlyTheCurrentMembersEndpoint() throws Exception {
         String member = registerNamed("pushmember");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
         String outsider = registerNamed("pushoutsider");
-        String outsiderToken = login(outsider, "Password123");
+        String outsiderToken = login(outsider, "Serenidad123");
         String endpoint = endpoint();
 
         getAs("/api/notifications/push/config", token)
@@ -86,7 +86,7 @@ class WebPushFlowTest extends BaseIntegrationTest {
 
     @Test
     void rejectsMalformedCredentialsBeforeWritingAnything() throws Exception {
-        String token = login(registerNamed("pushinvalid"), "Password123");
+        String token = login(registerNamed("pushinvalid"), "Serenidad123");
 
         putAs("/api/notifications/push/subscription", token,
                 subscriptionJson("http://push.example.test/not-https", P256DH, AUTH))
@@ -101,7 +101,7 @@ class WebPushFlowTest extends BaseIntegrationTest {
 
     @Test
     void rejectsEndpointsInsideTheDeployment() throws Exception {
-        String token = login(registerNamed("pushinside"), "Password123");
+        String token = login(registerNamed("pushinside"), "Serenidad123");
 
         // The API would POST to whatever address is registered here: loopback,
         // private literals and internal names are refused before any row exists.
@@ -118,8 +118,8 @@ class WebPushFlowTest extends BaseIntegrationTest {
 
     @Test
     void rejectsAConflictingActiveEndpoint() throws Exception {
-        String firstToken = login(registerNamed("pushowner"), "Password123");
-        String secondToken = login(registerNamed("pushclaim"), "Password123");
+        String firstToken = login(registerNamed("pushowner"), "Serenidad123");
+        String secondToken = login(registerNamed("pushclaim"), "Serenidad123");
         String endpoint = endpoint();
 
         putAs("/api/notifications/push/subscription", firstToken, subscriptionJson(endpoint, P256DH, AUTH))

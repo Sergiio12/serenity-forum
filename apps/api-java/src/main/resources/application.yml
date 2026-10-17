@@ -79,6 +79,11 @@ serenity:
     login-window-minutes: 15
     register-per-hour: 10
     username-checks-per-hour: 60
+    # Coste BCrypt (log2 de rondas) de los hashes nuevos; 0 = 12. Cada
+    # verificación cuesta ~250 ms a 12: una fuga de la tabla de usuarios se
+    # ataca cuatro veces más despacio que a 10. Los hashes antiguos se
+    # recalculan solos en el siguiente inicio de sesión de su dueño.
+    password-cost: 12
   moderation:
     quarantine-first-posts: 3
   posting:

@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -49,11 +50,12 @@ public class AuthService {
      * Hash compared against when the identifier matches no account, so an
      * unknown member costs exactly the same work —and the same milliseconds—
      * as a known one. Without it the response time alone says which emails are
-     * registered: verifying a password is tens of milliseconds, looking one up
-     * and giving up is under ten.
+     * registered: verifying a password is hundreds of milliseconds, looking one
+     * up and giving up is under ten. Made at start-up by the configured encoder,
+     * so it always carries the same cost as a real hash: a constant made with a
+     * lower cost would have given the difference back.
      */
-    private static final String TIMING_MITIGATION_HASH =
-            "$2a$10$VslYcg0ONj9E63PoslRGYeCLTi8.tKtj1SOYUIttYAOR9ERMFeKEy";
+    private final String timingMitigationHash;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -90,6 +92,7 @@ public class AuthService {
         this.audit = audit;
         this.totp = totp;
         this.loginIps = loginIps;
+        this.timingMitigationHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     /** Remembers that this account signed in from this address. */
@@ -162,7 +165,7 @@ public class AuthService {
             ForumUser user = userRepository
                     .findByUsernameIgnoreCaseOrEmailIgnoreCase(request.identifier(), request.identifier())
                     .orElse(null);
-            String storedHash = user == null ? TIMING_MITIGATION_HASH : user.getPasswordHash();
+            String storedHash = user == null ? timingMitigationHash : user.getPasswordHash();
             boolean passwordMatches = passwordEncoder.matches(request.password(), storedHash);
             // One single rejection for every failure: the answer never says
             // whether the account exists, was deleted or simply got the
@@ -170,6 +173,7 @@ public class AuthService {
             if (!passwordMatches || user == null || user.isDeleted()) {
                 throw new BadCredentialsException("Credenciales incorrectas.");
             }
+            rehashIfWeaker(user, request.password(), storedHash);
             if (user.isTotpEnabled()) {
                 if (request.totp() == null || request.totp().isBlank()) {
                     return secondFactorChallenge(user);
@@ -184,6 +188,19 @@ public class AuthService {
         } catch (BadCredentialsException rejected) {
             audit.record(request.identifier(), "login_failed", "Intento de acceso con credenciales rechazadas.");
             throw rejected;
+        }
+    }
+
+    /**
+     * Replaces a hash made with a lower cost than the one configured now, the
+     * only moment the clear password is at hand. This is how raising
+     * {@code password-cost} reaches the accounts that already exist, one
+     * sign-in at a time, without a migration that could not compute it.
+     */
+    private void rehashIfWeaker(ForumUser user, String password, String storedHash) {
+        if (passwordEncoder.upgradeEncoding(storedHash)) {
+            user.setPasswordHash(passwordEncoder.encode(password));
+            userRepository.save(user);
         }
     }
 

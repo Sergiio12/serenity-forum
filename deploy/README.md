@@ -99,6 +99,7 @@ respaldar el volumen conserva ambas cosas y borrarlo es borrar el foro.
 | `SERENITY_PUBLIC_BASE_URL` | sí | URL pública del foro; con ella se construyen los enlaces del RSS. |
 | `SERENITY_HTTP_PORT` | no (8080) | Puerto del anfitrión en el que escucha nginx. |
 | `SERENITY_TRUSTED_PROXY_HOPS` | no (1) | Saltos de proxy de confianza delante de la API. nginx es uno; con un proxy o CDN delante, 2. Se traduce a `serenity.security.trusted-proxy-hops`. |
+| `SERENITY_PASSWORD_COST` | no (12) | Coste BCrypt (log2 de rondas, 4..31) de los hashes nuevos; los antiguos se recalculan al entrar su dueño. |
 | `SERENITY_VERSION` | no (`local`) | Etiqueta de las imágenes. |
 | `TZ` | no (`Europe/Madrid`) | Zona horaria de la API (cumpleaños, sellos legibles). |
 | `SERENITY_PUSH_ENABLED` | no (`false`) | Activa Web Push solo con un par VAPID completo. Sin él se mantiene SSE. |
@@ -256,6 +257,46 @@ publicado. En ese caso: `SERENITY_TRUSTED_PROXY_HOPS=2`,
 `SERENITY_PUBLIC_BASE_URL=https://…` y, si el proxy exterior reescribe
 cabeceras, que conserve `X-Forwarded-For` y `X-Forwarded-Proto`.
 
+## Endurecimiento del borde y de los contenedores (v2.119.0)
+
+**nginx.** `server_tokens off`; las cabeceras de seguridad viven en
+`nginx/security-headers.conf` y se incluyen en el `server` y en cada
+`location` que declara su propio `add_header` (nginx descarta las heredadas al
+declarar una nueva). Límite de peticiones por dirección con `limit_req`:
+
+| Zona | Rutas | Tasa | Ráfaga | Respuesta |
+| --- | --- | --- | --- | --- |
+| `serenity_auth` | `/api/auth/login`, `login/verify`, `register`, `change-password`, `logout-sessions`, `2fa/*` | 20/min | 10 | 429 |
+| `serenity_api` | el resto de `/api/` (incluidos `/api/auth/me` y `username-available`, que la SPA llama a menudo) | 30/s | 60 | 429 |
+
+Son techos por dirección IP de cliente **tal como la ve nginx**. Detrás de un
+CDN o de otro proxy, todo el tráfico llega desde unas pocas direcciones y el
+límite castigaría a todo el mundo: en ese caso añade al `server` un bloque
+`real_ip` (`set_real_ip_from <red del proxy>; real_ip_header X-Forwarded-For;
+real_ip_recursive on;`) o sube las tasas en `default.conf.template`. Una
+comunidad grande con muchos miembros tras una misma NAT (un campus, una
+oficina) puede necesitar `serenity_api` en 60 r/s. Los 429 quedan en el log
+de errores de nginx con nivel `warn`; si aparecen en navegación normal, la
+tasa está baja.
+
+**Contenedores.** Los dos servicios corren con `no-new-privileges` y
+`cap_drop: ALL`. La API tiene además el sistema de ficheros de solo lectura
+(`read_only: true`): escribe únicamente en el volumen `/app/data` (H2,
+avatares) y en `/tmp` (tmpfs de 256 MB para Tomcat y el JDK). La web recupera
+las cuatro capacidades que la imagen oficial de nginx necesita para arrancar
+como root y bajar al usuario `nginx` (`CHOWN SETGID SETUID NET_BIND_SERVICE`);
+no puede ser `read_only` porque la imagen renderiza su configuración en
+`/etc/nginx/conf.d` al arrancar. Si tras actualizar la API no arranca con un
+`Read-only file system` en el log, la salida inmediata es poner
+`read_only: false` en `compose.yml` y abrir una incidencia con la ruta que
+intentó escribir; la configuración vuelve a ser la de la 2.118.
+
+**Contraseñas.** El coste BCrypt es 12 por defecto
+(`SERENITY_PASSWORD_COST`, rango 4..31). Cada inicio de sesión cuesta
+unos 250 ms de CPU a 12; en una máquina muy justa puede bajarse a 11 sin tocar
+las cuentas existentes: los hashes se recalculan solos, al coste vigente, la
+próxima vez que su dueño entra.
+
 ## Monitorización (Prometheus)
 
 `compose.yml` ya declara el `healthcheck` sobre `GET /api/health/ready`; para
@@ -300,13 +341,16 @@ podía sin él, con los mismos valores que reciben los contenedores:
   proxy.
 - El build de producción de la SPA deja `dist/web/browser` con `index.html`,
   los bundles con hash y `assets/`, que es lo que copia `web.Dockerfile`.
-- La plantilla de nginx, rellenada como lo hace la imagen, es sintácticamente
-  válida (`crossplane`); los dos Dockerfile y el compose se analizan sin
-  errores.
+- La plantilla de nginx, rellenada como lo hace la imagen, y los dos
+  fragmentos de `nginx/` son sintácticamente válidos y cada directiva está en
+  el contexto que admite (`crossplane parse --strict`, repetido en la 2.119.0
+  con `limit_req` y los fragmentos); los dos Dockerfile y el compose se
+  analizan sin errores.
 - Las etiquetas `maven:3.9-eclipse-temurin-21`, `eclipse-temurin:21-jre-noble`,
   `node:22-alpine` y `nginx:1.28-alpine` existen en Docker Hub a fecha de hoy.
 
 **No verificado**: `docker build` y `docker compose up` reales, el
-`HEALTHCHECK` dentro de las imágenes y el comportamiento del proxy con tráfico
-SSE. Es lo primero que hay que hacer en una máquina con Docker, y el
+`HEALTHCHECK` dentro de las imágenes, el comportamiento del proxy con tráfico
+SSE y, desde la 2.119.0, el arranque de la API con `read_only: true` y las
+tasas de `limit_req` con tráfico real. Es lo primero que hay que hacer en una máquina con Docker, y el
 resultado debe anotarse en el CHANGELOG.

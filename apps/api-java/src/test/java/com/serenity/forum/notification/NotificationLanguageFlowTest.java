@@ -46,12 +46,12 @@ class NotificationLanguageFlowTest extends BaseIntegrationTest {
     @DisplayName("the bell says the same event in Spanish or English depending on the request")
     void theBellFollowsTheRequestLanguage() throws Exception {
         String author = registerNamed("autoridioma");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         long threadId = createThread(authorToken, "habitos", "Hilo con reaccion traducida",
                 "Contenido que recibira una reaccion");
         long postId = firstPostId(threadId);
         String reactor = registerNamed("reactoridioma");
-        String reactorToken = login(reactor, "Password123");
+        String reactorToken = login(reactor, "Serenidad123");
         postAs("/api/posts/" + postId + "/react", reactorToken, "{\"type\":\"LOVE\"}").andExpect(status().isOk());
 
         JsonNode spanish = jsonOf(getAs("/api/notifications", authorToken)).path("items").get(0);
@@ -75,7 +75,7 @@ class NotificationLanguageFlowTest extends BaseIntegrationTest {
     @DisplayName("a row from before the templates is served as it was stored, in any language")
     void aLegacyRowKeepsItsStoredText() throws Exception {
         String member = registerNamed("legado");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
         ForumUser recipient = userRepository.findByUsername(member).orElseThrow();
         Notification legacy = new Notification();
         legacy.setRecipient(recipient);
@@ -92,10 +92,10 @@ class NotificationLanguageFlowTest extends BaseIntegrationTest {
     @DisplayName("the live event and the push speak the account language, with no request to follow")
     void theLiveStreamFollowsTheAccountLanguage() throws Exception {
         String followed = registerNamed("seguidoen");
-        String followedToken = login(followed, "Password123");
+        String followedToken = login(followed, "Serenidad123");
         putAs("/api/members/me/settings", followedToken, "{\"lang\":\"en\"}").andExpect(status().isOk());
         String follower = registerNamed("seguidores");
-        String followerToken = login(follower, "Password123");
+        String followerToken = login(follower, "Serenidad123");
         stream.subscribe(followed);
 
         postAs("/api/members/" + followed + "/follow", followerToken, null).andExpect(status().isCreated());
@@ -113,7 +113,7 @@ class NotificationLanguageFlowTest extends BaseIntegrationTest {
     @DisplayName("arguments that do not fit the column leave the template out and keep the Spanish text")
     void overlongArgumentsFallBackToTheStoredSpanish() throws Exception {
         String member = registerNamed("largo");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
         ForumUser recipient = userRepository.findByUsername(member).orElseThrow();
         ForumUser actor = userRepository.findByUsername("nube_tinta").orElseThrow();
         String excerpt = "x".repeat(700);

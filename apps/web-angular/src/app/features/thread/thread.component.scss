@@ -229,11 +229,20 @@
   font-size: 0.78rem;
 }
 
+/* La barra de acciones de un mensaje habla un solo idioma: 30 px de alto,
+   el mismo radio y el mismo cuerpo de letra en cada botón, con o sin borde. */
 .thanks-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
   border: 1px solid var(--line-strong);
   background: var(--panel);
-  border-radius: 999px;
-  padding: 0.18rem 0.6rem;
+  border-radius: var(--radius-sm);
+  padding: 0 0.6rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text-muted);
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease,
     transform 0.15s var(--ease-out, ease);
@@ -256,12 +265,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  height: 30px;
   border: none;
   background: transparent;
   color: var(--text-faint);
   font: inherit;
-  font-size: 0.78rem;
-  padding: 0.1rem 0.3rem;
+  font-size: 0.82rem;
+  padding: 0 0.45rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease;
@@ -272,15 +282,22 @@
 .picker-anchor { position: relative; display: inline-flex; }
 
 .picker-btn {
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 0.45rem;
+  border: none;
+  background: none;
   border-radius: var(--radius-sm);
-  color: var(--text-muted);
+  color: var(--text-faint);
   font-size: 0.82rem;
-  padding: 0.22rem 0.6rem;
   cursor: pointer;
 
-  &:hover { border-color: var(--text-faint); color: var(--accent); }
+  &:hover { color: var(--accent); background: var(--accent-soft); }
+
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 }
 
 .picker {

@@ -70,7 +70,7 @@
             @for (points of [1, 2, 3, 5]; track points) {
               <button type="button" class="chip" role="radio" [class.active]="draftPoints() === points"
                       [attr.aria-checked]="draftPoints() === points"
-                      (click)="draftPoints.set(points)">{{ points }} {{ points === 1 ? 'punto' : 'puntos' }}</button>
+                      (click)="draftPoints.set(points)">{{ points }} {{ points === 1 ? ('punto' | t) : ('puntos' | t) }}</button>
             }
           </div>
           <small class="draft-hint">{{ 'Los puntos se acumulan en la ficha del miembro; el aviso llega como notificación.' | t }}</small>
@@ -518,7 +518,7 @@
         }
         <span class="spacer"></span>
         @if (!auditLoading()) {
-          <span class="muted audit-count">{{ auditTotal() }} {{ auditTotal() === 1 ? 'evento' : 'eventos' }}</span>
+          <span class="muted audit-count">{{ auditTotal() }} {{ auditTotal() === 1 ? ('evento' | t) : ('eventos' | t) }}</span>
         }
         <button class="btn btn-ghost btn-sm" type="button" (click)="exportAudit()"
                 [disabled]="auditExporting() || auditLoading() || auditTotal() === 0"

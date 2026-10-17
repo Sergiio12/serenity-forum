@@ -24,12 +24,12 @@ class PostDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void deletingAReactedOpeningMessageTakesTheThreadWithIt() throws Exception {
         String author = registerNamed("delreact");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String reader = registerNamed("delreactreader");
         long threadId = createThread(authorToken, "desahogo", "Hilo con una reacción",
                 "Mensaje inicial que recibe una reacción antes de ser borrado.");
         long postId = firstPostId(threadId);
-        postAs("/api/posts/" + postId + "/react", login(reader, "Password123"), "{\"type\":\"LIKE\"}")
+        postAs("/api/posts/" + postId + "/react", login(reader, "Serenidad123"), "{\"type\":\"LIKE\"}")
                 .andExpect(status().isOk());
 
         deleteAs("/api/posts/" + postId, authorToken).andExpect(status().isNoContent());
@@ -43,9 +43,9 @@ class PostDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void deletingABookmarkedThreadLeavesTheSaversListClean() throws Exception {
         String author = registerNamed("delbookmark");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String saver = registerNamed("delbookmarksaver");
-        String saverToken = login(saver, "Password123");
+        String saverToken = login(saver, "Serenidad123");
         long threadId = createThread(authorToken, "habitos", "Hilo guardado por otro miembro",
                 "Mensaje inicial del hilo que otro miembro guarda en su lista.");
         postAs("/api/threads/" + threadId + "/bookmark", saverToken, null).andExpect(status().isOk());
@@ -60,12 +60,12 @@ class PostDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void deletingAThreadWithAVotedPollRemovesThePollAndItsVotes() throws Exception {
         String author = registerNamed("delpoll");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String voter = registerNamed("delpollvoter");
         long threadId = createThreadWithPoll(authorToken);
         JsonNode detail = jsonOf(getAs("/api/threads/" + threadId, null));
         long optionId = detail.path("poll").path("options").get(0).path("id").asLong();
-        postAs("/api/threads/" + threadId + "/poll/vote", login(voter, "Password123"),
+        postAs("/api/threads/" + threadId + "/poll/vote", login(voter, "Serenidad123"),
                 "{\"optionId\":" + optionId + "}").andExpect(status().isOk());
 
         deleteAs("/api/posts/" + detail.path("posts").path("items").get(0).path("id").asLong(), authorToken)
@@ -77,9 +77,9 @@ class PostDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void deletingTheBestAnswerUnsolvesTheThread() throws Exception {
         String author = registerNamed("delanswer");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String helper = registerNamed("delanswerhelper");
-        String helperToken = login(helper, "Password123");
+        String helperToken = login(helper, "Serenidad123");
         long threadId = createThread(authorToken, "habitos", "Hilo con la solución marcada",
                 "Pregunta inicial del hilo cuya respuesta elegida será borrada.");
         long answerId = jsonOf(postAs("/api/threads/" + threadId + "/posts", helperToken,
@@ -98,9 +98,9 @@ class PostDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void deletingAReportedReplyKeepsTheComplaintAsDeletedContent() throws Exception {
         String author = registerNamed("delreported");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String replier = registerNamed("delreportedreply");
-        String replierToken = login(replier, "Password123");
+        String replierToken = login(replier, "Serenidad123");
         String reporter = registerNamed("delreportedby");
         String staff = demoToken("EquipoSerenidad");
         long threadId = createThread(authorToken, "desahogo", "Hilo con una respuesta denunciada",
@@ -108,7 +108,7 @@ class PostDeletionFlowTest extends BaseIntegrationTest {
         long replyId = jsonOf(postAs("/api/threads/" + threadId + "/posts", replierToken,
                 "{\"content\":\"Respuesta que otro miembro denuncia y su autor borra después.\"}"))
                 .path("id").asLong();
-        long reportId = jsonOf(postAs("/api/reports", login(reporter, "Password123"),
+        long reportId = jsonOf(postAs("/api/reports", login(reporter, "Serenidad123"),
                 "{\"postId\":" + replyId + ",\"reason\":\"Contenido fuera de lugar\"}")).path("id").asLong();
 
         deleteAs("/api/posts/" + replyId, replierToken).andExpect(status().isNoContent());
@@ -132,13 +132,13 @@ class PostDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void deletingAReportedWallPostKeepsTheComplaintAsDeletedContent() throws Exception {
         String owner = registerNamed("delwall");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         String reporter = registerNamed("delwallreporter");
         String staff = demoToken("EquipoSerenidad");
         long wallPostId = jsonOf(postAs("/api/members/" + owner + "/wall", ownerToken,
                 "{\"body\":\"Publicación en mi propio muro que borro después de ser denunciada.\"}"))
                 .path("id").asLong();
-        long reportId = jsonOf(postAs("/api/reports", login(reporter, "Password123"),
+        long reportId = jsonOf(postAs("/api/reports", login(reporter, "Serenidad123"),
                 "{\"profilePostId\":" + wallPostId + ",\"reason\":\"Publicación fuera de lugar\"}"))
                 .path("id").asLong();
 

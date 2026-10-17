@@ -1,0 +1,6 @@
+# Serenity Forum — contacto para avisos de seguridad (RFC 9116).
+# Si has encontrado un fallo, cuéntanoslo en privado antes de publicarlo.
+Contact: https://github.com/Sergiio12/serenityforum/security/advisories/new
+Policy: https://github.com/Sergiio12/serenityforum/blob/main/.github/SECURITY.md
+Preferred-Languages: es, en
+Expires: 2027-10-14T00:00:00.000Z

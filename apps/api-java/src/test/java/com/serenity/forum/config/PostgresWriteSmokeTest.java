@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @EnabledIfEnvironmentVariable(named = "SERENITY_RUN_POSTGRES_TESTS", matches = "true")
 class PostgresWriteSmokeTest extends BaseIntegrationTest {
 
-    private static final String PASSWORD = "Password123";
+    private static final String PASSWORD = "Serenidad123";
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.serenity.forum.support.MailRecorder mailbox;

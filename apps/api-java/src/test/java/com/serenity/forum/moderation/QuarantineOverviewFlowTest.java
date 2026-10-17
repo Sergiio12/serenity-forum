@@ -30,7 +30,7 @@ class QuarantineOverviewFlowTest extends BaseIntegrationTest {
         postAs("/api/admin/word-filters", admin, "{\"pattern\":\"zarandajaresumen\",\"action\":\"QUARANTINE\"}")
                 .andExpect(status().isCreated());
         String member = registerNamed("resumen");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo del contador de cuarentena",
                 "Mensaje inicial sin nada que retener");
         postAs("/api/threads/" + threadId + "/posts", memberToken,

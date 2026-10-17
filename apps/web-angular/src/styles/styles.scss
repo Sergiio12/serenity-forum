@@ -251,12 +251,11 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
   }
 }
 
+/* `.btn-brand` queda como alias de `.btn-primary`: dos verdes distintos para
+   «la acción principal» (uno apagado en Publicar/Actualizar, otro vivo en
+   Crear hilo/Entrar) se leían como dos jerarquías que nunca existieron. */
 .btn-brand {
-  background: var(--brand);
-  color: var(--on-accent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), var(--shadow-soft);
-
-  &:hover:not(:disabled) { background: #2f8a41; box-shadow: var(--shadow-lift); }
+  @extend .btn-primary;
 }
 
 .btn-ghost {
@@ -469,6 +468,26 @@ select {
 
 /* Casillas y radios en el verde del tema. */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-bright); }
+
+/* Una casilla con su rótulo, alineados por el centro: la misma pieza en el
+   editor de hilos, el de respuestas, los eventos y los ajustes, en vez de una
+   casilla flotando medio renglón por encima del texto. */
+.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  line-height: 1.3;
+
+  input[type="checkbox"], input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  app-icon { flex-shrink: 0; }
+}
 
 .field-error { color: var(--danger-text); font-size: 0.8rem; }
 

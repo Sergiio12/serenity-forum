@@ -19,7 +19,7 @@ class AgePolicyFlowTest extends BaseIntegrationTest {
     void registrationRequiresTheAgeDeclaration() throws Exception {
         String name = "joven" + System.nanoTime();
         String withoutDeclaration = """
-                {"username":"%s","email":"%s@test.local","password":"Password123"}
+                {"username":"%s","email":"%s@test.local","password":"Serenidad123"}
                 """.formatted(name, name);
         postAs("/api/auth/register", null, withoutDeclaration)
                 .andExpect(status().isBadRequest())
@@ -34,8 +34,8 @@ class AgePolicyFlowTest extends BaseIntegrationTest {
 
     @Test
     void profileRefusesBirthDatesBelowTheMinimumAge() throws Exception {
-        String member = registerNamed("edad");
-        String token = login(member, "Password123");
+        String member = registerNamed("cumple");
+        String token = login(member, "Serenidad123");
         LocalDate today = LocalDate.now();
 
         putAs("/api/members/me", token, profileBody(today.minusYears(AgePolicy.MINIMUM_AGE).plusDays(1)))

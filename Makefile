@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity schema-check a11y-check deploy-env-check gates-check postgres-smoke postgres-migrate boot4-readiness \
+        schema-parity schema-check a11y-check ui-audit deploy-env-check gates-check postgres-smoke postgres-migrate boot4-readiness \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -207,6 +207,9 @@ schema-parity: ## Compara la forma de los esquemas H2 y PostgreSQL
 
 a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
 	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check
+
+ui-audit: ## Mide la SPA real en Chromium sin cabeza (botones hermanos desiguales, objetivos < 24 px, desbordes); requiere API y SPA levantadas y `npm install` en tools/ui-audit
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node audit.mjs
 	@echo "Contraste del tema dentro de la política WCAG AA."
 
 i18n-check: ## Cruza las claves `| t` de la SPA y los textos Java del servidor con sus diccionarios (sin traducir, huérfanas, a medias o concatenadas = fallo)

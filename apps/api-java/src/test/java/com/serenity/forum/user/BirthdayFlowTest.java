@@ -18,7 +18,7 @@ class BirthdayFlowTest extends BaseIntegrationTest {
     @Test
     void membersSetTheirBirthdayAndTheWidgetListsUpcomingOnes() throws Exception {
         String member = registerNamed("cumper");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
 
         // A birthday celebrated today flags the profile and leads the widget.
         LocalDate birthday = LocalDate.now().minusYears(24);
@@ -46,7 +46,7 @@ class BirthdayFlowTest extends BaseIntegrationTest {
         // right countdown; nube_tinta (demo) also celebrates today.
         LocalDate soon = LocalDate.now().plusDays(3).minusYears(30);
         String soonMember = registerNamed("sooncumper");
-        putAs("/api/members/me", login(soonMember, "Password123"), profileBody(soon))
+        putAs("/api/members/me", login(soonMember, "Serenidad123"), profileBody(soon))
                 .andExpect(status().isOk());
 
         var listing = jsonOf(getAs("/api/members/birthdays?windowDays=7", token));
@@ -64,7 +64,7 @@ class BirthdayFlowTest extends BaseIntegrationTest {
     @Test
     void invalidBirthDatesAreRejected() throws Exception {
         String member = registerNamed("dodger");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
 
         putAs("/api/members/me", token,
                 "{\"bio\":null,\"location\":null,\"signature\":null,\"birthDate\":\"2099-01-01\"}")

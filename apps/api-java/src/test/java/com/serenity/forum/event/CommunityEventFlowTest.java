@@ -48,7 +48,7 @@ class CommunityEventFlowTest extends BaseIntegrationTest {
     @Test
     void onlyStaffCanManageAndTheEditorCanCancelAnEvent() throws Exception {
         String member = registerNamed("eventmember");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         postAs("/api/events", memberToken,
                 "{\"title\":\"No autorizado\",\"description\":\"no\","
                         + "\"startsAt\":\"2030-06-01T10:00:00Z\"}")

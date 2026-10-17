@@ -1,0 +1,69 @@
+// Abre el Chromium que haya: el del entorno (SERENITY_CHROME=/ruta/a/chrome o
+// chrome.exe) o, si no, el binario empaquetado de @sparticuz/chromium. Este
+// último viene pensado para AWS Lambda y trae sus bibliotecas en un tar
+// comprimido con brotli que solo extrae dentro de Lambda; aquí se extrae a
+// mano y se añade a LD_LIBRARY_PATH antes de lanzar.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import puppeteer from 'puppeteer-core';
+
+export async function launch(viewport = { width: 1366, height: 900 }) {
+  const explicit = process.env.SERENITY_CHROME;
+  if (explicit) {
+    return puppeteer.launch({ executablePath: explicit, headless: true, defaultViewport: viewport });
+  }
+  const { default: chromium } = await import('@sparticuz/chromium');
+  const executablePath = await chromium.executablePath();
+  const libDir = path.join(os.tmpdir(), 'serenity-chromium-lib');
+  if (process.platform === 'linux' && !fs.existsSync(path.join(libDir, 'lib'))) {
+    // El tar de bibliotecas vive en <paquete>/bin; el binario se extrae a /tmp.
+    const entry = new URL(import.meta.resolve('@sparticuz/chromium')).pathname;
+    const packed = path.join(path.dirname(entry), '..', 'bin', 'al2023.tar.br');
+    if (fs.existsSync(packed)) {
+      fs.mkdirSync(libDir, { recursive: true });
+      const tar = path.join(libDir, 'libs.tar');
+      fs.writeFileSync(tar, zlib.brotliDecompressSync(fs.readFileSync(packed)));
+      execFileSync('tar', ['-xf', tar, '-C', libDir]);
+    }
+  }
+  const env = { ...process.env };
+  const ldPath = [path.join(libDir, 'lib'), path.dirname(executablePath), env.LD_LIBRARY_PATH].filter(Boolean).join(':');
+  env.LD_LIBRARY_PATH = ldPath;
+  return puppeteer.launch({ executablePath, args: chromium.args, headless: true, defaultViewport: viewport, env });
+}
+
+/** Una sola sesión por ejecución: el guardián de inicios de sesión de la API limita los intentos seguidos. */
+let session;
+export async function signIn(page, base, api, identifier, password) {
+  if (!session) {
+    const res = await fetch(`${api}/api/auth/login`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ identifier, password }),
+    });
+    if (!res.ok) throw new Error(`login ${res.status}`);
+    const body = await res.json();
+    session = { token: body.token, user: body.user };
+  }
+  // La SPA guarda la sesión en sessionStorage; hay que estar en el origen para escribirla.
+  await page.goto(base + '/', { waitUntil: 'networkidle0' });
+  await page.evaluate((s) => sessionStorage.setItem('serenity.session', JSON.stringify(s)), session);
+}
+
+/** La interfaz en español, que es el idioma fuente, con independencia del del sistema. */
+export async function spanish(page) {
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, 'languages', { get: () => ['es-ES', 'es'] });
+    Object.defineProperty(navigator, 'language', { get: () => 'es-ES' });
+  });
+  await page.setExtraHTTPHeaders({ 'Accept-Language': 'es-ES,es;q=0.9' });
+}
+
+export const PAGES = [
+  '/', '/login', '/registro', '/c/ansiedad', '/t/1', '/miembros', '/buscar?q=ansiedad', '/recursos', '/eventos',
+  '/ajustes', '/u/nube_tinta', '/notificaciones', '/c/ansiedad/nuevo', '/mensajes', '/marcadores', '/vigilados',
+  '/etiquetas', '/clasificacion', '/trofeos', '/ayuda', '/novedades', '/calendario', '/conectados',
+];
+export const VIEWPORTS = [[1366, 900], [390, 844]];

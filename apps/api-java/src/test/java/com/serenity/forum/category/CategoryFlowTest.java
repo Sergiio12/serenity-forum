@@ -128,7 +128,7 @@ class CategoryFlowTest extends BaseIntegrationTest {
     @Test
     void listsWhatsNewAndSearches() throws Exception {
         String authorName = registerNamed("searchuser");
-        String author = login(authorName, "Password123");
+        String author = login(authorName, "Serenidad123");
         createThread(author, "estudios", "Titulo unico buscable zanahoria",
                 "Contenido con la palabra mandarina dentro del mensaje");
 
@@ -163,12 +163,12 @@ class CategoryFlowTest extends BaseIntegrationTest {
     @Test
     void searchesKeywordScopedToOneMember() throws Exception {
         String sleeperName = registerNamed("sleepwriter");
-        String sleeper = login(sleeperName, "Password123");
+        String sleeper = login(sleeperName, "Serenidad123");
         long ownThreadId = createThread(sleeper, "desahogo", "Dormir fresa mejor cada noche",
                 "Cuerpo del hilo del primer miembro.");
 
         String otherName = registerNamed("sleepwalker");
-        String other = login(otherName, "Password123");
+        String other = login(otherName, "Serenidad123");
         long foreignThreadId = createThread(other, "desahogo", "Dormir fresa en su casa",
                 "Cuerpo del hilo del segundo miembro, nunca debe aparecer.");
 
@@ -204,7 +204,7 @@ class CategoryFlowTest extends BaseIntegrationTest {
     @Test
     void searchFindsThreadsByTagAndByForum() throws Exception {
         String authorName = registerNamed("tagsearchuser");
-        String author = login(authorName, "Password123");
+        String author = login(authorName, "Serenidad123");
         long threadId = createThread(author, "estudios", "Hilo buscable por etiqueta y foro",
                 "Cuerpo deliberadamente sin palabras clave relevantes.");
 
@@ -225,7 +225,7 @@ class CategoryFlowTest extends BaseIntegrationTest {
     @Test
     void markForumAsReadClearsTheUnreadMarker() throws Exception {
         String viewerName = registerNamed("markreaduser");
-        String viewer = login(viewerName, "Password123");
+        String viewer = login(viewerName, "Serenidad123");
         String author = loginAs("admin");
         createThread(author, "habitos", "Hilo nuevo para marcar leido", "Cuerpo del hilo.");
 
@@ -269,7 +269,7 @@ class CategoryFlowTest extends BaseIntegrationTest {
     @Test
     void markAllBoardsAsReadClearsEveryUnreadMarker() throws Exception {
         String viewerName = registerNamed("markalluser");
-        String viewer = login(viewerName, "Password123");
+        String viewer = login(viewerName, "Serenidad123");
         String author = loginAs("admin");
         createThread(author, "habitos", "Hilo para el marcado global", "Cuerpo del hilo.");
 

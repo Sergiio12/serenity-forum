@@ -82,7 +82,7 @@ class ServerLanguageFlowTest extends BaseIntegrationTest {
         mockMvc.perform(post("/api/auth/login")
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"identifier\":\"nadie_" + System.nanoTime() + "\",\"password\":\"Password123\"}"))
+                        .content("{\"identifier\":\"nadie_" + System.nanoTime() + "\",\"password\":\"Serenidad123\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("Incorrect credentials."));
     }

@@ -31,7 +31,7 @@ class RecordAuditSectionTest extends BaseIntegrationTest {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String staff = login(STAFF, DEMO_PASSWORD);
         String member = registerNamed("auditado");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo que la auditoría ve",
                 "Mensaje inicial del hilo auditado.");
 
@@ -56,7 +56,7 @@ class RecordAuditSectionTest extends BaseIntegrationTest {
     void deletedRowsCanBeNarrowedByWhoDeletedThemAndSinceWhen() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String staff = login(STAFF, DEMO_PASSWORD);
-        String memberToken = login(registerNamed("filtrable"), "Password123");
+        String memberToken = login(registerNamed("filtrable"), "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo filtrable por actor",
                 "Mensaje inicial del hilo filtrable.");
         deleteAs("/api/threads/" + threadId, staff).andExpect(status().isOk());
@@ -81,7 +81,7 @@ class RecordAuditSectionTest extends BaseIntegrationTest {
     void theCardOfARowAnswersWhetherTheBoardCanStillLoadItOrNot() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String member = registerNamed("ficha");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo de la ficha",
                 "Mensaje inicial de la ficha.");
         postAs("/api/threads/" + threadId + "/posts", memberToken,
@@ -118,7 +118,7 @@ class RecordAuditSectionTest extends BaseIntegrationTest {
     void theChangesWindowShowsWhoTouchedWhatAndLeavesPrivateTextOut() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String member = registerNamed("cambios");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo de la ventana de cambios",
                 "Mensaje inicial de la ventana.");
         postAs("/api/threads/" + threadId + "/posts", memberToken,

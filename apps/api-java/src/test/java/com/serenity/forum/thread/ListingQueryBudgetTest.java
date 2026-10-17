@@ -31,10 +31,10 @@ class ListingQueryBudgetTest extends BaseIntegrationTest {
     @Test
     void theInboxCostsTheSameWhateverItsConversations() throws Exception {
         String reader = registerNamed("budgetinbox");
-        String readerToken = login(reader, "Password123");
+        String readerToken = login(reader, "Serenidad123");
         long firstConversation = 0;
         for (int i = 0; i < ROWS; i++) {
-            String other = login(registerNamed("budgetinboxpal" + i), "Password123");
+            String other = login(registerNamed("budgetinboxpal" + i), "Serenidad123");
             long conversationId = jsonOf(postAs("/api/conversations", other,
                     "{\"title\":\"Charla " + i + "\",\"recipients\":[\"" + reader + "\"],"
                             + "\"message\":\"Te escribo para medir la bandeja, numero " + i + ".\"}"))
@@ -67,11 +67,11 @@ class ListingQueryBudgetTest extends BaseIntegrationTest {
     @Test
     void theBellCostsTheSameWhateverItsNotifications() throws Exception {
         String author = registerNamed("budgetbell");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         long threadId = createThread(authorToken, "desahogo", "Presupuesto de la campana",
                 "Un hilo cuyas respuestas, menciones y mensajes llenan la campana del autor.");
         for (int i = 0; i < ROWS; i++) {
-            String other = login(registerNamed("budgetbellpal" + i), "Password123");
+            String other = login(registerNamed("budgetbellpal" + i), "Serenidad123");
             postAs("/api/threads/" + threadId + "/posts", other,
                     "{\"content\":\"Respuesta " + i + " con mencion a @" + author + " dentro.\"}")
                     .andExpect(status().isCreated());
@@ -121,12 +121,12 @@ class ListingQueryBudgetTest extends BaseIntegrationTest {
     @Test
     void theSafetyQueueAndTheWarningsCostTheSameWhateverTheirRows() throws Exception {
         String staff = login("EquipoSerenidad", DEMO_PASSWORD);
-        String opener = login(registerNamed("budgetqueue"), "Password123");
+        String opener = login(registerNamed("budgetqueue"), "Serenidad123");
         long threadId = createThread(opener, "desahogo", "Presupuesto de la cola de apoyo",
                 "Un hilo donde varios miembros escriben algo que la criba reconoce.");
         for (int i = 0; i < ROWS; i++) {
             String name = registerNamed("budgetqueuepal" + i);
-            String other = login(name, "Password123");
+            String other = login(name, "Serenidad123");
             postAs("/api/threads/" + threadId + "/posts", other,
                     "{\"content\":\"A veces pienso en quitarme la vida. Numero " + i + ".\"}")
                     .andExpect(status().isCreated());
@@ -151,7 +151,7 @@ class ListingQueryBudgetTest extends BaseIntegrationTest {
     void tagPagesFollowersAndTheFeedCostTheSameWhateverTheirRows() throws Exception {
         String followed = registerNamed("budgetfollowed");
         for (int i = 0; i < ROWS; i++) {
-            String other = login(registerNamed("budgettagger" + i), "Password123");
+            String other = login(registerNamed("budgettagger" + i), "Serenidad123");
             long threadId = createThread(other, "ansiedad", "Hilo etiquetado " + i,
                     "Un hilo con etiqueta para medir la pagina de la etiqueta, numero " + i + ".");
             putAs("/api/threads/" + threadId + "/tags", other, "{\"tags\":[\"presupuesto\"]}")

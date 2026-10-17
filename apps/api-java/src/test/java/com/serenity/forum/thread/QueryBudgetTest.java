@@ -143,7 +143,7 @@ class QueryBudgetTest extends BaseIntegrationTest {
     @Test
     void aMemberProfileCostsTheSameWhateverItsActivity() throws Exception {
         String username = registerNamed("budgetprofile");
-        String member = login(username, "Password123");
+        String member = login(username, "Serenidad123");
         String viewer = register("budgetvisitor");
         for (int i = 0; i < 5; i++) {
             long threadId = createThread(member, i % 2 == 0 ? "desahogo" : "ansiedad", "Hilo del perfil " + i,
@@ -177,7 +177,7 @@ class QueryBudgetTest extends BaseIntegrationTest {
     @Test
     void aProfileWallCostsTheSameWhateverItsConversation() throws Exception {
         String owner = registerNamed("wallowner");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         String[] visitors = new String[4];
         for (int i = 0; i < visitors.length; i++) {
             visitors[i] = register("wallguest" + i);
@@ -309,7 +309,7 @@ class QueryBudgetTest extends BaseIntegrationTest {
         // with an appeal each and the audit trail those actions wrote.
         for (int i = 0; i < 6; i++) {
             String name = registerNamed("budgetmod" + i);
-            String member = login(name, "Password123");
+            String member = login(name, "Serenidad123");
             long threadId = createThread(member, "desahogo", "Hilo denunciado numero " + i,
                     "Un mensaje que alguien va a denunciar para medir la consola.");
             long postId = jsonOf(getAs("/api/threads/" + threadId, null)).path("posts").path("items").path(0)
@@ -352,7 +352,7 @@ class QueryBudgetTest extends BaseIntegrationTest {
         for (int i = 0; i < 6; i++) {
             String name = registerNamed("budgetadm" + i);
             first = first == null ? name : first;
-            String member = login(name, "Password123");
+            String member = login(name, "Serenidad123");
             long threadId = createThread(member, "desahogo", "Hilo administrado numero " + i,
                     "Un mensaje que la administracion va a borrar para medir la consola.");
             long postId = jsonOf(getAs("/api/threads/" + threadId, null)).path("posts").path("items").path(0)

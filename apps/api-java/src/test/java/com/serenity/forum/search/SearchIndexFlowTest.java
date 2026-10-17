@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class SearchIndexFlowTest extends BaseIntegrationTest {
 
-    private static final String PASSWORD = "Password123";
+    private static final String PASSWORD = "Serenidad123";
 
     @Autowired
     private JdbcTemplate jdbc;

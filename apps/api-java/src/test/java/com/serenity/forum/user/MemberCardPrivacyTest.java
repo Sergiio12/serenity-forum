@@ -39,11 +39,11 @@ class MemberCardPrivacyTest extends BaseIntegrationTest {
         assertThat(mutedUntil(searchedCard(silenced))).isNull();
 
         // Another member reads the same clean card.
-        assertThat(mutedUntil(cardFor(silenced, login(neighbour, "Password123")))).isNull();
+        assertThat(mutedUntil(cardFor(silenced, login(neighbour, "Serenidad123")))).isNull();
 
         // The staff still reads the truth, and so does the member it belongs to.
         assertThat(mutedUntil(cardFor(silenced, staff))).isNotNull();
-        assertThat(mutedUntil(cardFor(silenced, login(silenced, "Password123")))).isNotNull();
+        assertThat(mutedUntil(cardFor(silenced, login(silenced, "Serenidad123")))).isNotNull();
     }
 
     @Test
@@ -58,7 +58,7 @@ class MemberCardPrivacyTest extends BaseIntegrationTest {
         assertThat(anonymousCard(suspended).path("banned").asBoolean()).isFalse();
         assertThat(cardFor(suspended, staff).path("banned").asBoolean()).isTrue();
         // A suspension closes writes, not the eyes: the member reads their own state.
-        assertThat(cardFor(suspended, login(suspended, "Password123")).path("banned").asBoolean()).isTrue();
+        assertThat(cardFor(suspended, login(suspended, "Serenidad123")).path("banned").asBoolean()).isTrue();
     }
 
     @Test
@@ -90,10 +90,10 @@ class MemberCardPrivacyTest extends BaseIntegrationTest {
         // The tally is moderation data: neither the anonymous reader nor a
         // neighbour learns that this member carries warnings.
         assertThat(anonymousProfile(warned).path("warningPoints").isNull()).isTrue();
-        assertThat(profileFor(warned, login(neighbour, "Password123")).path("warningPoints").isNull()).isTrue();
+        assertThat(profileFor(warned, login(neighbour, "Serenidad123")).path("warningPoints").isNull()).isTrue();
 
         // The member reads their own tally, and so does the staff.
-        assertThat(profileFor(warned, login(warned, "Password123")).path("warningPoints").asLong()).isEqualTo(3);
+        assertThat(profileFor(warned, login(warned, "Serenidad123")).path("warningPoints").asLong()).isEqualTo(3);
         assertThat(profileFor(warned, staff).path("warningPoints").asLong()).isEqualTo(3);
         // A member without warnings reads a zero, not a hole.
         assertThat(profileFor(neighbour, staff).path("warningPoints").asLong()).isZero();
@@ -102,7 +102,7 @@ class MemberCardPrivacyTest extends BaseIntegrationTest {
     @Test
     void theSectionBeingViewedHidesWithThePresence() throws Exception {
         String reserved = registerNamed("reservada");
-        String token = login(reserved, "Password123");
+        String token = login(reserved, "Serenidad123");
 
         postAs("/api/presence/ping", token, "{\"section\":\"Leyendo Desahogo\"}")
                 .andExpect(status().isNoContent());

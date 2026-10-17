@@ -710,7 +710,7 @@
           <dd>{{ dossier.staff ? ('Equipo del foro' | t) : ('Miembro' | t) }} · {{ 'desde {when}' | t: { when: dossier.joinedAt | timeAgo } }}</dd></div>
         <div [class.alert]="dossier.warningPoints > 0"><dt>{{ 'Puntos de aviso' | t }}</dt>
           <dd>{{ dossier.warningPoints }} en {{ dossier.warningCount }}
-            {{ dossier.warningCount === 1 ? 'aviso' : 'avisos' }}</dd></div>
+            {{ dossier.warningCount === 1 ? ('aviso' | t) : ('avisos' | t) }}</dd></div>
         <div [class.alert]="dossier.openContentReports > 0"><dt>{{ 'Contenido denunciado' | t }}</dt>
           <dd>{{ '{open} abiertas de {total}' | t: { open: dossier.openContentReports, total: dossier.contentReports } }}</dd></div>
         <div><dt>{{ 'Denuncias presentadas' | t }}</dt><dd>{{ dossier.reportsFiled }}</dd></div>

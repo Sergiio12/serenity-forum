@@ -15,14 +15,14 @@ class ThanksFlowTest extends BaseIntegrationTest {
     @Test
     void thanksCoexistWithReactionsAndToggleTheirOwnCounter() throws Exception {
         String author = registerNamed("thanksauthor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         long threadId = createThread(authorToken, "autoestima", "Un hilo para dar las gracias",
                 "Este mensaje permite comprobar que las gracias no cambian las reacciones.");
         long postId = jsonOf(getAs("/api/threads/" + threadId, authorToken))
                 .path("posts").path("items").get(0).path("id").asLong();
 
         String reader = registerNamed("thanksreader");
-        String readerToken = login(reader, "Password123");
+        String readerToken = login(reader, "Serenidad123");
 
         postAs("/api/posts/" + postId + "/react", readerToken, "{\"type\":\"LOVE\"}")
                 .andExpect(status().isOk());
@@ -53,7 +53,7 @@ class ThanksFlowTest extends BaseIntegrationTest {
     @Test
     void cannotThankOwnMessage() throws Exception {
         String author = registerNamed("thanksself");
-        String token = login(author, "Password123");
+        String token = login(author, "Serenidad123");
         long threadId = createThread(token, "desahogo", "No gracias propias",
                 "El autor no debe poder contar un agradecimiento sobre su propio mensaje.");
         long postId = jsonOf(getAs("/api/threads/" + threadId, token))

@@ -19,7 +19,7 @@ class LoginRateGuardTest {
         AppProperties properties = new AppProperties(
                 new AppProperties.Jwt("clave-de-prueba-larga-suficiente-32", 60, 30),
                 new AppProperties.Cors(List.of()), true,
-                new AppProperties.Security(loginAttempts, 15, registerPerHour, 3, 0),
+                new AppProperties.Security(loginAttempts, 15, registerPerHour, 3, 0, 0),
                 new AppProperties.Moderation(3),
                 new AppProperties.Posting(10, 60, 30, 120, 10));
         return new LoginRateGuard(new RateLimiter(), properties);

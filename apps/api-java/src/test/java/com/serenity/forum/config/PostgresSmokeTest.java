@@ -84,7 +84,7 @@ class PostgresSmokeTest extends BaseIntegrationTest {
     @Test
     void aMemberCanWriteSearchAndExportOnTheProductionEngine() throws Exception {
         String username = registerNamed("pg_humo");
-        String token = login(username, "Password123");
+        String token = login(username, "Serenidad123");
         long threadId = createThread(token, "ansiedad", "Humo sobre PostgreSQL",
                 "Primer mensaje escrito contra el motor de producción.");
         postAs("/api/threads/" + threadId + "/posts", token, """
@@ -136,7 +136,7 @@ class PostgresSmokeTest extends BaseIntegrationTest {
     @Test
     void noGetRouteEndsInAServerErrorOnTheProductionEngine() throws Exception {
         String username = registerNamed("pg_barrido");
-        String member = login(username, "Password123");
+        String member = login(username, "Serenidad123");
         String admin = login("admin", "Serenidad2026");
         long threadId = createThread(member, "ansiedad", "Barrido de rutas sobre PostgreSQL",
                 "Un hilo para que las rutas con identificador tengan algo que devolver.");

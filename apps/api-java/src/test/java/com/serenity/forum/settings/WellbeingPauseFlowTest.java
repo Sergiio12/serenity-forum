@@ -32,9 +32,9 @@ class WellbeingPauseFlowTest extends BaseIntegrationTest {
     @Test
     void aPauseKeepsSocialNotificationsButDoesNotPushThemAndSafetyNoticesStillArrive() throws Exception {
         String author = registerNamed("quiet");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String replier = registerNamed("loud");
-        String replierToken = login(replier, "Password123");
+        String replierToken = login(replier, "Serenidad123");
         String admin = login("admin", "Serenidad2026");
         long threadId = createThread(authorToken, "ansiedad", "Hilo de quien pide calma",
                 "Voy a pedir unos días de silencio en el foro");
@@ -83,7 +83,7 @@ class WellbeingPauseFlowTest extends BaseIntegrationTest {
 
     @Test
     void thePauseIsBoundedAndNeverNegative() throws Exception {
-        String token = login(registerNamed("bounds"), "Password123");
+        String token = login(registerNamed("bounds"), "Serenidad123");
         putAs("/api/members/me/settings", token, "{\"pauseDays\":31}").andExpect(status().isBadRequest());
         putAs("/api/members/me/settings", token, "{\"pauseDays\":-1}").andExpect(status().isBadRequest());
         putAs("/api/members/me/settings", token, "{\"pauseDays\":30}").andExpect(status().isOk())

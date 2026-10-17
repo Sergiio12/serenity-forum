@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.118.1-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.119.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -680,6 +680,7 @@ technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rus
   desktop/packaging/   icono del instalador de Windows (.exe por jpackage: `scripts\audit-desktop-installer.ps1`)
 tools/                               10 herramientas propias (9 en Python, 1 en Zig)
   a11y-audit/          contraste WCAG AA de los tokens del tema
+  ui-audit/            medición de la interfaz real en Chromium sin cabeza
   i18n-map/            claves `| t` de la SPA y textos Java de la API frente a sus diccionarios; cobertura y envoltura
   api-surface-map/     cruza frontend, backend y docs/API.md (rotas, sin documentar, fantasmas)
   audit-viewer/        consola del registro de auditoría, con redacción de datos
@@ -728,6 +729,7 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 | [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid; `compare` cruza H2 con PostgreSQL y `live` cruza las migraciones con el catálogo de un PostgreSQL que acaba de aplicarlas (`make postgres-migrate`). | `python3 -m serenity_schema_map check` |
 | [`tools/doctor`](tools/doctor/README.md) | Python | Diagnóstico del entorno: versiones, secuencia de migraciones, configuración, artefactos y servicios vivos, con la reparación junto a cada hallazgo. | `python3 -m serenity_doctor --repo .` |
 | [`tools/a11y-audit`](tools/a11y-audit/README.md) | Python | Contraste WCAG AA de los tokens del tema (claro, oscuro y modo calma), con política en `.a11y-audit.json`. | `python3 -m serenity_a11y_audit check` |
+| [`tools/ui-audit`](tools/ui-audit/README.md) | Node | Mide la SPA real en un Chromium sin cabeza: botones hermanos con alturas o radios distintos, objetivos de menos de 24 px, desbordes y capturas de cada pantalla. Fuera de `make check` (necesita navegador y las dos apps). | `make ui-audit` |
 | [`tools/i18n-map`](tools/i18n-map/README.md) | Python | Cruza las claves `'texto' \| t` y `t('texto')` de la SPA con `src/assets/i18n/*.json`, y los textos que emite la API (`new XException("…")`, `message = "…"`, `build(HttpStatus.X, "…")`) con `apps/api-java/src/main/resources/i18n/*.json`: claves sin traducir, entradas huérfanas, marcadores que no coinciden, pantallas a medias y literales concatenados con variables fallan; `report`/`server-report` miden la cobertura y `wrap` envuelve una plantilla nueva. | `make i18n-check` |
 | [`tools/audit-viewer`](tools/audit-viewer/README.md) | Python + Tkinter | Lee el registro de auditoría (API o volcado), lo filtra, lo resume, lo exporta y lo redacta para poder compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
 

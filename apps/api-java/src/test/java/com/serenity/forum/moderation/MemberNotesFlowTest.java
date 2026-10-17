@@ -18,7 +18,7 @@ class MemberNotesFlowTest extends BaseIntegrationTest {
         String target = registerNamed("notetarget");
         String staff = login("admin", "Serenidad2026");
         String stranger = registerNamed("notestranger");
-        String strangerToken = login(stranger, "Password123");
+        String strangerToken = login(stranger, "Serenidad123");
 
         // a regular member cannot read the notes of anybody
         getAs("/api/moderation/users/" + target + "/notes", strangerToken)
@@ -48,14 +48,14 @@ class MemberNotesFlowTest extends BaseIntegrationTest {
     @Test
     void auditTrailFiltersByModerator() throws Exception {
         String memberName = registerNamed("auditfilter");
-        String member = login(memberName, "Password123");
+        String member = login(memberName, "Serenidad123");
         long threadId = createThread(member, "habitos", "Hilo para filtro de auditoria", "Cuerpo del hilo.");
         String staff = login("admin", "Serenidad2026");
         postAs("/api/threads/" + threadId + "/moderate", staff,
                 "{\"sticky\":true,\"locked\":false}").andExpect(status().isOk());
 
         String other = registerNamed("auditother");
-        String otherToken = login(other, "Password123");
+        String otherToken = login(other, "Serenidad123");
         long otherThread = createThread(otherToken, "desahogo", "Otro hilo para auditoria", "Cuerpo otro.");
         postAs("/api/threads/" + otherThread + "/moderate", staff,
                 "{\"sticky\":false,\"locked\":true}").andExpect(status().isOk());

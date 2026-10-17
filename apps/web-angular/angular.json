@@ -28,6 +28,11 @@
                 "output": "/"
               },
               {
+                "glob": "security.txt",
+                "input": "src/.well-known",
+                "output": "/.well-known"
+              },
+              {
                 "glob": "manifest.webmanifest",
                 "input": "src",
                 "output": "/"

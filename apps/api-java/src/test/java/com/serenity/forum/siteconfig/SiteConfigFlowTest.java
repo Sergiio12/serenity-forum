@@ -23,7 +23,7 @@ class SiteConfigFlowTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.registrationOpen").value(true));
 
         String member = registerNamed("visitante");
-        putAs("/api/admin/site", login(member, "Password123"),
+        putAs("/api/admin/site", login(member, "Serenidad123"),
                 "{\"siteName\":\"Otro\",\"tagline\":\"x\",\"registrationOpen\":true,"
                         + "\"rulesText\":\"\",\"accessMode\":\"PUBLIC\"}")
                 .andExpect(status().isForbidden());
@@ -41,7 +41,7 @@ class SiteConfigFlowTest extends BaseIntegrationTest {
                         .post("/api/auth/register")
                         .contentType("application/json")
                         .content("{\"ageConfirmed\":true,\"username\":\"rechazado\",\"email\":\"r@test.local\","
-                                + "\"password\":\"Password123\"}"))
+                                + "\"password\":\"Serenidad123\"}"))
                 .andExpect(status().isBadRequest());
 
         // Invalid payloads are rejected by validation.

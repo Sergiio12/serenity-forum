@@ -25,6 +25,8 @@ serenity:
     login-window-minutes: 15
     register-per-hour: 1000
     username-checks-per-hour: 1000
+    # Mínimo de BCrypt: la suite no mide la fuerza del hash sino el comportamiento.
+    password-cost: 4
   moderation:
     quarantine-first-posts: 0
   posting:

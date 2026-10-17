@@ -61,7 +61,7 @@ class ClientErrorContractFlowTest extends BaseIntegrationTest {
 
     @Test
     void anUnsupportedVerbIs405AndListsWhatIsAllowed() throws Exception {
-        String token = login(registerNamed("verbo_raro"), "Password123");
+        String token = login(registerNamed("verbo_raro"), "Serenidad123");
 
         // RFC 9110: a 405 must carry the Allow header. The route is one the
         // caller may reach (GET and PUT exist): a public GET-only route would
@@ -101,7 +101,7 @@ class ClientErrorContractFlowTest extends BaseIntegrationTest {
     @Test
     void theSignedInMemberStillReadsTheirOwnData() throws Exception {
         String username = registerNamed("contrato_errores");
-        String token = login(username, "Password123");
+        String token = login(username, "Serenidad123");
 
         // Guard against the obvious regression of the rule above: locking the
         // anonymous caller out must not lock the owner out.
@@ -129,7 +129,7 @@ class ClientErrorContractFlowTest extends BaseIntegrationTest {
     @Test
     void absurdPagingValuesAreClampedNeverA500() throws Exception {
         String admin = login("admin", "Serenidad2026");
-        String member = login(registerNamed("paginador"), "Password123");
+        String member = login(registerNamed("paginador"), "Serenidad123");
         settleTechSignals();
         long before = techSignals.count("ERROR", "api");
 
@@ -176,7 +176,7 @@ class ClientErrorContractFlowTest extends BaseIntegrationTest {
         getAs("/api/admin/records/changes", admin).andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/feed/rss.xml").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotAcceptable());
-        mockMvc.perform(withToken(post("/api/members/me/settings"), login(registerNamed("ruido_cero"), "Password123")))
+        mockMvc.perform(withToken(post("/api/members/me/settings"), login(registerNamed("ruido_cero"), "Serenidad123")))
                 .andExpect(status().isMethodNotAllowed());
 
         // Se asienta la cola antes de comparar: sin esto, una señal todavía en
@@ -205,7 +205,7 @@ class ClientErrorContractFlowTest extends BaseIntegrationTest {
         // técnica se fue, ya no queda ninguna regla de rol en las URLs, así que el
         // denegador de la cadena es una red de seguridad y no una ruta activa. Lo
         // que sí se puede y debe exigir es que el documento sea igual de válido.
-        String member = login(registerNamed("sin_mando"), "Password123");
+        String member = login(registerNamed("sin_mando"), "Serenidad123");
         JsonNode forbidden = jsonOf(getAs("/api/admin/invites", member).andExpect(status().isForbidden()));
         assertThat(forbidden.path("type").asText()).isEqualTo("about:blank");
         assertThat(forbidden.path("title").asText()).isEqualTo("Forbidden");

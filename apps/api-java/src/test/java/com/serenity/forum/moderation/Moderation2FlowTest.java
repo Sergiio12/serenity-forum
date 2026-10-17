@@ -22,7 +22,7 @@ class Moderation2FlowTest extends BaseIntegrationTest {
     @Test
     void timedBansExpireSupportAppealsRoutedToTheIssuer() throws Exception {
         String member = registerNamed("appealed");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String admin = demoToken("admin");
 
         long threadId = createThread(demoToken("nube_tinta"), "desahogo", "Hilo de apelaciones",
@@ -74,8 +74,8 @@ class Moderation2FlowTest extends BaseIntegrationTest {
     void isolationBlocksInteractionsWithTheTargetProfile() throws Exception {
         String author = registerNamed("target");
         String actor = registerNamed("isolated");
-        String authorToken = login(author, "Password123");
-        String actorToken = login(actor, "Password123");
+        String authorToken = login(author, "Serenidad123");
+        String actorToken = login(actor, "Serenidad123");
         String admin = demoToken("admin");
 
         long threadId = createThread(authorToken, "desahogo", "Hilo del perfil aislado",
@@ -114,7 +114,7 @@ class Moderation2FlowTest extends BaseIntegrationTest {
     @Test
     void pinnedPostsLeadTheThreadAndSpamHitsTheQueue() throws Exception {
         String author = registerNamed("pinauthor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         long threadId = createThread(authorToken, "desahogo", "Hilo con anclaje",
@@ -161,7 +161,7 @@ class Moderation2FlowTest extends BaseIntegrationTest {
         getAs("/api/reports", staff).andExpect(status().isOk());
 
         String outsider = registerNamed("noperm");
-        getAs("/api/admin/users/EquipoSerenidad/permissions", login(outsider, "Password123"))
+        getAs("/api/admin/users/EquipoSerenidad/permissions", login(outsider, "Serenidad123"))
                 .andExpect(status().isForbidden());
     }
 

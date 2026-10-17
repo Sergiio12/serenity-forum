@@ -19,7 +19,7 @@ class IgnoreAuthorityFlowTest extends BaseIntegrationTest {
     @Test
     void membersCannotIgnoreTheTeamAndTheTeamCannotIgnoreMembers() throws Exception {
         String member = registerNamed("civil");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String staffToken = login("EquipoSerenidad", DEMO_PASSWORD);
 
         // Ignoring a staff member is rejected with a clear message.
@@ -46,7 +46,7 @@ class IgnoreAuthorityFlowTest extends BaseIntegrationTest {
     @Test
     void profilesMarkStaffAsAboveIgnoreAndReports() throws Exception {
         String member = registerNamed("curioso");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String other = registerNamed("vecina");
 
         var staffProfile = jsonOf(getAs("/api/members/EquipoSerenidad", memberToken));

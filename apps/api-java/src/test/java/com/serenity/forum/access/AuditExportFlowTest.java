@@ -18,7 +18,7 @@ class AuditExportFlowTest extends BaseIntegrationTest {
         String admin = login("admin", "Serenidad2026");
         String member = registerNamed("curioso_audit");
 
-        getAs("/api/admin/audit/export", login(member, "Password123")).andExpect(status().isForbidden());
+        getAs("/api/admin/audit/export", login(member, "Serenidad123")).andExpect(status().isForbidden());
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .get("/api/admin/audit/export")).andExpect(status().isUnauthorized());
 
@@ -70,7 +70,7 @@ class AuditExportFlowTest extends BaseIntegrationTest {
             mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                             .post("/api/auth/login")
                             .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                            .content("{\"identifier\":\"nadie_historial\",\"password\":\"WrongPassword123\"}"))
+                            .content("{\"identifier\":\"nadie_historial\",\"password\":\"WrongSerenidad123\"}"))
                     .andExpect(status().isUnauthorized());
         }
 

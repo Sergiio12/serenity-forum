@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * identifier costs the same work as a known one, and the second factor leaves
  * its trail both when it fails and when it completes.
  */
+@org.springframework.test.context.TestPropertySource(properties = "serenity.security.password-cost=5")
 class LoginHardeningTest extends BaseIntegrationTest {
 
     /** Address used where the test needs to tell one access from another. */
@@ -42,6 +43,9 @@ class LoginHardeningTest extends BaseIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private AuthService authService;
 
     @Test
     void knownAndUnknownAccountsAreRejectedWithTheSameAnswer() throws Exception {
@@ -68,6 +72,39 @@ class LoginHardeningTest extends BaseIntegrationTest {
         // Without the dummy comparison the answer comes back in a tenth of the
         // time, and the response time alone lists the registered accounts.
         Mockito.verify(passwordEncoder).matches(anyString(), anyString());
+    }
+
+    @Test
+    void theDecoyHashCarriesTheConfiguredCost() {
+        // The decoy must cost the same as a real hash: a cheaper one would
+        // give the timing difference back. Cost 5 is this class's setting
+        // (the test profile uses 4; one above leaves room for the re-hash case).
+        String decoy = (String) org.springframework.test.util.ReflectionTestUtils
+                .getField(authService, "timingMitigationHash");
+        assertThat(decoy).startsWith("$2a$05$");
+        assertThat(passwordEncoder.upgradeEncoding(decoy)).isFalse();
+    }
+
+    @Test
+    void aHashMadeWithALowerCostIsReplacedOnTheNextSignIn() throws Exception {
+        String username = registerNamed("rehash");
+        var user = userRepository.findByUsernameIgnoreCase(username).orElseThrow();
+        // A hash from before the cost was raised, of the same password.
+        String legacy = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4)
+                .encode("Serenidad123");
+        user.setPasswordHash(legacy);
+        userRepository.save(user);
+        assertThat(legacy).startsWith("$2a$04$");
+
+        postAs("/api/auth/login", null, credentials(username, "Serenidad123")).andExpect(status().isOk());
+
+        String stored = userRepository.findByUsernameIgnoreCase(username).orElseThrow().getPasswordHash();
+        assertThat(stored).isNotEqualTo(legacy).startsWith("$2a$05$");
+        assertThat(passwordEncoder.matches("Serenidad123", stored)).isTrue();
+        // And a hash already at the configured cost is left alone.
+        postAs("/api/auth/login", null, credentials(username, "Serenidad123")).andExpect(status().isOk());
+        assertThat(userRepository.findByUsernameIgnoreCase(username).orElseThrow().getPasswordHash())
+                .isEqualTo(stored);
     }
 
     @Test
@@ -125,7 +162,7 @@ class LoginHardeningTest extends BaseIntegrationTest {
 
     /** Enables TOTP for a fresh member and returns the secret in use. */
     private String enableSecondFactor(String username) throws Exception {
-        String token = login(username, "Password123");
+        String token = login(username, "Serenidad123");
         String secret = jsonOf(postAs("/api/auth/2fa/setup", token, null)).path("secret").asText();
         postAs("/api/auth/2fa/enable", token, "{\"code\":\"" + currentCode(secret) + "\"}")
                 .andExpect(status().isOk());
@@ -134,7 +171,7 @@ class LoginHardeningTest extends BaseIntegrationTest {
 
     /** First login step of a TOTP account: the challenge, not the session. */
     private String challengeOf(String username) throws Exception {
-        JsonNode answer = jsonOf(postAs("/api/auth/login", null, credentials(username, "Password123")));
+        JsonNode answer = jsonOf(postAs("/api/auth/login", null, credentials(username, "Serenidad123")));
         assertThat(answer.path("totpRequired").asBoolean()).isTrue();
         return answer.path("challengeToken").asText();
     }

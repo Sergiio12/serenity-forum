@@ -17,9 +17,9 @@ class WallCommentFlowTest extends BaseIntegrationTest {
     @Test
     void membersCommentOnWallPostsAndCommentsGetTheirOwnLikes() throws Exception {
         String owner = registerNamed("dueno");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         String visitor = registerNamed("visitante");
-        String visitorToken = login(visitor, "Password123");
+        String visitorToken = login(visitor, "Serenidad123");
 
         long postId = jsonOf(postAs("/api/members/" + owner + "/wall", ownerToken,
                 "{\"body\":\"Publicación raíz del muro\"}")).path("id").asLong();
@@ -70,9 +70,9 @@ class WallCommentFlowTest extends BaseIntegrationTest {
     @Test
     void statusLineComesFromTheLatestWallPostOfTheOwner() throws Exception {
         String owner = registerNamed("estadousuario");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         String friend = registerNamed("amiguete");
-        String friendToken = login(friend, "Password123");
+        String friendToken = login(friend, "Serenidad123");
 
         // The owner follows the friend: from the friend's eyes, "follows you".
         postAs("/api/members/" + friend + "/follow", ownerToken, "{}").andExpect(status().isCreated());
@@ -93,7 +93,7 @@ class WallCommentFlowTest extends BaseIntegrationTest {
     @Test
     void presencePingRecordsTheSectionBeingViewed() throws Exception {
         String member = registerNamed("navegante");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
 
         postAs("/api/presence/ping", token, "{\"section\":\"Viendo el foro de Ansiedad\"}")
                 .andExpect(status().isNoContent());

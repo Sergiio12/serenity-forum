@@ -18,7 +18,7 @@ class StreamTicketFlowTest extends BaseIntegrationTest {
     @Test
     void theStreamOnlyOpensWithAFreshSingleUseTicket() throws Exception {
         String member = registerNamed("oyente");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
 
         // the handshake itself requires a session
         postAs("/api/notifications/stream-ticket", null, null).andExpect(status().isUnauthorized());

@@ -28,7 +28,7 @@ class AuthFlowTest extends BaseIntegrationTest {
 
         String me = jsonOf(getAs("/api/auth/me", token)).path("username").asText();
         String body = """
-                {"identifier":"%s","password":"Password123"}
+                {"identifier":"%s","password":"Serenidad123"}
                 """.formatted(me);
         postAs("/api/auth/login", null, body)
                 .andExpect(status().isOk())
@@ -40,7 +40,7 @@ class AuthFlowTest extends BaseIntegrationTest {
     void rejectsDuplicatedUsernames() throws Exception {
         String username = "dup" + System.nanoTime();
         String body = """
-                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Serenidad123"}
                 """.formatted(username, username);
         postAs("/api/auth/register", null, body).andExpect(status().isCreated());
         postAs("/api/auth/register", null, body).andExpect(status().isConflict());
@@ -50,11 +50,11 @@ class AuthFlowTest extends BaseIntegrationTest {
     void rejectsCaseInsensitiveDuplicates() throws Exception {
         String username = "case" + System.nanoTime();
         String body = """
-                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"%s","email":"%s@test.local","password":"Serenidad123"}
                 """.formatted(username, username);
         postAs("/api/auth/register", null, body).andExpect(status().isCreated());
         String upperBody = """
-                {"ageConfirmed":true,"username":"%s","email":"%s@other.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"%s","email":"%s@other.local","password":"Serenidad123"}
                 """.formatted(username.toUpperCase(java.util.Locale.ROOT), username);
         postAs("/api/auth/register", null, upperBody).andExpect(status().isConflict());
     }
@@ -62,7 +62,7 @@ class AuthFlowTest extends BaseIntegrationTest {
     @Test
     void rejectsReservedUsernames() throws Exception {
         String body = """
-                {"ageConfirmed":true,"username":"staff","email":"staffuser%s@test.local","password":"Password123"}
+                {"ageConfirmed":true,"username":"staff","email":"staffuser%s@test.local","password":"Serenidad123"}
                 """.formatted(System.nanoTime());
         postAs("/api/auth/register", null, body)
                 .andExpect(status().isConflict())
@@ -91,7 +91,7 @@ class AuthFlowTest extends BaseIntegrationTest {
     @Test
     void rejectsBadCredentials() throws Exception {
         String body = """
-                {"identifier":"ghost","password":"WrongPassword123"}
+                {"identifier":"ghost","password":"WrongSerenidad123"}
                 """;
         postAs("/api/auth/login", null, body).andExpect(status().isUnauthorized());
     }
@@ -123,7 +123,7 @@ class AuthFlowTest extends BaseIntegrationTest {
     void rejectsWeakPasswordChanges() throws Exception {
         String token = register("cambiador");
         String body = """
-                {"currentPassword":"Password123","newPassword":"solo-letras-aqui"}
+                {"currentPassword":"Serenidad123","newPassword":"solo-letras-aqui"}
                 """;
         postAs("/api/auth/change-password", token, body)
                 .andExpect(status().isBadRequest());
@@ -134,17 +134,17 @@ class AuthFlowTest extends BaseIntegrationTest {
         String account = "comprospecto";
         String registration = """
                 {"ageConfirmed":true,"username":"comprospecto","email":"comprospecto@test.local",
-                 "password":"Password123"}
+                 "password":"Serenidad123"}
                 """;
         postAs("/api/auth/register", null, registration).andExpect(status().isCreated());
-        String token = login(account, "Password123");
+        String token = login(account, "Serenidad123");
 
         postAs("/api/auth/logout-sessions", token, null).andExpect(status().isNoContent());
         getAs("/api/auth/me", token).andExpect(status().isUnauthorized()); // este también muere
 
         // Solo murieron las sesiones: el mismo identificador vuelve a entrar sin problema.
         String backIn = """
-                {"identifier":"comprospecto","password":"Password123"}
+                {"identifier":"comprospecto","password":"Serenidad123"}
                 """;
         postAs("/api/auth/login", null, backIn).andExpect(status().isOk());
     }

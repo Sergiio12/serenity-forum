@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class SuspendedMemberWriteFlowTest extends BaseIntegrationTest {
 
-    private static final String PASSWORD = "Password123";
+    private static final String PASSWORD = "Serenidad123";
     private static final String REASON = "publicar fuera de tema";
     private static final String FORUM = "desahogo";
 

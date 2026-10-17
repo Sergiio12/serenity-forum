@@ -34,6 +34,13 @@ ignore.oversized-file = apps/web-angular/src/app/features/profile/profile.compon
 ignore.oversized-file = apps/web-angular/src/assets/i18n/**
 ignore.oversized-file = apps/api-java/src/main/resources/i18n/**
 
+# La lista de contraseñas comunes (S-11: unión de dos listas públicas de
+# SecLists, MIT, una por línea, minúsculas, ordenada) es un dato de referencia,
+# no código: se aparta de la regla de tamaño y de la de secretos (son
+# contraseñas filtradas a propósito, no nuestras).
+ignore.oversized-file = apps/api-java/src/main/resources/passwords/**
+ignore.secrets = apps/api-java/src/main/resources/passwords/**
+
 # El catálogo del propio auditor nombra TODO/FIXME/XXX para poder buscarlos: no
 # son deuda, son el patrón de la regla.
 ignore.todo-budget = tools/guard/src/**

@@ -20,6 +20,14 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
     /** A year of HSTS with the subdomains included; preload is a one-way door and stays out. */
     private static final String STRICT_TRANSPORT_SECURITY = "max-age=31536000; includeSubDomains";
 
+    /**
+     * Browser powers the API never needs. Listed one by one because the policy
+     * has no "deny everything" shorthand; these are the features a page could
+     * otherwise be delegated through a response of ours.
+     */
+    static final String PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), "
+            + "accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()";
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
@@ -27,7 +35,15 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
         response.setHeader("X-Frame-Options", "DENY");
         response.setHeader("Referrer-Policy", "no-referrer");
         response.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
-        response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+        response.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
+        // Nothing of the API is meant to be embedded by another origin: not as
+        // an image (avatars), not as a script, not as a document. CORP refuses
+        // the no-cors loads that CORS does not cover, COOP keeps any window
+        // that opened an API URL out of reach of its opener, and the Flash-era
+        // policy file is declared absent instead of left to be guessed.
+        response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+        response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+        response.setHeader("X-Permitted-Cross-Domain-Policies", "none");
         if (overTls(request)) {
             response.setHeader("Strict-Transport-Security", STRICT_TRANSPORT_SECURITY);
         }

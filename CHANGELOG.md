@@ -4,6 +4,66 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.119.0] — 2026-10-14
+
+Segunda ronda de la auditoría de seguridad (credenciales y perímetro; `docs/security/AUDITORIA-2026-10.md`,
+S-10…S-15, ADR 0031) y primera ronda de interfaz medida (`docs/UI-AUDIT-2026-10.md`, U-01…U-12).
+
+### Seguridad y límites
+
+- **Coste BCrypt 12** (`serenity.security.password-cost`; `SERENITY_PASSWORD_COST` en el compose; 4..31; 4 en
+  pruebas; 0 = 12). Los hashes con coste menor se recalculan en el siguiente inicio de sesión de su dueño
+  (`upgradeEncoding`); el hash señuelo de la mitigación de tiempos se genera al mismo coste. ADR 0031.
+- **Lista de contraseñas comunes** (`passwords/common.txt`, 13 304 entradas de SecLists, MIT): registro, cambio y
+  restablecimiento rechazan la contraseña, o su raíz sin dígitos ni símbolos (`Password2026!`), con el mensaje
+  `TOO_COMMON`, traducido. Las pruebas pasan de `Password123` (ahora rechazada) a `Serenidad123`.
+- `SecurityHeadersFilter` añade `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy:
+  same-origin`, `X-Permitted-Cross-Domain-Policies: none` y amplía `Permissions-Policy` (pago, USB, sensores,
+  *topics*). nginx: las mismas cabeceras en `deploy/nginx/security-headers.conf`, incluido en el `server` y en cada
+  `location` con `add_header` propio; `server_tokens off`.
+- nginx limita peticiones por dirección: `serenity_api` 30 r/s (ráfaga 60) para `/api/`, `serenity_auth` 20 r/min
+  (ráfaga 10) para `login`, `login/verify`, `register`, `change-password`, `logout-sessions` y `2fa/*`; respuesta
+  429. `/api/auth/me` y `username-available` quedan en la zona general.
+- `deploy/compose.yml`: `no-new-privileges`, `cap_drop: ALL`; la API con `read_only: true` y `tmpfs /tmp`; la web
+  recupera solo `CHOWN SETGID SETUID NET_BIND_SERVICE`. `deploy/README.md` explica el ajuste de `limit_req`, el
+  `real_ip` tras un CDN y la vuelta atrás de `read_only`.
+- `/.well-known/security.txt` (RFC 9116; `Contact`, `Policy`, `Expires` 2027-10-14) servido por la SPA; `.github/SECURITY.md`
+  pasa a 2.119.x.
+
+### Añadido
+
+- **Marca**: `assets/brand/mark.svg` (la ficha verde con hoja de la cabecera), iconos PWA 192/512 reales (el 512
+  era un marcador de posición), variantes `maskable` con margen seguro, `og-default.png` 1200 × 630, favicon SVG +
+  PNG, ficha junto al nombre en el pie; `manifest.webmanifest` con `purpose` separados y entrada SVG.
+- **`tools/ui-audit`** (`make ui-audit`, fuera de `make check`): mide la SPA real en Chromium sin cabeza —botones
+  hermanos con alturas o radios distintos, objetivos < 24 px, desbordes, botones sin nombre— y captura cada
+  pantalla en dos anchos, anónima y con sesión.
+- `passwords/README.md` (origen y regeneración de la lista); `docs/UI-AUDIT-2026-10.md`; ADR 0031; BACKLOG B-47 y B-48.
+
+### Cambiado
+
+- Interfaz: cajas de estadísticas de foro/categoría en columnas iguales; acciones del bloque de bienvenida en rejilla
+  (una columna ≤ 480 px); `.btn-brand` es alias de `.btn-primary`; barra de acciones de cada mensaje unificada a
+  30 px; barra del calendario sin desborde en móvil (botones de icono 28 px, «Suscribirse» a fila completa);
+  botones del editor ≥ 28 px; tarjeta «¿Necesitas ayuda urgente?» con cabecera y botón estándar; `.check-label`
+  global; enlaces de acción de la portada y chips de etiqueta con objetivo ≥ 24 px (WCAG 2.5.8).
+- Nueve plurales de portada, administración y moderación pasan por `t` (6 claves nuevas; 1928 en la SPA).
+- `sw.js` versión 2.119.0 (la cáscara cacheada cambia: favicon e iconos nuevos).
+
+### Corregido
+
+- `GenderProfileFlowTest`, `AgePolicyFlowTest` y `SelfServiceDeletionFlowTest` registraban cuentas cuyo nombre
+  (`identidad1`, `edad12`…) compartía cinco caracteres con la contraseña de prueba nueva y la regla de identidad las
+  rechazaba según el orden de la suite; los prefijos cambian.
+
+### Verificación
+
+- API: 525/525 (H2), Checkstyle. Web: 724/724, lint, typecheck, build sin avisos (`dist` con
+  `.well-known/security.txt`). `i18n-check` 0 hallazgos (SPA 1928; servidor 372). `audit` (guard) sin hallazgos;
+  `deploy-env-check` 28 variables. nginx: `crossplane parse --strict` sobre la plantilla rellenada y los dos
+  fragmentos. `ui-audit`: 0 hallazgos en 23 rutas × 2 anchos.
+- **No ejecutado** (sin Docker aquí): `nginx -t` real, `docker compose up` con `read_only` y `limit_req` con tráfico.
+
 ## [2.118.1] — 2026-10-14
 
 ### Corregido

@@ -22,9 +22,9 @@ class MemberExportFlowTest extends BaseIntegrationTest {
     @Test
     void theExportHoldsTheMembersOwnWordsAndNothingFromAnybodyElse() throws Exception {
         String username = registerNamed("quien_exporta");
-        String token = login(username, "Password123");
+        String token = login(username, "Serenidad123");
         String otherName = registerNamed("quien_responde");
-        String otherToken = login(otherName, "Password123");
+        String otherToken = login(otherName, "Serenidad123");
 
         long threadId = createThread(token, "ansiedad", "Mi hilo exportable", "Primer mensaje propio.");
         postAs("/api/threads/" + threadId + "/posts", otherToken, """
@@ -75,9 +75,9 @@ class MemberExportFlowTest extends BaseIntegrationTest {
     @Test
     void theSecondEditionAddsWhatTheMemberDidAndWhatTheServerKeepsAboutThem() throws Exception {
         String username = registerNamed("quien_actua");
-        String token = login(username, "Password123");
+        String token = login(username, "Serenidad123");
         String otherName = registerNamed("quien_recibe");
-        String otherToken = login(otherName, "Password123");
+        String otherToken = login(otherName, "Serenidad123");
         String pollBody = "{\"title\":\"Hilo con encuesta propia\",\"content\":\"Contenido suficiente del hilo.\","
                 + "\"tags\":[\"respiracion\"],"
                 + "\"poll\":{\"question\":\"¿Qué te calma?\",\"options\":[\"Pasear\",\"Leer\"]}}";
@@ -120,7 +120,7 @@ class MemberExportFlowTest extends BaseIntegrationTest {
     @Test
     void theDownloadIsRateLimitedPerAccountAndLeavesATrail() throws Exception {
         String username = registerNamed("quien_insiste");
-        String token = login(username, "Password123");
+        String token = login(username, "Serenidad123");
 
         for (int attempt = 0; attempt < MemberExportService.EXPORTS_PER_DAY; attempt++) {
             getAs("/api/members/me/export", token).andExpect(status().isOk());

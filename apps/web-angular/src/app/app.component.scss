@@ -585,10 +585,15 @@
   grid-template-columns: 2fr 1fr 1fr 1fr; }
 
   .footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     font-size: 1.1rem;
     letter-spacing: -0.02em;
     color: var(--text-strong);
     margin-bottom: 0.35rem;
+
+    .brand-dot { width: 1.25rem; height: 1.25rem; }
   }
 
   h4 {

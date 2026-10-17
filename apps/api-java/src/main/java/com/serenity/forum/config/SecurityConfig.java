@@ -106,11 +106,15 @@ public class SecurityConfig {
     }
 
     /**
-     * BCrypt password hashing.
+     * BCrypt password hashing, at the cost the deployment configures
+     * ({@code serenity.security.password-cost}, 12 by default). The encoder
+     * still verifies hashes made with any other cost, and
+     * {@link PasswordEncoder#upgradeEncoding} tells the sign-in when one is
+     * weaker than the current setting so it can be replaced.
      */
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder(properties.security().effectivePasswordCost());
     }
 
     /**

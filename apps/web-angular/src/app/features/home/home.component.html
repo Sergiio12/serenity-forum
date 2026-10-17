@@ -86,7 +86,7 @@
                 </div>
 
                 <div class="board-stats">
-                  <div class="stat"><strong>{{ forum.threadsCount }}</strong><span>{{ forum.threadsCount === 1 ? 'hilo' : 'hilos' }}</span></div>
+                  <div class="stat"><strong>{{ forum.threadsCount }}</strong><span>{{ forum.threadsCount === 1 ? ('hilo' | t) : ('hilos' | t) }}</span></div>
                   <div class="stat"><strong>{{ forum.messagesCount }}</strong><span>{{ 'mensajes' | t }}</span></div>
                 </div>
 
@@ -146,7 +146,7 @@
                    [value]="moodNote()" (input)="moodNote.set($any($event.target).value)" />
             <button class="btn btn-ghost btn-sm mood-save" type="button"
                     (click)="saveMood()" [disabled]="moodBusy()">
-              {{ mood()?.today?.mood === pickedMood() ? 'Actualizar' : 'Guardar' }}
+              {{ mood()?.today?.mood === pickedMood() ? ('Actualizar' | t) : ('Guardar' | t) }}
             </button>
           }
           @if (mood()?.recent?.length) {
@@ -196,8 +196,8 @@
                 <div class="trend-meta">
                   <a [routerLink]="['/miembros', thread.author.username]" [appMemberCard]="thread.author">{{ thread.author.username }}</a>
                   <span>{{ thread.lastPostAt | timeAgo }}</span>
-                  <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span>
-                  <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span>
+                  <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? ('respuesta' | t) : ('respuestas' | t) }}</span>
+                  <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? ('vista' | t) : ('vistas' | t) }}</span>
                 </div>
               </div>
             </li>
@@ -225,11 +225,13 @@
       }
     </section>
 
-    <section class="card resources-card">
-      <div class="resources-body">
-        <h3>{{ '¿Necesitas ayuda urgente?' | t }}</h3>
+    <section class="card resources-card" aria-labelledby="urgent-help-title">
+      <div class="card-header">
+        <h2 id="urgent-help-title"><app-icon name="heart" [size]="15" /> {{ '¿Necesitas ayuda urgente?' | t }}</h2>
+      </div>
+      <div class="card-body resources-body">
         <p><app-crisis-line lead="" /></p>
-        <a class="promo-btn promo-btn--light" routerLink="/ayuda">{{ 'Ver recursos' | t }}</a>
+        <a class="btn btn-ghost btn-sm" routerLink="/ayuda">{{ 'Ver recursos' | t }}</a>
       </div>
     </section>
 
@@ -237,7 +239,7 @@
       <div class="card-header"><h2>{{ 'Comunidad' | t }}</h2></div>
       <div class="card-body stats-grid">
         <div class="stat"><strong>{{ stats()?.members ?? '—' }}</strong><span>{{ 'miembros' | t }}</span></div>
-        <div class="stat"><strong>{{ stats()?.threads ?? '—' }}</strong><span>{{ (stats()?.threads === 1) ? 'hilo' : 'hilos' }}</span></div>
+        <div class="stat"><strong>{{ stats()?.threads ?? '—' }}</strong><span>{{ (stats()?.threads === 1) ? ('hilo' | t) : ('hilos' | t) }}</span></div>
         <div class="stat"><strong>{{ stats()?.messages ?? '—' }}</strong><span>{{ 'mensajes' | t }}</span></div>
       </div>
       @if (stats()?.latestMemberUsername; as latestMember) {
@@ -294,7 +296,7 @@
         <a class="muted widget-link" routerLink="/conectados">{{ 'Ver todos' | t }}</a>
       </div>
       <div class="card-body online-widget">
-        <span class="count">{{ communityOnlineCount() }} {{ communityOnlineCount() === 1 ? 'miembro conectado' : 'miembros conectados' }}</span>
+        <span class="count">{{ communityOnlineCount() }} {{ communityOnlineCount() === 1 ? ('miembro conectado' | t) : ('miembros conectados' | t) }}</span>
         <div class="online-avatars">
           @for (member of membersOnlineOnly().slice(0, 12); track member.username) {
             <a routerLink="/miembros/{{ member.username }}" [title]="member.username" [appMemberCard]="member"

@@ -33,10 +33,10 @@ class LogicalDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void hidingAThreadTakesItsMessagesAndLeavesEveryRowBehind() throws Exception {
         String author = registerNamed("hideauthor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String replier = registerNamed("hidereplier");
-        String replierToken = login(replier, "Password123");
-        String saverToken = login(registerNamed("hidesaver"), "Password123");
+        String replierToken = login(replier, "Serenidad123");
+        String saverToken = login(registerNamed("hidesaver"), "Serenidad123");
         long threadId = createThread(authorToken, "desahogo", "Hilo que el equipo oculta",
                 "Mensaje inicial del hilo que el equipo va a ocultar.");
         postAs("/api/threads/" + threadId + "/posts", replierToken,
@@ -76,10 +76,10 @@ class LogicalDeletionFlowTest extends BaseIntegrationTest {
 
     @Test
     void restoringAThreadBringsBackOnlyTheMessagesThatLeftWithIt() throws Exception {
-        String authorToken = login(registerNamed("restauthor"), "Password123");
+        String authorToken = login(registerNamed("restauthor"), "Serenidad123");
         String keeper = registerNamed("restkeeper");
-        String keeperToken = login(keeper, "Password123");
-        String goneToken = login(registerNamed("restgone"), "Password123");
+        String keeperToken = login(keeper, "Serenidad123");
+        String goneToken = login(registerNamed("restgone"), "Serenidad123");
         long threadId = createThread(authorToken, "desahogo", "Hilo que se oculta y vuelve",
                 "Mensaje inicial del hilo que el equipo oculta y restaura.");
         postAs("/api/threads/" + threadId + "/posts", keeperToken,
@@ -105,9 +105,9 @@ class LogicalDeletionFlowTest extends BaseIntegrationTest {
 
     @Test
     void aComplaintAboutAMessageOfAHiddenThreadStaysInTheQueue() throws Exception {
-        String authorToken = login(registerNamed("qauthor"), "Password123");
-        String replierToken = login(registerNamed("qreplier"), "Password123");
-        String reporterToken = login(registerNamed("qreporter"), "Password123");
+        String authorToken = login(registerNamed("qauthor"), "Serenidad123");
+        String replierToken = login(registerNamed("qreplier"), "Serenidad123");
+        String reporterToken = login(registerNamed("qreporter"), "Serenidad123");
         String staffToken = demoToken(STAFF);
         long threadId = createThread(authorToken, "desahogo", "Hilo denunciado y luego oculto",
                 "Mensaje inicial del hilo cuya respuesta se denuncia.");
@@ -134,8 +134,8 @@ class LogicalDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void discardingANotificationHidesItAndRecordsWhoDidIt() throws Exception {
         String author = registerNamed("notifauthor");
-        String authorToken = login(author, "Password123");
-        String replierToken = login(registerNamed("notifreplier"), "Password123");
+        String authorToken = login(author, "Serenidad123");
+        String replierToken = login(registerNamed("notifreplier"), "Serenidad123");
         long threadId = createThread(authorToken, "ansiedad", "Hilo que notifica a su autor",
                 "Mensaje inicial del hilo que va a notificar.");
         postAs("/api/threads/" + threadId + "/posts", replierToken, "{\"content\":\"Respuesta notificada.\"}")
@@ -156,15 +156,15 @@ class LogicalDeletionFlowTest extends BaseIntegrationTest {
 
     @Test
     void whoeverDeletesContentIsRecordedOnTheRow() throws Exception {
-        String authorToken = login(registerNamed("actorauthor"), "Password123");
+        String authorToken = login(registerNamed("actorauthor"), "Serenidad123");
         String own = registerNamed("actorown");
-        String ownToken = login(own, "Password123");
+        String ownToken = login(own, "Serenidad123");
         String staffDeleted = registerNamed("actorstaff");
         long threadId = createThread(authorToken, "desahogo", "Hilo con dos respuestas borradas",
                 "Mensaje inicial del hilo con dos respuestas que se borran.");
         long ownReply = jsonOf(postAs("/api/threads/" + threadId + "/posts", ownToken,
                 "{\"content\":\"Respuesta que su propio autor borra.\"}")).path("id").asLong();
-        long staffReply = jsonOf(postAs("/api/threads/" + threadId + "/posts", login(staffDeleted, "Password123"),
+        long staffReply = jsonOf(postAs("/api/threads/" + threadId + "/posts", login(staffDeleted, "Serenidad123"),
                 "{\"content\":\"Respuesta que borra el equipo de moderación.\"}")).path("id").asLong();
 
         deleteAs("/api/posts/" + ownReply, ownToken).andExpect(status().isNoContent());

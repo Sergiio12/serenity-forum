@@ -4,10 +4,13 @@
 
 | Versión | Soporte |
 | --- | --- |
-| 2.5.x | sí |
-| < 2.5 | solo la última serie recibe correcciones de seguridad |
+| 2.119.x | sí |
+| < 2.119 | solo la última serie recibe correcciones de seguridad |
 
 ## Cómo reportar
+
+El despliegue publica `/.well-known/security.txt` (RFC 9116) con este mismo
+contacto, para quien encuentre el fallo en la web y no en el repositorio.
 
 1. Abre un **informe de seguridad privado** desde GitHub
    (Security → Report a vulnerability) del repositorio.

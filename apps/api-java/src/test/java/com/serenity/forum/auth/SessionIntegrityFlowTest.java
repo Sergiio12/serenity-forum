@@ -30,14 +30,14 @@ class SessionIntegrityFlowTest extends BaseIntegrationTest {
     void rememberMeExtendsTheSessionAndTheNormalOneStaysAroundADay() throws Exception {
         String member = registerNamed("sesion");
 
-        String body = "{\"identifier\":\"" + member + "\",\"password\":\"Password123\"}";
+        String body = "{\"identifier\":\"" + member + "\",\"password\":\"Serenidad123\"}";
         String normal = postAs("/api/auth/login", null, body)
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String normalToken = new com.fasterxml.jackson.databind.ObjectMapper()
                 .readTree(normal).path("token").asText();
 
-        String rememberedBody = "{\"identifier\":\"" + member + "\",\"password\":\"Password123\",\"remember\":true}";
+        String rememberedBody = "{\"identifier\":\"" + member + "\",\"password\":\"Serenidad123\",\"remember\":true}";
         String remembered = postAs("/api/auth/login", null, rememberedBody)
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -52,10 +52,10 @@ class SessionIntegrityFlowTest extends BaseIntegrationTest {
     @Test
     void passwordChangeRevokesEveryOlderTokenAndKeepsTheCurrentDevice() throws Exception {
         String member = registerNamed("rotador");
-        String oldToken = login(member, "Password123");
+        String oldToken = login(member, "Serenidad123");
 
         String response = postAs("/api/auth/change-password", oldToken,
-                "{\"currentPassword\":\"Password123\",\"newPassword\":\"NuevaClave123\"}")
+                "{\"currentPassword\":\"Serenidad123\",\"newPassword\":\"NuevaClave123\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andReturn().getResponse().getContentAsString();
@@ -70,7 +70,7 @@ class SessionIntegrityFlowTest extends BaseIntegrationTest {
 
         // And the new password is the only accepted one.
         postAs("/api/auth/login", null,
-                "{\"identifier\":\"" + member + "\",\"password\":\"Password123\"}")
+                "{\"identifier\":\"" + member + "\",\"password\":\"Serenidad123\"}")
                 .andExpect(status().isUnauthorized());
     }
 
@@ -81,7 +81,7 @@ class SessionIntegrityFlowTest extends BaseIntegrationTest {
         String memberToken;
         {
             String member = registerNamed("curioso");
-            memberToken = login(member, "Password123");
+            memberToken = login(member, "Serenidad123");
         }
 
         // Two neighbours share the access address; a third one does not.
@@ -94,13 +94,13 @@ class SessionIntegrityFlowTest extends BaseIntegrationTest {
         mockMvc.perform(post("/api/auth/login")
                         .header("X-Forwarded-For", "203.0.113.77")
                         .contentType("application/json")
-                        .content("{\"identifier\":\"" + neighbour + "\",\"password\":\"Password123\"}"))
+                        .content("{\"identifier\":\"" + neighbour + "\",\"password\":\"Serenidad123\"}"))
                 .andExpect(status().isOk());
         String outsider = registerNamed("foraneo");
         mockMvc.perform(post("/api/auth/login")
                         .header("X-Forwarded-For", "198.51.100.9")
                         .contentType("application/json")
-                        .content("{\"identifier\":\"" + outsider + "\",\"password\":\"Password123\"}"))
+                        .content("{\"identifier\":\"" + outsider + "\",\"password\":\"Serenidad123\"}"))
                 .andExpect(status().isOk());
 
         String related = mockMvc.perform(get("/api/moderation/related/" + admin)

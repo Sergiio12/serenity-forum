@@ -21,7 +21,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void aBlockedWordRefusesTheMessageAndCountsTheAttempt() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("bloqueado");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
 
         long threadId = createThread(memberToken, "desahogo", "Hilo del filtro de bloqueo",
                 "Mensaje inicial sin la palabra filtrada");
@@ -49,7 +49,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void aQuarantinedWordHoldsTheMessageInTheStaffQueue() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("cuarentena");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
 
         long threadId = createThread(memberToken, "desahogo", "Hilo del filtro de cuarentena",
                 "Mensaje inicial sin la palabra filtrada");
@@ -70,7 +70,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void matchingIgnoresCaseAndAccentsButRespectsWordBoundaries() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("limites");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
 
         long threadId = createThread(memberToken, "desahogo", "Hilo de los limites del filtro",
                 "Mensaje inicial sin la palabra filtrada");
@@ -114,7 +114,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void aDisabledFilterStopsScreeningUntilItIsEnabledAgain() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("desactivado");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
 
         long threadId = createThread(memberToken, "desahogo", "Hilo del filtro desactivable",
                 "Mensaje inicial sin la palabra filtrada");
@@ -136,7 +136,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void onlyAdministratorsManageTheRuleset() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("sinpermiso");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
 
         createFilter(admin, "zarandajapermiso", "QUARANTINE");
 
@@ -178,7 +178,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void rejectingAQuarantinedOpeningMessageRemovesTheWholeThread() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("rechazo");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         createFilter(admin, "zarandajarechazo", "QUARANTINE");
 
         // the opening message is held, so the thread exists but stays invisible
@@ -211,7 +211,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void bothQuarantineVerdictsReachTheAuthor() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("veredicto");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         createFilter(admin, "zarandajaveredicto", "QUARANTINE");
         long threadId = createThread(memberToken, "desahogo", "Hilo de los dos veredictos",
                 "Mensaje inicial sin la palabra filtrada");
@@ -246,7 +246,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void anEditGoesThroughTheSameScreeningAsANewMessage() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("edicion");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         createFilter(admin, "zarandajaedicionbloqueo", "BLOCK");
         createFilter(admin, "zarandajaedicionretenida", "QUARANTINE");
         long threadId = createThread(memberToken, "desahogo", "Hilo de la edición filtrada",
@@ -285,7 +285,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void theTitleOfANewThreadIsScreenedWithItsOpeningMessage() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("titular");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         createFilter(admin, "zarandajatitulobloqueo", "BLOCK");
         createFilter(admin, "zarandajatitulorevision", "QUARANTINE");
 
@@ -302,7 +302,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
                 """).andExpect(status().isCreated()));
         assertThat(held.path("awaitingReview").asBoolean()).isTrue();
         assertThat(held.path("posts").path("items").get(0).path("quarantined").asBoolean()).isTrue();
-        String other = login(registerNamed("lector"), "Password123");
+        String other = login(registerNamed("lector"), "Serenidad123");
         getAs("/api/threads/" + held.path("id").asLong(), other).andExpect(status().isNotFound());
 
         // a clean title with the same clean opening goes straight through
@@ -316,7 +316,7 @@ class WordFilterFlowTest extends BaseIntegrationTest {
     void theWallRefusesWhatItCannotHold() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
         String member = registerNamed("murista");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         createFilter(admin, "zarandajamurobloqueo", "BLOCK");
         createFilter(admin, "zarandajamurorevision", "QUARANTINE");
 

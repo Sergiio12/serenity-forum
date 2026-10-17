@@ -1,17 +1,33 @@
 package com.serenity.forum.auth;
 
 import com.serenity.forum.common.BadRequestException;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
  * The password rule of the forum, enforced on registration and on every change
  * of password: at least ten characters mixing upper case, lower case and
- * digits, and no stretch of the member's own identity inside. One single source of
- * truth shared by every entry point —and mirrored, with the same words, by
+ * digits, no stretch of the member's own identity inside, and not one of the
+ * passwords everybody tries first. One single source of truth shared by every
+ * entry point —and mirrored, with the same words, by
  * {@code core/password-policy.ts} on the interface, so nobody discovers the
  * rule by being rejected.
+ *
+ * <p>The list of common passwords ({@code passwords/common.txt}) is the union
+ * of two public top-10 000 lists (SecLists, MIT), lower case, five characters
+ * or more. A candidate is refused when, in lower case, it is one of them, or
+ * when it is one of them with digits or symbols appended or prepended:
+ * {@code Password2026!} is {@code password} to anybody guessing, and the shape
+ * rule alone would have let it through.</p>
  */
 public final class PasswordPolicy {
 
@@ -23,7 +39,18 @@ public final class PasswordPolicy {
     public static final String CARRIES_IDENTITY =
             "La contraseña no puede llevar tu nombre de usuario ni tu correo electrónico, ni en parte.";
 
+    /** Explanation shown when the password is one everybody tries first. */
+    public static final String TOO_COMMON =
+            "Esa contraseña está entre las más usadas del mundo: elige una que no aparezca en listas filtradas.";
+
     private static final Pattern STRONG = Pattern.compile("^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d).{10,72}$");
+
+    /** Digits and symbols people append or prepend to a word they know is weak. */
+    private static final Pattern DECORATION = Pattern.compile("^[^\\p{IsAlphabetic}]+|[^\\p{IsAlphabetic}]+$");
+
+    private static final String COMMON_LIST = "/passwords/common.txt";
+
+    private static final Set<String> COMMON = loadCommon();
 
     /** Everything that is not a letter or a digit, for comparing names. */
     private static final Pattern NOT_A_WORD_CHARACTER = Pattern.compile("[^\\p{IsAlphabetic}\\p{IsDigit}]");
@@ -58,7 +85,28 @@ public final class PasswordPolicy {
         if (!valid(password)) {
             return Optional.of(RULE);
         }
-        return carriesIdentity(password, username, email) ? Optional.of(CARRIES_IDENTITY) : Optional.empty();
+        if (carriesIdentity(password, username, email)) {
+            return Optional.of(CARRIES_IDENTITY);
+        }
+        return common(password) ? Optional.of(TOO_COMMON) : Optional.empty();
+    }
+
+    /**
+     * Whether the candidate, or the word left once its decoration of digits
+     * and symbols is removed, is in the list of common passwords.
+     */
+    public static boolean common(String password) {
+        String lower = password.trim().toLowerCase(Locale.ROOT);
+        if (COMMON.contains(lower)) {
+            return true;
+        }
+        String stem = DECORATION.matcher(lower).replaceAll("");
+        return !stem.equals(lower) && COMMON.contains(stem);
+    }
+
+    /** How many entries the list holds, for the start-up log and the tests. */
+    public static int commonListSize() {
+        return COMMON.size();
     }
 
     /**
@@ -73,6 +121,28 @@ public final class PasswordPolicy {
         if (carriesIdentity(password, username, email)) {
             throw new BadRequestException(CARRIES_IDENTITY);
         }
+        if (common(password)) {
+            throw new BadRequestException(TOO_COMMON);
+        }
+    }
+
+    private static Set<String> loadCommon() {
+        InputStream stream = PasswordPolicy.class.getResourceAsStream(COMMON_LIST);
+        if (stream == null) {
+            throw new IllegalStateException("Falta la lista de contraseñas comunes " + COMMON_LIST + ".");
+        }
+        Set<String> entries = new HashSet<>();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.isBlank()) {
+                    entries.add(line.trim().toLowerCase(Locale.ROOT));
+                }
+            }
+        } catch (IOException failure) {
+            throw new UncheckedIOException("No se pudo leer " + COMMON_LIST + ".", failure);
+        }
+        return Set.copyOf(entries);
     }
 
     private static boolean carriesIdentity(String password, String username, String email) {
