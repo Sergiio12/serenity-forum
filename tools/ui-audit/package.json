@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "audit": "node audit.mjs",
-    "shots": "node shots.mjs"
+    "shots": "node shots.mjs",
+    "brand": "node brand.mjs"
   },
   "devDependencies": {
     "@sparticuz/chromium": "^153.0.0",

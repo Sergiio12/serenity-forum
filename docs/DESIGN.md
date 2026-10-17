@@ -75,6 +75,18 @@ Reglas: una ilustración por bloque; nunca sustituye al texto; los vacíos de er
 (`warn`) y de permisos mantienen su icono. No se añaden ilustraciones con rostro ni con
 metáforas médicas.
 
+## 4b. Marca fuera de la página
+
+`assets/brand/mark.svg` es la ficha de `.brand-dot` como fichero: la silueta de hoja
+(`--radius-leaf`), el degradado verde con brillo arriba y la hoja blanca con nervios. De
+ella salen el favicon (SVG + PNG 192), los iconos de la PWA (`icons/icon-192|512.png`
+transparentes; `-maskable` con fondo `#1e7a54` y la ficha al 60 %, margen seguro del
+20 %) y la imagen social `og-default.png` (1200 × 630: fondo `#131815`, «Serenity» en
+Fraunces `opsz 144`, descripción en Instrument Sans, una hoja grande al 16 % como marca de
+agua). No se retocan a mano: `cd tools/ui-audit && npm run brand` los regenera con el
+Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
+`VERSION` en `sw.js` para que la cáscara instalada refresque los iconos.
+
 ## 5. Movimiento
 
 - Entre rutas: fundido de 180 ms (View Transitions API vía `withViewTransitions`, sin

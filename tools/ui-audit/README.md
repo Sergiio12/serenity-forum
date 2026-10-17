@@ -1,6 +1,6 @@
 # ui-audit — medir la interfaz real
 
-Dos guiones de Node que abren la SPA en un Chromium sin cabeza:
+Tres guiones de Node sobre un Chromium sin cabeza:
 
 - `npm run audit` — recorre 23 rutas en dos anchos (1366 y 390 px) con la
   sesión de un miembro de demostración y lista, en TSV, lo que rompe la
@@ -9,6 +9,10 @@ Dos guiones de Node que abren la SPA en un Chromium sin cabeza:
   botones sin nombre accesible.
 - `npm run shots -- ./out [filtro]` — captura cada pantalla (escritorio y
   móvil, anónima y con sesión) para mirarla antes y después de un cambio.
+- `npm run brand [-- ./salida]` — regenera los ficheros de marca a partir de
+  `assets/brand/mark.svg`: iconos de la PWA 192/512 (transparentes y
+  `maskable`) y la imagen social `og-default.png` con las tipografías del
+  repositorio. No necesita la API ni la SPA levantadas (`docs/DESIGN.md`, 4b).
 
 ## Uso
 

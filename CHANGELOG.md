@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.122.1] — 2026-10-17
+
+### Cambiado
+
+- **Marca fuera de la página con la hoja del Jardín** (ADR 0032, `docs/DESIGN.md` 4b).
+  `assets/brand/mark.svg` adopta la silueta `--radius-leaf` (52 % 14 % 52 % 14 %) que ya
+  dibuja `.brand-dot` en la cabecera, el portal y el pie; de ella se regeneran el favicon, los
+  iconos de la PWA (192/512 transparentes y `maskable` con margen seguro del 20 %) y la
+  imagen social `og-default.png`, ahora con Fraunces e Instrument Sans sobre el fondo oscuro
+  del tema en lugar de una sans genérica y el cuadrado redondeado anterior.
+- Nuevo guion reproducible `tools/ui-audit/brand.mjs` (`npm run brand`): genera los cinco
+  ficheros con el Chromium del ui-audit y las fuentes del repositorio; nada se retoca a mano.
+- `sw.js` pasa a 2.122.1 para que la cáscara instalada refresque los iconos.
+
 ## [2.122.0] — 2026-10-17
 
 ### Seguridad y límites

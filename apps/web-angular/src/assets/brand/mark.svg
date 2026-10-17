@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Serenity">
-  <!-- La ficha de la marca: la misma que dibuja .brand-dot en CSS (verde con
-       brillo arriba y una hoja blanca), aquí como fichero para el favicon,
-       los iconos de la PWA y la imagen social. -->
+  <!-- La ficha de la marca: la misma que dibuja .brand-dot en CSS (silueta de
+       hoja --radius-leaf: 52% 14% 52% 14%, verde con brillo arriba y una hoja
+       blanca dentro), aquí como fichero para el favicon, los iconos de la PWA
+       y la imagen social. tools/ui-audit/brand.mjs la convierte a PNG. -->
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#2a9068"/>
@@ -12,9 +13,11 @@
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
       <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
+    <!-- Esquinas: 52 % (33.28) arriba-izquierda y abajo-derecha, 14 % (8.96) las otras dos. -->
+    <path id="leaf" d="M33.28 0 H55.04 A8.96 8.96 0 0 1 64 8.96 V30.72 A33.28 33.28 0 0 1 30.72 64 H8.96 A8.96 8.96 0 0 1 0 55.04 V33.28 A33.28 33.28 0 0 1 33.28 0 Z"/>
   </defs>
-  <rect width="64" height="64" rx="19" fill="url(#g)"/>
-  <rect width="64" height="64" rx="19" fill="url(#s)"/>
+  <use href="#leaf" fill="url(#g)"/>
+  <use href="#leaf" fill="url(#s)"/>
   <g transform="rotate(-8 32 32)">
     <path d="M18 46 C 15 30, 27 15, 46 18 C 49 37, 34 49, 18 46 Z" fill="#ffffff" fill-opacity="0.94"/>
     <path d="M21 43 C 27 36, 33 29, 42 22" stroke="#1e7a54" stroke-opacity="0.5" stroke-width="2.2" fill="none" stroke-linecap="round"/>
