@@ -234,7 +234,11 @@ HTTP tipadas, `AuthStore` con signals y sesión en `sessionStorage`, modelos esp
 los DTO), **`features/`** (una carpeta por pantalla, las 23 de carga perezosa) y
 **`shared/`** (bloques reutilizables; `icon` dibuja SVG propios y `icon-audit.spec.ts`
 exige que todo nombre referenciado exista en el catálogo). Estilos con tokens
-SCSS/CSS, tema oscuro sereno, sin frameworks CSS ni de iconos (V10, V11).
+SCSS/CSS, sin frameworks CSS ni de iconos (V10, V11). La identidad visual («Jardín»,
+ADR 0032) se documenta en `docs/DESIGN.md`: tipografía autohospedada (`styles/_fonts.scss`,
+`assets/fonts/`, OFL), radio hoja, tres ilustraciones SVG propias (`shared/illustration`) y
+movimiento que `prefers-reduced-motion` y el modo calma apagan; el contraste de cada
+tema lo sella `make a11y-check` y las medidas `make ui-audit`.
 
 Todo llamado HTTP pasa por una de tres fachadas de `core/`, repartidas por quién las
 usa y no por recurso: **`ForumApi`** (lo que ve cualquier miembro: foros, hilos,

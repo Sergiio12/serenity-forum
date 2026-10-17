@@ -11,7 +11,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 
 | Item | Estado |
 |---|---|
-| CI en cada push: build backend+frontend, suite Java + 395 tests Jest, Checkstyle, ESLint | ✅ |
+| CI en cada push: build backend+frontend, suite Java (525) + Jest (727), Checkstyle, ESLint, `make check` como puerta única | ✅ (Actions en pausa por facturación desde 2026-10; la puerta se ejecuta en local, ADR 0009) |
 | Suite E2E navegable (`scripts/e2e`, 11 pasos) ejecutada en la CI | ✅ |
 | E2E integrado en CI (arrancar API + SPA en el runner y ejecutar la suite) | ✅ v2.8.0 |
 | Auditoría de bundle documentada y presupuestos de Angular vigilados | ✅ |
@@ -48,6 +48,8 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Registro diario de ánimo con racha voluntaria y gráfico personal | ✅ v2.7.0 |
 | Hilos guiados plantilla («mi semana», «lo que aprendí») al crear hilo | ✅ v2.8.0 |
 | Modo calma: reduce animaciones y color para momentos de crisis | ✅ v2.7.0 |
+| Identidad visual propia, concepto «Jardín»: tipografía autohospedada (Instrument Sans + Fraunces, OFL), radio hoja, superficies de papel, ilustraciones propias, fundido entre rutas; todo apagado por reduced-motion y modo calma | ✅ v2.120.0 (ADR 0032, `docs/DESIGN.md`, B-49) |
+| Interfaz medida: alturas y radios de botones hermanos, objetivos ≥ 24 px, sin desbordes en móvil (`tools/ui-audit`) | ✅ v2.119.0 (U-01…U-12, `docs/UI-AUDIT-2026-10.md`, B-48) |
 | Baja de cuenta autoservicio con plazo de reflexión de 14 días y borrado de datos personales (ADR 0018) | ✅ v2.102.0 |
 | Encuestas anónimas (sin autor visible ni resultados por usuario) | ✅ construida de origen (V4__polls + PollService + poll-box); el estado ⏳ estaba desactualizado — verificada por `make api-surface` en rama arena/01a…: vote/close cruzan limpio front↔back |
 | Recursos de ayuda filtrados por país del miembro | ✅ en dispositivo (rama arena/01a…): detección por zona horaria, selector manual recordado en localStorage; cuenta como extensión. v2.95.0: el país elegido manda en **todos** los avisos de crisis (pie, entrada, portada, tarjeta de apoyo, puerta de sanción, pista al responder) vía `HelpCountryService` + `app-crisis-line`; antes solo la página de ayuda cambiaba y el resto decía 024. v2.98.0: vía escrita (chat/SMS/mensajería oficial) por país en la tarjeta de apoyo y en la página de ayuda; el seed de un foro vacío remite a la página por países |
@@ -89,6 +91,12 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Backend en el último parche de su línea de Spring Boot, con sus jars vigilados por la misma política que npm (`check-maven` sobre la GitHub Advisory Database, ADR 0022) | ✅ v2.106.0: 3.5.16 + Tomcat 10.1.61, Jackson 2.21.7, pgjdbc 42.7.14; job `Avisos Maven`; auditoría en `docs/security/AUDITORIA-2026-10.md` |
 | Spring Boot 4.x (salto mayor: Framework 7, Security 7, Hibernate 7, Jackson 3), ronda propia con la CI activa (B-38) | ⏳ fase 0 en v2.116.0 (ADR 0029): inventario medido en `docs/BOOT4-MIGRACION.md`, puerta `make boot4-readiness`, `spring-security-test` fuera; fase 1 espera un paquete de dependencias 4.x verificable |
 | Endpoint de salud/versión para monitorización externa | ✅ v2.76.0: `/api/health` aporta liveness/versión y `/api/health/ready` comprueba conexión de base de datos sin filtrar detalles |
+| Auditoría de seguridad completa (S-01…S-15): dependencias al último parche con CVE verificadas, BCrypt 12 con recálculo, lista de 13 304 contraseñas comunes, cabeceras COOP/CORP, `limit_req` y `server_tokens off` en nginx, contenedores sin privilegios y de solo lectura, `security.txt` | ✅ v2.118.x–2.119.0 (`docs/security/AUDITORIA-2026-10.md`, ADR 0031) |
+| Cobertura backend medida y con suelo (JaCoCo) | ✅ v2.107.0 (B-39, ADR 0023) |
+| Índice de búsqueda propio (tabla invertida, sin dependencias) | ✅ v2.109.0 (B-41, ADR 0025) |
+| Verificación de las migraciones PostgreSQL sin Docker (`make postgres-migrate`) | ✅ v2.118.0 (B-46) |
+| Iconos PWA/OG con la forma hoja de la identidad; capturas de referencia versionadas | 💡 |
+| Aviso al entrar para quien conserva una contraseña de la lista de comunes (campaña amable, sin expulsar) | 💡 |
 
 ## Convenciones que no negociamos
 
