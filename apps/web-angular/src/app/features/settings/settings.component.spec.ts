@@ -10,6 +10,7 @@ import { SettingsComponent } from './settings.component';
 
 const SETTINGS: UserSettings = {
   showOnline: true,
+  showBirthday: true,
   dmPolicy: 'EVERYONE',
   wallPolicy: 'EVERYONE',
   notifyReplies: true,
@@ -141,6 +142,30 @@ describe('SettingsComponent', () => {
     calmSwitch.click();
     fixture.detectChanges();
     expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
+  });
+
+  it('Privacidad ofrece el interruptor del cumpleaños y lo guarda solo', () => {
+    deepLink = 'privacidad';
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    flushInitialLoads();
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    const row = Array.from(host.querySelectorAll<HTMLElement>('.setting-row'))
+      .find((element) => element.textContent?.includes('Mostrar mi cumpleaños y mi edad'));
+    expect(row).toBeDefined();
+    expect(row?.textContent).toContain('Tu fecha de nacimiento completa no se muestra nunca');
+    const toggle = row?.querySelector<HTMLButtonElement>('button.switch');
+    expect(toggle?.getAttribute('aria-checked')).toBe('true');
+
+    toggle?.click();
+
+    const req = http.expectOne('/api/members/me/settings');
+    expect(req.request.body).toEqual({ showBirthday: false });
+    req.flush({ ...SETTINGS, showBirthday: false });
+    fixture.detectChanges();
+    expect(row?.querySelector('button.switch')?.getAttribute('aria-checked')).toBe('false');
   });
 
   it('sends a single flipped field when a preference is toggled', () => {

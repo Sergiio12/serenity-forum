@@ -49,6 +49,7 @@ function profile(over: Partial<MemberProfile> = {}): MemberProfile {
     viewerIgnores: false,
     birthdayToday: false,
     birthDate: null,
+    birthday: null,
     coverStyle: 'AURORA',
     viewerCanIgnore: false,
     viewerCanReport: true,
@@ -131,6 +132,20 @@ describe('ProfileComponent', () => {
     expect(page.textContent).toContain('nube_tinta');
     expect(page.textContent).toContain('Voz amable');
     expect(page.textContent).toContain('¡Qué bonito escribes!');
+  });
+
+  it('el cumpleaños se escribe con el día-mes y la edad que manda la API, sin derivar el año', () => {
+    const component = create({ ...profile(), birthday: '--02-29', age: 32, birthDate: null });
+    expect(component.hasBirthday()).toBe(true);
+    expect(component.birthdayLabel()).toBe('29 de febrero · 32 años');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('29 de febrero · 32 años');
+
+    // Sin edad (oculta por el miembro) queda solo el día; sin día-mes, nada.
+    component.profile.set({ ...profile(), birthday: '--10-17', age: null });
+    expect(component.birthdayLabel()).toBe('17 de octubre');
+    component.profile.set({ ...profile(), birthday: null, age: null });
+    expect(component.hasBirthday()).toBe(false);
+    expect(component.birthdayLabel()).toBe('');
   });
 
   it('shows the not-found state when the member does not exist', () => {

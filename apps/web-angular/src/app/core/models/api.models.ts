@@ -134,7 +134,8 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
 /** A member with an upcoming birthday, for the widget. */
 export interface BirthdayEntry {
   card: MemberCard;
-  birthDate: string;
+  /** ISO month-day (`--MM-DD`); the year never leaves the server (S-06). */
+  birthday: string;
   birthdayToday: boolean;
   daysUntilBirthday: number;
   turningAge: number;
@@ -513,7 +514,10 @@ export interface MemberProfile {
   viewerFollows: boolean;
   viewerIgnores: boolean;
   birthdayToday: boolean;
+  /** Full date: only on the member's own profile (S-06, ADR 0033). */
   birthDate: string | null;
+  /** ISO month-day (`--MM-DD`) others may see; null when hidden or unset. */
+  birthday: string | null;
   coverStyle: CoverStyle;
   /** Server-authoritative: the team cannot be ignored nor reported. */
   viewerCanIgnore: boolean;
@@ -632,6 +636,8 @@ export interface UserSettings {
   quietUntil: string | null;
   /** Language of the interface and the emails ('es' | 'en'); null when nothing was chosen. */
   lang: string | null;
+  /** Day/month of birth, age and birthday widget visible to others (S-06). */
+  showBirthday: boolean;
 }
 
 /**

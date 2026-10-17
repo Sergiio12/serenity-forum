@@ -77,6 +77,14 @@ public class UserSettings extends AuditableEntity {
     @Column(name = "lang", length = 5)
     private String lang;
 
+    /**
+     * Whether the profile shows the day and month of birth, the age and the
+     * birthday widget entry. The full date never leaves the server for anybody
+     * but the member (S-06, ADR 0033).
+     */
+    @Column(name = "show_birthday", nullable = false)
+    private boolean showBirthday = true;
+
     public Long getId() {
         return id;
     }
@@ -188,5 +196,12 @@ public class UserSettings extends AuditableEntity {
     /** Whether the wellbeing pause is running at the given instant. */
     public boolean isPaused(Instant now) {
         return quietUntil != null && quietUntil.isAfter(now);
+    }
+    public boolean isShowBirthday() {
+        return showBirthday;
+    }
+
+    public void setShowBirthday(boolean showBirthday) {
+        this.showBirthday = showBirthday;
     }
 }

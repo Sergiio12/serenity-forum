@@ -207,7 +207,7 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.api.updateProfile(this.editBio().trim() || null, this.editLocation().trim() || null,
-      this.editSignature().trim() || null, this.profile()?.birthDate ?? null,
+      this.editSignature().trim() || null, this.auth.user()?.birthDate ?? null,
       this.profile()?.gender ?? null).subscribe({
       next: (user) => {
         this.auth.updateUser(user);
@@ -294,21 +294,26 @@ export class ProfileComponent implements OnInit {
 
   // ---- Cumpleaños ----
 
-  /** Short human date (day + month name) of the member's birth date. */
+  /**
+   * Short human date (day + month name) plus the age the API computed. The
+   * profile only carries the month-day (`--MM-DD`) of other members: the year
+   * stays on the server (S-06), so the age is never derived here.
+   */
   birthdayLabel(): string {
-    const birth = this.profile()?.birthDate;
-    if (!birth) {
+    const profile = this.profile();
+    const monthDay = /^--(\d{2})-(\d{2})$/.exec(profile?.birthday ?? '');
+    if (!monthDay) {
       return '';
     }
-    const date = new Date(birth + 'T00:00:00');
+    // A leap year so the 29th of February formats like any other day.
+    const date = new Date(2000, Number(monthDay[1]) - 1, Number(monthDay[2]));
     const day = new Intl.DateTimeFormat(this.i18n.locale(), { day: 'numeric', month: 'long' }).format(date);
-    const age = Math.floor((Date.now() - date.getTime()) / (365.25 * 24 * 3600 * 1000));
-    return day + ' · ' + this.i18n.t('{n} años', { n: age });
+    return profile?.age == null ? day : day + ' · ' + this.i18n.t('{n} años', { n: profile.age });
   }
 
-  /** Whether the member has a public birth date at all. */
+  /** Whether the member shows a birthday at all. */
   hasBirthday(): boolean {
-    return !!this.profile()?.birthDate;
+    return !!this.profile()?.birthday;
   }
 
   // ---- Social graph: seguir / dejar de seguir ----

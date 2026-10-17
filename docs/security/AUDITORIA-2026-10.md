@@ -165,8 +165,10 @@ nombres públicos. Prueba `rejectsEndpointsInsideTheDeployment` en
 - **S-06 · Fecha de nacimiento completa en el perfil público.** Es opcional,
   la etiqueta de Ajustes dice «pública» y el servicio la usa para la edad y
   los cumpleaños. Minimización posible: exponer solo día/mes y edad a terceros
-  (la fecha completa es un dato de identidad). Candidata a una ronda de
-  privacidad; no es una falla.
+  (la fecha completa es un dato de identidad). **Corregido en v2.122.0 (ADR
+  0033)**: la fecha completa solo la ve su dueño; terceros y el widget reciben
+  día-mes ISO, edad calculada en el servidor y «hoy», y solo mientras
+  `show_birthday` (V54) esté encendido.
 - **S-07 · Miembros suspendidos siguen leyendo.** `SanctionWriteInterceptor`
   bloquea las escrituras y deja las lecturas (incluidas conversaciones
   privadas). Es una decisión de producto (la suspensión no borra el acceso al
@@ -230,5 +232,4 @@ atrás de `read_only` si alguna ruta de escritura se nos ha pasado).
 | B-38 | Spring Boot 4.x (salto mayor, una ronda propia) — fase 0 en v2.116.0: `docs/BOOT4-MIGRACION.md`, ADR 0029, `make boot4-readiness` | BACKLOG, ROADMAP |
 | — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
 | — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |
-| S-06 | Minimizar la fecha de nacimiento pública | ronda de privacidad |
 | S-13/S-14 | Ejecutar `nginx -t` y `docker compose config` con la configuración nueva en un host con Docker; ajustar `limit_req` si el tráfico real lo pide | operación |

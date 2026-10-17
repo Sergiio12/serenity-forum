@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.121.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.122.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -117,7 +117,7 @@ scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 53 migraciones** de esquema automáticamente (`V1`–`V53`).
+primer arranque y **Flyway aplica las 54 migraciones** de esquema automáticamente (`V1`–`V54`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
@@ -665,7 +665,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.16, Java 21
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
-  src/main/resources/db/migration/      V1–V53 (Flyway, inmutables; `db/migration-postgres/` es el dialecto PostgreSQL)
+  src/main/resources/db/migration/      V1–V54 (Flyway, inmutables; `db/migration-postgres/` es el dialecto PostgreSQL)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
 apps/web-angular/                    SPA — Angular 22 standalone + signals
   src/app/core/        35 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/ (api.models.ts reexporta moderation.models.ts y export.models.ts)
@@ -790,7 +790,7 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
 | `Tests Java (JUnit + MockMvc)` | 528 pruebas de integración sobre el contexto real con H2, con la cobertura de JaCoCo en el resumen (artefacto `cobertura-api`) y su suelo (líneas ≥ 85 %, ramas ≥ 65 %; ADR 0023) |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite (falla si no descubre ninguna prueba) |
-| `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción (contenedor de servicio): las 54 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las tres historias de escritura (miembro, moderación, administración: unos 110 pasos, todos 2xx). En local, `make postgres-smoke` levanta un PostgreSQL efímero sin Docker |
+| `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción (contenedor de servicio): las 55 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las tres historias de escritura (miembro, moderación, administración: unos 110 pasos, todos 2xx). En local, `make postgres-smoke` levanta un PostgreSQL efímero sin Docker |
 | `Tests Web (Jest)` | 731 pruebas de la SPA en 112 suites, con la cobertura en el resumen del flujo |
 | `Build web (Angular)` | Build de producción sin warnings, con el mismo script que `make web-build` dentro de `make check` (AOT comprueba las plantillas; `make web-typecheck` adelanta en tres segundos los errores de tipos que Jest no ve). Las métricas del build —inicial bruto y transferido, trozos perezosos, tiempo— van al resumen del flujo y al artefacto `metricas-web` (`.github/scripts/metricas_web.py`) |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |

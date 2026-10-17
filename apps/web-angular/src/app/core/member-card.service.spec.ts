@@ -34,6 +34,7 @@ function profile(username: string, over: Partial<MemberProfile> = {}): MemberPro
     viewerIgnores: false,
     birthdayToday: false,
     birthDate: null,
+    birthday: null,
     coverStyle: 'AURORA',
     viewerCanIgnore: false,
     viewerCanReport: true,

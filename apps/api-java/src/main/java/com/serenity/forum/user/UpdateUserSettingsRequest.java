@@ -46,7 +46,9 @@ public record UpdateUserSettingsRequest(
 
         /** Language of the interface and the emails; null leaves it untouched. */
         @Pattern(regexp = "es|en", message = "idioma no disponible")
-        String lang) {
+        String lang,
+        /** Day/month of birth, age and birthday widget visible to others; null leaves it untouched. */
+        Boolean showBirthday) {
 
     /** Longest pause one request can set; the member can always ask again. */
     public static final int MAX_PAUSE_DAYS = 30;

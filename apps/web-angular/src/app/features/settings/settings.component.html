@@ -124,7 +124,7 @@
                 <input type="text" maxlength="100" [(ngModel)]="location" [attr.placeholder]="'Ciudad, país…' | t" />
               </label>
               <label class="field">
-                <span>{{ 'Fecha de nacimiento (pública; la comunidad felicitará el día)' | t }}</span>
+                <span>{{ 'Fecha de nacimiento (solo tú ves la fecha completa; los demás, el día, el mes y la edad si lo permites en Privacidad)' | t }}</span>
                 <input type="date" [(ngModel)]="birthDate" [max]="latestBirthDate" />
               </label>
               <label class="field">
@@ -261,6 +261,16 @@
                   </button>
                 </div>
               }
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>{{ 'Mostrar mi cumpleaños y mi edad' | t }}</strong>
+                <p class="muted">{{ 'Los demás ven el día, el mes y los años que cumples, y la comunidad te felicita. Tu fecha de nacimiento completa no se muestra nunca. Si lo apagas, desapareces del widget de cumpleaños y tu edad deja de verse.' | t }}</p>
+              </div>
+              <button class="switch" type="button" role="switch"
+                      [attr.aria-checked]="s.showBirthday" [class.on]="s.showBirthday" (click)="toggle('showBirthday')">
+                <span class="knob"></span>
+              </button>
             </div>
             <div class="setting-row">
               <div>

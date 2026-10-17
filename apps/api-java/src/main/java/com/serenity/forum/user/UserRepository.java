@@ -14,12 +14,14 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<ForumUser, Long> {
 
     /**
-     * Members with a public birth date, for the birthday widget; deleted
-     * accounts never appear.
+     * Members with a birth date they keep visible, for the birthday widget;
+     * deleted accounts and those who switched the birthday off never appear
+     * (no settings row means the default: visible).
      */
     @org.springframework.data.jpa.repository.Query(
-            "select u from ForumUser u where u.birthDate is not null and u.deletedAt is null")
-    java.util.List<ForumUser> findByBirthDateIsNotNull();
+            "select u from ForumUser u where u.birthDate is not null and u.deletedAt is null "
+            + "and not exists (select s from UserSettings s where s.user = u and s.showBirthday = false)")
+    java.util.List<ForumUser> findWithVisibleBirthDate();
 
     /**
      * Finds an active member by their unique username (case sensitive).

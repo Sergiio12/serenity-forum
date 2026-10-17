@@ -104,6 +104,9 @@ public class SettingsService {
         if (request.showOnline() != null) {
             settings.setShowOnline(request.showOnline());
         }
+        if (request.showBirthday() != null) {
+            settings.setShowBirthday(request.showBirthday());
+        }
         if (request.dmPolicy() != null) {
             settings.setDmPolicy(request.dmPolicy());
         }
@@ -208,6 +211,11 @@ public class SettingsService {
         return settings == null || settings.isShowOnline();
     }
 
+    /** Whether others may see the member's birthday (day, month, age); no row means yes. */
+    public static boolean isBirthdayVisible(UserSettings settings) {
+        return settings == null || settings.isShowBirthday();
+    }
+
     /**
      * The cover style chosen by the member, or the default one.
      */
@@ -262,6 +270,6 @@ public class SettingsService {
         return new UserSettingsDto(settings.isShowOnline(), settings.getDmPolicy(), settings.getWallPolicy(),
                 settings.isNotifyReplies(), settings.isNotifyMentions(), settings.isNotifyLikes(),
                 settings.isNotifyMessages(), settings.isNotifyFollows(), settings.isSignatureEnabled(),
-                settings.getCoverStyle(), settings.getQuietUntil(), settings.getLang());
+                settings.getCoverStyle(), settings.getQuietUntil(), settings.getLang(), settings.isShowBirthday());
     }
 }

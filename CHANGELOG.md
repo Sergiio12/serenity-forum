@@ -4,6 +4,33 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.122.0] — 2026-10-17
+
+### Seguridad y límites
+
+- **Fecha de nacimiento minimizada** (S-06, BACKLOG B-51, ADR 0033). La fecha completa
+  (`birthDate`) solo viaja en el propio perfil; los demás —y los lectores anónimos— reciben
+  `birthday` (día-mes ISO `--MM-DD`), `age` (calculada en el servidor) y `birthdayToday`. El
+  widget `GET /api/members/birthdays` pierde `birthDate` y gana `birthday`. La SPA ya no
+  deriva la edad en el navegador.
+- Nuevo ajuste de privacidad **«Mostrar mi cumpleaños y mi edad»** (`showBirthday`,
+  `user_settings.show_birthday`, migración V54 en H2 y PostgreSQL, verdadero por defecto):
+  apagado, el perfil no muestra día-mes, edad ni «¡hoy!» y el miembro desaparece del widget.
+  La política de edad mínima (ADR 0019) no cambia.
+
+### Cambiado
+
+- Etiqueta del campo de fecha en Ajustes: deja de decir «pública» y explica qué ve cada cual.
+- `MemberProfileDto.withViewerContext` solo recibe el indicador de ignorado; `birthdayToday`
+  se decide al construir el perfil, con la visibilidad en la mano.
+
+### Verificación
+
+- `BirthdayPrivacyFlowTest` +2 (terceros y anónimos sin fecha completa; interruptor que oculta
+  y saca del widget; dueño intacto); `profile.component.spec` +1 (día-mes + edad del servidor,
+  29 de febrero); `settings.component.spec` +1 (interruptor). `schema-check`, `schema-parity`,
+  `api-surface` y `docs/SCHEMA.md` regenerado (55 tablas).
+
 ## [2.121.0] — 2026-10-17
 
 ### Seguridad y límites

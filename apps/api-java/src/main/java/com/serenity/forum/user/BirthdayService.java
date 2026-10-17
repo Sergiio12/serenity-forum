@@ -39,7 +39,7 @@ public class BirthdayService {
     @Transactional(readOnly = true)
     public List<BirthdayDto> upcoming(int windowDays) {
         LocalDate today = LocalDate.now();
-        return users.findByBirthDateIsNotNull().stream()
+        return users.findWithVisibleBirthDate().stream()
                 .map(user -> entryOf(user, today))
                 .filter(entry -> entry.daysUntilBirthday() <= windowDays)
                 .sorted(Comparator.comparingLong(BirthdayDto::daysUntilBirthday)
@@ -51,8 +51,7 @@ public class BirthdayService {
      * Whether the given birth date is celebrated today, honouring the
      * 29th of February on non-leap years.
      */
-    @Transactional(readOnly = true)
-    public boolean isBirthday(LocalDate birthDate) {
+    public static boolean isBirthday(LocalDate birthDate) {
         return birthDate != null && nextOccurrence(birthDate, LocalDate.now()).equals(LocalDate.now());
     }
 
@@ -87,8 +86,13 @@ public class BirthdayService {
     private BirthdayDto entryOf(ForumUser user, LocalDate today) {
         LocalDate birth = user.getBirthDate();
         LocalDate next = nextOccurrence(birth, today);
-        return new BirthdayDto(userMapper.toCard(user), birth, next.equals(today),
+        return new BirthdayDto(userMapper.toCard(user), monthDayOf(birth), next.equals(today),
                 ChronoUnit.DAYS.between(today, next), Period.between(birth, next).getYears());
+    }
+
+    /** The ISO 8601 month-day ({@code --MM-DD}) of a date, or null: what a profile may show. */
+    public static String monthDayOf(LocalDate date) {
+        return date == null ? null : java.time.MonthDay.from(date).toString();
     }
 
     /**

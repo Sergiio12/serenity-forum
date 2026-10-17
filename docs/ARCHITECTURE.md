@@ -425,6 +425,7 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V51     | `search_thread_terms`, `search_post_terms`, `search_index_state` (ADR 0025): tabla invertida ligera del buscador propio; una fila por término normalizado y documento (`source` distingue título, etiqueta y foro en los hilos), `ON DELETE CASCADE` desde su documento, sin copiar visibilidad; una fila de estado con la versión del analizador que lo construyó. |
 | V52     | `user_settings.lang` (ADR 0028): idioma elegido por la persona (`es`/`en`); nula sin elección. |
 | V53     | `notifications.template` y `notifications.args` (+ `_aud`, ADR 0030): plantilla española y argumentos JSON con los que se compone el aviso en el idioma de quien lee; nulas en las filas anteriores, que se sirven con `message`. |
+| V54     | `user_settings.show_birthday` (S-06, ADR 0033): si los demás ven el día y el mes de nacimiento, la edad y la entrada del widget de cumpleaños; la fecha completa solo la ve su dueño. Verdadero por defecto. |
 
 Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V54`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
