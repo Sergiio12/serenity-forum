@@ -42,14 +42,15 @@ import { TPipe } from '../../core/i18n/t.pipe';
       box-shadow: var(--shadow-soft);
     }
     .code {
-      font-size: 5rem; font-weight: 800; line-height: 1; margin: 0; letter-spacing: -0.04em;
+      font-family: var(--font-display); font-variation-settings: "opsz" 144;
+      font-size: 5rem; font-weight: 600; line-height: 1; margin: 0; letter-spacing: -0.03em;
       background: linear-gradient(180deg, var(--accent-bright), color-mix(in srgb, var(--accent) 35%, var(--panel)));
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
     h1 { font-size: 1.4rem; color: var(--text-strong); margin: 0.6rem 0 0.4rem; }
     .search { display: flex; align-items: stretch; gap: 0.5rem; margin: 1.5rem 0 1.1rem; }
     .search input { flex: 1; min-width: 0; padding-block: 0.6rem; }
-    .search .btn { min-height: 0; }
+    .search .btn { min-height: 0; padding-block: 0.55rem; }
     .sr-only {
       position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
       clip: rect(0 0 0 0); white-space: nowrap; border: 0;

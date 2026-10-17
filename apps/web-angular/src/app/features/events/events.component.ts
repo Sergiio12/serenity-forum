@@ -13,6 +13,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 interface CalendarMonth {
   year: number;
@@ -28,7 +29,7 @@ interface CalendarMonth {
 @Component({
   selector: 'app-events',
   standalone: true,
-  imports: [TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent, MemberHoverDirective],
+  imports: [TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent, MemberHoverDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './events.component.html',
   styleUrl: './events.component.scss',
@@ -60,8 +61,12 @@ export class EventsComponent implements OnInit {
 
   readonly monthLabel = computed(() => {
     const current = this.month();
-    return new Intl.DateTimeFormat(this.i18n.locale(), { month: 'long', year: 'numeric' })
+    const locale = this.i18n.locale();
+    const label = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
       .format(new Date(current.year, current.month - 1, 1));
+    // Solo la inicial en mayúscula («Octubre de 2026»): `text-transform:
+    // capitalize` también subía la preposición.
+    return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
   });
 
   ngOnInit(): void {

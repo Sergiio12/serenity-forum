@@ -112,7 +112,7 @@
     </article>
   } @else if (page().items.length === 0) {
     <div class="empty-state resource-empty">
-      <app-icon name="book" [size]="28" aria-hidden="true" />
+      <app-illustration class="empty-art" name="seedling" />
       <h3>{{ 'Todavía no hay recursos en este foro' | t }}</h3>
       <p>{{ 'Cuando el equipo publique una guía, aparecerá aquí para toda la comunidad.' | t }}</p>
       @if (auth.isStaff()) {

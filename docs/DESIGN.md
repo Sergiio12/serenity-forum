@@ -36,9 +36,9 @@ se evitan en superficies propias.
 
 | Token | Valor | Dónde |
 |---|---|---|
-| `--radius-leaf` | `14px 4px` (dos esquinas opuestas) | iconos de tablero, avatares, botones de ánimo, posición en tendencias, marcador de grupo |
-| `--radius-leaf-soft` | `18px 6px` | portada (hero), tarjeta del portal de acceso, aviso de crisis |
-| `--radius-btn` | `10px 4px` | `.btn`, `.icon-btn`, `.lang-btn` |
+| `--radius-leaf` | `52% 14% 52% 14%` (dos esquinas abiertas, dos casi rectas) | iconos de tablero, avatares, botones de ánimo, posición en tendencias, marcador de grupo |
+| `--radius-leaf-soft` | `1.4rem 0.5rem 1.4rem 0.5rem` | portada (hero), tarjeta del portal de acceso, aviso de crisis |
+| `--radius-btn` | `11px 5px 11px 5px` | `.btn`, `.icon-btn`, `.lang-btn` |
 | `--radius`, `--radius-sm`, `--radius-lg` | sin cambios | tarjetas, campos, menús |
 
 Excepciones conscientes: `.btn-icon` (36 px) y los puntos de presencia/estado siguen

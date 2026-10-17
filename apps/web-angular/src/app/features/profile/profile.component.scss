@@ -48,10 +48,19 @@
   padding: 16px 14px;
 }
 
+/* El punto de presencia se apoya en la esquina «cerrada» de la hoja (abajo a
+   la izquierda), que es la única con radio pequeño. */
+.avatar-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
 .avatar-presence {
   position: absolute;
-  right: 18px;
-  bottom: 18px;
+  left: 10px;
+  bottom: 10px;
+  line-height: 1;
 }
 
 /* Perfil sin género, cumpleaños ni ubicación: una línea en vez de tres rayas. */

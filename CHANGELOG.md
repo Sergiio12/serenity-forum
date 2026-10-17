@@ -4,6 +4,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.120.1] — 2026-10-17
+
+Remate de la identidad «Jardín» en las pantallas que quedaban (B-49, seguimiento).
+
+### Cambiado
+
+- Página de miembro: el punto de presencia se apoya en la esquina cerrada de la hoja del
+  avatar (antes flotaba en la tarjeta).
+- Calendario y recursos: el vacío «aún no hay nada» usa la ilustración `seedling`.
+- Icono de cabecera de página (`.page-head h1 > app-icon`) con radio hoja; página 404 con
+  la cifra en Fraunces.
+
+### Corregido
+
+- El círculo punteado del icono de los vacíos se aplicaba a cualquier icono anidado
+  (botones y enlaces de la 404 salían dentro de un círculo); ahora solo al hijo directo.
+- Calendario: «Octubre De 2026» → «Octubre de 2026» (la inicial se pone en mayúscula en
+  código, sin `text-transform: capitalize`); con spec.
+
+### Verificación
+
+- web-test 727/727; typecheck, lint y build sin avisos (692.69 kB); a11y-check AA;
+  ui-audit 0 hallazgos (23 rutas × 2 anchos); i18n-check 0; guard sin hallazgos.
+
 ## [2.120.0] — 2026-10-17
 
 Identidad visual propia, concepto «Jardín» (B-49, ADR 0032, guía en `docs/DESIGN.md`): la

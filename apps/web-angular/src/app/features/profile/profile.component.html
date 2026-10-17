@@ -10,8 +10,10 @@
   <div class="member-page">
     <aside class="member-side">
       <div class="side-block avatar-block">
-        <app-avatar [username]="p.member.username" [avatarUrl]="p.member.avatarUrl" [size]="168" />
-        <span class="avatar-presence"><app-presence-dot [online]="p.member.online" /></span>
+        <span class="avatar-wrap">
+          <app-avatar [username]="p.member.username" [avatarUrl]="p.member.avatarUrl" [size]="168" />
+          <span class="avatar-presence"><app-presence-dot [online]="p.member.online" /></span>
+        </span>
       </div>
 
       <div class="side-block">

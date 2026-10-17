@@ -91,7 +91,7 @@
     </div>
   } @else if (events().length === 0) {
     <div class="empty-state calendar-empty">
-      <app-icon name="calendar" [size]="28" aria-hidden="true" />
+      <app-illustration class="empty-art" name="seedling" />
       <h3>{{ 'Este mes todavía está tranquilo' | t }}</h3>
       <p>{{ 'Cuando haya una quedada o charla, aparecerá aquí con toda la información para participar.' | t }}</p>
       @if (auth.isStaff()) {
