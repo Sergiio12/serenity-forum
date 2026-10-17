@@ -93,6 +93,14 @@
     flex: 1;
     min-width: 0;
   }
+
+  /* Celda de acciones de la fila: separa el botón de descartar de la fila
+     abrible, que es un botón de otra naturaleza (ocupa la tarjeta entera). */
+  .notification-actions {
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
 }
 
 .notification-remove {

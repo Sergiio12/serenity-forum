@@ -488,6 +488,14 @@
     app-icon { color: var(--brand); }
   }
 
+  /* Aviso de contraseña (ADR 0031): tono cálido, nunca de alarma. */
+  &.password-advice {
+    background: var(--warm-soft);
+    border-bottom-color: color-mix(in srgb, var(--warm) 25%, var(--line));
+
+    app-icon { color: var(--warm); }
+  }
+
   .pwa-status-copy {
     display: inline-flex;
     align-items: center;

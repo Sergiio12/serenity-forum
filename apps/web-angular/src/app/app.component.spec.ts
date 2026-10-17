@@ -31,6 +31,8 @@ describe('AppComponent — cascarón del foro', () => {
   let storeRefresh: jest.Mock;
   let storeRefreshQuiet: jest.Mock;
   let pingSections: string[];
+  let passwordAdvice: 'common' | 'identity' | null;
+  let dismissAdvice: jest.Mock;
   const sseEvents = new Subject<void>();
 
   const boot = (): AppComponent => {
@@ -46,6 +48,8 @@ describe('AppComponent — cascarón del foro', () => {
     moderationBadge = '';
     siteConfig = PUBLIC_CONFIG;
     siteFails = false;
+    passwordAdvice = null;
+    dismissAdvice = jest.fn(() => { passwordAdvice = null; });
     storeRefresh = jest.fn();
     storeRefreshQuiet = jest.fn();
     pingSections = [];
@@ -63,6 +67,8 @@ describe('AppComponent — cascarón del foro', () => {
             isStaff: () => staff,
             isAdmin: () => admin,
             user: () => (authed ? { username: 'nube_tinta' } : null),
+            passwordAdvice: () => passwordAdvice,
+            dismissPasswordAdvice: dismissAdvice,
             logout: jest.fn(),
           },
         },
@@ -238,6 +244,40 @@ describe('AppComponent — cascarón del foro', () => {
 
     expect(storeRefreshQuiet).toHaveBeenCalled();
     expect(storeRefresh).not.toHaveBeenCalled();
+  });
+
+  it('el consejo de contraseña se muestra con tono amable, enlaza a Ajustes y se descarta', () => {
+    authed = true;
+    passwordAdvice = 'common';
+    boot();
+    const host: HTMLElement = fixture.nativeElement;
+    const banner = host.querySelector<HTMLElement>('.password-advice');
+    expect(banner).not.toBeNull();
+    expect(banner?.getAttribute('role')).toBe('status');
+    expect(banner?.textContent).toContain('Un detalle sobre tu contraseña.');
+    expect(banner?.textContent).toContain('listas de contraseñas más usadas');
+    expect(banner?.textContent).toContain('no tienes que hacerlo ahora');
+    expect(banner?.querySelector('a.btn')?.getAttribute('href')).toBe('/ajustes?tab=cuenta');
+
+    banner?.querySelector<HTMLButtonElement>('button.btn-ghost')?.click();
+    fixture.detectChanges();
+
+    expect(dismissAdvice).toHaveBeenCalled();
+    expect(host.querySelector('.password-advice')).toBeNull();
+  });
+
+  it('el consejo de identidad explica su motivo y sin sesión no aparece nada', () => {
+    authed = true;
+    passwordAdvice = 'identity';
+    boot();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.password-advice')?.textContent)
+      .toContain('Lleva tu nombre de usuario o tu correo');
+
+    authed = false;
+    passwordAdvice = null;
+    const fresh = TestBed.createComponent(AppComponent);
+    fresh.detectChanges();
+    expect((fresh.nativeElement as HTMLElement).querySelector('.password-advice')).toBeNull();
   });
 
   it('el modo calma se persiste en localStorage y en la clase html', () => {

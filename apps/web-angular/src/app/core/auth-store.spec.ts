@@ -155,6 +155,41 @@ describe('AuthStore', () => {
     expect(stored.token).toBe('jwt-de-recambio');
   });
 
+  it('guarda el consejo de contraseña con la sesión y lo retira al descartarlo o al cambiarla', () => {
+    const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser, passwordAdvice: 'common' }));
+    const { store } = buildStore({ post });
+
+    store.login('nube_tinta', 'Password123', false).subscribe();
+    expect(store.passwordAdvice()).toBe('common');
+    expect(sessionStorage.getItem('serenity.password-advice')).toBe('common');
+
+    // Otra pestaña (o una recarga) lo recupera de sessionStorage.
+    const { store: reloaded } = buildStore({ post });
+    expect(reloaded.passwordAdvice()).toBe('common');
+
+    store.dismissPasswordAdvice();
+    expect(store.passwordAdvice()).toBeNull();
+    expect(sessionStorage.getItem('serenity.password-advice')).toBeNull();
+
+    // Una sesión nueva sin consejo (tras cambiar la contraseña) lo borra aunque siguiera guardado.
+    sessionStorage.setItem('serenity.password-advice', 'identity');
+    store.applyResponse({ token: 'jwt-de-recambio', user: fakeUser } as never);
+    expect(store.passwordAdvice()).toBeNull();
+    expect(sessionStorage.getItem('serenity.password-advice')).toBeNull();
+  });
+
+  it('el consejo no sobrevive al cierre de sesión', () => {
+    const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser, passwordAdvice: 'identity' }));
+    const { store } = buildStore({ post });
+    store.login('nube_tinta', 'Password123', false).subscribe();
+    expect(store.passwordAdvice()).toBe('identity');
+
+    store.logout();
+
+    expect(store.passwordAdvice()).toBeNull();
+    expect(sessionStorage.getItem('serenity.password-advice')).toBeNull();
+  });
+
   it('mirrors a logout performed in another tab through the storage event', () => {
     const { store } = buildStore();
     store.login('nube_tinta', 'Password123', true).subscribe();

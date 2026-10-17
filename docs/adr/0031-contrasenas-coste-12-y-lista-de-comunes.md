@@ -55,8 +55,9 @@ cuenta caiga por una contraseña de lista es un daño que no se repara.
   usan 4 (`application-test.yml`); el valor 0 significa «el de fábrica» (12).
 - Quien tenga hoy una contraseña de la lista no es expulsado: la regla se aplica al
   **establecer** una contraseña, no al entrar (expulsar sin aviso a miembros de una
-  comunidad de apoyo sería peor que el riesgo). Una campaña de aviso al entrar queda como
-  posible mejora (`BACKLOG`).
+  comunidad de apoyo sería peor que el riesgo). La campaña de aviso al entrar llegó en
+  v2.121.0 (S-16, B-50): `passwordAdvice` en la respuesta de entrada, un aviso amable en la
+  SPA, nada que bloquee ni se registre.
 - Mantener la lista es un dato, no código: `.guard` la aparta de las reglas de tamaño y de
   secretos; se puede regenerar desde las fuentes citadas en la cabecera del fichero.
 

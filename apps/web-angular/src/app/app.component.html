@@ -262,6 +262,27 @@
   </aside>
 }
 
+@if (auth.passwordAdvice(); as advice) {
+  <aside class="pwa-status password-advice" role="status">
+    <div class="pwa-status-copy">
+      <app-icon name="lock" [size]="16" aria-hidden="true" />
+      <span>
+        <strong>{{ 'Un detalle sobre tu contraseña.' | t }}</strong>
+        @if (advice === 'identity') {
+          {{ 'Lleva tu nombre de usuario o tu correo, y eso es lo primero que se prueba contra una cuenta. Cuando te venga bien, cámbiala: no tienes que hacerlo ahora.' | t }}
+        } @else {
+          {{ 'Aparece en las listas de contraseñas más usadas, así que es fácil de adivinar. Cuando te venga bien, cámbiala: no tienes que hacerlo ahora.' | t }}
+        }
+      </span>
+    </div>
+    <div class="pwa-status-actions">
+      <a class="btn btn-primary btn-sm" routerLink="/ajustes" [queryParams]="{ tab: 'cuenta' }"
+         (click)="auth.dismissPasswordAdvice()">{{ 'Cambiarla en Ajustes' | t }}</a>
+      <button class="btn btn-ghost btn-sm" type="button" (click)="auth.dismissPasswordAdvice()">{{ 'Ahora no' | t }}</button>
+    </div>
+  </aside>
+}
+
 <main class="site-main" id="main-content" tabindex="-1">
   @if (outletAllowed()) {
     <router-outlet />

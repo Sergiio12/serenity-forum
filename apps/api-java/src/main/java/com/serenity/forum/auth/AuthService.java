@@ -72,7 +72,7 @@ public class AuthService {
      * right but the session is not issued until the six-digit code arrives.
      * In-memory on purpose: a restart simply asks for the password again.
      */
-    private record Challenge(String username, Instant expiresAt) {
+    private record Challenge(String username, Instant expiresAt, String passwordAdvice) {
     }
 
     private final Map<String, Challenge> challenges = new ConcurrentHashMap<>();
@@ -174,9 +174,12 @@ public class AuthService {
                 throw new BadCredentialsException("Credenciales incorrectas.");
             }
             rehashIfWeaker(user, request.password(), storedHash);
+            // The only moment the clear password is at hand: the advice is
+            // computed here and never stored, logged or audited.
+            String advice = PasswordPolicy.advice(request.password(), user.getUsername(), user.getEmail());
             if (user.isTotpEnabled()) {
                 if (request.totp() == null || request.totp().isBlank()) {
-                    return secondFactorChallenge(user);
+                    return secondFactorChallenge(user, advice);
                 }
                 if (!totp.verifyOnce(user.getUsername(), user.getTotpSecret(), request.totp())) {
                     throw new BadCredentialsException("Código de segundo factor incorrecto.");
@@ -184,7 +187,7 @@ public class AuthService {
             }
             recordSuccessfulAccess(user, clientIp);
             return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name(),
-                    user.getTokenVersion(), request.rememberMe()), userMapper.toSelf(user));
+                    user.getTokenVersion(), request.rememberMe()), userMapper.toSelf(user), advice);
         } catch (BadCredentialsException rejected) {
             audit.record(request.identifier(), "login_failed", "Intento de acceso con credenciales rechazadas.");
             throw rejected;
@@ -253,11 +256,12 @@ public class AuthService {
      * Issues the short-lived, single-use token that the second factor step
      * exchanges for the session once the code is verified.
      */
-    private AuthResponse secondFactorChallenge(ForumUser user) {
+    private AuthResponse secondFactorChallenge(ForumUser user, String passwordAdvice) {
         purgeExpiredChallenges();
         String challengeToken = java.util.UUID.randomUUID().toString();
-        challenges.put(challengeToken, new Challenge(user.getUsername(), Instant.now().plusSeconds(180)));
-        return new AuthResponse(null, null, true, challengeToken);
+        challenges.put(challengeToken,
+                new Challenge(user.getUsername(), Instant.now().plusSeconds(180), passwordAdvice));
+        return AuthResponse.challenge(challengeToken);
     }
 
     private void purgeExpiredChallenges() {
@@ -287,7 +291,7 @@ public class AuthService {
         }
         recordSuccessfulAccess(user, clientIp);
         return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name(),
-                user.getTokenVersion(), false), userMapper.toSelf(user));
+                user.getTokenVersion(), false), userMapper.toSelf(user), challenge.passwordAdvice());
     }
 
     /**

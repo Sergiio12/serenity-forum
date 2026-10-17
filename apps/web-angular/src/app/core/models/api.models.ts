@@ -799,11 +799,16 @@ export interface SearchFilters {
   order?: SearchOrder;
 }
 
+/** What a sign-in gently points out about the password just used (ADR 0031). */
+export type PasswordAdvice = 'common' | 'identity';
+
 export interface AuthResponse {
   token: string | null;
   user: SelfUser | null;
   totpRequired?: boolean;
   challengeToken?: string;
+  /** Present when the password would be refused today; never blocks. */
+  passwordAdvice?: PasswordAdvice | null;
 }
 
 /** A member seen recently, flagged when it belongs to the staff. */

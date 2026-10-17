@@ -81,10 +81,12 @@
                   </span>
                 </span>
               </button>
-              <button type="button" class="notification-remove" (click)="remove(notification, $event)"
-                      [attr.aria-label]="'Eliminar notificación' | t" [attr.title]="'Eliminar' | t">
-                <app-icon name="close" [size]="14" />
-              </button>
+              <span class="notification-actions">
+                <button type="button" class="notification-remove" (click)="remove(notification, $event)"
+                        [attr.aria-label]="'Eliminar notificación' | t" [attr.title]="'Eliminar' | t">
+                  <app-icon name="close" [size]="14" />
+                </button>
+              </span>
             </li>
           }
         </ul>

@@ -96,7 +96,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Índice de búsqueda propio (tabla invertida, sin dependencias) | ✅ v2.109.0 (B-41, ADR 0025) |
 | Verificación de las migraciones PostgreSQL sin Docker (`make postgres-migrate`) | ✅ v2.118.0 (B-46) |
 | Iconos PWA/OG con la forma hoja de la identidad; capturas de referencia versionadas | 💡 |
-| Aviso al entrar para quien conserva una contraseña de la lista de comunes (campaña amable, sin expulsar) | 💡 |
+| Aviso al entrar para quien conserva una contraseña de la lista de comunes o con su identidad dentro (campaña amable, sin expulsar) | ✅ v2.121.0 (S-16, B-50) |
 
 ## Convenciones que no negociamos
 

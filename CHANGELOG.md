@@ -4,6 +4,38 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.121.0] — 2026-10-17
+
+### Seguridad y límites
+
+- **Aviso amable sobre la contraseña al entrar** (S-16, BACKLOG B-50; cierra el pendiente del
+  ADR 0031). Tras una entrada correcta, `PasswordPolicy.advice` mira la contraseña en el
+  único momento en que está en claro y la respuesta de `POST /api/auth/login` y
+  `POST /api/auth/login/verify` incluye `passwordAdvice`: `common` (está en la lista de
+  13 304 contraseñas comunes, también sin su decoración de dígitos y símbolos), `identity`
+  (lleva el nombre de usuario o el correo) o ausente. Con TOTP el consejo viaja dentro del
+  desafío y solo sale con la sesión. **Nunca bloquea**, no se guarda, no se registra ni se
+  audita.
+- La SPA lo muestra una vez por sesión (`AuthStore.passwordAdvice`, `sessionStorage`) como
+  aviso en el cascarón, con el motivo en lenguaje llano, enlace a `/ajustes?tab=cuenta` y
+  botón «Ahora no»; una sesión nueva sin consejo (cambiar la contraseña) lo retira sola, y
+  cerrar sesión lo borra.
+
+### Corregido
+
+- Notificaciones: el botón de descartar vive en su propia celda de acciones; `make ui-audit`
+  con una cuenta con avisos sin leer ya no señala la fila abrible y la cruz como «hermanos»
+  de alturas distintas (20 hallazgos → 0).
+
+### Verificación
+
+- api-test 528/528; web-test 731/731; build 695.50 kB sin avisos; a11y-check AA; ui-audit 0
+  hallazgos (23 rutas × 2 anchos, con una cuenta con notificaciones); i18n-check 0 (1934
+  claves); checkstyle y guard limpios.
+- `LoginHardeningTest` +3 (lista común, identidad, desafío TOTP); `auth-store.spec` +2;
+  `app.component.spec` +2 (texto, enlace, descarte, sin sesión). Capturas en claro/oscuro y
+  móvil.
+
 ## [2.120.1] — 2026-10-17
 
 Remate de la identidad «Jardín» en las pantallas que quedaban (B-49, seguimiento).

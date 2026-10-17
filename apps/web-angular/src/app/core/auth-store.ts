@@ -4,12 +4,14 @@ import { NotificationStreamService } from './notification-stream.service';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 
-import { AuthResponse, SelfUser } from './models/api.models';
+import { AuthResponse, PasswordAdvice, SelfUser } from './models/api.models';
 import { FeedbackService } from './feedback.service';
 import { I18nService, isLang } from './i18n/i18n.service';
 
 const STORAGE_KEY = 'serenity.session';
 const REMEMBERED_KEY = 'serenity.remember';
+/** Advice about the password in use, kept with the session until dismissed. */
+const ADVICE_KEY = 'serenity.password-advice';
 
 interface StoredSession {
   token: string;
@@ -58,6 +60,14 @@ export class AuthStore {
 
   /** Increments on every login/logout/expiry: stores reset on change. */
   private readonly epoch = signal(0);
+
+  /**
+   * The gentle campaign of ADR 0031: the sign-in said the password would be
+   * refused today. Shown once per session until dismissed or until a new
+   * session arrives without it (a password change clears it).
+   */
+  private readonly advice = signal<PasswordAdvice | null>(this.restoreAdvice());
+  readonly passwordAdvice = computed(() => this.isAuthenticated() ? this.advice() : null);
 
   readonly user = computed(() => this.currentUser());
   readonly token = computed(() => this.currentToken());
@@ -159,6 +169,12 @@ export class AuthStore {
       }));
   }
 
+  /** Hides the password advice for the rest of this session. */
+  dismissPasswordAdvice(): void {
+    this.advice.set(null);
+    sessionStorage.removeItem(ADVICE_KEY);
+  }
+
   /**
    * Adopts a freshly issued session (password change): the previous tokens
    * all die at the backend, but this tab receives a replacement so the
@@ -194,6 +210,7 @@ export class AuthStore {
     localStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(REMEMBERED_KEY);
+    this.dismissPasswordAdvice();
     this.currentUser.set(null);
     this.currentToken.set(null);
     this.stream.close();
@@ -326,6 +343,12 @@ export class AuthStore {
     }));
     this.currentUser.set(response.user);
     this.currentToken.set(response.token);
+    if (response.passwordAdvice) {
+      this.advice.set(response.passwordAdvice);
+      sessionStorage.setItem(ADVICE_KEY, response.passwordAdvice);
+    } else {
+      this.dismissPasswordAdvice();
+    }
     this.epoch.update((value) => value + 1);
     this.stream.sync(response.token);
     if (response.user) {
@@ -337,6 +360,11 @@ export class AuthStore {
     if (sessionStorage.getItem(STORAGE_KEY) !== null) {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     }
+  }
+
+  private restoreAdvice(): PasswordAdvice | null {
+    const raw = sessionStorage.getItem(ADVICE_KEY);
+    return raw === 'common' || raw === 'identity' ? raw : null;
   }
 
   private restore(): StoredSession | null {

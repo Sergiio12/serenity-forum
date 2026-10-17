@@ -108,6 +108,61 @@ class LoginHardeningTest extends BaseIntegrationTest {
     }
 
     @Test
+    void aPasswordFromTheCommonListOpensTheSessionWithAnAdvice() throws Exception {
+        // "Password2026": refused at registration today, but an account from
+        // before the list existed may still carry it. It keeps working.
+        String username = registerNamed("consejocomun");
+        givePassword(username, "Password2026");
+
+        JsonNode advised = jsonOf(postAs("/api/auth/login", null, credentials(username, "Password2026"))
+                .andExpect(status().isOk()));
+        assertThat(advised.path("token").asText()).isNotBlank();
+        assertThat(advised.path("passwordAdvice").asText()).isEqualTo(PasswordPolicy.ADVICE_COMMON);
+
+        // A sound password says nothing; the field is absent or null.
+        JsonNode sound = jsonOf(postAs("/api/auth/login", null,
+                credentials(registerNamed("consejosano"), "Serenidad123")).andExpect(status().isOk()));
+        assertThat(sound.path("passwordAdvice").isMissingNode() || sound.path("passwordAdvice").isNull())
+                .as("sin consejo cuando la contraseña no está en la lista")
+                .isTrue();
+    }
+
+    @Test
+    void aPasswordCarryingTheIdentityIsAdvisedToo() throws Exception {
+        String username = registerNamed("consejonombre");
+        givePassword(username, username + "Clave99");
+
+        JsonNode advised = jsonOf(postAs("/api/auth/login", null, credentials(username, username + "Clave99"))
+                .andExpect(status().isOk()));
+        assertThat(advised.path("passwordAdvice").asText()).isEqualTo(PasswordPolicy.ADVICE_IDENTITY);
+    }
+
+    @Test
+    void theAdviceTravelsWithTheSecondFactorChallenge() throws Exception {
+        String username = registerNamed("consejofactor");
+        String secret = enableSecondFactor(username);
+        givePassword(username, "Password2026");
+
+        JsonNode step = jsonOf(postAs("/api/auth/login", null, credentials(username, "Password2026")));
+        assertThat(step.path("totpRequired").asBoolean()).isTrue();
+        // The challenge itself carries no advice: nothing about the password
+        // leaves the server before the second factor is verified.
+        assertThat(step.path("passwordAdvice").isMissingNode() || step.path("passwordAdvice").isNull()).isTrue();
+
+        JsonNode session = jsonOf(postAs("/api/auth/login/verify", null,
+                verification(step.path("challengeToken").asText(), currentCode(secret)))
+                .andExpect(status().isOk()));
+        assertThat(session.path("passwordAdvice").asText()).isEqualTo(PasswordPolicy.ADVICE_COMMON);
+    }
+
+    /** Stores a hash straight into the account, bypassing the policy the API applies. */
+    private void givePassword(String username, String password) {
+        var user = userRepository.findByUsernameIgnoreCase(username).orElseThrow();
+        user.setPasswordHash(passwordEncoder.encode(password));
+        userRepository.save(user);
+    }
+
+    @Test
     void rejectedSecondFactorReachesTheSecurityTrail() throws Exception {
         String username = registerNamed("factorfallido");
         String secret = enableSecondFactor(username);

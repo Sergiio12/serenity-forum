@@ -43,6 +43,12 @@ public final class PasswordPolicy {
     public static final String TOO_COMMON =
             "Esa contraseña está entre las más usadas del mundo: elige una que no aparezca en listas filtradas.";
 
+    /** Advice code: the password is on the list of common passwords. */
+    public static final String ADVICE_COMMON = "common";
+
+    /** Advice code: the password carries the member's user name or e-mail. */
+    public static final String ADVICE_IDENTITY = "identity";
+
     private static final Pattern STRONG = Pattern.compile("^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d).{10,72}$");
 
     /** Digits and symbols people append or prepend to a word they know is weak. */
@@ -89,6 +95,20 @@ public final class PasswordPolicy {
             return Optional.of(CARRIES_IDENTITY);
         }
         return common(password) ? Optional.of(TOO_COMMON) : Optional.empty();
+    }
+
+    /**
+     * What a sign-in should gently point out about a password that is already
+     * in use: {@link #ADVICE_COMMON}, {@link #ADVICE_IDENTITY} or {@code null}
+     * when there is nothing to say. Form (length, character classes) is not
+     * reported: an old password that worked keeps working, and that rule is
+     * the one least worth an interruption.
+     */
+    public static String advice(String password, String username, String email) {
+        if (common(password)) {
+            return ADVICE_COMMON;
+        }
+        return carriesIdentity(password, username, email) ? ADVICE_IDENTITY : null;
     }
 
     /**

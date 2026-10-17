@@ -30,10 +30,10 @@ que se genera desde las propias migraciones).
 | ------ | ------------------ | --------------------------------------- | -------------------------------------- |
 | GET    | `/auth/username-available?username=` | Comprobación en vivo de unicidad: `{available, reason}`; rechaza duplicados y nombres reservados |
 | POST   | `/auth/register`   | `{username, email, password, ageConfirmed, inviteCode?}` — `ageConfirmed` es la declaración de tener la edad mínima (16, ADR 0019): ausente o `false` → `400` | `201 SelfUser` + token                 |
-| POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser}`       |
+| POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser, passwordAdvice?}` — `passwordAdvice` es `common` (contraseña de la lista de comunes) o `identity` (lleva el usuario o el correo) cuando la contraseña usada se rechazaría hoy; solo informa, nunca bloquea (S-16) |
 | GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**, `avatarUrl`, `quietUntil` si hay pausa de bienestar activa, `lang` si la cuenta tiene idioma guardado) |
 | POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`                                  |
-| POST   | `/auth/login/verify` | `{challengeToken, code}`               | Segundo paso cuando `login` respondió `totpRequired: true` con un `challengeToken` de corta vida; `200 {token, user}` |
+| POST   | `/auth/login/verify` | `{challengeToken, code}`               | Segundo paso cuando `login` respondió `totpRequired: true` con un `challengeToken` de corta vida; `200 {token, user, passwordAdvice?}` |
 | POST   | `/auth/2fa/setup`  | —                                       | `{secret, otpauthUri}` para la app de códigos; no activa nada hasta confirmar |
 | POST   | `/auth/2fa/enable` | `{code}`                                | Activa el segundo factor con un código válido; `200` vacío, audita `totp_enabled` |
 | POST   | `/auth/2fa/disable` | `{code}`                               | Lo desactiva; el código vigente prueba la posesión; `200` vacío, audita `totp_disabled` |
