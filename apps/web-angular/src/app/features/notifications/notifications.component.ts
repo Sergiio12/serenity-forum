@@ -13,6 +13,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 const PAGE_SIZE = 15;
 
@@ -45,7 +46,7 @@ function dayLabel(iso: string, i18n: I18nService): string {
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [TPipe, AppIconComponent, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe],
+  imports: [TPipe, AppIconComponent, BreadcrumbsComponent, PaginationComponent, RelativeTimePipe, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',

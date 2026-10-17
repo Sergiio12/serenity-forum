@@ -12,6 +12,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 const PAGE_SIZE = 15;
 
@@ -21,7 +22,7 @@ const PAGE_SIZE = 15;
 @Component({
   selector: 'app-bookmarks',
   standalone: true,
-  imports: [TPipe, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, AppIconComponent, PaginationComponent, BreadcrumbsComponent],
+  imports: [TPipe, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, AppIconComponent, PaginationComponent, BreadcrumbsComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bookmarks.component.html',
   styleUrl: './bookmarks.component.scss',

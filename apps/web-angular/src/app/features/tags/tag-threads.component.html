@@ -1,7 +1,7 @@
 @if (notFound()) {
   <app-breadcrumbs [items]="[{ label: 'Etiquetas' | t, link: '/etiquetas' }, { label: 'Etiqueta no encontrada' | t }]" />
   <div class="empty-state">
-    <app-icon name="tag" [size]="26" aria-hidden="true" />
+    <app-illustration class="empty-art" name="seedling" />
     <h3>{{ 'Esta etiqueta no existe' | t }}</h3>
     <p>{{ 'Ningún hilo lleva «{tag}»; puede que el enlace esté mal escrito.' | t: { tag: slug() } }}</p>
     <a class="btn btn-ghost" routerLink="/etiquetas">{{ 'Ver todas las etiquetas' | t }}</a>

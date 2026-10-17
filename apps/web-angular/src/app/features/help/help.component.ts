@@ -7,6 +7,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { tk } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 /**
  * Help page: community rules and mental-health resources filtered by
@@ -16,7 +17,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-help',
   standalone: true,
-  imports: [TPipe, RouterLink, BreadcrumbsComponent, AppIconComponent],
+  imports: [TPipe, RouterLink, BreadcrumbsComponent, AppIconComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './help.component.html',
   styleUrl: './help.component.scss',

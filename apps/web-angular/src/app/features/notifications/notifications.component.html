@@ -45,14 +45,14 @@
     @if (current.items.length === 0) {
       @if (unreadOnly()) {
         <div class="empty-state">
-          <app-icon name="check" [size]="26" aria-hidden="true" />
+          <app-illustration class="empty-art" name="calm" />
           <h3>{{ 'Todo leído' | t }}</h3>
           <p>{{ 'No te queda nada pendiente. Las notificaciones anteriores siguen en «Todas».' | t }}</p>
           <button class="btn btn-ghost" type="button" (click)="setUnreadOnly(false)">{{ 'Ver todas' | t }}</button>
         </div>
       } @else {
         <div class="empty-state">
-          <app-icon name="bell" [size]="26" aria-hidden="true" />
+          <app-illustration class="empty-art" name="seedling" />
           <h3>{{ 'Aún no tienes notificaciones' | t }}</h3>
           <p>{{ 'Cuando alguien responda a tus hilos o le guste un mensaje, lo verás aquí.' | t }}</p>
         </div>

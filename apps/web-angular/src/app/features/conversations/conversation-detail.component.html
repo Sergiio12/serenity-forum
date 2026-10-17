@@ -2,7 +2,7 @@
   <app-breadcrumbs [items]="[{ label: 'Mensajes privados' | t, link: '/mensajes' }, { label: 'No encontrada' | t }]" />
   <section class="card">
     <div class="empty-state">
-      <app-icon name="mail" [size]="26" aria-hidden="true" />
+      <app-illustration class="empty-art" name="seedling" />
       <h3>{{ 'Conversación no encontrada' | t }}</h3>
       <p>{{ 'Puede que el enlace esté mal copiado o que ya no seas participante: las conversaciones privadas solo pueden leerlas quienes están en ellas.' | t }}</p>
       <button class="btn btn-ghost" type="button" (click)="back()">{{ 'Volver a la bandeja' | t }}</button>

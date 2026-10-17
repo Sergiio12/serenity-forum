@@ -79,7 +79,14 @@
     background: var(--panel-raised);
     border: 1px solid var(--line);
 
-    strong { font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+    strong {
+      font-family: var(--font-display);
+      font-variation-settings: "opsz" 36;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.1rem;
+      line-height: 1.1;
+    }
 
     span { font-size: 0.66rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
   }

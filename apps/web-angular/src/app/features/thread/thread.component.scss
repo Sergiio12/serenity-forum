@@ -116,8 +116,9 @@
   .content {
     white-space: pre-wrap;
     overflow-wrap: break-word;
-    font-size: 0.98rem;
-    line-height: 1.65;
+    font-size: 1.02rem;
+    line-height: 1.7;
+    max-width: 72ch; /* medida de lectura: las líneas largas cansan */
     color: var(--text-strong);
   }
 }

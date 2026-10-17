@@ -1,6 +1,6 @@
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 
 import { authInterceptor } from './core/auth.interceptor';
 import { apiErrorInterceptor } from './core/api-error.interceptor';
@@ -20,6 +20,10 @@ export const appConfig: ApplicationConfig = {
       // devuelve al punto exacto de la lista que estabas leyendo; navegar hacia
       // adelante sigue empezando arriba. Los anchors internos siguen activos.
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
+      // Fundido corto entre rutas (View Transitions API). Donde el navegador no
+      // la soporta se navega como siempre; prefers-reduced-motion y el modo
+      // calma lo reducen a 0 ms desde styles.scss. Sin transición en la carga.
+      withViewTransitions({ skipInitialTransition: true }),
     ),
     // Angular 22 usa fetch por defecto; la SPA sigue con XHR a propósito (ADR 0021):
     // el mismo transporte que hasta ahora, verificado; cambiar a fetch es una

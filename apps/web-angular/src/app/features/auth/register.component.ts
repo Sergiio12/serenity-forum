@@ -13,6 +13,7 @@ import { problemMessage } from '../../core/problem-detail';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 /**
  * Registration page. The username is the member's one public identity: it is
@@ -22,7 +23,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, FormsModule, RouterLink, AppIconComponent],
+  imports: [TPipe, CrisisLineComponent, FormsModule, RouterLink, AppIconComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
   styleUrl: './auth.scss',

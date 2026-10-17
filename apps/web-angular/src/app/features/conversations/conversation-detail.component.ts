@@ -21,6 +21,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 import { problemMessage } from '../../core/problem-detail';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 /** Same ceiling as `ConversationMessageRequest` on the API. */
 export const MESSAGE_MAX_LENGTH = 5000;
@@ -34,7 +35,7 @@ export const MESSAGE_MAX_LENGTH = 5000;
 @Component({
   selector: 'app-conversation-detail',
   standalone: true,
-  imports: [TPipe, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent, AppIconComponent, BreadcrumbsComponent],
+  imports: [TPipe, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, MemberHoverDirective, PostEditorComponent, AppIconComponent, BreadcrumbsComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conversation-detail.component.html',
   styleUrl: './conversation-detail.component.scss',

@@ -29,7 +29,7 @@
     </div>
   } @else if (bookmarks().length === 0) {
     <div class="empty-state">
-      <app-icon name="bookmark" [size]="26" aria-hidden="true" />
+      <app-illustration class="empty-art" name="seedling" />
       <h3>{{ 'Aún no has guardado ningún hilo' | t }}</h3>
       <p>{{ 'Usa el botón' | t }} <strong>{{ 'Guardar' | t }}</strong> {{ 'dentro de cualquier hilo para tenerlo siempre a mano.' | t }}</p>
       <a class="btn btn-ghost" routerLink="/">{{ 'Explorar los foros' | t }}</a>

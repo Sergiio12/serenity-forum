@@ -14,6 +14,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { tk } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 export const MEMBER_SORTS = [
   { key: 'points', label: tk('Puntos de trofeo'), unit: tk('puntos') },
@@ -39,7 +40,7 @@ const FILTER_DEBOUNCE_MS = 300;
   selector: 'app-members',
   standalone: true,
   imports: [TPipe, RouterLink, AvatarComponent, BreadcrumbsComponent, PaginationComponent, RankBadgeComponent,
-    RelativeTimePipe, PresenceDotComponent, MemberHoverDirective, AppIconComponent],
+    RelativeTimePipe, PresenceDotComponent, MemberHoverDirective, AppIconComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './members.component.html',
   styleUrl: './members.component.scss',

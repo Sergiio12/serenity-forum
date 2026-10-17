@@ -2,9 +2,9 @@
   <!-- Central column -->
   <div class="forum-main">
     <section class="notice-banner" [attr.aria-label]="'Bienvenida' | t">
-      <span class="notice-icon" aria-hidden="true"><app-icon name="smile-plus" [size]="19" /></span>
+      <app-illustration class="notice-art" name="sprig" />
       <div class="notice-copy">
-        <strong>{{ 'Un espacio tranquilo para hablar, escuchar y mejorar.' | t }}</strong>
+        <h1 class="notice-title">{{ 'Un espacio tranquilo para hablar, escuchar y' | t }} <em class="display-em">{{ 'mejorar' | t }}</em>.</h1>
         <span>{{ 'Comunidad de salud mental abierta 24 h, con la guía del equipo de Serenity.' | t }}</span>
       </div>
       <div class="notice-actions">

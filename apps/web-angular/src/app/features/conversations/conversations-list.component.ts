@@ -11,6 +11,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 const PAGE_SIZE = 20;
 
@@ -20,7 +21,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-conversations-list',
   standalone: true,
-  imports: [TPipe, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, PaginationComponent, BreadcrumbsComponent],
+  imports: [TPipe, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, PaginationComponent, BreadcrumbsComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './conversations-list.component.html',
   styleUrl: './conversations-list.component.scss',

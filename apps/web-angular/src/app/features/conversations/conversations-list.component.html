@@ -30,7 +30,7 @@
     </div>
   } @else if (conversations().length === 0) {
     <div class="empty-state">
-      <app-icon name="mail" [size]="26" aria-hidden="true" />
+      <app-illustration class="empty-art" name="seedling" />
       <h3>{{ 'Aún no tienes conversaciones' | t }}</h3>
       <p>{{ 'Los mensajes privados son intercambios tranquilos entre miembros: nadie más puede leerlos.' | t }}</p>
       <a class="btn btn-ghost" routerLink="/miembros">{{ 'Buscar a alguien con quien hablar' | t }}</a>

@@ -1,0 +1,101 @@
+# Guía visual — concepto «Jardín»
+
+Versión 2.120.0 · ADR 0032 · complementa `docs/UI-AUDIT-2026-10.md` (medidas) y
+`.a11y-audit.json` (contraste).
+
+Serenity es un foro de salud mental. Su interfaz no puede parecer «un foro más» ni, en el
+otro extremo, una aplicación clínica: tiene que sentirse como un lugar cuidado al que
+apetece volver. La identidad visual se construye sobre una sola metáfora, **el jardín**:
+algo que crece despacio, que se cuida entre varios y que no juzga. Todo lo que sigue deriva
+de ahí; cuando una decisión nueva no encaje en la metáfora, probablemente sobra.
+
+## 1. Tipografía
+
+| Uso | Familia | Fichero | Ajustes |
+|---|---|---|---|
+| Interfaz (texto, botones, formularios) | **Instrument Sans** (variable `wght` 400–700) | `assets/fonts/instrument-sans*.woff2` | `--font-text` |
+| Titulares `h1`/`h2`, marca, cifras grandes, énfasis | **Fraunces** (variable `opsz` 9–144, `wght` 300–900; `SOFT` fijado a 50, itálica con `WONK` 1) | `assets/fonts/fraunces*.woff2` | `--font-display` |
+
+- Ambas bajo **SIL Open Font License 1.1** (`assets/fonts/OFL-*.txt`), autohospedadas
+  (CSP `font-src 'self'`), subconjunto latino y `font-display: swap`. Las dos romanas se
+  precargan desde `index.html` y las cuatro las cachea el service worker.
+- Fraunces se usa **con eje óptico**: `"opsz" 144` en la marca del portal, 72 en el pie,
+  el valor automático en el resto. A tamaños pequeños vuelve a la sans: ninguna etiqueta,
+  ayuda ni mensaje de error va en serif.
+- Cifras grandes (`.display-number`, estadísticas de tablero e hilo, posición en
+  tendencias) van en Fraunces con `tabular-nums`. Los contadores en línea siguen en sans.
+- Énfasis editorial: `.display-em` (Fraunces itálica, color acento). Solo una palabra por
+  pantalla, como en la portada («…escuchar y *mejorar*.»).
+- Medida de lectura: el cuerpo de un mensaje tiene `max-width: 72ch`, 1.02 rem, interlineado
+  1.7. Las descripciones de los vacíos, 42 ch centradas.
+
+## 2. Forma: la hoja
+
+El radio asimétrico «hoja» es la marca de la casa; la pastilla (`999px`) y el cuadrado puro
+se evitan en superficies propias.
+
+| Token | Valor | Dónde |
+|---|---|---|
+| `--radius-leaf` | `14px 4px` (dos esquinas opuestas) | iconos de tablero, avatares, botones de ánimo, posición en tendencias, marcador de grupo |
+| `--radius-leaf-soft` | `18px 6px` | portada (hero), tarjeta del portal de acceso, aviso de crisis |
+| `--radius-btn` | `10px 4px` | `.btn`, `.icon-btn`, `.lang-btn` |
+| `--radius`, `--radius-sm`, `--radius-lg` | sin cambios | tarjetas, campos, menús |
+
+Excepciones conscientes: `.btn-icon` (36 px) y los puntos de presencia/estado siguen
+siendo círculos porque representan objetos redondos (un botón físico, una luz). Los chips
+de etiqueta mantienen su radio pequeño para no competir con los botones.
+
+## 3. Color
+
+Los acentos verdes (`--accent #1e7a54`, `--brand #2e7d32`) no cambian: son la marca.
+Lo que cambia es el **papel**:
+
+- Tema claro: superficies cálidas (`--bg #f3f1ea`, `--panel #fffdf8`, `--line #e4dfd3`),
+  degradados radiales muy suaves en el fondo y un grano fijo casi imperceptible
+  (`body::before`) que quita el aspecto «pantalla».
+- Tema oscuro: verde-gris profundo (`--bg #131815`) en lugar de gris neutro, mismo grano.
+- `--warm` (mostaza) y `--warm-soft` dan el segundo acento, reservado a la portada y a
+  tonos de aviso; como texto solo sobre `--panel`/`--bg` (par verificado en
+  `.a11y-audit.json`, ≥ 4.5:1 en los cuatro temas).
+- **Modo calma** (`html.calm-mode`) desatura los acentos a `#657a6c`/`#a7b8ad` y apaga
+  todo movimiento; la identidad se sostiene en forma y tipografía, no en color.
+
+## 4. Ilustración
+
+Componente `app-illustration` (`shared/illustration/`), SVG en línea con `aria-hidden`,
+trazo 1.6 en `currentColor` (toma `--accent`), tamaño por CSS desde el contenedor.
+
+| Nombre | Qué es | Dónde |
+|---|---|---|
+| `sprig` | rama con hojas (160×200) | hero de portada; marco del portal de acceso (dos, al 16 %, ocultas < 720 px) |
+| `seedling` | brote con dos hojas y un arco de tierra (160×180) | vacíos «aún no hay nada» (marcadores, vigilados, mensajes, miembros, etiquetas, notificaciones) |
+| `calm` | círculo con hoja (160×160) | «Todo leído»; aviso de crisis de Ayuda |
+
+Reglas: una ilustración por bloque; nunca sustituye al texto; los vacíos de error
+(`warn`) y de permisos mantienen su icono. No se añaden ilustraciones con rostro ni con
+metáforas médicas.
+
+## 5. Movimiento
+
+- Entre rutas: fundido de 180 ms (View Transitions API vía `withViewTransitions`, sin
+  transición inicial). Donde el navegador no la soporta no pasa nada.
+- La rama del hero se mece (`sway`, 7 s, ±2°).
+- Todo movimiento muere con `prefers-reduced-motion` **y** con el modo calma, incluidos los
+  pseudoelementos `::view-transition-*` (reglas explícitas en `styles.scss`; el comodín
+  `*` no los alcanza).
+- Nada parpadea, nada rebota, nada se mueve mientras se lee.
+
+## 6. Cómo añadir una pantalla sin romper la identidad
+
+1. Un `h1` en Fraunces, el resto en sans; cifras grandes con `.display-number`.
+2. Bloque principal con `--radius-leaf-soft` solo si es «la portada» de esa pantalla; las
+   tarjetas normales siguen con `--radius`.
+3. Vacío con `app-illustration name="seedling"` + `h3` + `p` + una acción.
+4. Comprobar los cuatro temas (`make a11y-check`), medidas (`make ui-audit`) y que el modo
+   calma deja la pantalla quieta.
+
+## Licencias
+
+- Fraunces © Undercase Type (Phaedra Charles, Flavia Zimbardi) — OFL 1.1.
+- Instrument Sans © Rodrigo Fuenzalida, Jordan Egstad — OFL 1.1.
+- Ilustraciones y marca: propias del proyecto, misma licencia que el repositorio.

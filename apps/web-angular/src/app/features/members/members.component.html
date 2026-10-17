@@ -57,14 +57,14 @@
   } @else if (members().items.length === 0) {
     @if (query().trim()) {
       <div class="empty-state">
-        <app-icon name="search" [size]="26" aria-hidden="true" />
+        <app-illustration class="empty-art" name="seedling" />
         <h3>{{ 'Nadie se llama así' | t }}</h3>
         <p>{{ 'Ningún nombre de usuario contiene «{q}». Prueba con menos letras.' | t: { q: query().trim() } }}</p>
         <button class="btn btn-ghost" type="button" (click)="clearQuery()">{{ 'Quitar el filtro' | t }}</button>
       </div>
     } @else {
       <div class="empty-state">
-        <app-icon name="users" [size]="26" aria-hidden="true" />
+        <app-illustration class="empty-art" name="seedling" />
         <h3>{{ 'Aún no hay miembros por estos lares' | t }}</h3>
         <p>{{ 'Cuando alguien se registre en la comunidad aparecerá en este listado.' | t }}</p>
       </div>

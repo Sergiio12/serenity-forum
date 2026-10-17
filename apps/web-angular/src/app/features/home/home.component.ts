@@ -18,6 +18,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 import { boardIcon } from '../../core/board-icons';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
@@ -32,7 +33,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective],
+  imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',

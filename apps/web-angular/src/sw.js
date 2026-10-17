@@ -7,7 +7,7 @@
  * keep and are enough to make forums already visited readable on a train or
  * during a short network outage.
  */
-const VERSION = '2.119.0';
+const VERSION = '2.120.0';
 const SHELL_CACHE = `serenity-shell-${VERSION}`;
 const API_CACHE = `serenity-public-api-${VERSION}`;
 const OFFLINE_URL = '/index.html';
@@ -19,6 +19,8 @@ const PRECACHE = [
   '/assets/icons/icon-192.png',
   '/assets/icons/icon-512.png',
   '/assets/brand/mark.svg',
+  '/assets/fonts/instrument-sans.woff2',
+  '/assets/fonts/fraunces.woff2',
 ];
 
 self.addEventListener('install', (event) => {

@@ -4,6 +4,52 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.120.0] — 2026-10-17
+
+Identidad visual propia, concepto «Jardín» (B-49, ADR 0032, guía en `docs/DESIGN.md`): la
+interfaz deja de ser intercambiable sin tocar funcionalidad, API ni datos.
+
+### Añadido
+
+- Tipografía autohospedada: **Instrument Sans** (interfaz) y **Fraunces** (titulares, marca,
+  cifras grandes, énfasis), variables, subconjunto latino, SIL OFL 1.1
+  (`src/assets/fonts/`, `src/styles/_fonts.scss`); las dos romanas se precargan en
+  `index.html` y las cuatro entran en la precaché del service worker.
+- Componente `app-illustration` (`shared/illustration/`): tres motivos SVG propios en línea
+  (`sprig`, `seedling`, `calm`), `aria-hidden`, color `currentColor`, con spec.
+- Tokens `--radius-leaf`, `--radius-leaf-soft`, `--radius-btn`, `--warm`, `--warm-soft`,
+  `--font-text`, `--font-display`; utilidades `.display-number` y `.display-em`.
+- Fundido de 180 ms entre rutas (`withViewTransitions`, sin transición inicial), con reglas
+  explícitas que lo anulan bajo `prefers-reduced-motion` y en modo calma.
+- `docs/DESIGN.md`: tipografía, forma, color, ilustración, movimiento, cómo añadir pantallas
+  y licencias.
+
+### Cambiado
+
+- Superficies «de papel»: tema claro cálido (`--bg #f3f1ea`, `--panel #fffdf8`), tema oscuro
+  verde-gris (`--bg #131815`), degradados suaves y grano fijo en el fondo.
+- Portada: hero con rama ilustrada, título `h1` en Fraunces con énfasis itálico
+  («…escuchar y *mejorar*.»), cabeceras de grupo con marcador hoja, iconos de tablero y
+  botones de ánimo con radio hoja, cifras en serif, posición de tendencias en forma de hoja.
+- Cabecera y pie: marca en Fraunces, subtítulo en itálica, línea de acento, selector de
+  idioma con `--radius-btn`.
+- Portal de acceso (entrar/registro): marca grande con eje óptico 144, dos ramas de marco
+  (ocultas < 720 px), tarjeta con radio hoja suave.
+- Hilo: cuerpo del mensaje a 1.02 rem / 1.7 / 72 ch de medida.
+- Vacíos «aún no hay nada» (marcadores, vigilados, mensajes, miembros, etiquetas,
+  notificaciones) con la ilustración `seedling`/`calm` y título en serif; los de error
+  conservan su icono. Aviso de crisis de Ayuda con la ilustración `calm`.
+- Avatares con radio hoja y iniciales en serif; `.btn`, `.icon-btn` con `--radius-btn`.
+- `--warn` del tema claro pasa de `#8f7303` a `#886d03` para mantener AA sobre el nuevo papel.
+
+### Verificación
+
+- web-test 726/726 (112 suites); typecheck y lint limpios; build 692.69 kB inicial sin avisos.
+- `make a11y-check` AA en claro/oscuro/calma; `make ui-audit` 0 hallazgos (23 rutas × 2
+  anchos); `make i18n-check` 0 (1929 claves); guard sin hallazgos.
+- Capturas revisadas a 1366 px (claro, oscuro, calma) y 390 px; el modo calma deja la
+  pantalla sin movimiento.
+
 ## [2.119.0] — 2026-10-14
 
 Segunda ronda de la auditoría de seguridad (credenciales y perímetro; `docs/security/AUDITORIA-2026-10.md`,

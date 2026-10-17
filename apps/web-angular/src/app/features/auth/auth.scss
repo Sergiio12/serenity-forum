@@ -2,6 +2,7 @@
    full-height backdrop, centered logo and a single focused card. */
 
 .auth-shell {
+  position: relative;
   min-height: calc(100vh - 60px);
   display: flex;
   flex-direction: column;
@@ -9,11 +10,28 @@
   justify-content: center;
   gap: 1rem;
   padding: 2.5rem 1rem;
+  overflow: hidden;
   background:
     radial-gradient(420px 220px at 18% 12%, var(--accent-soft), transparent 70%),
-    radial-gradient(380px 200px at 85% 88%, var(--brand-soft), transparent 70%),
+    radial-gradient(380px 200px at 85% 88%, var(--warm-soft), transparent 70%),
     var(--panel-raised);
   border-bottom: 1px solid var(--line);
+
+  /* Dos ramas al fondo, una por esquina, como el marco de una página. */
+  .auth-art {
+    position: absolute;
+    width: clamp(120px, 18vw, 220px);
+    height: auto;
+    aspect-ratio: 160 / 200;
+    color: var(--accent);
+    opacity: 0.16;
+    pointer-events: none;
+
+    &.left { left: clamp(-2rem, 2vw, 3rem); bottom: -1.5rem; transform: rotate(-12deg); }
+    &.right { right: clamp(-2rem, 2vw, 3rem); top: -1rem; transform: rotate(168deg); }
+
+    @media (max-width: 720px) { display: none; }
+  }
 }
 
 .auth-brand {
@@ -35,17 +53,20 @@
   }
 
   .brand-name {
-    font-size: 1.9rem;
-    font-weight: 750;
-    letter-spacing: -0.03em;
+    font-family: var(--font-display);
+    font-variation-settings: "opsz" 144;
+    font-size: 2.3rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1;
     color: var(--text-strong);
   }
 
   .brand-sub {
+    font-family: var(--font-display);
+    font-style: italic;
     color: var(--text-faint);
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 1rem;
   }
 }
 
@@ -54,7 +75,7 @@
   padding: 1.6rem 1.7rem 1.5rem;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-leaf-soft);
   box-shadow: var(--shadow-lift);
   animation: fade-up 0.3s var(--ease-out, ease-out);
 

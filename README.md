@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.119.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.120.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -668,8 +668,9 @@ apps/api-java/                       API REST — Spring Boot 3.5.16, Java 21
 apps/web-angular/                    SPA — Angular 22 standalone + signals
   src/app/core/        35 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/ (api.models.ts reexporta moderation.models.ts y export.models.ts)
   src/app/features/    23 pantallas, todas de carga perezosa
-  src/app/shared/      21 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación)
-  src/styles/          styles.scss (tokens y base) + _editor, _profile-social y _console
+  src/app/shared/      22 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación, ilustraciones)
+  src/styles/          styles.scss (tokens y base) + _fonts, _editor, _profile-social y _console
+  src/assets/fonts/    Instrument Sans y Fraunces (variables, subconjunto latino, OFL 1.1) — docs/DESIGN.md
 technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rust, sin crates)
   src/console/         consola web de exploración embebida en el binario (HTML, CSS, JS)
   src/query.rs         lenguaje de consulta de la consola, analizado en el servidor

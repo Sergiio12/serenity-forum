@@ -23,17 +23,21 @@ const AVATAR_HUES = [205, 160, 275, 20, 340, 95, 45, 250];
     }
   `,
   styles: [`
+    /* La hoja de la marca, también en las personas: dos esquinas abiertas y
+       dos casi rectas. Las iniciales van en la serif de la casa. */
     .avatar {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      border-radius: 50%;
+      border-radius: var(--radius-leaf, 50%);
       color: #fff;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+      font-family: var(--font-display, Georgia, serif);
+      font-weight: 600;
+      letter-spacing: 0.01em;
       flex: none;
       text-transform: uppercase;
       user-select: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
 
     .avatar-image {
