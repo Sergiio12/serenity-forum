@@ -41,7 +41,7 @@ proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza
   dirección repetida con respuesta idéntica y aviso al titular sin dejar el correo en la
   auditoría; relé caído sin cuenta residual; token de otro propósito rechazado; purga que
   respeta altas recientes y confirmadas. Specs Jest nuevos en registro, login y
-  `email-link`. Suite Java 537/537, Jest 740/740.
+  `email-link`. Suite Java 537/537, Jest 737/737.
 
 ## [2.123.0] — 2026-10-17
 
