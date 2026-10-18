@@ -145,6 +145,20 @@ export class AuthStore {
   register(username: string, email: string, password: string, inviteCode: string | undefined, ageConfirmed: boolean) {
     return this.http
       .post<AuthResponse>('/api/auth/register', { username, email, password, inviteCode, ageConfirmed })
+      .pipe(tap((response) => {
+        if (!response.emailVerificationPending) {
+          this.store(response);
+        }
+      }));
+  }
+
+  /**
+   * The link in the verification mail (ADR 0035): confirms the address and
+   * opens the first session in one step.
+   */
+  verifyEmail(token: string) {
+    return this.http
+      .post<AuthResponse>('/api/auth/verify-email', { token })
       .pipe(tap((response) => this.store(response)));
   }
 

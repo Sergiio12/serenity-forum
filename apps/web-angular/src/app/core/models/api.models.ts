@@ -815,6 +815,12 @@ export interface AuthResponse {
   challengeToken?: string;
   /** Present when the password would be refused today; never blocks. */
   passwordAdvice?: PasswordAdvice | null;
+  /**
+   * The sign-up was taken but the account only opens from the link in the
+   * mailbox (ADR 0035): no token, no user. Same answer whether the address
+   * was free or already registered.
+   */
+  emailVerificationPending?: boolean;
 }
 
 /** A member seen recently, flagged when it belongs to the staff. */

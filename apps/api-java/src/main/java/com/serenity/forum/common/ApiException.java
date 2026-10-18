@@ -42,4 +42,13 @@ public abstract class ApiException extends RuntimeException {
     public Object[] getArgs() {
         return args.clone();
     }
+
+    /**
+     * A stable machine-readable name for the problem (RFC 9457 {@code type}),
+     * or {@code null} for the common case where the status says it all. Clients
+     * branch on it; the text stays free to be translated or reworded.
+     */
+    public String getProblemType() {
+        return null;
+    }
 }

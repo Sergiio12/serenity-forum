@@ -75,6 +75,8 @@ export class RegisterComponent {
   readonly confirmsAge = signal(false);
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
+  /** The address we wrote to when the sign-up waits for the mailbox (ADR 0035). */
+  readonly awaitingEmail = signal<string | null>(null);
 
   readonly usernameInvalid = signal(false);
   readonly passwordInvalid = signal(false);
@@ -146,8 +148,12 @@ export class RegisterComponent {
     this.error.set(null);
     this.auth.register(candidate, this.email().trim(), this.password(),
       this.inviteCode().trim() || undefined, this.confirmsAge()).subscribe({
-      next: () => {
+      next: (response) => {
         this.sending.set(false);
+        if (response.emailVerificationPending) {
+          this.awaitingEmail.set(this.email().trim());
+          return;
+        }
         void this.router.navigateByUrl(this.returnUrl() ?? '/c/presentaciones');
       },
       error: (err) => {

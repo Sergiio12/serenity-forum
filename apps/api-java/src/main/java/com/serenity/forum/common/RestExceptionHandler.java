@@ -57,6 +57,9 @@ public class RestExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(RestExceptionHandler.class);
 
+    /** Namespace of the problem types a client may branch on; the name after it is the contract. */
+    static final String PROBLEM_TYPE_BASE = "urn:serenity:problem:";
+
     private final TechIncidentRecorder incidents;
     private final ServerMessages messages;
 
@@ -81,7 +84,11 @@ public class RestExceptionHandler {
         if (ex instanceof RateLimitedException limited && !limited.getRetryAfter().isZero()) {
             headers.set(HttpHeaders.RETRY_AFTER, Long.toString(limited.getRetryAfter().toSeconds()));
         }
-        return new ResponseEntity<>(build(ex.getStatus(), ex.getTemplate(), ex.getArgs()), headers, ex.getStatus());
+        ProblemDetail problem = build(ex.getStatus(), ex.getTemplate(), ex.getArgs());
+        if (ex.getProblemType() != null) {
+            problem.setType(java.net.URI.create(PROBLEM_TYPE_BASE + ex.getProblemType()));
+        }
+        return new ResponseEntity<>(problem, headers, ex.getStatus());
     }
 
     /**

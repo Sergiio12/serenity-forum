@@ -6,7 +6,7 @@ import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { afterLoginUrl, safeReturnUrl } from '../../core/return-url';
-import { problemMessage } from '../../core/problem-detail';
+import { PROBLEM_TYPES, isProblemType, problemMessage } from '../../core/problem-detail';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -85,6 +85,12 @@ export class LoginComponent {
         },
         error: (error) => {
           this.sending.set(false);
+          if (isProblemType(error, PROBLEM_TYPES.emailUnverified)) {
+            // Right password, unopened link: the API re-sent it; this is a nudge, not a failure.
+            this.toast.info(problemMessage(error, this.i18n.t('Confirma tu dirección de correo para entrar.')),
+              { duration: 0 });
+            return;
+          }
           this.toast.error(problemMessage(error, this.i18n.t('No se pudo iniciar sesión.')));
         },
       });

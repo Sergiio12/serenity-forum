@@ -27,6 +27,10 @@ serenity:
     username-checks-per-hour: 1000
     # Mínimo de BCrypt: la suite no mide la fuerza del hash sino el comportamiento.
     password-cost: 4
+  mail:
+    # The suite registers hundreds of members through the API; only the
+    # verification tests turn the link on (ADR 0035).
+    verify-registration: false
   moderation:
     quarantine-first-posts: 0
   posting:

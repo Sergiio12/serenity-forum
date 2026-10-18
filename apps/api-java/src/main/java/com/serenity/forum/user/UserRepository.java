@@ -66,6 +66,9 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
      */
     Optional<ForumUser> findByUsernameIgnoreCaseOrEmailIgnoreCase(String username, String email);
 
+    /** Sign-ups that never opened their link, oldest first (ADR 0035 purge). */
+    List<ForumUser> findByEmailVerifiedAtIsNullAndCreatedAtBefore(Instant cutoff);
+
     /** The most recently registered active member, shown as "latest member" in the site stats. */
     Optional<ForumUser> findFirstByDeletedAtIsNullOrderByCreatedAtDesc();
 

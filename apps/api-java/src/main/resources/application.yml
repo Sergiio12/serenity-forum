@@ -114,6 +114,10 @@ serenity:
     password: ${SERENITY_MAIL_PASSWORD:}
     starttls: ${SERENITY_MAIL_STARTTLS:true}
     from: ${SERENITY_MAIL_FROM:no-reply@example.invalid}
+    # Confirmación del correo en el alta (ADR 0035): con remitente, la cuenta
+    # nueva espera al enlace y el alta responde igual exista o no la dirección.
+    # Solo tiene efecto con «host»; «false» vuelve al alta inmediata.
+    verify-registration: ${SERENITY_MAIL_VERIFY_REGISTRATION:true}
     digest:
       enabled: ${SERENITY_MAIL_DIGEST_ENABLED:false}
       cron: ${SERENITY_MAIL_DIGEST_CRON:0 0 9 * * MON}

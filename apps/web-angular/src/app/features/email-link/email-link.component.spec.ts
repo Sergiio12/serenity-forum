@@ -71,6 +71,35 @@ describe('EmailLinkComponent', () => {
     expect(text).toContain('Ajustes › Notificaciones');
   });
 
+  it('activates the account from the link and opens the session (ADR 0035)', () => {
+    const fixture = render('verify');
+    const req = http.expectOne('/api/auth/verify-email');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ token: 'abc.def' });
+    req.flush({ token: 'jwt', user: { id: 7, username: 'brisa_leve', role: 'MEMBER' } });
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Cuenta activada');
+    expect(sessionStorage.getItem('serenity.session') ?? '').toContain('brisa_leve');
+    // Opening the session also opens the live notification channel: drain it.
+    http.match(() => true).forEach((pending) => pending.flush(null, { status: 204, statusText: 'No Content' }));
+    sessionStorage.clear();
+  });
+
+  it('a stale activation link says how to get a new one', () => {
+    const fixture = render('verify');
+    http.expectOne('/api/auth/verify-email').flush(
+      { title: 'Bad Request', detail: 'El enlace no es válido o ha caducado.' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('No hemos podido activar la cuenta');
+    expect(text).toContain('te enviaremos uno nuevo');
+  });
+
   it('does not call the API when the link has no token', () => {
     token = null;
     const fixture = render('unsubscribe');

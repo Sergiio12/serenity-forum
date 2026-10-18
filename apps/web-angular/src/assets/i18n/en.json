@@ -1934,5 +1934,17 @@
   "— Firmado con cariño, {name}": "— Signed with care, {name}",
   "— cópialo ahora, es de un solo uso.": "— copy it now, it is single-use.",
   "— elige una categoría —": "— choose a category —",
-  "— elige —": "— choose —"
+  "— elige —": "— choose —",
+  "Activando tu cuenta.": "Activating your account.",
+  "Confirma tu dirección de correo para entrar.": "Confirm your e-mail address to sign in.",
+  "Cuenta activada": "Account activated",
+  "Hemos escrito a {address}. Abre el enlace que encontrarás allí para activar tu cuenta: caduca en 48 horas.": "We have written to {address}. Open the link you will find there to activate your account; it expires in 48 hours.",
+  "Ir a entrar": "Go to sign in",
+  "Ir a presentaciones": "Go to introductions",
+  "No hemos podido activar la cuenta": "We could not activate the account",
+  "Revisa tu correo": "Check your e-mail",
+  "Si el enlace ha caducado, inicia sesión con tu usuario y contraseña: te enviaremos uno nuevo. Si la cuenta ya no existe, puedes": "If the link has expired, sign in with your username and password: we will send you a new one. If the account no longer exists, you can",
+  "Si no te llega en unos minutos, mira en la carpeta de correo no deseado. Si esa dirección ya tenía una cuenta, el mensaje te recordará con qué usuario entrar.": "If it does not arrive within a few minutes, check your spam folder. If that address already had an account, the message will remind you which username to sign in with.",
+  "Tu dirección queda confirmada y ya has entrado. Bienvenida, bienvenido: cuando quieras, preséntate.": "Your address is confirmed and you are signed in. Welcome: introduce yourself whenever you like.",
+  "registrarte de nuevo": "register again"
 }

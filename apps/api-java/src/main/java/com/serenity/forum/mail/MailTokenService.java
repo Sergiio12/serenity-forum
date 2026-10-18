@@ -26,7 +26,7 @@ public class MailTokenService {
 
     /** What a link is for; a confirmation token cannot unsubscribe and vice versa. */
     public enum Purpose {
-        CONFIRM, UNSUBSCRIBE
+        CONFIRM, UNSUBSCRIBE, VERIFY_EMAIL
     }
 
     /** A verified token: who it names and what it allows. */

@@ -9,6 +9,14 @@
     <span class="brand-sub">{{ 'foro de salud mental' | t }}</span>
   </div>
 
+  @if (awaitingEmail(); as address) {
+    <section class="card auth-card" role="status" aria-live="polite">
+      <h1 class="auth-title">{{ 'Revisa tu correo' | t }}</h1>
+      <p>{{ 'Hemos escrito a {address}. Abre el enlace que encontrarás allí para activar tu cuenta: caduca en 48 horas.' | t: { address } }}</p>
+      <p class="muted">{{ 'Si no te llega en unos minutos, mira en la carpeta de correo no deseado. Si esa dirección ya tenía una cuenta, el mensaje te recordará con qué usuario entrar.' | t }}</p>
+      <p class="auth-switch muted"><a routerLink="/login" [queryParams]="loginParams()">{{ 'Ir a entrar' | t }}</a></p>
+    </section>
+  } @else {
   <section class="card auth-card">
     <h1 class="auth-title">{{ 'Crear cuenta' | t }}</h1>
 
@@ -80,6 +88,7 @@
 
     <p class="auth-switch muted">{{ '¿Ya tienes cuenta?' | t }} <a routerLink="/login" [queryParams]="loginParams()">{{ 'Entrar' | t }}</a></p>
   </section>
+  }
 
   <p class="auth-crisis"><app-crisis-line [helpLink]="true" /></p>
 </div>

@@ -147,6 +147,18 @@ public class ForumUser extends AuditableEntity {
     @Column(name = "deletion_requested_at")
     private Instant deletionRequestedAt;
 
+    /**
+     * When the e-mail address was confirmed (ADR 0035). Null while the member
+     * has not opened the verification link; accounts older than V56 carry
+     * their creation instant. Confirmed by default so that every other way of
+     * creating a member —seed, imports— yields a usable account; only the
+     * registration with a mail relay clears it. Not audited: a state, not a
+     * decision.
+     */
+    @NotAudited
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt = Instant.now();
+
     public Long getId() {
         return id;
     }
@@ -378,5 +390,18 @@ public class ForumUser extends AuditableEntity {
 
     public void setTotpEnabled(boolean totpEnabled) {
         this.totpEnabled = totpEnabled;
+    }
+
+    public Instant getEmailVerifiedAt() {
+        return emailVerifiedAt;
+    }
+
+    public void setEmailVerifiedAt(Instant emailVerifiedAt) {
+        this.emailVerifiedAt = emailVerifiedAt;
+    }
+
+    /** Whether the address was confirmed; pending accounts cannot sign in. */
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
     }
 }

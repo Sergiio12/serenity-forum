@@ -32,6 +32,7 @@ public final class PublicRoutes {
      */
     public static final String[] PUBLIC_ANY = {
         "/api/auth/register", "/api/auth/login", "/api/auth/login/verify", "/api/auth/username-available",
+        "/api/auth/verify-email",
         "/api/notifications/stream", "/api/search/quick", "/api/digest/confirm", "/api/digest/unsubscribe",
     };
 

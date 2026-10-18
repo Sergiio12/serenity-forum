@@ -1,21 +1,23 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
+import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 
-/** Which of the two links in the digest mails this page serves. */
-export type EmailLinkAction = 'confirm' | 'unsubscribe';
+/** Which of the mail links this page serves: the two of the digest, or the account activation. */
+export type EmailLinkAction = 'confirm' | 'unsubscribe' | 'verify';
 
 /**
- * The landing page of the links inside the digest mails (ADR 0024):
- * `/correo/confirmar?token=` and `/correo/baja?token=`. No session is needed
+ * The landing page of the links inside the mails: the digest ones (ADR 0024,
+ * `/correo/confirmar?token=` and `/correo/baja?token=`) and the account
+ * activation (ADR 0035, `/correo/verificar?token=`). No session is needed
  * —the token is the proof— and the page does one thing, says how it went and
- * offers the way back. Unsubscribing is deliberately not behind a button: the
- * link itself is the one click the mail promised.
+ * offers the way back. Nothing is behind a button: the link itself is the one
+ * click the mail promised. Activating also opens the first session.
  */
 @Component({
   selector: 'app-email-link',
@@ -27,11 +29,19 @@ export type EmailLinkAction = 'confirm' | 'unsubscribe';
       @switch (outcome()) {
         @case ('working') {
           <h1>{{ 'Un momento…' | t }}</h1>
-          <p>{{ action() === 'confirm' ? ('Confirmando tu dirección de correo.' | t) : ('Dándote de baja del resumen semanal.' | t) }}</p>
+          @switch (action()) {
+            @case ('confirm') { <p>{{ 'Confirmando tu dirección de correo.' | t }}</p> }
+            @case ('verify') { <p>{{ 'Activando tu cuenta.' | t }}</p> }
+            @default { <p>{{ 'Dándote de baja del resumen semanal.' | t }}</p> }
+          }
         }
         @case ('done') {
           <p class="mark" aria-hidden="true"><app-icon name="check" [size]="28" /></p>
-          @if (action() === 'confirm') {
+          @if (action() === 'verify') {
+            <h1>{{ 'Cuenta activada' | t }}</h1>
+            <p>{{ 'Tu dirección queda confirmada y ya has entrado. Bienvenida, bienvenido: cuando quieras, preséntate.' | t }}</p>
+            <p><a class="btn btn-brand" routerLink="/c/presentaciones">{{ 'Ir a presentaciones' | t }}</a></p>
+          } @else if (action() === 'confirm') {
             <h1>{{ 'Dirección confirmada' | t }}</h1>
             <p>{{ 'A partir de ahora recibirás el resumen semanal los lunes. Si una semana no hay nada nuevo, no se envía; y cada correo lleva un enlace para dejar de recibirlo.' | t }}</p>
           } @else {
@@ -41,12 +51,21 @@ export type EmailLinkAction = 'confirm' | 'unsubscribe';
           }
         }
         @default {
-          <h1>{{ action() === 'confirm' ? ('No hemos podido confirmar la dirección' | t) : ('No hemos podido darte de baja' | t) }}</h1>
+          @switch (action()) {
+            @case ('confirm') { <h1>{{ 'No hemos podido confirmar la dirección' | t }}</h1> }
+            @case ('verify') { <h1>{{ 'No hemos podido activar la cuenta' | t }}</h1> }
+            @default { <h1>{{ 'No hemos podido darte de baja' | t }}</h1> }
+          }
           <p>{{ error() }}</p>
-          <p>{{ 'Puedes gestionar el resumen desde' | t }}
-            <a routerLink="/ajustes" [queryParams]="{ tab: 'notificaciones' }">{{ 'Ajustes › Notificaciones' | t }}</a>
-            @if (action() === 'unsubscribe') { {{ '(ahí la baja funciona siempre, sin enlace)' | t }} }.
-          </p>
+          @if (action() === 'verify') {
+            <p>{{ 'Si el enlace ha caducado, inicia sesión con tu usuario y contraseña: te enviaremos uno nuevo. Si la cuenta ya no existe, puedes' | t }}
+              <a routerLink="/register">{{ 'registrarte de nuevo' | t }}</a>.</p>
+          } @else {
+            <p>{{ 'Puedes gestionar el resumen desde' | t }}
+              <a routerLink="/ajustes" [queryParams]="{ tab: 'notificaciones' }">{{ 'Ajustes › Notificaciones' | t }}</a>
+              @if (action() === 'unsubscribe') { {{ '(ahí la baja funciona siempre, sin enlace)' | t }} }.
+            </p>
+          }
         }
       }
       <nav class="shortcuts" [attr.aria-label]="'Volver' | t">
@@ -68,6 +87,7 @@ export type EmailLinkAction = 'confirm' | 'unsubscribe';
 })
 export class EmailLinkComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly auth = inject(AuthStore);
   private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
 
@@ -83,7 +103,8 @@ export class EmailLinkComponent implements OnInit {
       this.fail(this.i18n.t('Al enlace le falta el código. Ábrelo tal y como venía en el correo.'));
       return;
     }
-    const call = this.action() === 'confirm' ? this.api.confirmDigest(token) : this.api.unsubscribeDigest(token);
+    const call = this.action() === 'verify' ? this.auth.verifyEmail(token)
+      : this.action() === 'confirm' ? this.api.confirmDigest(token) : this.api.unsubscribeDigest(token);
     call.subscribe({
       next: () => this.outcome.set('done'),
       error: (err: unknown) => this.fail(problemMessage(err, this.i18n.t('El enlace no es válido o ha caducado.'))),

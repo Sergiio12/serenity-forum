@@ -1,11 +1,13 @@
 package com.serenity.forum.auth;
 
+import com.serenity.forum.mail.MailTokenRequest;
 import com.serenity.forum.security.ClientIp;
 import com.serenity.forum.security.LoginRateGuard;
 import com.serenity.forum.user.SelfDto;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,10 +37,20 @@ public class AuthController {
      * Creates a new account.
      */
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request,
+            HttpServletRequest http) {
         rateGuard.checkRegister(ClientIp.of(http));
-        return authService.register(request, ClientIp.of(http));
+        AuthResponse response = authService.register(request, ClientIp.of(http));
+        // 202: taken, but the mailbox decides (ADR 0035). 201: the session is open.
+        return ResponseEntity.status(response.emailVerificationPending() ? HttpStatus.ACCEPTED : HttpStatus.CREATED)
+                .body(response);
+    }
+
+    /** The link in the verification mail: no session needed, the token is the proof. */
+    @PostMapping("/verify-email")
+    public AuthResponse verifyEmail(@Valid @RequestBody MailTokenRequest request, HttpServletRequest http) {
+        rateGuard.checkRegister(ClientIp.of(http));
+        return authService.verifyEmail(request.token());
     }
 
     /**

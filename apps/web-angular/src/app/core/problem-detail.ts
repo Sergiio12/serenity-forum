@@ -14,6 +14,19 @@ export interface ProblemDocument {
   status?: number;
   detail?: string;
   errors?: string[];
+  /** RFC 9457 type; the API only sets it when the client is meant to branch on it. */
+  type?: string;
+}
+
+/** The problem types the API names (`urn:serenity:problem:<name>`). */
+export const PROBLEM_TYPES = {
+  /** Right password, address never confirmed; the API already re-sent the link. */
+  emailUnverified: 'urn:serenity:problem:email-unverified',
+} as const;
+
+/** Whether the error is a problem document of the given named type. */
+export function isProblemType(error: unknown, type: string): boolean {
+  return problemOf(error)?.type === type;
 }
 
 type ProblemCarrier = {

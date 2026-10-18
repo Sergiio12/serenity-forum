@@ -13,6 +13,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
   let available: boolean;
   let registerCalls: Array<{ username: string; email: string; password: string; inviteCode: string | undefined }>;
   let registerFails: boolean;
+  let registerPending: boolean;
   let router: Router;
   let queryParams: Record<string, string>;
 
@@ -27,6 +28,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     available = true;
     registerCalls = [];
     registerFails = false;
+    registerPending = false;
     queryParams = {};
     TestBed.configureTestingModule({
       imports: [RegisterComponent],
@@ -51,8 +53,11 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
           useValue: {
             register: (username: string, email: string, password: string, inviteCode?: string) => {
               registerCalls.push({ username, email, password, inviteCode });
-              return registerFails
-                ? throwError(() => ({ error: { detail: 'Ya existe una cuenta con ese correo.' } }))
+              if (registerFails) {
+                return throwError(() => ({ error: { detail: 'Ya existe una cuenta con ese correo.' } }));
+              }
+              return registerPending
+                ? of({ token: null, user: null, emailVerificationPending: true })
                 : of({ token: 'jwt', user: null });
             },
           },
@@ -151,6 +156,26 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.submit();
     expect(component.error()).toBe('Ya existe una cuenta con ese correo.');
     expect(component.sending()).toBe(false);
+  });
+
+  it('con verificación por correo, el alta no navega: muestra a qué dirección se escribió', () => {
+    registerPending = true;
+    const component = setup();
+    component.username.set('brisa_leve');
+    component.usernameStatus.set('free');
+    component.email.set('brisa@correo.es');
+    component.password.set('Password123');
+    component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
+
+    component.submit();
+    fixture.detectChanges();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    expect(component.awaitingEmail()).toBe('brisa@correo.es');
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Revisa tu correo');
+    expect(el.textContent).toContain('brisa@correo.es');
+    expect(el.querySelector('form')).toBeNull();
   });
 
   it('con returnUrl, el alta vuelve a donde iba el visitante y «Entrar» lo conserva', () => {

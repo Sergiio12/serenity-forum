@@ -66,6 +66,7 @@ public class AuthService {
     private final AuditService audit;
     private final TotpService totp;
     private final UserLoginIpRepository loginIps;
+    private final EmailVerificationService emailVerification;
 
     /**
      * Short-lived second-factor challenges (TOTP enabled): the password was
@@ -82,7 +83,7 @@ public class AuthService {
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
             UserMapper userMapper, SiteConfigService siteConfig, InviteService invites, AuditService audit,
-            TotpService totp, UserLoginIpRepository loginIps) {
+            TotpService totp, UserLoginIpRepository loginIps, EmailVerificationService emailVerification) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -92,6 +93,7 @@ public class AuthService {
         this.audit = audit;
         this.totp = totp;
         this.loginIps = loginIps;
+        this.emailVerification = emailVerification;
         this.timingMitigationHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -128,8 +130,18 @@ public class AuthService {
         if (isReserved(request.username())) {
             throw new ConflictException("Ese nombre de usuario está reservado para el equipo.");
         }
+        boolean verifying = emailVerification.required();
         if (userRepository.existsByEmailIgnoreCase(request.email())) {
-            throw new ConflictException("Ese correo electrónico ya está registrado.");
+            if (!verifying) {
+                throw new ConflictException("Ese correo electrónico ya está registrado.");
+            }
+            // Same answer as a fresh sign-up (S-18): the mailbox, not the form,
+            // tells its owner that the address already has an account.
+            userRepository.findByUsernameIgnoreCaseOrEmailIgnoreCase(request.email(), request.email())
+                    .ifPresent(emailVerification::notifyExistingAccount);
+            audit.record(request.username(), "register_existing_email",
+                    "Alta con una dirección ya registrada; aviso enviado a su dueño, ninguna cuenta creada");
+            return AuthResponse.pendingEmail();
         }
         boolean founder = userRepository.count() == 0;
         ForumUser user = new ForumUser();
@@ -140,15 +152,32 @@ public class AuthService {
         user.setCreatedAt(Instant.now());
         user.setLastSeenAt(Instant.now());
         user.setLastIp(clientIp);
+        user.setEmailVerifiedAt(verifying ? null : Instant.now());
         ForumUser saved = userRepository.save(user);
         if (invite != null) {
             invites.consume(invite, saved.getUsername());
         }
-        audit.record(saved.getUsername(), "register", founder
+        audit.record(saved.getUsername(), "register", (founder
                 ? "Cuenta creada como administradora: primera cuenta de un foro vacío"
-                : inviteRequired ? "Cuenta creada con invitación" : "Cuenta creada (registro abierto)");
+                : inviteRequired ? "Cuenta creada con invitación" : "Cuenta creada (registro abierto)")
+                + (verifying ? "; pendiente de confirmar el correo" : ""));
+        if (verifying) {
+            // A refused mail rolls the whole sign-up back: nothing pending is left behind.
+            emailVerification.sendLink(saved);
+            return AuthResponse.pendingEmail();
+        }
         return new AuthResponse(jwtService.generateToken(saved.getUsername(), saved.getRole().name(),
                 saved.getTokenVersion()), userMapper.toSelf(saved));
+    }
+
+    /**
+     * The link in the verification mail (ADR 0035): confirms the address and
+     * opens the first session, so the person lands inside the forum.
+     */
+    public AuthResponse verifyEmail(String token) {
+        ForumUser user = emailVerification.verify(token);
+        return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getRole().name(),
+                user.getTokenVersion()), userMapper.toSelf(user));
     }
 
     /**
@@ -172,6 +201,11 @@ public class AuthService {
             // password wrong.
             if (!passwordMatches || user == null || user.isDeleted()) {
                 throw new BadCredentialsException("Credenciales incorrectas.");
+            }
+            if (!user.isEmailVerified()) {
+                // Right password, unopened link: send it again and say so (ADR 0035).
+                emailVerification.resendLink(user);
+                throw new EmailUnverifiedException();
             }
             rehashIfWeaker(user, request.password(), storedHash);
             // The only moment the clear password is at hand: the advice is
