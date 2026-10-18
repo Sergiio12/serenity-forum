@@ -427,6 +427,7 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V53     | `notifications.template` y `notifications.args` (+ `_aud`, ADR 0030): plantilla española y argumentos JSON con los que se compone el aviso en el idioma de quien lee; nulas en las filas anteriores, que se sirven con `message`. |
 | V54     | `user_settings.show_birthday` (S-06, ADR 0033): si los demás ven el día y el mes de nacimiento, la edad y la entrada del widget de cumpleaños; la fecha completa solo la ve su dueño. Verdadero por defecto. |
 | V55     | `users_aud` pierde `password_hash`, `totp_secret`, `email`, `last_ip`, `birth_date`, `bio`, `location`, `gender`, `signature` y `last_section` (S-17, ADR 0034): el historial responde quién y cuándo, no qué hash o qué correo había. Única migración destructiva de columnas; los campos son `@NotAudited` desde esta versión. |
+| V56     | `users.email_verified_at` (S-18, ADR 0035): nulo mientras el alta espera el enlace de activación; las cuentas existentes se rellenan con `created_at`. Solo se deja vacío cuando hay remitente de correo; la purga de altas sin confirmar lo consulta. |
 
 Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V54`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 

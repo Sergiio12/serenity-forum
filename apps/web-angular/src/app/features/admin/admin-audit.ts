@@ -16,6 +16,9 @@ import { Translate, tk, untranslated } from '../../core/i18n/i18n.service';
  */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   register: tk('Registro de cuenta'),
+  email_verified: tk('Correo confirmado'),
+  register_existing_email: tk('Alta con correo ya registrado'),
+  register_expired: tk('Alta sin confirmar eliminada'),
   login_failed: tk('Acceso rechazado'),
   totp_enabled: tk('Segundo factor activado'),
   totp_disabled: tk('Segundo factor desactivado'),

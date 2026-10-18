@@ -1946,5 +1946,8 @@
   "Si el enlace ha caducado, inicia sesión con tu usuario y contraseña: te enviaremos uno nuevo. Si la cuenta ya no existe, puedes": "If the link has expired, sign in with your username and password: we will send you a new one. If the account no longer exists, you can",
   "Si no te llega en unos minutos, mira en la carpeta de correo no deseado. Si esa dirección ya tenía una cuenta, el mensaje te recordará con qué usuario entrar.": "If it does not arrive within a few minutes, check your spam folder. If that address already had an account, the message will remind you which username to sign in with.",
   "Tu dirección queda confirmada y ya has entrado. Bienvenida, bienvenido: cuando quieras, preséntate.": "Your address is confirmed and you are signed in. Welcome: introduce yourself whenever you like.",
-  "registrarte de nuevo": "register again"
+  "registrarte de nuevo": "register again",
+  "Correo confirmado": "E-mail confirmed",
+  "Alta con correo ya registrado": "Sign-up with an already registered e-mail",
+  "Alta sin confirmar eliminada": "Unconfirmed sign-up removed"
 }

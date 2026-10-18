@@ -4,6 +4,45 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.124.0] — 2026-10-18
+
+### Seguridad y límites
+
+- **El alta verifica el correo cuando el foro tiene remitente, y responde igual exista o no
+  la dirección** (S-18, BACKLOG B-53, ADR 0035). `POST /api/auth/register` ya no contesta
+  `409 «correo ya registrado»` donde hay SMTP: responde `202 {emailVerificationPending: true}`
+  sin sesión, byte a byte igual en los dos casos, y es el buzón quien distingue —un enlace de
+  activación de 48 horas para la cuenta nueva o un aviso «ya tienes una cuenta (usuario X)»
+  para la dirección repetida—. El nuevo `POST /api/auth/verify-email {token}` confirma la
+  dirección, lo anota en la auditoría (`email_verified`) y abre la primera sesión. Entrar con
+  la contraseña correcta y el correo sin confirmar responde `403` con
+  `type: urn:serenity:problem:email-unverified` y reenvía el enlace (3 por hora y cuenta). Si
+  el relé rechaza el correo, el alta se deshace entera (`503`). Las altas que no se confirman
+  en siete días se eliminan físicamente (`EmailVerificationMaintenance`, `register_expired`) y
+  devuelven el nombre de usuario y la invitación que gastaron. **Sin remitente nada cambia**;
+  `serenity.mail.verify-registration=false` lo apaga aun con remitente.
+- **Migración V56** (H2 y PostgreSQL): `users.email_verified_at`, rellenado con `created_at`
+  en las cuentas existentes; la entidad lo rellena por defecto, de modo que la semilla y
+  cualquier otra vía de alta producen cuentas utilizables.
+- Los problemas de la API pueden llevar `type` (RFC 9457, `urn:serenity:problem:<nombre>`)
+  cuando el cliente debe decidir algo a partir de ellos; el texto sigue siendo libre.
+
+### Interfaz
+
+- Tras un alta pendiente la pantalla de registro muestra «Revisa tu correo» con la
+  dirección escrita; `/correo/verificar?token=` reutiliza la página de los enlaces del
+  resumen y, al activar, deja la sesión abierta; el `403` del login se presenta como aviso
+  persistente, no como error. Etiquetas del registro de seguridad para los tres códigos
+  nuevos; 15 claves i18n nuevas en la SPA y 10 en el servidor.
+
+### Verificación
+
+- `EmailVerificationFlowTest` (5): alta → 403 con reenvío → activación con sesión → login;
+  dirección repetida con respuesta idéntica y aviso al titular sin dejar el correo en la
+  auditoría; relé caído sin cuenta residual; token de otro propósito rechazado; purga que
+  respeta altas recientes y confirmadas. Specs Jest nuevos en registro, login y
+  `email-link`. Suite Java 537/537, Jest 740/740.
+
 ## [2.123.0] — 2026-10-17
 
 ### Seguridad y límites

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 
 import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
@@ -103,7 +104,7 @@ export class EmailLinkComponent implements OnInit {
       this.fail(this.i18n.t('Al enlace le falta el código. Ábrelo tal y como venía en el correo.'));
       return;
     }
-    const call = this.action() === 'verify' ? this.auth.verifyEmail(token)
+    const call: Observable<unknown> = this.action() === 'verify' ? this.auth.verifyEmail(token)
       : this.action() === 'confirm' ? this.api.confirmDigest(token) : this.api.unsubscribeDigest(token);
     call.subscribe({
       next: () => this.outcome.set('done'),
