@@ -43,12 +43,20 @@ public class ForumUser extends AuditableEntity {
     @Column(nullable = false, unique = true, length = 20)
     private String username;
 
+    /*
+     * Personal and secret fields are kept out of the revision history (S-17,
+     * ADR 0034): users_aud answers "who changed this row and when", never
+     * "what was the hash, the e-mail or the address at the time".
+     */
+    @NotAudited
     @Column(nullable = false, unique = true, length = 120)
     private String email;
 
+    @NotAudited
     @Column(nullable = false)
     private String passwordHash;
 
+    @NotAudited
     @Column(length = 500)
     private String bio;
 
@@ -57,9 +65,11 @@ public class ForumUser extends AuditableEntity {
     @Column(name = "avatar_key", length = 80)
     private String avatarKey;
 
+    @NotAudited
     @Column(length = 100)
     private String location;
 
+    @NotAudited
     @Column(length = 300)
     private String signature;
 
@@ -77,10 +87,12 @@ public class ForumUser extends AuditableEntity {
     private int tokenVersion = 0;
 
     /** Address of the last successful access, for staff investigations only. */
+    @NotAudited
     @Column(name = "last_ip", length = 45)
     private String lastIp;
 
     /** Base32 shared secret of the TOTP second factor, empty until set up. */
+    @NotAudited
     @Column(name = "totp_secret", length = 64)
     private String totpSecret;
 
@@ -88,13 +100,16 @@ public class ForumUser extends AuditableEntity {
     private boolean totpEnabled = false;
 
     /** Self-described gender: MALE, FEMALE, OTHER or null when undisclosed. */
+    @NotAudited
     @Column(length = 10)
     private String gender;
 
     /** Section of the forum the member is currently viewing, for "viewing X". */
+    @NotAudited
     @Column(length = 80)
     private String lastSection;
 
+    @NotAudited
     @Column(name = "birth_date")
     private java.time.LocalDate birthDate;
 

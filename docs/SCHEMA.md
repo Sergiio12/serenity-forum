@@ -4,7 +4,7 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**54 migraciones (última V54) · 55 tablas de aplicación (+26 sombra `_aud`) · 685 columnas · 75 claves foráneas · 51 índices**
+**55 migraciones (última V55) · 55 tablas de aplicación (+26 sombra `_aud`) · 685 columnas · 75 claves foráneas · 51 índices**
 
 ```mermaid
 erDiagram

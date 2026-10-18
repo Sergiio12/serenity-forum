@@ -7,6 +7,8 @@ El dialecto que cubre es el del repositorio (H2 por Flyway):
   [ON DELETE …], PRIMARY KEY (…), UNIQUE (…))``
 - ``ALTER TABLE t ADD COLUMN c TYPE …``  ·  ``ALTER TABLE t ALTER COLUMN c ...``
   (``SET NOT NULL``, ``DROP NOT NULL``/``SET NULL``, ``SET DATA TYPE``/``TYPE``)
+- ``ALTER TABLE t DROP COLUMN c`` (una columna por sentencia, la grafía que
+  vale igual en H2 y en PostgreSQL)
 - ``ALTER TABLE t ALTER COLUMN a RENAME TO b`` (H2) y
   ``ALTER TABLE t RENAME COLUMN a TO b`` (PostgreSQL, y también H2)
 - ``ALTER TABLE t ADD CONSTRAINT ... UNIQUE/PRIMARY KEY/FOREIGN KEY …``
@@ -31,6 +33,9 @@ MIGRATION_PATTERN = re.compile(r"^V(\d+)__([a-z0-9_]+)\.sql$")
 _CREATE_TABLE = re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s*\(", re.I)
 _ALTER_ADD_COLUMN = re.compile(
     r"ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s+([\s\S]*)", re.I
+)
+_ALTER_DROP_COLUMN = re.compile(
+    r"ALTER\s+TABLE\s+(\w+)\s+DROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?(\w+)", re.I
 )
 _ALTER_SET_NOT_NULL = re.compile(
     r"ALTER\s+TABLE\s+(\w+)\s+ALTER\s+COLUMN\s+(\w+)\s+SET\s+NOT\s+NULL", re.I
@@ -234,6 +239,14 @@ def apply_alter_table(schema: Schema, statement: str) -> None:
         if column and table.column_named(column.name) is None:
             table.columns.append(column)
         return
+    drop_column = _ALTER_DROP_COLUMN.match(statement)
+    if drop_column:
+        table = schema.tables.get(drop_column.group(1))
+        gone = drop_column.group(2)
+        if table is not None:
+            table.columns = [c for c in table.columns if c.name != gone]
+            table.indexes = [i for i in table.indexes if not _index_mentions(i, gone)]
+        return
     set_not_null = _ALTER_SET_NOT_NULL.match(statement)
     if set_not_null:
         table = schema.tables.get(set_not_null.group(1))
@@ -289,6 +302,12 @@ def apply_alter_table(schema: Schema, statement: str) -> None:
                     if column:
                         column.unique = True
         return
+
+
+def _index_mentions(index: str, column: str) -> bool:
+    """Si el índice (`[UNIQUE ]nombre ON (a, b)`) cubre la columna: cae con ella."""
+    inside = index[index.find("(") + 1:index.rfind(")")]
+    return column in _csv(inside)
 
 
 def apply_statement(schema: Schema, statement: str) -> None:

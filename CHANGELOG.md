@@ -4,6 +4,36 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.123.0] — 2026-10-17
+
+### Seguridad y límites
+
+- **El historial de la fila de miembro deja de guardar datos personales y secretos**
+  (S-17, BACKLOG B-52, ADR 0034). Envers copiaba en cada revisión de `users_aud` el hash de
+  la contraseña, el secreto TOTP, el correo, la última IP, la fecha de nacimiento, la
+  biografía, la ubicación, el género, la firma y la sección visitada; nada en la aplicación
+  leía esos valores y quedaban fuera del alcance de la baja de cuenta y de la retención de
+  IPs. Los diez campos pasan a `@NotAudited` y la **migración V55** (H2 y PostgreSQL) elimina
+  las diez columnas con lo que contuvieran, por decisión del propietario del foro. La
+  cronología quién/cuándo, el usuario, el rol y las sanciones se conservan. Un inicio de
+  sesión ya no abre revisión.
+- Auditoría de seguridad: tercera pasada documentada (`docs/security/AUDITORIA-2026-10.md`),
+  con lo revisado que salió bien y el hallazgo S-18 pendiente (el alta confirma correos ya
+  registrados; B-53, depende de verificación de correo con SMTP).
+
+### Herramientas
+
+- `tools/schema-map` entiende `ALTER TABLE … DROP COLUMN` (una columna por sentencia, con
+  o sin `IF EXISTS`) y retira los índices que la cubrían; prueba nueva (27 en total). Sin
+  ello, `make postgres-migrate` daba por presentes las columnas eliminadas.
+
+### Verificación
+
+- `UserRevisionPrivacyFlowTest` (2): tras alta, perfil completo y cambio de contraseña
+  ninguna revisión lleva los campos; la tabla no tiene las columnas; la baja conserva la
+  cronología. Suite Java 532/532; `make postgres-migrate` contra PostgreSQL 16 real;
+  `schema-check`, `schema-parity`, `audit` (guardián con la excepción anotada en V55).
+
 ## [2.122.1] — 2026-10-17
 
 ### Cambiado

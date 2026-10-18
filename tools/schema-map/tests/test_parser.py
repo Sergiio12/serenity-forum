@@ -194,6 +194,20 @@ class EvolutionTest(unittest.TestCase):
         self.assertNotIn("posts", schema.tables)
         self.assertIn("users", schema.tables)
 
+    def test_drop_column_removes_it_and_the_indexes_that_covered_it(self) -> None:
+        v4 = (
+            "ALTER TABLE users DROP COLUMN bio; -- guard:allow destructive-migration\n"
+            "ALTER TABLE users DROP COLUMN IF EXISTS created_at;\n"
+            "ALTER TABLE users DROP COLUMN no_existe;\n"
+        )
+        folder = self._folder({"V1__a.sql": V1, "V2__b.sql": V2, "V4__d.sql": v4})
+        schema, _ = build_schema(folder)
+        users = schema.require("users")
+        self.assertIsNone(users.column_named("bio"))
+        self.assertIsNone(users.column_named("created_at"))
+        self.assertIsNotNone(users.column_named("username"))
+        self.assertFalse(any("created_at" in index for index in users.indexes))
+
     def test_compare_accepts_deliberate_dialect_type_adaptations(self) -> None:
         from serenity_schema_map.parser import apply_create_table
 

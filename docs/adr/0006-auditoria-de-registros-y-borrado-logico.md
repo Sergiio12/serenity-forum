@@ -462,6 +462,11 @@ Las cinco fases están hechas y verificadas: 155 tests de la API, 97 de la SPA,
 Checkstyle, ESLint, el build de producción con plantillas estrictas y el guard en
 verde.
 
+> **Nota (2026-10-17, ADR 0034).** Envers copia todas las columnas auditadas en cada
+> revisión. Los campos personales y secretos de `ForumUser` quedan fuera del historial y
+> V55 eliminó sus columnas de `users_aud`. Regla desde entonces: lo que la consola de
+> auditoría no muestra, no se audita.
+
 ## Anexo de la fase 5: lo que Envers no cuenta en su documentación
 
 Tres cosas se aprendieron ejecutando, no leyendo, y las tres cambiaron el código:

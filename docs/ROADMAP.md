@@ -58,6 +58,7 @@ Leyenda: ✅ hecho · 🔜 siguiente · ⏳ planificado · 💡 idea a estudiar
 | Señales de apoyo: detectar lenguaje de riesgo, acompañar al autor y avisar al equipo sin bloquear | ✅ v2.84.0 (ADR 0012): léxico curado por la administración, tarjeta de recursos, cola `Moderación › Señales` con revisión humana y retención de 180 días; denuncia «me preocupa esta persona» |
 | Mis datos: el miembro descarga todo lo que escribió sin pedírselo a nadie | ✅ v2.85.0 (ADR 0013): `GET /members/me/export`, JSON con solo lo propio (privados: solo sus mensajes), 3 al día, secciones acotadas, rastro `data_exported`; botón en Ajustes › Privacidad |
 | Fecha de nacimiento minimizada: la completa solo la ve su dueño; día-mes, edad e interruptor «Mostrar mi cumpleaños y mi edad» para el resto | ✅ v2.122.0 (S-06, ADR 0033, B-51) |
+| Historial de miembro sin datos personales: `users_aud` ya no copia hash, secreto TOTP, correo, IP ni datos del perfil; V55 elimina las columnas | ✅ v2.123.0 (S-17, ADR 0034, B-52) |
 
 ## F4 — Plataforma y alcance
 

@@ -79,7 +79,7 @@ salir. Necesita que el paquete offline traiga `postgresql` y
 `flyway-database-postgresql` (ambos `runtime` en el pom); si no los trae, lo dice
 y remite a regenerar la rama `ci/deps-cache`.
 
-El smoke arranca el contexto Spring completo (las 55 migraciones del dialecto y
+El smoke arranca el contexto Spring completo (las 56 migraciones del dialecto y
 `ddl-auto: validate`), comprueba que `flyway_schema_history` tiene una fila por
 fichero de `db/migration-postgres` —el número se lee del classpath, no se
 escribe a mano— y que V27, V45 y V49 dejaron su huella; después recorre, por

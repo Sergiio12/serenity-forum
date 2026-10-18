@@ -225,6 +225,29 @@ pero no ejecutados. Antes de desplegar: `docker compose config` y
 `nginx -t` dentro de la imagen (`deploy/README.md` lo explica, con la vuelta
 atrás de `read_only` si alguna ruta de escritura se nos ha pasado).
 
+## Tercera pasada (2026-10-17, v2.123.0): privacidad de lo que se guarda y de lo que se enseña
+
+Cerrada S-06, la tercera pasada recorrió lo que la API enseña de un miembro a
+quien no es él (`MemberCardDto`, `MemberProfileDto`, seguidores, muro, widget
+de conectados, búsqueda, exportación) y, por primera vez, **lo que la base de
+datos conserva aunque nadie lo lea**: las tablas sombra `_aud` de Envers (ADR
+0006), la baja de cuenta (`AccountErasureService`, `PersonalDataEraser`) y las
+avatares subidos. Método: lectura de los DTO y de cada `@Audited`, consultas
+reales a H2 tras una sesión de pruebas, y la baja completa de una cuenta de
+prueba mirando después qué quedaba en cada tabla.
+
+Lo que salió bien: la tarjeta ya oculta sanciones y presencia a quien no debe;
+los avatares se recodifican a JPEG (sin EXIF, sin GPS); el perfil no filtra
+hilos en revisión ni mensajes en cuarentena; `login` responde igual exista o
+no la cuenta, con hash señuelo; la baja borra diario de ánimo, suscripciones,
+direcciones de acceso y sus tablas `_aud`; `PushSubscription` ya excluía del
+historial su `endpoint` y sus claves.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-17 | ALTO | `users_aud` guardaba, en **cada revisión** de la fila de miembro, una copia de `password_hash`, `totp_secret`, `email`, `last_ip`, `birth_date`, `bio`, `location`, `gender`, `signature` y `last_section`. Consecuencias: cambiar la contraseña o desactivar el segundo factor no retiraba el hash ni el secreto anteriores; la baja de cuenta anulaba la fila viva pero las revisiones seguían con todo; la retención de 90 días de IPs (`LoginIpMaintenance`) no alcanzaba a las copias; y una tabla que nada lee (`RecordAuditRepository.history` solo consulta `rev`, `revtype`, fecha y actor) era el sitio con más datos personales del esquema. | corregido (ADR 0034): los diez campos pasan a `@NotAudited` en `ForumUser`; **V55** elimina las diez columnas de `users_aud` con lo que guardaran (decisión del propietario, 2026-10-17); la cronología quién/cuándo, el usuario, el rol y las sanciones se conservan. Envers ya no abre revisión cuando solo cambian esos campos (un inicio de sesión ya no deja fila). `UserRevisionPrivacyFlowTest` (2) y `make postgres-migrate` contra PostgreSQL real; el lector de `schema-map` aprende `DROP COLUMN` |
+| S-18 | MEDIO | `POST /api/auth/register` responde 409 «Ese correo electrónico ya está registrado»: confirma a quien pregunte que una dirección tiene cuenta en un foro de salud mental. El guardián (10 altas/hora por dirección) y `limit_req` de nginx (20/min) frenan el barrido masivo, no la consulta puntual. | **pendiente** (B-53): la respuesta indistinguible exige verificar el correo al registrarse (alta siempre «te hemos escrito», y al correo ya registrado le llega «ya tienes cuenta»), lo que depende de SMTP configurado (ADR 0024 lo hace opcional). Se hará cuando el correo sea obligatorio en el despliegue o como rama condicionada a `serenity.mail.host` |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
@@ -232,4 +255,5 @@ atrás de `read_only` si alguna ruta de escritura se nos ha pasado).
 | B-38 | Spring Boot 4.x (salto mayor, una ronda propia) — fase 0 en v2.116.0: `docs/BOOT4-MIGRACION.md`, ADR 0029, `make boot4-readiness` | BACKLOG, ROADMAP |
 | — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
 | — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |
+| S-18 | Verificación de correo en el alta para no confirmar direcciones registradas (B-53) | BACKLOG |
 | S-13/S-14 | Ejecutar `nginx -t` y `docker compose config` con la configuración nueva en un host con Docker; ajustar `limit_req` si el tráfico real lo pide | operación |
