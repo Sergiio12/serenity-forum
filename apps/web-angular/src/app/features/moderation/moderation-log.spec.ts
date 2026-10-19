@@ -170,7 +170,7 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.overview()?.quarantined).toBe(2);
     component.selectTab('quarantine');
     fixture.detectChanges();
-    const badge = fixture.nativeElement.querySelector('.console-tabs button[aria-selected="true"] .tab-badge');
+    const badge = fixture.nativeElement.querySelector('.console-side button[aria-selected="true"] .tab-badge');
     expect(badge?.textContent?.trim()).toBe('2');
 
     const before = overviewCalls;

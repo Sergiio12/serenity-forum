@@ -351,14 +351,13 @@ public class ModerationService {
 
     /**
      * Everything waiting for a human verdict (reports, appeals and held
-     * messages), as three counts instead of the whole dashboard: the staff
-     * navigation polls it alongside the notification badges.
+     * messages), as three counts plus their sum instead of the whole
+     * dashboard: the staff bar polls it alongside the notification badges.
      */
     @Transactional(readOnly = true)
-    public long pendingCount() {
-        return reportRepository.countByStatus(ReportStatus.OPEN)
-                + counters.openAppeals()
-                + postRepository.countByQuarantinedTrue();
+    public PendingCountDto pendingCount() {
+        return new PendingCountDto(reportRepository.countByStatus(ReportStatus.OPEN),
+                counters.openAppeals(), postRepository.countByQuarantinedTrue());
     }
 
     /**

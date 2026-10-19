@@ -69,11 +69,16 @@
     </div>
   } @else {
     @for (thread of threads().items; track thread.id) {
-      <article class="thread-row" [class.pinned]="thread.sticky">
+      <article class="thread-row" [class.pinned]="thread.sticky" [class.picked]="picked.has(thread.id)">
         <app-avatar [username]="thread.author.username" [avatarUrl]="thread.author.avatarUrl" [size]="40" />
 
         <div class="thread-main">
           <div class="thread-title">
+            @if (auth.isStaff()) {
+              <input type="checkbox" class="mod-pick" [checked]="picked.has(thread.id)"
+                     (change)="picked.set(thread.id, $any($event.target).checked)"
+                     [attr.aria-label]="'Seleccionar «{title}» para moderar' | t: { title: thread.title }" />
+            }
             <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
             <app-prefix-badge [prefix]="thread.prefix" />
             <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
@@ -125,4 +130,8 @@
     }
   }
 </section>
+
+@if (auth.isStaff()) {
+  <app-category-inline-mod [threads]="threads().items" [selection]="picked" (changed)="retry()" />
+}
 }

@@ -6,22 +6,6 @@
 
 @use '../../../styles/console';
 
-/* Contador de una pestaña: chapa tintada, como el resto de la consola. */
-.tab-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--orange-soft);
-  border: 1px solid rgb(179 135 43 / 0.35);
-  color: var(--orange);
-  font-size: 0.68rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---------- Filtros ---------- */
 
 .filter-row {

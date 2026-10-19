@@ -233,6 +233,8 @@
   }
 </header>
 
+<app-staff-bar />
+
 @if (!pwa.online() || pwa.updateAvailable() || pwa.installable()) {
   <aside class="pwa-status" [class.offline]="!pwa.online()" [class.update]="pwa.updateAvailable()"
          aria-live="polite">

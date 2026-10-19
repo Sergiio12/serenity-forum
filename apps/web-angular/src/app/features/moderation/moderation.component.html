@@ -25,31 +25,25 @@
   }
 </div>
 
-<nav class="tabs console-tabs" role="tablist">
-  @for (tab of tabs; track tab.id) {
+<div class="console-layout">
+<nav class="console-side" role="tablist" [attr.aria-label]="'Secciones de moderación' | t">
+  @for (tab of tabs; track tab.id; let index = $index) {
+    @if (index === 0 || tabs[index - 1].group !== tab.group) {
+      <span class="console-side-group" aria-hidden="true">{{ tab.group | t }}</span>
+    }
     <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
-            [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
+            [class.active]="activeTab() === tab.id" [class.attention]="tabCount(tab.id) > 0 && isQueue(tab.id)"
+            (click)="selectTab(tab.id)">
       <app-icon [name]="tab.icon" [size]="14" />
-      @if (tab.id === 'bans' && overview()?.activeBans) {
-        <span class="tab-badge">{{ overview()!.activeBans }}</span>
+      <span class="console-side-label">{{ tab.label | t }}</span>
+      @if (tabCount(tab.id) > 0) {
+        <span class="tab-badge">{{ tabCount(tab.id) }}</span>
       }
-      @if (tab.id === 'appeals' && overview()?.openAppeals) {
-        <span class="tab-badge">{{ overview()!.openAppeals }}</span>
-      }
-      @if (tab.id === 'reports' && overview()?.openReports) {
-        <span class="tab-badge">{{ overview()!.openReports }}</span>
-      }
-      @if (tab.id === 'quarantine' && overview()?.quarantined) {
-        <span class="tab-badge">{{ overview()!.quarantined }}</span>
-      }
-      @if (tab.id === 'safety' && safetyOpen() > 0) {
-        <span class="tab-badge">{{ safetyOpen() }}</span>
-      }
-      {{ tab.label | t }}
     </button>
   }
 </nav>
 
+<div class="console-main">
 @if (activeTab() === 'overview') {
   @if (overviewFailed()) {
     <div class="empty-state overview-failed" role="alert">
@@ -690,6 +684,9 @@
     }
   }
 }
+
+</div>
+</div>
 
 @if (banDialogOpen()) {
   <app-new-ban-dialog [initialTarget]="banTarget()" (created)="onBanCreated()" (cancelled)="closeBanDialog()" />

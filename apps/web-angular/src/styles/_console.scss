@@ -81,47 +81,125 @@
   .stat.attention { color: var(--danger-text); }
 }
 
-/* ---------- Pestañas con icono ---------- */
+/* ---------- Consola con navegación lateral ----------
 
-.console-tabs {
+   Patrón de los paneles de moderación de los foros clásicos (XenForo y
+   derivados): una columna de secciones agrupadas a la izquierda, con su
+   contador, y el trabajo a la derecha. En pantallas estrechas la columna
+   se tumba y vuelve a ser la tira de pestañas desplazable. */
+
+.console-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin-top: 1rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+}
+
+.console-main { min-width: 0; }
+
+.console-side {
+  position: sticky;
+  top: calc(var(--nav-height) + 0.75rem);
   display: flex;
-  gap: 0.15rem;
-  margin: 1rem 0 0.9rem;
-  border-bottom: 1px solid var(--line);
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 
-  /* Móvil: pestañas desplazables en horizontal, sin romper la página. */
-  @media (max-width: 720px) {
-    overflow-x: auto;
+  .console-side-group {
+    margin: 0.55rem 0.55rem 0.2rem;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+
+    &:first-child { margin-top: 0.2rem; }
   }
 
   button {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.5rem;
+    width: 100%;
     background: none;
     border: none;
-    border-bottom: 2px solid transparent;
+    border-left: 2px solid transparent;
+    border-radius: var(--radius-sm);
     color: var(--text-muted);
     font: inherit;
     font-weight: 600;
-    font-size: 0.88rem;
-    padding: 0.5rem 0.75rem;
+    font-size: 0.86rem;
+    padding: 0.45rem 0.6rem;
     cursor: pointer;
-    white-space: nowrap;
+    text-align: left;
 
-    app-icon { color: var(--text-faint); }
+    app-icon { color: var(--text-faint); flex-shrink: 0; }
 
-    &:hover { color: var(--text); }
+    .console-side-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    &:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--radius-sm); }
+    &:hover { background: var(--panel-raised); color: var(--text); }
+
+    &:focus-visible { outline: none; box-shadow: var(--ring); }
 
     &.active {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
       color: var(--accent);
-      border-bottom-color: var(--accent);
 
       app-icon { color: var(--accent); }
     }
+
+    &.attention .tab-badge {
+      background: var(--danger-text);
+      border-color: var(--danger-text);
+      color: #fff;
+    }
   }
+
+  @media (max-width: 900px) {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    padding: 0.25rem;
+
+    .console-side-group { display: none; }
+
+    button {
+      width: auto;
+      white-space: nowrap;
+      border-left: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+
+      &.active { background: none; border-bottom-color: var(--accent); }
+    }
+  }
+}
+
+/* Contador de una sección: chapa tintada, como el resto de la consola. */
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  border: 1px solid rgb(179 135 43 / 0.35);
+  color: var(--orange);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Carga fallida de una sección ----------

@@ -8,16 +8,21 @@
   </div>
 </div>
 
-<nav class="tabs console-tabs" role="tablist">
-  @for (tab of tabs; track tab.id) {
+<div class="console-layout">
+<nav class="console-side" role="tablist" [attr.aria-label]="'Secciones de administración' | t">
+  @for (tab of tabs; track tab.id; let index = $index) {
+    @if (index === 0 || tabs[index - 1].group !== tab.group) {
+      <span class="console-side-group" aria-hidden="true">{{ tab.group | t }}</span>
+    }
     <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
             [class.active]="activeTab() === tab.id" (click)="selectTab(tab.id)">
       <app-icon [name]="tab.icon" [size]="14" />
-      {{ tab.label | t }}
+      <span class="console-side-label">{{ tab.label | t }}</span>
     </button>
   }
 </nav>
 
+<div class="console-main">
 @if (activeTab() === 'users') {
   <div class="search-row">
     <span class="search-icon"><app-icon name="search" [size]="15" /></span>
@@ -658,3 +663,5 @@
 @if (activeTab() === 'records') {
   <app-admin-records />
 }
+</div>
+</div>

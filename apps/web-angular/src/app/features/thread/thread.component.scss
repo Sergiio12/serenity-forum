@@ -138,6 +138,20 @@
   border-top: 1px solid var(--line);
 }
 
+/* Moderación en línea: la casilla del equipo y el mensaje marcado. */
+.mod-pick {
+  width: 15px;
+  height: 15px;
+  margin: 0 0.15rem 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.post.picked {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
 .post-head {
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--line);

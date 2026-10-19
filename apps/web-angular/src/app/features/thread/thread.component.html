@@ -70,7 +70,7 @@
 
     <section class="posts">
       @for (post of t.posts.items; track post.id; let index = $index) {
-        <article class="post card" [id]="'post-' + (post.publicKey || post.id)">
+        <article class="post card" [id]="'post-' + (post.publicKey || post.id)" [class.picked]="picked.has(post.id)">
           <aside class="postbit">
             <app-avatar [username]="post.author.username" [avatarUrl]="post.author.avatarUrl" [size]="48" [appMemberCard]="post.author" />
             <a class="username" [routerLink]="['/miembros', post.author.username]"
@@ -100,6 +100,11 @@
 
           <div class="post-body">
             <div class="post-head">
+              @if (auth.isStaff()) {
+                <input type="checkbox" class="mod-pick" [checked]="picked.has(post.id)"
+                       (change)="picked.set(post.id, $any($event.target).checked)"
+                       [attr.aria-label]="'Seleccionar el mensaje {n} para moderar' | t: { n: t.posts.page * t.posts.size + index + 1 }" />
+              }
               <span class="muted">{{ post.createdAt | timeAgo }}</span>
               @if (post.pinned) {
                 <span class="pinned-badge"><app-icon name="pin" [size]="12" /> {{ 'Fijado' | t }}</span>
@@ -418,6 +423,12 @@
                            [canRestore]="historyCanRestore()"
                            (closed)="historyPostId.set(null)"
                            (restored)="onRevisionRestored($event)" />
+}
+
+@if (auth.isStaff()) {
+  @if (thread(); as moderated) {
+    <app-thread-inline-mod [thread]="moderated" [selection]="picked" (changed)="reload()" (threadGone)="leaveDeletedThread()" />
+  }
 }
 
 @if (decorateOpen()) {

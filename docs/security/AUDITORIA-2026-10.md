@@ -411,6 +411,23 @@ checkstyle; gates habituales. En vivo tras reiniciar: la misma denuncia que ante
 **Límites.** Las publicaciones del muro no tienen estado retenido (la cuarentena es de
 hilos); si algún día lo tuvieran, la denuncia del muro debe aplicar la misma regla.
 
+## Duodécima pasada (2026-10-19, v2.134.0): lo que encadena la moderación en línea
+
+Foco: la ronda añade acciones por lote en la SPA (hilo y tablón) y un desglose en
+`pending-count`. Pregunta: ¿abre eso alguna puerta que la acción individual no abría?
+Método: lectura de `ThreadController` (`moderate`, `move`, `rename`, `DELETE`, `restore`),
+`ThreadAdminService` (`requireStaff` en cada uno), `PostController.delete` →
+`PostService.delete` (`requireAuthorOrStaff`), `ModerationController` `/posts/{id}/spam`
+(`PermissionCatalog.POSTS`) y `/moderation/pending-count` (`PermissionCatalog.AUDIT`).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos nuevos. La barra no crea endpoints: cada elemento del lote es la misma llamada individual con la misma autorización y la misma entrada de registro; la interfaz solo se renderiza para el equipo, pero el servidor no depende de ello. El desglose de `pending-count` son tres cifras sin identificadores, bajo el mismo permiso que el panel. | — |
+
+Residuos conocidos que siguen en cola (sin cambio): la publicación de muro de una cuenta
+sancionada o eliminada, la visibilidad y retención de las señales de bienestar, el
+comentario de muro sobre el mensaje de quien ignora (`ProfilePostService.comment`).
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

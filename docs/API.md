@@ -314,7 +314,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/related/{username}`                | Cuentas posiblemente relacionadas (**solo administración**: nace de las direcciones de acceso; nunca muestra IP cruda; auditado) |
 | GET    | `/moderation/log`                               | Registro (`?action=`, `?moderator=`); `targetType` ∈ `USUARIO`, `HILO`, `MENSAJE`, `MURO`, `DENUNCIA`, `APELACION`, `FORO`, `CATEGORIA`, `ENCUESTA`, `AUTOMODERACIÓN`, `SEÑAL`, `LÉXICO DE APOYO` |
 | GET    | `/moderation/overview`                          | Contadores del panel: denuncias, sanciones, apelaciones, aislamientos, avisos, `quarantined` y `pending` (todo lo que espera veredicto) |
-| GET    | `/moderation/pending-count`                     | `{count}`: solo el `pending` del panel, para el distintivo del enlace «Moderación» que la SPA sondea con los contadores de la campana |
+| GET    | `/moderation/pending-count`                     | `{count, reports, appeals, quarantined}`: el `pending` del panel y su desglose por cola, para el distintivo del enlace «Moderación» y la barra del equipo (ADR 0038); la SPA lo sondea con los contadores de la campana |
 | GET    | `/moderation/quarantine`                        | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) |
 | POST   | `/moderation/quarantine/{postId}/approve`       | Veredicto: publicar (contadores, trofeos y avisos que el mensaje no recibió al llegar) |
 | POST   | `/moderation/quarantine/{postId}/reject`        | Veredicto: retirar; si era la apertura, el hilo entero; el autor recibe aviso |

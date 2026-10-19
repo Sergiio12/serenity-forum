@@ -38,14 +38,14 @@ type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appea
  */
 /** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
 export const MODERATION_TABS = [
-  { id: 'overview', slug: 'resumen', label: tk('Resumen'), icon: 'chart' },
-  { id: 'reports', slug: 'denuncias', label: tk('Denuncias'), icon: 'flag' },
-  { id: 'quarantine', slug: 'cuarentena', label: tk('Cuarentena'), icon: 'shield' },
-  { id: 'safety', slug: 'senales', label: tk('Señales'), icon: 'heart' },
-  { id: 'bans', slug: 'sanciones', label: tk('Sanciones'), icon: 'lock' },
-  { id: 'appeals', slug: 'apelaciones', label: tk('Apelaciones'), icon: 'reply' },
-  { id: 'isolations', slug: 'aislamientos', label: tk('Aislamientos'), icon: 'users' },
-  { id: 'log', slug: 'registro', label: tk('Registro||bitácora'), icon: 'list' },
+  { id: 'overview', slug: 'resumen', label: tk('Resumen'), icon: 'chart', group: tk('Panel') },
+  { id: 'reports', slug: 'denuncias', label: tk('Denuncias'), icon: 'flag', group: tk('Colas') },
+  { id: 'quarantine', slug: 'cuarentena', label: tk('Cuarentena'), icon: 'shield', group: tk('Colas') },
+  { id: 'safety', slug: 'senales', label: tk('Señales'), icon: 'heart', group: tk('Colas') },
+  { id: 'appeals', slug: 'apelaciones', label: tk('Apelaciones'), icon: 'reply', group: tk('Colas') },
+  { id: 'bans', slug: 'sanciones', label: tk('Sanciones'), icon: 'lock', group: tk('Miembros') },
+  { id: 'isolations', slug: 'aislamientos', label: tk('Aislamientos'), icon: 'users', group: tk('Miembros') },
+  { id: 'log', slug: 'registro', label: tk('Registro||bitácora'), icon: 'list', group: tk('Historial') },
 ] as const;
 
 
@@ -196,6 +196,24 @@ export class ModerationComponent {
 
   private injectorCleanup(): void {
     inject(DestroyRef).onDestroy(() => clearInterval(this.ticker));
+  }
+
+  /** Counter shown next to a section in the side navigation; 0 hides it. */
+  tabCount(tab: BanTab): number {
+    const snapshot = this.overview();
+    switch (tab) {
+      case 'reports': return snapshot?.openReports ?? 0;
+      case 'quarantine': return snapshot?.quarantined ?? 0;
+      case 'appeals': return snapshot?.openAppeals ?? 0;
+      case 'bans': return snapshot?.activeBans ?? 0;
+      case 'safety': return this.safetyOpen();
+      default: return 0;
+    }
+  }
+
+  /** Queues wait for a verdict: a count there asks for attention, a count of sanctions does not. */
+  isQueue(tab: BanTab): boolean {
+    return tab === 'reports' || tab === 'quarantine' || tab === 'appeals' || tab === 'safety';
   }
 
   selectTab(tab: BanTab): void {

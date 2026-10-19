@@ -4,6 +4,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.134.0] — 2026-10-19
+
+### Añadido
+
+- **Herramientas del equipo al estilo de los foros clásicos** (ADR 0038, BACKLOG B-67,
+  `docs/UI-AUDIT-2026-10.md` U-15…U-18):
+  - **Barra del equipo** bajo la navegación, solo para STAFF/ADMIN: denuncias, cuarentena y
+    apelaciones con su número y enlace directo a cada cola, más los accesos a las consolas.
+    `GET /api/moderation/pending-count` devuelve ahora el desglose (`reports`, `appeals`,
+    `quarantined`) junto al `count` de siempre.
+  - **Moderación en línea en el hilo**: casilla en cada mensaje y barra flotante con
+    «Marcar spam» y «Eliminar» por lote (una confirmación, una llamada auditada por mensaje;
+    si caen todos los mensajes, el hilo se va con ellos como en la eliminación individual).
+  - **Moderación en línea en el tablón**: casilla en cada hilo y barra con fijar, quitar
+    fijado, cerrar, abrir y eliminar por lote.
+  - **Consolas con navegación lateral agrupada**: moderación (Panel · Colas · Miembros ·
+    Historial) y administración (Comunidad · Contenido · Protección · Sistema), con
+    contador por sección y las colas con trabajo teñidas; en móvil vuelve a ser la tira
+    desplazable. Las direcciones `?pestana=` no cambian.
+
+### Seguridad
+
+- Duodécima pasada (`docs/security/AUDITORIA-2026-10.md`): revisión de los endpoints que la
+  moderación en línea encadena (`moderate`, `move`, `DELETE /threads/{id}`,
+  `DELETE /posts/{id}`, `/posts/{id}/spam`) y del nuevo desglose de `pending-count`; sin
+  hallazgos nuevos (todos exigen equipo o permiso delegado en el servidor; el desglose son
+  tres cifras bajo el permiso `AUDIT`).
+
 ## [2.133.1] — 2026-10-19
 
 ### Seguridad

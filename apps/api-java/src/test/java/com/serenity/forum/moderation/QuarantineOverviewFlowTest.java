@@ -43,8 +43,11 @@ class QuarantineOverviewFlowTest extends BaseIntegrationTest {
                 .isEqualTo(overview.path("openReports").asLong() + overview.path("openAppeals").asLong()
                         + overview.path("quarantined").asLong());
         // the light endpoint the navigation polls agrees with the dashboard
-        assertThat(jsonOf(getAs("/api/moderation/pending-count", admin)).path("count").asLong())
-                .isEqualTo(overview.path("pending").asLong());
+        JsonNode pending = jsonOf(getAs("/api/moderation/pending-count", admin));
+        assertThat(pending.path("count").asLong()).isEqualTo(overview.path("pending").asLong());
+        assertThat(pending.path("reports").asLong()).isEqualTo(overview.path("openReports").asLong());
+        assertThat(pending.path("appeals").asLong()).isEqualTo(overview.path("openAppeals").asLong());
+        assertThat(pending.path("quarantined").asLong()).isEqualTo(overview.path("quarantined").asLong());
         getAs("/api/moderation/pending-count", memberToken).andExpect(status().isForbidden());
 
         // the queue item carries the keys the console needs to link the exact message

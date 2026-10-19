@@ -18,6 +18,7 @@ import { FeedbackOutletComponent } from './shared/feedback-outlet/feedback-outle
 import { CalmService } from './core/calm.service';
 import { ReadingNudgeService } from './core/reading-nudge.service';
 import { ReadingNudgeComponent } from './shared/reading-nudge/reading-nudge.component';
+import { StaffBarComponent } from './shared/staff-bar/staff-bar.component';
 import { FocusOnShowDirective } from './shared/focus-on-show/focus-on-show.directive';
 import { MINIMUM_AGE } from './core/age-policy';
 import { NotificationStore } from './core/notification-store';
@@ -59,7 +60,7 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
   selector: 'app-root',
   standalone: true,
   imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterOutlet, RouterLink, RouterLinkActive, ConfirmOutletComponent, SupportCardComponent, FeedbackOutletComponent,
-    MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent,
+    MemberHoverOutletComponent, RelativeTimePipe, AvatarComponent, SanctionGateComponent, ReadingNudgeComponent, StaffBarComponent,
     FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',

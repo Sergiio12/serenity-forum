@@ -64,7 +64,7 @@ describe('NotificationStore', () => {
       get: jest.fn()
         .mockReturnValueOnce(of({ count: 0 }))
         .mockReturnValueOnce(of({ count: 0 }))
-        .mockReturnValueOnce(of({ count: 7 }))
+        .mockReturnValueOnce(of({ count: 7, reports: 4, appeals: 1, quarantined: 2 }))
         .mockReturnValueOnce(of({ count: 0 }))
         .mockReturnValueOnce(of({ count: 0 }))
         .mockReturnValueOnce(throwError(() => new Error('down'))),
@@ -75,9 +75,27 @@ describe('NotificationStore', () => {
     expect(http.get).toHaveBeenLastCalledWith('/api/moderation/pending-count');
     expect(store.moderationPending()).toBe(7);
     expect(store.moderationBadge()).toBe('7');
+    // The staff bar reads the same answer split by queue.
+    expect(store.moderationQueues()).toEqual({ reports: 4, appeals: 1, quarantined: 2 });
 
     store.refresh();
     expect(store.moderationPending()).toBe(7);
+    expect(store.moderationQueues()).toEqual({ reports: 4, appeals: 1, quarantined: 2 });
+  });
+
+  it('an answer without the breakdown (older API) leaves the queues at zero', () => {
+    staff = true;
+    const http = {
+      get: jest.fn()
+        .mockReturnValueOnce(of({ count: 0 }))
+        .mockReturnValueOnce(of({ count: 0 }))
+        .mockReturnValueOnce(of({ count: 3 })),
+    };
+    const store = buildStore(http);
+
+    store.refresh();
+    expect(store.moderationPending()).toBe(3);
+    expect(store.moderationQueues()).toEqual({ reports: 0, appeals: 0, quarantined: 0 });
   });
 
   it('caps the badge label at 99+', () => {

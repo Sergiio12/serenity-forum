@@ -48,6 +48,8 @@ import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dia
 import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
 import { ThreadDecorateDialogComponent, ThreadDecoration } from './thread-decorate-dialog.component';
 import { ThreadStaffToolsComponent } from './thread-staff-tools.component';
+import { ThreadInlineModComponent } from './thread-inline-mod.component';
+import { InlineSelection } from '../../shared/inline-mod/inline-selection';
 import {
   lastPageOf, medalsOf, pageFromQuery, postRefFromFragment, reactionCountOf, withoutPost, withPostReplaced, withQuote,
   withReaction, withReplyAppended,
@@ -73,7 +75,7 @@ const REPLY_MAX_LENGTH = 20000;
   standalone: true,
   imports: [TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
-    ThreadDecorateDialogComponent, ThreadStaffToolsComponent, MenuKeysDirective,
+    ThreadDecorateDialogComponent, ThreadStaffToolsComponent, ThreadInlineModComponent, MenuKeysDirective,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
@@ -740,6 +742,16 @@ export class ThreadComponent implements OnDestroy, OnInit {
     return this.auth.isStaff() || user?.username === post.author.username;
   }
 
+  /** Inline moderation: messages the team ticked on this page (`thread-inline-mod.component.ts` acts on them). */
+  readonly picked = new InlineSelection<number>();
+
+  /** The last message left with the thread: back to the board, as the single deletion does. */
+  leaveDeletedThread(): void {
+    const current = this.thread();
+    this.toast.info(this.i18n.t('El hilo se ha eliminado con su último mensaje.'));
+    void this.router.navigate(['/c', current?.categorySlug ?? '']);
+  }
+
   /** Fetches the current page again (the staff tools moved, hid or restored the thread). */
   reload(): void {
     const current = this.thread();
@@ -821,6 +833,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.api.thread(ref, page).subscribe({
       next: (thread) => {
         this.thread.set(thread);
+        this.picked.retain(thread.posts.items.map((post) => post.id));
         this.loading.set(false);
         this.title.setTitle(`${thread.title} — Serenity`);
         const firstPost = thread.posts.items[0] as { content?: string } | undefined;

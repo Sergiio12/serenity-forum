@@ -65,13 +65,13 @@ const NOTHING_FAILED: Readonly<Record<AdminSection, boolean>> = {
  */
 /** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
 export const ADMIN_TABS = [
-  { id: 'users', slug: 'miembros', label: tk('Miembros'), icon: 'users' },
-  { id: 'forums', slug: 'estructura', label: tk('Estructura del foro'), icon: 'list' },
-  { id: 'tags', slug: 'etiquetas', label: tk('Etiquetas'), icon: 'tag' },
-  { id: 'automod', slug: 'automoderacion', label: tk('Automoderación'), icon: 'warn' },
-  { id: 'security', slug: 'seguridad', label: tk('Acceso y seguridad'), icon: 'lock' },
-  { id: 'settings', slug: 'configuracion', label: tk('Configuración'), icon: 'gear' },
-  { id: 'records', slug: 'registros', label: tk('Auditoría de registros'), icon: 'search' },
+  { id: 'users', slug: 'miembros', label: tk('Miembros'), icon: 'users', group: tk('Comunidad') },
+  { id: 'forums', slug: 'estructura', label: tk('Estructura del foro'), icon: 'list', group: tk('Contenido') },
+  { id: 'tags', slug: 'etiquetas', label: tk('Etiquetas'), icon: 'tag', group: tk('Contenido') },
+  { id: 'automod', slug: 'automoderacion', label: tk('Automoderación'), icon: 'warn', group: tk('Protección') },
+  { id: 'security', slug: 'seguridad', label: tk('Acceso y seguridad'), icon: 'lock', group: tk('Protección') },
+  { id: 'settings', slug: 'configuracion', label: tk('Configuración'), icon: 'gear', group: tk('Sistema') },
+  { id: 'records', slug: 'registros', label: tk('Auditoría de registros'), icon: 'search', group: tk('Sistema') },
 ] as const;
 
 /**

@@ -32,6 +32,21 @@
   }
 
   &.pinned:hover { background: linear-gradient(90deg, var(--warn-soft), transparent 55%), var(--warn-soft); }
+
+  /* Moderación en línea: fila marcada por el equipo. */
+  &.picked, &.picked:hover {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+}
+
+.mod-pick {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .thread-title {
