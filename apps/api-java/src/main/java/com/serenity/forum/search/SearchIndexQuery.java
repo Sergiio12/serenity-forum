@@ -24,9 +24,11 @@ public class SearchIndexQuery {
     static final int PREFIX_MIN_LENGTH = 3;
 
     private final EntityManager entityManager;
+    private final SearchMetrics metrics;
 
-    public SearchIndexQuery(EntityManager entityManager) {
+    public SearchIndexQuery(EntityManager entityManager, SearchMetrics metrics) {
         this.entityManager = entityManager;
+        this.metrics = metrics;
     }
 
     /**
@@ -96,7 +98,17 @@ public class SearchIndexQuery {
         return run(sql.toString(), terms, scope);
     }
 
+    /** One lookup of the index, timed for the metrics (a full search is two: threads and messages). */
     private Hits run(String sql, List<String> terms, Scope scope) {
+        long started = System.nanoTime();
+        try {
+            return lookup(sql, terms, scope);
+        } finally {
+            metrics.recordQuery(System.nanoTime() - started);
+        }
+    }
+
+    private Hits lookup(String sql, List<String> terms, Scope scope) {
         Query query = entityManager.createNativeQuery(sql);
         for (int i = 0; i < terms.size(); i++) {
             query.setParameter("q" + i, terms.get(i));

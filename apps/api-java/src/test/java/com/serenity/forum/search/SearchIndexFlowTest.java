@@ -25,6 +25,8 @@ class SearchIndexFlowTest extends BaseIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private SearchMetrics metrics;
 
     @Test
     void foldsAccentsCaseAndSpanishPlurals() throws Exception {
@@ -152,6 +154,8 @@ class SearchIndexFlowTest extends BaseIntegrationTest {
         jdbc.update("DELETE FROM search_post_terms WHERE post_id = ?", firstPostId(threadId));
         assertThat(threadIds(search("azafran"))).isEmpty();
 
+        long queriesBefore = metrics.queries();
+        long rebuildsBefore = metrics.rebuilds();
         postAs("/api/admin/search/reindex", member, "").andExpect(status().isForbidden());
         JsonNode report = jsonOf(postAs("/api/admin/search/reindex", admin, "").andExpect(status().isOk()));
         assertThat(report.path("threads").asLong()).isPositive();
@@ -162,6 +166,12 @@ class SearchIndexFlowTest extends BaseIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT analyzer_version FROM search_index_state WHERE id = 1",
                 Integer.class)).isEqualTo(SearchAnalyzer.VERSION);
         assertThat(auditTrail.findAll()).extracting("action").contains("search_reindexed");
+        // The metrics saw the two searches above (two index lookups each) and the rebuild.
+        assertThat(metrics.queries()).isGreaterThanOrEqualTo(queriesBefore + 4);
+        assertThat(metrics.queryNanos()).isPositive();
+        assertThat(metrics.slowestQueryNanos()).isPositive();
+        assertThat(metrics.rebuilds()).isEqualTo(rebuildsBefore + 1);
+        assertThat(metrics.lastRebuild().threads()).isEqualTo(report.path("threads").asLong());
     }
 
     /** {@code q} goes as a proper parameter (spaces included); anything after «&» are extra filters. */

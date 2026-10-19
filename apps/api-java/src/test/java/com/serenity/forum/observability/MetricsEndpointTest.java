@@ -4,6 +4,8 @@ import com.serenity.forum.ai.AiGateway;
 import com.serenity.forum.common.ApplicationVersion;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.config.MetricsProperties;
+import com.serenity.forum.mail.MailMetrics;
+import com.serenity.forum.search.SearchMetrics;
 import com.serenity.forum.security.RateLimiter;
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
@@ -60,6 +62,14 @@ class MetricsEndpointTest extends BaseIntegrationTest {
                 .contains("serenity_ai_calls_total{provider=\"local-rules\"} ")
                 .contains("serenity_ai_circuit_open{provider=\"local-rules\"} 0")
                 .contains("# TYPE serenity_rate_limited_total counter")
+                .contains("serenity_db_pool_connections{state=\"active\"} ")
+                .contains("serenity_db_pool_connections{state=\"pending\"} ")
+                .contains("serenity_db_pool_connections_max ")
+                .contains("# TYPE serenity_search_index_queries_total counter")
+                .contains("serenity_search_index_query_duration_seconds_count ")
+                .contains("serenity_search_index_rebuild_running 0")
+                .contains("# TYPE serenity_mail_sent_total counter")
+                .contains("serenity_mail_failures_total ")
                 .contains("serenity_build_info{version=\"");
 
         long served = Long.parseLong(body.lines()
@@ -82,7 +92,7 @@ class MetricsEndpointTest extends BaseIntegrationTest {
         ObjectProvider<BuildProperties> noBuild = mock(ObjectProvider.class);
         MetricsController closed = new MetricsController(new MetricsProperties(" "),
                 new TechMetricCollector(null), mock(AiGateway.class), new RateLimiter(), noEmitter,
-                new ApplicationVersion(noBuild));
+                new ApplicationVersion(noBuild), new MetricSources(null, new SearchMetrics(), null, new MailMetrics()));
 
         assertThatThrownBy(() -> closed.scrape("Bearer anything")).isInstanceOf(NotFoundException.class);
     }

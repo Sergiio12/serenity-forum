@@ -343,7 +343,7 @@ Desde 2.91.0 el proceso también se deja **leer por tracción** (ADR 0015):
 
 | Método | Ruta            | Descripción |
 | ------ | --------------- | ----------- |
-| GET    | `/metrics`      | Exposición **Prometheus** (texto 0.0.4, `Cache-Control: no-store`). Puerta de **operador**: `Authorization: Bearer <SERENITY_METRICS_TOKEN>` comparado en tiempo constante; sin token configurado la ruta responde **404**, con token ausente o incorrecto **403** (un JWT de ADMIN también recibe 403: administrar el foro no es operar el proceso). Familias: `serenity_http_requests_total`, `serenity_http_request_errors_total{class="4xx|5xx"}`, `serenity_http_request_duration_seconds_{sum,count}`, `serenity_http_request_duration_seconds_max`, `serenity_jvm_memory_heap_{used,max}_bytes`, `serenity_jvm_threads_live`, `serenity_process_{uptime,start_time}_seconds`, `serenity_ai_{calls,failures,fallbacks}_total{provider}`, `serenity_ai_circuit_open{provider}`, `serenity_rate_limited_total{scope}` (rechazos de los límites de ritmo por ámbito: `login`, `register`, `username-ajax`, `thread`, `post`, `wall`, `message`, `report`, `export`; cada ámbito aparece tras su primer rechazo), `serenity_audit_incidents_{pending,delivered_total,dropped_total}` (solo con el servicio de auditoría configurado) y `serenity_build_info{version}`. Contadores de vida del proceso, sin consulta a base de datos |
+| GET    | `/metrics`      | Exposición **Prometheus** (texto 0.0.4, `Cache-Control: no-store`). Puerta de **operador**: `Authorization: Bearer <SERENITY_METRICS_TOKEN>` comparado en tiempo constante; sin token configurado la ruta responde **404**, con token ausente o incorrecto **403** (un JWT de ADMIN también recibe 403: administrar el foro no es operar el proceso). Familias: `serenity_http_requests_total`, `serenity_http_request_errors_total{class="4xx|5xx"}`, `serenity_http_request_duration_seconds_{sum,count}`, `serenity_http_request_duration_seconds_max`, `serenity_jvm_memory_heap_{used,max}_bytes`, `serenity_jvm_threads_live`, `serenity_process_{uptime,start_time}_seconds`, `serenity_ai_{calls,failures,fallbacks}_total{provider}`, `serenity_ai_circuit_open{provider}`, `serenity_rate_limited_total{scope}` (rechazos de los límites de ritmo por ámbito: `login`, `register`, `username-ajax`, `thread`, `post`, `wall`, `message`, `report`, `export`; cada ámbito aparece tras su primer rechazo), `serenity_audit_incidents_{pending,delivered_total,dropped_total}` (solo con el servicio de auditoría configurado), y desde 2.129.0 (B-59) `serenity_db_pool_connections{state="active|idle|pending"}` + `serenity_db_pool_connections_max` (el pool HikariCP por su MXBean; `pending` son hilos esperando conexión), `serenity_search_index_queries_total`, `serenity_search_index_query_duration_seconds_{sum,count}`, `serenity_search_index_query_duration_seconds_max` (consultas al índice propio: una búsqueda completa son dos, hilos y mensajes), `serenity_search_index_rebuilds_total`, `serenity_search_index_rebuild_running`, `serenity_search_index_rebuilt_documents{kind="threads|posts"}` y `serenity_search_index_last_rebuild_duration_seconds` (las dos últimas solo tras una reconstrucción en este proceso), `serenity_mail_{sent,failures}_total` (correos aceptados o rechazados por el relé SMTP) y `serenity_build_info{version}`. Contadores de vida del proceso, sin consulta a base de datos (el pool se lee de su MXBean, no del motor) |
 | GET    | `/openapi.json` | **OpenAPI 3.0.3** generado en el arranque de la primera petición a partir de los controladores mapeados (público, `Cache-Control: max-age=300`). Rutas, parámetros (`path`/`query`/`header`, obligatoriedad y valor por defecto), cuerpos (`application/json` con esquema del `record`, `multipart/form-data` para el avatar), código de éxito (`@ResponseStatus`), tipo de respuesta (`produces` o inferido: SSE, binario, texto) y esquemas con las restricciones de Bean Validation (`required`, `minLength`/`maxLength`, `minimum`/`maximum`, `pattern`). Las rutas públicas llevan `security: []`; el resto hereda `bearerAuth`. Los errores se declaran como `default` → `application/problem+json` (`ProblemDetail`). Este documento sigue siendo la fuente de intención y ejemplos; el JSON es la fuente de forma |
 
 Reglas de alerta de ejemplo (PromQL) sobre esas familias, para quien raspe cada 15 s:
@@ -368,6 +368,20 @@ groups:
         for: 5m
       - alert: SerenityAuditQueueStuck
         expr: serenity_audit_incidents_pending > 500 or increase(serenity_audit_incidents_dropped_total[15m]) > 0
+      - alert: SerenityDbPoolSaturated
+        # Hilos esperando conexión durante cinco minutos: la base de datos no da abasto
+        # (o una consulta la bloquea) antes de que aparezcan los 5xx.
+        expr: serenity_db_pool_connections{state="pending"} > 0
+        for: 5m
+      - alert: SerenityMailFailing
+        # Más de la mitad de los correos de la última hora rechazados por el relé.
+        expr: increase(serenity_mail_failures_total[1h])
+              / (increase(serenity_mail_sent_total[1h]) + increase(serenity_mail_failures_total[1h])) > 0.5
+      - alert: SerenitySearchSlow
+        # Media de las consultas al índice por encima de medio segundo.
+        expr: rate(serenity_search_index_query_duration_seconds_sum[10m])
+              / rate(serenity_search_index_query_duration_seconds_count[10m]) > 0.5
+        for: 10m
 ```
 
 ## Auditoría de registros (ADMIN)

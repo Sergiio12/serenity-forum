@@ -6,7 +6,11 @@ import com.serenity.forum.common.ApplicationVersion;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.config.MetricsProperties;
+import com.serenity.forum.search.SearchMetrics;
+import com.serenity.forum.search.SearchReindexReportDto;
 import com.serenity.forum.security.RateLimiter;
+import com.zaxxer.hikari.HikariDataSource;
+import com.zaxxer.hikari.HikariPoolMXBean;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,15 +42,18 @@ public class MetricsController {
     private final RateLimiter rateLimiter;
     private final TechSignalEmitter emitter;
     private final String version;
+    private final MetricSources sources;
 
     public MetricsController(MetricsProperties properties, TechMetricCollector collector, AiGateway ai,
-            RateLimiter rateLimiter, ObjectProvider<TechSignalEmitter> emitter, ApplicationVersion version) {
+            RateLimiter rateLimiter, ObjectProvider<TechSignalEmitter> emitter, ApplicationVersion version,
+            MetricSources sources) {
         this.properties = properties;
         this.collector = collector;
         this.ai = ai;
         this.rateLimiter = rateLimiter;
         this.emitter = emitter.getIfAvailable();
         this.version = version.value();
+        this.sources = sources;
     }
 
     @GetMapping("/api/metrics")
@@ -134,8 +141,59 @@ public class MetricsController {
                     .sample("serenity_audit_incidents_dropped_total", emitter.droppedCount());
         }
 
+        renderPool(text);
+        renderSearch(text);
+        text.counter("serenity_mail_sent_total", "Correos que el relé SMTP aceptó.")
+                .sample("serenity_mail_sent_total", sources.mail().sent());
+        text.counter("serenity_mail_failures_total", "Correos que el relé rechazó o no llegó a recibir.")
+                .sample("serenity_mail_failures_total", sources.mail().failures());
+
         text.gauge("serenity_build_info", "Versión en ejecución, como etiqueta.")
                 .sample("serenity_build_info", "version", version, 1);
         return text.render();
+    }
+
+    /**
+     * The connection pool as HikariCP reports it through its MXBean: a
+     * {@code pending} that stays above zero is the earliest sign of a
+     * saturated database, long before the 5xx arrive.
+     */
+    private void renderPool(PrometheusText text) {
+        if (!(sources.dataSource() instanceof HikariDataSource hikari) || hikari.getHikariPoolMXBean() == null) {
+            return;
+        }
+        HikariPoolMXBean pool = hikari.getHikariPoolMXBean();
+        text.gauge("serenity_db_pool_connections", "Conexiones del pool por estado.")
+                .sample("serenity_db_pool_connections", "state", "active", pool.getActiveConnections())
+                .sample("serenity_db_pool_connections", "state", "idle", pool.getIdleConnections())
+                .sample("serenity_db_pool_connections", "state", "pending", pool.getThreadsAwaitingConnection());
+        text.gauge("serenity_db_pool_connections_max", "Tamaño máximo del pool.")
+                .sample("serenity_db_pool_connections_max", hikari.getMaximumPoolSize());
+    }
+
+    private void renderSearch(PrometheusText text) {
+        SearchMetrics search = sources.search();
+        text.counter("serenity_search_index_queries_total",
+                "Consultas al índice de búsqueda propio (una búsqueda completa son dos: hilos y mensajes).")
+                .sample("serenity_search_index_queries_total", search.queries());
+        text.counter("serenity_search_index_query_duration_seconds",
+                "Duración acumulada de las consultas al índice; con _count permite la media por ventana.")
+                .sample("serenity_search_index_query_duration_seconds_sum", search.queryNanos() / NANOS_PER_SECOND)
+                .sample("serenity_search_index_query_duration_seconds_count", search.queries());
+        text.gauge("serenity_search_index_query_duration_seconds_max", "La consulta al índice más lenta.")
+                .sample("serenity_search_index_query_duration_seconds_max",
+                        search.slowestQueryNanos() / NANOS_PER_SECOND);
+        text.counter("serenity_search_index_rebuilds_total", "Reconstrucciones completas del índice.")
+                .sample("serenity_search_index_rebuilds_total", search.rebuilds());
+        text.gauge("serenity_search_index_rebuild_running", "1 mientras hay una reconstrucción en marcha.")
+                .sample("serenity_search_index_rebuild_running", sources.rebuilder().isRunning() ? 1 : 0);
+        SearchReindexReportDto last = search.lastRebuild();
+        if (last != null) {
+            text.gauge("serenity_search_index_rebuilt_documents", "Documentos de la última reconstrucción, por tipo.")
+                    .sample("serenity_search_index_rebuilt_documents", "kind", "threads", last.threads())
+                    .sample("serenity_search_index_rebuilt_documents", "kind", "posts", last.posts());
+            text.gauge("serenity_search_index_last_rebuild_duration_seconds", "Duración de la última reconstrucción.")
+                    .sample("serenity_search_index_last_rebuild_duration_seconds", last.durationMillis() / 1000.0);
+        }
     }
 }

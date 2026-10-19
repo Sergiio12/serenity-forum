@@ -32,13 +32,15 @@ public class SearchIndexRebuilder {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final SearchIndexWriter writer;
+    private final SearchMetrics metrics;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     public SearchIndexRebuilder(JdbcTemplate jdbc, PlatformTransactionManager transactionManager,
-            SearchIndexWriter writer) {
+            SearchIndexWriter writer, SearchMetrics metrics) {
         this.jdbc = jdbc;
         this.transactions = new TransactionTemplate(transactionManager);
         this.writer = writer;
+        this.metrics = metrics;
     }
 
     /** After the seed: build what is missing or was built by an older analyzer. */
@@ -72,8 +74,10 @@ public class SearchIndexRebuilder {
             long posts = sweep("posts", ids -> writer.indexPosts(jdbc, ids));
             Instant finished = Instant.now();
             transactions.executeWithoutResult(status -> writer.recordState(jdbc, finished, threads, posts));
-            return new SearchReindexReportDto(threads, posts, SearchAnalyzer.VERSION,
+            SearchReindexReportDto report = new SearchReindexReportDto(threads, posts, SearchAnalyzer.VERSION,
                     Duration.between(started, finished).toMillis(), finished);
+            metrics.recordRebuild(report);
+            return report;
         } finally {
             running.set(false);
         }

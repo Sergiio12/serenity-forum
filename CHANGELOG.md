@@ -4,6 +4,33 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.129.0] — 2026-10-19
+
+### Añadido
+
+- **`GET /api/metrics` cuenta tres subsistemas que hasta ahora operaban a ciegas**
+  (BACKLOG B-59, ADR 0015 ampliado): el pool de conexiones HikariCP
+  (`serenity_db_pool_connections{state="active|idle|pending"}`, `_max`), el índice de
+  búsqueda propio (`serenity_search_index_queries_total`, duración acumulada y máxima,
+  reconstrucciones, `rebuild_running`, documentos y duración de la última) y el correo
+  saliente (`serenity_mail_{sent,failures}_total`). Siguen siendo números en memoria: la
+  exposición no consulta la base de datos. Tres reglas de alerta de ejemplo nuevas en
+  `docs/API.md` (pool saturado, relé que rechaza, índice lento).
+
+### Rendimiento
+
+- **El widget de cumpleaños leía los ajustes de cada miembro con fecha visible**, dentro o
+  fuera de la ventana (14 sentencias con diez miembros). Filtra la ventana primero y lee
+  las fichas con `toCards`: 4 sentencias, constantes.
+- `WidgetQueryBudgetTest` fija el presupuesto de las cuatro páginas que no lo tenían:
+  clasificación 4, destacados 5, cumpleaños 4, nube de etiquetas 2.
+
+### Verificación
+
+- `MetricsEndpointTest` (+8 familias), `SmtpOutboundMailTest` (+1: aceptados y rechazados a
+  través de `MeteredOutboundMail`), `SearchIndexFlowTest` (métricas del índice),
+  `WidgetQueryBudgetTest` (nuevo); suite H2 completa; checkstyle.
+
 ## [2.128.0] — 2026-10-19
 
 ### Rendimiento

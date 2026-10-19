@@ -17,13 +17,13 @@ public class MailConfiguration {
     private static final Logger log = LoggerFactory.getLogger(MailConfiguration.class);
 
     @Bean
-    public OutboundMail outboundMail(MailProperties properties) {
+    public OutboundMail outboundMail(MailProperties properties, MailMetrics metrics) {
         if (!properties.configured()) {
             log.info("Correo saliente apagado: sin serenity.mail.host, el resumen semanal no se ofrece.");
             return new DisabledOutboundMail();
         }
         log.info("Correo saliente por SMTP {}:{} (starttls={}, remitente={}).", properties.host(),
                 properties.port(), properties.starttls(), properties.from());
-        return new SmtpOutboundMail(properties);
+        return new MeteredOutboundMail(new SmtpOutboundMail(properties), metrics);
     }
 }

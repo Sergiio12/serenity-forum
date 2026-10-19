@@ -46,7 +46,7 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | V29 | Diario de eventos único | `event_journal` con canal, nivel, actor, IP y `correlation_id`. Retirada en V35: era un espejo de `audit_log` y `moderation_log` sin ningún lector. La correlación que aportaba viaja ahora en el detalle de `audit_log`. |
 | V30–V32 | Claves públicas antes que PK | Las URL de contenido nombran por `public_key` (UUID con backfill): hilos y conversaciones (V30), posts (V31) y muro de perfil (V32); los `*Refs` aceptan la referencia dual —clave desde el navegador, PK desde consolas staff— así la superficie pública no enumera ni adivina. |
 | — | Límites anti-abuso en la propia app | Además del muro de autenticación por IP, el sondeo de nombres (60/h/IP) y los canales de creación por cuenta (hilos 5/h, respuestas 60/h, muro 30/h, privados 120/h, reportes 10/h) cortan el spray de spam sino de que comprometida una cuenta; toda paginación pasa por `Pagination.limited` (techo 100). El SSE se abre con tickets de un uso ligados a la cuenta, nunca con el token en la URL. |
-| — | Presupuesto de consultas por página | Cada listado cuesta un número fijo de sentencias SQL, sea cual sea su número de filas: las relaciones que la página pinta viajan con la consulta principal (`join fetch` con `countQuery` propia), las fichas de miembro se leen con `UserMapper.toCards` (una lectura de ajustes para toda la página, nunca `toCard` dentro de un bucle) y lo que no cabe en el join se resuelve por lotes (`findWithRelationsByIdIn`, `findOpeningPosts`, `findLatestByConversationIdIn`). `QueryBudgetTest` y `ListingQueryBudgetTest` miden con las estadísticas de Hibernate y fijan el presupuesto medido de cada página; una vuelta a «una consulta por fila» falla en CI. |
+| — | Presupuesto de consultas por página | Cada listado cuesta un número fijo de sentencias SQL, sea cual sea su número de filas: las relaciones que la página pinta viajan con la consulta principal (`join fetch` con `countQuery` propia), las fichas de miembro se leen con `UserMapper.toCards` (una lectura de ajustes para toda la página, nunca `toCard` dentro de un bucle) y lo que no cabe en el join se resuelve por lotes (`findWithRelationsByIdIn`, `findOpeningPosts`, `findLatestByConversationIdIn`). `QueryBudgetTest`, `ListingQueryBudgetTest` y `WidgetQueryBudgetTest` miden con las estadísticas de Hibernate y fijan el presupuesto medido de cada página; una vuelta a «una consulta por fila» falla en CI. |
 | V18 | Monorepo `apps/` + `tools/` | Las aplicaciones desplegables viven en `apps/` y el software propio que no se despliega, en `tools/`. El nombre de cada aplicación dice primero el rol y después el lenguaje (`api-java`, `web-angular`): con varios lenguajes en el repositorio, el sufijo evita tener que abrir el directorio para saber con qué se compila. Las herramientas se llaman por lo que hacen, no por cómo están escritas. |
 
 ## Estructura del repositorio y nombres de directorio
@@ -210,8 +210,12 @@ también se deja **leer**: `GET /api/metrics` escribe el formato de texto de Pro
 mano (`PrometheusText`, cincuenta líneas, R27) con los contadores de vida del proceso que
 `TechMetricCollector` ya llevaba —peticiones, errores por clase, duración acumulada y
 máxima—, la JVM, el tiempo de proceso, el estado de la pasarela de IA por proveedor, los
-rechazos de los límites de ritmo por ámbito (`RateLimiter.rejections()`, desde 2.93.0) y la
-versión. No consulta la base de datos. Su puerta es un **token de operador**
+rechazos de los límites de ritmo por ámbito (`RateLimiter.rejections()`, desde 2.93.0), la
+versión y, desde 2.129.0 (B-59, `MetricSources`), el pool de conexiones HikariCP por su
+MXBean, el índice de búsqueda (`SearchMetrics`: consultas y su duración desde
+`SearchIndexQuery`, reconstrucciones desde `SearchIndexRebuilder`) y el correo saliente
+(`MailMetrics`, alimentado por `MeteredOutboundMail`, que envuelve al adaptador SMTP). No
+consulta la base de datos. Su puerta es un **token de operador**
 (`serenity.metrics.token`, variable `SERENITY_METRICS_TOKEN`) comparado en tiempo
 constante; sin token la ruta responde 404 y un JWT de ADMIN recibe 403, porque
 administrar el foro no es operar el proceso (ADR 0007).

@@ -130,6 +130,23 @@ que invita a decorar controladores y, en springdoc, una exposición por defecto
 - Lo que el documento no sabe: percentiles por ruta, ejemplos de cuerpo,
   descripciones de operación. Se aceptan como límite conocido.
 
+## Revisión 2.129.0 (B-59): los subsistemas que no se veían
+
+El punto 2 se amplía sin tocar su regla. Tres cosas podían degradarse sin que
+la exposición lo contara: el **pool de conexiones** (una base de datos
+saturada se manifiesta primero como hilos esperando conexión y solo después
+como 5xx), el **índice de búsqueda propio** (ADR 0025: su coste por consulta
+y sus reconstrucciones) y el **correo saliente** (ADR 0024: un relé que
+cambia de contraseña no rompe el foro, por eso nadie lo notaría). Las tres
+fuentes son números en memoria del proceso —`HikariPoolMXBean`,
+`SearchMetrics`, `MailMetrics`— y llegan al controlador en un único bean
+`MetricSources`, así que la regla «ninguna consulta a la base de datos» se
+mantiene. `MeteredOutboundMail` envuelve solo al adaptador SMTP: el adaptador
+apagado no cuenta porque nada pasa por él, y el grabador de las pruebas
+tampoco. Descartado: Micrometer/Actuator (R27 y el punto 1: cincuenta líneas
+siguen bastando) y leer `search_index_state` en cada raspado (sería la
+primera consulta de la exposición; el último informe se guarda en memoria).
+
 ## Verificación
 
 - `MetricsEndpointTest`: sin cabecera 403, token incorrecto 403, JWT de ADMIN
@@ -138,6 +155,10 @@ que invita a decorar controladores y, en springdoc, una exposición por defecto
   valor numérico; sin token configurado, `NotFoundException`.
 - `TechMetricCollectorTest`: los totales de vida se llevan aunque el servicio
   de auditoría no esté configurado.
+- Desde 2.129.0: `MetricsEndpointTest` comprueba las familias del pool, del
+  índice y del correo; `SmtpOutboundMailTest` cuenta aceptados y rechazados a
+  través de `MeteredOutboundMail`; `SearchIndexFlowTest` ve crecer las
+  consultas y las reconstrucciones en `SearchMetrics`.
 - `OpenApiDocumentTest`: el conjunto `método ruta` del documento coincide
   exactamente con el de `RequestMappingHandlerMapping`; `operationId` únicos;
   parámetros de ruta y consulta con tipo, obligatoriedad y valor por defecto;

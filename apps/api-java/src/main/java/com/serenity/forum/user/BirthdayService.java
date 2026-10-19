@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 import com.serenity.forum.common.BadRequestException;
 
@@ -39,9 +40,15 @@ public class BirthdayService {
     @Transactional(readOnly = true)
     public List<BirthdayDto> upcoming(int windowDays) {
         LocalDate today = LocalDate.now();
-        return users.findWithVisibleBirthDate().stream()
-                .map(user -> entryOf(user, today))
-                .filter(entry -> entry.daysUntilBirthday() <= windowDays)
+        List<ForumUser> celebrating = users.findWithVisibleBirthDate().stream()
+                .filter(user -> ChronoUnit.DAYS.between(today, nextOccurrence(user.getBirthDate(), today))
+                        <= windowDays)
+                .toList();
+        // The cards of the window in one read of their settings (B-59: it was
+        // one read per member with a birth date, inside the window or not).
+        Map<Long, MemberCardDto> cards = userMapper.toCards(celebrating);
+        return celebrating.stream()
+                .map(user -> entryOf(user, cards.get(user.getId()), today))
                 .sorted(Comparator.comparingLong(BirthdayDto::daysUntilBirthday)
                         .thenComparing(entry -> entry.card().username(), String.CASE_INSENSITIVE_ORDER))
                 .toList();
@@ -83,10 +90,10 @@ public class BirthdayService {
         return parsed;
     }
 
-    private BirthdayDto entryOf(ForumUser user, LocalDate today) {
+    private static BirthdayDto entryOf(ForumUser user, MemberCardDto card, LocalDate today) {
         LocalDate birth = user.getBirthDate();
         LocalDate next = nextOccurrence(birth, today);
-        return new BirthdayDto(userMapper.toCard(user), monthDayOf(birth), next.equals(today),
+        return new BirthdayDto(card, monthDayOf(birth), next.equals(today),
                 ChronoUnit.DAYS.between(today, next), Period.between(birth, next).getYears());
     }
 
