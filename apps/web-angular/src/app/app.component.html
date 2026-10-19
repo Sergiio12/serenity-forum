@@ -368,7 +368,7 @@
 
 <!-- Barra inferior del móvil: los cinco destinos de cada día a un pulgar de
      distancia, sin abrir el menú. En pantallas anchas no existe (CSS). -->
-<nav class="mobile-dock" [attr.aria-label]="'Accesos rápidos' | t">
+<nav class="mobile-dock" [class.is-hidden]="dockHidden()" [attr.aria-label]="'Accesos rápidos' | t">
   <a routerLink="/" routerLinkActive="active" #dockHome="routerLinkActive" [routerLinkActiveOptions]="{ exact: true }"
      [attr.aria-current]="dockHome.isActive ? 'page' : null">
     <app-icon name="list" [size]="20" /><span>{{ 'Foros' | t }}</span>

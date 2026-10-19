@@ -21,6 +21,7 @@
           <a class="wall-author" [routerLink]="['/miembros', post.author.username]"
              [appMemberCard]="post.author">{{ post.author.username }}</a>
           <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" [role]="post.author.role" />
+          <span class="when head-when">{{ xenDate(post.createdAt) }}</span>
         </header>
 
         @if (editingPostId() === post.id) {

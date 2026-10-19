@@ -75,7 +75,17 @@
 
   a { color: var(--text-strong); font-weight: 650; font-size: 1rem; text-decoration: none;
     &:hover { color: var(--accent); } }
-  .excerpt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-soft); }
+  /* El extracto muestra dos líneas: con una sola, la palabra buscada
+     solía quedar fuera del recorte en móvil. */
+  .excerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: var(--text-soft);
+    line-height: 1.45;
+  }
   .result-meta { font-size: 0.8rem; }
 
   /* Cover of a sensitive or ignored message: the preview waits for the reader. */

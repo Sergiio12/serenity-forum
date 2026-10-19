@@ -4,6 +4,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.140.0] — 2026-10-19
+
+### Añadido
+
+- **La barra inferior del móvil se retira al leer** (U-30): al desplazarse hacia abajo más de
+  160 px se esconde y vuelve con el primer gesto hacia arriba o cerca del inicio; nunca se
+  esconde con el foco del teclado dentro y no anima con `prefers-reduced-motion`.
+- `.page-head .head-actions`: regla global para los botones de cabecera (antes repetida en
+  «Conectados» y «Recursos»).
+
+### Cambiado
+
+- **Perfil en móvil** (U-28, U-29): la portada muestra el avatar junto al nombre y las chapas
+  por debajo de 920 px y la tarjeta grande del avatar se oculta; el pie de cada mensaje del
+  muro recupera el hueco del avatar y la fecha sube a la cabecera, de modo que
+  «Me gusta · Denunciar · Comentar» caben en una fila (página −10 % de alto).
+- Cabecera del tablón (U-31): «Recursos» y «+ Nuevo hilo» van juntos a la derecha.
+- Extracto de los resultados de búsqueda a dos líneas (U-32).
+- `styles.scss` vuelve por debajo de las 1 000 líneas: la barra inferior y «volver arriba»
+  viven en `styles/_dock.scss`.
+
+### Seguridad
+
+- Decimonovena pasada (S-42, `docs/security/AUDITORIA-2026-10.md`): sin hallazgo; el resaltado
+  de búsqueda escapa antes de marcar y los extractos siguen siendo texto.
+
 ## [2.139.0] — 2026-10-19
 
 ### Añadido

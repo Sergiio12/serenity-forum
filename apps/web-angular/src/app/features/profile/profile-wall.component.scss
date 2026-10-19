@@ -61,6 +61,9 @@
     color: var(--text-faint);
     font-size: 12.5px;
   }
+
+  /* La fecha va al pie en escritorio y a la cabecera en móvil (720px). */
+  .head-when { display: none; }
 }
 
 .wall-body {
@@ -218,6 +221,26 @@
     font-size: 12px;
     margin-right: 6px;
   }
+}
+
+/* Móvil: el pie recupera el hueco del avatar para que «Me gusta · Denunciar ·
+   Comentar» quepan en una fila; la fecha sube a la cabecera. */
+@media (max-width: 720px) {
+  .wall-post { padding: 12px; }
+
+  .wall-main header {
+    flex-wrap: wrap;
+    row-gap: 2px;
+
+    .head-when { display: inline; flex-basis: 100%; }
+  }
+
+  .wall-foot {
+    margin-left: -56px;
+    gap: 4px;
+  }
+
+  .foot-left .when { display: none; }
 }
 
 .foot-action {

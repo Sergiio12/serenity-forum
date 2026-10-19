@@ -75,6 +75,12 @@ export class AppComponent implements OnDestroy {
   readonly showBackToTop = signal(false);
   readonly scrolled = signal(false);
 
+  /** Mobile dock: slides away while reading downwards and comes back on the
+   *  first upward gesture or near the top, so a long thread keeps the whole
+   *  viewport. Thresholds filter the jitter of touch scrolling. */
+  readonly dockHidden = signal(false);
+  private lastScrollY = 0;
+
   /** Calm mode: less motion and color for sensitive moments (CalmService). */
   readonly calm = this.calmService.calm;
 
@@ -91,8 +97,18 @@ export class AppComponent implements OnDestroy {
 
   @HostListener('window:scroll')
   onScroll(): void {
-    this.showBackToTop.set(window.scrollY > 400);
-    this.scrolled.set(window.scrollY > 8);
+    const y = window.scrollY;
+    this.showBackToTop.set(y > 400);
+    this.scrolled.set(y > 8);
+    const delta = y - this.lastScrollY;
+    if (y < 80 || delta < -12) {
+      this.dockHidden.set(false);
+    } else if (y > 160 && delta > 12) {
+      this.dockHidden.set(true);
+    }
+    if (Math.abs(delta) > 12 || y < 80) {
+      this.lastScrollY = y;
+    }
   }
 
 

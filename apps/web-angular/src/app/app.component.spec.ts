@@ -299,6 +299,32 @@ describe('AppComponent — cascarón del foro', () => {
     expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
   });
 
+  it('la barra inferior se esconde al leer hacia abajo y vuelve al subir o cerca del inicio', () => {
+    const component = boot();
+    const scrollTo = (y: number): void => {
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+      component.onScroll();
+    };
+    expect(component.dockHidden()).toBe(false);
+
+    scrollTo(100);
+    scrollTo(300);
+    expect(component.dockHidden()).toBe(true);
+
+    scrollTo(306);
+    expect(component.dockHidden()).toBe(true);
+
+    scrollTo(280);
+    expect(component.dockHidden()).toBe(false);
+
+    scrollTo(900);
+    expect(component.dockHidden()).toBe(true);
+    scrollTo(40);
+    expect(component.dockHidden()).toBe(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.mobile-dock').classList.contains('is-hidden')).toBe(false);
+  });
+
   it('el selector de idioma del pie traduce la cabecera y el pie, persiste y marca <html lang>', () => {
     boot();
     const host: HTMLElement = fixture.nativeElement;

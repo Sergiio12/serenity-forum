@@ -97,15 +97,37 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
+## Tercera pasada — 2026-10-19 (v2.140.0)
+
+Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
+hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
+
+| Métrica (390 px, sesión de miembro) | Antes | Después |
+| --- | --- | --- |
+| Alto de la página de miembro | 2 749 px | 2 478 px (−10 %) |
+| Filas que ocupa el pie de un mensaje del muro | 3 («Hoy a las 21:11 · Me gusta», «Denunciar», «Comentar») | 1 |
+| Viewport disponible al leer un hilo largo | 784 px (barra inferior siempre visible) | 844 px (la barra se retira al bajar y vuelve al subir) |
+| ui-audit (28 rutas × 2 anchos, cuenta de equipo) | 0 | 0 |
+
+| Id | Dónde | Problema | Cambio |
+| --- | --- | --- | --- |
+| U-28 | Perfil en móvil (`profile.component`) | Por debajo de 920 px la columna lateral baja al final y la portada se quedaba sin cara; a mitad de página aparecía una tarjeta de 200 px solo con el avatar de 168 px. | La portada muestra el avatar (64 px) junto al nombre y las chapas (rejilla de dos columnas) y la ficha grande se oculta; en escritorio nada cambia. |
+| U-29 | Muro del perfil en móvil (`profile-wall.component`) | El pie de cada mensaje medía 260 px (la columna del avatar se lo comía) y «fecha · Me gusta · Denunciar · Comentar» se partía en tres filas. | ≤ 720 px el pie recupera el hueco del avatar (`margin-left: -56px`, 324 px) y la fecha sube a la cabecera junto al autor; el pie cabe en una fila. |
+| U-30 | Barra inferior (`app.component`, `styles/_dock.scss`) | Siempre visible: 60 px menos de lectura en cada pantalla de un hilo largo. | Se retira al desplazarse hacia abajo (más de 160 px y un gesto de más de 12 px) y vuelve con el primer gesto hacia arriba o cerca del inicio; nunca se esconde con el foco del teclado dentro (`:focus-within`); sin transición con `prefers-reduced-motion`. +1 prueba. Comprobado en vivo (`/t/4`: 300 → oculta; 1150 tras 1200 → visible). |
+| U-31 | Cabecera del tablón (`category.component`, `.page-head .head-actions`) | «Recursos» y «+ Nuevo hilo» eran hijos sueltos de un `space-between`: el primero flotaba a mitad de la cabecera. | Los dos botones viven en `.head-actions` (regla global de `.page-head`, antes repetida en «Conectados» y «Recursos»). |
+| U-32 | Resultados de búsqueda (`search.component.scss`) | El extracto del mensaje iba en una sola línea con puntos suspensivos: en móvil la palabra buscada quedaba fuera del corte. | Dos líneas (`line-clamp: 2`), como en los listados. |
+| — | `styles.scss` | Superó las 1 000 líneas de `.guard` con la barra inferior. | La barra y el botón «volver arriba» (que se apoya en ella vía `--dock-h`) viven en `styles/_dock.scss` (cargado con `meta.load-css` para conservar la cascada). |
+
 ## Lo que queda
 
-- Página de miembro (`profile.component.scss`, 983 líneas): sigue heredada del
-  tema XenForo; es el próximo candidato a esta misma pasada.
+- Página de miembro (`profile.component.scss`, ~1 000 líneas): sigue heredada del
+  tema XenForo; la pasada U-28/U-29 arregla el móvil, el escritorio queda para
+  una ronda propia.
 - Capturas de referencia por pantalla guardadas en el repositorio para
   comparar visualmente entre versiones (hoy se generan en local y se miran).
 - Contraste: `make a11y-check` cubre los tokens; falta medir los estados
   `:hover`/`:focus` de los botones nuevos de 30 px.
-- Barra inferior: hoy siempre visible; medir en uso real si conviene
-  esconderla al desplazarse hacia abajo en el hilo (lectura larga).
-- Vista previa en «Novedades» (el feed ya trae el mensaje entero) y en los
-  resultados de búsqueda (allí manda el extracto con las palabras marcadas).
+- Barra inferior: se retira al bajar (U-30); medir en uso real si los umbrales
+  (160 px / 12 px) molestan en pantallas muy cortas.
+- Portada móvil: 6 500 px con sesión; el siguiente ahorro sería plegar por
+  defecto los grupos de foros que la persona nunca visita.

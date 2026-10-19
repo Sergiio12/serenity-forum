@@ -99,6 +99,9 @@
       <section class="profile-cover" [class]="coverClass()">
         <div class="cover-inner">
           <div class="cover-main">
+            <span class="cover-avatar" aria-hidden="true">
+              <app-avatar [username]="p.member.username" [avatarUrl]="p.member.avatarUrl" [size]="64" />
+            </span>
             <div class="cover-id">
               <h1>{{ p.member.username }}</h1>
               @if (isAuthority()) {

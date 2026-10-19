@@ -554,6 +554,17 @@ cambia qué se puede hacer, solo dónde está el foco; la barra inferior enlaza 
 protegidas por sus guardas; `tools/ui-audit` sigue usando una cuenta de demostración y no
 toca datos.
 
+## Decimonovena pasada (2026-10-19, v2.140.0): extractos, resaltado y barra inferior
+
+Foco: la ronda U-28…U-32 vuelve a tocar dos sumideros de HTML (el extracto de búsqueda,
+ahora a dos líneas, y la vista previa de los listados) y añade lógica de desplazamiento en
+el `AppComponent`. Método: relectura de `shared/rich-text.ts` y de la consulta de las vistas
+previas; búsqueda de nuevos `[innerHTML]`.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-42 | — | **Sin hallazgo.** `highlightTerms` escapa el texto **antes** de envolver las coincidencias en `<mark>` y escapa también las palabras buscadas al construir la expresión regular (`escapeRegExp(escapeHtml(term))`), así que ni el contenido ni la consulta pueden introducir etiquetas; el único efecto raro es cosmético (buscar «amp» marca dentro de `&amp;`). Los extractos de los listados siguen interpolados como texto y la consulta que los alimenta excluye cuarentena, borrados y contenido sensible. La barra inferior solo cambia una clase CSS según `window.scrollY`; no lee ni escribe nada más | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -17,12 +17,14 @@
     }
   </div>
   @if (board(); as current) {
-    <a class="btn btn-ghost btn-sm" [routerLink]="['/c', current.slug, 'recursos']">
-      <app-icon name="book" [size]="14" /> {{ 'Recursos' | t }}
-    </a>
-    @if (auth.isAuthenticated()) {
-      <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">{{ '+ Nuevo hilo' | t }}</a>
-    }
+    <div class="head-actions">
+      <a class="btn btn-ghost btn-sm" [routerLink]="['/c', current.slug, 'recursos']">
+        <app-icon name="book" [size]="14" /> {{ 'Recursos' | t }}
+      </a>
+      @if (auth.isAuthenticated()) {
+        <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">{{ '+ Nuevo hilo' | t }}</a>
+      }
+    </div>
   }
 </div>
 

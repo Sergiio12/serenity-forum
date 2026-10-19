@@ -1,7 +1,9 @@
 /* ============================================================
-   Barra inferior del móvil (.mobile-dock, app.component.html).
-   Se carga desde styles.scss con meta.load-css para conservar el
-   orden de la cascada; --dock-h se declara en :root de styles.scss.
+   Borde inferior de la pantalla: la barra del móvil (.mobile-dock,
+   app.component.html) y el botón «volver arriba», que se apoya en
+   ella a través de --dock-h. Se carga desde styles.scss con
+   meta.load-css para conservar el orden de la cascada; --dock-h se
+   declara en :root de styles.scss.
    ============================================================ */
 
 /* ---------------------------------------------------------------------------
@@ -28,6 +30,11 @@
     background: color-mix(in srgb, var(--panel) 92%, transparent);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.22s ease;
+
+    /* Se esconde al leer hacia abajo (AppComponent.onScroll) y vuelve al
+       subir; si el foco del teclado está dentro, nunca se esconde. */
+    &.is-hidden:not(:focus-within) { transform: translateY(100%); }
     border-top: 1px solid var(--line);
 
     a {
@@ -65,4 +72,47 @@
       font-variant-numeric: tabular-nums;
     }
   }
+}
+
+/* ===== Volver arriba ===== */
+.back-to-top {
+  .upside {
+    transform: rotate(180deg);
+  }
+
+  position: fixed;
+  z-index: var(--z-nav, 50);
+  right: 1.4rem;
+  bottom: calc(1.6rem + var(--dock-h));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--text-muted);
+  box-shadow: var(--shadow-md, 0 6px 18px rgba(0, 0, 0, 0.14));
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+
+  &.visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  &:hover {
+    color: var(--accent);
+    border-color: var(--accent-bright);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-dock,
+  .back-to-top { transition: none; }
 }

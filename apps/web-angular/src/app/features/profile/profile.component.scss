@@ -16,6 +16,27 @@
 
     .member-main { order: 1; }
     .member-side { order: 2; }
+
+    .avatar-block { display: none; }
+
+    .cover-main {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 14px;
+      align-items: center;
+
+      .cover-avatar {
+        display: block;
+        grid-row: 1 / span 2;
+        line-height: 0;
+        border-radius: 14px;
+        box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+      }
+
+      .cover-id { grid-column: 2; align-self: end; }
+      .cover-badges { grid-column: 2; align-self: start; margin-top: 4px; }
+      .status-line, .lastseen { grid-column: 1 / -1; }
+    }
   }
 }
 
@@ -280,6 +301,11 @@
 
 .cover-main {
   min-width: 0;
+
+  /* En escritorio el avatar grande vive en la columna lateral; en pantallas
+     estrechas la lateral baja al final de la página, así que la portada
+     muestra uno pequeño y la ficha del avatar grande se oculta (ver 920px). */
+  .cover-avatar { display: none; }
 
   h1 {
     margin: 0;
