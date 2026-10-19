@@ -3,6 +3,7 @@ package com.serenity.forum.notification;
 import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.ignore.UserIgnoreRepository;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.common.i18n.I18nConfig;
 import com.serenity.forum.common.i18n.ServerMessages;
@@ -40,6 +41,7 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
     private final UserSettingsRepository settingsRepository;
+    private final UserIgnoreRepository ignores;
 
     private final NotificationStreamService stream;
     private final PushDeliveryService pushDelivery;
@@ -55,8 +57,10 @@ public class NotificationService {
             PushDeliveryService pushDelivery,
             com.serenity.forum.thread.ForumThreadRepository threads,
             com.serenity.forum.conversation.ConversationRepository conversations,
-            com.serenity.forum.post.PostRepository posts, ServerMessages messages, ObjectMapper mapper) {
+            com.serenity.forum.post.PostRepository posts, ServerMessages messages, ObjectMapper mapper,
+            UserIgnoreRepository ignores) {
         this.notificationRepository = notificationRepository;
+        this.ignores = ignores;
         this.userRepository = userRepository;
         this.settingsRepository = settingsRepository;
         this.stream = stream;
@@ -87,6 +91,11 @@ public class NotificationService {
     public void notify(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
             String threadTitle, Notice notice) {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        // Whoever is ignored does not ring the bell: mentions, likes, replies
+        // or follows from that member never reach this recipient.
+        if (ignores.existsByIgnorerIdAndIgnoredId(recipient.getId(), actor.getId())) {
             return;
         }
         UserSettings settings = settingsRepository.findByUserId(recipient.getId()).orElse(null);

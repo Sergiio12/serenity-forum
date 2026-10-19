@@ -4,6 +4,7 @@ import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.ignore.UserIgnoreRepository;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.moderation.IsolationService;
@@ -48,11 +49,15 @@ public class ConversationService {
     private final NotificationService notificationService;
     private final IsolationService isolationService;
     private final com.serenity.forum.user.SettingsService settingsService;
+    private final UserIgnoreRepository ignores;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public ConversationService(ConversationRepository conversationRepository,
             ConversationParticipantRepository participantRepository, ConversationMessageRepository messageRepository,
             UserService userService, NotificationService notificationService,
-            IsolationService isolationService, com.serenity.forum.user.SettingsService settingsService) {
+            IsolationService isolationService, com.serenity.forum.user.SettingsService settingsService,
+            UserIgnoreRepository ignores) {
+        this.ignores = ignores;
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
         this.messageRepository = messageRepository;
@@ -149,6 +154,7 @@ public class ConversationService {
         if (participant.getLeftAt() != null) {
             throw new ForbiddenException("Has abandonado esta conversación; no puedes volver a escribir en ella.");
         }
+        requireStillWelcome(viewer, conversationId);
         ConversationMessage message = saveMessage(participant.getConversation(), viewer, request.body().trim());
         notifyOtherParticipants(participant.getConversation(), viewer, message);
         return toMessageDto(message);
@@ -172,6 +178,21 @@ public class ConversationService {
         ConversationParticipant participant = requireMembership(viewerUsername, conversationId);
         participant.leave(Instant.now());
         participantRepository.save(participant);
+    }
+
+    /**
+     * An existing conversation is no shortcut around being ignored: when any
+     * other participant still in it ignores the author, the reply is refused.
+     */
+    private void requireStillWelcome(ForumUser author, long conversationId) {
+        for (ConversationParticipant other : participantRepository
+                .findByConversationIdAndLeftAtIsNullOrderByJoinedAtAscIdAsc(conversationId)) {
+            Long otherId = other.getUser().getId();
+            if (!otherId.equals(author.getId()) && ignores.existsByIgnorerIdAndIgnoredId(otherId, author.getId())) {
+                throw new ForbiddenException(
+                        "No puedes escribir en esta conversación: alguna de las personas no acepta tus mensajes.");
+            }
+        }
     }
 
     private ConversationParticipant requireMembership(String viewerUsername, long conversationId) {

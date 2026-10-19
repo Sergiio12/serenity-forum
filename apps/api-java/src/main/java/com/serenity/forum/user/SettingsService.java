@@ -1,5 +1,6 @@
 package com.serenity.forum.user;
 
+import com.serenity.forum.ignore.UserIgnoreRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,12 +28,14 @@ public class SettingsService {
     private final UserSettingsRepository settingsRepository;
     private final UserFollowRepository followRepository;
     private final UserRepository userRepository;
+    private final UserIgnoreRepository ignores;
 
     public SettingsService(UserSettingsRepository settingsRepository, UserFollowRepository followRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository, UserIgnoreRepository ignores) {
         this.settingsRepository = settingsRepository;
         this.followRepository = followRepository;
         this.userRepository = userRepository;
+        this.ignores = ignores;
     }
 
     /**
@@ -248,6 +251,12 @@ public class SettingsService {
     private boolean accepts(ForumUser owner, ForumUser viewer, String policy) {
         if (owner.getId().equals(viewer.getId())) {
             return true;
+        }
+        // Ignoring somebody closes the door whatever the policy says: the
+        // answer is the same "does not accept" the policy gives, so the
+        // ignored member learns nothing about why.
+        if (ignores.existsByIgnorerIdAndIgnoredId(owner.getId(), viewer.getId())) {
+            return false;
         }
         return switch (policy) {
             case "NOBODY" -> false;

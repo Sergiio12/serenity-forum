@@ -359,6 +359,32 @@ despliegue de referencia lo trae y el README lo pide; la pista de auditoría y l
 notificación de la campana no sustituyen al correo porque quien robó la sesión las ve
 antes que la dueña.
 
+## Décima pasada (2026-10-19, v2.133.0): lo que «ignorar» promete y lo que hacía
+
+Foco acordado: conversaciones privadas y bloqueo. Método: lectura de
+`ConversationService`, `IgnoreService`, `SettingsService.accepts`,
+`NotificationService.notify`, `ProfilePostService`; prueba en vivo con dos cuentas de
+demostración (A ignora a B; B intenta escribir a A).
+
+Lo que salió bien: solo participantes leen o escriben en una conversación (404 para el
+resto); cinco destinatarios como máximo y 5 000 caracteres por mensaje; silenciados y
+aislados no escriben; quien abandona no vuelve a escribir; las políticas «nadie» /
+«a quien sigo» de mensajes y muro se aplican en el servidor; el presupuesto
+`messages-per-hour` cubre crear y responder.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-31 | ALTO | **«Ignorar» solo ocultaba mensajes.** El README y Ajustes prometían «no puede interactuar contigo», pero la relación solo filtraba mensajes en hilos y un indicador del perfil: el miembro ignorado podía abrir conversaciones privadas con quien le ignoraba (comprobado en vivo: `201` y campana con aviso), seguir respondiendo en las abiertas, publicar en su muro (salvo política «nadie») y hacerle sonar la campana con menciones, me gusta y respuestas. En una comunidad de apoyo, ignorar es la primera herramienta contra el acoso y no cumplía. | corregido: `SettingsService.accepts` responde «no acepta» cuando quien recibe ignora a quien escribe (conversaciones nuevas y muro, con el mismo mensaje que la política de privacidad, así el ignorado no aprende nada nuevo); `ConversationService.reply` rechaza con 403 cuando alguna persona que sigue en la conversación ignora al autor; `NotificationService.notify` descarta todo aviso cuyo actor esté ignorado por el destinatario. Dejar de ignorar reabre todo. Ajustes y el perfil dicen ahora lo que hace. `IgnoreReachFlowTest` |
+
+Verificación: `IgnoreReachFlowTest`, `IgnoreFlowTest`, `IgnoreAuthorityFlowTest`,
+`ConversationFlowTest`; suite H2 completa; checkstyle; `make i18n-check` (una clave de
+servidor, dos de la SPA).
+
+**Límites.** Las conversaciones anteriores siguen en la bandeja de quien ignora (es
+historial propio; puede abandonarlas). El 403 al responder en una conversación abierta
+sí es distinguible de un ajuste de privacidad; se aceptó frente a la alternativa de
+guardar el mensaje y ocultarlo (engañar al autor sobre si fue entregado).
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

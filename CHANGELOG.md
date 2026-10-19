@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.133.0] — 2026-10-19
+
+### Seguridad
+
+- **Ignorar cierra el contacto de verdad** (S-31, `docs/security/AUDITORIA-2026-10.md`,
+  BACKLOG B-65): hasta ahora la relación solo ocultaba mensajes en hilos; el miembro
+  ignorado podía abrirte conversaciones privadas, responder en las abiertas, publicar en
+  tu muro y hacerte sonar la campana. Ahora no puede ninguna de las cuatro cosas: las
+  conversaciones nuevas y el muro responden «no acepta…» igual que una política de
+  privacidad, la respuesta en una conversación abierta es 403 mientras sigas en ella y
+  ningún aviso suyo llega a tu campana. Dejar de ignorar lo reabre todo. Ajustes y el
+  perfil explican lo que hace.
+
 ## [2.132.0] — 2026-10-19
 
 ### Seguridad

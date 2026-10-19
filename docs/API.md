@@ -161,7 +161,7 @@ por qué.
 | GET    | `/members/{username}/followers`, `/following` | Grafos sociales                      |
 | GET    | `/members/{username}/rank`        | Título y trofeos del miembro                    |
 | GET    | `/members/me/ignored`             | Lista de ignorados                              |
-| PUT/DELETE | `/members/{username}/ignore`  | Ignorar / dejar de ignorar (afecta visibilidad en ambos sentidos) |
+| PUT/DELETE | `/members/{username}/ignore`  | Ignorar / dejar de ignorar. Quien es ignorado no ve señal alguna, pero (S-31, 2.133.0) no puede abrir conversaciones con quien le ignora (`403` «no acepta conversaciones privadas», igual que la política de privacidad), ni responder en las ya abiertas mientras esa persona siga en ellas (`403`), ni publicar en su muro (`403`), y ninguna acción suya (mención, me gusta, respuesta, seguimiento) hace sonar su campana |
 
 ## Muro del perfil
 

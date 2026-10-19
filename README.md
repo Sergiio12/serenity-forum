@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.132.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.133.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -241,8 +241,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   perfil muestra el aviso «¡Hoy es su cumpleaños!» y la portada lista los próximos en el widget
   «Cumpleaños» (hoy primero, con la edad que cumplen).
 - **Seguir / seguidores** con muro de actividad del miembro seguido.
-- **Ignorar miembros**: lo ignorado no aparece en tu experiencia y no puede interactuar contigo;
-  gestión desde Ajustes → Privacidad.
+- **Ignorar miembros**: lo ignorado no aparece en tu experiencia y no puede interactuar contigo
+  (ni conversaciones privadas, ni muro, ni avisos en tu campana; para esa persona parece un ajuste
+  de privacidad); gestión desde Ajustes → Privacidad.
 - **Autoridad del equipo**: el staff y la administración no pueden ser ignorados ni denunciados
   (regla aplicada por la API y reflejada en la interfaz), y el equipo no puede ignorar a nadie:
   su deber es ver toda la comunidad. Sus perfiles llevan galones («Equipo de moderación» /

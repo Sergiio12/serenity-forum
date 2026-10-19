@@ -150,7 +150,7 @@
               <button class="btn btn-primary pill" type="button" (click)="startConversation()"><app-icon name="mail" [size]="13" /> {{ 'Conversación' | t }}</button>
               @if (canIgnore()) {
                 <button class="btn btn-ghost pill" type="button" (click)="toggleIgnore()"
-                        [title]="p.viewerIgnores ? ('Dejar de ocultar sus mensajes' | t) : ('Ocultar sus mensajes para ti' | t)">
+                        [title]="p.viewerIgnores ? ('Dejar de ocultar sus mensajes' | t) : ('Ocultar sus mensajes y cerrarle el contacto contigo' | t)">
                   <app-icon [name]="p.viewerIgnores ? 'eye' : 'eye-off'" [size]="13" />
                   {{ p.viewerIgnores ? ('Dejar de ignorar' | t) : ('Ignorar' | t) }}
                 </button>
