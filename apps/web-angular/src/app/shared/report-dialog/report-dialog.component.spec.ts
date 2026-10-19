@@ -23,8 +23,8 @@ describe('ReportDialogComponent — denuncia compartida', () => {
 
   afterEach(() => TestBed.inject(I18nService).set('es'));
 
-  it('los motivos del catálogo (tk) y el título del padre se traducen al cambiar de idioma (B-44)', () => {
-    TestBed.inject(I18nService).set('en');
+  it('los motivos del catálogo (tk) y el título del padre se traducen al cambiar de idioma (B-44)', async () => {
+    await TestBed.inject(I18nService).set('en');
     fixture.detectChanges();
 
     const labels = Array.from(element().querySelectorAll('.report-category-label')).map((chip) => chip.textContent!.trim());

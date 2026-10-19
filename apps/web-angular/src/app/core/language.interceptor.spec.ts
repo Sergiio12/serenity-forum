@@ -24,12 +24,12 @@ describe('languageInterceptor — Accept-Language según el idioma elegido', () 
   });
 
   it('al cambiar a inglés la siguiente petición lleva en', async () => {
-    TestBed.inject(I18nService).set('en');
+    await TestBed.inject(I18nService).set('en');
     expect(await headerSentFor('/api/threads')).toBe('en');
   });
 
   it('una URL absoluta de otro origen no recibe la cabecera', async () => {
-    TestBed.inject(I18nService).set('en');
+    await TestBed.inject(I18nService).set('en');
     expect(await headerSentFor('https://example.org/feed.json')).toBeNull();
   });
 });

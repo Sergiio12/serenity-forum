@@ -16,12 +16,12 @@ describe('TPipe', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  it('sigue al idioma en caliente, también bajo OnPush', () => {
+  it('sigue al idioma en caliente, también bajo OnPush', async () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toBe('Iniciar sesión · hace 3 min');
 
-    TestBed.inject(I18nService).set('en');
+    await TestBed.inject(I18nService).set('en');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toBe('Sign in · 3 min ago');
   });

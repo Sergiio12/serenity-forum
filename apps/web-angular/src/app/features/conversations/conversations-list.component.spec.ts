@@ -87,10 +87,10 @@ describe('ConversationsListComponent — bandeja de entrada', () => {
     expect(el.querySelector('app-pagination')).toBeNull(); // una sola página: sin paginador
   });
 
-  it('en inglés la bandeja traduce el subtítulo, la fila sin mensajes y el prefijo «Tú:» (B-44)', () => {
+  it('en inglés la bandeja traduce el subtítulo, la fila sin mensajes y el prefijo «Tú:» (B-44)', async () => {
     setup();
     const i18n = TestBed.inject(I18nService);
-    i18n.set('en');
+    await i18n.set('en');
     try {
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;

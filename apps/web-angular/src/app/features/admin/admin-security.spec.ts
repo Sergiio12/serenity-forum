@@ -194,10 +194,10 @@ describe('AdminComponent — seguridad', () => {
     expect(component.inviteState(buildInvite({ expiresAt: null }))).toBe('Activa'); // sin caducidad
   });
 
-  it('en inglés el estado del código y el filtro de eventos se traducen y se ordenan por su etiqueta inglesa (B-44)', () => {
+  it('en inglés el estado del código y el filtro de eventos se traducen y se ordenan por su etiqueta inglesa (B-44)', async () => {
     const component = setup();
     const i18n = TestBed.inject(I18nService);
-    i18n.set('en');
+    await i18n.set('en');
     try {
       expect(component.inviteState(buildInvite({ usedBy: 'nube_tinta' }))).toBe('Used by nube_tinta');
       expect(component.inviteState(buildInvite({ revoked: true }))).toBe('Revoked');

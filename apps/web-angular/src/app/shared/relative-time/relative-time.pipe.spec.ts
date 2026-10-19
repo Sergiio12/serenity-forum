@@ -13,8 +13,8 @@ describe('RelativeTimePipe', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('follows the interface language, singular and plural included', () => {
-    TestBed.inject(I18nService).set('en');
+  it('follows the interface language, singular and plural included', async () => {
+    await TestBed.inject(I18nService).set('en');
     expect(pipe.transform(new Date().toISOString())).toBe('just now');
     expect(pipe.transform(new Date(Date.now() - 5 * 60_000).toISOString())).toBe('5 min ago');
     expect(pipe.transform(new Date(Date.now() - 30 * 3_600_000).toISOString())).toBe('yesterday');

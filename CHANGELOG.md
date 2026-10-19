@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.128.0] — 2026-10-19
+
+### Rendimiento
+
+- **El arranque de la SPA pesa un 25 % menos** (BACKLOG B-58): de 700 kB crudos / 186 kB
+  transferidos a **526 kB / 140 kB**. Dos causas medidas con `--stats-json`:
+  - El diccionario inglés (1 964 claves, 138 kB / 40 kB) iba en el chunk inicial de todos
+    los visitantes, también los de español. Ahora es un chunk propio que `I18nService`
+    carga con `import()` la primera vez que se pide inglés; un `provideAppInitializer`
+    espera a `whenReady()` antes del primer pintado, así nadie ve claves en español.
+    `set(lang)` devuelve la promesa de los textos en pantalla; si el chunk no llega (sin
+    red) la pantalla sigue en español y el siguiente cambio reintenta. ADR 0026 ampliado.
+  - `@angular/forms` (54 kB) entraba en el cascarón solo por la caja de apelación de la
+    puerta de sanción; la caja usa `[value]`/`(input)` y el formulario `(submit)` nativo.
+- `docs/BUNDLE-AUDIT.md` reescrito con las cifras de hoy (la anterior era de v2.4.6).
+
+### Verificación
+
+- `i18n.service.spec` (+1), `sanction-gate.component.spec` (+1), 16 specs pasan a
+  `await set('en')`; Jest 744/744; typecheck, lint y build sin avisos.
+
 ## [2.127.0] — 2026-10-19
 
 ### Añadido

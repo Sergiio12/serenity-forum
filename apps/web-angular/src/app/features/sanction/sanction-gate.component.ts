@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
@@ -20,7 +19,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-sanction-gate',
   standalone: true,
-  imports: [CrisisLineComponent, FormsModule, AppIconComponent, FocusOnShowDirective, TPipe],
+  imports: [CrisisLineComponent, AppIconComponent, FocusOnShowDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="gate-backdrop">
@@ -125,9 +124,12 @@ import { I18nService } from '../../core/i18n/i18n.service';
           <section class="gate-appeal" [attr.aria-label]="'Apelar la sanción' | t">
             <h2><app-icon name="reply" [size]="15" /> {{ 'Apelar la sanción' | t }}</h2>
             <p class="appeal-hint">{{ 'Cuéntanos por qué deberíamos revisarla: qué ocurrió, qué entendiste mal o qué compromiso haces. La revisará el equipo que la emitió.' | t }}</p>
-            <form class="appeal-form" (ngSubmit)="fileAppeal()">
+            <form class="appeal-form" (submit)="$event.preventDefault(); fileAppeal()">
               <label class="sr-only" for="appeal-box">{{ 'Tu apelación' | t }}</label>
-              <textarea id="appeal-box" rows="5" maxlength="1000" [(ngModel)]="appealBox" name="appealBox"
+              <!-- Sin FormsModule a propósito: la puerta vive en el cascarón y una
+                   caja de texto no justifica 54 kB de @angular/forms en el arranque. -->
+              <textarea id="appeal-box" rows="5" maxlength="1000" name="appealBox"
+                        [value]="appealBox()" (input)="appealBox.set(appealInput($event))"
                         [attr.placeholder]="'Escribe tu apelación (mínimo 10 caracteres)…' | t"></textarea>
               <div class="appeal-foot">
                 <span class="char-count" [class.warn]="appealBox().length > 900">
@@ -492,6 +494,11 @@ export class SanctionGateComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly appealBox = signal('');
+
+  /** The text of the appeal box as typed (the form has no FormsModule, see the template). */
+  appealInput(event: Event): string {
+    return (event.target as HTMLTextAreaElement).value;
+  }
   readonly sending = signal(false);
 
   private readonly now = signal(Date.now());

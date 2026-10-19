@@ -134,10 +134,10 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.actionTone('DISMISS_REPORT')).toBe('neutral');
   });
 
-  it('en inglés las pestañas, los filtros de la cola y las etiquetas del registro salen traducidos (B-44)', () => {
+  it('en inglés las pestañas, los filtros de la cola y las etiquetas del registro salen traducidos (B-44)', async () => {
     const component = setup({ pestana: 'registro' });
     const i18n = TestBed.inject(I18nService);
-    i18n.set('en');
+    await i18n.set('en');
     try {
       fixture.detectChanges();
       const text = fixture.nativeElement.textContent as string;

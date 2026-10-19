@@ -186,10 +186,10 @@ describe('MembersComponent — directorio de miembros', () => {
     expect(element().textContent).toContain('nube_tinta');
   });
 
-  it('en inglés el subtítulo con recuento, las pestañas de orden y la unidad salen traducidos (B-44)', () => {
+  it('en inglés el subtítulo con recuento, las pestañas de orden y la unidad salen traducidos (B-44)', async () => {
     setup();
     const i18n = TestBed.inject(I18nService);
-    i18n.set('en');
+    await i18n.set('en');
     try {
       fixture.detectChanges();
       expect(element().querySelector('.subtitle')!.textContent).toContain('2 people make up the community.');

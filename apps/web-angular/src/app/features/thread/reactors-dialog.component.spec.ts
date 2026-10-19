@@ -127,10 +127,10 @@ describe('ReactorsDialogComponent — quién reaccionó', () => {
     expect(closed).toHaveBeenCalledTimes(3);
   });
 
-  it('las pestañas traducen el nombre de la reacción que manda la API (clave en español)', () => {
+  it('las pestañas traducen el nombre de la reacción que manda la API (clave en español)', async () => {
     create();
     const i18n = TestBed.inject(I18nService);
-    i18n.set('en');
+    await i18n.set('en');
     try {
       http.expectOne('/api/posts/12/reactions').flush(reactors());
       fixture.detectChanges();

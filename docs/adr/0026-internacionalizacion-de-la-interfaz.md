@@ -102,6 +102,15 @@ la **línea de crisis**, la **paginación** y los **tiempos relativos**: 542 cla
   tercer idioma se cargará bajo demanda en vez de viajar en el *bundle*); el pipe
   impuro no aparece en los presupuestos de `angular.json` ni en el tiempo de las 698
   pruebas.
+  **Revisión 2026-10-19 (v2.128.0, B-58):** con 1 964 claves el diccionario pesaba
+  138 kB crudos / 40 kB transferidos en el arranque de *todos* los visitantes; ahora es
+  un chunk propio cargado con `import()` la primera vez que se pide inglés, y un
+  `provideAppInitializer` espera a `I18nService.whenReady()` antes del primer pintado
+  (sin parpadeo de claves). El visitante en español no lo descarga; el que arranca en
+  inglés lo recibe en paralelo con la aplicación. `set(lang)` devuelve la promesa de
+  los textos ya en pantalla; mientras llegan, `t` muestra el español, nunca una clave.
+  Medido: arranque 700 → 526 kB crudos, 186 → 140 kB transferidos
+  (`docs/BUNDLE-AUDIT.md`).
 - Riesgo asumido: una cadena fuente que cambie en español rompe su traducción (la clave
   deja de existir y la entrada queda huérfana). Es deliberado —la puerta lo detecta en el
   mismo commit— y preferible a claves técnicas que se desincronizan en silencio.

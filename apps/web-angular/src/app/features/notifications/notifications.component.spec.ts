@@ -92,8 +92,8 @@ describe('NotificationsComponent', () => {
     jest.restoreAllMocks();
   });
 
-  it('en inglés agrupa los días y cuenta las pendientes en ese idioma (B-44)', () => {
-    TestBed.inject(I18nService).set('en');
+  it('en inglés agrupa los días y cuenta las pendientes en ese idioma (B-44)', async () => {
+    await TestBed.inject(I18nService).set('en');
     boot();
 
     const el: HTMLElement = fixture.nativeElement;

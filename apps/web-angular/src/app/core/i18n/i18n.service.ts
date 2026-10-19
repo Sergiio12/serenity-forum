@@ -1,7 +1,5 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
 
-import en from '../../../assets/i18n/en.json';
-
 /** Languages the interface can show. Spanish is the source language of every string. */
 export type Lang = 'es' | 'en';
 
@@ -48,14 +46,28 @@ export type I18nParams = Record<string, string | number | null | undefined>;
 /** Spanish source text → translation. Spanish needs no dictionary: the text is the key. */
 type Dictionary = Readonly<Record<string, string>>;
 
-const DICTIONARIES: Readonly<Record<Exclude<Lang, 'es'>, Dictionary>> = { en };
+/** The languages that need a dictionary (every one but the source language). */
+type Translated = Exclude<Lang, 'es'>;
+
+/**
+ * Each dictionary is its own chunk, fetched the first time its language is
+ * asked for: a Spanish visitor (the common case) never downloads the English
+ * one —some 140 kB of JSON, a fifth of the initial payload— and an English
+ * visitor fetches it once, in parallel with the application, before the first
+ * paint (`whenReady` in the app initializer). The `import()` keeps the
+ * dictionary inside the build: hashed, precached by the worker, no CDN.
+ */
+const LOADERS: Readonly<Record<Translated, () => Promise<{ default: Dictionary }>>> = {
+  en: () => import('../../../assets/i18n/en.json'),
+};
 
 /**
  * Interface language (ADR 0026). The source strings of the application are
  * Spanish and double as the keys: `t('Iniciar sesión')` returns the English
  * entry when English is on and the Spanish text itself otherwise, so a string
- * that is not translated yet degrades to Spanish instead of to a key. The
- * dictionaries ship with the bundle (no request, no flash of keys), the
+ * that is not translated yet degrades to Spanish instead of to a key. Each
+ * dictionary is a lazy chunk of the build (see `LOADERS`): the start-up
+ * waits for the one the visitor needs, so there is no flash of keys; the
  * choice persists in `localStorage` and is reflected in `<html lang>`.
  * Without a stored choice the browser's preferred languages decide (the first
  * one the forum speaks); Spanish is the fallback.
@@ -73,16 +85,25 @@ export class I18nService {
   /** BCP-47 locale for `Intl` formatting (dates, numbers) in the current language. */
   readonly locale = computed(() => (this.lang() === 'en' ? 'en-GB' : 'es-ES'));
 
+  /** Dictionaries already fetched; a signal so every `t` pipe re-renders when one arrives. */
+  private readonly dictionaries = signal<Partial<Record<Translated, Dictionary>>>({});
+  private readonly loading = new Map<Translated, Promise<void>>();
+
   constructor() {
     effect(() => {
       this.document.documentElement.setAttribute('lang', this.lang());
     });
   }
 
-  /** Switches the language; unknown codes are ignored. */
-  set(lang: Lang): void {
+  /**
+   * Switches the language; unknown codes are ignored. The change is
+   * immediate (`<html lang>`, the `Accept-Language` of the next request);
+   * the texts follow as soon as the dictionary is in, which is at once when
+   * it was fetched before. The promise resolves when the texts are in place.
+   */
+  set(lang: Lang): Promise<void> {
     if (!isLang(lang)) {
-      return;
+      return Promise.resolve();
     }
     this.lang.set(lang);
     try {
@@ -90,6 +111,31 @@ export class I18nService {
     } catch {
       // Private mode or storage full: the choice lasts the session.
     }
+    return this.whenReady();
+  }
+
+  /**
+   * Resolves once the dictionary of the current language is loaded; Spanish
+   * needs none. The app initializer awaits it so the first paint is already
+   * translated. A failed fetch (offline, a stale worker) leaves Spanish on
+   * screen rather than blocking the start: the next switch retries.
+   */
+  whenReady(): Promise<void> {
+    const lang = this.lang();
+    if (lang === 'es' || this.dictionaries()[lang]) {
+      return Promise.resolve();
+    }
+    let pending = this.loading.get(lang);
+    if (!pending) {
+      pending = LOADERS[lang]()
+        .then((module) => {
+          this.dictionaries.update((current) => ({ ...current, [lang]: module.default }));
+        })
+        .catch(() => undefined)
+        .finally(() => this.loading.delete(lang));
+      this.loading.set(lang, pending);
+    }
+    return pending;
   }
 
   /**
@@ -99,7 +145,7 @@ export class I18nService {
    */
   t(text: string, params?: I18nParams): string {
     const lang = this.lang();
-    const translated = lang === 'es' ? sourceText(text) : (DICTIONARIES[lang][text] ?? sourceText(text));
+    const translated = lang === 'es' ? sourceText(text) : (this.dictionaries()[lang]?.[text] ?? sourceText(text));
     return params ? interpolate(translated, params) : translated;
   }
 }

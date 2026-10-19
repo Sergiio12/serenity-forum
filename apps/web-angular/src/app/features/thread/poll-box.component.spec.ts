@@ -75,10 +75,10 @@ describe('PollBoxComponent — encuesta del hilo', () => {
     toasts = [];
   });
 
-  it('en inglés el recuento de votos y la nota de la encuesta cerrada salen traducidos (B-44)', () => {
+  it('en inglés el recuento de votos y la nota de la encuesta cerrada salen traducidos (B-44)', async () => {
     setup(buildPoll({ closed: true, totalVotes: 8 }));
     const i18n = TestBed.inject(I18nService);
-    i18n.set('en');
+    await i18n.set('en');
     try {
       const fixture = TestBed.createComponent(PollBoxComponent);
       fixture.componentRef.setInput('poll', buildPoll({ closed: true, totalVotes: 8 }));

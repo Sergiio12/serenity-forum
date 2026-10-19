@@ -25,9 +25,9 @@ describe('I18nService — idioma de la interfaz (ADR 0026)', () => {
     expect(browserLang()).toBe('es'); // el navegador de pruebas habla español (setup-jest)
   });
 
-  it('en inglés traduce lo que está en el diccionario y deja en español lo que no', () => {
+  it('en inglés traduce lo que está en el diccionario y deja en español lo que no', async () => {
     const service = TestBed.inject(I18nService);
-    service.set('en');
+    await service.set('en');
     TestBed.tick();
     expect(service.t('Iniciar sesión')).toBe('Sign in');
     expect(service.t('Frase que nadie ha traducido todavía')).toBe('Frase que nadie ha traducido todavía');
@@ -35,24 +35,38 @@ describe('I18nService — idioma de la interfaz (ADR 0026)', () => {
     expect(document.documentElement.getAttribute('lang')).toBe('en');
   });
 
-  it('un contexto tras «||» distingue traducciones de una misma palabra y nunca se muestra', () => {
+  it('un contexto tras «||» distingue traducciones de una misma palabra y nunca se muestra', async () => {
     const service = TestBed.inject(I18nService);
     expect(service.t('Registro||bitácora')).toBe('Registro');
     expect(service.t('Palabra sin diccionario||contexto')).toBe('Palabra sin diccionario');
-    service.set('en');
+    await service.set('en');
     expect(service.t('Registro')).toBe('Sign up');
     expect(service.t('Registro||bitácora')).toBe('Log');
     expect(service.t('Palabra sin diccionario||contexto')).toBe('Palabra sin diccionario');
     expect(untranslated('Hola {name}||saludo', { name: 'Ana' })).toBe('Hola Ana');
   });
 
-  it('rellena los marcadores en ambos idiomas y respeta los que no conoce', () => {
+  it('rellena los marcadores en ambos idiomas y respeta los que no conoce', async () => {
     const service = TestBed.inject(I18nService);
     expect(service.t('hace {n} min', { n: 5 })).toBe('hace 5 min');
-    service.set('en');
+    await service.set('en');
     expect(service.t('hace {n} min', { n: 5 })).toBe('5 min ago');
     // Clave sin entrada en el diccionario: se interpola en español y deja el hueco desconocido.
     expect(service.t('{a} junto a {b}', { a: 'x' })).toBe('x junto a {b}');
+  });
+
+  it('el diccionario inglés es un trozo aparte: hasta que llega se ve español, y whenReady lo espera', async () => {
+    const service = TestBed.inject(I18nService);
+    expect(service.whenReady()).resolves.toBeUndefined(); // el español no necesita diccionario
+    const ready = service.set('en');
+    expect(service.lang()).toBe('en');
+    expect(service.t('Iniciar sesión')).toBe('Iniciar sesión'); // aún sin diccionario: español, nunca una clave
+    await ready;
+    expect(service.t('Iniciar sesión')).toBe('Sign in');
+    // Ya cargado: volver a elegirlo no espera a nada.
+    await service.set('es');
+    await service.set('en');
+    expect(service.t('Iniciar sesión')).toBe('Sign in');
   });
 
   it('recuerda la elección entre arranques e ignora códigos desconocidos', () => {
