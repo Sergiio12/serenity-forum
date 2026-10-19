@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.140.4] — 2026-10-19
+
+### Cambiado
+
+- **Chapas del equipo en móvil** (U-37): `RankBadgeComponent` admite `compact`; por debajo de
+  820 px el equipo muestra solo su chapa STAFF/ADMIN en el hilo y en las filas del tablón (el
+  título de la escalera sigue en el perfil). Ficha del autor del equipo en móvil 97 → 67 px.
+
 ## [2.140.3] — 2026-10-19
 
 ### Cambiado

@@ -97,11 +97,20 @@ const TITLE_CLASSES: Record<string, string> = {
     @media (prefers-reduced-motion: reduce) {
       .rank::after { animation: none; display: none; }
     }
+
+    /* Compact mode (narrow screens only): a team member shows just the team
+       plate; the ladder title still reads on the profile. */
+    @media (max-width: 819px) {
+      :host(.compact) .rank--team + .rank { display: none; }
+    }
   `],
+  host: { '[class.compact]': 'compact()' },
 })
 export class RankBadgeComponent {
   readonly title = input.required<string>();
   readonly isStaff = input(false);
+  /** Narrow screens: team members show only their team plate. */
+  readonly compact = input(false);
   /** Optional role of the member ('MEMBER' | 'STAFF' | 'ADMIN') to gild admin plates. */
   readonly role = input<string | undefined>(undefined);
 

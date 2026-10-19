@@ -75,7 +75,7 @@
             <app-avatar [username]="post.author.username" [avatarUrl]="post.author.avatarUrl" [size]="48" [appMemberCard]="post.author" />
             <a class="username" [routerLink]="['/miembros', post.author.username]"
                [appMemberCard]="post.author">{{ post.author.username }}</a>
-            <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" [role]="post.author.role" />
+            <app-rank-badge [title]="post.author.title" [isStaff]="post.author.staff" [role]="post.author.role" [compact]="true" />
             <span class="medals" [attr.aria-label]="'Medallas por participación' | t">
               @for (medal of medalsOf(post.author.trophyPoints); track medal) {
                 <span class="medal" [class]="'medal-' + medal"></span>
