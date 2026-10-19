@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.132.0] — 2026-10-19
+
+### Seguridad
+
+- **Avisos de seguridad al buzón** (S-30, `docs/security/AUDITORIA-2026-10.md`, BACKLOG
+  B-64): cambiar la contraseña, activar o desactivar la verificación en dos pasos y pedir
+  la baja envían ahora un correo a la dueña de la cuenta (cuando hay remitente y buzón)
+  con lo que pasó, la fecha de baja cuando toca y qué hacer si no fue ella. Un relé que
+  rechaza no deshace el cambio; un intento fallido no avisa a nadie. Novena pasada de la
+  auditoría: exportación, baja, push, notificaciones y consolas revisados sin más
+  hallazgos (un BAJO documentado).
+
 ## [2.131.1] — 2026-10-19
 
 ### Corregido

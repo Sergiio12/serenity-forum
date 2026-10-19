@@ -67,6 +67,7 @@ public class AuthService {
     private final TotpService totp;
     private final UserLoginIpRepository loginIps;
     private final EmailVerificationService emailVerification;
+    private final AccountSecurityMailer securityMail;
 
     /**
      * Short-lived second-factor challenges (TOTP enabled): the password was
@@ -83,7 +84,8 @@ public class AuthService {
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
             UserMapper userMapper, SiteConfigService siteConfig, InviteService invites, AuditService audit,
-            TotpService totp, UserLoginIpRepository loginIps, EmailVerificationService emailVerification) {
+            TotpService totp, UserLoginIpRepository loginIps, EmailVerificationService emailVerification,
+            AccountSecurityMailer securityMail) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -94,6 +96,7 @@ public class AuthService {
         this.totp = totp;
         this.loginIps = loginIps;
         this.emailVerification = emailVerification;
+        this.securityMail = securityMail;
         this.timingMitigationHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -362,6 +365,7 @@ public class AuthService {
         user.setTotpEnabled(true);
         userRepository.save(user);
         audit.record(username, "totp_enabled", "Segundo factor (TOTP) activado.");
+        securityMail.tell(user, AccountSecurityMailer.Event.TOTP_ENABLED, null);
     }
 
     /** Deactivates the second factor; the current code proves it is the owner. */
@@ -378,6 +382,7 @@ public class AuthService {
         user.setTotpSecret(null);
         userRepository.save(user);
         audit.record(username, "totp_disabled", "Segundo factor (TOTP) desactivado.");
+        securityMail.tell(user, AccountSecurityMailer.Event.TOTP_DISABLED, null);
     }
 
     /**
@@ -409,6 +414,7 @@ public class AuthService {
         userRepository.save(user);
         audit.record(username, "password_changed",
                 "La contraseña se actualizó; las demás sesiones quedaron invalidadas.");
+        securityMail.tell(user, AccountSecurityMailer.Event.PASSWORD_CHANGED, null);
     }
 
     /**

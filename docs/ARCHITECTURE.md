@@ -387,6 +387,9 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
   `SecondFactorRecoveryService`: nunca sobre una misma, sesiones fuera, notificación
   `SECURITY` + correo + `totp_reset`), tras comprobar la identidad por otro canal; la
   dirección de contacto del equipo (`contactEmail`) se publica en `GET /site` y en la ayuda.
+- **Avisos de seguridad al buzón** (S-30): `AccountSecurityMailer` escribe a la dueña cuando
+  desde una sesión abierta se cambia la contraseña, se activa o desactiva el segundo factor
+  o se pide la baja; mejor esfuerzo (sin remitente o buzón, nada), nunca deshace el cambio.
 - **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona
   (`members/me/deletion`, ADR 0018: contraseña —y segundo factor— para pedirla, 14 días
   de reflexión con la cuenta en uso y cancelación en un clic, tumba V15 más borrado del

@@ -1,6 +1,7 @@
 package com.serenity.forum.user;
 
 import com.serenity.forum.access.AuditService;
+import com.serenity.forum.auth.AccountSecurityMailer;
 import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
@@ -42,22 +43,27 @@ public class AccountDeletionService {
     private final AccountErasureService erasure;
     private final UserMapper mapper;
     private final AuditService audit;
+    private final AccountSecurityMailer securityMail;
     private final Clock clock;
 
     @Autowired
     public AccountDeletionService(UserRepository users, PasswordEncoder passwordEncoder, TotpService totp,
-            AccountErasureService erasure, UserMapper mapper, AuditService audit) {
-        this(users, passwordEncoder, totp, erasure, mapper, audit, Clock.systemUTC());
+            AccountErasureService erasure, UserMapper mapper, AuditService audit,
+            AccountSecurityMailer securityMail) {
+        this(users, passwordEncoder, totp, erasure, mapper, audit, securityMail, Clock.systemUTC());
     }
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     AccountDeletionService(UserRepository users, PasswordEncoder passwordEncoder, TotpService totp,
-            AccountErasureService erasure, UserMapper mapper, AuditService audit, Clock clock) {
+            AccountErasureService erasure, UserMapper mapper, AuditService audit,
+            AccountSecurityMailer securityMail, Clock clock) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.totp = totp;
         this.erasure = erasure;
         this.mapper = mapper;
         this.audit = audit;
+        this.securityMail = securityMail;
         this.clock = clock;
     }
 
@@ -96,6 +102,7 @@ public class AccountDeletionService {
         users.save(user);
         audit.record(username, "account_deletion_requested",
                 "Baja pedida por la propia persona; se aplicará el " + scheduledFor(user));
+        securityMail.tell(user, AccountSecurityMailer.Event.DELETION_REQUESTED, scheduledFor(user));
         return mapper.toSelf(user);
     }
 

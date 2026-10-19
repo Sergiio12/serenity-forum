@@ -324,6 +324,41 @@ la cubre el flujo en vivo. El techo de 2 MiB vale para hoy (el cuerpo legítimo 
 largo son 12 000 caracteres); si algún día entra una subida mayor, es un ajuste de
 configuración, no de código.
 
+## Séptima, octava y novena pasadas (2026-10-19, v2.131.0 → v2.132.0): la cuenta y quien la tiene
+
+Tres pasadas cortas, una por ronda, con la misma pregunta: **si alguien se hace con la
+contraseña o la sesión de un miembro, ¿qué puede hacer sin que la dueña lo note y qué
+camino de vuelta le queda a ella?** Método: lectura de `AuthService`,
+`PasswordResetService`, `AccountDeletionService`, `MemberExportService`,
+`NotificationService`, `PushSubscriptionService` y de las consolas de la SPA; pruebas en
+vivo con cuentas STAFF y de miembro contra la API local.
+
+Lo que salió bien: la exportación de datos tiene techo (3 al día por cuenta, 5 000 filas
+por sección), `Cache-Control: no-store` y deja rastro `data_exported`; la baja exige
+contraseña (y TOTP cuando lo hay), consume el presupuesto de login, da 14 días de
+reflexión y las cuentas del equipo no pueden irse solas; los endpoints push solo
+aceptan `https://` hacia nombres públicos (sin SSRF hacia la red interna); marcar o
+descartar una notificación comprueba que sea del destinatario; toda acción irreversible
+de las consolas pide confirmación; bajo `/api/moderation/**` y `/api/admin/**` las
+respuestas a un STAFF son nominales (404 por id ajeno, 403 al tocar al equipo o rutas de
+ADMIN, 400 con el campo) y sin filtraciones.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-28 | ALTO | **Perder el autenticador era perder la cuenta.** No había ruta de recuperación del segundo factor ni canal de contacto para quien no puede entrar (séptima pasada). | corregido en v2.131.0 (B-62, ADR 0037): restablecimiento por ADMIN con comprobación fuera de banda, sesiones fuera, tres rastros; `contactEmail` público; tarjeta de ayuda |
+| S-29 | MEDIO | **Las consolas callaban el motivo.** 51 manejadores de error de moderación y administración mostraban «No se pudo…» aunque la API explicara la negativa; quien modera actuaba a ciegas (octava pasada, UX con efecto operativo). | corregido en v2.131.1 (U-14, B-63) |
+| S-30 | MEDIO | **Cambios críticos de la cuenta sin aviso a la dueña.** Cambiar la contraseña, activar o desactivar el segundo factor y pedir la baja quedaban solo en la pista de auditoría (que se lee después). Con una contraseña pescada, un tercero cambiaba la contraseña o activaba un TOTP suyo y la dueña lo descubría al quedarse fuera; con el buzón todavía suyo, un aviso inmediato le deja el restablecimiento por correo (ADR 0036) antes de que el otro consolide nada. El restablecimiento administrativo del 2FA (v2.131.0) ya avisaba; estos cuatro no. | corregido: `AccountSecurityMailer` envía un correo (cuando hay remitente y buzón) en los cuatro casos, con la fecha de baja cuando toca y la misma coletilla «si no has pedido este cambio, cambia tu contraseña ahora mismo y avisa al equipo»; un relé que rechaza no deshace el cambio; un intento fallido no envía nada (recibo, no oráculo). `AccountSecurityMailTest` (2) |
+| — | BAJO | `POST /api/notifications/{id}/read` y `DELETE` responden 403 a un id ajeno y 404 a uno inexistente: permite saber que un id existe, no de quién es ni qué dice. Ids secuenciales sin contenido asociado. | aceptado; se documenta |
+
+Verificación: `AccountSecurityMailTest`, `SelfServiceDeletionFlowTest` y
+`SecondFactorRecoveryTest` juntas (8), suite H2 completa, checkstyle, `make i18n-check`
+(siete claves nuevas de servidor), gates de la SPA sin cambios de código.
+
+**Límites.** Sin remitente configurado (`serenity.mail.host`) no hay aviso: el
+despliegue de referencia lo trae y el README lo pide; la pista de auditoría y la
+notificación de la campana no sustituyen al correo porque quien robó la sesión las ve
+antes que la dueña.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

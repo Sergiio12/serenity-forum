@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.131.1-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.132.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -630,7 +630,7 @@ apps/api-java/                       API REST — Spring Boot 3.5.16, Java 21
     access/          control de acceso del staff, invitaciones, registro de auditoría
     ai/              puerto de IA: `AiProvider`, pasarela con presupuesto, cortacircuitos y veto a lo externo (ADR 0014)
     audit/           pista de auditoría por entidad (Envers) y borrado lógico
-    auth/            login, registro, JWT HS256, TOTP, roles
+    auth/            login, registro, JWT HS256, TOTP, roles, avisos de seguridad al buzón
     automod/         filtros de palabras y sus acciones
     bookmark/        marcadores
     common/          excepciones de dominio, RFC 7807, paginación, referencias públicas
