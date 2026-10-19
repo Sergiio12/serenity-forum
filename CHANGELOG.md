@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.138.0] — 2026-10-19
+
+### Seguridad
+
+- **S-39** (`docs/security/AUDITORIA-2026-10.md`, decimoséptima pasada): `admin.permissions`
+  («Asignar roles y permisos») abría también la configuración del sitio, las invitaciones, el
+  registro de seguridad con su exportación, la reconstrucción del índice y el envío manual del
+  resumen. Dos claves nuevas en el catálogo: **`admin.site`** («Configurar el sitio,
+  invitaciones, índice y resumen») y **`admin.audit`** («Consultar el registro de seguridad»),
+  solo de ADMIN por defecto; `admin.permissions` pasa a llamarse «Delegar permisos a otros
+  miembros» y solo abre el diálogo de permisos. **Cambio de comportamiento**: una cuenta que
+  no sea ADMIN y tuviera `admin.permissions` concedido deja de ver sitio, invitaciones y rastro
+  hasta que se le concedan las claves nuevas. `AccessFlowTest` (+1), `SanctionAuthorityTest`.
+- **S-40** (BAJO, documentado, sin código): revocar `moderation.posts` a un STAFF no retira la
+  autoridad de contenido, que es de rol; para retirarla, cambiar el rol. BACKLOG B-74.
+
 ## [2.137.0] — 2026-10-19
 
 ### Añadido

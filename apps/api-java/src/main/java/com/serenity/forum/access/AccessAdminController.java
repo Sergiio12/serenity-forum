@@ -66,7 +66,7 @@ public class AccessAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     public InviteDto create(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody CreateInviteRequest request) {
-        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SITE);
         return invites.create(principal.getUsername(), request.note(), request.validDays());
     }
 
@@ -75,7 +75,7 @@ public class AccessAdminController {
      */
     @GetMapping("/invites")
     public List<InviteDto> list(@AuthenticationPrincipal UserDetails principal) {
-        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SITE);
         return invites.listAll();
     }
 
@@ -85,7 +85,7 @@ public class AccessAdminController {
     @DeleteMapping("/invites/{code}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void revoke(@AuthenticationPrincipal UserDetails principal, @PathVariable String code) {
-        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SITE);
         invites.revoke(principal.getUsername(), code);
     }
 
@@ -100,7 +100,7 @@ public class AccessAdminController {
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "25") int size,
             @RequestParam(required = false) String actor,
             @RequestParam(required = false) String action) {
-        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SECURITY_AUDIT);
         Page<AuditDto> entries = auditEntries
                 .page(blankToNull(actor), blankToNull(action), Pagination.limited(page, size))
                 .map(entry -> new AuditDto(entry.getId(), entry.getActor(), entry.getAction(),
@@ -124,7 +124,7 @@ public class AccessAdminController {
      */
     @GetMapping("/audit/actions")
     public List<AuditActionDto> auditActions(@AuthenticationPrincipal UserDetails principal) {
-        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SECURITY_AUDIT);
         return auditExport.actions();
     }
 
@@ -146,7 +146,7 @@ public class AccessAdminController {
             @RequestParam(required = false) String since,
             @RequestParam(required = false) String until,
             @RequestParam(defaultValue = "1000") int limit) {
-        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SECURITY_AUDIT);
         List<AuditEntry> rows = auditExport.query(actor, action,
                 AuditExportService.parseInstant(since, "since"),
                 AuditExportService.parseInstant(until, "until"), limit);

@@ -515,6 +515,29 @@ seguridad; B-72, resuelto en 2.137.0 con ADR 0039 —la lista de permisos del DT
 de interfaz; cada ruta sigue exigiendo su clave—), y la pasada de rigor sobre el resto de la
 aplicación.
 
+## Decimoséptima pasada (2026-10-19, v2.138.0): una clave que abría más de lo que decía
+
+Foco: después de B-72 (la interfaz ya abre la consola por clave), releer **qué abre cada
+clave** del catálogo frente a cada ruta de `/api/admin/**` y de contenido. Método: lista de
+todos los `permissionService.require(...)`, `isStaff()` e `isAdmin()` fuera del catálogo
+(27 ficheros), y las rutas de `/api/admin/**` controlador por controlador
+(`AccessAdminController`, `RecordAuditController`, `SecondFactorRecoveryController`,
+`WordFilterController`, `SearchAdminController`, `EmailDigestController`,
+`SiteConfigController`, `TagController`, `ModerationController`).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-39 | MEDIO | **`admin.permissions` («Asignar roles y permisos») era la clave genérica de administración.** Además del diálogo de permisos abría la configuración del sitio (`PUT /admin/site`, incluido `accessMode`), las invitaciones (crear, listar, retirar), el registro de seguridad con su filtro y su exportación NDJSON (`/admin/audit*`), la reconstrucción del índice y el envío manual del resumen. Y ni siquiera asignaba roles (eso es `isAdmin()` en `UserAdminService`). Quien la recibía para ayudar con las concesiones leía el rastro de seguridad entero y podía cerrar el foro. | corregido: dos claves nuevas, `admin.site` («Configurar el sitio, invitaciones, índice y resumen») y `admin.audit` («Consultar el registro de seguridad»), sin titular por defecto fuera de ADMIN como el resto de `admin.*`; `admin.permissions` pasa a llamarse «Delegar permisos a otros miembros» y solo abre eso (su javadoc deja escrito que es la clave más poderosa: quien concede puede concederse). Los ADMIN no notan nada; un no-ADMIN con `admin.permissions` concedido pierde sitio/invitaciones/rastro salvo concesión explícita (comportamiento buscado, anotado en CHANGELOG). `AccessFlowTest` (+1), `SanctionAuthorityTest` (11 claves) |
+| S-40 | BAJO | **Revocar `moderation.posts` a un STAFF no le quita la autoridad sobre el contenido.** La clave guarda solo fijar y marcar spam; editar o retirar mensajes ajenos, cerrar o mover hilos y marcar soluciones siguen siendo «autor o equipo» por rol (`PostService.requireAuthorOrStaff`, `ThreadService`, `ThreadAdminService.requireStaff`, `PostModerationService.requireOwnership`). Es más estricto que la clave —ningún miembro delegado gana autoridad de contenido—, así que no hay exposición; solo una sobrescritura `allowed=false` que no hace todo lo que parece. | sin cambio de código: el modelo de contenido es de rol a propósito (ADR 0039 §3, «Eliminar mensaje» sigue siendo de equipo). Acción operativa cuando se quiera retirar esa autoridad: cambiar el rol a MEMBER (`PUT /moderation/users/{u}/role`), que sí la quita entera. Rediseñarlo exigiría tocar cuatro servicios en el límite de parámetros; queda en BACKLOG como B-74 sin prioridad |
+
+Comprobado y sin cambio: `RecordAuditService` (historial de filas) y `SecondFactorRecoveryService`
+(reinicio de 2FA) son solo ADMIN por rol; el cambio de rol y el borrado de cuentas, también;
+`/admin/tags/**` es de equipo por rol; `PermissionService.applyOverrides` no permite claves fuera
+del catálogo y deja rastro `PERMISSION_CHANGE`. Detalle conocido: para un miembro **con alguna
+clave** el interceptor del perímetro le deja pasar y una ruta con cuerpo inválido responde 400
+antes del 403 de la clave concreta (`PUT /admin/site` con `{}`); revela nombres de campo del
+formulario, nada más.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

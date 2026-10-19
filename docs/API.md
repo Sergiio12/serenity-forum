@@ -224,7 +224,7 @@ interfaz no ofrece la opción.
 | DELETE | `/digest`              | Baja desde Ajustes; idempotente, `204` |
 | POST   | `/digest/confirm`      | `{token}` del enlace del correo; **sin sesión**. Activa la suscripción; `400` si el enlace no es válido, caducó o la petición ya no existe |
 | POST   | `/digest/unsubscribe`  | `{token}` del enlace que lleva cada resumen (también en la cabecera `List-Unsubscribe`); **sin sesión**, idempotente, `204` |
-| POST   | `/admin/digest/run`    | Ejecuta ahora el envío semanal (ADMIN): `{candidates, sent, skipped, failed}`. Respeta el mismo hueco de seis días que la tarea programada (`serenity.mail.digest.cron`, lunes 9:00 por defecto) |
+| POST   | `/admin/digest/run`    | Ejecuta ahora el envío semanal (permiso `admin.site`): `{candidates, sent, skipped, failed}`. Respeta el mismo hueco de seis días que la tarea programada (`serenity.mail.digest.cron`, lunes 9:00 por defecto) |
 
 Los tokens son HMAC-SHA256 (`propósito|usuario|caducidad`) con una clave derivada del secreto JWT: no se
 guardan en base de datos, un token de confirmación no sirve para la baja ni al revés, y caducan solos
@@ -238,7 +238,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 
 | Método | Ruta                     | Descripción |
 | ------ | ------------------------ | ----------- |
-| POST   | `/admin/search/reindex`  | Reconstruye el índice entero por lotes de 200 documentos, cada lote en su transacción (el foro sigue respondiendo): `{threads, posts, analyzerVersion, durationMillis, rebuiltAt}`. `409` si ya hay una reconstrucción en marcha. Deja `search_reindexed` en la pista de auditoría |
+| POST   | `/admin/search/reindex`  | (permiso `admin.site`) Reconstruye el índice entero por lotes de 200 documentos, cada lote en su transacción (el foro sigue respondiendo): `{threads, posts, analyzerVersion, durationMillis, rebuiltAt}`. `409` si ya hay una reconstrucción en marcha. Deja `search_reindexed` en la pista de auditoría |
 
 ## Diario de ánimo — `/mood` (solo el propio miembro)
 
@@ -318,22 +318,22 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/quarantine`                        | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) |
 | POST   | `/moderation/quarantine/{postId}/approve`       | Veredicto: publicar (contadores, trofeos y avisos que el mensaje no recibió al llegar) |
 | POST   | `/moderation/quarantine/{postId}/reject`        | Veredicto: retirar; si era la apertura, el hilo entero; el autor recibe aviso |
-| GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (ADMIN); el catálogo llega con `label` en el idioma de `Accept-Language` |
+| GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (permiso `admin.permissions`, «Delegar permisos a otros miembros»: quien lo tiene puede concederse el resto, por eso no abre nada más, S-39); el catálogo (11 claves: 7 `moderation.*` del equipo por defecto, `admin.automod`, `admin.site`, `admin.audit`, `admin.permissions`, estas cuatro solo de ADMIN salvo concesión) llega con `label` en el idioma de `Accept-Language` |
 
 ## Configuración del foro y administración de cuentas
 
 | Método | Ruta                        | Descripción                                                     |
 | ------ | --------------------------- | --------------------------------------------------------------- |
 | GET    | `/site`                     | Configuración pública: `{siteName, tagline, registrationOpen, rulesText, accessMode, minimumAge, passwordResetAvailable, contactEmail}` (`minimumAge` = 16, ADR 0019: el formulario de alta muestra el mismo número que la API exige; `contactEmail` es la dirección del equipo para quien no puede entrar, `null` si no se configuró, ADR 0037) |
-| PUT    | `/admin/site`               | Actualiza la configuración (ADMIN); cambiar `accessMode` se audita. `contactEmail` opcional (correo válido, ≤120) |
+| PUT    | `/admin/site`               | Actualiza la configuración (permiso `admin.site`); cambiar `accessMode` se audita. `contactEmail` opcional (correo válido, ≤120) |
 | DELETE | `/admin/users/{username}`   | Elimina una cuenta (ADMIN): sin login, perfil 404, nombre reservado; las cuentas del equipo devuelven 400 |
 | DELETE | `/admin/users/{username}/second-factor` | Restablece la verificación en dos pasos de un miembro que perdió la app (ADMIN, nunca sobre una misma; ADR 0037): `204`, secreto borrado, todas sus sesiones fuera, notificación `SECURITY` + correo si hay remitente, auditoría `totp_reset` y `RESET_SECOND_FACTOR` en su historial; `400` si no la tenía activa |
-| POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (ADMIN)             |
-| GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (ADMIN)      |
-| DELETE | `/admin/invites/{code}`     | Retira un código sin usar (ADMIN)                               |
-| GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (ADMIN); `?actor=` y `?action=` filtran por coincidencia exacta (vacío = sin filtro) |
-| GET    | `/admin/audit/actions`      | Códigos de evento presentes en el registro con su recuento, de más a menos frecuente (ADMIN); alimenta el filtro de la consola |
-| GET    | `/admin/audit/export?actor=&action=&since=&until=&limit=` | Descarga el registro filtrado como NDJSON (`application/x-ndjson`, un objeto por línea con los campos de `/admin/audit`), `limit` (1000 por defecto) acotado a 20 000 (ADMIN) |
+| POST   | `/admin/invites`            | Crea un código de invitación de un solo uso (permiso `admin.site`) |
+| GET    | `/admin/invites`            | Lista todas las invitaciones, lo más nuevo primero (permiso `admin.site`) |
+| DELETE | `/admin/invites/{code}`     | Retira un código sin usar (permiso `admin.site`)                |
+| GET    | `/admin/audit`              | Registro de seguridad paginado, lo más nuevo primero (permiso `admin.audit`); `?actor=` y `?action=` filtran por coincidencia exacta (vacío = sin filtro) |
+| GET    | `/admin/audit/actions`      | Códigos de evento presentes en el registro con su recuento, de más a menos frecuente (permiso `admin.audit`); alimenta el filtro de la consola |
+| GET    | `/admin/audit/export?actor=&action=&since=&until=&limit=` | (permiso `admin.audit`) Descarga el registro filtrado como NDJSON (`application/x-ndjson`, un objeto por línea con los campos de `/admin/audit`), `limit` (1000 por defecto) acotado a 20 000 (ADMIN) |
 
 Modo de acceso: `accessMode: PUBLIC` (lectura abierta) o `PRIVATE` — en privado toda la API
 exige sesión salvo el arranque (login, registro, `/site`, `/health`, `/health/ready`), el registro exige un

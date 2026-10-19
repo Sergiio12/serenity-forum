@@ -40,8 +40,18 @@ public final class PermissionCatalog {
     /** Issue formal warnings to members. */
     public static final String WARNINGS = "moderation.warnings";
 
-    /** Assign roles and granular permissions to other members. */
+    /**
+     * Delegate granular permissions to other members. Holding it is holding
+     * the whole catalogue —whoever can grant can grant themselves— which is
+     * why it must not double as a generic "admin" key (S-39).
+     */
     public static final String ADMIN_PERMISSIONS = "admin.permissions";
+
+    /** Site settings, invitation codes, the search index and the mail digest run (S-39). */
+    public static final String SITE = "admin.site";
+
+    /** Read and export the security trail ({@code audit_log}), apart from the moderation log (S-39). */
+    public static final String SECURITY_AUDIT = "admin.audit";
 
     /** Configure the automoderation ruleset (word filters). */
     public static final String AUTOMOD = "admin.automod";
@@ -63,7 +73,9 @@ public final class PermissionCatalog {
                 entry(AUDIT, MessageKey.of("Consultar la auditoría del equipo"), Set.of(Role.STAFF)),
                 entry(WARNINGS, MessageKey.of("Emitir avisos formales a miembros"), Set.of(Role.STAFF)),
                 entry(AUTOMOD, MessageKey.of("Configurar la automoderación"), Set.of()),
-                entry(ADMIN_PERMISSIONS, MessageKey.of("Asignar roles y permisos"), Set.of()));
+                entry(SITE, MessageKey.of("Configurar el sitio, invitaciones, índice y resumen"), Set.of()),
+                entry(SECURITY_AUDIT, MessageKey.of("Consultar el registro de seguridad"), Set.of()),
+                entry(ADMIN_PERMISSIONS, MessageKey.of("Delegar permisos a otros miembros"), Set.of()));
     }
 
     /** The label is a dictionary key: the console translates it when it lists the catalogue. */

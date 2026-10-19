@@ -94,7 +94,7 @@ class SanctionAuthorityTest extends BaseIntegrationTest {
         assertThat(jsonOf(getAs("/api/auth/me", login(target, "Serenidad123"))).path("permissions")).isEmpty();
         var staff = jsonOf(getAs("/api/auth/me", demoToken("EquipoSerenidad"))).path("permissions").toString();
         assertThat(staff).contains("moderation.reports", "moderation.safety").doesNotContain("admin.");
-        assertThat(jsonOf(getAs("/api/auth/me", admin)).path("permissions")).hasSize(9);
+        assertThat(jsonOf(getAs("/api/auth/me", admin)).path("permissions")).hasSize(11);
     }
 
     @Test

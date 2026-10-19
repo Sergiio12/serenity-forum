@@ -32,7 +32,7 @@ public class SearchAdminController {
     /** Rebuilds the whole index now. Administrators only; 409 while another rebuild runs. */
     @PostMapping("/reindex")
     public SearchReindexReportDto reindex(@AuthenticationPrincipal UserDetails principal) {
-        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SITE);
         SearchReindexReportDto report = rebuilder.rebuild();
         audit.record(principal.getUsername(), "search_reindexed", "Índice de búsqueda reconstruido: "
                 + report.threads() + " hilos y " + report.posts() + " mensajes.");

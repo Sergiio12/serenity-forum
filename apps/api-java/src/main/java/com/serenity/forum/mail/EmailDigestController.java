@@ -71,7 +71,7 @@ public class EmailDigestController {
     /** Runs the weekly job now, for the operator. Same six-day gap as the schedule. Administrators only. */
     @PostMapping("/admin/digest/run")
     public DigestRunReportDto run(@AuthenticationPrincipal UserDetails principal) {
-        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SITE);
         return scheduler.run();
     }
 }

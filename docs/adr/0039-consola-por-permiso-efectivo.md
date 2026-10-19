@@ -40,8 +40,8 @@ señales su propia clave (`moderation.safety`, S-34), las apelaciones la de sanc
    puede abrir cae a esa misma; el resumen no se pide sin `audit`. Los atajos «Sancionar
    autor» / «Sancionar a {nombre}» solo aparecen con `moderation.bans`, y «Eliminar mensaje»
    sigue siendo del equipo (rol), porque `PostService` así lo exige.
-4. **`/admin` sigue siendo de ADMIN.** Las dos claves `admin.*` no tienen titular por
-   defecto fuera de ADMIN y la consola de administración mezcla rutas de rol (sitio,
+4. **`/admin` sigue siendo de ADMIN.** Las claves `admin.*` (dos en 2.137.0; cuatro desde
+   2.138.0, S-39) no tienen titular por defecto fuera de ADMIN y la consola de administración mezcla rutas de rol (sitio,
    invitaciones, borrado de cuentas) con rutas de clave; abrirla a una clave suelta daría
    una página de 403. Si algún día se delega `admin.automod` a alguien que no es ADMIN, la
    decisión se revisa para esa pestaña concreta.

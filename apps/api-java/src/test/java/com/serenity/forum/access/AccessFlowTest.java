@@ -57,6 +57,36 @@ class AccessFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void delegatingPermissionsHandsOverNeitherTheSiteNorTheSecurityTrail() throws Exception {
+        String admin = login("admin", "Serenidad2026");
+        String delegate = registerNamed("delegante");
+        putAs("/api/admin/users/" + delegate + "/permissions", admin,
+                "{\"grants\":[{\"permission\":\"admin.permissions\",\"allowed\":true}]}")
+                .andExpect(status().isOk());
+        String token = login(delegate, "Serenidad123");
+
+        // The key opens what its label says: the permissions dialog.
+        getAs("/api/admin/permissions", token).andExpect(status().isOk());
+        // Before S-39 the same key opened invites, site settings, the trail and its export.
+        getAs("/api/admin/invites", token).andExpect(status().isForbidden());
+        postAs("/api/admin/invites", token, "{\"note\":\"x\",\"validDays\":7}").andExpect(status().isForbidden());
+        putAs("/api/admin/site", token, BODY_PUBLIC).andExpect(status().isForbidden());
+        getAs("/api/admin/audit", token).andExpect(status().isForbidden());
+        getAs("/api/admin/audit/export", token).andExpect(status().isForbidden());
+        postAs("/api/admin/search/reindex", token, null).andExpect(status().isForbidden());
+
+        // Each of those has its own key now.
+        putAs("/api/admin/users/" + delegate + "/permissions", admin,
+                "{\"grants\":[{\"permission\":\"admin.site\",\"allowed\":true},"
+                        + "{\"permission\":\"admin.audit\",\"allowed\":true}]}")
+                .andExpect(status().isOk());
+        getAs("/api/admin/invites", token).andExpect(status().isOk());
+        getAs("/api/admin/audit", token).andExpect(status().isOk());
+        assertThat(jsonOf(getAs("/api/auth/me", token)).path("permissions").toString())
+                .contains("admin.site", "admin.audit", "admin.permissions");
+    }
+
+    @Test
     void privateModeLocksTheBoardAndDemandsInvites() throws Exception {
         String admin = login("admin", "Serenidad2026");
         assertThat(setPrivateMode(admin)).isEqualTo("PRIVATE");
