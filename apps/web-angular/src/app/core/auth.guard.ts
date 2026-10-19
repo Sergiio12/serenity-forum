@@ -19,12 +19,13 @@ export const authGuard: CanActivateFn = (_route, state) => {
 };
 
 /**
- * Restricts a route to the moderation team (STAFF or ADMIN); others go home.
+ * Restricts a route to whoever may moderate: the team, and any member holding
+ * a delegated `moderation.*` permission (S-27, B-72); others go home.
  */
 export const staffGuard: CanActivateFn = () => {
   const auth = inject(AuthStore);
   const router = inject(Router);
-  if (auth.isStaff()) {
+  if (auth.canModerate()) {
     return true;
   }
   return router.createUrlTree(['/']);

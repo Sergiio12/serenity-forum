@@ -227,7 +227,7 @@ export class AppComponent implements OnDestroy {
   visibleLinks(): { path: string; label: string; exact: boolean; optional?: boolean }[] {
     return this.navLinks
       .filter((link) => link.staffOnly === undefined
-        || (link.staffOnly ? this.auth.isStaff() : this.auth.isAdmin()))
+        || (link.staffOnly ? this.auth.canModerate() : this.auth.isAdmin()))
       .map(({ path, label, exact, optional }) => ({ path, label, exact, optional }));
   }
 

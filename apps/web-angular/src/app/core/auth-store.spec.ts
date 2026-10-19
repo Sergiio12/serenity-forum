@@ -211,6 +211,31 @@ describe('AuthStore', () => {
     expect(store.user()?.bio).toBe('Psicóloga');
   });
 
+  it('los permisos efectivos deciden quién puede moderar; sin lista manda el rol (B-72)', () => {
+    const { store } = buildStore({
+      post: jest.fn().mockReturnValue(of({ token: 't', user: { ...fakeUser, permissions: ['moderation.bans'] } })),
+    });
+    store.login('Elena', 'Password123', true).subscribe();
+
+    // A member with one delegated key: not staff, yet may open the console.
+    expect(store.isStaff()).toBe(false);
+    expect(store.canModerate()).toBe(true);
+    expect(store.can('moderation.bans')).toBe(true);
+    expect(store.can('moderation.reports')).toBe(false);
+
+    // No list at all (session from before 2.137.0): STAFF falls back on the default set, MEMBER on nothing.
+    store.updateUser({ ...fakeUser, role: 'STAFF' });
+    expect(store.can('moderation.reports')).toBe(true);
+    expect(store.can('admin.automod')).toBe(false);
+    store.updateUser({ ...fakeUser });
+    expect(store.canModerate()).toBe(false);
+
+    // Administrators hold everything, whatever the list says.
+    store.updateUser({ ...fakeUser, role: 'ADMIN', permissions: [] });
+    expect(store.can('admin.permissions')).toBe(true);
+    expect(store.canModerate()).toBe(true);
+  });
+
   it('verifySession refreshes the user and drops revoked sessions silently', () => {
     const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser }));
     const get = jest.fn()

@@ -13,12 +13,14 @@ interface StaffQueue {
   label: string;
   icon: string;
   tab: string;
+  /** Catalogue key that opens the queue; without it the link is not offered. */
+  permission: string;
 }
 
 export const STAFF_QUEUES: readonly StaffQueue[] = [
-  { id: 'reports', label: tk('Denuncias'), icon: 'flag', tab: 'denuncias' },
-  { id: 'quarantined', label: tk('Cuarentena'), icon: 'shield', tab: 'cuarentena' },
-  { id: 'appeals', label: tk('Apelaciones'), icon: 'reply', tab: 'apelaciones' },
+  { id: 'reports', label: tk('Denuncias'), icon: 'flag', tab: 'denuncias', permission: 'moderation.reports' },
+  { id: 'quarantined', label: tk('Cuarentena'), icon: 'shield', tab: 'cuarentena', permission: 'moderation.reports' },
+  { id: 'appeals', label: tk('Apelaciones'), icon: 'reply', tab: 'apelaciones', permission: 'moderation.bans' },
 ];
 
 /**
@@ -38,7 +40,7 @@ export const STAFF_QUEUES: readonly StaffQueue[] = [
         <span class="staff-bar-label">
           <app-icon name="shield" [size]="12" aria-hidden="true" /> <span>{{ 'Equipo' | t }}</span>
         </span>
-        @for (queue of queues; track queue.id) {
+        @for (queue of queues(); track queue.id) {
           <a class="staff-queue" [class.attention]="count(queue.id) > 0"
              routerLink="/moderacion" [queryParams]="{ pestana: queue.tab }">
             <app-icon [name]="queue.icon" [size]="12" aria-hidden="true" />
@@ -133,12 +135,13 @@ export const STAFF_QUEUES: readonly StaffQueue[] = [
 })
 export class StaffBarComponent {
   readonly auth = inject(AuthStore);
-  readonly queues = STAFF_QUEUES;
+  /** The queues whose verdicts this member may give (B-72). */
+  readonly queues = computed(() => STAFF_QUEUES.filter((queue) => this.auth.can(queue.permission)));
 
   private readonly notifications = inject(NotificationStore);
 
-  /** Team members only, and never during a wellbeing pause. */
-  readonly visible = computed(() => this.auth.isStaff() && !this.auth.isPaused());
+  /** Whoever may moderate, and never during a wellbeing pause. */
+  readonly visible = computed(() => this.auth.canModerate() && !this.auth.isPaused());
 
   count(queue: StaffQueue['id']): number {
     return this.notifications.moderationQueues()[queue];

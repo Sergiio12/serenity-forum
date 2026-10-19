@@ -130,6 +130,11 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   deletionScheduledFor?: string | null;
   /** Language saved in the account ('es' | 'en'); null/absent when the browser decides (ADR 0027). */
   lang?: string | null;
+  /**
+   * Catalogue keys the member effectively holds (role default plus delegated
+   * overrides, S-27). Absent in sessions restored from before 2.137.0.
+   */
+  permissions?: string[];
 }
 
 /** A member with an upcoming birthday, for the widget. */

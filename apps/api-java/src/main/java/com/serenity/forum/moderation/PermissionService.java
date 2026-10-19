@@ -26,11 +26,14 @@ public class PermissionService {
     private final ModerationService moderationService;
     private final com.serenity.forum.security.AuthRejectionAuditor rejections;
     private final ServerMessages messages;
+    private final EffectivePermissions effective;
 
     public PermissionService(UserPermissionRepository permissionRepository, UserRepository userRepository,
             ModerationService moderationService,
-            com.serenity.forum.security.AuthRejectionAuditor rejections, ServerMessages messages) {
+            com.serenity.forum.security.AuthRejectionAuditor rejections, ServerMessages messages,
+            EffectivePermissions effective) {
         this.permissionRepository = permissionRepository;
+        this.effective = effective;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
         this.rejections = rejections;
@@ -95,14 +98,10 @@ public class PermissionService {
     @Transactional(readOnly = true)
     public UserPermissionsDto effectiveFor(String username) {
         ForumUser user = requireUser(username);
-        List<String> effective = PermissionCatalog.entries().stream()
-                .filter(entry -> has(user, entry.key()))
-                .map(UserPermissionInfoDto::key)
-                .toList();
         List<PermissionOverrideDto> overrides = permissionRepository.findByUserId(user.getId()).stream()
                 .map(stored -> new PermissionOverrideDto(stored.getPermission(), stored.isAllowed()))
                 .toList();
-        return new UserPermissionsDto(effective, overrides);
+        return new UserPermissionsDto(effective.of(user), overrides);
     }
 
     /**

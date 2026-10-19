@@ -28,7 +28,10 @@ describe('NotificationStore', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: HttpClient, useValue: http },
-        { provide: AuthStore, useValue: { isAuthenticated: () => true, isStaff: () => staff } },
+        {
+          provide: AuthStore,
+          useValue: { isAuthenticated: () => true, isStaff: () => staff, can: (key: string) => staff && key === 'moderation.audit' },
+        },
         { provide: FeedbackService, useValue: feedback },
       ],
     });

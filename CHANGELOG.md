@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.137.0] — 2026-10-19
+
+### Añadido
+
+- **Consola por permiso efectivo** (BACKLOG B-72, ADR 0039): `SelfDto.permissions` lista
+  las claves del catálogo que la cuenta tiene de verdad (login, `verify`, `register`,
+  `/auth/me`; una sola lectura de `user_permissions` compartida con el diálogo de permisos).
+  La SPA pregunta por clave (`AuthStore.can`, `canModerate`): un miembro con un permiso
+  `moderation.*` delegado ya puede abrir `/moderacion`, ve el enlace, la barra del equipo
+  con las colas de sus claves y solo las pestañas que puede usar (resumen y registro →
+  `audit`, denuncias y cuarentena → `reports`, señales → `safety`, apelaciones y sanciones
+  → `bans`, aislamientos → `isolation`); aterriza en la primera que tiene y el resumen no
+  se pide sin `audit`. Los atajos «Sancionar…» solo con `moderation.bans`. `/admin` sigue
+  siendo de ADMIN. `SanctionAuthorityTest`; Jest: `auth-store`, `auth.guard`, `staff-bar`,
+  `moderation.component` (+5).
+
+### Corregido
+
+- Referencias erróneas a «ADR 0033» para los permisos delegados en comentarios y
+  documentación (ese ADR trata la fecha de nacimiento): ahora apuntan a S-27.
+
 ## [2.136.2] — 2026-10-19
 
 ### Seguridad

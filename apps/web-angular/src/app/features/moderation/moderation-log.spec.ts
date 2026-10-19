@@ -103,7 +103,7 @@ describe('Registro de moderación y cuarentena', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
         { provide: FeedbackService, useValue: { success: () => undefined, info: () => undefined, error: () => undefined } },
         { provide: ConfirmService, useValue: { confirm: async () => true } },
-        { provide: AuthStore, useValue: { isAdmin: () => true } },
+        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, can: () => true } },
         { provide: NotificationStore, useValue: { moderationPending: signal(0) } },
       ],
     });

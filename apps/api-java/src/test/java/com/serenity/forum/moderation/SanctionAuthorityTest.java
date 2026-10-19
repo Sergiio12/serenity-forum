@@ -82,9 +82,19 @@ class SanctionAuthorityTest extends BaseIntegrationTest {
                 "{\"grants\":[{\"permission\":\"moderation.bans\",\"allowed\":true}]}")
                 .andExpect(status().isOk());
 
-        postAs("/api/moderation/users/" + target + "/mute", login(member, "Serenidad123"),
+        String memberToken = login(member, "Serenidad123");
+        postAs("/api/moderation/users/" + target + "/mute", memberToken,
                 "{\"hours\":2,\"reason\":\"delegación en vigor\"}")
                 .andExpect(status().isNoContent());
+
+        // The private representation carries the effective keys, so the SPA can
+        // open the console to the delegate and hide what was not granted (B-72).
+        var mine = jsonOf(getAs("/api/auth/me", memberToken)).path("permissions");
+        assertThat(mine.toString()).isEqualTo("[\"moderation.bans\"]");
+        assertThat(jsonOf(getAs("/api/auth/me", login(target, "Serenidad123"))).path("permissions")).isEmpty();
+        var staff = jsonOf(getAs("/api/auth/me", demoToken("EquipoSerenidad"))).path("permissions").toString();
+        assertThat(staff).contains("moderation.reports", "moderation.safety").doesNotContain("admin.");
+        assertThat(jsonOf(getAs("/api/auth/me", admin)).path("permissions")).hasSize(9);
     }
 
     @Test

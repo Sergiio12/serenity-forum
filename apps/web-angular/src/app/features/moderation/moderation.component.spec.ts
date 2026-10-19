@@ -78,8 +78,13 @@ describe('ModerationComponent — cola de denuncias', () => {
     overviewSnapshot = null;
   });
 
+  /** Keys of the STAFF mock; a delegate test narrows them. */
+  let permissions: string[] = [];
+  let overviewCalls = 0;
+
   const setup = (confirmAnswer = true, page: Page<Report> = queue(), role: 'ADMIN' | 'STAFF' = 'ADMIN') => {
     bulkCalls = [];
+    overviewCalls = 0;
     warningsFail = false;
     contextCalls = [];
     relatedCalls = [];
@@ -95,7 +100,10 @@ describe('ModerationComponent — cola de denuncias', () => {
         {
           provide: ForumApi,
           useValue: {
-            moderationOverview: () => of(overviewSnapshot),
+            moderationOverview: () => {
+              overviewCalls++;
+              return of(overviewSnapshot);
+            },
             // the dashboard feed («actividad reciente del equipo»)
             moderationLog: () => of({ items: [], page: 0, size: 8, totalElements: 0, totalPages: 0 }),
             reports: () => of(page),
@@ -154,7 +162,14 @@ describe('ModerationComponent — cola de denuncias', () => {
           },
         },
         { provide: ConfirmService, useValue: { confirm: async () => confirmed } },
-        { provide: AuthStore, useValue: { isAdmin: () => role === 'ADMIN' } },
+        {
+          provide: AuthStore,
+          useValue: {
+            isAdmin: () => role === 'ADMIN',
+            isStaff: () => true,
+            can: (key: string) => role === 'ADMIN' || permissions.includes(key),
+          },
+        },
         { provide: NotificationStore, useValue: { moderationPending: signal(0) } },
       ],
     });
@@ -163,6 +178,27 @@ describe('ModerationComponent — cola de denuncias', () => {
     component.loadReports();
     return component;
   };
+
+  it('un delegado solo ve las pestañas de sus claves y aterriza en la primera, sin pedir el resumen (B-72)', () => {
+    permissions = ['moderation.reports'];
+    const component = setup(true, queue(), 'STAFF');
+    fixture.detectChanges();
+    expect(component.tabs().map((tab) => tab.id)).toEqual(['reports', 'quarantine']);
+    expect(component.activeTab()).toBe('reports');
+    expect(overviewCalls).toBe(0);
+    // Without `moderation.bans` the «Sancionar autor» shortcut is not offered.
+    expect(component.canSanction()).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('Sancionar autor');
+    permissions = [];
+  });
+
+  it('el equipo completo ve las ocho pestañas y el resumen primero', () => {
+    const component = setup();
+    fixture.detectChanges();
+    expect(component.tabs()).toHaveLength(8);
+    expect(component.activeTab()).toBe('overview');
+    expect(overviewCalls).toBe(1);
+  });
 
   it('el resumen de la consola actualiza el distintivo de la navegación', () => {
     overviewSnapshot = { pending: 5 } as never;

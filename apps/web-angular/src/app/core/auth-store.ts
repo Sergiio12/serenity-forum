@@ -9,6 +9,11 @@ import { FeedbackService } from './feedback.service';
 import { I18nService, isLang } from './i18n/i18n.service';
 
 const STORAGE_KEY = 'serenity.session';
+/** What a STAFF account holds when no list came with the session (pre-2.137.0 sessions). */
+const STAFF_DEFAULT_PERMISSIONS: readonly string[] = [
+  'moderation.reports', 'moderation.safety', 'moderation.bans', 'moderation.isolation',
+  'moderation.posts', 'moderation.audit', 'moderation.warnings',
+];
 const REMEMBERED_KEY = 'serenity.remember';
 /** Advice about the password in use, kept with the session until dismissed. */
 const ADVICE_KEY = 'serenity.password-advice';
@@ -78,6 +83,31 @@ export class AuthStore {
     return role === 'STAFF' || role === 'ADMIN';
   });
   readonly isAdmin = computed(() => this.currentUser()?.role === 'ADMIN');
+  /**
+   * Effective keys of the permission catalogue (S-27). Administrators
+   * hold everything; a session restored from before 2.137.0 has no list and
+   * falls back on the role until `/api/auth/me` refreshes it.
+   */
+  readonly permissions = computed<readonly string[]>(() => {
+    const user = this.currentUser();
+    if (!user) {
+      return [];
+    }
+    if (user.permissions) {
+      return user.permissions;
+    }
+    return user.role === 'STAFF' ? STAFF_DEFAULT_PERMISSIONS : [];
+  });
+  /**
+   * Whether the console may offer what `key` guards. The API decides for
+   * real; this only avoids showing doors that would answer 403 (B-72).
+   */
+  can(key: string): boolean {
+    return this.isAdmin() || this.permissions().includes(key);
+  }
+  /** Anyone holding a `moderation.*` key may open the moderation console. */
+  readonly canModerate = computed(() => this.isAdmin()
+    || this.permissions().some((key) => key.startsWith('moderation.')));
   /**
    * Whether the member is in a wellbeing pause: the shell hides counters and
    * badges and the server holds live pushes. Re-evaluated whenever the user

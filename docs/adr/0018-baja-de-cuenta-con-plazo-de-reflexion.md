@@ -101,7 +101,7 @@ persona tras el borrado. Tres cosas no cuadraban con «la bandeja se va con la c
   el canal en vivo con `SessionRevoker.revokeAll` (el mismo camino que el cambio de
   contraseña, S-37).
 - `user_settings` (políticas de privacidad, idioma, cumpleaños visible) y
-  `user_permissions` (concesiones delegadas, ADR 0033) sobrevivían a la cuenta. Ninguna
+  `user_permissions` (concesiones delegadas, S-27) sobrevivían a la cuenta. Ninguna
   es conversación de nadie: `PersonalDataEraser` las borra y el rastro
   `personal_data_erased` suma «preferencias» y «permisos delegados».
 - `last_section` («viendo X») se limpia con el resto de la presencia.

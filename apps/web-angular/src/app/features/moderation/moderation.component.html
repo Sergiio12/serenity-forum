@@ -27,8 +27,8 @@
 
 <div class="console-layout">
 <nav class="console-side" role="tablist" [attr.aria-label]="'Secciones de moderación' | t">
-  @for (tab of tabs; track tab.id; let index = $index) {
-    @if (index === 0 || tabs[index - 1].group !== tab.group) {
+  @for (tab of tabs(); track tab.id; let index = $index) {
+    @if (index === 0 || tabs()[index - 1].group !== tab.group) {
       <span class="console-side-group" aria-hidden="true">{{ tab.group | t }}</span>
     }
     <button type="button" role="tab" [attr.aria-selected]="activeTab() === tab.id"
@@ -332,12 +332,14 @@
               <app-icon name="close" [size]="13" /> {{ 'Descartar' | t }}
             </button>
             @if (report.content; as content) {
+              @if (canSanction()) {
               <span class="row-sep" aria-hidden="true"></span>
               <button class="row-action" type="button" (click)="openBanDialog(content.authorUsername)">
                 <app-icon name="lock" [size]="13" /> {{ 'Sancionar autor' | t }}
               </button>
+              }
             }
-            @if (report.postId) {
+            @if (report.postId && canDeleteContent()) {
               <span class="row-sep" aria-hidden="true"></span>
               <button class="row-action danger" type="button"
                       [disabled]="destroying() === report.id"
@@ -737,7 +739,7 @@
           <span class="flag calm"><app-icon name="check" [size]="11" /> {{ 'Sin sanciones activas' | t }}</span>
         }
         <a class="flag link" [routerLink]="['/miembros', dossier.username]">{{ 'Abrir perfil' | t }}</a>
-        @if (!dossier.banned) {
+        @if (!dossier.banned && canSanction()) {
           <button type="button" class="row-action dossier-ban" (click)="openBanDialog(dossier.username)">
             <app-icon name="lock" [size]="12" /> {{ 'Sancionar a {name}' | t: { name: dossier.username } }}
           </button>

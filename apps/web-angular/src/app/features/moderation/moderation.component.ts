@@ -37,17 +37,34 @@ type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appea
  * Tabs of the console. Declared outside the class so tests can check every
  * icon against the icon set without instantiating the component.
  */
-/** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
+/**
+ * Console tabs; `slug` is the value of `?pestana=` in the address bar and
+ * `permission` the catalogue key the API asks for behind the tab (S-27):
+ * a member who does not hold it is not shown the door (B-72).
+ */
 export const MODERATION_TABS = [
-  { id: 'overview', slug: 'resumen', label: tk('Resumen'), icon: 'chart', group: tk('Panel') },
-  { id: 'reports', slug: 'denuncias', label: tk('Denuncias'), icon: 'flag', group: tk('Colas') },
-  { id: 'quarantine', slug: 'cuarentena', label: tk('Cuarentena'), icon: 'shield', group: tk('Colas') },
-  { id: 'safety', slug: 'senales', label: tk('Señales'), icon: 'heart', group: tk('Colas') },
-  { id: 'appeals', slug: 'apelaciones', label: tk('Apelaciones'), icon: 'reply', group: tk('Colas') },
-  { id: 'bans', slug: 'sanciones', label: tk('Sanciones'), icon: 'lock', group: tk('Miembros') },
-  { id: 'isolations', slug: 'aislamientos', label: tk('Aislamientos'), icon: 'users', group: tk('Miembros') },
-  { id: 'log', slug: 'registro', label: tk('Registro||bitácora'), icon: 'list', group: tk('Historial') },
+  { id: 'overview', slug: 'resumen', label: tk('Resumen'), icon: 'chart', group: tk('Panel'),
+    permission: 'moderation.audit' },
+  { id: 'reports', slug: 'denuncias', label: tk('Denuncias'), icon: 'flag', group: tk('Colas'),
+    permission: 'moderation.reports' },
+  { id: 'quarantine', slug: 'cuarentena', label: tk('Cuarentena'), icon: 'shield', group: tk('Colas'),
+    permission: 'moderation.reports' },
+  { id: 'safety', slug: 'senales', label: tk('Señales'), icon: 'heart', group: tk('Colas'),
+    permission: 'moderation.safety' },
+  { id: 'appeals', slug: 'apelaciones', label: tk('Apelaciones'), icon: 'reply', group: tk('Colas'),
+    permission: 'moderation.bans' },
+  { id: 'bans', slug: 'sanciones', label: tk('Sanciones'), icon: 'lock', group: tk('Miembros'),
+    permission: 'moderation.bans' },
+  { id: 'isolations', slug: 'aislamientos', label: tk('Aislamientos'), icon: 'users', group: tk('Miembros'),
+    permission: 'moderation.isolation' },
+  { id: 'log', slug: 'registro', label: tk('Registro||bitácora'), icon: 'list', group: tk('Historial'),
+    permission: 'moderation.audit' },
 ] as const;
+
+/** The tabs a member holding `permissions` may open, in console order; admins hold everything. */
+export function visibleTabs(can: (key: string) => boolean): readonly (typeof MODERATION_TABS)[number][] {
+  return MODERATION_TABS.filter((tab) => can(tab.permission));
+}
 
 
 /**
@@ -81,8 +98,12 @@ export class ModerationComponent {
   /** Confidential probes (related accounts) answer administrators only. */
   readonly isAdmin = computed(() => this.auth.isAdmin());
 
-  /** Each tab carries its own icon, so the template stays free of conditionals. */
-  readonly tabs = MODERATION_TABS;
+  /** The tabs this member may open; each carries its own icon, so the template stays free of conditionals. */
+  readonly tabs = computed(() => visibleTabs((key) => this.auth.can(key)));
+  /** Whether the «sanction» shortcuts of the other tabs lead anywhere. */
+  readonly canSanction = computed(() => this.auth.can('moderation.bans'));
+  /** Removing a reported message is still a team action (`PostService`), not a delegable key. */
+  readonly canDeleteContent = computed(() => this.auth.isStaff());
 
   readonly activeTab = signal<BanTab>('overview');
 
@@ -178,14 +199,22 @@ export class ModerationComponent {
 
   constructor() {
     this.injectorCleanup();
-    this.loadOverview();
+    // The dashboard reads the audit: a delegate without that key lands on
+    // the first tab they hold instead of a 403 (B-72).
+    const landing = this.tabs()[0]?.id ?? 'overview';
+    if (this.auth.can('moderation.audit')) {
+      this.loadOverview();
+    } else if (this.auth.can('moderation.safety')) {
+      this.safetyApi.overview().subscribe({ next: (c) => this.safetyOpen.set(c.open), error: () => undefined });
+    }
     const query = inject(ActivatedRoute).snapshot.queryParamMap;
     // `/moderacion?pestana=denuncias` opens that tab: the navigation badge,
     // a refresh and a link pasted to a colleague land on the queue, not on
-    // the dashboard.
-    const tab = MODERATION_TABS.find((entry) => entry.slug === query.get('pestana'));
-    if (tab && tab.id !== 'overview') {
-      this.selectTab(tab.id);
+    // the dashboard. A tab the member cannot open falls back to the landing.
+    const tab = this.tabs().find((entry) => entry.slug === query.get('pestana'));
+    const opening = tab?.id ?? landing;
+    if (opening !== 'overview') {
+      this.selectTab(opening);
     }
     // `/moderacion?miembro=nombre` opens the dossier straight away: profiles
     // and the admin console link here instead of asking the staff to retype.
@@ -508,10 +537,12 @@ export class ModerationComponent {
 
   loadOverview(): void {
     this.overviewLoading.set(true);
-    this.safetyApi.overview().subscribe({
-      next: (counters) => this.safetyOpen.set(counters.open),
-      error: () => undefined,
-    });
+    if (this.auth.can('moderation.safety')) {
+      this.safetyApi.overview().subscribe({
+        next: (counters) => this.safetyOpen.set(counters.open),
+        error: () => undefined,
+      });
+    }
     this.moderationApi.moderationOverview().subscribe({
       next: (snapshot) => {
         this.overview.set(snapshot);

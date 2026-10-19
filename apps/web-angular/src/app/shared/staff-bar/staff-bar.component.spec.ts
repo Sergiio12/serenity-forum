@@ -9,7 +9,12 @@ import { STAFF_QUEUES, StaffBarComponent } from './staff-bar.component';
 
 describe('StaffBarComponent', () => {
   let fixture: ComponentFixture<StaffBarComponent>;
-  const auth = { isStaff: signal(true), isAdmin: signal(false), isPaused: signal(false) };
+  const permissions = signal<readonly string[]>(['moderation.reports', 'moderation.bans']);
+  const auth = {
+    isStaff: signal(true), isAdmin: signal(false), isPaused: signal(false),
+    canModerate: () => auth.isStaff() || permissions().length > 0,
+    can: (key: string) => auth.isAdmin() || permissions().includes(key),
+  };
   const notifications = { moderationQueues: signal({ reports: 2, appeals: 0, quarantined: 1 }) };
 
   const text = (): string => fixture.nativeElement.textContent || '';
@@ -19,6 +24,7 @@ describe('StaffBarComponent', () => {
     auth.isStaff.set(true);
     auth.isAdmin.set(false);
     auth.isPaused.set(false);
+    permissions.set(['moderation.reports', 'moderation.bans']);
     notifications.moderationQueues.set({ reports: 2, appeals: 0, quarantined: 1 });
     TestBed.configureTestingModule({
       imports: [StaffBarComponent],
@@ -56,8 +62,19 @@ describe('StaffBarComponent', () => {
     expect(text()).toContain('Administración');
   });
 
+  it('a delegate sees the bar with only the queues of their keys (B-72)', () => {
+    auth.isStaff.set(false);
+    permissions.set(['moderation.reports']);
+    fixture.detectChanges();
+    expect(bar()).not.toBeNull();
+    expect(text()).toContain('Denuncias');
+    expect(text()).toContain('Cuarentena');
+    expect(text()).not.toContain('Apelaciones');
+  });
+
   it('hides itself from members and during a wellbeing pause', () => {
     auth.isStaff.set(false);
+    permissions.set([]);
     fixture.detectChanges();
     expect(bar()).toBeNull();
 

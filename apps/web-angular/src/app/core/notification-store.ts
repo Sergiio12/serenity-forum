@@ -93,12 +93,12 @@ export class NotificationStore {
   }
 
   /**
-   * The staff queue badge. Only the staff asks (the endpoint is 403 for
-   * anybody else) and a failure leaves the badge as it was: it is a hint,
-   * the console itself is the source of truth.
+   * The staff queue badge. Only who may read the audit asks (the endpoint is
+   * 403 for anybody else) and a failure leaves the badge as it was: it is a
+   * hint, the console itself is the source of truth.
    */
   private refreshModeration(): void {
-    if (!this.auth.isStaff()) {
+    if (!this.auth.can('moderation.audit')) {
       this.moderationPending.set(0);
       this.moderationQueues.set({ reports: 0, appeals: 0, quarantined: 0 });
       return;
