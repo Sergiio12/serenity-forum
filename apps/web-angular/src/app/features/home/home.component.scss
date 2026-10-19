@@ -84,25 +84,48 @@
   &:first-of-type { border-top: none; }
 
   /* Móvil: título, contadores y último mensaje comparten la columna ancha;
-     nada cae en la banda estrecha del icono. */
+     nada cae en la banda estrecha del icono. Los enlaces («Publicar», «Marcar
+     leído») van a la derecha de los contadores, en su misma fila, y «Ver
+     hilos» no se pinta: el título ya lleva al tablón. La descripción se queda
+     en una línea. */
+  /* Los contadores mandan (max-content); los enlaces toman el resto y, si
+     no caben, «Marcar leído» baja a una segunda línea alineada a la derecha. */
+  grid-template-columns: 44px max-content minmax(0, 1fr);
+
   .board-icon { grid-column: 1; grid-row: 1; }
-  .board-main { grid-column: 2; grid-row: 1; }
+  .board-main { grid-column: 2 / -1; grid-row: 1; }
   .board-stats { grid-column: 2; grid-row: 2; }
-  .board-latest { grid-column: 2; grid-row: 3; }
+  .board-links { grid-column: 3; grid-row: 2; align-self: baseline; }
+  .board-latest { grid-column: 2 / -1; grid-row: 3; }
 
   @media (max-width: 859.9px) {
     gap: 0.3rem 0.75rem;
     padding: 0.7rem 0.85rem;
+
+    /* «Ver hilos» sobra (el título ya enlaza) y «Marcar leído» queda en su
+       icono (título y aria-label conservan el texto): todo cabe en una fila. */
+    .board-links .link-threads,
+    .board-links .btn-mark-read .label { display: none; }
+    .board-links { justify-content: flex-end; flex-wrap: wrap; row-gap: 0; }
+    .board-links .btn-mark-read { min-width: 1.5rem; justify-content: center; }
+
+    .board-desc {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 
   @media (min-width: 860px) {
     grid-template-columns: 44px minmax(0, 2fr) 150px minmax(0, 1.5fr);
+    row-gap: 0.15rem;
     align-items: center;
 
-    .board-icon { grid-column: 1; grid-row: 1; }
-    .board-main { grid-column: 2; grid-row: 1; }
-    .board-stats { grid-column: 3; grid-row: 1; }
-    .board-latest { grid-column: 4; grid-row: 1; }
+    .board-icon { grid-column: 1; grid-row: 1 / span 2; }
+    .board-main { grid-column: 2; grid-row: 1; align-self: end; }
+    .board-links { grid-column: 2; grid-row: 2; align-self: start; }
+    .board-stats { grid-column: 3; grid-row: 1 / span 2; }
+    .board-latest { grid-column: 4; grid-row: 1 / span 2; }
   }
 
   &:hover { background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--panel-raised); }
@@ -151,7 +174,6 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  margin-top: 0.15rem;
   font-size: 0.78rem;
 
   a {
@@ -170,6 +192,9 @@
   .dot-sep { color: var(--line-strong); }
 
   .btn-mark-read {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
     color: var(--text-faint);
     font-size: inherit;
     padding: 0;

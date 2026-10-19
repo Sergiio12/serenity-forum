@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.140.1] — 2026-10-19
+
+### Cambiado
+
+- **Portada en móvil** (U-33): los enlaces de cada tablón comparten fila con los contadores,
+  «Ver hilos» no se pinta (el título ya enlaza), «Marcar leído» queda en su icono con
+  `title`/`aria-label` y la descripción va en una línea; la portada con sesión pasa de
+  6 505 a 5 934 px a 390 px. En escritorio la rejilla no cambia.
+
 ## [2.140.0] — 2026-10-19
 
 ### Añadido

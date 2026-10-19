@@ -97,7 +97,7 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
-## Tercera pasada — 2026-10-19 (v2.140.0)
+## Tercera pasada — 2026-10-19 (v2.140.0 y v2.140.1)
 
 Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
 hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
@@ -116,6 +116,7 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 | U-30 | Barra inferior (`app.component`, `styles/_dock.scss`) | Siempre visible: 60 px menos de lectura en cada pantalla de un hilo largo. | Se retira al desplazarse hacia abajo (más de 160 px y un gesto de más de 12 px) y vuelve con el primer gesto hacia arriba o cerca del inicio; nunca se esconde con el foco del teclado dentro (`:focus-within`); sin transición con `prefers-reduced-motion`. +1 prueba. Comprobado en vivo (`/t/4`: 300 → oculta; 1150 tras 1200 → visible). |
 | U-31 | Cabecera del tablón (`category.component`, `.page-head .head-actions`) | «Recursos» y «+ Nuevo hilo» eran hijos sueltos de un `space-between`: el primero flotaba a mitad de la cabecera. | Los dos botones viven en `.head-actions` (regla global de `.page-head`, antes repetida en «Conectados» y «Recursos»). |
 | U-32 | Resultados de búsqueda (`search.component.scss`) | El extracto del mensaje iba en una sola línea con puntos suspensivos: en móvil la palabra buscada quedaba fuera del corte. | Dos líneas (`line-clamp: 2`), como en los listados. |
+| U-33 | Portada en móvil (`home.component`) | Cada tablón apilaba cuatro bandas: título, descripción (dos líneas), «Ver hilos · Publicar · Marcar leído» y contadores; 16 tablones, 6 505 px con sesión. | `.board-links` es ahora una celda propia de la rejilla: por debajo de 860 px comparte fila con los contadores (contadores a la izquierda, enlaces a la derecha), «Ver hilos» no se pinta (el título ya enlaza), «Marcar leído» queda en su icono de check (`title` y `aria-label` conservan el texto, 24 px) y la descripción va en una línea. En escritorio la rejilla no cambia (los contadores y el último mensaje abarcan las dos filas). Portada con sesión: 6 505 → 5 934 px (−9 %). |
 | — | `styles.scss` | Superó las 1 000 líneas de `.guard` con la barra inferior. | La barra y el botón «volver arriba» (que se apoya en ella vía `--dock-h`) viven en `styles/_dock.scss` (cargado con `meta.load-css` para conservar la cascada). |
 
 ## Lo que queda
@@ -129,5 +130,7 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
   `:hover`/`:focus` de los botones nuevos de 30 px.
 - Barra inferior: se retira al bajar (U-30); medir en uso real si los umbrales
   (160 px / 12 px) molestan en pantallas muy cortas.
-- Portada móvil: 6 500 px con sesión; el siguiente ahorro sería plegar por
-  defecto los grupos de foros que la persona nunca visita.
+- Portada móvil: 5 900 px con sesión tras U-33; el siguiente ahorro sería plegar
+  por defecto los grupos de foros que la persona nunca visita.
+- Hilo en móvil: la ficha de autor ocupa dos filas (avatar, nombre, chapa y
+  «visto hace…»); medir si la presencia puede ir junto al nombre.
