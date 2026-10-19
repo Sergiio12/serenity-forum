@@ -8,6 +8,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
+import { problemMessage } from '../../core/problem-detail';
 
 /**
  * Word filters of the automoderation tab: the rules that screen every new
@@ -53,10 +54,10 @@ export class WordFiltersComponent implements OnInit {
         this.loading.set(false);
         this.loaded.set(true);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
         this.failed.set(true);
-        this.toast.error(this.i18n.t('No se pudo cargar la automoderación.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la automoderación.')));
       },
     });
   }
@@ -75,9 +76,9 @@ export class WordFiltersComponent implements OnInit {
         this.toast.success(this.i18n.t('Filtro añadido: {pattern}', { pattern: created.pattern }));
         this.load();
       },
-      error: () => {
+      error: (error) => {
         this.saving.set(false);
-        this.toast.error(this.i18n.t('No se pudo añadir el filtro. Puede que ya exista.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo añadir el filtro. Puede que ya exista.')));
       },
     });
   }
@@ -90,9 +91,9 @@ export class WordFiltersComponent implements OnInit {
         this.busyId.set(null);
         this.load();
       },
-      error: () => {
+      error: (error) => {
         this.busyId.set(null);
-        this.toast.error(this.i18n.t('No se pudo cambiar el filtro.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cambiar el filtro.')));
       },
     });
   }
@@ -114,9 +115,9 @@ export class WordFiltersComponent implements OnInit {
         this.toast.success(this.i18n.t('Filtro eliminado.'));
         this.load();
       },
-      error: () => {
+      error: (error) => {
         this.busyId.set(null);
-        this.toast.error(this.i18n.t('No se pudo eliminar el filtro.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el filtro.')));
       },
     });
   }

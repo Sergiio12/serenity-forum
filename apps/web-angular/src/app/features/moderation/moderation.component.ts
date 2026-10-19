@@ -248,7 +248,7 @@ export class ModerationComponent {
   loadQuarantine(): void {
     this.api.quarantineQueue().subscribe({
       next: (items) => this.quarantine.set(items),
-      error: () => this.toast.error(this.i18n.t('No se pudo cargar la cola de cuarentena.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la cola de cuarentena.'))),
     });
   }
 
@@ -260,7 +260,7 @@ export class ModerationComponent {
         this.loadOverview();
         this.toast.success(this.i18n.t('Mensaje aprobado y publicado.'));
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo aprobar el mensaje.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo aprobar el mensaje.'))),
     });
   }
 
@@ -281,7 +281,7 @@ export class ModerationComponent {
         this.loadOverview();
         this.toast.success(this.i18n.t('Mensaje rechazado.'));
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo rechazar el mensaje.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo rechazar el mensaje.'))),
     });
   }
 
@@ -294,9 +294,9 @@ export class ModerationComponent {
         this.reports.set(page);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error(this.i18n.t('No se pudieron cargar los reportes.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar los reportes.')));
       },
     });
   }
@@ -463,9 +463,9 @@ export class ModerationComponent {
           this.contextLoading.set(null);
           this.contexts.update((current) => ({ ...current, [username]: context }));
         },
-        error: () => {
+        error: (error) => {
           this.contextLoading.set(null);
-          this.toast.error(this.i18n.t('No se pudo cargar la ficha de {name}.', { name: username }));
+          this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la ficha de {name}.', { name: username })));
         },
       });
     }
@@ -479,9 +479,9 @@ export class ModerationComponent {
         this.log.set(page);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error(this.i18n.t('No se pudo cargar el registro de auditoría.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el registro de auditoría.')));
       },
     });
   }
@@ -525,9 +525,9 @@ export class ModerationComponent {
         this.bans.set(page);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error(this.i18n.t('No se pudo cargar la lista de sanciones.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la lista de sanciones.')));
       },
     });
     this.loadRecentWarnings();
@@ -558,9 +558,9 @@ export class ModerationComponent {
         this.appeals.set(page);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error(this.i18n.t('No se pudieron cargar las apelaciones.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar las apelaciones.')));
       },
     });
   }
@@ -578,9 +578,9 @@ export class ModerationComponent {
         this.isolations.set(list);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error(this.i18n.t('No se pudieron cargar los aislamientos.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar los aislamientos.')));
       },
     });
   }
@@ -668,9 +668,9 @@ export class ModerationComponent {
     this.dropReport(report.id);
     this.moderationApi.resolveReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
-      error: () => {
+      error: (error) => {
         this.loadReports();
-        this.toast.error(this.i18n.t('No se pudo resolver la denuncia.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo resolver la denuncia.')));
       },
     });
   }
@@ -697,9 +697,9 @@ export class ModerationComponent {
         this.toast.success(this.i18n.t('Mensaje eliminado.'));
         this.loadReports();
       },
-      error: () => {
+      error: (error) => {
         this.destroying.set(null);
-        this.toast.error(this.i18n.t('No se pudo eliminar el mensaje.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el mensaje.')));
       },
     });
   }
@@ -717,9 +717,9 @@ export class ModerationComponent {
     this.dropReport(report.id);
     this.moderationApi.dismissReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
-      error: () => {
+      error: (error) => {
         this.loadReports();
-        this.toast.error(this.i18n.t('No se pudo descartar la denuncia.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo descartar la denuncia.')));
       },
     });
   }
@@ -767,7 +767,7 @@ export class ModerationComponent {
         this.loadBans();
         this.loadOverview();
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo levantar la sanción.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo levantar la sanción.'))),
     });
   }
 
@@ -787,7 +787,7 @@ export class ModerationComponent {
       next: () => {
         this.loadAppeals();
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo asignar la apelación.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo asignar la apelación.'))),
     });
   }
 
@@ -800,7 +800,7 @@ export class ModerationComponent {
       next: () => {
         this.loadAppeals();
       },
-      error: (error) => this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo asignar la apelación.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo asignar la apelación.'))),
     });
   }
 
@@ -821,7 +821,7 @@ export class ModerationComponent {
         this.loadAppeals();
         this.loadOverview();
       },
-      error: (error) => this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo resolver la apelación.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo resolver la apelación.'))),
     });
   }
 
@@ -842,7 +842,7 @@ export class ModerationComponent {
         this.loadIsolations();
         this.loadOverview();
       },
-      error: (error) => this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo crear el aislamiento.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo crear el aislamiento.'))),
     });
   }
 
@@ -860,7 +860,7 @@ export class ModerationComponent {
         this.loadIsolations();
         this.loadOverview();
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo retirar el aislamiento.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo retirar el aislamiento.'))),
     });
   }
 }

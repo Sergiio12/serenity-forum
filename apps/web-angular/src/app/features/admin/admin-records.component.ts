@@ -8,6 +8,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { problemMessage } from '../../core/problem-detail';
 
 /**
  * «Registros» tab of the administration console: what was deleted, by whom
@@ -62,9 +63,9 @@ export class AdminRecordsComponent implements OnInit {
         }
         this.loadRecords(0);
       },
-      error: () => {
+      error: (error) => {
         this.failed.set(true);
-        this.toast.error(this.i18n.t('No se pudo cargar qué se puede auditar.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar qué se puede auditar.')));
       },
     });
   }
@@ -98,10 +99,10 @@ export class AdminRecordsComponent implements OnInit {
           this.recordTotal.set(rows.length);
           this.recordLoading.set(false);
         },
-        error: () => {
+        error: (error) => {
           this.recordLoading.set(false);
           this.failed.set(true);
-          this.toast.error(this.i18n.t('No se pudo cargar la ventana de cambios.'));
+          this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la ventana de cambios.')));
         },
       });
       return;
@@ -113,10 +114,10 @@ export class AdminRecordsComponent implements OnInit {
           this.recordTotal.set(result.totalElements);
           this.recordLoading.set(false);
         },
-        error: () => {
+        error: (error) => {
           this.recordLoading.set(false);
           this.failed.set(true);
-          this.toast.error(this.i18n.t('No se pudo cargar el contenido borrado.'));
+          this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el contenido borrado.')));
         },
       });
   }
@@ -164,16 +165,16 @@ export class AdminRecordsComponent implements OnInit {
     this.recordHistory.set([]);
     this.api.recordHistory(row.entity, row.id).subscribe({
       next: (revisions) => this.recordHistory.set(revisions),
-      error: () => this.toast.error(this.i18n.t('No se pudo cargar el historial de revisiones.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el historial de revisiones.'))),
     });
     this.api.recordCard(row.entity, row.id).subscribe({
       next: (card) => {
         this.recordDetail.set(card);
         this.recordDetailLoading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.recordDetailLoading.set(false);
-        this.toast.error(this.i18n.t('No se pudo abrir la ficha del registro.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo abrir la ficha del registro.')));
       },
     });
   }

@@ -206,10 +206,10 @@ export class AdminComponent {
         this.invites.set(list);
         this.invitesLoading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.invitesLoading.set(false);
         this.markFailed('invites', true);
-        this.toast.error(this.i18n.t('No se pudieron cargar las invitaciones.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar las invitaciones.')));
       },
     });
   }
@@ -232,10 +232,10 @@ export class AdminComponent {
         this.auditTotal.set(page.totalElements);
         this.auditLoading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.auditLoading.set(false);
         this.markFailed('audit', true);
-        this.toast.error(this.i18n.t('No se pudo cargar el registro de seguridad.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el registro de seguridad.')));
       },
     });
     this.api.auditActionCounts().subscribe({
@@ -265,9 +265,9 @@ export class AdminComponent {
           'application/x-ndjson;charset=UTF-8');
         this.toast.success(rows === 1 ? this.i18n.t('Exportado 1 evento.') : this.i18n.t('Exportados {n} eventos.', { n: rows }));
       },
-      error: () => {
+      error: (error) => {
         this.auditExporting.set(false);
-        this.toast.error(this.i18n.t('No se pudo exportar el registro de seguridad.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo exportar el registro de seguridad.')));
       },
     });
   }
@@ -307,9 +307,9 @@ export class AdminComponent {
         this.toast.info(this.i18n.t('Invitación creada: {code}', { code: invite.code }));
         void this.loadSecurity();
       },
-      error: () => {
+      error: (error) => {
         this.inviteMinting.set(false);
-        this.toast.error(this.i18n.t('No se pudo crear la invitación.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo crear la invitación.')));
       },
     });
   }
@@ -328,7 +328,7 @@ export class AdminComponent {
       next: () => {
         void this.loadSecurity();
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo retirar la invitación.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo retirar la invitación.'))),
     });
   }
 
@@ -368,7 +368,7 @@ export class AdminComponent {
         this.siteRegistrationOpen.set(config.registrationOpen);
         this.siteAccessMode.set(config.accessMode);
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo cargar la configuración del foro.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la configuración del foro.'))),
     });
   }
 
@@ -396,9 +396,9 @@ export class AdminComponent {
         this.siteConfig.set(config);
         this.toast.info(this.i18n.t('Configuración del foro guardada.'));
       },
-      error: () => {
+      error: (error) => {
         this.savingSite.set(false);
-        this.toast.error(this.i18n.t('No se pudo guardar la configuración.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo guardar la configuración.')));
       },
     });
   }
@@ -423,9 +423,9 @@ export class AdminComponent {
         this.deleting.set('');
         void this.searchMembers();
       },
-      error: () => {
+      error: (error) => {
         this.deleting.set('');
-        this.toast.error(this.i18n.t('No se pudo eliminar la cuenta.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar la cuenta.')));
       },
     });
   }
@@ -484,8 +484,8 @@ export class AdminComponent {
         this.members.set(members);
         this.loading.set(false);
       },
-      error: () => {
-        this.toast.error(this.i18n.t('No se pudo cargar la lista de miembros.'));
+      error: (error: unknown) => {
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la lista de miembros.')));
         this.loading.set(false);
         this.markFailed('members', true);
       },
@@ -519,9 +519,9 @@ export class AdminComponent {
         this.historyEntries.set(entries);
         this.historyLoading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.historyLoading.set(false);
-        this.toast.error(this.i18n.t('No se pudo cargar el historial de {name}.', { name: username }));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el historial de {name}.', { name: username })));
       },
     });
   }
@@ -545,10 +545,10 @@ export class AdminComponent {
             this.permissionDialog.set({ username: member.username, effective: perms.effective,
               overrides: perms.overrides });
           },
-          error: () => this.toast.error(this.i18n.t('No se pudieron cargar los permisos.')),
+          error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar los permisos.'))),
         });
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo cargar el catálogo de permisos.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el catálogo de permisos.'))),
     });
   }
 
@@ -592,9 +592,9 @@ export class AdminComponent {
         this.savingPermissions.set(false);
         this.permissionDialog.set(null);
       },
-      error: () => {
+      error: (error) => {
         this.savingPermissions.set(false);
-        this.toast.error(this.i18n.t('No se pudieron guardar los permisos.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron guardar los permisos.')));
       },
     });
   }
@@ -675,7 +675,7 @@ export class AdminComponent {
       next: () => {
         void this.searchMembers();
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo levantar la sanción.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo levantar la sanción.'))),
     });
   }
 
@@ -701,8 +701,8 @@ export class AdminComponent {
       next: () => {
         void this.searchMembers();
       },
-      error: () => {
-        this.toast.error(this.i18n.t('No se pudo cambiar el rol.'));
+      error: (error) => {
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cambiar el rol.')));
         void this.searchMembers();
       },
     });
@@ -714,9 +714,9 @@ export class AdminComponent {
     this.markFailed('structure', false);
     this.api.categories().subscribe({
       next: (tree) => this.groups.set(tree),
-      error: () => {
+      error: (error) => {
         this.markFailed('structure', true);
-        this.toast.error(this.i18n.t('No se pudo cargar la estructura del foro.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la estructura del foro.')));
       },
     });
   }
@@ -741,7 +741,7 @@ export class AdminComponent {
         this.cancelEdit();
         void this.loadGroups();
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo actualizar el foro.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo actualizar el foro.'))),
     });
   }
 
@@ -758,7 +758,7 @@ export class AdminComponent {
         this.newForumDescription.set('');
         void this.loadGroups();
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo crear el foro.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo crear el foro.'))),
     });
   }
 
@@ -774,7 +774,7 @@ export class AdminComponent {
         this.newCategoryDescription.set('');
         void this.loadGroups();
       },
-      error: () => this.toast.error(this.i18n.t('No se pudo crear la categoría.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo crear la categoría.'))),
     });
   }
 

@@ -8,6 +8,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { problemMessage } from '../../core/problem-detail';
 
 /** Same floor as `RenameTagRequest` in the API (2–60 characters). */
 export const TAG_TITLE_MIN = 2;
@@ -66,10 +67,10 @@ export class ManagedTagsComponent implements OnInit {
         this.loading.set(false);
         this.loaded.set(true);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
         this.failed.set(true);
-        this.toast.error(this.i18n.t('No se pudo cargar el catálogo de etiquetas.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el catálogo de etiquetas.')));
       },
     });
   }
@@ -89,9 +90,9 @@ export class ManagedTagsComponent implements OnInit {
         this.replaceTag(tag);
         this.toast.success(this.i18n.t('Sinónimo añadido: {tag}.', { tag: tag.slug }));
       },
-      error: () => {
+      error: (error) => {
         this.operation.set('');
-        this.toast.error(this.i18n.t('No se pudo añadir el sinónimo. Puede que ya esté reservado.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo añadir el sinónimo. Puede que ya esté reservado.')));
       },
     });
   }
@@ -127,9 +128,9 @@ export class ManagedTagsComponent implements OnInit {
         this.cancelRename();
         this.toast.success(this.i18n.t('Etiqueta renombrada: {title}.', { title: renamed.title }));
       },
-      error: () => {
+      error: (error) => {
         this.operation.set('');
-        this.toast.error(this.i18n.t('No se pudo renombrar la etiqueta.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo renombrar la etiqueta.')));
       },
     });
   }
@@ -146,9 +147,9 @@ export class ManagedTagsComponent implements OnInit {
         this.replaceTag(updated);
         this.toast.success(this.i18n.t('Sinónimo retirado.'));
       },
-      error: () => {
+      error: (error) => {
         this.operation.set('');
-        this.toast.error(this.i18n.t('No se pudo retirar el sinónimo.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo retirar el sinónimo.')));
       },
     });
   }
@@ -182,9 +183,9 @@ export class ManagedTagsComponent implements OnInit {
         this.aliasTarget.set(merged.slug);
         this.toast.success(this.i18n.t('Etiquetas fusionadas.'));
       },
-      error: () => {
+      error: (error) => {
         this.operation.set('');
-        this.toast.error(this.i18n.t('No se pudieron fusionar las etiquetas.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron fusionar las etiquetas.')));
       },
     });
   }

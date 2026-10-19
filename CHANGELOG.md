@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.131.1] — 2026-10-19
+
+### Corregido
+
+- **Las consolas explican por qué** (U-14, `docs/UI-AUDIT-2026-10.md`, BACKLOG B-63): 51
+  manejadores de error en moderación y administración descartaban la respuesta de la API y
+  decían «No se pudo…» a secas. Ahora muestran el motivo que la API da —permiso que falta,
+  «Solo un administrador puede…», denuncia ya cerrada, campo inválido, espera de un 429— y
+  el texto genérico solo cuando no hay ninguno.
+
+### Seguridad
+
+- Revisión de la ronda sobre la consola: toda acción irreversible pide confirmación; las
+  respuestas de la API bajo `/api/moderation/**` y `/api/admin/**` comprobadas en vivo con
+  una cuenta STAFF (404 por id ajeno, 403 nominal al tocar al equipo o rutas de ADMIN, 400
+  con el campo). Sin hallazgos nuevos.
+
 ## [2.131.0] — 2026-10-19
 
 ### Añadido

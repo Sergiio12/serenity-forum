@@ -66,12 +66,15 @@ describe('ModerationComponent — cola de denuncias', () => {
   let contextCalls: string[];
   let relatedCalls: string[];
   let deletedPosts: number[];
+  /** When set, deleting a message answers with this problem document. */
+  let deleteRefusal: { status: number; error: { detail: string } } | null;
   let toasts: string[];
   let confirmed: boolean;
   let overviewSnapshot: ModerationOverview | null;
   let fixture: ComponentFixture<ModerationComponent>;
 
   beforeEach(() => {
+    deleteRefusal = null;
     overviewSnapshot = null;
   });
 
@@ -111,6 +114,9 @@ describe('ModerationComponent — cola de denuncias', () => {
             },
             deletePost: (postId: number) => {
               deletedPosts.push(postId);
+              if (deleteRefusal) {
+                return throwError(() => deleteRefusal);
+              }
               return of(undefined);
             },
             relatedAccounts: (username: string) => {
@@ -312,6 +318,17 @@ describe('ModerationComponent — cola de denuncias', () => {
       expect(toasts.join(' ')).toContain('Mensaje eliminado.');
       // La denuncia sigue en la cola para registrar la resolución.
       expect(component.reports()!.items.some((item) => item.id === report.id)).toBe(true);
+    });
+  });
+
+  it('una negativa de la API se lee con sus palabras, no con un «no se pudo» genérico', () => {
+    deleteRefusal = { status: 403, error: { detail: 'No tienes el permiso necesario: moderation.posts' } };
+    const component = setup();
+    const report = component.reports()!.items[0];
+
+    return component.deleteReported(report).then(() => {
+      expect(component.destroying()).toBeNull();
+      expect(toasts).toContain('error: No tienes el permiso necesario: moderation.posts');
     });
   });
 
