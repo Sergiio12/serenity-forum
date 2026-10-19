@@ -270,6 +270,18 @@ cadenas de consulta ni `Referer` en ningún registro; `Referrer-Policy` ya era
 | S-20 | BAJO | En la rama uniforme del alta (ADR 0035) solo la cuenta nueva pagaba el BCrypt de la contraseña (coste 12, ~250 ms): un `202` sensiblemente más rápido decía lo mismo que el `409` retirado. | corregido en 2.125.0: con verificación activa el hash se calcula antes de consultar la dirección y las dos ramas envían un correo; sin verificación el `409` es explícito y el hash solo se calcula para la cuenta que se crea |
 | S-21 | BAJO | El aviso «ya tienes una cuenta (usuario X), entra con tu contraseña» se enviaba igual cuando la dirección pertenecía a una cuenta **eliminada** (la lápida de ADR 0018 conserva el correo) o a un alta **pendiente**: en el primer caso daba un usuario que ya no responde; en el segundo, una contraseña que aún no abre nada. | corregido en 2.125.0: a un alta pendiente se le reenvía el enlace de activación (dentro del presupuesto de 3/h); a una cuenta eliminada se le dice que la dirección estuvo vinculada a una cuenta ya eliminada y cómo volver, sin nombre de usuario |
 
+## Quinta pasada (2026-10-19, v2.126.1): lo que se ve de un alta sin confirmar
+
+Al cerrar el restablecimiento por correo (ADR 0036) se repasó qué superficies públicas
+tocan una cuenta en el estado intermedio que ADR 0035 introdujo: registrada, con
+contraseña y fecha de nacimiento, pero sin abrir su enlace. Método: inventario de las
+consultas de `UserRepository` que filtran `deletedAt is null` y de sus llamadores
+(`UserService`, `StatsService`, `BirthdayService`, `SearchService`).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-22 | BAJO | Un alta pendiente aparecía en el directorio y en la búsqueda de miembros, contaba en el total y podía ser el «último miembro» del widget, salía en el widget de cumpleaños si su fecha caía en la ventana y tenía perfil público (`/members/{username}` → 200 con fecha de alta). Desde fuera se podía confirmar que alguien había pedido ese nombre, y con qué cumpleaños, durante los 7 días de la purga. | corregido en 2.126.1: las consultas públicas exigen `emailVerifiedAt`; el perfil responde `404` hasta activar; la posición en la clasificación tampoco cuenta pendientes. `username-available` sigue diciendo que el nombre está ocupado: es la reserva del nombre, no un dato de la persona (aceptado) |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

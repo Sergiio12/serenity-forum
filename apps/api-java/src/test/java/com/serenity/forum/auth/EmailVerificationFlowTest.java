@@ -209,6 +209,32 @@ class EmailVerificationFlowTest extends BaseIntegrationTest {
                 && entry.getAction().equals("register_expired"));
     }
 
+    @Test
+    void aPendingSignUpIsNotAMemberYetAnywhereInPublic() throws Exception {
+        String username = "invisible" + SEQ.incrementAndGet();
+        OutboundMessage mail = signUpAndMail(username, username + "@test.local");
+        long membersBefore = jsonOf(mockMvc.perform(get("/api/stats"))).get("members").asLong();
+
+        // Directory, search by name, profile and "latest member": nothing betrays the pending account.
+        mockMvc.perform(get("/api/members").param("q", username))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty());
+        mockMvc.perform(get("/api/members").param("sort", "newest"))
+                .andExpect(jsonPath("$.items[0].username").value(org.hamcrest.Matchers.not(username)));
+        mockMvc.perform(get("/api/members/" + username)).andExpect(status().isNotFound());
+        JsonNode stats = jsonOf(mockMvc.perform(get("/api/stats")));
+        assertThat(stats.get("latestMemberUsername").asText()).isNotEqualTo(username);
+
+        // Once the link is opened the account becomes a member like any other.
+        verify(tokenIn(mail)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/members/" + username)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/members").param("q", username))
+                .andExpect(jsonPath("$.items[0].username").value(username));
+        JsonNode after = jsonOf(mockMvc.perform(get("/api/stats")));
+        assertThat(after.get("members").asLong()).isEqualTo(membersBefore + 1);
+        assertThat(after.get("latestMemberUsername").asText()).isEqualTo(username);
+    }
+
     private ResultActions signUp(String username, String email) throws Exception {
         String body = """
                 {"ageConfirmed":true,"username":"%s","email":"%s","password":"Serenidad123"}

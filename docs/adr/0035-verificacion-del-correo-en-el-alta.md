@@ -80,6 +80,11 @@ semilla de demostración y cualquier otra vía de alta producen cuentas utilizab
   aviso, no en un error.
 - Los despliegues con remitente ganan un paso de fricción en el alta a cambio de no
   confirmar pertenencias; los despliegues sin remitente no cambian.
+- Un alta pendiente **no es miembro todavía** (desde 2.126.1, S-22): no aparece en el
+  directorio, la búsqueda, el total, «último miembro», los cumpleaños ni la clasificación,
+  y su perfil responde `404` hasta que abre el enlace. El nombre sí queda reservado
+  (`username-available` lo dice), porque la alternativa —dos cuentas con el mismo nombre
+  en carrera— es peor que confirmar que alguien lo pidió.
 - `MailRecorder`, el relé de pruebas, se comporta como una instalación con correo; la
   suite mantiene `verify-registration=false` salvo en `EmailVerificationFlowTest`, que
   recorre el circuito completo (alta, aviso de dirección repetida, relé caído, token

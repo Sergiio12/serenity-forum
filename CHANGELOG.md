@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.126.1] — 2026-10-19
+
+### Seguridad
+
+- **Un alta pendiente de confirmar el correo no es miembro todavía** (auditoría S-22,
+  BACKLOG B-56): hasta abrir su enlace no aparece en el directorio ni en la búsqueda de
+  miembros, no cuenta en el total ni como «último miembro», no sale en el widget de
+  cumpleaños ni en la clasificación, y su perfil responde `404`. Antes, durante los 7 días
+  de la purga, cualquiera podía confirmar desde fuera que alguien había pedido ese nombre y
+  con qué cumpleaños. El nombre sigue reservado (`username-available`), por diseño.
+
+### Verificación
+
+- `EmailVerificationFlowTest` (+1): invisible en directorio, búsqueda, perfil y estadísticas
+  antes de activar; miembro corriente —y «último miembro»— después. Suite Java 542/542.
+
 ## [2.126.0] — 2026-10-19
 
 ### Añadido
@@ -7705,3 +7721,4 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+

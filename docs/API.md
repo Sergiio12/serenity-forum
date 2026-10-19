@@ -135,7 +135,7 @@ por qué.
 
 | Método | Ruta                              | Descripción                                     |
 | ------ | --------------------------------- | ----------------------------------------------- |
-| GET    | `/members?q&sort&page&size`       | Directorio público. `sort` ∈ `points` (por defecto) · `posts` · `likes` · `newest`; otro valor ⇒ **400** con los aceptados. `q` filtra por nombre de usuario (contiene, sin distinguir mayúsculas; se acota a 40 caracteres). `size` tope 100. Nunca lista cuentas eliminadas; cada `MemberCard` incluye `avatarUrl` nulo o relativo |
+| GET    | `/members?q&sort&page&size`       | Directorio público. `sort` ∈ `points` (por defecto) · `posts` · `likes` · `newest`; otro valor ⇒ **400** con los aceptados. `q` filtra por nombre de usuario (contiene, sin distinguir mayúsculas; se acota a 40 caracteres). `size` tope 100. Nunca lista cuentas eliminadas ni altas pendientes de confirmar el correo (ADR 0035): hasta abrir su enlace no son miembros, y su perfil responde `404` |
 | GET    | `/members/highlights?limit=3&category=` | Destacados del mes UTC: `{period, member, posts, reactions, score}`; `category` restringe al slug de un foro hijo, actividad visible, `score = posts * 3 + reactions`, límite público 12; grupo desconocido o de navegación ⇒ error |
 | GET    | `/members/online`                 | Conectados ahora como fichas planas (equipo primero, hasta 60). Misma fuente que `/presence/online`; la SPA usa esta última |
 | GET    | `/members/{username}`             | Perfil completo: **birthday** (día-mes ISO `--MM-DD`), birthdayToday y **age** solo mientras el miembro los muestre (`showBirthday`); **birthDate** (fecha completa) únicamente en el propio perfil (S-06, ADR 0033); **gender**, **status** (última publicación del propio muro), **followsYou**, **lastSection** («viendo …»; `null` si el miembro oculta su presencia) y **warningPoints** (`null` salvo para el propio miembro y el staff) |
@@ -244,7 +244,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | ------ | --------------------- | -------------------------------------------------- |
 | GET    | `/trophies`           | Catálogo de trofeos (código, título, puntos, métrica y umbral) |
 | GET    | `/trophies/titles`    | Escalera de títulos de miembro en orden ascendente `{title, requiredPoints}` |
-| GET    | `/stats`              | Estadísticas del sitio (miembros, hilos, mensajes, conectados) |
+| GET    | `/stats`              | Estadísticas del sitio (miembros, hilos, mensajes, último miembro); ni el total ni «último miembro» cuentan cuentas eliminadas ni altas pendientes de confirmar |
 
 ## Prefijos, etiquetas y presencia (lectura pública)
 
