@@ -4,6 +4,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.127.0] — 2026-10-19
+
+### Añadido
+
+- **`make nginx-check`** (BACKLOG B-57): ensayo de `deploy/nginx/*` sin Docker. Renderiza la
+  plantilla como lo hace la imagen oficial (`envsubst` solo de `SERENITY_API_UPSTREAM`),
+  comprueba leyendo que los fragmentos incluidos existen, que no queda ninguna variable sin
+  sustituir y que la tabla de límites de `deploy/README.md` y la expresión del `location`
+  estrecho nombran las mismas rutas, y pasa el resultado por `nginx -t` en un prefijo que
+  imita el de la imagen. Con `NGINX_SMOKE_PORT=n` arranca ese nginx delante de la API y la
+  SPA locales y verifica cabeceras de endurecimiento, `Server` sin versión, caché de
+  `index.html` y bundles, rutas de la SPA, proxy, `429` del límite estrecho tras la ráfaga y
+  registro de acceso sin cadena de consulta ni `Referer`. En `make check` y en la CI (que
+  instala `nginx-core` y lo exige con `TOOLS_STRICT`); sin nginx avisa y pasa.
+
+### Corregido
+
+- El `log_format serenity` anotaba `$uri`, que tras `try_files` ya es `/index.html`: todas
+  las rutas de la SPA se registraban iguales. Ahora la ruta se recorta de `$request_uri` con
+  un `map`, sin cadena de consulta (lo descubrió el humo del ensayo).
+
+### Verificación
+
+- `make nginx-check` con nginx 1.31.6: plantilla, 9 rutas estrechas en paridad, `nginx -t`
+  OK; `--smoke 18081` contra la API y la SPA locales en verde. `gates-check`, `lint-sh`.
+
 ## [2.126.1] — 2026-10-19
 
 ### Seguridad

@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity schema-check a11y-check ui-audit deploy-env-check gates-check postgres-smoke postgres-migrate boot4-readiness \
+        schema-parity schema-check a11y-check ui-audit deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -60,7 +60,7 @@ help: ## Muestra este catálogo de objetivos
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
 check: version-check api-checkstyle api-test postgres-migrate postgres-smoke web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
-       lint-sh guard-test api-surface schema-check schema-parity a11y-check i18n-check deploy-env-check boot4-readiness gates-check audit \
+       lint-sh guard-test api-surface schema-check schema-parity a11y-check i18n-check deploy-env-check nginx-check boot4-readiness gates-check audit \
        audit-rs-lint audit-rs-test audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
@@ -225,6 +225,12 @@ deploy-env-check: ## Comprueba que cada variable de deploy/.env.example llega al
 
 boot4-readiness: ## Puerta de compatibilidad hacia Spring Boot 4 (B-38, ADR 0029): patrones retirados e inventario
 	scripts-agent-ai/boot4-readiness.sh
+
+# Sin nginx instalado la plantilla se comprueba leyendo y el objetivo avisa;
+# con TOOLS_STRICT=1 (la CI) exige el `nginx -t`. `--smoke PUERTO` la arranca
+# delante de la API y la SPA locales: `make nginx-check NGINX_SMOKE_PORT=18081`.
+nginx-check: ## Ensaya deploy/nginx: render como la imagen, paridad con el README y nginx -t (NGINX_SMOKE_PORT=n: humo)
+	scripts-agent-ai/nginx-check.sh $(if $(NGINX_SMOKE_PORT),--smoke $(NGINX_SMOKE_PORT),)
 
 gates-check: ## Comprueba que las puertas (Makefile, CI, tools-test) están cableadas sin huecos
 	$(PYTHON) .github/scripts/puertas.py

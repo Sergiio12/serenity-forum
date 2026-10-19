@@ -580,6 +580,15 @@ jobs:
       - name: Variables de despliegue reenviadas por compose
         run: make deploy-env-check
 
+      # El nginx del sistema basta para `nginx -t`: la sintaxis y las directivas
+      # de la plantilla son las de cualquier 1.2x; la imagen de producción se
+      # ensaya con `--smoke` en un host con Docker (deploy/README.md).
+      - name: Configuración de nginx del despliegue (nginx -t)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends nginx-core >/dev/null
+          make nginx-check
+
       - name: Compatibilidad hacia Spring Boot 4 (patrones retirados)
         run: make boot4-readiness
 

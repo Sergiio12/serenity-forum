@@ -35,9 +35,15 @@ limit_req_log_level warn;
 # imagen oficial todo eso quedaría escrito en el registro, legible por quien
 # lea los logs y fuera del alcance de cualquier borrado de datos. Se escribe
 # el método, la ruta sin parámetros y el protocolo; lo demás no hace falta
-# para operar.
+# para operar. La ruta se recorta de $request_uri y no se toma de $uri: este
+# último es la URI ya reescrita por try_files, con lo que todas las rutas de
+# la SPA quedarían anotadas como /index.html (lo descubrió el ensayo
+# `make nginx-check --smoke`).
+map $request_uri $serenity_request_path {
+    ~^(?<path>[^?]*) $path;
+}
 log_format serenity '$remote_addr - $remote_user [$time_local] '
-                    '"$request_method $uri $server_protocol" $status $body_bytes_sent '
+                    '"$request_method $serenity_request_path $server_protocol" $status $body_bytes_sent '
                     '"$http_user_agent"';
 
 server {

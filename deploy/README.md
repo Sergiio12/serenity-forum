@@ -276,7 +276,25 @@ de los correos (`/correo/verificar?token=`, `/correo/contrasena`, `/correo/confi
 llevan su token en la URL y la SPA lo reenvía como `Referer` de la llamada a la
 API; la búsqueda viaja en `?q=`. Nada de eso debe quedar en un fichero que se
 rota, se copia y se lee fuera del alcance del borrado de datos. Si pones otro
-proxy delante, aplica el mismo criterio a su registro.
+proxy delante, aplica el mismo criterio a su registro. La ruta se recorta de
+`$request_uri` con un `map`, no se toma de `$uri`: tras `try_files` ese valor
+es ya `/index.html` y todas las rutas de la SPA se anotarían igual.
+
+**Ensayo sin Docker** (v2.127.0): `make nginx-check` renderiza la plantilla
+como lo hace la imagen (`envsubst` solo de `SERENITY_API_UPSTREAM`), comprueba
+leyendo que los fragmentos incluidos existen, que no queda ninguna variable sin
+sustituir y que la tabla de arriba y la expresión del `location` estrecho
+nombran las mismas rutas, y pasa el resultado por `nginx -t` dentro de un
+prefijo temporal que imita el de la imagen (el binario del sistema, `NGINX_BIN`
+o `~/tools/nginx/nginx`; sin ninguno avisa y pasa, la CI lo exige). Con
+`NGINX_SMOKE_PORT=18081` (y `SERENITY_API_UPSTREAM=127.0.0.1:8080` apuntando a
+una API local, más la SPA compilada con `make web-build`) además lo arranca
+unos segundos y comprueba lo prometido: cabeceras de endurecimiento y `Server`
+sin versión, `no-cache` en `index.html` e `immutable` en los bundles, rutas de
+la SPA servidas por `index.html`, proxy a la API con sus cabeceras, `429` del
+límite estrecho tras la ráfaga y un registro de acceso sin cadena de consulta
+ni `Referer`. Lo que sigue necesitando un host con Docker es `docker compose
+config` y la imagen real; el resto ya no.
 
 Son techos por dirección IP de cliente **tal como la ve nginx**. Detrás de un
 CDN o de otro proxy, todo el tráfico llega desde unas pocas direcciones y el

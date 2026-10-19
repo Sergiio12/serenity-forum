@@ -290,6 +290,6 @@ consultas de `UserRepository` que filtran `deletedAt is null` y de sus llamadore
 | — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
 | — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |
 | S-18 | Despliegues **sin** remitente siguen respondiendo 409 al correo repetido: configurar `serenity.mail.host` activa la respuesta uniforme (ADR 0035) | README, `deploy/` |
-| S-19 | Un proxy o CDN delante de nginx escribe su propio registro: aplicarle el mismo criterio (sin cadena de consulta ni `Referer`) | operación |
+| S-19 | Un proxy o CDN delante de nginx escribe su propio registro: aplicarle el mismo criterio (sin cadena de consulta ni `Referer`). El de nginx está ensayado: `make nginx-check NGINX_SMOKE_PORT=…` comprueba que ni el token ni `?q=` llegan al `access.log` (v2.127.0) | operación |
 | — | El restablecimiento de contraseña por correo (ADR 0036, v2.126.0) hereda S-19 y S-20: enlace de un solo uso atado al hash, respuesta uniforme con envío en hilo aparte, sin sesión al confirmar; revisar al cambiar el TTL o el presupuesto por cuenta | `PasswordResetService` |
-| S-13/S-14 | Ejecutar `nginx -t` y `docker compose config` con la configuración nueva en un host con Docker; ajustar `limit_req` si el tráfico real lo pide | operación |
+| S-13/S-14 | `nginx -t` **hecho** (v2.127.0, `make nginx-check`, en `make check` y en la CI) y el límite estrecho ensayado en vivo (429 tras la ráfaga de 10); queda `docker compose config` en un host con Docker y ajustar `limit_req` si el tráfico real lo pide | operación |
