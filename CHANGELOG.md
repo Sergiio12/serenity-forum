@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.140.3] — 2026-10-19
+
+### Cambiado
+
+- **Novedades en móvil** (U-36): la puntuación de reacciones deja de ocupar una columna propia
+  y baja a la esquina de la línea de metadatos; título y extracto ganan ~50 px de ancho.
+
 ## [2.140.2] — 2026-10-19
 
 ### Cambiado
