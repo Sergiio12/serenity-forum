@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.136.2] — 2026-10-19
+
+### Seguridad
+
+- **S-38** (`docs/security/AUDITORIA-2026-10.md`, decimosexta pasada): tras borrar una
+  cuenta, las respuestas a sus hilos antiguos, los «me gusta» y los mensajes en
+  conversaciones privadas ya abiertas volvían a crear notificaciones para la lápida (con
+  extracto del privado) y las empujaban por SSE a cualquier pestaña aún abierta; además
+  `user_settings` y `user_permissions` sobrevivían al borrado. `NotificationService.notify`
+  descarta destinatarios borrados, `AccountErasureService` cierra el canal en vivo
+  (`SessionRevoker`) y `PersonalDataEraser` borra preferencias y permisos delegados (ADR
+  0018, tercera ronda). `SelfServiceDeletionFlowTest` (+1).
+
+### Mantenimiento
+
+- `AppealService.forBan` sin llamadores: eliminado.
+
 ## [2.136.1] — 2026-10-19
 
 ### Seguridad

@@ -10,7 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
  * conversation: the mood journal, the push and mail digest subscriptions, the bookmarks, the
  * watched threads and tags, the follow graph, the ignore list, the inbox of
  * notifications, the trophies, the per-forum visit markers and the sign-in
- * addresses (ADR 0018; second round in 2.104.0).
+ * addresses (ADR 0018; second round in 2.104.0), the preferences and the
+ * delegated permissions (third round, S-38).
  *
  * <p>Native SQL on purpose: these tables carry {@code deleted} flags or
  * Envers history that a JPQL delete would respect or leave behind, and a
@@ -27,12 +28,12 @@ public class PersonalDataEraser {
     /** How many rows each statement removed, for the audit trail. */
     public record Erased(int moodEntries, int pushSubscriptions, int digestSubscriptions, int bookmarks,
             int watches, int follows, int ignores, int notifications, int trophies, int visits,
-            int loginAddresses) {
+            int loginAddresses, int settings, int permissions) {
 
         /** Total rows removed across every table. */
         public int total() {
             return moodEntries + pushSubscriptions + digestSubscriptions + bookmarks + watches + follows + ignores
-                    + notifications + trophies + visits + loginAddresses;
+                    + notifications + trophies + visits + loginAddresses + settings + permissions;
         }
 
         /** One-line summary for the audit record. */
@@ -41,7 +42,8 @@ public class PersonalDataEraser {
                     + digestSubscriptions + ", marcadores " + bookmarks
                     + ", seguimientos de hilos y etiquetas " + watches + ", seguidos y seguidores " + follows
                     + ", ignorados " + ignores + ", notificaciones " + notifications + ", trofeos " + trophies
-                    + ", visitas " + visits + ", direcciones de acceso " + loginAddresses;
+                    + ", visitas " + visits + ", direcciones de acceso " + loginAddresses
+                    + ", preferencias " + settings + ", permisos delegados " + permissions;
         }
     }
 
@@ -69,9 +71,11 @@ public class PersonalDataEraser {
         int trophies = delete("delete from user_trophies where user_id = ?1", userId);
         int visits = delete("delete from forum_visits where user_id = ?1", userId);
         int logins = delete("delete from user_login_ips where username = ?1", username);
+        int settings = delete("delete from user_settings where user_id = ?1", userId);
+        int permissions = delete("delete from user_permissions where user_id = ?1", userId);
         entityManager.clear();
         return new Erased(moods, push, digests, bookmarks, threadWatches + tagWatches, follows, ignores,
-                notifications, trophies, visits, logins);
+                notifications, trophies, visits, logins, settings, permissions);
     }
 
     private int delete(String sql, Object key) {

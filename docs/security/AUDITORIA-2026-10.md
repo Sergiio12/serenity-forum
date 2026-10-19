@@ -492,6 +492,27 @@ leyendo lo que podría leer anónimo. Siguientes candidatos: cobertura del borra
 (`conversation_participants`, `profile_posts`), pestañas de consola de la SPA por permiso
 efectivo en lugar de por rol, el ayudante `forBan` sin uso.
 
+## Decimosexta pasada (2026-10-19, v2.136.2): qué queda de una persona tras el borrado
+
+Foco: cobertura del borrado de cuenta (ADR 0018), tabla por tabla contra las 55 del esquema.
+Método: lectura de `AccountErasureService`, `PersonalDataEraser`, `markDeleted`, `users_aud`
+(V55 ya dejó la historia sin datos personales), `UserRepository.findByUsername` (excluye
+lápidas: el token muere con la fila), creación de conversaciones y muro hacia una lápida
+(404 por el mismo motivo), y cada `notificationService.notify(...)` con la lápida como
+destinatario. También el ayudante `AppealService.forBan`, sin ningún llamador: eliminado.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-38 | MEDIO | **La bandeja de la lápida volvía a llenarse.** `notify` no comprobaba `recipient.isDeleted()`: cada respuesta a un hilo antiguo, cada «me gusta» y, sobre todo, cada mensaje en una conversación privada ya abierta creaba una notificación para la cuenta borrada —con extracto del privado— y la empujaba por SSE a cualquier pestaña aún abierta bajo ese nombre (el borrado no cerraba el canal). Además `user_settings` (políticas de privacidad, idioma) y `user_permissions` (concesiones delegadas) sobrevivían al borrado. | corregido: `notify` descarta destinatarios borrados; `AccountErasureService` pasa por `SessionRevoker.revokeAll` (cierra el canal) y limpia `last_section`; `PersonalDataEraser` borra preferencias y permisos y los suma al rastro `personal_data_erased`. ADR 0018 (tercera ronda). `SelfServiceDeletionFlowTest` (+1) |
+
+Comprobado y sin cambio: `conversation_participants` se queda (la otra parte sigue viendo con
+quién hablaba), `member_notes`, avisos, sanciones, denuncias y apelaciones son historial de
+moderación, votos/reacciones/gracias son parte de hilos ajenos (ADR 0018), el correo se
+reserva para la reclamación (ADR 0018) y `users_aud` no guarda datos personales desde V55.
+Siguientes candidatos: pestañas de la consola de la SPA por permiso efectivo (hoy
+`staffGuard` manda a casa a un miembro con permisos delegados: defecto funcional, no de
+seguridad; B-71), y la pasada de rigor sobre el resto de la aplicación.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

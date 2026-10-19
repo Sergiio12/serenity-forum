@@ -87,3 +87,25 @@ de 90 días habría dejado vivas bajo el nombre reservado), `notifications` con
 `notifications_aud`, `user_ignores` en ambos sentidos, `user_trophies` y
 `forum_visits`. Votos, reacciones y «gracias» permanecen, por la misma razón que
 los mensajes. El rastro `personal_data_erased` recoge los nuevos recuentos.
+
+## Tercera ronda (2.136.2, S-38): nada vuelve a sonar para la lápida
+
+La decimosexta pasada de seguridad repasó tabla por tabla lo que quedaba de una
+persona tras el borrado. Tres cosas no cuadraban con «la bandeja se va con la cuenta»:
+
+- `NotificationService.notify` no miraba si el destinatario estaba borrado: una
+  respuesta en un hilo antiguo, un «me gusta» o un mensaje en una conversación ya
+  abierta volvían a llenar la bandeja de la lápida, con extractos de mensajes privados
+  incluidos, y lo empujaban en vivo a cualquier pestaña aún abierta bajo ese nombre.
+  Ahora `notify` descarta a los destinatarios borrados, y `AccountErasureService` cierra
+  el canal en vivo con `SessionRevoker.revokeAll` (el mismo camino que el cambio de
+  contraseña, S-37).
+- `user_settings` (políticas de privacidad, idioma, cumpleaños visible) y
+  `user_permissions` (concesiones delegadas, ADR 0033) sobrevivían a la cuenta. Ninguna
+  es conversación de nadie: `PersonalDataEraser` las borra y el rastro
+  `personal_data_erased` suma «preferencias» y «permisos delegados».
+- `last_section` («viendo X») se limpia con el resto de la presencia.
+
+`conversation_participants` se queda: es lo que permite a la otra parte seguir viendo
+con quién hablaba. La otra parte puede seguir escribiendo en la conversación antigua;
+simplemente ya no suena para nadie.

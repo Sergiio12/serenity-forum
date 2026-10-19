@@ -143,14 +143,6 @@ public class AppealService {
         return appealRepository.countByStatus(AppealStatus.PENDING);
     }
 
-    /**
-     * The appeal of a member's active ban, if any, for the sanction screen.
-     */
-    @Transactional(readOnly = true)
-    public AppealDto forBan(long banId) {
-        return appealRepository.findByBanId(banId).map(this::toDto).orElse(null);
-    }
-
     private Appeal requireAppeal(long appealId) {
         return appealRepository.findById(appealId)
                 .orElseThrow(() -> new NotFoundException("Apelación", appealId));

@@ -93,6 +93,11 @@ public class NotificationService {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
             return;
         }
+        // An erased account has no inbox any more: a reply to its old thread
+        // or a message in an old conversation must not refill it (S-38).
+        if (recipient.isDeleted()) {
+            return;
+        }
         // Whoever is ignored does not ring the bell: mentions, likes, replies
         // or follows from that member never reach this recipient. A notice
         // from the team is not from a person: ignoring a member who holds a

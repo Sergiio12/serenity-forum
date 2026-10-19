@@ -1,6 +1,7 @@
 package com.serenity.forum.user;
 
 import com.serenity.forum.access.AuditService;
+import com.serenity.forum.auth.SessionRevoker;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.safety.SafetySignalService;
@@ -19,7 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
  * moderation history about the account. What goes: profile texts, birth
  * date, gender, avatar, second factor, last address, safety signals, mood
  * journal, push subscriptions, bookmarks, watched threads and tags, follows
- * in both directions.</p>
+ * in both directions, preferences and delegated permissions. Any live
+ * channel still open under the account is closed with it (S-38).</p>
  */
 @Service
 public class AccountErasureService {
@@ -32,15 +34,18 @@ public class AccountErasureService {
     private final AvatarStorageService avatars;
     private final ModerationService moderation;
     private final AuditService audit;
+    private final SessionRevoker sessions;
 
     public AccountErasureService(UserRepository users, SafetySignalService safety, PersonalDataEraser personalData,
-            AvatarStorageService avatars, ModerationService moderation, AuditService audit) {
+            AvatarStorageService avatars, ModerationService moderation, AuditService audit,
+            SessionRevoker sessions) {
         this.users = users;
         this.safety = safety;
         this.personalData = personalData;
         this.avatars = avatars;
         this.moderation = moderation;
         this.audit = audit;
+        this.sessions = sessions;
     }
 
     /**
@@ -67,6 +72,9 @@ public class AccountErasureService {
         target.setLastIp(null);
         target.setTotpSecret(null);
         target.setTotpEnabled(false);
+        target.setLastSection(null);
+        // Every token dies with the row anyway; what matters is the open stream.
+        sessions.revokeAll(target);
         users.save(target);
 
         safety.eraseAllOf(target);

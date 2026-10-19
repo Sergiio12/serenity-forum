@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.serenity.forum.notification.NotificationStreamService;
 import com.serenity.forum.support.BaseIntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,6 +29,9 @@ class SelfServiceDeletionFlowTest extends BaseIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private NotificationStreamService streams;
 
     @Test
     void theRequestNeedsThePasswordAndCanBeCancelledWithoutTouchingAnything() throws Exception {
@@ -129,6 +133,41 @@ class SelfServiceDeletionFlowTest extends BaseIntegrationTest {
         assertThat(rows("forum_visits", "user_id = ?", id)).isZero();
         // The reply of the other member and the thread itself survive under the reserved name.
         getAs("/api/threads/" + threadId, otherToken).andExpect(status().isOk());
+    }
+
+    @Test
+    void nothingRingsForTheTombstoneAndItsPreferencesAndPermissionsGoWithIt() throws Exception {
+        String member = registerNamed("silencioso");
+        String token = login(member, PASSWORD);
+        String other = registerNamed("insistente");
+        String otherToken = login(other, PASSWORD);
+        String adminToken = login("admin", "Serenidad2026");
+        putAs("/api/members/me/settings", token, "{\"showOnline\":false}").andExpect(status().isOk());
+        putAs("/api/admin/users/" + member + "/permissions", adminToken,
+                "{\"grants\":[{\"permission\":\"moderation.reports\",\"allowed\":true}]}")
+                .andExpect(status().isOk());
+        long conversationId = jsonOf(postAs("/api/conversations", otherToken, """
+                {"title":"Antes de irte","recipients":["%s"],"message":"Un mensaje que aún suena."}"""
+                .formatted(member))).path("id").asLong();
+        long id = jdbc.queryForObject("select id from users where username = ?", Long.class, member);
+        assertThat(rows("notifications", "recipient_id = ?", id)).isEqualTo(1);
+        assertThat(rows("user_settings", "user_id = ?", id)).isEqualTo(1);
+        assertThat(rows("user_permissions", "user_id = ?", id)).isEqualTo(1);
+        streams.subscribe(member);
+
+        postAs("/api/members/me/deletion", token, "{\"password\":\"" + PASSWORD + "\"}").andExpect(status().isOk());
+        deletions.executeDueAt(Instant.now().plus(AccountDeletionService.REFLECTION).plusSeconds(1));
+
+        // The live channel went with the account, and so did preferences and grants.
+        assertThat(streams.openStreams(member)).isZero();
+        assertThat(rows("user_settings", "user_id = ?", id)).isZero();
+        assertThat(rows("user_permissions", "user_id = ?", id)).isZero();
+        assertThat(rows("notifications", "recipient_id = ?", id)).isZero();
+
+        // The other party may still write into the old conversation: nothing rings for the tombstone.
+        postAs("/api/conversations/" + conversationId + "/messages", otherToken,
+                "{\"body\":\"¿Sigues ahí?\"}").andExpect(status().is2xxSuccessful());
+        assertThat(rows("notifications", "recipient_id = ?", id)).isZero();
     }
 
     @Test
