@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -390,6 +392,50 @@ class SafetySignalFlowTest extends BaseIntegrationTest {
         deleteAs("/api/admin/users/" + username, adminToken).andExpect(status().isNoContent());
         assertThat(signals.findTop20ByUserIdOrderByCreatedAtDesc(userId)).isEmpty();
         assertThat(auditTrail.findAll()).extracting(entry -> entry.getAction()).contains("safety_signals_erased");
+    }
+
+    @Test
+    void theSignalsHaveTheirOwnPermissionApartFromTheReports() throws Exception {
+        String admin = login("admin", "Serenidad2026");
+        String staffToken = login(STAFF, STAFF_PASSWORD);
+        String volunteer = registerNamed("voluntaria");
+        String volunteerToken = login(volunteer, "Serenidad123");
+
+        // The catalogue lists it, translated like the rest when the console asks in English.
+        JsonNode catalogue = jsonOf(mockMvc.perform(get("/api/admin/permissions")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + admin)
+                .header(HttpHeaders.ACCEPT_LANGUAGE, "en")).andExpect(status().isOk()));
+        List<String> keys = new ArrayList<>();
+        catalogue.forEach(entry -> keys.add(entry.path("key").asText()));
+        assertThat(keys).contains("moderation.safety", "moderation.reports");
+        catalogue.forEach(entry -> {
+            if (entry.path("key").asText().equals("moderation.safety")) {
+                assertThat(entry.path("label").asText()).isEqualTo("Review the wellbeing signals");
+            }
+        });
+
+        // Delegating the complaints to a member does not hand over the signals (S-34).
+        putAs("/api/admin/users/" + volunteer + "/permissions", admin,
+                "{\"grants\":[{\"permission\":\"moderation.reports\",\"allowed\":true}]}")
+                .andExpect(status().isOk());
+        getAs("/api/reports", volunteerToken).andExpect(status().isOk());
+        getAs("/api/moderation/safety", volunteerToken).andExpect(status().isForbidden());
+        getAs("/api/moderation/safety/members/" + STAFF, volunteerToken).andExpect(status().isForbidden());
+        putAs("/api/admin/users/" + volunteer + "/permissions", admin,
+                "{\"grants\":[{\"permission\":\"moderation.safety\",\"allowed\":true}]}")
+                .andExpect(status().isOk());
+        getAs("/api/moderation/safety", volunteerToken).andExpect(status().isOk());
+
+        // And the staff can be kept out of the signals while they still handle the reports.
+        putAs("/api/admin/users/" + STAFF + "/permissions", admin,
+                "{\"grants\":[{\"permission\":\"moderation.safety\",\"allowed\":false}]}")
+                .andExpect(status().isOk());
+        getAs("/api/moderation/safety", staffToken).andExpect(status().isForbidden());
+        getAs("/api/reports", staffToken).andExpect(status().isOk());
+        putAs("/api/admin/users/" + STAFF + "/permissions", admin,
+                "{\"grants\":[{\"permission\":\"moderation.safety\",\"allowed\":true}]}")
+                .andExpect(status().isOk());
+        getAs("/api/moderation/safety", staffToken).andExpect(status().isOk());
     }
 
     private static JsonNode findByPost(JsonNode queue, long postId) {

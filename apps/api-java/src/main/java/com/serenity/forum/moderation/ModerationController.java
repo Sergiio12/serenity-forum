@@ -420,7 +420,7 @@ public class ModerationController {
     public List<com.serenity.forum.user.UserPermissionInfoDto> permissionCatalog(
             @AuthenticationPrincipal UserDetails principal) {
         permissionService.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
-        return PermissionCatalog.entries();
+        return permissionService.catalogue();
     }
 
     /**

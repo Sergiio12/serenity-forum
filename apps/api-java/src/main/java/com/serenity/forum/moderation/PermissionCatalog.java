@@ -1,5 +1,6 @@
 package com.serenity.forum.moderation;
 
+import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.user.Role;
 import com.serenity.forum.user.UserPermissionInfoDto;
 
@@ -28,6 +29,14 @@ public final class PermissionCatalog {
     /** Read the staff audit trail and member moderation history. */
     public static final String AUDIT = "moderation.audit";
 
+    /**
+     * Read and review the wellbeing signals (S-34). Apart from the report
+     * queue on purpose: a signal says that somebody may be in difficulty,
+     * which is the most delicate thing the forum knows about a member, so
+     * delegating the complaints does not hand it over.
+     */
+    public static final String SAFETY = "moderation.safety";
+
     /** Issue formal warnings to members. */
     public static final String WARNINGS = "moderation.warnings";
 
@@ -46,14 +55,20 @@ public final class PermissionCatalog {
      */
     public static List<UserPermissionInfoDto> entries() {
         return List.of(
-                new UserPermissionInfoDto(REPORTS, "Revisar la cola de denuncias", Set.of(Role.STAFF)),
-                new UserPermissionInfoDto(BANS, "Gestionar sanciones y apelaciones", Set.of(Role.STAFF)),
-                new UserPermissionInfoDto(ISOLATION, "Aislar interacciones entre perfiles", Set.of(Role.STAFF)),
-                new UserPermissionInfoDto(POSTS, "Fijar mensajes y marcar spam", Set.of(Role.STAFF)),
-                new UserPermissionInfoDto(AUDIT, "Consultar la auditoría del equipo", Set.of(Role.STAFF)),
-                new UserPermissionInfoDto(WARNINGS, "Emitir avisos formales a miembros", Set.of(Role.STAFF)),
-                new UserPermissionInfoDto(AUTOMOD, "Configurar la automoderación", Set.of()),
-                new UserPermissionInfoDto(ADMIN_PERMISSIONS, "Asignar roles y permisos", Set.of()));
+                entry(REPORTS, MessageKey.of("Revisar la cola de denuncias"), Set.of(Role.STAFF)),
+                entry(SAFETY, MessageKey.of("Revisar las señales de apoyo"), Set.of(Role.STAFF)),
+                entry(BANS, MessageKey.of("Gestionar sanciones y apelaciones"), Set.of(Role.STAFF)),
+                entry(ISOLATION, MessageKey.of("Aislar interacciones entre perfiles"), Set.of(Role.STAFF)),
+                entry(POSTS, MessageKey.of("Fijar mensajes y marcar spam"), Set.of(Role.STAFF)),
+                entry(AUDIT, MessageKey.of("Consultar la auditoría del equipo"), Set.of(Role.STAFF)),
+                entry(WARNINGS, MessageKey.of("Emitir avisos formales a miembros"), Set.of(Role.STAFF)),
+                entry(AUTOMOD, MessageKey.of("Configurar la automoderación"), Set.of()),
+                entry(ADMIN_PERMISSIONS, MessageKey.of("Asignar roles y permisos"), Set.of()));
+    }
+
+    /** The label is a dictionary key: the console translates it when it lists the catalogue. */
+    private static UserPermissionInfoDto entry(String key, MessageKey label, Set<Role> defaults) {
+        return new UserPermissionInfoDto(key, label.text(), defaults);
     }
 
     /**

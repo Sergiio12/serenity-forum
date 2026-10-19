@@ -43,14 +43,14 @@ public class SafetyController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        permissions.require(principal.getUsername(), PermissionCatalog.REPORTS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SAFETY);
         return safety.queue(status, page, size);
     }
 
     /** Counters for the console badge. */
     @GetMapping("/moderation/safety/overview")
     public SafetyOverviewDto overview(@AuthenticationPrincipal UserDetails principal) {
-        permissions.require(principal.getUsername(), PermissionCatalog.REPORTS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SAFETY);
         return safety.overview();
     }
 
@@ -58,7 +58,7 @@ public class SafetyController {
     @GetMapping("/moderation/safety/members/{username}")
     public List<SafetySignalDto> history(@PathVariable String username,
             @AuthenticationPrincipal UserDetails principal) {
-        permissions.require(principal.getUsername(), PermissionCatalog.REPORTS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SAFETY);
         return safety.historyOf(username);
     }
 
@@ -66,7 +66,7 @@ public class SafetyController {
     @PostMapping("/moderation/safety/{key}/review")
     public SafetySignalDto review(@PathVariable String key, @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody SafetyReviewRequest request) {
-        permissions.require(principal.getUsername(), PermissionCatalog.REPORTS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SAFETY);
         return safety.review(key, principal.getUsername(), request);
     }
 

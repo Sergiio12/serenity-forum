@@ -449,6 +449,26 @@ temporal). El hueco estaba en el tercer estado, el que S-22 cerró solo de cara 
 Residuos que siguen en cola: la visibilidad y retención de las señales de bienestar, el
 comentario de muro sobre el mensaje de quien ignora (`ProfilePostService.comment`).
 
+## Decimocuarta pasada (2026-10-19, v2.136.0): quién lee las señales de bienestar y la última puerta de «ignorar»
+
+Foco: los dos residuos que quedaban. Método: lectura de `SafetyController` y
+`SafetySignalService` (apertura, aviso al equipo, cola, historial por miembro, revisión,
+retención `purgeReviewed` a 180 días, `eraseAllOf` con la cuenta), de `PermissionCatalog` y
+`PermissionService` (quién puede tener cada clave), y de `ProfilePostService.comment` frente
+a `SettingsService.accepts` (S-31). La retención resultó correcta: las señales revisadas se
+van a los 180 días, las de una cuenta borrada se van con ella, y las abiertas esperan a una
+persona —que es lo que ADR 0012 promete—. El excerpt se lee en vivo y desaparece con el
+mensaje. Lo que no cuadraba era **quién** podía leerlas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-34 | MEDIO | **Delegar las denuncias entregaba las señales de bienestar.** ADR 0012 colgó la cola de señales de `moderation.reports` para no añadir clave. Pero esa clave es delegable a cuentas MEMBER (`PermissionCatalog`, ADR 0033/S-27): quien recibía «revisar la cola de denuncias» para ayudar con el spam leía también la cola de señales, el historial de hasta 20 señales de **cualquier** miembro (`/moderation/safety/members/{u}`) y podía cerrar revisiones. Una señal dice que alguien puede estar en riesgo: es lo más delicado que el foro sabe de una persona y pide mínimo privilegio propio. | corregido: clave nueva `moderation.safety` («Revisar las señales de apoyo»), por defecto del equipo como el resto de `moderation.*`, exigida en cola, resumen, historial y revisión; el léxico sigue bajo `admin.automod`. Quien ya era STAFF no nota el cambio; un miembro con denuncias delegadas deja de ver las señales salvo concesión explícita. De paso el catálogo llega traducido (`MessageKey` + `ServerMessages`, 9 claves de servidor). `SafetySignalFlowTest` (+1) |
+| S-35 | BAJO | **Comentar bajo las palabras de quien te ignora.** S-31 cerró conversaciones, muro, respuestas y campana, pero `ProfilePostService.comment` solo miraba el aislamiento: el miembro ignorado podía comentar una publicación de quien le ignora (en su muro o en el de una tercera persona) y cualquier publicación del muro de quien le ignora. El aviso se descartaba, pero el comentario quedaba a la vista de la persona que había cerrado la puerta. | corregido: `SettingsService.turnsAway` (la misma consulta de `accepts`) se aplica al autor de la publicación y al dueño del muro, con el **mismo** 403 que el aislamiento («No puedes comentar en esta publicación.»): el ignorado no distingue cuál de las dos lo cerró. `IgnoreReachFlowTest` (+4 comprobaciones) |
+
+Sin residuos de pasadas anteriores en cola. Siguientes candidatos: las notificaciones que
+resolver/descartar una denuncia envía al denunciante (qué dicen, y si revelan al revisor),
+los tickets del canal de eventos (`stream`) y el exportador de actividad.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

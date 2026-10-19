@@ -135,8 +135,10 @@ public class ProfilePostService {
 
     /**
      * Comments on a wall post. Suspended, silenced or isolated members cannot
-     * comment and the post author is notified (unless the commenter is the
-     * author).
+     * comment, nor can somebody the post author or the wall owner ignores
+     * (S-35: ignoring closes every door, and a comment under your own words
+     * is the most direct one); the post author is notified (unless the
+     * commenter is the author).
      */
     @Transactional
     public ProfilePostDto comment(long postId, String commenterUsername, CreateProfileCommentRequest request) {
@@ -144,8 +146,12 @@ public class ProfilePostService {
         ForumUser commenter = userService.requireUser(commenterUsername);
         WriteAccess.requireWritable(commenter);
         ForumUser postAuthor = post.getAuthor();
-        if (!postAuthor.getId().equals(commenter.getId())
-                && isolationService.blocks(commenter, postAuthor)) {
+        boolean ownWords = postAuthor.getId().equals(commenter.getId());
+        // One refusal for isolation and for ignoring: the commenter learns
+        // nothing about which of the two closed the door.
+        if ((!ownWords && isolationService.blocks(commenter, postAuthor))
+                || settingsService.turnsAway(postAuthor, commenter)
+                || settingsService.turnsAway(post.getOwner(), commenter)) {
             throw new ForbiddenException("No puedes comentar en esta publicación.");
         }
         wordFilters.refuseIfMatched(request.body(), commenter);

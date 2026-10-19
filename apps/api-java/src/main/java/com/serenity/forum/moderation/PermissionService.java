@@ -2,6 +2,7 @@ package com.serenity.forum.moderation;
 
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.PermissionOverrideDto;
 import com.serenity.forum.user.UserPermissionInfoDto;
@@ -24,14 +25,24 @@ public class PermissionService {
     private final UserRepository userRepository;
     private final ModerationService moderationService;
     private final com.serenity.forum.security.AuthRejectionAuditor rejections;
+    private final ServerMessages messages;
 
     public PermissionService(UserPermissionRepository permissionRepository, UserRepository userRepository,
             ModerationService moderationService,
-            com.serenity.forum.security.AuthRejectionAuditor rejections) {
+            com.serenity.forum.security.AuthRejectionAuditor rejections, ServerMessages messages) {
         this.permissionRepository = permissionRepository;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
         this.rejections = rejections;
+        this.messages = messages;
+    }
+
+    /** The catalogue with its labels in the language of the request, for the admin console. */
+    public List<UserPermissionInfoDto> catalogue() {
+        return PermissionCatalog.entries().stream()
+                .map(entry -> new UserPermissionInfoDto(entry.key(), messages.translate(entry.label()),
+                        entry.defaultRoles()))
+                .toList();
     }
 
     /**

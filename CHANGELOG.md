@@ -4,6 +4,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.136.0] — 2026-10-19
+
+### Seguridad
+
+- **S-34** (`docs/security/AUDITORIA-2026-10.md`, decimocuarta pasada): la cola de señales de
+  bienestar colgaba de `moderation.reports`, delegable a miembros; quien recibía las
+  denuncias leía también las señales y el historial de cualquier miembro. Clave nueva
+  **`moderation.safety`** («Revisar las señales de apoyo»), del equipo por defecto, exigida en
+  cola, resumen, historial y revisión. Un miembro con denuncias delegadas necesita ahora la
+  concesión explícita. ADR 0012 actualizado. `SafetySignalFlowTest` (+1).
+- **S-35**: un miembro ignorado podía comentar bajo las publicaciones de quien le ignora y en
+  el muro de quien le ignora (`ProfilePostService.comment` solo miraba el aislamiento).
+  `SettingsService.turnsAway` cierra ambas con el mismo 403 que el aislamiento.
+  `IgnoreReachFlowTest` (+4).
+
+### Corregido
+
+- El catálogo de permisos (`GET /api/admin/permissions`) llega traducido según
+  `Accept-Language` (`MessageKey` + `ServerMessages`, 9 claves de servidor); el diálogo de
+  permisos en inglés ya no mezcla idiomas.
+
 ## [2.135.0] — 2026-10-19
 
 ### Añadido

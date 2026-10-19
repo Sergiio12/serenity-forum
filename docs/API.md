@@ -286,7 +286,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | POST   | `/admin/word-filters` `{pattern, action}`       | Crear regla (`action` = `QUARANTINE`/`BLOCK`); el patrón se guarda en minúsculas y sin acentos, y no se admite dos veces |
 | PUT    | `/admin/word-filters/{id}/enabled` `{enabled}`  | Pausar o reactivar una regla conservando su historial |
 | DELETE | `/admin/word-filters/{id}`                      | Eliminar una regla |
-| GET    | `/moderation/safety`                            | Cola de señales de apoyo (permiso de denuncias): `?status=open|reviewed&page&size`; abiertas primero, luego las urgentes, luego las más recientes. Cada señal trae `member`, `source` (`LEXICON`/`MEMBER_REPORT`), `severity` (`HIGH`/`MEDIUM`), `contentType` (`POST`/`PROFILE_POST`/`PROFILE_COMMENT`), claves para enlazar, `excerpt` leído en vivo (`contentDeleted` cuando ya no existe), `matchedTerms`, denunciante y nota, `assessedBy` (`lexicon`, `local-rules` o nulo) con `assessmentNote` cuando el clasificador local atenuó la señal, y la revisión |
+| GET    | `/moderation/safety`                            | Cola de señales de apoyo (permiso propio `moderation.safety`, S-34; igual que resumen, historial y revisión): `?status=open|reviewed&page&size`; abiertas primero, luego las urgentes, luego las más recientes. Cada señal trae `member`, `source` (`LEXICON`/`MEMBER_REPORT`), `severity` (`HIGH`/`MEDIUM`), `contentType` (`POST`/`PROFILE_POST`/`PROFILE_COMMENT`), claves para enlazar, `excerpt` leído en vivo (`contentDeleted` cuando ya no existe), `matchedTerms`, denunciante y nota, `assessedBy` (`lexicon`, `local-rules` o nulo) con `assessmentNote` cuando el clasificador local atenuó la señal, y la revisión |
 | GET    | `/moderation/safety/overview`                   | `{open, openHigh, reviewed}` para el distintivo de la pestaña |
 | GET    | `/moderation/safety/members/{u}`                | Las 20 señales más recientes sobre un miembro |
 | POST   | `/moderation/safety/{key}/review` `{outcome, note?}` | Una persona cierra la señal: `outcome` ∈ `SUPPORT_OFFERED`, `ESCALATED`, `NO_ACTION`, `FALSE_POSITIVE`; 400 si ya estaba revisada. Deja `SAFETY_REVIEWED` en el registro de moderación y `safety_signal_reviewed` en el de seguridad |
@@ -318,7 +318,7 @@ arranque cuando el índice no existe o lo construyó otra versión del analizado
 | GET    | `/moderation/quarantine`                        | Cola de cuarentena (`postKey`, `threadKey`, `sensitiveContent`) |
 | POST   | `/moderation/quarantine/{postId}/approve`       | Veredicto: publicar (contadores, trofeos y avisos que el mensaje no recibió al llegar) |
 | POST   | `/moderation/quarantine/{postId}/reject`        | Veredicto: retirar; si era la apertura, el hilo entero; el autor recibe aviso |
-| GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (ADMIN)        |
+| GET/PUT| `/admin/permissions`, `/admin/users/{u}/permissions` | Permisos finos (ADMIN); el catálogo llega con `label` en el idioma de `Accept-Language` |
 
 ## Configuración del foro y administración de cuentas
 

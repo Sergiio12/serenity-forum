@@ -101,6 +101,11 @@ de todos—, pide reformular. El léxico de apoyo también lee las ediciones.
 - Permisos: la cola usa `moderation.reports`; el léxico, `admin.automod`. No
   se añade ninguna clave nueva al catálogo: la cola es parte de atender
   denuncias y el léxico es configuración de la automoderación.
+  **Revisado en 2.136.0 (S-34):** `moderation.reports` es delegable a cuentas
+  que no son equipo, y con ella viajaban la cola de señales y el historial de
+  cualquier miembro. La cola, el resumen, el historial y la revisión exigen
+  desde entonces `moderation.safety` («Revisar las señales de apoyo»), del
+  equipo por defecto; el léxico sigue bajo `admin.automod`.
 - Lo que este ADR **no** hace, deliberadamente: no usa ningún modelo de
   lenguaje ni servicio externo (el texto no sale del servidor), no puntúa
   personas, no automatiza ninguna acción sobre la cuenta, no escribe al autor

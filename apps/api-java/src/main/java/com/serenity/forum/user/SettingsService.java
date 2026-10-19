@@ -248,6 +248,17 @@ public class SettingsService {
         return accepts(owner, viewer, ownerSettings(owner).getWallPolicy());
     }
 
+    /**
+     * True when the member turned the viewer away by ignoring them (S-31):
+     * the check the policies apply first, for the interactions that have no
+     * policy of their own —a comment under somebody's wall post, say.
+     */
+    @Transactional(readOnly = true)
+    public boolean turnsAway(ForumUser member, ForumUser viewer) {
+        return !member.getId().equals(viewer.getId())
+                && ignores.existsByIgnorerIdAndIgnoredId(member.getId(), viewer.getId());
+    }
+
     private boolean accepts(ForumUser owner, ForumUser viewer, String policy) {
         if (owner.getId().equals(viewer.getId())) {
             return true;

@@ -42,10 +42,29 @@ class IgnoreReachFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isForbidden());
         postAs("/api/members/" + calm + "/wall", noisyToken, "{\"body\":\"Te escribo igual\"}")
                 .andExpect(status().isForbidden());
-
         // A mention in a public thread is still written, but the bell stays quiet.
         createThread(noisyToken, "ansiedad", "Un hilo cualquiera", "Oye @" + calm + ", mira esto.");
         assertThat(unread(calmToken)).isEqualTo(unreadBefore);
+
+        // Nor a comment under the ignorer's words, wherever they wrote them (S-35):
+        // on their own wall or on a third member's.
+        long ownPost = jsonOf(postAs("/api/members/" + calm + "/wall", calmToken, "{\"body\":\"Hoy mejor.\"}"))
+                .path("id").asLong();
+        String third = registerNamed("tercera");
+        long awayPost = jsonOf(postAs("/api/members/" + third + "/wall", calmToken, "{\"body\":\"Un abrazo.\"}"))
+                .path("id").asLong();
+        for (long postId : new long[] {ownPost, awayPost}) {
+            postAs("/api/profile-posts/" + postId + "/comments", noisyToken, "{\"body\":\"Yo también.\"}")
+                    .andExpect(status().isForbidden());
+        }
+        // The ignorer's wall is closed to the ignored member even under somebody else's post.
+        String thirdToken = login(third, PASSWORD);
+        long guestPost = jsonOf(postAs("/api/members/" + calm + "/wall", thirdToken, "{\"body\":\"Ánimo.\"}"))
+                .path("id").asLong();
+        postAs("/api/profile-posts/" + guestPost + "/comments", noisyToken, "{\"body\":\"Y yo.\"}")
+                .andExpect(status().isForbidden());
+        postAs("/api/profile-posts/" + guestPost + "/comments", thirdToken, "{\"body\":\"Gracias.\"}")
+                .andExpect(status().isCreated());
 
         // The person who ignores keeps every freedom, including writing first.
         postAs("/api/conversations/" + conversationId + "/messages", calmToken, "{\"body\":\"Prefiero no seguir.\"}")
