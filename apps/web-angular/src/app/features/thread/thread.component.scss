@@ -71,28 +71,50 @@
    contenido varias pantallas hacia abajo. */
 @media (max-width: 819px) {
   .postbit {
-    display: flex;
-    flex-wrap: wrap;
+    /* Avatar a la izquierda; a su derecha el nombre con la chapa y, debajo,
+       la presencia: dos líneas de texto a la altura del avatar, en vez de
+       una fila de nombre y otra de «visto hace…». */
+    display: grid;
+    grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr);
+    gap: 0.1rem 0.6rem;
     align-items: center;
-    justify-content: flex-start;
-    gap: 0.4rem 0.6rem;
+    justify-items: start;
     padding: 0.55rem 0.9rem;
     text-align: left;
+
+    app-avatar { grid-column: 1; grid-row: 1 / span 2; }
+
+    .username {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: end;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    app-rank-badge { grid-column: 3; grid-row: 1; align-self: end; }
+    .presence-chip { grid-column: 2 / -1; grid-row: 2; align-self: start; }
 
     .postbit-stats,
     .medals { display: none; }
   }
 }
 
+/* Tres contadores en una fila (cifra sobre rótulo): la ficha del autor marca
+   la altura mínima de cada mensaje y tres filas apiladas dejaban un hueco
+   bajo cada respuesta corta. */
 .postbit-stats {
-  margin: 0.4rem 0 0;
+  margin: 0.3rem 0 0;
   display: grid;
-  gap: 0.15rem;
-  font-size: 0.78rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem;
+  width: 100%;
 
-  div { display: flex; gap: 0.4rem; justify-content: space-between; }
-  dt { color: var(--text-faint); margin: 0; }
-  dd { margin: 0; color: var(--text-soft); font-weight: 600; }
+  div { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  dt { order: 2; margin: 0; color: var(--text-faint); font-size: 0.64rem; letter-spacing: 0.02em; white-space: nowrap; }
+  dd { order: 1; margin: 0; color: var(--text-soft); font-weight: 700; font-size: 0.9rem; line-height: 1.15; }
 }
 
 .presence-chip {

@@ -97,7 +97,7 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
-## Tercera pasada — 2026-10-19 (v2.140.0 y v2.140.1)
+## Tercera pasada — 2026-10-19 (v2.140.0 → v2.140.2)
 
 Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
 hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
@@ -117,6 +117,8 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 | U-31 | Cabecera del tablón (`category.component`, `.page-head .head-actions`) | «Recursos» y «+ Nuevo hilo» eran hijos sueltos de un `space-between`: el primero flotaba a mitad de la cabecera. | Los dos botones viven en `.head-actions` (regla global de `.page-head`, antes repetida en «Conectados» y «Recursos»). |
 | U-32 | Resultados de búsqueda (`search.component.scss`) | El extracto del mensaje iba en una sola línea con puntos suspensivos: en móvil la palabra buscada quedaba fuera del corte. | Dos líneas (`line-clamp: 2`), como en los listados. |
 | U-33 | Portada en móvil (`home.component`) | Cada tablón apilaba cuatro bandas: título, descripción (dos líneas), «Ver hilos · Publicar · Marcar leído» y contadores; 16 tablones, 6 505 px con sesión. | `.board-links` es ahora una celda propia de la rejilla: por debajo de 860 px comparte fila con los contadores (contadores a la izquierda, enlaces a la derecha), «Ver hilos» no se pinta (el título ya enlaza), «Marcar leído» queda en su icono de check (`title` y `aria-label` conservan el texto, 24 px) y la descripción va en una línea. En escritorio la rejilla no cambia (los contadores y el último mensaje abarcan las dos filas). Portada con sesión: 6 505 → 5 934 px (−9 %). |
+| U-34 | Hilo en móvil (`thread.component.scss`, `.postbit` ≤ 819 px) | La ficha del autor era una fila que envolvía: avatar, nombre y chapa arriba y «visto hace…» en una segunda fila; ~95 px por mensaje. | Rejilla: avatar a la izquierda y, a su derecha, nombre + chapa y debajo la presencia (dos líneas a la altura del avatar; el nombre largo se recorta con puntos suspensivos). 67 px por mensaje; hilo de 3 mensajes 2 979 → 2 928 px. |
+| U-35 | Hilo en escritorio (`.postbit-stats`) | Los tres contadores del autor (Mensajes, Me gusta, Puntos) iban apilados: la ficha marcaba la altura mínima del mensaje y toda respuesta corta dejaba un hueco debajo. | Tres contadores en una fila (cifra sobre rótulo, 157 px). Ficha 263 → ~233 px; hilo de 3 mensajes 1 858 → 1 766 px a 1366. |
 | — | `styles.scss` | Superó las 1 000 líneas de `.guard` con la barra inferior. | La barra y el botón «volver arriba» (que se apoya en ella vía `--dock-h`) viven en `styles/_dock.scss` (cargado con `meta.load-css` para conservar la cascada). |
 
 ## Lo que queda
@@ -132,5 +134,5 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
   (160 px / 12 px) molestan en pantallas muy cortas.
 - Portada móvil: 5 900 px con sesión tras U-33; el siguiente ahorro sería plegar
   por defecto los grupos de foros que la persona nunca visita.
-- Hilo en móvil: la ficha de autor ocupa dos filas (avatar, nombre, chapa y
-  «visto hace…»); medir si la presencia puede ir junto al nombre.
+- Hilo: con la chapa doble del equipo (STAFF + título) la ficha móvil vuelve a
+  crecer unos píxeles; valorar una chapa compacta para el móvil.

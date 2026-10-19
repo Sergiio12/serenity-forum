@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.140.2] — 2026-10-19
+
+### Cambiado
+
+- **Hilo** (U-34, U-35): en móvil la ficha del autor es una rejilla compacta (avatar; nombre y
+  chapa; presencia debajo) en vez de dos filas; en escritorio los tres contadores del autor van
+  en una fila (cifra sobre rótulo), de modo que las respuestas cortas dejan menos hueco bajo
+  el texto (hilo de tres mensajes −5 % de alto a 1366).
+
 ## [2.140.1] — 2026-10-19
 
 ### Cambiado
