@@ -4,14 +4,13 @@
 //
 //   SERENITY_BASE=http://localhost:4200 npm run shots -- ./out [filtro]
 import fs from 'node:fs';
-import { launch, signIn, spanish, PAGES, VIEWPORTS } from './browser.mjs';
+import { launch, signIn, spanish, PAGES, PRIVATE, GUEST_ONLY, VIEWPORTS } from './browser.mjs';
 
 const base = process.env.SERENITY_BASE ?? 'http://localhost:4200';
 const api = process.env.SERENITY_API ?? 'http://localhost:8080';
 const out = process.argv[2] ?? './out';
 const only = process.argv[3];
 fs.mkdirSync(out, { recursive: true });
-const PRIVATE = ['/ajustes', '/notificaciones', '/c/ansiedad/nuevo', '/mensajes', '/marcadores', '/vigilados'];
 const name = (path) => (path === '/' ? 'home' : path.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-'));
 
 const browser = await launch();
@@ -25,7 +24,7 @@ try {
       for (const path of PAGES) {
         if (only && !path.includes(only)) continue;
         if (!authed && PRIVATE.includes(path)) continue;
-        if (authed && ['/login', '/registro'].includes(path)) continue;
+        if (authed && GUEST_ONLY.includes(path)) continue;
         const file = `${out}/${width}-${authed ? 'auth' : 'anon'}-${name(path)}.png`;
         try {
           await page.goto(base + path, { waitUntil: 'networkidle0', timeout: 30000 });

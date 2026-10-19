@@ -51,7 +51,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
     .support-card {
       position: fixed;
       right: max(1rem, env(safe-area-inset-right));
-      bottom: max(1rem, env(safe-area-inset-bottom));
+      bottom: max(calc(1rem + var(--dock-h, 0px)), env(safe-area-inset-bottom));
       z-index: 60;
       display: grid;
       grid-template-columns: auto 1fr auto;

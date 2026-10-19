@@ -538,6 +538,22 @@ clave** el interceptor del perímetro le deja pasar y una ruta con cuerpo invál
 antes del 403 de la clave concreta (`PUT /admin/site` con `{}`); revela nombres de campo del
 formulario, nada más.
 
+## Decimoctava pasada (2026-10-19, v2.139.0): la ronda de interfaz, mirada desde la seguridad
+
+Foco: la ronda B-75 toca la SPA (modales, barra inferior, listados) y añade un dato nuevo a
+la API (`ThreadListItemDto.excerpt`). Método: inventario de los sumideros de HTML de la SPA
+(`[innerHTML]`, `bypassSecurityTrust*`, `target="_blank"`) y lectura del camino del dato
+nuevo desde la consulta hasta la plantilla.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-41 | — | **Sin hallazgo.** Los 13 `[innerHTML]` de la SPA pasan por `renderRichText`/`highlightTerms`, que escapan primero y solo después marcan (`shared/rich-text.ts`); no hay `bypassSecurityTrust*` ni `_blank` sin `rel`. La vista previa nueva se interpola como texto (`{{ thread.excerpt }}`), nunca como HTML, y la consulta que la alimenta excluye de raíz lo que debe quedar tras un aviso: mensaje inicial en cuarentena, borrado (`@SQLRestriction`) o marcado como **contenido sensible** (`findPreviewableOpeningsByThreadIds`); todo el mundo recibe la misma respuesta, como el resto del listado (ETag público, sin variante para el equipo). `ThreadPreviewFlowTest.sensitiveOpeningsAreNotPreviewed` deja la regla fijada | comprobado |
+
+Comprobado y sin cambio: la trampa de foco de los modales (`FocusOnShowDirective`) no
+cambia qué se puede hacer, solo dónde está el foco; la barra inferior enlaza rutas ya
+protegidas por sus guardas; `tools/ui-audit` sigue usando una cuenta de demostración y no
+toca datos.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

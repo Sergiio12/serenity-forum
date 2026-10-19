@@ -268,14 +268,15 @@ class QueryBudgetTest extends BaseIntegrationTest {
         // settings for the messages; the member page. Measured 11 for 3 and
         // for 9 matches. A member adds their own row, their ignores and their
         // own reactions (measured: 15).
-        assertThat(guest).as("guest searching a keyword").isLessThanOrEqualTo(11);
-        assertThat(member).as("member searching a keyword").isLessThanOrEqualTo(15);
+        // +1 since 2.139.0: the batched preview of the opening message of each thread hit.
+        assertThat(guest).as("guest searching a keyword").isLessThanOrEqualTo(12);
+        assertThat(member).as("member searching a keyword").isLessThanOrEqualTo(16);
 
         // The filters travel inside the same two index reads; a forum filter
         // adds the forum lookup and skips the member section (measured: 15).
         long filtered = statementsOf(() -> search("presupuesto buscable", author,
                 "?category=desahogo&since=week&order=replies").andExpect(status().isOk()));
-        assertThat(filtered).as("member searching with filters").isLessThanOrEqualTo(15);
+        assertThat(filtered).as("member searching with filters").isLessThanOrEqualTo(16);
     }
 
     @Test

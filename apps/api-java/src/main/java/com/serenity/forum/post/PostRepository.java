@@ -119,6 +119,17 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     List<Post> findLatestVisibleByThreadIds(@Param("threadIds") java.util.Collection<Long> threadIds);
 
     /**
+     * The opening message of each given thread when the community may read
+     * it in a listing: neither held in the quarantine nor marked as sensitive
+     * content (that notice must not be bypassed by a preview). A thread whose
+     * opening is hidden is simply absent.
+     */
+    @Query("select p from Post p where p.thread.id in :threadIds "
+            + "and p.quarantined = false and p.sensitiveContent = false "
+            + "and p.id = (select min(o.id) from Post o where o.thread.id = p.thread.id)")
+    List<Post> findPreviewableOpeningsByThreadIds(@Param("threadIds") java.util.Collection<Long> threadIds);
+
+    /**
      * Instant of the newest visible message of a thread, to realign its
      * activity stamp after a message leaves or comes out of the quarantine.
      * Empty when nothing of the thread is visible.

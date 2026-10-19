@@ -101,7 +101,7 @@ sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualqu
 
 | Método | Ruta                                | Descripción                                    |
 | ------ | ----------------------------------- | ---------------------------------------------- |
-| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername`, `lastPostKey` y `lastPostAvatarUrl` (último mensaje visible; nulos si no hay ninguno). 404 si el foro no existe (igual que su ficha) |
+| GET    | `/categories/{slug}/threads`        | Listado paginado; `?page&size&sort&prefix`. Cada fila lleva `lastPostAuthorUsername`, `lastPostKey` y `lastPostAvatarUrl` (último mensaje visible; nulos si no hay ninguno) y `excerpt` (primeras palabras del mensaje inicial en texto plano, ≤ 160 caracteres; nulo si el inicial está en cuarentena, borrado o marcado como contenido sensible). 404 si el foro no existe (igual que su ficha) |
 | POST   | `/categories/{slug}/threads`        | Crear `{title, content, poll?, prefix?, tags?}`. Los filtros de palabras leen **título y apertura juntos**: `BLOCK` ⇒ 400 sin crear nada; `QUARANTINE` retiene la apertura y el hilo espera con ella (`awaitingReview`) |
 | GET    | `/threads/{id}/similar?limit=`    | Hilos relacionados: primero por etiquetas compartidas (por actividad), si no los últimos del mismo foro; excluye el propio hilo |
 | GET    | `/threads/{id}/summary`           | Mapa del hilo: `{replies, participants, views, reactions, createdAt, lastPostAt, topPosters[{member, posts}] (6 más activos), popularPosts[{postId, postKey, author, excerpt, reactions, createdAt}] (3 más reaccionados)}`; misma visibilidad y 404 que el hilo |

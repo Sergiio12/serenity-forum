@@ -168,7 +168,8 @@ class ListingQueryBudgetTest extends BaseIntegrationTest {
         // Nine tagged threads: the tag, the page with its threads and authors,
         // its count, the latest replies, the tags and the authors' settings
         // (measured: 7; it was 19 while each link loaded its thread).
-        assertThat(tagged).as("tag page of nine threads").isLessThanOrEqualTo(7);
+        // +1 since 2.139.0: the batched preview of the opening message of each thread.
+        assertThat(tagged).as("tag page of nine threads").isLessThanOrEqualTo(8);
         // Nine followers: the member, the follows with their followers and the
         // settings of all of them once (measured: 4; it was 27).
         assertThat(followers).as("nine followers").isLessThanOrEqualTo(4);

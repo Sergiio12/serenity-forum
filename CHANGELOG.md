@@ -4,6 +4,41 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.139.0] — 2026-10-19
+
+### Añadido
+
+- **Vista previa en los listados de hilos** (BACKLOG B-75, U-23): `ThreadListItemDto.excerpt`,
+  primeras palabras del mensaje inicial en texto plano (≤ 160 caracteres, corte por palabra),
+  con una sola consulta por listado (`findPreviewableOpeningsByThreadIds`). Nulo cuando el
+  inicial está en cuarentena, borrado o marcado como contenido sensible, y en «Hilos
+  similares». El tablón y las páginas de etiqueta lo pintan en dos líneas.
+  `ThreadPreviewFlowTest` (4); presupuestos de consultas +1 (`QueryBudgetTest` búsqueda,
+  `ListingQueryBudgetTest` etiqueta). `excerptOf` ya no termina en «8.…».
+- **Barra inferior del móvil** (U-22): por debajo de 720 px, Foros · Novedades · Buscar ·
+  Avisos · Mensajes (anónimos: Ayuda · Entrar) con contadores y `aria-current`; `--dock-h`
+  levanta los elementos fijos al borde (volver arriba, tarjeta de apoyo, aviso de lectura,
+  barra de moderación por lote). +2 claves i18n.
+
+### Corregido
+
+- **Modales accesibles** (U-21, WCAG 2.4.3): `FocusOnShowDirective` atrapa Tab/Shift+Tab
+  dentro de los hosts con `aria-modal`, bloquea el desplazamiento de la página mientras haya
+  un modal abierto y devuelve el foco a quien lo abrió al cerrarse. Los 13 diálogos de la
+  SPA lo heredan sin cambios propios. +4 pruebas.
+- **Densidad en el móvil** (U-24, U-25, U-26): contadores en línea en portada y tablón
+  (portada −8 % de alto), resumen de moderación a dos columnas y actividad del equipo en dos
+  líneas en vez de cortada, contadores del perfil de 24 px.
+- **`tools/ui-audit`** (U-27): 4 de sus 23 rutas eran 404 desde hace versiones; ahora mide
+  las 28 reales, entra en las consolas con `SERENITY_USER=admin` y comparte `PRIVATE`/
+  `GUEST_ONLY` entre `audit.mjs` y `shots.mjs`. Resultado tras la ronda: 0 hallazgos.
+
+### Seguridad
+
+- **S-41** (`docs/security/AUDITORIA-2026-10.md`, decimoctava pasada): revisión de los
+  sumideros de HTML de la SPA y del camino de la vista previa nueva; sin hallazgo. La vista
+  previa nunca enseña un mensaje sensible ni en cuarentena, y se interpola como texto.
+
 ## [2.138.0] — 2026-10-19
 
 ### Seguridad

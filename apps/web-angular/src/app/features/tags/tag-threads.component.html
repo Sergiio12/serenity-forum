@@ -61,6 +61,9 @@
               <app-prefix-badge [prefix]="thread.prefix" />
               <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
             </div>
+            @if (thread.excerpt) {
+              <p class="row-excerpt">{{ thread.excerpt }}</p>
+            }
             <div class="row-tags">
               @for (tag of thread.tags; track tag.slug) {
                 <app-tag-chip [tag]="tag" [small]="true" />

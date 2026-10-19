@@ -90,6 +90,11 @@
   .board-stats { grid-column: 2; grid-row: 2; }
   .board-latest { grid-column: 2; grid-row: 3; }
 
+  @media (max-width: 859.9px) {
+    gap: 0.3rem 0.75rem;
+    padding: 0.7rem 0.85rem;
+  }
+
   @media (min-width: 860px) {
     grid-template-columns: 44px minmax(0, 2fr) 150px minmax(0, 1.5fr);
     align-items: center;
@@ -205,6 +210,30 @@
     }
 
     span { font-size: 0.66rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+  }
+
+  /* Móvil: los contadores son una línea de texto («1 hilo · 3 mensajes») en
+     vez de dos cajas de 4,5 rem; cada tablón ahorra una banda entera y la
+     portada deja de medir siete pantallas. */
+  @media (max-width: 859.9px) {
+    grid-auto-columns: max-content;
+    gap: 0.35rem;
+    align-items: baseline;
+
+    .stat {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.3rem;
+      min-width: 0;
+      padding: 0;
+      background: none;
+      border: none;
+
+      strong { font-size: 0.95rem; }
+      span { font-size: 0.72rem; letter-spacing: 0.03em; text-transform: none; }
+
+      & + .stat::before { content: '·'; color: var(--text-faint); margin-right: 0.35rem; }
+    }
   }
 }
 

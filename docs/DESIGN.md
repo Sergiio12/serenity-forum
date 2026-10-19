@@ -1,6 +1,6 @@
 # Guía visual — concepto «Jardín»
 
-Versión 2.120.0 · ADR 0032 · complementa `docs/UI-AUDIT-2026-10.md` (medidas) y
+Versión 2.120.0 (§7 añadido en 2.139.0) · ADR 0032 · complementa `docs/UI-AUDIT-2026-10.md` (medidas) y
 `.a11y-audit.json` (contraste).
 
 Serenity es un foro de salud mental. Su interfaz no puede parecer «un foro más» ni, en el
@@ -105,6 +105,19 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 3. Vacío con `app-illustration name="seedling"` + `h3` + `p` + una acción.
 4. Comprobar los cuatro temas (`make a11y-check`), medidas (`make ui-audit`) y que el modo
    calma deja la pantalla quieta.
+
+## 7. Móvil y diálogos (v2.139.0)
+
+- Por debajo de 720 px existe la **barra inferior** (`.mobile-dock`, `styles/_dock.scss`): cinco destinos con
+  icono y rótulo, nunca más. Todo lo fijo al borde inferior suma `--dock-h` a su `bottom`
+  para no quedar debajo.
+- En el móvil los contadores de los listados son una **línea de texto** («1 hilo · 3
+  mensajes»), no cajas; las cajas son de escritorio.
+- Un **modal** es un host con `aria-modal="true"` y `appFocusOnShow`: con eso recibe foco al
+  abrirse, atrapa Tab, bloquea el desplazamiento de la página y devuelve el foco al cerrarse.
+  Escape lo cierra (cada diálogo lo cablea). No hace falta nada más para un diálogo nuevo.
+- Las filas de hilo llevan **vista previa** en dos líneas (`.thread-excerpt` / `.row-excerpt`,
+  68 ch, `--text-muted`) cuando la API la da; si no la da, la fila no reserva sitio.
 
 ## Licencias
 

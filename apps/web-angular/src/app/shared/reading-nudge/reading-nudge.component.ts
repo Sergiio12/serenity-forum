@@ -43,7 +43,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
     .reading-nudge {
       position: fixed;
       right: 1rem;
-      bottom: 1rem;
+      bottom: calc(1rem + var(--dock-h, 0px));
       z-index: var(--z-pop);
       display: flex;
       gap: 0.7rem;

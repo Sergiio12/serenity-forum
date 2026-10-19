@@ -83,6 +83,10 @@
      feedback outlet sits just below it. */
   --nav-height: 60px;
 
+  /* Alto de la barra inferior del móvil (.mobile-dock). Es 0 en pantallas
+     anchas; los elementos fijos al borde inferior le suman este valor. */
+  --dock-h: 0px;
+
   /* Ancho de lectura: por encima el lienzo se centra y los fondos de
      cabecera, tira y pie siguen a sangre. */
   --page-max: 1440px;
@@ -840,10 +844,16 @@ textarea {
   animation: fade-in 0.15s ease-out;
 }
 
+/* Mientras hay un modal abierto la página de debajo no se desplaza (lo pone y
+   quita FocusOnShowDirective en los hosts con aria-modal); la tarjeta conserva
+   su propio desplazamiento y no lo propaga al fondo al llegar al final. */
+body.has-modal { overflow: hidden; }
+
 .modal-card {
   width: min(34rem, 100%);
   max-height: calc(100vh - 4rem);
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--panel);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
@@ -907,6 +917,7 @@ html.calm-mode::view-transition-new(*) {
    la cascada. */
 @include meta.load-css('editor');
 @include meta.load-css('profile-social');
+@include meta.load-css('dock');
 
 /* ===== Volver arriba ===== */
 .back-to-top {
@@ -917,7 +928,7 @@ html.calm-mode::view-transition-new(*) {
   position: fixed;
   z-index: var(--z-nav, 50);
   right: 1.4rem;
-  bottom: 1.6rem;
+  bottom: calc(1.6rem + var(--dock-h));
   display: inline-flex;
   align-items: center;
   justify-content: center;

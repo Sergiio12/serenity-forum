@@ -1,0 +1,68 @@
+/* ============================================================
+   Barra inferior del móvil (.mobile-dock, app.component.html).
+   Se carga desde styles.scss con meta.load-css para conservar el
+   orden de la cascada; --dock-h se declara en :root de styles.scss.
+   ============================================================ */
+
+/* ---------------------------------------------------------------------------
+   Barra inferior del móvil: cinco destinos con icono y rótulo, fija al borde,
+   con el área segura del teléfono. Solo por debajo de 720 px; más arriba la
+   navegación vive en la cabecera y la barra no se pinta.
+--------------------------------------------------------------------------- */
+.mobile-dock { display: none; }
+
+@media (max-width: 719.9px) {
+  :root { --dock-h: calc(3.6rem + env(safe-area-inset-bottom, 0px)); }
+
+  body { padding-bottom: var(--dock-h); }
+
+  .mobile-dock {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: var(--z-nav, 50);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    height: var(--dock-h);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+
+    a {
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 0.2rem;
+      min-height: 44px;
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-decoration: none;
+      transition: color 0.15s ease;
+
+      &.active { color: var(--accent); }
+      &:focus-visible { outline: none; box-shadow: inset var(--ring); border-radius: var(--radius-sm); }
+    }
+
+    .dock-icon { position: relative; display: inline-grid; }
+
+    .dock-badge {
+      position: absolute;
+      top: -5px;
+      right: -9px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--danger, #c0392b);
+      color: #fff;
+      font-size: 0.62rem;
+      line-height: 16px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}

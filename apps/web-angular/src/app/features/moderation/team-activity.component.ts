@@ -133,9 +133,18 @@ export const TEAM_ACTIVITY_SIZE = 8;
       gap: 0.6rem;
     }
 
+    /* Móvil: la frase se parte en dos líneas en vez de cortarse con puntos
+       suspensivos a la altura del nombre, que era lo único que cabía. */
     @media (max-width: 600px) {
       .activity-row { grid-template-columns: auto minmax(0, 1fr); }
       .activity-row .when { grid-column: 2; }
+      .activity-row .activity-text {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+      }
     }
   `],
 })

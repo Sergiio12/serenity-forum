@@ -35,7 +35,7 @@ import { AppIconComponent } from '../icon/icon.component';
       position: fixed;
       left: 1rem;
       right: 1rem;
-      bottom: 1rem;
+      bottom: calc(1rem + var(--dock-h, 0px));
       width: fit-content;
       margin-inline: auto;
       z-index: var(--z-pop);

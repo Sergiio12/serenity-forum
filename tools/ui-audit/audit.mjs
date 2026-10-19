@@ -6,7 +6,7 @@
 //
 // Salida: TSV (ancho, ruta, regla, contenedor, detalle). Los enlaces de texto
 // dentro de párrafos y listas no cuentan como objetivos pequeños.
-import { launch, signIn, spanish, PAGES, VIEWPORTS } from './browser.mjs';
+import { launch, signIn, spanish, PAGES, GUEST_ONLY, VIEWPORTS } from './browser.mjs';
 
 const base = process.env.SERENITY_BASE ?? 'http://localhost:4200';
 const api = process.env.SERENITY_API ?? 'http://localhost:8080';
@@ -67,6 +67,7 @@ try {
     await spanish(page);
     await signIn(page, base, api, user, password);
     for (const path of PAGES) {
+      if (GUEST_ONLY.includes(path)) continue;
       try {
         await page.goto(base + path, { waitUntil: 'networkidle0', timeout: 30000 });
       } catch (error) {

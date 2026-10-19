@@ -6,7 +6,8 @@ sesión, y un auditor en Chromium sin cabeza (`tools/ui-audit`) que lista lo
 que un ojo tarda en ver: botones hermanos con alturas o radios distintos,
 objetivos interactivos por debajo de 24 px, desbordes horizontales y botones
 sin nombre accesible. Las cifras de «antes» salen de la primera ejecución; las
-de «después», de la misma ejecución tras los cambios.
+de «después», de la misma ejecución tras los cambios. La segunda pasada
+(v2.139.0) está al final.
 
 | Métrica (filas del TSV, 23 rutas × 2 anchos) | Antes | Después |
 | --- | --- | --- |
@@ -65,11 +66,46 @@ que regenerar los PNG (icono 512 a tamaño completo; `maskable` con la ficha
 al 62 % centrada sobre `#1e7a54`; OG con la ficha a 200 px a la izquierda del
 nombre).
 
+## Segunda pasada — 2026-10-19 (v2.139.0)
+
+Primero se arregló la regla: la lista de rutas del auditor venía de una versión
+anterior de la SPA y **4 de sus 23 rutas eran 404** (`/registro`, `/buscar`,
+`/recursos`, `/u/…`), así que un 17 % de las «23 rutas × 2 anchos» de la
+primera pasada medía la página de error. Ahora recorre las **28 rutas reales**
+(incluidas `/moderacion` y `/admin` con una cuenta del equipo, `SERENITY_USER=admin`)
+y omite las de acceso cuando hay sesión. Con la regla buena aparecieron 15
+hallazgos; después de la pasada, 0.
+
+| Métrica (28 rutas × 2 anchos, cuenta de equipo) | Antes | Después |
+| --- | --- | --- |
+| Objetivos de menos de 24 px | 2 (`button.show-all` del perfil, 21 × 19) | 0 |
+| Desbordes horizontales en móvil | 13 (frases de «Actividad reciente del equipo», con `nowrap`) | 0 |
+| Alto de la portada con sesión a 390 px | 7 011 px | 6 470 px (−8 %) |
+| Diálogos que atrapan el foco y lo devuelven al cerrar | 0 de 13 | 13 de 13 |
+
+| Id | Dónde | Problema | Cambio |
+| --- | --- | --- | --- |
+| U-21 | Todos los modales (`shared/focus-on-show`) | Tab salía del diálogo hacia la página de detrás (WCAG 2.4.3, APG «modal dialog»); al cerrar, el foco caía en `body` y un lector de pantalla volvía a empezar desde arriba; en el móvil la página seguía desplazándose bajo el fondo oscurecido. | `FocusOnShowDirective`, en los hosts con `aria-modal="true"`: Tab y Shift+Tab ciclan dentro de la tarjeta, `body.has-modal` bloquea el desplazamiento mientras haya un modal (contador: una confirmación sobre un formulario no lo libera antes de tiempo), y al destruirse devuelve el foco a quien lo abrió si sigue en la página y nadie lo movió. Los hosts sin `aria-modal` (buscador, renombrar etiqueta, menú de mensaje) no cambian. Comprobado en vivo: 14 Tab dentro de «Denunciar» no salen; Escape devuelve el foco al botón. +4 pruebas. |
+| U-22 | Móvil < 720 px (`app.component.html`, `styles.scss`) | Foros, novedades, buscador, avisos y mensajes vivían detrás del menú o de iconos de 17 px en la cabecera: cada destino diario costaba dos toques. | `.mobile-dock`: barra inferior fija con cinco destinos (Foros · Novedades · Buscar · Avisos · Mensajes; anónimos: Ayuda · Entrar), icono + rótulo, contadores de la campana y del buzón (callados en pausa de bienestar), `aria-current`, área segura. `--dock-h` desplaza hacia arriba lo que estaba pegado al borde (volver arriba, tarjeta de apoyo, aviso de lectura, barra de moderación por lote). No existe por encima de 720 px. |
+| U-23 | Listados de hilos (`category`, `tag-threads`; API `ThreadListItemDto`) | Una fila decía título, autor y cifras; ni una palabra del hilo. Para saber de qué iba había que abrirlo. | `excerpt`: primeras palabras del mensaje inicial en texto plano (≤ 160, corte por palabra, sin «8.…»), con **una** consulta por listado (`findPreviewableOpeningsByThreadIds`, presupuestos +1 recalibrados). Nulo —y la fila no lo pinta— si el inicial está en cuarentena, borrado o es **contenido sensible**: la vista previa no salta el aviso. El bloque «Hilos similares» no lo pide. Dos líneas, 68 ch, tono apagado. `ThreadPreviewFlowTest` (4), `category.component.spec` (+1). |
+| U-24 | Portada y tablón en móvil (`home`, `category`) | Las cajas «1 / HILO» «3 / MENSAJES» de 4,5 rem se apilaban bajo cada foro: una banda entera por fila, 16 filas, siete pantallas. | Por debajo del punto de corte los contadores son una línea de texto («1 hilo · 3 mensajes»); en escritorio no cambian. |
+| U-25 | Centro de moderación en móvil (`moderation.component.scss`, `team-activity`) | Diez tarjetas del resumen de una en una (tres pantallas) y las frases de la actividad reciente cortadas con puntos suspensivos a la altura del nombre («EquipoSerenidad → Me…»). | Rejilla de dos columnas ≤ 600 px; la frase se parte en dos líneas (`line-clamp: 2`) en vez de cortarse. |
+| U-26 | Perfil (`profile.component.scss`) | Los contadores pulsables «Seguidores» y «Trofeos» medían 21 × 19 px. | `min-width`/`min-height: 24px`, mismo aspecto. |
+| U-27 | `tools/ui-audit` | Rutas obsoletas (4 eran 404), consolas nunca medidas, `/registro` capturada con sesión. | `PAGES` real (28), `PRIVATE` y `GUEST_ONLY` compartidas por `audit.mjs` y `shots.mjs`; `SERENITY_USER=admin` recorre las consolas. |
+
+Descartado a conciencia: las dos acciones secundarias de la portada en una misma fila a
+390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
+detectó el propio auditor); se queda la columna única.
+
 ## Lo que queda
 
-- Página de miembro (`profile.component.scss`, 1 223 líneas): sigue
-  heredada del tema XenForo; es el próximo candidato a esta misma pasada.
+- Página de miembro (`profile.component.scss`, 983 líneas): sigue heredada del
+  tema XenForo; es el próximo candidato a esta misma pasada.
 - Capturas de referencia por pantalla guardadas en el repositorio para
   comparar visualmente entre versiones (hoy se generan en local y se miran).
 - Contraste: `make a11y-check` cubre los tokens; falta medir los estados
   `:hover`/`:focus` de los botones nuevos de 30 px.
+- Barra inferior: hoy siempre visible; medir en uso real si conviene
+  esconderla al desplazarse hacia abajo en el hilo (lectura larga).
+- Vista previa en «Novedades» (el feed ya trae el mensaje entero) y en los
+  resultados de búsqueda (allí manda el extracto con las palabras marcadas).

@@ -366,13 +366,13 @@ public class ThreadService {
                     .limit(limit)
                     .toList();
         }
-        return toListItems(related);
+        return toListItems(related, false);
     }
 
     @Transactional(readOnly = true)
     public ThreadListItemDto toListItem(ForumThread thread) {
         return toListItem(thread, metadata.tagsOf(thread), metadata.latestVisibleOf(thread).orElse(null),
-                userService.toCard(thread.getAuthor()));
+                userService.toCard(thread.getAuthor()), null);
     }
 
     /**
@@ -381,7 +381,7 @@ public class ThreadService {
      * the card of its author.
      */
     private ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags, Post latestPost,
-            MemberCardDto author) {
+            MemberCardDto author, Post opening) {
         return new ThreadListItemDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.isSticky(), thread.isLocked(),
                 thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(), thread.getLastPostAt(),
@@ -390,21 +390,33 @@ public class ThreadService {
                 metadata.prefixOf(thread), tags == null ? List.of() : tags,
                 latestPost == null ? null : latestPost.getAuthor().getUsername(),
                 latestPost == null ? null : latestPost.getPublicKey(),
-                latestPost == null ? null : UserMapper.avatarUrl(latestPost.getAuthor()));
+                latestPost == null ? null : UserMapper.avatarUrl(latestPost.getAuthor()),
+                opening == null ? null : ThreadSummaryService.excerptOf(opening.getContent()));
     }
 
     /**
-     * Renders a whole listing with three batched lookups —tags, latest visible
-     * message and author cards— instead of three queries per row.
+     * Renders a whole listing with four batched lookups —tags, latest visible
+     * message, previewable opening and author cards— instead of four queries
+     * per row.
      */
     @Transactional(readOnly = true)
     public List<ThreadListItemDto> toListItems(List<ForumThread> threads) {
+        return toListItems(threads, true);
+    }
+
+    /**
+     * Same as {@link #toListItems(List)}; without previews the listing skips
+     * the opening lookup (the "similar threads" block shows titles only).
+     */
+    @Transactional(readOnly = true)
+    public List<ThreadListItemDto> toListItems(List<ForumThread> threads, boolean previews) {
         Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads);
         Map<Long, Post> latest = metadata.latestVisibleByThread(threads);
+        Map<Long, Post> openings = previews ? metadata.previewableOpeningsByThread(threads) : Map.of();
         Map<Long, MemberCardDto> authors = userService.toCards(threads.stream().map(ForumThread::getAuthor).toList());
         return threads.stream()
                 .map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId()),
-                        authors.get(thread.getAuthor().getId())))
+                        authors.get(thread.getAuthor().getId()), openings.get(thread.getId())))
                 .toList();
     }
 
@@ -413,9 +425,10 @@ public class ThreadService {
     public Page<ThreadListItemDto> toListItems(Page<ForumThread> threads) {
         Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
         Map<Long, Post> latest = metadata.latestVisibleByThread(threads.getContent());
+        Map<Long, Post> openings = metadata.previewableOpeningsByThread(threads.getContent());
         Map<Long, MemberCardDto> authors = userService.toCards(threads.map(ForumThread::getAuthor).getContent());
         return threads.map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId()),
-                authors.get(thread.getAuthor().getId())));
+                authors.get(thread.getAuthor().getId()), openings.get(thread.getId())));
     }
 
     private FeedItemDto toFeedItem(Post post, PostDto postDto, boolean openingPost) {

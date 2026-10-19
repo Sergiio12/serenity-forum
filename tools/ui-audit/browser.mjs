@@ -61,9 +61,18 @@ export async function spanish(page) {
   await page.setExtraHTTPHeaders({ 'Accept-Language': 'es-ES,es;q=0.9' });
 }
 
+// Las rutas reales de app.routes.ts (una de cada pantalla). Las de equipo
+// (/moderacion, /admin) solo se recorren si la cuenta tiene acceso: con una
+// cuenta de miembro redirigen y la captura es la portada.
 export const PAGES = [
-  '/', '/login', '/registro', '/c/ansiedad', '/t/1', '/miembros', '/buscar?q=ansiedad', '/recursos', '/eventos',
-  '/ajustes', '/u/nube_tinta', '/notificaciones', '/c/ansiedad/nuevo', '/mensajes', '/marcadores', '/vigilados',
-  '/etiquetas', '/clasificacion', '/trofeos', '/ayuda', '/novedades', '/calendario', '/conectados',
+  '/', '/login', '/register', '/contrasena/olvidada', '/c/ansiedad', '/c/ansiedad/recursos', '/t/1', '/miembros',
+  '/miembros/nube_tinta', '/busqueda?q=ansiedad', '/ajustes', '/notificaciones', '/c/ansiedad/nuevo', '/mensajes',
+  '/mensajes/nueva', '/marcadores', '/vigilados', '/etiquetas', '/etiquetas/ansiedad', '/clasificacion', '/trofeos',
+  '/ayuda', '/novedades', '/calendario', '/conectados', '/moderacion', '/admin', '/no-existe',
 ];
+/** Rutas que piden sesión: anónimas redirigen al acceso, así que no se capturan. */
+export const PRIVATE = ['/ajustes', '/notificaciones', '/c/ansiedad/nuevo', '/mensajes', '/mensajes/nueva',
+  '/marcadores', '/vigilados', '/moderacion', '/admin'];
+/** Rutas de acceso: con sesión redirigen a la portada. */
+export const GUEST_ONLY = ['/login', '/register', '/contrasena/olvidada'];
 export const VIEWPORTS = [[1366, 900], [390, 844]];

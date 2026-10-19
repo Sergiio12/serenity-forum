@@ -366,6 +366,54 @@
 <app-member-hover-outlet />
 <app-reading-nudge />
 
+<!-- Barra inferior del móvil: los cinco destinos de cada día a un pulgar de
+     distancia, sin abrir el menú. En pantallas anchas no existe (CSS). -->
+<nav class="mobile-dock" [attr.aria-label]="'Accesos rápidos' | t">
+  <a routerLink="/" routerLinkActive="active" #dockHome="routerLinkActive" [routerLinkActiveOptions]="{ exact: true }"
+     [attr.aria-current]="dockHome.isActive ? 'page' : null">
+    <app-icon name="list" [size]="20" /><span>{{ 'Foros' | t }}</span>
+  </a>
+  <a routerLink="/novedades" routerLinkActive="active" #dockNew="routerLinkActive"
+     [attr.aria-current]="dockNew.isActive ? 'page' : null">
+    <app-icon name="rss" [size]="20" /><span>{{ 'Novedades' | t }}</span>
+  </a>
+  <a routerLink="/busqueda" routerLinkActive="active" #dockSearch="routerLinkActive"
+     [attr.aria-current]="dockSearch.isActive ? 'page' : null">
+    <app-icon name="search" [size]="20" /><span>{{ 'Buscar' | t }}</span>
+  </a>
+  @if (auth.isAuthenticated()) {
+    <a routerLink="/notificaciones" routerLinkActive="active" #dockBell="routerLinkActive"
+       [attr.aria-current]="dockBell.isActive ? 'page' : null">
+      <span class="dock-icon">
+        <app-icon name="bell" [size]="20" />
+        @if (notifications.badge() && !auth.isPaused()) {
+          <span class="dock-badge">{{ notifications.badge() }}</span>
+        }
+      </span>
+      <span>{{ 'Avisos||campana' | t }}</span>
+    </a>
+    <a routerLink="/mensajes" routerLinkActive="active" #dockMail="routerLinkActive"
+       [attr.aria-current]="dockMail.isActive ? 'page' : null">
+      <span class="dock-icon">
+        <app-icon name="mail" [size]="20" />
+        @if (notifications.conversationBadge() && !auth.isPaused()) {
+          <span class="dock-badge">{{ notifications.conversationBadge() }}</span>
+        }
+      </span>
+      <span>{{ 'Mensajes' | t }}</span>
+    </a>
+  } @else {
+    <a routerLink="/ayuda" routerLinkActive="active" #dockHelp="routerLinkActive"
+       [attr.aria-current]="dockHelp.isActive ? 'page' : null">
+      <app-icon name="heart" [size]="20" /><span>{{ 'Ayuda' | t }}</span>
+    </a>
+    <a routerLink="/login" routerLinkActive="active" #dockLogin="routerLinkActive"
+       [attr.aria-current]="dockLogin.isActive ? 'page' : null">
+      <app-icon name="user" [size]="20" /><span>{{ 'Entrar' | t }}</span>
+    </a>
+  }
+</nav>
+
 <button class="back-to-top" type="button" [class.visible]="showBackToTop()"
         (click)="scrollTop()" [attr.aria-label]="'Volver arriba' | t">
   <app-icon name="chevron-down" [size]="16" class="upside" />

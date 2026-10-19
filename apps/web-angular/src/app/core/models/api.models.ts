@@ -254,6 +254,12 @@ export interface ThreadListItem {
   lastPostKey?: string | null;
   /** Relative public avatar URL of that newest visible message author. */
   lastPostAvatarUrl?: string | null;
+  /**
+   * First words of the opening message as plain text, to scan a listing
+   * without opening every thread. Null when the listing does not preview or
+   * the opening stays behind a notice (sensitive content, quarantine).
+   */
+  excerpt?: string | null;
 }
 
 export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';
