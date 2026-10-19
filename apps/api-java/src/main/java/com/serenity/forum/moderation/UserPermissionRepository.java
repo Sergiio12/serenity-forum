@@ -13,4 +13,7 @@ public interface UserPermissionRepository extends JpaRepository<UserPermission, 
     Optional<UserPermission> findByUserIdAndPermission(Long userId, String permission);
 
     List<UserPermission> findByUserId(Long userId);
+
+    /** Whether the member holds any delegated permission at all (the staff perimeter, S-27). */
+    boolean existsByUserIdAndAllowedTrue(Long userId);
 }

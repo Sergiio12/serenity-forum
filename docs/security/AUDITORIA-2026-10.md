@@ -282,6 +282,48 @@ consultas de `UserRepository` que filtran `deletedAt is null` y de sus llamadore
 | --- | --- | --- | --- |
 | S-22 | BAJO | Un alta pendiente aparecía en el directorio y en la búsqueda de miembros, contaba en el total y podía ser el «último miembro» del widget, salía en el widget de cumpleaños si su fecha caía en la ventana y tenía perfil público (`/members/{username}` → 200 con fecha de alta). Desde fuera se podía confirmar que alguien había pedido ese nombre, y con qué cumpleaños, durante los 7 días de la purga. | corregido en 2.126.1: las consultas públicas exigen `emailVerifiedAt`; el perfil responde `404` hasta activar; la posición en la clasificación tampoco cuenta pendientes. `username-available` sigue diciendo que el nombre está ocupado: es la reserva del nombre, no un dato de la persona (aceptado) |
 
+## Sexta pasada (2026-10-19, v2.130.0): lo que un cliente puede gastar y hasta dónde llega una cuenta corriente
+
+Con producción cerca, la sexta pasada cambió de pregunta: no «qué se ve» sino
+**«qué puede costar»** (memoria, conexiones, CPU) a quien llega sin sesión o con
+una sesión robada, y **qué perímetro** separa a un miembro de las consolas del
+equipo. Método: peticiones reales contra la API local sin nginx delante (cuerpos
+de 20 MB, consultas de 1 500 palabras, flujos SSE repetidos), lectura de
+`SecurityConfig`, `LoginRateGuard`, `NotificationStreamService`, `SearchIndexQuery`
+y de la lista de rutas mapeadas; cruce de los jar fijados en el `pom` con la GitHub
+Advisory Database (2026-10-19: solo los dos avisos ya aceptados de Spring Framework
+6.2; Tomcat 10.1.61, Security 6.5.11, Jackson 2.21.7, pgjdbc 42.7.14, H2 2.3.232,
+Hibernate 6.6.53, Flyway 11.7.2 sin avisos); `npm audit` solo con los avisos de
+herramientas de compilación ya aceptados.
+
+Lo que salió bien: el perfil `prod` exige el secreto JWT (≥ 32 bytes, validado al
+arrancar), apaga la semilla de demostración y la consola H2 y deja CORS vacío; la
+imagen fija `SPRING_PROFILES_ACTIVE=prod` y corre sin privilegios; el avatar comprueba
+dimensiones antes de decodificar (sin bombas de imagen); `change-password`, baja de
+cuenta y `2fa/disable` exigen prueba de posesión; cambiar o restablecer la contraseña
+rota la versión del token (cierra las demás sesiones); las URL de eventos y recursos
+solo admiten `http(s)://` y las escribe el equipo; las páginas de error del contenedor
+no anuncian versión; el `ETag` de lecturas públicas no mezcla cuentas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-23 | ALTO | **Sin techo al cuerpo de las peticiones JSON.** Tomcat solo acota los formularios y Spring solo las subidas multipart: un `POST /api/auth/login` de 20 MB —sin sesión— se leía entero y Jackson lo materializaba en el montículo antes de que la validación dijera «120 caracteres como máximo» (medido: 0,28 s y 20 MB por petición; en paralelo, agota la JVM). nginx lo frena a 2m en el despliegue de referencia, pero quien llegue a la API sin nginx (otro proxy, red interna, un error de compose) no tenía muro. | corregido: `RequestBodyLimitFilter`, el primero de la cadena (`Ordered.HIGHEST_PRECEDENCE`, `/api/*`): `Content-Length` por encima de 2 MiB → `413 application/problem+json` sin tocar el flujo; cuerpo troceado → se cuenta al leerlo y se corta en el mismo límite (el manejador lo traduce a 413, no a «JSON inválido»). `serenity.security.max-request-bytes` para ajustarlo. `RequestBodyLimitTest` (4) |
+| S-24 | MEDIO | **Consulta de búsqueda sin tope de longitud ni de palabras.** El índice propio compila un predicado y una rama `CASE` por término (ADR 0025); una URL de 8 kB son ~900 términos y una consulta de 900 cláusulas en un endpoint público (medido: 0,23 s con el índice de demo, mucho más con un índice real). | corregido: 200 caracteres y 12 palabras como máximo (`400` con mensaje traducido; `quick` responde vacío); `maxlength` en las cuatro cajas de la SPA. `SearchFilterFlowTest` (+1) |
+| S-25 | MEDIO | **Flujos SSE sin límite por cuenta.** `GET /api/notifications/stream` abría un emisor por llamada y los guardaba todos: un script con un token válido podía mantener miles de conexiones asíncronas abiertas (cada una un hueco del contenedor y una entrada en memoria) hasta que ningún otro miembro recibiera avisos. | corregido: ocho flujos por cuenta; el noveno cierra el más antiguo (`NotificationStreamService.MAX_TABS_PER_MEMBER`). `NotificationStreamCeilingTest` |
+| S-26 | MEDIO | **Pruebas de credencial dentro de la sesión sin muro propio.** `change-password` (contraseña actual), `2fa/enable` y `2fa/disable` (código TOTP) no pasaban por `LoginRateGuard`: con una sesión robada se podían probar contraseñas o los 10⁶ códigos sin límite en el proceso (nginx: 20/min en `serenity_auth`, pero véase S-23). La baja de cuenta ya contaba. | corregido: las tres rutas consumen el presupuesto de login de la dirección y la cuenta (8 por 15 min); `LoginRateLimitBypassTest` (+1) |
+| S-27 | MEDIO | **Sin perímetro para las consolas.** `/api/admin/**` y `/api/moderation/**` dependían de que **cada** controlador llamara a `permissionService.require(...)`: hoy lo hacen todos (56 llamadas en los controladores del equipo), pero un controlador nuevo que lo olvide sería una escalada de MEMBER a equipo sin que ninguna prueba lo dijera. Además, como la validación del cuerpo corre antes que el controlador, un miembro cualquiera obtenía con `{}` los errores de validación de 17 formularios del equipo (nombres de campos y reglas) antes del 403. | corregido: `StaffConsoleInterceptor` (registrado en `WebConfig` sobre `PublicRoutes.STAFF_PREFIXES`) rechaza con 403 **antes de enlazar argumentos** a quien no sea STAFF/ADMIN ni tenga ningún permiso delegado (`existsByUserIdAndAllowedTrue`), y deja la misma traza `permission_denied` que una negativa granular. No es una regla de rol en `SecurityConfig` a propósito: el catálogo permite delegar un permiso a un miembro que no es equipo (`SanctionAuthorityTest`), y una regla `hasAnyRole` lo rompía. `StaffPerimeterTest` recorre **todas** las rutas mapeadas bajo esos prefijos (de `RequestMappingHandlerMapping`, así cubre las futuras) y exige 401 sin sesión y 403 —no 400— a un miembro, método a método. Los permisos granulares siguen dentro |
+
+Verificación: suite H2 completa (551), checkstyle, `make i18n-check` (cuatro claves
+nuevas), typecheck, lint y build de la SPA; en vivo tras reiniciar: `curl` con 20 MB →
+`413` inmediato, el mismo cuerpo troceado (`Transfer-Encoding: chunked`) → `413`, una
+consulta de 900 palabras → `400`.
+
+**Límites de esta pasada.** La prueba del límite SSE es unitaria (un emisor sin
+respuesta real no dispara sus callbacks); la liberación del hueco al cerrar la pestaña
+la cubre el flujo en vivo. El techo de 2 MiB vale para hoy (el cuerpo legítimo más
+largo son 12 000 caracteres); si algún día entra una subida mayor, es un ajuste de
+configuración, no de código.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
@@ -292,4 +334,5 @@ consultas de `UserRepository` que filtran `deletedAt is null` y de sus llamadore
 | S-18 | Despliegues **sin** remitente siguen respondiendo 409 al correo repetido: configurar `serenity.mail.host` activa la respuesta uniforme (ADR 0035) | README, `deploy/` |
 | S-19 | Un proxy o CDN delante de nginx escribe su propio registro: aplicarle el mismo criterio (sin cadena de consulta ni `Referer`). El de nginx está ensayado: `make nginx-check NGINX_SMOKE_PORT=…` comprueba que ni el token ni `?q=` llegan al `access.log` (v2.127.0) | operación |
 | — | El restablecimiento de contraseña por correo (ADR 0036, v2.126.0) hereda S-19 y S-20: enlace de un solo uso atado al hash, respuesta uniforme con envío en hilo aparte, sin sesión al confirmar; revisar al cambiar el TTL o el presupuesto por cuenta | `PasswordResetService` |
+| S-23 | El techo de 2 MiB y `client_max_body_size 2m` de nginx deben moverse juntos si alguna vez cambia uno | `application.yml`, `deploy/nginx` |
 | S-13/S-14 | `nginx -t` **hecho** (v2.127.0, `make nginx-check`, en `make check` y en la CI) y el límite estrecho ensayado en vivo (429 tras la ráfaga de 10); queda `docker compose config` en un host con Docker y ajustar `limit_req` si el tráfico real lo pide | operación |

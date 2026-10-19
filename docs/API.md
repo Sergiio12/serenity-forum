@@ -17,7 +17,16 @@ Notas transversales desde la 2.19.0:
   los canales de creación (hilos 5, respuestas 60, acciones de muro 30, privados 120, reportes 10
   por hora; exportación de datos propios 3 al día). El `detail` del error indica siempre qué canal se agotó
   y la respuesta lleva `Retry-After` (segundos hasta que la ventana deslizante libera un hueco, nunca 0;
-  RFC 6585). CORS expone `Retry-After` y `ETag` para clientes en otro origen.
+  RFC 6585). CORS expone `Retry-After` y `ETag` para clientes en otro origen. Las pruebas de
+  credencial dentro de una sesión (`change-password`, `2fa/enable`, `2fa/disable`, baja de
+  cuenta) consumen el mismo presupuesto que el login de esa dirección y cuenta (S-26).
+- **413 cuerpo demasiado grande**: ningún cuerpo de `/api/**` puede superar **2 MiB**
+  (`serenity.security.max-request-bytes`); con `Content-Length` declarado se rechaza sin leerlo,
+  y un cuerpo troceado se corta al llegar al límite (S-23). Mismo techo que las subidas
+  multipart y que `client_max_body_size` en nginx.
+- **Perímetro del equipo**: todo `/api/admin/**` y `/api/moderation/**` responde `401` sin sesión
+  y `403` a una cuenta sin rol de equipo ni permiso delegado antes de llegar a ningún controlador
+  (ni a la validación de su cuerpo; S-27); dentro, cada ruta exige además su permiso granular.
 
 Esquema de base: migraciones Flyway `V1`–`V50` (ver `ARCHITECTURE.md` y `docs/SCHEMA.md`,
 que se genera desde las propias migraciones).
@@ -33,13 +42,13 @@ que se genera desde las propias migraciones).
 | POST   | `/auth/verify-email` | `{token}` (del enlace `/correo/verificar?token=`, 48 h) | `200 {token, user}`: confirma la dirección y abre la primera sesión; `400` si el enlace no vale, la cuenta ya no existe o **ya estaba activada** (el enlace vale una sola vez, S-19). Pública; comparte el límite por IP del alta |
 | POST   | `/auth/login`      | `{identifier, password}` (usuario o email) | `200 {token, user: SelfUser, passwordAdvice?}` — `passwordAdvice` es `common` (contraseña de la lista de comunes) o `identity` (lleva el usuario o el correo) cuando la contraseña usada se rechazaría hoy; solo informa, nunca bloquea (S-16). Contraseña correcta con correo sin confirmar → `403` con `type: urn:serenity:problem:email-unverified` y se reenvía el enlace (3/h por cuenta) |
 | GET    | `/auth/me`         | —                                       | `SelfUser` (bio, ubicación, firma, **birthDate**, `avatarUrl`, `quietUntil` si hay pausa de bienestar activa, `lang` si la cuenta tiene idioma guardado) |
-| POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`                                  |
+| POST   | `/auth/change-password` | `{currentPassword, newPassword}`   | `204`; cada intento cuenta contra el muro de login de la IP y la cuenta (`429`) |
 | POST   | `/auth/password-reset` | `{identifier}` (usuario o correo) | «¿Olvidaste tu contraseña?» (ADR 0036): **siempre `202`**, exista o no la cuenta; si existe, verificada y no eliminada, el correo con el enlace `/correo/contrasena?token=` (1 h, un solo uso) sale en segundo plano. Pública; 10/h por IP (presupuesto del alta) y 3 correos/h por cuenta. `400` si el foro no tiene remitente (`GET /site` → `passwordResetAvailable`) |
 | POST   | `/auth/password-reset/confirm` | `{token, password}` | `204`: aplica la política de contraseñas, guarda la nueva, sube `tokenVersion` (todas las sesiones fuera) y audita `password_reset`; **no abre sesión**. `400` si el enlace no vale, caducó o ya se usó (el token va atado al hash que sustituye) |
 | POST   | `/auth/login/verify` | `{challengeToken, code}`               | Segundo paso cuando `login` respondió `totpRequired: true` con un `challengeToken` de corta vida; `200 {token, user, passwordAdvice?}` |
 | POST   | `/auth/2fa/setup`  | —                                       | `{secret, otpauthUri}` para la app de códigos; no activa nada hasta confirmar |
-| POST   | `/auth/2fa/enable` | `{code}`                                | Activa el segundo factor con un código válido; `200` vacío, audita `totp_enabled` |
-| POST   | `/auth/2fa/disable` | `{code}`                               | Lo desactiva; el código vigente prueba la posesión; `200` vacío, audita `totp_disabled` |
+| POST   | `/auth/2fa/enable` | `{code}`                                | Activa el segundo factor con un código válido; `200` vacío, audita `totp_enabled`; los intentos cuentan contra el muro de login (`429`) |
+| POST   | `/auth/2fa/disable` | `{code}`                               | Lo desactiva; el código vigente prueba la posesión; `200` vacío, audita `totp_disabled`; mismo muro |
 | POST   | `/auth/logout-sessions` | —                                   | Cierra la sesión en todos los dispositivos, este incluido (sube `tokenVersion`); `204`, audita `sessions_revoked` |
 
 Roles: `MEMBER`, `STAFF`, `ADMIN`. Las contraseñas se guardan con BCrypt.
@@ -192,7 +201,7 @@ por qué.
 | POST   | `/notifications/push/subscription/status` | Comprueba si el endpoint exacto pertenece al miembro, sin revelar el dueño de otro dispositivo |
 | DELETE | `/notifications/push/subscription?endpoint=` | Revoca el endpoint del miembro; idempotente, `204` |
 | GET    | `/search/quick?q=`                     | Resultados en vivo para el desplegable de la cabecera: cuatro hilos del índice y cuatro miembros, sin paginar |
-| GET    | `/search?q=`                           | Hilos (por título, etiqueta, sinónimo o nombre del foro), mensajes (por su texto) y miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`). Hilos y mensajes salen del índice propio (ADR 0025): **todas** las palabras deben aparecer, sin distinguir mayúsculas, acentos ni plural («emoción» encuentra «Emociones»); la última palabra vale como prefijo desde tres letras; una consulta solo de palabras vacías («para la») no devuelve nada; menos de dos caracteres es 400 |
+| GET    | `/search?q=`                           | Hilos (por título, etiqueta, sinónimo o nombre del foro), mensajes (por su texto) y miembros (los mensajes, tal como los ve quien pregunta: `ignoredByViewer`, `myReaction`). Hilos y mensajes salen del índice propio (ADR 0025): **todas** las palabras deben aparecer, sin distinguir mayúsculas, acentos ni plural («emoción» encuentra «Emociones»); la última palabra vale como prefijo desde tres letras; una consulta solo de palabras vacías («para la») no devuelve nada; menos de dos caracteres, más de **200** o más de **12** palabras es 400 (S-24; `quick` responde vacío en esos casos) |
 | GET    | `/search?q=&category=&since=&in=&order=` | La misma búsqueda con filtros: `category` (slug del foro; 404 si no existe), `since` (`day`, `week`, `month`, `year`), `in` (`all`, `titles`: solo títulos, sin mensajes ni miembros), `order` (`relevance` por defecto: mejor coincidencia y, a igualdad, actividad reciente; `newest`, `oldest`, `replies`). Un valor desconocido es 400; con foro elegido no hay sección de miembros |
 | GET    | `/search?author=`                      | Todo el contenido de un miembro   |
 | GET    | `/search?q=&author=`                   | La clave solo en el contenido de ese miembro |

@@ -9,7 +9,7 @@
 
     <form class="header-search" role="search" (submit)="submitSearch(searchDesk.value); $event.preventDefault()">
       <app-icon name="search" [size]="14" />
-      <input #searchDesk type="search" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t"
+      <input #searchDesk type="search" maxlength="200" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t"
              [attr.aria-label]="'Buscar en el foro' | t"
              autocomplete="off" spellcheck="false" role="combobox" aria-haspopup="listbox"
              aria-controls="quick-search-results"
@@ -226,7 +226,7 @@
 
   @if (searchOpen()) {
     <div class="search-bar">
-      <input #searchBox type="search" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t" [attr.aria-label]="'Buscar en el foro' | t"
+      <input #searchBox type="search" maxlength="200" [attr.placeholder]="'Buscar hilos, mensajes y miembros…' | t" [attr.aria-label]="'Buscar en el foro' | t"
              (keyup.enter)="submitSearch(searchBox.value)" appFocusOnShow />
       <button class="btn btn-primary" type="button" (click)="submitSearch(searchBox.value)">{{ 'Buscar' | t }}</button>
     </div>

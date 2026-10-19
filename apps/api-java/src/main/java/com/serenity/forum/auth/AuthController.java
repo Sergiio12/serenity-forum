@@ -113,17 +113,23 @@ public class AuthController {
         return authService.setupTotp(principal.getUsername());
     }
 
-    /** Activates the second factor after one valid code. */
+    /**
+     * Activates the second factor after one valid code. The code guesses share
+     * the sign-in budget of the address and account (S-26): a stolen session
+     * must not be able to run through the six digits.
+     */
     @PostMapping("/2fa/enable")
     public void enableTotp(@AuthenticationPrincipal UserDetails principal,
-            @Valid @RequestBody TotpCodeRequest request) {
+            @Valid @RequestBody TotpCodeRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
         authService.enableTotp(principal.getUsername(), request.code());
     }
 
-    /** Deactivates the second factor; the current code proves ownership. */
+    /** Deactivates the second factor; the current code proves ownership. Same budget as above. */
     @PostMapping("/2fa/disable")
     public void disableTotp(@AuthenticationPrincipal UserDetails principal,
-            @Valid @RequestBody TotpCodeRequest request) {
+            @Valid @RequestBody TotpCodeRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
         authService.disableTotp(principal.getUsername(), request.code());
     }
 
@@ -141,7 +147,10 @@ public class AuthController {
      */
     @PostMapping("/change-password")
     public AuthResponse changePassword(@AuthenticationPrincipal UserDetails principal,
-            @Valid @RequestBody ChangePasswordRequest request) {
+            @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest http) {
+        // The current password is a credential proof: its guesses count
+        // against the sign-in budget of this address and account (S-26).
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
         authService.changePassword(principal.getUsername(), request);
         return authService.issueSessionAfterPasswordChange(principal.getUsername());
     }

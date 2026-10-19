@@ -45,6 +45,22 @@ class LoginRateLimitBypassTest extends BaseIntegrationTest {
         attempt(username, null).andExpect(status().isTooManyRequests());
     }
 
+    @Test
+    void credentialProofsInsideASessionShareTheSameBudget() throws Exception {
+        // S-26: the current password and the TOTP code are credentials too; a
+        // stolen session cannot guess them faster than a sign-in form.
+        String username = registerNamed("probando");
+        String token = login(username, "Serenidad123");
+        String wrongPassword = "{\"currentPassword\":\"ClaveErronea123\",\"newPassword\":\"OtraClaveNueva2026\"}";
+
+        postAs("/api/auth/2fa/setup", token, "").andExpect(status().isOk());
+        postAs("/api/auth/change-password", token, wrongPassword).andExpect(status().isBadRequest());
+        postAs("/api/auth/2fa/enable", token, "{\"code\":\"000000\"}").andExpect(status().isBadRequest());
+        postAs("/api/auth/change-password", token, wrongPassword).andExpect(status().isTooManyRequests());
+        postAs("/api/auth/2fa/enable", token, "{\"code\":\"000000\"}").andExpect(status().isTooManyRequests());
+        postAs("/api/auth/2fa/disable", token, "{\"code\":\"000000\"}").andExpect(status().isTooManyRequests());
+    }
+
     private ResultActions attempt(String identifier, String forwarded) throws Exception {
         var request = post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)

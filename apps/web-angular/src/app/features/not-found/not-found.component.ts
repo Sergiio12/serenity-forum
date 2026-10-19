@@ -22,7 +22,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
       <form class="search" role="search" (submit)="search($event)">
         <label class="sr-only" for="notfound-q">{{ 'Buscar en el foro' | t }}</label>
-        <input id="notfound-q" type="search" name="q" [(ngModel)]="query" [attr.placeholder]="'¿Buscabas algo? Escríbelo aquí…' | t" />
+        <input id="notfound-q" type="search" name="q" maxlength="200" [(ngModel)]="query" [attr.placeholder]="'¿Buscabas algo? Escríbelo aquí…' | t" />
         <button class="btn btn-primary" type="submit" [disabled]="!query().trim()">
           <app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}
         </button>

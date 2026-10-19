@@ -4,6 +4,41 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.130.0] — 2026-10-19
+
+### Seguridad
+
+- **Sexta pasada de la auditoría** (`docs/security/AUDITORIA-2026-10.md`, BACKLOG B-60): qué
+  puede costar una petición y hasta dónde llega una cuenta corriente, medido contra la API
+  sin nginx delante.
+  - **S-23 (ALTO)**: ningún cuerpo de `/api/**` supera ya **2 MiB**: `RequestBodyLimitFilter`,
+    el primero de la cadena, responde `413 application/problem+json` a un `Content-Length`
+    mayor sin leer el flujo y corta en el mismo punto un cuerpo troceado (el manejador lo
+    traduce a 413, no a «JSON inválido»). Antes un `POST /auth/login` de 20 MB sin sesión se
+    materializaba entero en memoria. `serenity.security.max-request-bytes` lo ajusta.
+  - **S-24**: la búsqueda admite 200 caracteres y 12 palabras (`400` traducido; `quick`
+    responde vacío); `maxlength` en las cuatro cajas de la SPA. El índice compila una cláusula
+    por palabra y una URL entera eran ~900.
+  - **S-25**: ocho flujos SSE por cuenta; el noveno cierra el más antiguo.
+  - **S-26**: `change-password`, `2fa/enable` y `2fa/disable` gastan el presupuesto de login de
+    la dirección y la cuenta: una sesión robada no prueba contraseñas ni códigos TOTP más
+    deprisa que el formulario de entrada.
+  - **S-27**: `/api/admin/**` y `/api/moderation/**` tienen perímetro propio
+    (`StaffConsoleInterceptor` sobre `PublicRoutes.STAFF_PREFIXES`): quien no es STAFF/ADMIN ni
+    tiene ningún permiso delegado recibe 403 antes de que se enlace o valide el cuerpo —antes,
+    un miembro obtenía con `{}` los errores de validación de 17 formularios del equipo— y la
+    negativa queda en la auditoría como `permission_denied`. Los permisos granulares siguen
+    dentro. `StaffPerimeterTest` recorre todas las rutas mapeadas bajo esos prefijos y exige
+    401 sin sesión y 403 a un miembro.
+  - Dependencias Maven cruzadas con la GitHub Advisory Database (2026-10-19): sin avisos
+    nuevos; `npm audit` solo con los de herramientas de compilación ya aceptados.
+
+### Verificación
+
+- `RequestBodyLimitTest` (4), `NotificationStreamCeilingTest` (1), `StaffPerimeterTest` (1),
+  `SearchFilterFlowTest` (+1), `LoginRateLimitBypassTest` (+1); suite H2 completa; checkstyle;
+  `i18n-check` con cuatro claves nuevas; typecheck, lint y build de la SPA.
+
 ## [2.129.0] — 2026-10-19
 
 ### Añadido

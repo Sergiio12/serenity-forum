@@ -4,12 +4,14 @@ import com.serenity.forum.auth.JwtAuthenticationFilter;
 import com.serenity.forum.observability.CorrelationIdFilter;
 import com.serenity.forum.security.PrivateModeFilter;
 import com.serenity.forum.security.PublicReadEtagFilter;
+import com.serenity.forum.security.RequestBodyLimitFilter;
 import com.serenity.forum.security.SecurityRejectionHandler;
 import com.serenity.forum.security.SecurityHeadersFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -72,6 +74,13 @@ public class SecurityConfig {
                         // Order matters: this must come before the permitAll below.
                         .requestMatchers(PublicRoutes.ALWAYS_AUTHENTICATED)
                         .authenticated()
+                        // The staff consoles (PublicRoutes.STAFF_PREFIXES) have
+                        // no role rule here on purpose: an administrator may
+                        // delegate one permission to a member who is not staff
+                        // (PermissionCatalog). Their perimeter is
+                        // StaffConsoleInterceptor —role or any grant, before
+                        // argument binding— and each handler's granular check
+                        // (S-27).
                         // The lists live in PublicRoutes so the OpenAPI document
                         // can say which operations need no token without a second
                         // copy that drifts.
@@ -128,6 +137,20 @@ public class SecurityConfig {
             SecurityHeadersFilter filter) {
         FilterRegistrationBean<SecurityHeadersFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
+        return registration;
+    }
+
+    /**
+     * The body ceiling runs first of all, outside the security chain: nothing
+     * —not even the JSON of a sign-in— should be read before it has looked at
+     * {@code Content-Length} (S-23).
+     */
+    @Bean
+    public FilterRegistrationBean<RequestBodyLimitFilter> requestBodyLimitRegistration(
+            RequestBodyLimitFilter filter) {
+        FilterRegistrationBean<RequestBodyLimitFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        registration.addUrlPatterns("/api/*");
         return registration;
     }
 

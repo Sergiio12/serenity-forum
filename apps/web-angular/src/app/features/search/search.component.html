@@ -27,7 +27,7 @@
 
 <section class="card search-box">
   <div class="card-body">
-    <input type="search" [attr.placeholder]="'Palabras clave…' | t" [attr.aria-label]="'Palabras clave' | t"
+    <input type="search" maxlength="200" [attr.placeholder]="'Palabras clave…' | t" [attr.aria-label]="'Palabras clave' | t"
            [(ngModel)]="query" (keyup.enter)="submit()" />
     <button class="btn btn-primary" type="button" (click)="submit()">{{ 'Buscar' | t }}</button>
   </div>

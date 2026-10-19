@@ -44,10 +44,27 @@ public final class PublicRoutes {
         "/api/members/me", "/api/members/me/**", "/api/tags/watched",
     };
 
+    /**
+     * Prefixes of the staff consoles. {@code StaffConsoleInterceptor} refuses
+     * at the perimeter whoever is neither staff nor holder of a delegated
+     * permission, before any handler binds its arguments; every handler then
+     * asks for its granular permission. {@code StaffPerimeterTest} walks all
+     * the routes mapped here (S-27).
+     */
+    public static final String[] STAFF_PREFIXES = {
+            "/api/admin/**",
+            "/api/moderation/**"
+    };
+
     private static final AntPathMatcher MATCHER = new AntPathMatcher();
 
     private PublicRoutes() {
         // Constants only.
+    }
+
+    /** Whether a path template belongs to the staff consoles. */
+    public static boolean isStaffOnly(String pathTemplate) {
+        return matchesAny(STAFF_PREFIXES, pathTemplate);
     }
 
     /**

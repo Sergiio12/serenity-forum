@@ -364,9 +364,19 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 
 - `SecurityConfig`: rutas públicas de lectura (`GET /api/categories/**`, `GET /api/threads/**`,
   `GET /api/members/**`, `GET /api/prefixes`, `GET /api/tags/**`, `GET /api/presence/**`,
-  `GET /api/feed/**`, `GET /api/stats`…) y el resto autenticado; roles STAFF/ADMIN para
-  moderación y administración. Las listas viven en `PublicRoutes`, que también lee el
-  generador de OpenAPI para marcar `security: []`.
+  `GET /api/feed/**`, `GET /api/stats`…) y el resto autenticado. `/api/admin/**` y
+  `/api/moderation/**` tienen además su perímetro en `StaffConsoleInterceptor`
+  (`PublicRoutes.STAFF_PREFIXES`, S-27): antes de enlazar argumentos rechaza a quien no sea
+  STAFF/ADMIN ni tenga ningún permiso delegado —no es una regla de rol porque el catálogo
+  permite delegar un permiso a un miembro— y cada controlador pide dentro su permiso
+  granular; `StaffPerimeterTest` recorre todas las rutas mapeadas bajo esos prefijos. Las
+  listas viven en `PublicRoutes`, que también lee el generador de OpenAPI para marcar
+  `security: []`.
+- **Coste acotado por petición** (sexta pasada, S-23…S-26): `RequestBodyLimitFilter` corta
+  todo cuerpo por encima de 2 MiB antes de que nadie lo lea (`413`); la búsqueda admite 200
+  caracteres y 12 palabras; una cuenta mantiene como mucho ocho flujos SSE; las pruebas de
+  credencial dentro de la sesión (contraseña actual, código TOTP) gastan el presupuesto de
+  login de `LoginRateGuard`.
 - `JwtAuthenticationFilter` valida el token en cada petición; el espectador (viewer) se propaga
   a los servicios para **privacidad efectiva** (ignorados, sanciones, muros privados).
 - **Edad mínima** (ADR 0019): dieciséis años, declarados en el alta (`ageConfirmed`) y

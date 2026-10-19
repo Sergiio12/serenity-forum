@@ -29,6 +29,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.serenity.forum.common.i18n.MessageKey;
 import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.observability.TechIncidentRecorder;
+import com.serenity.forum.security.RequestBodyLimitFilter;
 
 import jakarta.validation.ConstraintViolationException;
 
@@ -213,6 +214,13 @@ public class RestExceptionHandler {
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handleUnreadable(HttpMessageNotReadableException ex) {
+        // A chunked body cut by RequestBodyLimitFilter arrives wrapped by the
+        // JSON converter: it is a size problem, not a syntax one.
+        for (Throwable cause = ex.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof RequestBodyLimitFilter.BodyTooLargeException) {
+                return build(HttpStatus.PAYLOAD_TOO_LARGE, "El cuerpo de la petición supera el máximo permitido.");
+            }
+        }
         return build(HttpStatus.BAD_REQUEST, "El cuerpo de la petición no es un JSON válido.");
     }
 

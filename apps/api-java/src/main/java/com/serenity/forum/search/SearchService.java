@@ -43,6 +43,10 @@ public class SearchService {
     private static final int MAX_RESULTS = 10;
     private static final int QUICK_RESULTS = 4;
     private static final int MIN_QUERY_LENGTH = 2;
+    /** Longest query accepted; the SPA box has the same ceiling. */
+    static final int MAX_QUERY_LENGTH = 200;
+    /** Most terms one query may carry after folding and stop words. */
+    static final int MAX_QUERY_TERMS = 12;
 
     private final ForumThreadRepository threadRepository;
     private final PostRepository postRepository;
@@ -104,10 +108,12 @@ public class SearchService {
     @Transactional(readOnly = true)
     public QuickResultsDto quick(String rawQuery) {
         String query = normalizeQuery(rawQuery);
-        if (query.length() < MIN_QUERY_LENGTH) {
+        List<String> terms = query.length() < MIN_QUERY_LENGTH || query.length() > MAX_QUERY_LENGTH
+                ? List.of() : SearchAnalyzer.queryTerms(query);
+        if (terms.isEmpty() || terms.size() > MAX_QUERY_TERMS) {
             return new QuickResultsDto(List.of(), List.of());
         }
-        SearchIndexQuery.Hits hits = index.threads(SearchAnalyzer.queryTerms(query),
+        SearchIndexQuery.Hits hits = index.threads(terms,
                 new SearchIndexQuery.Scope(null, null, null, SearchFilters.DEFAULT_ORDER, QUICK_RESULTS));
         List<QuickResultsDto.QuickThread> threads = loadThreads(hits.ids()).stream()
                 .map(thread -> new QuickResultsDto.QuickThread(thread.getId(), thread.getTitle(),
@@ -158,6 +164,14 @@ public class SearchService {
         String query = normalizeQuery(rawQuery);
         if (query.length() < MIN_QUERY_LENGTH) {
             throw new BadRequestException("La búsqueda necesita al menos {0} caracteres.", MIN_QUERY_LENGTH);
+        }
+        // S-24: the index query grows with every term (one predicate and one
+        // CASE branch each); a URL-sized query would compile hundreds of them.
+        if (query.length() > MAX_QUERY_LENGTH) {
+            throw new BadRequestException("La búsqueda no puede superar los {0} caracteres.", MAX_QUERY_LENGTH);
+        }
+        if (SearchAnalyzer.queryTerms(query).size() > MAX_QUERY_TERMS) {
+            throw new BadRequestException("La búsqueda admite como mucho {0} palabras.", MAX_QUERY_TERMS);
         }
         return query;
     }
