@@ -382,6 +382,11 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 - **Edad mínima** (ADR 0019): dieciséis años, declarados en el alta (`ageConfirmed`) y
   respetados por la fecha de nacimiento del perfil; `AgePolicy` es el único sitio donde vive
   el número y `GET /site` lo publica para que la SPA enseñe el mismo que la API exige.
+- **Recuperación del segundo factor** (ADR 0037): sin códigos de respaldo; una administradora
+  restablece el TOTP de quien perdió la app (`DELETE /api/admin/users/{u}/second-factor`,
+  `SecondFactorRecoveryService`: nunca sobre una misma, sesiones fuera, notificación
+  `SECURITY` + correo + `totp_reset`), tras comprobar la identidad por otro canal; la
+  dirección de contacto del equipo (`contactEmail`) se publica en `GET /site` y en la ayuda.
 - **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona
   (`members/me/deletion`, ADR 0018: contraseña —y segundo factor— para pedirla, 14 días
   de reflexión con la cuenta en uso y cancelación en un clic, tumba V15 más borrado del

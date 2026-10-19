@@ -24,7 +24,9 @@ public enum NotificationType {
     /** A new thread wears a tag the member watches. */
     TAG_THREAD,
     /** Staff only: a member may need support; the queue has the details. */
-    SAFETY_SIGNAL;
+    SAFETY_SIGNAL,
+    /** Something changed in the account's own security (second factor reset); never muted by settings. */
+    SECURITY;
 
     /**
      * Notifications about people and conversation —what a wellbeing pause

@@ -38,6 +38,7 @@ import { SearchReindexComponent } from './search-reindex.component';
 import { WordFiltersComponent } from './word-filters.component';
 import { AdminRecordsComponent } from './admin-records.component';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
+import { problemMessage } from '../../core/problem-detail';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Pending sanction being composed for a member. */
@@ -139,11 +140,14 @@ export class AdminComponent {
   readonly siteConfig = signal<SiteConfig | null>(null);
   readonly siteName = signal('');
   readonly siteTagline = signal('');
+  readonly siteContactEmail = signal('');
   readonly siteRules = signal('');
   readonly siteRegistrationOpen = signal(true);
   readonly siteAccessMode = signal<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   readonly savingSite = signal(false);
   readonly deleting = signal('');
+  /** Username whose second factor is being cleared, while the call is in flight. */
+  readonly resettingFactor = signal('');
 
   readonly invites = signal<InviteCode[]>([]);
   readonly invitesLoading = signal(false);
@@ -359,6 +363,7 @@ export class AdminComponent {
         this.siteConfig.set(config);
         this.siteName.set(config.siteName);
         this.siteTagline.set(config.tagline);
+        this.siteContactEmail.set(config.contactEmail ?? '');
         this.siteRules.set(config.rulesText);
         this.siteRegistrationOpen.set(config.registrationOpen);
         this.siteAccessMode.set(config.accessMode);
@@ -384,6 +389,7 @@ export class AdminComponent {
       registrationOpen: this.siteRegistrationOpen(),
       rulesText: this.siteRules().trim(),
       accessMode: this.siteAccessMode(),
+      contactEmail: this.siteContactEmail().trim() || null,
     }).subscribe({
       next: (config) => {
         this.savingSite.set(false);
@@ -420,6 +426,36 @@ export class AdminComponent {
       error: () => {
         this.deleting.set('');
         this.toast.error(this.i18n.t('No se pudo eliminar la cuenta.'));
+      },
+    });
+  }
+
+  /**
+   * Clears the TOTP of a member who lost the authenticator (ADR 0037). The
+   * dialog spells out the one thing the software cannot do: make sure the
+   * person asking is the owner. That check happens before this click.
+   */
+  async resetSecondFactor(member: MemberCard): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('Restablecer la verificación en dos pasos'),
+      message: this.i18n.t(
+        'Antes de seguir, comprueba por otro canal que quien lo pide es {name}: la verificación se desactivará, todas sus sesiones se cerrarán y podrá entrar solo con la contraseña. La persona recibirá un aviso y quedará en la auditoría con tu nombre.',
+        { name: member.username }),
+      confirmLabel: this.i18n.t('Restablecer'),
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    this.resettingFactor.set(member.username);
+    this.api.resetSecondFactor(member.username).subscribe({
+      next: () => {
+        this.resettingFactor.set('');
+        this.toast.success(this.i18n.t('Verificación en dos pasos de {name} restablecida.', { name: member.username }));
+      },
+      error: (error) => {
+        this.resettingFactor.set('');
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo restablecer la verificación.')));
       },
     });
   }

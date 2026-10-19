@@ -330,6 +330,16 @@ export class SettingsComponent implements OnInit {
     });
   }
 
+  /** Puts the secret on the clipboard for the apps that take it typed or pasted. */
+  copyTotpSecret(): void {
+    const secret = this.totpSetup()?.secret;
+    if (!secret) {
+      return;
+    }
+    void navigator.clipboard?.writeText(secret);
+    this.toast.info(this.i18n.t('Clave copiada. Pégala en tu app de autenticación.'));
+  }
+
   /** Activates the second factor with the first valid code. */
   confirmTotp(): void {
     const code = this.totpEnableCode().replace(/\s/g, '');

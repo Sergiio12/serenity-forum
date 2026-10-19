@@ -89,6 +89,8 @@ const ICONS: Record<string, string> = {
   /* Una sola persona (miembro), frente al grupo de \"users\". */
   user: 'M12 4a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 11c4.2 0 8 2 8 5v1H4v-1c0-3 3.8-5 8-5z',
   /* Documento con bloques: plantillas guiadas del editor de hilos. */
+  copy:
+    'M8 3h10a2 2 0 0 1 2 2v10h-2V5H8V3zm-4 4h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h10V9H4z',
   template:
     'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v4h12V5H6zm0 6v6h5v-6H6zm7 0v6h5v-6h-5z',
   heart:

@@ -4,6 +4,33 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.131.0] — 2026-10-19
+
+### Añadido
+
+- **Vuelta para quien pierde la app de autenticación** (ADR 0037, BACKLOG B-62). Hasta ahora
+  perder el móvil con el TOTP era perder la cuenta para siempre: el restablecimiento por
+  correo no toca el segundo factor a propósito y no existía otra salida.
+  `DELETE /api/admin/users/{username}/second-factor` (solo ADMIN, nunca sobre una misma):
+  desactiva el factor, cierra todas las sesiones y deja tres rastros —notificación
+  `SECURITY` (nueva, no silenciable, abre Ajustes › Cuenta), correo de aviso con remitente y
+  `totp_reset` en la auditoría más `RESET_SECOND_FACTOR` en el historial del miembro—. En la
+  consola, «Restablecer 2FA…» con un diálogo que recuerda comprobar la identidad por otro
+  canal antes de pulsar.
+- **Dirección de contacto del equipo** (`contactEmail` en la configuración del sitio,
+  pública en `GET /api/site`) y tarjeta «Acceso a tu cuenta» en la ayuda: qué hacer sin
+  contraseña y sin app, y cómo escribir al equipo (desde el correo de la cuenta). Sin
+  dirección configurada, la tarjeta lo dice en vez de prometer un canal que no existe.
+- Ajustes › Verificación en dos pasos: botón «Copiar clave», enlace `otpauth://` para abrirla
+  en la app, y aviso de que la clave guardada es la forma de volver a configurarla sin ayuda;
+  el paso TOTP del login enlaza a la ayuda para quien ya no tiene la app.
+
+### Seguridad
+
+- Revisión de la ronda: el restablecimiento queda en ADMIN (no STAFF) para que una
+  moderadora engañada no baste para abrir media cerradura; la ruta vive bajo `/api/admin/**`
+  y `StaffPerimeterTest` la cubre; `MemberCard` sigue sin exponer si una cuenta usa TOTP.
+
 ## [2.130.1] — 2026-10-19
 
 ### Corregido

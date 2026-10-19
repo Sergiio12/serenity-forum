@@ -179,6 +179,13 @@
                   <app-icon [name]="historyOpen() === member.username ? 'close' : 'clock'" [size]="12" />
                   {{ historyOpen() === member.username ? ('Ocultar historial' | t) : ('Historial' | t) }}
                 </button>
+                @if (member.username !== auth.user()?.username) {
+                  <button class="row-action" type="button" [attr.title]="'Restablecer la verificación en dos pasos' | t"
+                          [disabled]="resettingFactor() === member.username"
+                          (click)="resetSecondFactor(member)">
+                    <app-icon name="shield" [size]="12" /> {{ 'Restablecer 2FA…' | t }}
+                  </button>
+                }
                 @if (!member.staff) {
                   <span class="row-sep" aria-hidden="true"></span>
                   <button class="row-action danger" type="button" [attr.title]="'Eliminar cuenta' | t"
@@ -605,6 +612,11 @@
           <span>{{ 'Lema (bajo el nombre, en el pie de página)' | t }}</span>
           <input type="text" maxlength="140" [value]="siteTagline()"
                  (input)="siteTagline.set($any($event.target).value)" />
+        </label>
+        <label class="field">
+          <span>{{ 'Correo de contacto del equipo (se muestra en la ayuda para quien no puede entrar)' | t }}</span>
+          <input type="email" maxlength="120" autocomplete="off" [value]="siteContactEmail()"
+                 (input)="siteContactEmail.set($any($event.target).value)" />
         </label>
       </div>
     </div>

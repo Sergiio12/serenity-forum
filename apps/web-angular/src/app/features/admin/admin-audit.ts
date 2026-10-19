@@ -22,6 +22,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   login_failed: tk('Acceso rechazado'),
   totp_enabled: tk('Segundo factor activado'),
   totp_disabled: tk('Segundo factor desactivado'),
+  totp_reset: tk('Segundo factor restablecido por la administración'),
   password_changed: tk('Contraseña cambiada'),
   password_reset: tk('Contraseña restablecida por correo'),
   sessions_revoked: tk('Sesiones cerradas'),

@@ -30,7 +30,8 @@ export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 export type ReportCategory = 'RULE_BREAK' | 'SPAM' | 'CONCERN';
 
 export type NotificationType = 'REPLY' | 'LIKE' | 'THANK' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
-  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING' | 'SAFETY_SIGNAL';
+  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING' | 'SAFETY_SIGNAL'
+  | 'SECURITY';
 
 /** A comment under a profile wall post, likeable on its own. */
 export interface ProfilePostComment {
@@ -551,6 +552,8 @@ export interface SiteConfig {
   minimumAge: number;
   /** Si «¿Olvidaste tu contraseña?» tiene salida: solo cuando el foro puede enviar correo (ADR 0036). */
   passwordResetAvailable?: boolean;
+  /** Dirección del equipo para quien no puede entrar (ADR 0037); null si no se ha configurado. */
+  contactEmail?: string | null;
 }
 
 /** Lo que la administración puede cambiar de la configuración: la edad mínima y el correo no (ADR 0019, 0036). */

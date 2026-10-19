@@ -435,6 +435,11 @@ export class ForumApi {
     return this.http.delete<void>(`/api/admin/users/${encodeURIComponent(username)}`);
   }
 
+  /** Clears the second factor of a locked-out member (ADR 0037). Administrators only. */
+  resetSecondFactor(username: string): Observable<void> {
+    return this.http.delete<void>(`/api/admin/users/${encodeURIComponent(username)}/second-factor`);
+  }
+
   /** Mints a single-use invite code for the private board. Administrators only. */
   createInvite(note: string, validDays: number): Observable<InviteCode> {
     return this.http.post<InviteCode>('/api/admin/invites', { note, validDays });

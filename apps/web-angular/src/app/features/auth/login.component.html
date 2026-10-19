@@ -31,6 +31,7 @@
                  (ngModelChange)="totpCode.set($event)" name="totp" required appFocusOnShow />
         </div>
         <p class="muted">{{ 'Abre tu app de autenticación e introduce el código de 6 dígitos.' | t }}</p>
+        <p class="muted small">{{ '¿Ya no tienes la app? Escribe al equipo desde la' | t }} <a routerLink="/ayuda">{{ 'página de ayuda' | t }}</a>{{ ': comprobarán que eres tú y la restablecerán.' | t }}</p>
         <button class="btn btn-primary btn-block" type="button" [disabled]="sending()" [class.busy]="sending()"
                 (click)="verifyTotp()">{{ 'Verificar' | t }}</button>
         <button class="btn btn-ghost btn-block" type="button" (click)="challengeToken.set(null); totpCode.set('')">

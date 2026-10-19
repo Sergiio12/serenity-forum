@@ -28,6 +28,13 @@ describe('notificationLink', () => {
     });
   });
 
+  it('a security notice opens the account tab of Settings', () => {
+    expect(notificationLink(notification({ type: 'SECURITY', threadId: null, threadKey: null }))).toEqual({
+      commands: ['/ajustes'],
+      extras: { queryParams: { tab: 'cuenta' } },
+    });
+  });
+
   it('a reply opens the thread on the anchor of the message, by public keys', () => {
     expect(notificationLink(notification({ postId: 7, postKey: 'clave-mensaje' }))).toEqual({
       commands: ['/t', 'clave-hilo'],

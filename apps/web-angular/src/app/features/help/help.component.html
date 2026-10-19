@@ -84,6 +84,32 @@
     </div>
   </section>
 
+  <section class="card" id="acceso">
+    <div class="card-header"><h2><app-icon name="lock" [size]="15" /> {{ 'Acceso a tu cuenta' | t }}</h2></div>
+    <div class="card-body access-help">
+      <p>
+        <strong>{{ 'Contraseña olvidada.' | t }}</strong>
+        @if (passwordResetAvailable()) {
+          <a routerLink="/contrasena/olvidada">{{ 'Pide un enlace por correo' | t }}</a>{{ ': llega a la dirección de tu cuenta y sirve una sola vez.' | t }}
+        } @else {
+          {{ 'Este foro no envía correo, así que no puede mandarte un enlace: escribe al equipo y te la cambiarán a mano.' | t }}
+        }
+      </p>
+      <p>
+        <strong>{{ 'App de autenticación perdida.' | t }}</strong>
+        {{ 'Si activaste la verificación en dos pasos y ya no tienes la app ni la clave que guardaste, el equipo puede desactivarla: comprobará que eres tú y después entrarás solo con tu contraseña.' | t }}
+      </p>
+      <p class="muted">
+        <strong>{{ 'Cómo escribir al equipo:' | t }}</strong>
+        @if (contactEmail(); as address) {
+          {{ 'desde la dirección con la que te registraste, a' | t }} <a [href]="mailHref(address)">{{ address }}</a>{{ '. Di tu nombre de usuario; no incluyas nunca tu contraseña.' | t }}
+        } @else {
+          {{ 'si puedes entrar, por mensaje privado a cualquier miembro del equipo (llevan la insignia junto al nombre). Si no puedes entrar, pide a alguien de confianza que avise por ti o espera a que la administración publique una dirección de contacto aquí.' | t }}
+        }
+      </p>
+    </div>
+  </section>
+
   <section class="card">
     <div class="card-header"><h2>{{ 'Sobre los trofeos' | t }}</h2></div>
     <div class="card-body">

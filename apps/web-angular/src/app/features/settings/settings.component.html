@@ -66,9 +66,21 @@
                 </label>
                 <button class="btn btn-danger" type="button" [disabled]="savingTotp()"
                         (click)="disableTotp()">{{ 'Desactivar verificación' | t }}</button>
+                <p class="muted small">{{ 'Si pierdes la app de autenticación, escribe al equipo desde la página de ayuda: comprobarán que eres tú y la restablecerán; entonces podrás entrar con tu contraseña.' | t }}</p>
               } @else if (totpSetup()) {
                 <p class="muted">{{ 'Guarda esta clave secreta en tu app de autenticación (Aegis, Google Authenticator, 1Password…) y confirma con el código de 6 dígitos.' | t }}</p>
                 <code class="totp-secret">{{ totpSetup()?.secret }}</code>
+                <div class="btn-row">
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="copyTotpSecret()">
+                    <app-icon name="copy" [size]="12" /> {{ 'Copiar clave' | t }}
+                  </button>
+                  @if (totpSetup()?.otpauthUri; as uri) {
+                    <a class="btn btn-ghost btn-sm" [href]="uri" rel="noopener">
+                      <app-icon name="link" [size]="12" /> {{ 'Abrir en la app de autenticación' | t }}
+                    </a>
+                  }
+                </div>
+                <p class="muted small">{{ 'Guarda la clave en un lugar seguro: si pierdes la app, es la única forma de volver a configurarla sin pedir ayuda al equipo.' | t }}</p>
                 <label class="field">
                   <span>{{ 'Código de 6 dígitos' | t }}</span>
                   <input type="text" inputmode="numeric" maxlength="6" class="totp-input-sm"

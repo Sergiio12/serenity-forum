@@ -27,6 +27,7 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
   SANCTION: { icon: 'lock', label: 'Sanción', tone: 'tone-mod' },
   SANCTION_LIFTED: { icon: 'unlock', label: 'Sanción levantada', tone: 'tone-ok' },
   WARNING: { icon: 'warn', label: 'Aviso', tone: 'tone-mod' },
+  SECURITY: { icon: 'shield', label: 'Seguridad', tone: 'tone-mod' },
   ROLE_CHANGE: { icon: 'medal', label: 'Rol', tone: 'tone-social' },
   FOLLOW: { icon: 'users', label: 'Seguidor', tone: 'tone-social' },
   TAG_THREAD: { icon: 'tag', label: 'Etiqueta vigilada', tone: 'tone-social' },

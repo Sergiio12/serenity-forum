@@ -61,3 +61,12 @@
     color: var(--on-accent);
   }
 }
+
+.access-help p {
+  margin: 0 0 0.6rem;
+  line-height: 1.5;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}

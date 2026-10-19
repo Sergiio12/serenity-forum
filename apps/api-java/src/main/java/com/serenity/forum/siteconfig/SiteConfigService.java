@@ -18,6 +18,8 @@ public class SiteConfigService {
     public static final String RULES_TEXT = "rules_text";
     /** PUBLIC: reading is open. PRIVATE: the whole board demands a session. */
     public static final String ACCESS_MODE = "access_mode";
+    /** Public address of the team for whoever cannot sign in (ADR 0037); blank when there is none. */
+    public static final String CONTACT_EMAIL = "contact_email";
 
     public static final String MODE_PUBLIC = "PUBLIC";
     public static final String MODE_PRIVATE = "PRIVATE";
@@ -46,7 +48,8 @@ public class SiteConfigService {
                 value(RULES_TEXT, ""),
                 accessMode(),
                 AgePolicy.MINIMUM_AGE,
-                mail.available());
+                mail.available(),
+                value(CONTACT_EMAIL, null));
     }
 
     /**
@@ -84,6 +87,7 @@ public class SiteConfigService {
         save(REGISTRATION_OPEN, Boolean.toString(request.registrationOpen()));
         save(RULES_TEXT, request.rulesText() == null ? "" : request.rulesText().trim());
         save(ACCESS_MODE, MODE_PRIVATE.equals(request.accessMode()) ? MODE_PRIVATE : MODE_PUBLIC);
+        save(CONTACT_EMAIL, request.contactEmail() == null ? "" : request.contactEmail().trim());
     }
 
     private String value(String key, String fallback) {

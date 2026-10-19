@@ -28,6 +28,10 @@ export class HelpComponent {
 
   /** Rules written by the administration, once loaded. */
   readonly customRules = signal('');
+  /** Whether «¿Olvidaste tu contraseña?» has a mail behind it (ADR 0036). */
+  readonly passwordResetAvailable = signal(false);
+  /** Address of the team for whoever cannot sign in (ADR 0037); empty when not configured. */
+  readonly contactEmail = signal('');
 
   /** All countries with verified lines, in selector order. */
   readonly countries = this.helpCountry.countries;
@@ -40,7 +44,11 @@ export class HelpComponent {
 
   constructor() {
     this.api.site().subscribe({
-      next: (config) => this.customRules.set(config.rulesText.trim()),
+      next: (config) => {
+        this.customRules.set(config.rulesText.trim());
+        this.passwordResetAvailable.set(config.passwordResetAvailable === true);
+        this.contactEmail.set(config.contactEmail?.trim() ?? '');
+      },
       error: () => undefined,
     });
   }
@@ -48,6 +56,11 @@ export class HelpComponent {
   /** Dial-safe href: strips display spaces from a phone number. */
   telHref(tel: string): string {
     return telHref(tel);
+  }
+
+  /** A plain `mailto:` to the team address, so the mail app opens with it filled in. */
+  mailHref(address: string): string {
+    return 'mailto:' + address;
   }
 
   smsHref(number: string): string {

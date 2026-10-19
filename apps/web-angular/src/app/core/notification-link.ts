@@ -13,6 +13,10 @@ export function notificationLink(notification: AppNotification): { commands: unk
     // The nudge opens the queue, never the message: the context is there.
     return { commands: ['/moderacion'], extras: { queryParams: { pestana: 'senales' } } };
   }
+  if (notification.type === 'SECURITY') {
+    // Something changed in the account itself: the place to act is Settings.
+    return { commands: ['/ajustes'], extras: { queryParams: { tab: 'cuenta' } } };
+  }
   if (notification.threadId === null) {
     return null;
   }

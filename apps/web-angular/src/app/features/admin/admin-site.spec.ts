@@ -117,6 +117,7 @@ describe('AdminComponent — pestaña de configuración del sitio', () => {
     component.siteRules.set('  normas nuevas  ');
     component.siteRegistrationOpen.set(false);
     component.siteAccessMode.set('PRIVATE');
+    component.siteContactEmail.set('  equipo@serenity.example  ');
 
     await component.saveSiteConfig();
 
@@ -126,6 +127,7 @@ describe('AdminComponent — pestaña de configuración del sitio', () => {
       registrationOpen: false,
       rulesText: 'normas nuevas',
       accessMode: 'PRIVATE',
+      contactEmail: 'equipo@serenity.example',
     }]);
     expect(component.siteConfig()!.siteName).toBe('Serenity nueva');
     expect(component.savingSite()).toBe(false);
