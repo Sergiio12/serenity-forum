@@ -266,8 +266,17 @@ declarar una nueva). Límite de peticiones por dirección con `limit_req`:
 
 | Zona | Rutas | Tasa | Ráfaga | Respuesta |
 | --- | --- | --- | --- | --- |
-| `serenity_auth` | `/api/auth/login`, `login/verify`, `register`, `change-password`, `logout-sessions`, `2fa/*` | 20/min | 10 | 429 |
+| `serenity_auth` | `/api/auth/login`, `login/verify`, `register`, `verify-email`, `change-password`, `logout-sessions`, `2fa/*` | 20/min | 10 | 429 |
 | `serenity_api` | el resto de `/api/` (incluidos `/api/auth/me` y `username-available`, que la SPA llama a menudo) | 30/s | 60 | 429 |
+
+**Registro de acceso** (v2.125.0, S-19): el `server` escribe `access.log` con el
+formato propio `serenity` —método, ruta **sin cadena de consulta**, protocolo,
+estado, bytes y agente— en lugar del `main` de la imagen oficial. Los enlaces
+de los correos (`/correo/verificar?token=`, `/correo/confirmar`, `/correo/baja`)
+llevan su token en la URL y la SPA lo reenvía como `Referer` de la llamada a la
+API; la búsqueda viaja en `?q=`. Nada de eso debe quedar en un fichero que se
+rota, se copia y se lee fuera del alcance del borrado de datos. Si pones otro
+proxy delante, aplica el mismo criterio a su registro.
 
 Son techos por dirección IP de cliente **tal como la ve nginx**. Detrás de un
 CDN o de otro proxy, todo el tráfico llega desde unas pocas direcciones y el

@@ -131,6 +131,11 @@ public class AuthService {
             throw new ConflictException("Ese nombre de usuario está reservado para el equipo.");
         }
         boolean verifying = emailVerification.required();
+        // Hashed before the address is looked up: with the uniform answer the
+        // two branches must also cost the same, or a quicker 202 would say what
+        // the 409 used to say (S-20). Without verification the 409 is explicit
+        // anyway and the hash is only computed for an account that gets created.
+        String passwordHash = verifying ? passwordEncoder.encode(request.password()) : null;
         if (userRepository.existsByEmailIgnoreCase(request.email())) {
             if (!verifying) {
                 throw new ConflictException("Ese correo electrónico ya está registrado.");
@@ -147,7 +152,7 @@ public class AuthService {
         ForumUser user = new ForumUser();
         user.setUsername(request.username());
         user.setEmail(request.email());
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        user.setPasswordHash(passwordHash != null ? passwordHash : passwordEncoder.encode(request.password()));
         user.setRole(founder ? Role.ADMIN : Role.MEMBER);
         user.setCreatedAt(Instant.now());
         user.setLastSeenAt(Instant.now());

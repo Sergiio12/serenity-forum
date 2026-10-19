@@ -105,16 +105,31 @@ public class EmailVerificationService {
 
     /**
      * Tells the owner of an address that somebody tried to register it again.
-     * Never fails the request: the answer must not depend on this mail.
+     * Never fails the request: the answer must not depend on this mail. The
+     * note fits the account behind the address: a pending sign-up gets its
+     * activation link again (within the hourly budget) instead of being told
+     * to use a password that cannot open anything yet; a deleted account
+     * (ADR 0018) is told the address belonged to one, without a username that
+     * no longer answers.
      */
     public void notifyExistingAccount(ForumUser owner) {
+        if (!owner.isDeleted() && !owner.isEmailVerified()) {
+            resendLink(owner);
+            return;
+        }
         String siteName = site.current().siteName();
         Locale locale = settings.localeOf(owner);
-        String text = messages.translate("Hola {0},", locale, owner.getUsername()) + "\n\n"
-                + messages.translate("Alguien ha intentado crear una cuenta en {0} con esta dirección, que ya "
+        String body = owner.isDeleted()
+                ? messages.translate("Alguien ha intentado crear una cuenta en {0} con esta dirección, que "
+                        + "estuvo vinculada a una cuenta ya eliminada. Si has sido tú y quieres volver, "
+                        + "escribe al equipo desde el foro.", locale, siteName)
+                : messages.translate("Alguien ha intentado crear una cuenta en {0} con esta dirección, que ya "
                         + "es la tuya (usuario «{1}»). Si has sido tú, entra con tu contraseña habitual; si no "
                         + "recuerdas tus datos, escribe al equipo desde el foro.", locale, siteName,
-                        owner.getUsername()) + "\n\n"
+                        owner.getUsername());
+        String greeting = owner.isDeleted() ? messages.translate("Hola,", locale)
+                : messages.translate("Hola {0},", locale, owner.getUsername());
+        String text = greeting + "\n\n" + body + "\n\n"
                 + messages.translate("Si no has sido tú, no hace falta que hagas nada: no se ha creado ninguna "
                         + "cuenta.", locale) + "\n"
                 + signature(siteName);
@@ -139,7 +154,9 @@ public class EmailVerificationService {
     /**
      * The link in the mail. Marks the address confirmed and returns the member
      * so the caller can open the session; 400 when the token is not good or
-     * the account is gone. Opening it twice is harmless.
+     * the account is gone. The link works exactly once: a signed token that
+     * kept opening sessions for 48 hours would be a password in a URL (S-19),
+     * so once the account is active the only way in is the password.
      */
     @Transactional
     public ForumUser verify(String token) {
@@ -149,11 +166,12 @@ public class EmailVerificationService {
                         + "Vuelve a registrarte para recibir otro."));
         ForumUser user = users.findByUsername(username)
                 .orElseThrow(() -> new BadRequestException("Esa cuenta ya no existe. Vuelve a registrarte."));
-        if (!user.isEmailVerified()) {
-            user.setEmailVerifiedAt(Instant.now());
-            users.save(user);
-            audit.record(username, "email_verified", "Dirección de correo confirmada; cuenta activa.");
+        if (user.isEmailVerified()) {
+            throw new BadRequestException("Esa cuenta ya está activada: entra con tu usuario y tu contraseña.");
         }
+        user.setEmailVerifiedAt(Instant.now());
+        users.save(user);
+        audit.record(username, "email_verified", "Dirección de correo confirmada; cuenta activa.");
         return user;
     }
 

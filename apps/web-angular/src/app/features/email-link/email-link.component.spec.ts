@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -98,6 +99,15 @@ describe('EmailLinkComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('No hemos podido activar la cuenta');
     expect(text).toContain('te enviaremos uno nuevo');
+  });
+
+  it('takes the token out of the address once it has been used', () => {
+    const location = TestBed.inject(Location);
+    location.go('/correo/verificar?token=abc.def');
+    render('verify');
+    http.expectOne('/api/auth/verify-email').flush(
+      { title: 'Bad Request', detail: 'caducado' }, { status: 400, statusText: 'Bad Request' });
+    expect(location.path()).toBe('/correo/verificar');
   });
 
   it('does not call the API when the link has no token', () => {

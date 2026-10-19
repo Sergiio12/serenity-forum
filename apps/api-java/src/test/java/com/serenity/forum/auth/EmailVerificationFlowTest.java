@@ -89,10 +89,37 @@ class EmailVerificationFlowTest extends BaseIntegrationTest {
         assertThat(session.path("user").path("username").asText()).isEqualTo(username);
         assertThat(session.path("emailVerificationPending").asBoolean()).isFalse();
         login(username, "Serenidad123", status().isOk());
-        // Opening it twice is harmless.
-        verify(token).andExpect(status().isOk());
+        // The link worked once: from now on it is not a way in (S-19).
+        verify(token).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith("Esa cuenta ya está activada")));
         assertThat(auditTrail.findAll()).anyMatch(entry -> entry.getActor().equals(username)
                 && entry.getAction().equals("email_verified"));
+    }
+
+    @Test
+    void theNoteFitsTheAccountBehindTheAddress() throws Exception {
+        // A pending sign-up gets its activation link again, not a password it cannot use.
+        String pending = "espera" + SEQ.incrementAndGet();
+        String address = pending + "@test.local";
+        signUpAndMail(pending, address);
+        signUp("otra" + SEQ.incrementAndGet(), address).andExpect(status().isAccepted());
+        List<OutboundMessage> mails = outbox.sentTo(address);
+        assertThat(mails).hasSize(2);
+        assertThat(mails.get(1).subject()).startsWith("Activa tu cuenta en");
+        assertThat(tokenIn(mails.get(1))).isNotBlank();
+
+        // A deleted account (ADR 0018) is told so, without a username that no longer answers.
+        String gone = "idos" + SEQ.incrementAndGet();
+        String goneAddress = gone + "@test.local";
+        verify(tokenIn(signUpAndMail(gone, goneAddress))).andExpect(status().isOk());
+        String admin = login("admin", "Serenidad2026");
+        deleteAs("/api/admin/users/" + gone, admin).andExpect(status().is2xxSuccessful());
+        outbox.clear();
+        signUp("vuelve" + SEQ.incrementAndGet(), goneAddress).andExpect(status().isAccepted());
+        List<OutboundMessage> note = outbox.sentTo(goneAddress);
+        assertThat(note).hasSize(1);
+        assertThat(note.get(0).text()).contains("cuenta ya eliminada").doesNotContain(gone)
+                .doesNotContain("/correo/verificar");
     }
 
     @Test

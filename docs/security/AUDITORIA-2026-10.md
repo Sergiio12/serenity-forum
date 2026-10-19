@@ -248,6 +248,28 @@ historial su `endpoint` y sus claves.
 | S-17 | ALTO | `users_aud` guardaba, en **cada revisión** de la fila de miembro, una copia de `password_hash`, `totp_secret`, `email`, `last_ip`, `birth_date`, `bio`, `location`, `gender`, `signature` y `last_section`. Consecuencias: cambiar la contraseña o desactivar el segundo factor no retiraba el hash ni el secreto anteriores; la baja de cuenta anulaba la fila viva pero las revisiones seguían con todo; la retención de 90 días de IPs (`LoginIpMaintenance`) no alcanzaba a las copias; y una tabla que nada lee (`RecordAuditRepository.history` solo consulta `rev`, `revtype`, fecha y actor) era el sitio con más datos personales del esquema. | corregido (ADR 0034): los diez campos pasan a `@NotAudited` en `ForumUser`; **V55** elimina las diez columnas de `users_aud` con lo que guardaran (decisión del propietario, 2026-10-17); la cronología quién/cuándo, el usuario, el rol y las sanciones se conservan. Envers ya no abre revisión cuando solo cambian esos campos (un inicio de sesión ya no deja fila). `UserRevisionPrivacyFlowTest` (2) y `make postgres-migrate` contra PostgreSQL real; el lector de `schema-map` aprende `DROP COLUMN` |
 | S-18 | MEDIO | `POST /api/auth/register` responde 409 «Ese correo electrónico ya está registrado»: confirma a quien pregunte que una dirección tiene cuenta en un foro de salud mental. El guardián (10 altas/hora por dirección) y `limit_req` de nginx (20/min) frenan el barrido masivo, no la consulta puntual. | **corregido en 2.124.0** (B-53, ADR 0035): con remitente configurado el alta responde `202 {emailVerificationPending}` **idéntico** exista o no la dirección y es el buzón quien distingue (enlace de activación de 48 h o aviso «ya tienes una cuenta, usuario X»); la cuenta no entra hasta `POST /auth/verify-email`; entrar con la contraseña correcta y el correo sin confirmar da `403 email-unverified` y reenvía el enlace (3/h); el relé caído deshace el alta (`503`); las altas sin confirmar en 7 días se eliminan físicamente y liberan nombre e invitación. **V56** (`users.email_verified_at`, rellenado para las cuentas existentes). Sin remitente el flujo no cambia (el 409 sigue, mitigado por los límites). `EmailVerificationFlowTest` (5) |
 
+## Cuarta pasada (2026-10-18, v2.125.0): lo que viaja en los correos y en los registros
+
+Recién cerrada S-18, la cuarta pasada revisó la pieza que la cierra —los enlaces
+firmados que el foro envía por correo (`MailTokenService`: activación, confirmación
+y baja del resumen)— y el camino que recorren: el buzón, la barra de direcciones, el
+`Referer` de la llamada a la API y el registro de acceso de nginx. Método: lectura de
+`MailTokenService`, `EmailVerificationService`, `AuthService.register`, del componente
+`EmailLinkComponent` y de `deploy/nginx/*`; prueba manual de reutilizar un enlace ya
+usado; comparación del coste de las dos ramas del alta uniforme.
+
+Lo que salió bien: los tokens son HMAC-SHA256 con clave derivada del secreto JWT,
+llevan propósito y caducidad dentro de lo firmado, la comparación es de tiempo
+constante y un token del resumen no vale para activar una cuenta; la API no escribe
+cadenas de consulta ni `Referer` en ningún registro; `Referrer-Policy` ya era
+`strict-origin-when-cross-origin`.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-19 | MEDIO | El enlace de activación seguía abriendo sesión durante sus 48 horas **después** de activar la cuenta: `verify-email` era idempotente y devolvía un token nuevo cada vez. Un enlace en una URL es una contraseña escrita en el historial del navegador, en el `Referer` de la llamada a la API y en el `access.log` de nginx (formato `main`: `$request` completo y `$http_referer`), legible por quien lea los logs y fuera del alcance de cualquier borrado de datos; lo mismo valía, con menos consecuencia, para los enlaces del resumen y para `?q=` de la búsqueda. | corregido en 2.125.0: el enlace funciona **una vez** (una cuenta ya activa responde `400 «ya está activada: entra con tu contraseña»`); la SPA retira el token de la barra de direcciones (`replaceState`) en cuanto lo envía; nginx escribe el registro con el formato propio `serenity` (método, `$uri` sin parámetros, protocolo, estado, bytes, agente; sin `Referer`); `verify-email` pasa a la zona estrecha `serenity_auth`. `EmailVerificationFlowTest`, spec de `email-link` |
+| S-20 | BAJO | En la rama uniforme del alta (ADR 0035) solo la cuenta nueva pagaba el BCrypt de la contraseña (coste 12, ~250 ms): un `202` sensiblemente más rápido decía lo mismo que el `409` retirado. | corregido en 2.125.0: con verificación activa el hash se calcula antes de consultar la dirección y las dos ramas envían un correo; sin verificación el `409` es explícito y el hash solo se calcula para la cuenta que se crea |
+| S-21 | BAJO | El aviso «ya tienes una cuenta (usuario X), entra con tu contraseña» se enviaba igual cuando la dirección pertenecía a una cuenta **eliminada** (la lápida de ADR 0018 conserva el correo) o a un alta **pendiente**: en el primer caso daba un usuario que ya no responde; en el segundo, una contraseña que aún no abre nada. | corregido en 2.125.0: a un alta pendiente se le reenvía el enlace de activación (dentro del presupuesto de 3/h); a una cuenta eliminada se le dice que la dirección estuvo vinculada a una cuenta ya eliminada y cómo volver, sin nombre de usuario |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
@@ -256,4 +278,5 @@ historial su `endpoint` y sus claves.
 | — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
 | — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |
 | S-18 | Despliegues **sin** remitente siguen respondiendo 409 al correo repetido: configurar `serenity.mail.host` activa la respuesta uniforme (ADR 0035) | README, `deploy/` |
+| S-19 | Un proxy o CDN delante de nginx escribe su propio registro: aplicarle el mismo criterio (sin cadena de consulta ni `Referer`) | operación |
 | S-13/S-14 | Ejecutar `nginx -t` y `docker compose config` con la configuración nueva en un host con Docker; ajustar `limit_req` si el tráfico real lo pide | operación |

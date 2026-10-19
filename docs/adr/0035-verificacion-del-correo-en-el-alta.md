@@ -24,15 +24,20 @@ mismo emisor de enlaces firmados (`MailTokenService`) sirven ahora para el alta.
    **`202 {emailVerificationPending: true}`**, sin token ni usuario. Si el relé rechaza
    el correo, la transacción se deshace y el alta responde `503`: no queda ninguna
    cuenta a medias.
-2. **Si la dirección ya tenía cuenta, la respuesta es la misma `202`**, byte a byte. A
-   esa dirección le llega «Ya tienes una cuenta en {sitio}» con su nombre de usuario; a
+2. **Si la dirección ya tenía cuenta, la respuesta es la misma `202`**, byte a byte, y
+   cuesta lo mismo (el hash de la contraseña se calcula antes de consultar la dirección,
+   S-20). A esa dirección le llega «Ya tienes una cuenta en {sitio}» con su nombre de
+   usuario; si la cuenta está pendiente de activar se le reenvía el enlace, y si fue
+   eliminada (ADR 0018) se le dice eso y cómo volver, sin nombre de usuario (S-21). A
    quien rellenó el formulario no le llega nada. El fallo de ese aviso no cambia la
    respuesta. El nombre de usuario ocupado sigue respondiendo `409`: es público por
    diseño (perfiles, menciones) y `GET /auth/username-available` ya lo decía.
 3. **`POST /api/auth/verify-email {token}`** marca la dirección confirmada, registra
    `email_verified` en la auditoría y abre la primera sesión (`200 {token, user}`), para
-   que la persona aterrice dentro. Abrirlo dos veces es inocuo. Es pública y comparte el
-   límite por IP del alta.
+   que la persona aterrice dentro. El enlace vale **una sola vez** (desde 2.125.0, S-19):
+   una cuenta ya activa responde `400 «ya está activada: entra con tu contraseña»`, porque
+   un token que siguiera abriendo sesión 48 horas sería una contraseña escrita en una
+   URL. Es pública, comparte el límite por IP del alta y en nginx va en la zona estrecha.
 4. **Entrar con la contraseña correcta y el correo sin confirmar responde `403`** con
    `type: urn:serenity:problem:email-unverified` y reenvía el enlace (tres por hora y
    cuenta). Solo quien sabe la contraseña ve ese mensaje; para el resto la cuenta

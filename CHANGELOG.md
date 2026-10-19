@@ -4,6 +4,35 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.125.0] — 2026-10-18
+
+### Seguridad y límites
+
+- **El enlace de activación vale una sola vez** (S-19, BACKLOG B-54, ADR 0035). Hasta ahora
+  `POST /api/auth/verify-email` era idempotente y devolvía una sesión nueva en cada uso durante
+  las 48 horas del token: una contraseña escrita en una URL. Una cuenta ya activa responde
+  `400 «ya está activada: entra con tu contraseña»`; la SPA retira el token de la barra de
+  direcciones en cuanto lo envía.
+- **nginx deja de escribir cadenas de consulta y `Referer` en el registro de acceso**: formato
+  propio `serenity` (método, ruta, protocolo, estado, bytes, agente). Los tokens de los enlaces
+  de correo (`/correo/verificar`, `/correo/confirmar`, `/correo/baja`) y las búsquedas (`?q=`)
+  ya no quedan en un fichero que se rota y se copia. `verify-email` pasa a la zona estrecha
+  `serenity_auth` (20/min).
+- La rama uniforme del alta cuesta lo mismo exista o no la dirección: el hash de la contraseña
+  se calcula antes de la consulta (S-20).
+- El aviso «ya tienes una cuenta» distingue el estado de la cuenta (S-21): a un alta pendiente
+  se le reenvía el enlace de activación; a una cuenta eliminada se le dice que la dirección
+  estuvo vinculada a una cuenta ya eliminada y cómo volver, sin nombre de usuario.
+- Auditoría de seguridad: cuarta pasada documentada (`docs/security/AUDITORIA-2026-10.md`,
+  S-19…S-21), con lo revisado que salió bien (tokens HMAC con propósito y caducidad, API sin
+  consultas en los registros, `Referrer-Policy`).
+
+### Verificación
+
+- `EmailVerificationFlowTest` (6): el enlace reutilizado responde 400; aviso según el estado
+  de la cuenta (pendiente → enlace, eliminada → nota sin usuario). Spec de `email-link` (7):
+  el token sale de la dirección al usarse. Suite Java 538/538, Jest 738/738.
+
 ## [2.124.0] — 2026-10-18
 
 ### Seguridad y límites

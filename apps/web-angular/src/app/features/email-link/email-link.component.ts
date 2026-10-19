@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -91,6 +92,7 @@ export class EmailLinkComponent implements OnInit {
   private readonly auth = inject(AuthStore);
   private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
 
   /** Set by the route data; which link this page serves. */
   readonly action = input.required<EmailLinkAction>();
@@ -106,6 +108,9 @@ export class EmailLinkComponent implements OnInit {
     }
     const call: Observable<unknown> = this.action() === 'verify' ? this.auth.verifyEmail(token)
       : this.action() === 'confirm' ? this.api.confirmDigest(token) : this.api.unsubscribeDigest(token);
+    // The token has done its work: take it out of the address bar and the
+    // history so a shared screen or a synced browser does not keep it (S-19).
+    this.location.replaceState(this.location.path().split('?')[0]);
     call.subscribe({
       next: () => this.outcome.set('done'),
       error: (err: unknown) => this.fail(problemMessage(err, this.i18n.t('El enlace no es válido o ha caducado.'))),

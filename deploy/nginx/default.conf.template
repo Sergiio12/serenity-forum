@@ -28,12 +28,25 @@ limit_req_zone $binary_remote_addr zone=serenity_auth:10m rate=20r/m;
 limit_req_status 429;
 limit_req_log_level warn;
 
+# Registro de acceso sin cadena de consulta ni Referer (S-19). Los enlaces de
+# los correos llevan su token en la URL (/correo/verificar?token=…,
+# /correo/confirmar, /correo/baja) y la SPA los reenvía como Referer de la
+# llamada a la API; la búsqueda viaja en ?q=. Con el formato «main» de la
+# imagen oficial todo eso quedaría escrito en el registro, legible por quien
+# lea los logs y fuera del alcance de cualquier borrado de datos. Se escribe
+# el método, la ruta sin parámetros y el protocolo; lo demás no hace falta
+# para operar.
+log_format serenity '$remote_addr - $remote_user [$time_local] '
+                    '"$request_method $uri $server_protocol" $status $body_bytes_sent '
+                    '"$http_user_agent"';
+
 server {
     listen 80;
     server_name _;
 
     # La versión de nginx no es asunto de nadie fuera del contenedor.
     server_tokens off;
+    access_log /var/log/nginx/access.log serenity;
 
     root /usr/share/nginx/html;
     index index.html;
@@ -80,7 +93,7 @@ server {
     # bloques a través del fragmento.
     set $api_upstream "${SERENITY_API_UPSTREAM}";
 
-    location ~ ^/api/auth/(?:login|login/verify|register|change-password|logout-sessions|2fa/) {
+    location ~ ^/api/auth/(?:login|login/verify|register|verify-email|change-password|logout-sessions|2fa/) {
         limit_req zone=serenity_auth burst=10 nodelay;
         include /etc/nginx/snippets/api-proxy.conf;
     }
