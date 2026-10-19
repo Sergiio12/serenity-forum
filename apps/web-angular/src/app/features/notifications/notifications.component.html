@@ -1,4 +1,4 @@
-<app-breadcrumbs [items]="[{ label: 'Notificaciones' }]" />
+<app-breadcrumbs [items]="[{ label: ('Notificaciones' | t) }]" />
 
 <div class="page-head">
   <div>
@@ -70,7 +70,7 @@
                 <span class="body">
                   <span class="message">@if (msg.actor) {<strong>{{ msg.actor }}</strong>}{{ msg.rest }}</span>
                   <span class="meta">
-                    {{ kind(notification.type).label }}
+                    {{ kind(notification.type).label | t }}
                     @if (notification.actorUsername && !msg.actor) {
                       · {{ 'por {name}' | t: { name: notification.actorUsername } }}
                     }

@@ -96,6 +96,8 @@ describe('ModerationComponent — cola de denuncias', () => {
           provide: ForumApi,
           useValue: {
             moderationOverview: () => of(overviewSnapshot),
+            // the dashboard feed («actividad reciente del equipo»)
+            moderationLog: () => of({ items: [], page: 0, size: 8, totalElements: 0, totalPages: 0 }),
             reports: () => of(page),
             bans: () => of({ items: [], page: 0, size: 15, totalElements: 0, totalPages: 0 }),
             recentWarnings: () => warningsFail

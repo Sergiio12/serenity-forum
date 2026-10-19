@@ -162,7 +162,8 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.activeTab()).toBe('log');
     expect(component.logAction()).toBe('MUTE');
     expect(component.logModerator()).toBe('');
-    expect(logCalls).toEqual([{ action: 'MUTE', moderator: undefined }]);
+    // The first call is the dashboard feed (no filters); the card then opens the log filtered.
+    expect(logCalls).toEqual([{ action: undefined, moderator: undefined }, { action: 'MUTE', moderator: undefined }]);
   });
 
   it('el resumen cuenta la cuarentena y aprobar un mensaje la refresca', () => {

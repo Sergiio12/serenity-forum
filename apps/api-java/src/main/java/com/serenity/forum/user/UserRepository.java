@@ -27,12 +27,24 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
 
     /**
      * Finds an active member by their unique username (case sensitive).
-     * Deleted accounts are invisible through this method: profiles, follows,
-     * mentions and moderation lookups all treat them as non-existent.
+     * Deleted accounts and sign-ups that never opened their link (ADR 0035)
+     * are invisible through this method: profiles, walls, follows, mentions,
+     * conversations and moderation lookups all treat them as non-existent, so
+     * nothing can be attached to an account that is not a member yet (S-33).
      */
     @org.springframework.data.jpa.repository.Query(
-            "select u from ForumUser u where u.username = ?1 and u.deletedAt is null")
+            "select u from ForumUser u where u.username = ?1 and u.deletedAt is null "
+                    + "and u.emailVerifiedAt is not null")
     Optional<ForumUser> findByUsername(String username);
+
+    /**
+     * The sign-up behind a username while its link is still unopened; only the
+     * verification flow (activate, resend) may address a pending account.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.username = ?1 and u.deletedAt is null "
+                    + "and u.emailVerifiedAt is null")
+    Optional<ForumUser> findPendingByUsername(String username);
 
     /** Case-insensitive lookup used by the member content search. */
     Optional<ForumUser> findByUsernameIgnoreCase(String username);

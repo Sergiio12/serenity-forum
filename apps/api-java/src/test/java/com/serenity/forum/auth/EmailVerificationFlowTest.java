@@ -200,7 +200,7 @@ class EmailVerificationFlowTest extends BaseIntegrationTest {
         assertThat(maintenance.purgeStale(Instant.now().minus(EmailVerificationMaintenance.GRACE))).isEqualTo(1);
 
         assertThat(users.findByUsernameIncludingDeleted(stale)).isEmpty();
-        assertThat(users.findByUsername(recent)).isPresent();
+        assertThat(users.findPendingByUsername(recent)).isPresent();
         assertThat(users.findByUsername(confirmed)).isPresent();
         assertThat(invites.findByCodeIgnoreCase(invite.getCode()).orElseThrow().getUsedBy()).isNull();
         mockMvc.perform(get("/api/auth/username-available").param("username", stale))
@@ -233,6 +233,51 @@ class EmailVerificationFlowTest extends BaseIntegrationTest {
         JsonNode after = jsonOf(mockMvc.perform(get("/api/stats")));
         assertThat(after.get("members").asLong()).isEqualTo(membersBefore + 1);
         assertThat(after.get("latestMemberUsername").asText()).isEqualTo(username);
+    }
+
+    @Test
+    void nothingCanBeAttachedToAPendingSignUp() throws Exception {
+        String pending = "pendiente" + SEQ.incrementAndGet();
+        signUpAndMail(pending, pending + "@test.local");
+        String token = login("admin", "Serenidad2026");
+
+        // Wall, follow, conversation, ignore and the staff tools answer as if
+        // the name did not exist: a pending account is not a member yet (S-33).
+        postAs("/api/members/" + pending + "/wall", token, "{\"body\":\"Bienvenida\"}")
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/members/" + pending + "/wall")).andExpect(status().isNotFound());
+        postAs("/api/members/" + pending + "/follow", token, null).andExpect(status().isNotFound());
+        postAs("/api/conversations", token, """
+                {"title":"Hola","recipients":["%s"],"message":"¿Estás ahí?"}
+                """.formatted(pending)).andExpect(status().isNotFound());
+        postAs("/api/moderation/users/" + pending + "/ban", token, "{\"reason\":\"prueba\"}")
+                .andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select count(*) from profile_posts p join users u on u.id = p.owner_id "
+                + "where u.username = ?", Long.class, pending)).isZero();
+    }
+
+    @Test
+    void aStrayReferenceDoesNotFreezeTheWholeSweep() throws Exception {
+        String blocked = "atascada" + SEQ.incrementAndGet();
+        signUpAndMail(blocked, blocked + "@test.local");
+        String free = "libre" + SEQ.incrementAndGet();
+        signUpAndMail(free, free + "@test.local");
+        Instant longAgo = Instant.now().minus(EmailVerificationMaintenance.GRACE.plus(Duration.ofDays(1)));
+        for (String name : List.of(blocked, free)) {
+            jdbc.update("update users set created_at = ? where username = ?",
+                    java.sql.Timestamp.from(longAgo), name);
+        }
+        // A row the forum can no longer create (S-33) but an old database might still hold.
+        Long blockedId = jdbc.queryForObject("select id from users where username = ?", Long.class, blocked);
+        Long adminId = jdbc.queryForObject("select id from users where username = 'admin'", Long.class);
+        jdbc.update("insert into profile_posts (owner_id, author_id, body, created_at, public_key) "
+                + "values (?, ?, 'resto', current_timestamp, ?)", blockedId, adminId, "k-" + blockedId);
+
+        assertThat(maintenance.purgeStale(Instant.now().minus(EmailVerificationMaintenance.GRACE))).isEqualTo(1);
+
+        assertThat(users.findByUsernameIncludingDeleted(free)).isEmpty();
+        assertThat(users.findPendingByUsername(blocked)).isPresent();
+        jdbc.update("delete from profile_posts where owner_id = ?", blockedId);
     }
 
     private ResultActions signUp(String username, String email) throws Exception {

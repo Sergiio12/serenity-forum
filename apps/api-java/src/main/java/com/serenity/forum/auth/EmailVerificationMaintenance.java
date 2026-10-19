@@ -10,7 +10,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -33,14 +35,18 @@ public class EmailVerificationMaintenance {
     private final UserRepository users;
     private final PersonalDataEraser eraser;
     private final AuditService audit;
+    private final TransactionTemplate transactions;
 
     @PersistenceContext
     private EntityManager entityManager;
 
-    public EmailVerificationMaintenance(UserRepository users, PersonalDataEraser eraser, AuditService audit) {
+    public EmailVerificationMaintenance(UserRepository users, PersonalDataEraser eraser, AuditService audit,
+                                        PlatformTransactionManager transactionManager) {
         this.users = users;
         this.eraser = eraser;
         this.audit = audit;
+        this.transactions = new TransactionTemplate(transactionManager);
+        this.transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     /** Every six hours; the first pass runs ten minutes after start-up. */
@@ -56,22 +62,37 @@ public class EmailVerificationMaintenance {
         }
     }
 
-    /** Deletes every pending sign-up created before the cut-off; returns how many. */
-    @Transactional
+    /**
+     * Deletes every pending sign-up created before the cut-off; returns how many
+     * went. Each account travels in its own transaction (S-33): a row that
+     * still points at one of them —nothing should, since a pending account is
+     * invisible to the forum, but a stray reference must not freeze the whole
+     * sweep— is logged and skipped, and the rest are released as usual.
+     */
     public int purgeStale(Instant cutoff) {
         List<ForumUser> stale = users.findByEmailVerifiedAtIsNullAndCreatedAtBefore(cutoff);
+        int removed = 0;
         for (ForumUser user : stale) {
-            eraser.eraseAllOf(user.getId(), user.getUsername());
-            entityManager.createNativeQuery("update invite_codes set used_by = null, used_at = null where used_by = ?1")
-                    .setParameter(1, user.getUsername()).executeUpdate();
-            entityManager.createNativeQuery("delete from users_aud where id = ?1")
-                    .setParameter(1, user.getId()).executeUpdate();
-            entityManager.createNativeQuery("delete from users where id = ?1")
-                    .setParameter(1, user.getId()).executeUpdate();
-            audit.record(user.getUsername(), "register_expired",
-                    "Alta eliminada: el correo no se confirmó en " + GRACE.toDays() + " días");
+            try {
+                transactions.executeWithoutResult(status -> purgeOne(user));
+                removed++;
+            } catch (RuntimeException e) {
+                log.warn("No se pudo eliminar el alta sin confirmar {}: {}", user.getUsername(), e.toString());
+            }
         }
+        return removed;
+    }
+
+    private void purgeOne(ForumUser user) {
+        eraser.eraseAllOf(user.getId(), user.getUsername());
+        entityManager.createNativeQuery("update invite_codes set used_by = null, used_at = null where used_by = ?1")
+                .setParameter(1, user.getUsername()).executeUpdate();
+        entityManager.createNativeQuery("delete from users_aud where id = ?1")
+                .setParameter(1, user.getId()).executeUpdate();
+        entityManager.createNativeQuery("delete from users where id = ?1")
+                .setParameter(1, user.getId()).executeUpdate();
+        audit.record(user.getUsername(), "register_expired",
+                "Alta eliminada: el correo no se confirmó en " + GRACE.toDays() + " días");
         entityManager.clear();
-        return stale.size();
     }
 }

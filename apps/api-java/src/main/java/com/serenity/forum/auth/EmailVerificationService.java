@@ -164,11 +164,11 @@ public class EmailVerificationService {
                 .map(MailTokenService.Claim::username)
                 .orElseThrow(() -> new BadRequestException("El enlace no es válido o ha caducado. "
                         + "Vuelve a registrarte para recibir otro."));
-        ForumUser user = users.findByUsername(username)
-                .orElseThrow(() -> new BadRequestException("Esa cuenta ya no existe. Vuelve a registrarte."));
-        if (user.isEmailVerified()) {
+        if (users.findByUsername(username).isPresent()) {
             throw new BadRequestException("Esa cuenta ya está activada: entra con tu usuario y tu contraseña.");
         }
+        ForumUser user = users.findPendingByUsername(username)
+                .orElseThrow(() -> new BadRequestException("Esa cuenta ya no existe. Vuelve a registrarte."));
         user.setEmailVerifiedAt(Instant.now());
         users.save(user);
         audit.record(username, "email_verified", "Dirección de correo confirmada; cuenta activa.");
@@ -177,7 +177,7 @@ public class EmailVerificationService {
 
     /** The pending account behind a username, if any. */
     public Optional<ForumUser> pending(String username) {
-        return users.findByUsername(username).filter(user -> !user.isEmailVerified());
+        return users.findPendingByUsername(username);
     }
 
     private void deliver(ForumUser user, String subject, String text, boolean mustArrive) {

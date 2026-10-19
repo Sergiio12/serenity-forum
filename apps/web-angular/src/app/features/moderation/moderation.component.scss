@@ -416,16 +416,24 @@ button.stat-card {
   }
 }
 
-.spam-badge {
+/* Cabecera de la denuncia: categoría y tipo de contenido como chapas
+   discretas, con el tono del registro (normas = peligro, spam = aviso,
+   preocupación = calma: es una inquietud por una persona, no una acusación). */
+.report-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 1px 7px;
   border-radius: var(--radius-sm);
-  background: var(--warn-soft);
-  color: var(--warn);
+  border: 1px solid transparent;
   font-size: 0.72rem;
   font-weight: 600;
+  white-space: nowrap;
+
+  &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
+  &.tone-warn { background: var(--warn-soft); color: var(--warn); }
+  &.tone-calm { background: var(--accent-soft); color: var(--accent); }
+  &.tone-neutral { background: var(--panel-raised); color: var(--text-muted); border-color: var(--line); }
 }
 
 .state-badge {
@@ -674,6 +682,8 @@ tr.inactive td { opacity: 0.62; }
 }
 
 /* ---------- Inspector de miembros (resumen) ---------- */
+
+app-team-activity { display: block; margin-top: 1.2rem; }
 
 .inspector-panel {
   margin-top: 1.2rem;

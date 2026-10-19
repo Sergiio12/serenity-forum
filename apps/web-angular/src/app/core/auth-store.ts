@@ -348,7 +348,7 @@ export class AuthStore {
     }
     if (notice && hadSession) {
       this.feedback.warning(notice, withLoginAction ? {
-        actions: [{ label: 'Iniciar sesión', run: () => this.goToLogin() }],
+        actions: [{ label: this.i18n.t('Iniciar sesión'), run: () => this.goToLogin() }],
       } : {});
     }
   }

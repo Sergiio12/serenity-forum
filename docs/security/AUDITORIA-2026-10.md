@@ -428,6 +428,27 @@ Residuos conocidos que siguen en cola (sin cambio): la publicación de muro de u
 sancionada o eliminada, la visibilidad y retención de las señales de bienestar, el
 comentario de muro sobre el mensaje de quien ignora (`ProfilePostService.comment`).
 
+## Decimotercera pasada (2026-10-19, v2.135.0): a quién se le puede escribir en el muro
+
+Foco: el residuo «muro de una cuenta sancionada o eliminada» de la pasada anterior.
+Método: lectura de `ProfilePostService` (`list`, `write`, `comment`), de los seis puntos
+de entrada que resuelven un nombre de miembro (`UserService.requireUser`,
+`UserRepository.findByUsername` y sus 68 llamadores) y del ciclo de vida de un alta
+pendiente (ADR 0035: `EmailVerificationService`, `EmailVerificationMaintenance.purgeStale`,
+`PersonalDataEraser.eraseAllOf`), más el inventario de las 50 claves foráneas que apuntan a
+`users`. Resultado: la cuenta **eliminada** ya estaba bien (`findByUsername` filtra
+`deletedAt is null`: muro, seguimiento, conversación y sanciones responden 404) y la
+**sancionada** también (quien está suspendido no escribe —`WriteAccess.requireWritable`— y
+su muro sigue siendo legible, que es lo que la comunidad espera de una suspensión
+temporal). El hueco estaba en el tercer estado, el que S-22 cerró solo de cara al público.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-33 | MEDIO | **Un alta sin confirmar aceptaba muro, seguimiento, conversación, «ignorar» y sanciones.** S-22 ocultó la cuenta pendiente del directorio, la búsqueda, el total y el perfil, pero `findByUsername` seguía devolviéndola: `POST /members/{u}/wall`, `/follow`, `/conversations`, `/ignore`, `/moderation/users/{u}/ban` y el resto de llamadores la trataban como miembro. Dos consecuencias. (1) Integridad y disponibilidad: `purgeStale` borraba físicamente las altas caducadas **en una sola transacción**; una fila de `profile_posts` o `conversation_participants` colgando de una de ellas (claves foráneas sin `ON DELETE`) hacía fallar la transacción entera, de modo que **una publicación en el muro de un alta pendiente congelaba la limpieza de todas las altas pendientes para siempre** —nombres e invitaciones nunca liberados, correos de quien nunca entró retenidos sin plazo (minimización)—, y bastaba conocer el nombre (`username-available` lo confirma). (2) Coherencia: notificaciones y mensajes dirigidos a quien aún no es nadie; el nombre reservado se podía «cargar» de contenido antes de que su dueño abriera el enlace. | corregido: `UserRepository.findByUsername` exige ahora `emailVerifiedAt is not null` —la misma regla que el directorio— y solo el flujo de verificación (activar, reenviar) la ve a través de `findPendingByUsername`; con ello los 68 llamadores responden 404 a un alta pendiente sin tocarlos uno a uno, igual que a una cuenta eliminada. Y `purgeStale` va cuenta por cuenta en transacciones propias (`REQUIRES_NEW`): una referencia huérfana se registra y se salta, las demás se liberan. `EmailVerificationFlowTest` (+2: muro/seguir/conversación/sanción → 404 sin fila; una referencia extraviada no congela el barrido) |
+
+Residuos que siguen en cola: la visibilidad y retención de las señales de bienestar, el
+comentario de muro sobre el mensaje de quien ignora (`ProfilePostService.comment`).
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -84,7 +84,11 @@ semilla de demostración y cualquier otra vía de alta producen cuentas utilizab
   directorio, la búsqueda, el total, «último miembro», los cumpleaños ni la clasificación,
   y su perfil responde `404` hasta que abre el enlace. El nombre sí queda reservado
   (`username-available` lo dice), porque la alternativa —dos cuentas con el mismo nombre
-  en carrera— es peor que confirmar que alguien lo pidió.
+  en carrera— es peor que confirmar que alguien lo pidió. Desde 2.135.0 (S-33) tampoco se
+  le puede escribir en el muro, seguir, abrir conversación, ignorar ni sancionar:
+  `UserRepository.findByUsername` exige el correo confirmado y solo el flujo de
+  verificación la encuentra (`findPendingByUsername`); la purga de las altas caducadas va
+  cuenta por cuenta para que una referencia extraviada no la congele.
 - `MailRecorder`, el relé de pruebas, se comporta como una instalación con correo; la
   suite mantiene `verify-registration=false` salvo en `EmailVerificationFlowTest`, que
   recorre el circuito completo (alta, aviso de dirección repetida, relé caído, token

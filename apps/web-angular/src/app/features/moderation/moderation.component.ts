@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
-import { ACTION_LABELS, actionLabel, actionTone } from '../../shared/moderation-actions';
+import { ACTION_LABELS, actionLabel, actionTone, reportCategory } from '../../shared/moderation-actions';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -22,6 +22,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { problemMessage } from '../../core/problem-detail';
 import { SafetyApi } from '../../core/safety-api.service';
 import { SafetyQueueComponent } from './safety-queue.component';
+import { TeamActivityComponent } from './team-activity.component';
 import { durationText, liveSeconds, remainingLabel } from './sanction-duration';
 import { NewBanDialogComponent } from './new-ban-dialog.component';
 import { BanDetailDialogComponent } from './ban-detail-dialog.component';
@@ -59,7 +60,7 @@ export const MODERATION_TABS = [
   standalone: true,
   imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent,
     RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective,
-    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TPipe],
+    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TeamActivityComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
@@ -119,7 +120,7 @@ export class ModerationComponent {
   readonly logModerator = signal('');
   /** Every audited action is filterable: the list is the label table itself. */
   readonly logActions = [
-    { value: '', label: 'Todas las acciones' },
+    { value: '', label: tk('Todas las acciones') },
     ...Object.entries(ACTION_LABELS)
       .map(([value, label]) => ({ value, label }))
       .sort((a, b) => this.i18n.t(a.label).localeCompare(this.i18n.t(b.label))),
@@ -161,6 +162,7 @@ export class ModerationComponent {
   readonly isolationReason = signal('');
 
   readonly actionLabel = actionLabel;
+  readonly reportCategory = reportCategory;
   readonly actionTone = actionTone;
 
   /** Quarantined messages whose sensitive cover the reviewer lifted. */

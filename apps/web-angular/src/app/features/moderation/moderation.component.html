@@ -101,6 +101,10 @@
     </div>
   }
 
+  @if (overview()) {
+    <app-team-activity (openLog)="openLogFor('')" />
+  }
+
   <section class="inspector-panel" aria-labelledby="inspector-title">
     <header class="section-head">
       <h2 id="inspector-title"><app-icon name="search" [size]="16" /> {{ 'Inspector de miembros' | t }}</h2>
@@ -260,9 +264,14 @@
           <span class="status-badge" [class]="'status-badge ' + report.status.toLowerCase()">
             {{ filterLabels[report.status] | t }}
           </span>
-          @if (report.category === 'SPAM') {
-            <span class="spam-badge"><app-icon name="warn" [size]="12" /> {{ 'Spam' | t }}</span>
-          }
+          <span class="report-chip" [class]="'report-chip tone-' + reportCategory(report.category).tone">
+            <app-icon [name]="reportCategory(report.category).icon" [size]="11" aria-hidden="true" />
+            {{ reportCategory(report.category).label | t }}
+          </span>
+          <span class="report-chip tone-neutral">
+            <app-icon [name]="report.contextType === 'MURO' ? 'user' : 'message'" [size]="11" aria-hidden="true" />
+            {{ report.contextType === 'MURO' ? ('Muro' | t) : ('Mensaje' | t) }}
+          </span>
           <span class="meta">{{ 'Denuncia #{id}' | t: { id: report.id } }} · {{ report.createdAt | timeAgo }}</span>
         </header>
 

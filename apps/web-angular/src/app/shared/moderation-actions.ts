@@ -102,3 +102,19 @@ export function actionLabel(action: string): string {
 export function actionTone(action: string): ActionTone {
   return ACTION_TONES[action] ?? 'neutral';
 }
+
+/**
+ * How the queue names each report category: the same three the report dialog
+ * offers, with the icon and tone the card header uses. «Me preocupa» is a
+ * worry about a person, not an accusation, and reads calm on purpose.
+ */
+export const REPORT_CATEGORIES: Record<string, { label: string; icon: string; tone: ActionTone }> = {
+  RULE_BREAK: { label: tk('Normas'), icon: 'flag', tone: 'danger' },
+  SPAM: { label: tk('Spam'), icon: 'megaphone', tone: 'warn' },
+  CONCERN: { label: tk('Preocupación por la persona'), icon: 'heart', tone: 'calm' },
+};
+
+/** Category chip of a report; an unknown code falls back to a neutral chip with the raw code. */
+export function reportCategory(category: string): { label: string; icon: string; tone: ActionTone } {
+  return REPORT_CATEGORIES[category] ?? { label: category, icon: 'flag', tone: 'neutral' };
+}

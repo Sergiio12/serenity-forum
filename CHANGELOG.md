@@ -4,6 +4,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.135.0] — 2026-10-19
+
+### Añadido
+
+- **Panel de moderación** (BACKLOG B-68, `docs/UI-AUDIT-2026-10.md` U-19): cada tarjeta de
+  denuncia lleva ahora la categoría («Normas», «Spam» o «Preocupación por la persona», esta
+  última en tono sereno) y el tipo de contenido («Mensaje» o «Muro») en la cabecera; el
+  resumen incluye «Actividad reciente del equipo» (`TeamActivityComponent`): las ocho últimas
+  entradas del registro con acceso al historial completo.
+
+### Corregido
+
+- **Interfaz en inglés con migas de pan en español** (U-20): nueve migas (`Marcadores`,
+  `Miembros`, `Notificaciones`, `Conectados`, `Etiquetas`, `Trofeos`, `Vigilados`,
+  `Novedades` y la del perfil) y las etiquetas de tipo de las notificaciones
+  («Respuesta», «Mención», «Sanción levantada»…) no pasaban por el catálogo; también el
+  botón «Iniciar sesión» del aviso de sesión caducada y «Todas las acciones» del filtro
+  del historial. +20 claves en `en.json`.
+
+### Seguridad
+
+- **S-33** (`docs/security/AUDITORIA-2026-10.md`, decimotercera pasada): un alta sin
+  confirmar (ADR 0035) aceptaba publicaciones en su muro, seguimientos, conversaciones,
+  «ignorar» y sanciones, y una sola de esas filas congelaba la limpieza de **todas** las
+  altas caducadas (clave foránea sin `ON DELETE` dentro de una única transacción).
+  `UserRepository.findByUsername` exige ahora el correo confirmado —solo el flujo de
+  verificación usa `findPendingByUsername`—, así que los 68 llamadores responden 404 como
+  a una cuenta eliminada; `EmailVerificationMaintenance.purgeStale` va cuenta por cuenta en
+  transacciones propias y una referencia extraviada se registra y se salta.
+  `EmailVerificationFlowTest` (+2).
+
 ## [2.134.0] — 2026-10-19
 
 ### Añadido

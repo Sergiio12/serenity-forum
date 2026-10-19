@@ -113,11 +113,8 @@ public class UserService {
     @Transactional(readOnly = true)
     public MemberProfileDto getProfile(String username, String viewerUsername) {
         // A sign-up that has not opened its link is not a member yet (ADR 0035):
-        // its profile does not exist for anybody, exactly like the name in the
-        // directory, so a pending registration cannot be confirmed from outside.
-        ForumUser user = userRepository.findByUsername(username)
-                .filter(found -> found.getEmailVerifiedAt() != null)
-                .orElseThrow(() -> new NotFoundException("Usuario", username));
+        // findByUsername already hides it, here and in every other lookup.
+        ForumUser user = requireUser(username);
         List<UserTrophyDto> trophies = trophyService.listEarnedByUser(user);
         boolean ownProfile = viewerUsername != null && viewerUsername.equals(username);
         boolean selfView = viewerUsername == null || ownProfile;
