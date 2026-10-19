@@ -191,11 +191,11 @@ por qué.
 
 | Método | Ruta                                   | Descripción                       |
 | ------ | -------------------------------------- | --------------------------------- |
-| GET    | `/notifications?page&size&unread`, `…/unread-count` | Campana; `unread=true` lista solo las no leídas. Cada aviso lleva `threadKey` y, si ocurrió en un mensaje que aún existe, `postId`/`postKey` para abrir su página. `message` se compone en el idioma de `Accept-Language` (es/en; ADR 0030) a partir de la plantilla y los argumentos guardados; los avisos anteriores a v2.117.0 y los que no cupieron salen en español tal como se guardaron |
+| GET    | `/notifications?page&size&unread`, `…/unread-count` | Campana; `unread=true` lista solo las no leídas. Cada aviso lleva `threadKey` y, si ocurrió en un mensaje que aún existe, `postId`/`postKey` para abrir su página. `message` se compone en el idioma de `Accept-Language` (es/en; ADR 0030) a partir de la plantilla y los argumentos guardados; los avisos anteriores a v2.117.0 y los que no cupieron salen en español tal como se guardaron. `actorUsername` es `null` en los avisos del equipo (sanción, veredicto, apelación, hilo moderado, rol, advertencia, seguridad): los firma el equipo, no una persona (S-36) |
 | POST   | `/notifications/{id}/read`, `/read-all`| Marcar leídas                     |
 | DELETE | `/notifications/{id}`                  | Borrar una notificación propia    |
 | POST   | `/notifications/stream-ticket`         | Ticket efímero (60 s, un uso) para abrir el flujo SSE |
-| GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica. El `message` del evento `notification` —y el del Web Push— va en el idioma de la cuenta (`lang`), español si no se eligió |
+| GET    | `/notifications/stream?ticket=`        | Flujo en vivo (EventSource); el viejo `?token=` ya no autentica. Se cierra desde el servidor al revocar las sesiones (cambio de contraseña, `logout-sessions`, restablecimiento, reinicio de 2FA; S-37); como mucho 8 tickets pendientes por cuenta. El `message` del evento `notification` —y el del Web Push— va en el idioma de la cuenta (`lang`), español si no se eligió |
 | GET    | `/notifications/push/config`           | Capacidad Web Push y clave pública VAPID; devuelve solo el estado del miembro autenticado |
 | PUT    | `/notifications/push/subscription`     | Registra o rota `{endpoint, keys: {p256dh, auth}}`; responde `201` con el estado del dispositivo |
 | POST   | `/notifications/push/subscription/status` | Comprueba si el endpoint exacto pertenece al miembro, sin revelar el dueño de otro dispositivo |

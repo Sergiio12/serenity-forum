@@ -80,8 +80,28 @@ public class NotificationStreamService {
         return emitter;
     }
 
+    /**
+     * Closes every stream of a member, now: the sessions were revoked and a
+     * channel that was opened with one of them must not outlive it (S-37).
+     * The browser's EventSource will try to reconnect and get a 401 for its
+     * old ticket; a tab that is still signed in asks for a new one.
+     */
+    public void disconnect(String username) {
+        List<SseEmitter> list = emitters.remove(username);
+        if (list == null) {
+            return;
+        }
+        for (SseEmitter emitter : list) {
+            try {
+                emitter.complete();
+            } catch (RuntimeException alreadyClosed) {
+                // The tab had gone away on its own; nothing left to release.
+            }
+        }
+    }
+
     /** Streams currently open for one member, for the tests of the ceiling. */
-    int openStreams(String username) {
+    public int openStreams(String username) {
         List<SseEmitter> list = emitters.get(username);
         return list == null ? 0 : list.size();
     }

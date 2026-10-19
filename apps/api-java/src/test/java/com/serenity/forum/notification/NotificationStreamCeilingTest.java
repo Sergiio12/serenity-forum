@@ -13,6 +13,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NotificationStreamCeilingTest {
 
     @Test
+    void revokingTheSessionsClosesEveryOpenStream() {
+        NotificationStreamService streams = new NotificationStreamService();
+        streams.subscribe("revocada");
+        streams.subscribe("revocada");
+        streams.subscribe("ajena");
+
+        streams.disconnect("revocada");
+
+        assertThat(streams.openStreams("revocada")).isZero();
+        assertThat(streams.openStreams("ajena")).isEqualTo(1);
+        streams.disconnect("nadie");
+        streams.stop();
+    }
+
+    @Test
     void theOldestStreamGivesWayWhenAMemberOpensTooMany() {
         NotificationStreamService streams = new NotificationStreamService();
 

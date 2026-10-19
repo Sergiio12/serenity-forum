@@ -469,6 +469,29 @@ Sin residuos de pasadas anteriores en cola. Siguientes candidatos: las notificac
 resolver/descartar una denuncia envía al denunciante (qué dicen, y si revelan al revisor),
 los tickets del canal de eventos (`stream`) y el exportador de actividad.
 
+## Decimoquinta pasada (2026-10-19, v2.136.1): quién firma los avisos del equipo y cuánto vive el canal en vivo
+
+Foco: los tres candidatos que dejó la pasada anterior. Método: lectura de cada
+`notificationService.notify(...)` (cierre de denuncias, sanciones, cambios de rol, apelaciones,
+filtro de palabras), de `NotificationService` (filtro de ignorados y `toDto`), de la plantilla
+de la campana en la SPA, de `StreamTickets`, `NotificationStreamService` y los cuatro puntos
+que suben `tokenVersion` (`AuthService.changePassword`/`revokeSessions`,
+`PasswordResetService.reset`, `SecondFactorRecoveryService.reset`), y del exportador
+(`MemberExportService`, `MemberActivityExporter`). El exportador salió limpio: las denuncias
+presentadas viajan sin revisor ni nota, las apelaciones sin quién resolvió y los privados solo
+los escritos por el propio miembro. Los otros dos frentes no.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-36 | MEDIO | **Los avisos del equipo llevaban nombre.** Los textos de sanción, veredicto de denuncia, cierre de apelación o moderación de hilo eran anónimos a propósito, pero `NotificationDto.actorUsername` copiaba al moderador y la SPA lo imprimía («· por {nombre}») al denunciante y al sancionado: la cadena de represalia que los textos evitaban quedaba servida por el DTO. Además el filtro de ignorados de `NotificationService.notify` descartaba el aviso cuando el destinatario ignoraba al autor: una sanción o un veredicto firmados por un miembro con permisos delegados (ADR 0033) **no llegaban** a quien ignoraba a esa persona. | corregido: `NotificationType.fromTheTeam()` (THREAD_MODERATED, SANCTION, SANCTION_LIFTED, ROLE_CHANGE, REPORT_CLOSED, APPEAL_RESOLVED, WARNING, SECURITY) sale al DTO con `actorUsername` nulo y ningún «ignorar» lo retiene; `actor_id` sigue en la fila para la auditoría. SOLUTION, APPEAL_FILED y SAFETY_SIGNAL siguen firmados porque van al equipo o al autor. `NotificationFlowTest` (+1), `WordFilterFlowTest` |
+| S-37 | MEDIO | **El canal en vivo sobrevivía a la revocación.** `JwtAuthenticationFilter` compara `tokenVersion` en cada petición, pero el `SseEmitter` de `/api/notifications/stream` se abre sin tiempo límite: tras cambiar la contraseña, «cerrar las demás sesiones», usar un enlace de restablecimiento o un reinicio de 2FA por el equipo, la pestaña del dispositivo perdido seguía recibiendo los avisos (y sus extractos) de la cuenta hasta cerrarse sola. Y `POST /stream-ticket` dejaba a una cuenta acumular tickets pendientes sin techo durante 60 s. | corregido: `SessionRevoker.revokeAll` sube la versión **y** cierra todos los emisores del miembro (`NotificationStreamService.disconnect`); los cuatro puntos de revocación pasan por él. `StreamTickets` limita a 8 tickets pendientes por cuenta (cae el más antiguo). `AuthFlowTest` (canal abierto → `logout-sessions` → 0 abiertos), `NotificationStreamCeilingTest` (+1), `StreamTicketsTest` (+1) |
+
+Residuo conocido, sin cambio: la expulsión (ban) no sube `tokenVersion` —las escrituras ya se
+bloquean en `SanctionWriteInterceptor`— y por tanto tampoco cierra el canal; el expulsado sigue
+leyendo lo que podría leer anónimo. Siguientes candidatos: cobertura del borrado de cuenta
+(`conversation_participants`, `profile_posts`), pestañas de consola de la SPA por permiso
+efectivo en lugar de por rol, el ayudante `forBan` sin uso.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

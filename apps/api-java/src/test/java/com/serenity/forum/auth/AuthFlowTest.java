@@ -1,7 +1,9 @@
 package com.serenity.forum.auth;
 
+import com.serenity.forum.notification.NotificationStreamService;
 import com.serenity.forum.support.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,6 +16,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Integration tests for the authentication flow.
  */
 class AuthFlowTest extends BaseIntegrationTest {
+
+    @Autowired
+    private NotificationStreamService streams;
 
     @Test
     void registersLogsInAndExposesCurrentMember() throws Exception {
@@ -138,9 +143,13 @@ class AuthFlowTest extends BaseIntegrationTest {
                 """;
         postAs("/api/auth/register", null, registration).andExpect(status().isCreated());
         String token = login(account, "Serenidad123");
+        // A live channel opened with the session dies with it (S-37).
+        streams.subscribe(account);
+        assertThat(streams.openStreams(account)).isEqualTo(1);
 
         postAs("/api/auth/logout-sessions", token, null).andExpect(status().isNoContent());
         getAs("/api/auth/me", token).andExpect(status().isUnauthorized()); // este también muere
+        assertThat(streams.openStreams(account)).isZero();
 
         // Solo murieron las sesiones: el mismo identificador vuelve a entrar sin problema.
         String backIn = """

@@ -40,4 +40,19 @@ public enum NotificationType {
             default -> false;
         };
     }
+
+    /**
+     * Notices the team signs as a whole (S-36): the member reads the verdict,
+     * the sanction or the warning, never who typed it —the moderation log
+     * keeps that for the staff—, and no «ignore» can hold them back. The
+     * staff-facing ones (a signal, an appeal to review) are not here: their
+     * actor is the member concerned, which is the point.
+     */
+    public boolean fromTheTeam() {
+        return switch (this) {
+            case THREAD_MODERATED, SANCTION, SANCTION_LIFTED, ROLE_CHANGE, REPORT_CLOSED, APPEAL_RESOLVED,
+                 WARNING, SECURITY -> true;
+            default -> false;
+        };
+    }
 }

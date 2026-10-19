@@ -68,6 +68,7 @@ public class AuthService {
     private final UserLoginIpRepository loginIps;
     private final EmailVerificationService emailVerification;
     private final AccountSecurityMailer securityMail;
+    private final SessionRevoker sessions;
 
     /**
      * Short-lived second-factor challenges (TOTP enabled): the password was
@@ -85,7 +86,8 @@ public class AuthService {
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
             UserMapper userMapper, SiteConfigService siteConfig, InviteService invites, AuditService audit,
             TotpService totp, UserLoginIpRepository loginIps, EmailVerificationService emailVerification,
-            AccountSecurityMailer securityMail) {
+            AccountSecurityMailer securityMail, SessionRevoker sessions) {
+        this.sessions = sessions;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -410,7 +412,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         // Every previously issued session dies here; the caller receives a
         // fresh token so the current device stays signed in.
-        user.setTokenVersion(user.getTokenVersion() + 1);
+        sessions.revokeAll(user);
         userRepository.save(user);
         audit.record(username, "password_changed",
                 "La contraseña se actualizó; las demás sesiones quedaron invalidadas.");
@@ -427,7 +429,7 @@ public class AuthService {
     @Transactional
     public void revokeSessions(String username) {
         ForumUser user = requireUser(username);
-        user.setTokenVersion(user.getTokenVersion() + 1);
+        sessions.revokeAll(user);
         userRepository.save(user);
         audit.record(username, "sessions_revoked",
                 "El miembro cerró la sesión en todos los dispositivos.");

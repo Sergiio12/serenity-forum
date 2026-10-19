@@ -133,6 +133,43 @@ class NotificationFlowTest extends BaseIntegrationTest {
         var notifications = jsonOf(getAs("/api/notifications", memberToken));
         assertThat(notifications.path("items").get(0).path("type").asText()).isEqualTo("SANCTION_LIFTED");
         assertThat(notifications.path("items").get(1).path("type").asText()).isEqualTo("SANCTION");
+        // Neither notice names the moderator: the team signs them (S-36).
+        assertThat(notifications.path("items").get(0).path("actorUsername").isNull()).isTrue();
+        assertThat(notifications.path("items").get(1).path("actorUsername").isNull()).isTrue();
+    }
+
+    @Test
+    void teamNoticesCarryNoNameAndNoIgnoreHoldsThemBack() throws Exception {
+        String reporter = registerNamed("quejosa");
+        String reporterToken = login(reporter, "Serenidad123");
+        String author = registerNamed("autora");
+        String authorToken = login(author, "Serenidad123");
+        String staff = demoToken("EquipoSerenidad");
+        String admin = demoToken("admin");
+
+        // A report verdict reaches the reporter without the handler's name.
+        long threadId = createThread(authorToken, "ansiedad", "Hilo denunciable", "Texto cualquiera");
+        long reportId = jsonOf(postAs("/api/reports", reporterToken,
+                "{\"postId\":" + firstPostId(threadId) + ",\"reason\":\"spam\",\"category\":\"SPAM\"}")
+                .andExpect(status().isCreated())).path("id").asLong();
+        postAs("/api/reports/" + reportId + "/dismiss", staff, "{\"note\":\"no lo es\"}").andExpect(status().isOk());
+        var verdict = jsonOf(getAs("/api/notifications", reporterToken)).path("items").get(0);
+        assertThat(verdict.path("type").asText()).isEqualTo("REPORT_CLOSED");
+        assertThat(verdict.path("actorUsername").isNull()).isTrue();
+        assertThat(verdict.path("message").asText()).doesNotContain("EquipoSerenidad");
+
+        // A member who ignores a delegated moderator still receives the sanction.
+        String delegate = registerNamed("delegado");
+        putAs("/api/admin/users/" + delegate + "/permissions", admin,
+                "{\"grants\":[{\"permission\":\"moderation.bans\",\"allowed\":true}]}").andExpect(status().isOk());
+        putAs("/api/members/" + delegate + "/ignore", authorToken, "{}").andExpect(status().isNoContent());
+        long before = unreadCount(authorToken);
+        postAs("/api/moderation/users/" + author + "/mute", login(delegate, "Serenidad123"),
+                "{\"hours\":1,\"reason\":\"prueba\"}").andExpect(status().isNoContent());
+        assertThat(unreadCount(authorToken)).isEqualTo(before + 1);
+        var sanction = jsonOf(getAs("/api/notifications", authorToken)).path("items").get(0);
+        assertThat(sanction.path("type").asText()).isEqualTo("SANCTION");
+        assertThat(sanction.path("actorUsername").isNull()).isTrue();
     }
 
     @Test

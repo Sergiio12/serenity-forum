@@ -227,7 +227,8 @@ class WordFilterFlowTest extends BaseIntegrationTest {
         // the approval names the message, now visible: the bell opens its page
         JsonNode ok = jsonOf(getAs("/api/notifications", memberToken)).path("items").get(0);
         assertThat(ok.path("type").asText()).isEqualTo("THREAD_MODERATED");
-        assertThat(ok.path("actorUsername").asText()).isEqualTo("admin");
+        // the verdict is signed by the team, not by a person (S-36)
+        assertThat(ok.path("actorUsername").isNull()).isTrue();
         assertThat(ok.path("message").asText()).contains("ya es visible");
         assertThat(ok.path("postKey").asText()).isEqualTo(approved.path("publicKey").asText());
 

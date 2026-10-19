@@ -46,11 +46,13 @@ public class SecondFactorRecoveryService {
     private final SettingsService settings;
     private final SiteConfigService site;
     private final ServerMessages messages;
+    private final SessionRevoker sessions;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public SecondFactorRecoveryService(UserRepository users, ModerationService moderation,
             NotificationService notifications, AuditService audit, OutboundMail mail, SettingsService settings,
-            SiteConfigService site, ServerMessages messages) {
+            SiteConfigService site, ServerMessages messages, SessionRevoker sessions) {
+        this.sessions = sessions;
         this.users = users;
         this.moderation = moderation;
         this.notifications = notifications;
@@ -86,7 +88,7 @@ public class SecondFactorRecoveryService {
         target.setTotpEnabled(false);
         target.setTotpSecret(null);
         // Whoever held a session dies with the factor: the owner signs in again with the password.
-        target.setTokenVersion(target.getTokenVersion() + 1);
+        sessions.revokeAll(target);
         users.save(target);
         moderation.log(adminUsername, ModAction.RESET_SECOND_FACTOR, TARGET_USER, target.getUsername(), null);
         audit.record(adminUsername, "totp_reset", "Verificación en dos pasos restablecida a " + target.getUsername()

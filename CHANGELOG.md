@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.136.1] — 2026-10-19
+
+### Seguridad
+
+- **S-36** (`docs/security/AUDITORIA-2026-10.md`, decimoquinta pasada): los avisos del equipo
+  (sanción, veredicto de denuncia, apelación resuelta, hilo moderado, cambio de rol,
+  advertencia del filtro, seguridad) llegaban con `actorUsername` y la campana imprimía
+  «· por {moderador}» al denunciante y al sancionado; además un «ignorar» sobre un miembro con
+  permisos delegados retenía sus sanciones y veredictos. `NotificationType.fromTheTeam()`:
+  salen sin nombre y ningún ignorado los frena; `actor_id` sigue en la fila para la auditoría.
+  `NotificationFlowTest` (+1), `WordFilterFlowTest`.
+- **S-37**: el flujo SSE de la campana seguía entregando avisos tras cambiar la contraseña,
+  «cerrar las demás sesiones», restablecer por correo o un reinicio de 2FA por el equipo
+  (`tokenVersion` solo se comprueba por petición). `SessionRevoker.revokeAll` sube la versión
+  y cierra los emisores abiertos del miembro; `StreamTickets` limita a 8 tickets pendientes
+  por cuenta. `AuthFlowTest`, `NotificationStreamCeilingTest` (+1), `StreamTicketsTest` (+1).
+
 ## [2.136.0] — 2026-10-19
 
 ### Seguridad

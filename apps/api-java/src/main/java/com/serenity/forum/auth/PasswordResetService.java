@@ -45,6 +45,7 @@ public class PasswordResetService {
     private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
 
     private final OutboundMail mail;
+    private final SessionRevoker sessions;
     private final MailTokenService tokens;
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
@@ -66,7 +67,9 @@ public class PasswordResetService {
     public PasswordResetService(OutboundMail mail, MailTokenService tokens, UserRepository users,
             PasswordEncoder passwordEncoder, SettingsService settings, SiteConfigService site,
             ServerMessages messages, AuditService audit, RateLimiter limiter, EmailVerificationService verification,
+            SessionRevoker sessions,
             @Value("${serenity.public-base-url:http://localhost:4200}") String publicBaseUrl) {
+        this.sessions = sessions;
         this.mail = mail;
         this.tokens = tokens;
         this.users = users;
@@ -139,7 +142,7 @@ public class PasswordResetService {
         }
         PasswordPolicy.require(newPassword, user.getUsername(), user.getEmail());
         user.setPasswordHash(passwordEncoder.encode(newPassword));
-        user.setTokenVersion(user.getTokenVersion() + 1);
+        sessions.revokeAll(user);
         users.save(user);
         audit.record(user.getUsername(), "password_reset",
                 "Contraseña restablecida desde el enlace del correo; todas las sesiones quedaron invalidadas.");

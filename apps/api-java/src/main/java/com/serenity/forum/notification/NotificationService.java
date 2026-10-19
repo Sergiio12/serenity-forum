@@ -94,8 +94,10 @@ public class NotificationService {
             return;
         }
         // Whoever is ignored does not ring the bell: mentions, likes, replies
-        // or follows from that member never reach this recipient.
-        if (ignores.existsByIgnorerIdAndIgnoredId(recipient.getId(), actor.getId())) {
+        // or follows from that member never reach this recipient. A notice
+        // from the team is not from a person: ignoring a member who holds a
+        // delegated permission must not swallow their sanction (S-36).
+        if (!type.fromTheTeam() && ignores.existsByIgnorerIdAndIgnoredId(recipient.getId(), actor.getId())) {
             return;
         }
         UserSettings settings = settingsRepository.findByUserId(recipient.getId()).orElse(null);
@@ -285,8 +287,11 @@ public class NotificationService {
                     : notification.getType() == NotificationType.MESSAGE ? conversationKeys.get(linkId)
                     : threadKeys.get(linkId);
             String postKey = notification.getPostId() == null ? null : postKeys.get(notification.getPostId());
+            // The row keeps the actor for the audit; the member does not get
+            // the name behind a team notice (S-36).
+            boolean signed = notification.getActor() != null && !notification.getType().fromTheTeam();
             rendered.add(new NotificationDto(notification.getId(),
-                    notification.getActor() == null ? null : notification.getActor().getUsername(),
+                    signed ? notification.getActor().getUsername() : null,
                     notification.getType().name(), linkId, threadKey,
                     notification.getPostId(), postKey,
                     notification.getThreadTitle(), textOf(notification, locale), notification.getReadAt() != null,
