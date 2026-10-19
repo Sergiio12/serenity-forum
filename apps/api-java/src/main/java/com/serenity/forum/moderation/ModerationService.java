@@ -9,6 +9,7 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
+import com.serenity.forum.post.PostVisibility;
 import com.serenity.forum.profilepost.ProfilePost;
 import com.serenity.forum.profilepost.WallStores;
 import com.serenity.forum.safety.SafetySignalService;
@@ -118,6 +119,9 @@ public class ModerationService {
         } else {
             Post post = postRepository.findWithRelationsById(request.postId())
                     .orElseThrow(() -> new NotFoundException("Mensaje", request.postId()));
+            // What the reporter cannot read, the reporter cannot report: the
+            // answer (with the excerpt) would otherwise show held content.
+            PostVisibility.require(post, reporter);
             if (post.getAuthor().isStaff()) {
                 throw new BadRequestException(
                         "Los mensajes del equipo del foro no se pueden denunciar. Escribe a la administración"

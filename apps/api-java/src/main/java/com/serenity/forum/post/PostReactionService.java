@@ -61,6 +61,7 @@ public class PostReactionService {
         if (type == null) {
             throw new BadRequestException("Reacción desconocida.");
         }
+        PostVisibility.require(post, member);
         ForumUser author = post.getAuthor();
         if (author.getId().equals(member.getId())) {
             throw new ForbiddenException("No puedes reaccionar a tu propio mensaje.");

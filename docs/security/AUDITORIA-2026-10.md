@@ -385,6 +385,32 @@ historial propio; puede abandonarlas). El 403 al responder en una conversación 
 sí es distinguible de un ajuste de privacidad; se aceptó frente a la alternativa de
 guardar el mensaje y ocultarlo (engañar al autor sobre si fue entregado).
 
+## Undécima pasada (2026-10-19, v2.133.1): denuncias y apelaciones desde el lado del miembro
+
+Foco: qué ve quien denuncia, qué ve quien es denunciado, qué puede hacer una cuenta
+corriente con un identificador numérico. Método: lectura de `ModerationService.create`,
+`AppealService`, `ReportDto`, `PostVisibility`; prueba en vivo con una cuenta recién
+registrada (primer mensaje retenido por la cuarentena) y otra cuenta corriente.
+
+Lo que salió bien: una denuncia por contenido exige exactamente un objetivo, 400 caracteres
+de motivo, presupuesto `reports-per-hour`, no se denuncia al equipo ni a una misma, y una
+segunda denuncia abierta sobre lo mismo es 409; la cola y las apelaciones son solo del
+equipo (perímetro S-27 + permiso granular); una apelación por sanción, solo del propio
+sancionado, la resuelve quien la tiene asignada o un ADMIN; quien denuncia no recibe el
+nombre de quien revisa salvo por la respuesta de creación (vacío hasta que se resuelve).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-32 | ALTO | **Leer contenido retenido denunciándolo.** `POST /reports` devolvía la denuncia con un extracto de 320 caracteres del mensaje, su autor y el título del hilo —útil para la cola— pero no aplicaba la regla de visibilidad de los mensajes: con el id numérico (secuencial) de un mensaje **en cuarentena** o de un hilo **retirado por el equipo**, cualquier miembro leía lo que la página del hilo le negaba con 404 (comprobado en vivo: hilo → 404, denuncia → 201 con el texto). Los primeros mensajes de quien acaba de llegar —los que la cuarentena retiene— son precisamente los más delicados de una comunidad de apoyo. Además dejaba una denuncia espuria en la cola. `POST /posts/{id}/react` tampoco la aplicaba (puntos y aviso al autor por un mensaje que no existe para quien reacciona). | corregido: `PostVisibility.require` (la misma regla que hilo, reactores y agradecimientos) se aplica antes de crear la denuncia y antes de reaccionar: 404 idéntico al de la página, sin fila en la cola. `ReportVisibilityFlowTest` (2) |
+| — | BAJO | `POST /moderation/appeals/{id}/assign` admitía reasignar una apelación ya resuelta (solo ruido en el registro). | corregido: 400 «ya fue resuelta» |
+
+Verificación: `ReportVisibilityFlowTest`, `NewcomerQuarantineFlowTest`; suite H2 completa;
+checkstyle; gates habituales. En vivo tras reiniciar: la misma denuncia que antes daba
+`201` con el extracto da `404` y la cola no crece.
+
+**Límites.** Las publicaciones del muro no tienen estado retenido (la cuarentena es de
+hilos); si algún día lo tuvieran, la denuncia del muro debe aplicar la misma regla.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

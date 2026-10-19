@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.133.1] — 2026-10-19
+
+### Seguridad
+
+- **Denunciar ya no sirve para leer lo retenido** (S-32, `docs/security/AUDITORIA-2026-10.md`,
+  BACKLOG B-66): `POST /reports` devolvía un extracto del mensaje denunciado sin aplicar la
+  regla de visibilidad, así que un id numérico bastaba para leer un mensaje en cuarentena o
+  de un hilo retirado; ahora responde el mismo 404 que la página del hilo y no crea la
+  denuncia. Reaccionar a un mensaje retenido tampoco es posible. Reasignar una apelación ya
+  resuelta responde 400.
+
 ## [2.133.0] — 2026-10-19
 
 ### Seguridad

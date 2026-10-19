@@ -89,6 +89,9 @@ public class AppealService {
     @Transactional
     public AppealDto assign(long appealId, String moderatorUsername, String assigneeUsername) {
         Appeal appeal = requireAppeal(appealId);
+        if (appeal.getStatus() != AppealStatus.PENDING) {
+            throw new BadRequestException("Esa apelación ya fue resuelta.");
+        }
         ForumUser assignee = assigneeUsername == null || assigneeUsername.isBlank()
                 ? requireUser(moderatorUsername)
                 : requireStaff(assigneeUsername);
