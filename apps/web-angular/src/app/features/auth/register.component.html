@@ -14,6 +14,7 @@
       <h1 class="auth-title">{{ 'Revisa tu correo' | t }}</h1>
       <p>{{ 'Hemos escrito a {address}. Abre el enlace que encontrarás allí para activar tu cuenta: caduca en 48 horas.' | t: { address } }}</p>
       <p class="muted">{{ 'Si no te llega en unos minutos, mira en la carpeta de correo no deseado. Si esa dirección ya tenía una cuenta, el mensaje te recordará con qué usuario entrar.' | t }}</p>
+      <p class="muted">{{ 'Si el enlace caduca o pierdes el correo, entra con tu usuario y contraseña: te enviaremos uno nuevo.' | t }}</p>
       <p class="auth-switch muted"><a routerLink="/login" [queryParams]="loginParams()">{{ 'Ir a entrar' | t }}</a></p>
     </section>
   } @else {
@@ -80,6 +81,10 @@
         <input type="checkbox" [ngModel]="confirmsAge()" (ngModelChange)="confirmsAge.set($event)" name="age" />
         <span>{{ 'Tengo {age} años o más. Serenity es una comunidad para personas de esa edad en adelante; si tienes menos, en la' | t: { age: minimumAge() } }} <a routerLink="/ayuda">{{ 'página de ayuda' | t }}</a> {{ 'hay líneas pensadas para ti.' | t }}</span>
       </label>
+
+      @if (error()) {
+        <p class="field-error" role="alert">{{ error() }}</p>
+      }
 
       <button class="btn btn-brand btn-block" type="submit" [disabled]="sending() || !acceptsRules() || !confirmsAge()">
         {{ sending() ? ('Creando cuenta…' | t) : ('Crear cuenta' | t) }}

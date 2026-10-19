@@ -4,6 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.130.1] — 2026-10-19
+
+### Corregido
+
+- **Alta de cuenta sin respuesta ante un error** (U-13, `docs/UI-AUDIT-2026-10.md`): la pantalla
+  de registro guardaba el error del servidor pero no lo mostraba; un nombre o correo ya en uso,
+  un código de invitación rechazado o un 429 dejaban el formulario mudo. Ahora aparece como
+  alerta bajo las casillas, con las mismas palabras que devuelve la API. La prueba de alta
+  consulta el DOM, no solo la señal.
+- La pantalla «Revisa tu correo» explica cómo obtener otro enlace de activación (entrar con
+  usuario y contraseña lo reenvía).
+
+### Seguridad
+
+- Revisión de la ronda sobre el área de alta y recuperación: todas las rutas públicas de
+  `/api/auth` siguen tras `LoginRateGuard` (alta, sondeo de usuario, restablecimiento,
+  verificación), el correo se compara sin distinguir mayúsculas y la respuesta al
+  restablecimiento es uniforme (ADR 0036). Sin hallazgos nuevos.
+
 ## [2.130.0] — 2026-10-19
 
 ### Seguridad

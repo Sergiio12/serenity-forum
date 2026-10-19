@@ -156,6 +156,10 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.submit();
     expect(component.error()).toBe('Ya existe una cuenta con ese correo.');
     expect(component.sending()).toBe(false);
+    // Lo que importa es que la persona lo lea: en la tarjeta, como alerta.
+    fixture.detectChanges();
+    const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Ya existe una cuenta con ese correo.');
   });
 
   it('con verificación por correo, el alta no navega: muestra a qué dirección se escribió', () => {

@@ -7,7 +7,6 @@ import { MINIMUM_AGE } from '../../core/age-policy';
 import { passwordProblem } from '../../core/password-policy';
 import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
-import { FeedbackService } from '../../core/feedback.service';
 import { safeReturnUrl } from '../../core/return-url';
 import { problemMessage } from '../../core/problem-detail';
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
@@ -33,7 +32,6 @@ export class RegisterComponent {
   private readonly api = inject(ForumApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly toast = inject(FeedbackService);
   private readonly i18n = inject(I18nService);
 
   /**
