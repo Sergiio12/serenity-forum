@@ -15,7 +15,8 @@
 //       { "name": "inicio", "path": "/" },
 //       { "name": "hilo", "path": "/t/1", "user": "paso_a_paso", "full": true },
 //       { "name": "admin-oscuro", "path": "/admin", "user": "admin", "theme": "dark",
-//         "width": 1280, "height": 900, "clicks": [".tabs button:nth-child(4)"], "delay": 800 }
+//         "width": 1280, "height": 900, "clicks": [".tabs button:nth-child(4)"], "delay": 800 },
+//       { "name": "miembros-en", "path": "/miembros", "user": "admin", "lang": "en" }
 //     ]
 //   }
 //
@@ -107,13 +108,19 @@ for (const shot of plan.shots) {
   const session = shot.user ? await login(shot.user) : null;
   // Una ruta inexistente carga la aplicación sin datos: ahí se deja la sesión.
   await page.goto(base + '/__preparar-captura', { waitUntil: 'domcontentloaded' });
-  await page.evaluate((s, theme) => {
+  await page.evaluate((s, theme, lang) => {
     sessionStorage.clear();
     if (s) {
       sessionStorage.setItem('serenity.session', JSON.stringify({ token: s.token, user: s.user }));
     }
     localStorage.setItem('serenity.theme', theme);
-  }, session, shot.theme ?? 'light');
+    // Sin `lang` manda la cuenta (o el navegador), como en la aplicación.
+    if (lang) {
+      localStorage.setItem('serenity.lang', lang);
+    } else {
+      localStorage.removeItem('serenity.lang');
+    }
+  }, session, shot.theme ?? 'light', shot.lang ?? null);
   await page.goto(base + shot.path, { waitUntil: 'networkidle0', timeout: 60000 });
   if (shot.waitFor) {
     await page.waitForSelector(shot.waitFor, { timeout: 15000 }).catch(() => problems.push('WAIT ' + shot.waitFor));

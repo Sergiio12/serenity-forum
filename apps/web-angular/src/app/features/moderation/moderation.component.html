@@ -291,7 +291,7 @@
 
         <p class="reason">«{{ report.reason }}»</p>
         <p class="target">
-          {{ 'Denunciado por' | t }} <strong>{{ report.reporterUsername }}</strong> en
+          {{ 'Denunciado por' | t }} <strong>{{ report.reporterUsername }}</strong> {{ 'en||lugar' | t }}
           @if (report.contextType === 'MURO') {
             <a [routerLink]="['/miembros', report.contextOwner]">{{ report.contextLabel }}</a>
           } @else if (report.contextType === 'HILO') {
@@ -715,8 +715,9 @@
         <div><dt>{{ 'Rol' | t }}</dt>
           <dd>{{ dossier.staff ? ('Equipo del foro' | t) : ('Miembro' | t) }} · {{ 'desde {when}' | t: { when: dossier.joinedAt | timeAgo } }}</dd></div>
         <div [class.alert]="dossier.warningPoints > 0"><dt>{{ 'Puntos de aviso' | t }}</dt>
-          <dd>{{ dossier.warningPoints }} en {{ dossier.warningCount }}
-            {{ dossier.warningCount === 1 ? ('aviso' | t) : ('avisos' | t) }}</dd></div>
+          <dd>{{ dossier.warningCount === 1
+            ? ('{points} en {count} aviso' | t: { points: dossier.warningPoints, count: dossier.warningCount })
+            : ('{points} en {count} avisos' | t: { points: dossier.warningPoints, count: dossier.warningCount }) }}</dd></div>
         <div [class.alert]="dossier.openContentReports > 0"><dt>{{ 'Contenido denunciado' | t }}</dt>
           <dd>{{ '{open} abiertas de {total}' | t: { open: dossier.openContentReports, total: dossier.contentReports } }}</dd></div>
         <div><dt>{{ 'Denuncias presentadas' | t }}</dt><dd>{{ dossier.reportsFiled }}</dd></div>

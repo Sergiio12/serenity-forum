@@ -20,8 +20,10 @@ proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza
   `Miembros`, `Notificaciones`, `Conectados`, `Etiquetas`, `Trofeos`, `Vigilados`,
   `Novedades` y la del perfil) y las etiquetas de tipo de las notificaciones
   («Respuesta», «Mención», «Sanción levantada»…) no pasaban por el catálogo; también el
-  botón «Iniciar sesión» del aviso de sesión caducada y «Todas las acciones» del filtro
-  del historial. +20 claves en `en.json`.
+  botón «Iniciar sesión» del aviso de sesión caducada, «Todas las acciones» del filtro
+  del historial, el «en» de «Denunciado por X en …» y «N en M avisos» del expediente.
+  +23 claves en `en.json`. `ui-shots.mjs` admite `"lang"` por captura para revisar la
+  interfaz inglesa.
 
 ### Seguridad
 
