@@ -59,6 +59,21 @@ public class LoginRateGuard {
     }
 
     /**
+     * Throws 429 past the hourly password-reset requests of an address: the
+     * endpoint answers the same for every identifier, so the only thing a
+     * sweep could achieve is mailing members, and this keeps that to a trickle.
+     * Shares the sign-up budget: both are "create or recover an account".
+     */
+    public void checkPasswordReset(String clientIp) {
+        String key = "password-reset|" + clientIp;
+        if (!limiter.tryAcquire(key, limits.registerPerHour(), REGISTER_WINDOW)) {
+            throw new TooManyAttemptsException(
+                    "Demasiadas solicitudes de restablecimiento desde esta dirección. Inténtalo más tarde.",
+                    limiter.retryAfter(key));
+        }
+    }
+
+    /**
      * Throws 429 past the hourly username probes: the availability check is
      * an open endpoint, so without a wall it doubles as an enumeration
      * oracle of registered names. The limit is sized for forms —debounced

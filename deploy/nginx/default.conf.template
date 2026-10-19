@@ -93,7 +93,7 @@ server {
     # bloques a través del fragmento.
     set $api_upstream "${SERENITY_API_UPSTREAM}";
 
-    location ~ ^/api/auth/(?:login|login/verify|register|verify-email|change-password|logout-sessions|2fa/) {
+    location ~ ^/api/auth/(?:login|login/verify|register|verify-email|password-reset|change-password|logout-sessions|2fa/) {
         limit_req zone=serenity_auth burst=10 nodelay;
         include /etc/nginx/snippets/api-proxy.conf;
     }

@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.125.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.126.0-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -608,6 +608,10 @@ Todo lo siguiente está operativo y verificado por los tests.
   en las etiquetas que sigues y lo más comentado; nunca mensajes privados ni extractos, y sin
   novedades no se envía. Cada correo lleva una baja de un clic que funciona sin sesión. Solo
   existe si el despliegue configura un relé SMTP (`SERENITY_MAIL_HOST`).
+- **Con ese mismo relé, el alta verifica el correo y la contraseña se recupera sola**
+  (ADR 0035, 0036): la cuenta nueva entra desde el enlace del correo y el alta responde igual
+  exista o no la dirección; «¿Olvidaste tu contraseña?» envía un enlace de una hora y un solo
+  uso que cierra todas las sesiones y no abre ninguna. Sin relé, nada de esto cambia.
 
 ### Salud mental, el propósito del foro
 

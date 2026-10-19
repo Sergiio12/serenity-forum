@@ -202,3 +202,6 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+// Confirmation mark of the recovery pages (ADR 0036): same gesture as the mail links.
+.auth-card .mark { margin: 0 0 .4rem; color: var(--accent); text-align: center; }

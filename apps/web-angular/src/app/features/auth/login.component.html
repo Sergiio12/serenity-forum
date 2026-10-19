@@ -56,7 +56,7 @@
           <input type="checkbox" [ngModel]="remember()" (ngModelChange)="remember.set($event)" name="remember" />
           <span [attr.title]="'Solo recuerda tu apodo; jamás tu contraseña' | t">{{ 'Recuérdame' | t }}</span>
         </label>
-        <a class="auth-forgot" routerLink="/ayuda">{{ '¿Olvidaste tu contraseña?' | t }}</a>
+        <a class="auth-forgot" [routerLink]="passwordResetAvailable() ? '/contrasena/olvidada' : '/ayuda'">{{ '¿Olvidaste tu contraseña?' | t }}</a>
       </div>
 
       <button class="btn btn-primary btn-block" type="submit" [disabled]="sending()" [class.busy]="sending()">

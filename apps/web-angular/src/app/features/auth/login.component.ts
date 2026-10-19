@@ -38,6 +38,8 @@ export class LoginComponent {
 
   /** While the board is private the login becomes the front door for everyone. */
   readonly privateBoard = signal(false);
+  /** "I forgot my password" leads to the mail flow only when the forum can send mail (ADR 0036). */
+  readonly passwordResetAvailable = signal(false);
 
   /** In-app path to continue at after signing in; null means the home page. */
   readonly returnUrl = signal<string | null>(null);
@@ -57,7 +59,10 @@ export class LoginComponent {
       void this.router.navigateByUrl(this.destination());
       return;
     }
-    this.api.site().subscribe({ next: (config) => this.privateBoard.set(config.accessMode === 'PRIVATE') });
+    this.api.site().subscribe({ next: (config) => {
+      this.privateBoard.set(config.accessMode === 'PRIVATE');
+      this.passwordResetAvailable.set(config.passwordResetAvailable === true);
+    } });
     // "Recuérdame" prefills the identifier of the next visit; it never signs
     // in and never restores the password (that secret never persists).
     const saved = this.auth.rememberedId();

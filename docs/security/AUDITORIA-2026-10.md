@@ -279,4 +279,5 @@ cadenas de consulta ni `Referer` en ningún registro; `Referrer-Policy` ya era
 | — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |
 | S-18 | Despliegues **sin** remitente siguen respondiendo 409 al correo repetido: configurar `serenity.mail.host` activa la respuesta uniforme (ADR 0035) | README, `deploy/` |
 | S-19 | Un proxy o CDN delante de nginx escribe su propio registro: aplicarle el mismo criterio (sin cadena de consulta ni `Referer`) | operación |
+| — | El restablecimiento de contraseña por correo (ADR 0036, v2.126.0) hereda S-19 y S-20: enlace de un solo uso atado al hash, respuesta uniforme con envío en hilo aparte, sin sesión al confirmar; revisar al cambiar el TTL o el presupuesto por cuenta | `PasswordResetService` |
 | S-13/S-14 | Ejecutar `nginx -t` y `docker compose config` con la configuración nueva en un host con Docker; ajustar `limit_req` si el tráfico real lo pide | operación |

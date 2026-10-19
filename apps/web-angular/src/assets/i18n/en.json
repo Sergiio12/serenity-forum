@@ -1949,5 +1949,18 @@
   "registrarte de nuevo": "register again",
   "Correo confirmado": "E-mail confirmed",
   "Alta con correo ya registrado": "Sign-up with an already registered e-mail",
-  "Alta sin confirmar eliminada": "Unconfirmed sign-up removed"
+  "Alta sin confirmar eliminada": "Unconfirmed sign-up removed",
+  "Contraseña cambiada. Hemos cerrado la sesión en todos tus dispositivos: entra de nuevo con la nueva.": "Password changed. We have signed you out of all your devices: sign in again with the new one.",
+  "Contraseña nueva": "New password",
+  "De 10 a 72 caracteres, con mayúscula, minúscula y número; sin tu nombre de usuario dentro.": "10 to 72 characters, with an upper-case letter, a lower-case letter and a digit; without your username in it.",
+  "Dinos tu nombre de usuario o tu dirección de correo y te enviaremos un enlace para elegir una contraseña nueva.": "Tell us your username or your e-mail address and we will send you a link to choose a new password.",
+  "Elige una contraseña nueva": "Choose a new password",
+  "Enviarme el enlace": "Send me the link",
+  "Guardar y entrar de nuevo": "Save and sign in again",
+  "Pedir otro enlace": "Request another link",
+  "Recuperar la contraseña": "Recover your password",
+  "Si esa cuenta existe, le hemos escrito. Abre el enlace del correo para elegir una contraseña nueva: caduca en una hora.": "If that account exists, we have written to it. Open the link in the e-mail to choose a new password; it expires in one hour.",
+  "Si no te llega en unos minutos, mira en la carpeta de correo no deseado y comprueba que escribiste bien tu usuario o tu dirección.": "If it does not arrive within a few minutes, check your spam folder and make sure you typed your username or address correctly.",
+  "Usuario o correo electrónico": "Username or e-mail address",
+  "Contraseña restablecida por correo": "Password reset by e-mail"
 }

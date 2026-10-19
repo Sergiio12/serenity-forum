@@ -19,6 +19,8 @@ export const routes: Routes = [
   { path: 'ayuda', loadComponent: () => import('./features/help/help.component').then((m) => m.HelpComponent), title: 'Ayuda y recursos — Serenity' },
   { path: 'busqueda', loadComponent: () => import('./features/search/search.component').then((m) => m.SearchComponent), title: 'Búsqueda — Serenity' },
   { path: 'correo/confirmar', data: { action: 'confirm' }, loadComponent: () => import('./features/email-link/email-link.component').then((m) => m.EmailLinkComponent), title: 'Confirmar correo — Serenity' },
+  { path: 'contrasena/olvidada', data: { mode: 'request' }, loadComponent: () => import('./features/auth/password-reset.component').then((m) => m.PasswordResetComponent), title: 'Recuperar contraseña — Serenity' },
+  { path: 'correo/contrasena', data: { mode: 'confirm' }, loadComponent: () => import('./features/auth/password-reset.component').then((m) => m.PasswordResetComponent), title: 'Nueva contraseña — Serenity' },
   { path: 'correo/verificar', data: { action: 'verify' }, loadComponent: () => import('./features/email-link/email-link.component').then((m) => m.EmailLinkComponent), title: 'Activar cuenta — Serenity' },
   { path: 'correo/baja', data: { action: 'unsubscribe' }, loadComponent: () => import('./features/email-link/email-link.component').then((m) => m.EmailLinkComponent), title: 'Baja del resumen — Serenity' },
   { path: 'ajustes', canActivate: [authGuard], loadComponent: () => import('./features/settings/settings.component').then((m) => m.SettingsComponent), title: 'Ajustes — Serenity' },

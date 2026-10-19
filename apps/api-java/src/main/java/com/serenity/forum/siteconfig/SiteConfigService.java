@@ -27,9 +27,11 @@ public class SiteConfigService {
     private static final String TRUE = "true";
 
     private final SiteSettingRepository settings;
+    private final com.serenity.forum.mail.OutboundMail mail;
 
-    public SiteConfigService(SiteSettingRepository settings) {
+    public SiteConfigService(SiteSettingRepository settings, com.serenity.forum.mail.OutboundMail mail) {
         this.settings = settings;
+        this.mail = mail;
     }
 
     /**
@@ -43,7 +45,8 @@ public class SiteConfigService {
                 registrationOpen(),
                 value(RULES_TEXT, ""),
                 accessMode(),
-                AgePolicy.MINIMUM_AGE);
+                AgePolicy.MINIMUM_AGE,
+                mail.available());
     }
 
     /**

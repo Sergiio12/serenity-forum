@@ -27,10 +27,12 @@ public class AuthController {
 
     private final AuthService authService;
     private final LoginRateGuard rateGuard;
+    private final PasswordResetService passwordReset;
 
-    public AuthController(AuthService authService, LoginRateGuard rateGuard) {
+    public AuthController(AuthService authService, LoginRateGuard rateGuard, PasswordResetService passwordReset) {
         this.authService = authService;
         this.rateGuard = rateGuard;
+        this.passwordReset = passwordReset;
     }
 
     /**
@@ -44,6 +46,26 @@ public class AuthController {
         // 202: taken, but the mailbox decides (ADR 0035). 201: the session is open.
         return ResponseEntity.status(response.emailVerificationPending() ? HttpStatus.ACCEPTED : HttpStatus.CREATED)
                 .body(response);
+    }
+
+    /**
+     * "I forgot my password" (ADR 0036): always 202, whatever the identifier;
+     * the mailbox, if there is one, gets the link.
+     */
+    @PostMapping("/password-reset")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void requestPasswordReset(@Valid @RequestBody PasswordResetRequest request, HttpServletRequest http) {
+        rateGuard.checkPasswordReset(ClientIp.of(http));
+        passwordReset.request(request.identifier());
+    }
+
+    /** The link in the recovery mail: sets the new password and signs every device out. */
+    @PostMapping("/password-reset/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmRequest request,
+            HttpServletRequest http) {
+        rateGuard.checkPasswordReset(ClientIp.of(http));
+        passwordReset.confirm(request.token(), request.password());
     }
 
     /** The link in the verification mail: no session needed, the token is the proof. */

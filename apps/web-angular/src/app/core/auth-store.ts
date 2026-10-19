@@ -152,6 +152,16 @@ export class AuthStore {
       }));
   }
 
+  /** "I forgot my password" (ADR 0036): always accepted; the mailbox, if any, gets the link. */
+  requestPasswordReset(identifier: string) {
+    return this.http.post<void>('/api/auth/password-reset', { identifier });
+  }
+
+  /** The link in the recovery mail: new password, every device signed out, no session opened. */
+  confirmPasswordReset(token: string, password: string) {
+    return this.http.post<void>('/api/auth/password-reset/confirm', { token, password });
+  }
+
   /**
    * The link in the verification mail (ADR 0035): confirms the address and
    * opens the first session in one step.

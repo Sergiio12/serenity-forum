@@ -4,6 +4,35 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.126.0] — 2026-10-19
+
+### Añadido
+
+- **«¿Olvidaste tu contraseña?» por correo** (BACKLOG B-55, ADR 0036), solo cuando el foro
+  tiene remitente (`GET /api/site` → `passwordResetAvailable`; sin él, el enlace del login
+  sigue llevando a la ayuda). `POST /api/auth/password-reset {identifier}` responde **siempre
+  `202`**, se escriba el usuario, el correo o nada que exista, y el correo sale en un hilo
+  aparte para que la respuesta tarde lo mismo. El enlace (`/correo/contrasena?token=`) vale
+  una hora y **una sola vez**: el token lleva dentro de lo firmado un resumen del hash de la
+  contraseña vigente, así que cambiarla —por el enlace o desde Ajustes— lo mata.
+  `POST /api/auth/password-reset/confirm {token, password}` aplica la misma política que el
+  alta, cierra todas las sesiones (`tokenVersion`), audita `password_reset` y **no abre
+  sesión**: se entra como siempre, segundo factor incluido. Un alta pendiente recibe su
+  enlace de activación; una cuenta eliminada, nada. Límites: 10 solicitudes/h por IP
+  (presupuesto del alta), 3 correos/h por cuenta, zona estrecha de nginx.
+- SPA: páginas `/contrasena/olvidada` y `/correo/contrasena` (un componente), comprobación
+  local de la política antes de enviar, token fuera de la barra de direcciones; etiqueta
+  `password_reset` en la auditoría; 13 claves i18n nuevas en la SPA y 5 en el servidor.
+- `MailTokenService` admite un cuarto segmento firmado (*binding*) y `Claim.boundTo` lo
+  compara en tiempo constante; los tokens de tres segmentos siguen valiendo.
+
+### Verificación
+
+- `PasswordResetFlowTest` (3): respuesta idéntica para cuenta y no cuenta; política aplicada;
+  sesiones antiguas muertas y contraseña antigua inválida; el enlace no vuelve a servir ni
+  tras un cambio desde Ajustes; tokens de otro propósito o sin atado rechazados; tres correos
+  por hora y cuenta. Spec de `password-reset` (4). Suite Java 541/541, Jest 742/742.
+
 ## [2.125.0] — 2026-10-18
 
 ### Seguridad y límites

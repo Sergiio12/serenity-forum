@@ -549,10 +549,12 @@ export interface SiteConfig {
   accessMode: 'PUBLIC' | 'PRIVATE';
   /** Edad mínima de la comunidad (ADR 0019); el registro la declara y el perfil la respeta. */
   minimumAge: number;
+  /** Si «¿Olvidaste tu contraseña?» tiene salida: solo cuando el foro puede enviar correo (ADR 0036). */
+  passwordResetAvailable?: boolean;
 }
 
-/** Lo que la administración puede cambiar de la configuración: la edad mínima no (ADR 0019). */
-export type SiteConfigChanges = Omit<SiteConfig, 'minimumAge'>;
+/** Lo que la administración puede cambiar de la configuración: la edad mínima y el correo no (ADR 0019, 0036). */
+export type SiteConfigChanges = Omit<SiteConfig, 'minimumAge' | 'passwordResetAvailable'>;
 
 /** Código de invitación de un solo uso (foro privado). */
 export interface InviteCode {
