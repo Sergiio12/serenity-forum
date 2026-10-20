@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.0] — 2026-10-20
+
+### Cambiado
+
+- **La autoridad sobre el contenido ajeno la da la clave `moderation.posts`, no el rol** (B-74,
+  cierra S-40, ADR 0040): editar y retirar mensajes de otros, cambiar etiquetas y prefijo de hilos
+  ajenos, cerrar, fijar, renombrar, mover, retirar y restaurar hilos y marcar la solución pasan por
+  `ContentAuthority` (el autor siempre; cualquier otra cuenta si tiene la clave: administración
+  siempre, equipo por defecto, miembros por concesión). Cada negativa queda en la auditoría como
+  `permission_denied`. Sin sobrescrituras nada cambia. La etiqueta de la clave pasa a «Moderar
+  mensajes e hilos ajenos (editar, retirar, fijar, cerrar, mover, spam)». +3 pruebas
+  (`ContentAuthorityTest`).
+- La SPA ofrece esas acciones por `AuthStore.canModerateContent()` (hilo, tablón, «Eliminar
+  mensaje» de la consola) en lugar de por rol; la API sigue siendo la autoridad. +1 prueba.
+- `i18n-check` del servidor reconoce `authority.requireAuthorOrModerator(…, mensaje)` como emisión.
+
 ## [2.140.7] — 2026-10-20
 
 ### Cambiado

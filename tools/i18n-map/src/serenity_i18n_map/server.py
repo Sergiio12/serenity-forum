@@ -42,6 +42,7 @@ MESSAGE_CALLS: dict[str, int] = {
     "new ResponseStatusException": 1,
     "PublicRef.idOf": 3,
     "rejections.reject": 3,
+    "authority.requireAuthorOrModerator": 2,
 }
 #: ``build(HttpStatus.X, "…", …)`` en el manejador y ``super(HttpStatus.X, "…")`` en ApiException.
 STATUS_CALLS = ("build", "super")
@@ -61,7 +62,11 @@ DECLARATION = re.compile(r"(?<![\w.])(?!return\b|throw\b|else\b|new\b)[A-Za-z_][
 PLACEHOLDER = re.compile(r"\{(\d+)\}")
 STRING_LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 #: Ficheros que reenvían el texto de otro (utilidades): sus variables no son pasos a revisar.
-FORWARDERS = ("common/PublicRef.java", "common/i18n/ServerMessages.java")
+FORWARDERS = (
+    "common/PublicRef.java",
+    "common/i18n/ServerMessages.java",
+    "moderation/ContentAuthority.java",
+)
 #: Una clase de excepción reenvía su ``message`` al ``super`` o a una fábrica: tampoco es un paso.
 FORWARDER_SUFFIX = "Exception.java"
 ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "\"": "\"", "\\": "\\", "'": "'"}

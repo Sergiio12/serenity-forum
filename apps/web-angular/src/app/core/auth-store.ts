@@ -105,6 +105,12 @@ export class AuthStore {
   can(key: string): boolean {
     return this.isAdmin() || this.permissions().includes(key);
   }
+  /**
+   * Whether the member may act on content of others —edit or withdraw
+   * messages, tag, close, move or pin threads, mark solutions— which the API
+   * decides by the `moderation.posts` key, not by the role (B-74).
+   */
+  readonly canModerateContent = computed(() => this.can('moderation.posts'));
   /** Anyone holding a `moderation.*` key may open the moderation console. */
   readonly canModerate = computed(() => this.isAdmin()
     || this.permissions().some((key) => key.startsWith('moderation.')));

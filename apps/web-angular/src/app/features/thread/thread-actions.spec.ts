@@ -100,6 +100,7 @@ describe('ThreadComponent — reacciones y respuesta', () => {
           useValue: {
             isAuthenticated: () => authed,
             isStaff: () => false,
+            canModerateContent: () => false,
             isAdmin: () => false,
             user: () => (authed ? AUTHOR : null),
           },

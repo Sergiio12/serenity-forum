@@ -1,10 +1,10 @@
 package com.serenity.forum.thread;
 
-import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.category.Category;
 import com.serenity.forum.category.CategoryRepository;
 import com.serenity.forum.access.AuditService;
+import com.serenity.forum.moderation.ContentAuthority;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.notification.NotificationService;
@@ -37,12 +37,14 @@ public class ThreadAdminService {
     private final NotificationService notificationService;
     private final ThreadService threadService;
     private final AuditService audit;
+    private final ContentAuthority authority;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ThreadAdminService(ForumThreadRepository threadRepository, PostRepository postRepository,
             CategoryRepository categoryRepository, UserRepository userRepository,
             ModerationService moderationService, NotificationService notificationService,
-            ThreadService threadService, AuditService audit) {
+            ThreadService threadService, AuditService audit, ContentAuthority authority) {
+        this.authority = authority;
         this.threadRepository = threadRepository;
         this.postRepository = postRepository;
         this.categoryRepository = categoryRepository;
@@ -185,12 +187,11 @@ public class ThreadAdminService {
                 .orElseThrow(() -> new NotFoundException("Hilo", threadId));
     }
 
+    /** Whoever holds {@code moderation.posts} (B-74): the staff by default, a member by grant. */
     private ForumUser requireStaff(String username) {
         ForumUser staff = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
-        if (!staff.isStaff()) {
-            throw new ForbiddenException("Solo el equipo de moderación puede moderar hilos.");
-        }
+        authority.requireModerator(staff);
         return staff;
     }
 }

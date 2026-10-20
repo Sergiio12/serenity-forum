@@ -236,6 +236,28 @@ describe('AuthStore', () => {
     expect(store.canModerate()).toBe(true);
   });
 
+  it('acting on content of others follows moderation.posts, not the role (B-74)', () => {
+    const { store } = buildStore({
+      post: jest.fn().mockReturnValue(of({ token: 't', user: { ...fakeUser, permissions: ['moderation.posts'] } })),
+    });
+    store.login('Elena', 'Password123', true).subscribe();
+
+    // A member with the delegated key edits, closes and marks solutions; the SPA shows the doors.
+    expect(store.isStaff()).toBe(false);
+    expect(store.canModerateContent()).toBe(true);
+
+    // A staff account whose key was revoked keeps the role but loses the doors.
+    store.updateUser({ ...fakeUser, role: 'STAFF', permissions: ['moderation.reports'] });
+    expect(store.isStaff()).toBe(true);
+    expect(store.canModerateContent()).toBe(false);
+
+    // Staff without a list (old session) keep the default set; plain members have nothing.
+    store.updateUser({ ...fakeUser, role: 'STAFF' });
+    expect(store.canModerateContent()).toBe(true);
+    store.updateUser({ ...fakeUser });
+    expect(store.canModerateContent()).toBe(false);
+  });
+
   it('verifySession refreshes the user and drops revoked sessions silently', () => {
     const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser }));
     const get = jest.fn()

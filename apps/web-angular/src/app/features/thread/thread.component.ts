@@ -335,7 +335,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   /** Whether the viewer may change the prefix and the tags of the thread. */
   canDecorate(): boolean {
     const current = this.thread();
-    return !!current && (this.auth.isStaff() || this.auth.user()?.username === current.author.username);
+    return !!current && (this.auth.canModerateContent() || this.auth.user()?.username === current.author.username);
   }
 
   /** Opens the decoration editor; it seeds itself from the thread. */
@@ -610,7 +610,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!current || current.bestAnswerPostId === post.id || post.quarantined || this.isOpening(post)) {
       return false;
     }
-    return this.auth.isStaff() || this.auth.user()?.username === current.author.username;
+    return this.auth.canModerateContent() || this.auth.user()?.username === current.author.username;
   }
 
   private isOpening(post: Post): boolean {
@@ -739,7 +739,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   canManage(post: Post): boolean {
     const user = this.auth.user();
-    return this.auth.isStaff() || user?.username === post.author.username;
+    return this.auth.canModerateContent() || user?.username === post.author.username;
   }
 
   /** Inline moderation: messages the team ticked on this page (`thread-inline-mod.component.ts` acts on them). */

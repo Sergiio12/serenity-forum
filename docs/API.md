@@ -108,14 +108,14 @@ sesión; puede añadirse a Apple Calendar, Google Calendar, Thunderbird o cualqu
 | GET    | `/threads/{id}`                     | Hilo con posts paginados, encuesta y metadatos; `awaitingReview` cuando su apertura sigue en cuarentena (404 para quien no sea su autor ni staff; ningún listado lo nombra). `viewCount` cuenta una vista por lector (cuenta o, si no hay sesión, dirección) cada 30 min, no por petición |
 | GET    | `/threads/trending`                 | Tendencias por actividad reciente               |
 | POST   | `/threads/{id}/posts`               | Responder `{content 2..20000, sensitiveContent}`; 400 si el hilo está cerrado o pendiente de revisión. Una respuesta retenida (`quarantined`) no mueve `replyCount`, `postCount`, `lastPostAt` ni avisa a nadie hasta que el staff la aprueba |
-| PUT    | `/threads/{id}/tags`                | Etiquetas `{tags: []}` (autor/STAFF, máx. 5)    |
-| PUT    | `/threads/{id}/prefix`              | Prefijo `{prefix}`                              |
-| POST   | `/threads/{id}/best-answer/{postId}` | Marcar mejor respuesta (autor)                 |
+| PUT    | `/threads/{id}/tags`                | Etiquetas `{tags: []}` (autor o `moderation.posts`, máx. 5; ADR 0040) |
+| PUT    | `/threads/{id}/prefix`              | Prefijo `{prefix}` (autor o `moderation.posts`)  |
+| POST   | `/threads/{id}/best-answer/{postId}` | Marcar mejor respuesta (autor o `moderation.posts`) |
 | DELETE | `/threads/{id}/best-answer`         | Quitar mejor respuesta                          |
-| POST   | `/threads/{id}/moderate`            | Sticky/lock/mover (STAFF)                       |
-| POST   | `/threads/{id}/rename`, `/move`     | Renombrar y mover de foro (STAFF, por eso sin filtros de palabras: el equipo está exento) |
-| DELETE | `/threads/{id}`                     | Borrado lógico (autor/STAFF)                    |
-| POST   | `/threads/{id}/restore`             | Restaurar borrado (STAFF)                       |
+| POST   | `/threads/{id}/moderate`            | Sticky/lock (`moderation.posts`: el equipo por defecto, un miembro por concesión; 403 auditado) |
+| POST   | `/threads/{id}/rename`, `/move`     | Renombrar y mover de foro (`moderation.posts`; sin filtros de palabras: quien modera está exento) |
+| DELETE | `/threads/{id}`                     | Borrado lógico (`moderation.posts`)             |
+| POST   | `/threads/{id}/restore`             | Restaurar borrado (`moderation.posts`)          |
 | POST   | `/threads/{id}/poll/vote`, `/poll/close` | Votar/cerrar encuesta                       |
 | POST   | `/threads/{id}/watch`               | Vigilar/ dejar de vigilar                       |
 | POST   | `/threads/{id}/bookmark`            | Marcador                                        |
@@ -134,7 +134,7 @@ por qué.
 | POST   | `/posts/{id}/thank`         | Dar o retirar un agradecimiento; responde `{thanksCount, thankedByMe}` |
 | GET    | `/posts/{id}/reactions`     | Quién reaccionó: `{total, groups[{type, label, count, members[{member, reactedAt}]}]}`, tipos en orden fijo y miembros del más reciente al más antiguo (hasta 200); público; 404 si no vería el mensaje |
 | PUT    | `/posts/{id}`               | Editar `{content, reason?}` — crea revisión. El texto nuevo pasa por los filtros de palabras (`BLOCK` → 400 sin tocar el mensaje; `QUARANTINE` retiene una respuesta editada como si fuera nueva y, en el mensaje de apertura, pide reformular con 400) y por el léxico de apoyo |
-| DELETE | `/posts/{id}`               | Borrar con motivo                                 |
+| DELETE | `/posts/{id}`               | Borrar con motivo (autor o `moderation.posts`; igual que `PUT`) |
 | POST   | `/posts/{id}/pin`, `/spam`  | Fijar mensaje / marcar spam (STAFF)               |
 | GET    | `/posts/{id}/edit-history`  | Revisiones `{revisions[]}` (autor o STAFF)        |
 | GET    | `/posts/{id}/location?size=15` | Página del mensaje en su hilo para quien pregunta: `{threadId, threadKey, postId, postKey, page, pageSize, position, quarantined}`; 404 si no lo vería (público) |

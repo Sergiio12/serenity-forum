@@ -101,7 +101,7 @@ describe('ThreadComponent — refresco en vivo, borrado en sitio y solución', (
         },
         {
           provide: AuthStore,
-          useValue: { isAuthenticated: () => true, isStaff: () => false, isAdmin: () => false, user: () => AUTHOR },
+          useValue: { isAuthenticated: () => true, isStaff: () => false, canModerateContent: () => false, isAdmin: () => false, user: () => AUTHOR },
         },
         {
           provide: FeedbackService,
@@ -244,7 +244,7 @@ describe('ThreadComponent — hilo pendiente de revisión', () => {
         },
         {
           provide: AuthStore,
-          useValue: { isAuthenticated: () => true, isStaff: () => false, isAdmin: () => false, user: () => AUTHOR },
+          useValue: { isAuthenticated: () => true, isStaff: () => false, canModerateContent: () => false, isAdmin: () => false, user: () => AUTHOR },
         },
         { provide: NotificationStreamService, useValue: { events: new Subject() } },
       ],
@@ -282,7 +282,7 @@ describe('ThreadComponent — menú «…» con teclado', () => {
         },
         {
           provide: AuthStore,
-          useValue: { isAuthenticated: () => true, isStaff: () => false, isAdmin: () => false, user: () => AUTHOR },
+          useValue: { isAuthenticated: () => true, isStaff: () => false, canModerateContent: () => false, isAdmin: () => false, user: () => AUTHOR },
         },
         { provide: NotificationStreamService, useValue: { events: new Subject() } },
       ],

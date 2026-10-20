@@ -2,7 +2,6 @@ package com.serenity.forum.thread;
 
 import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
-import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.category.Category;
@@ -20,6 +19,7 @@ import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserService;
 import com.serenity.forum.watch.WatchService;
 import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.moderation.ContentAuthority;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -48,11 +48,14 @@ public class ThreadService {
     private final PollService pollService;
     private final ThreadMetadata metadata;
     private final ReplyPublisher publisher;
+    private final ContentAuthority authority;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public ThreadService(ThreadStores stores, PostService postService, UserService userService,
             WatchService watchService, PollService pollService, ThreadMetadata metadata,
-            ReplyPublisher publisher) {
+            ReplyPublisher publisher, ContentAuthority authority) {
         this.stores = stores;
+        this.authority = authority;
         this.postService = postService;
         this.userService = userService;
         this.watchService = watchService;
@@ -439,14 +442,12 @@ public class ThreadService {
     }
 
     /**
-     * Only the author of the thread or the staff may change its tags or prefix.
+     * Only the author of the thread or whoever holds {@code moderation.posts} may change its tags or prefix (B-74).
      */
     private void requireAuthorOrStaff(ForumThread thread, String username) {
         ForumUser user = userService.requireUser(username);
-        boolean author = thread.getAuthor().getId().equals(user.getId());
-        if (!author && !user.isStaff()) {
-            throw new ForbiddenException("Solo el autor del hilo o el equipo pueden hacerlo.");
-        }
+        authority.requireAuthorOrModerator(thread.getAuthor(), user,
+                "Solo el autor del hilo o el equipo pueden hacerlo.");
     }
 
     private static boolean isStaff(ForumUser viewer) {

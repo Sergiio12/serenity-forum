@@ -133,9 +133,10 @@ public class PostModerationService {
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 
+    /** The author of the thread or whoever holds {@code moderation.posts} (B-74). */
     private void requireOwnership(ForumThread thread, ForumUser actor) {
         boolean isAuthor = thread.getAuthor().getId().equals(actor.getId());
-        if (!isAuthor && !actor.isStaff()) {
+        if (!isAuthor && !permissionService.has(actor, PermissionCatalog.POSTS)) {
             throw new ForbiddenException("Solo el autor del hilo o el equipo pueden marcar la solución.");
         }
     }

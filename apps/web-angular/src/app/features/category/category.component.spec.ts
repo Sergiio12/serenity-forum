@@ -97,7 +97,7 @@ describe('CategoryComponent — tablón de categoría', () => {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({ slug: 'desahogo' })) },
         },
-        { provide: AuthStore, useValue: { isAuthenticated: () => authed, isStaff: () => false } },
+        { provide: AuthStore, useValue: { isAuthenticated: () => authed, isStaff: () => false, canModerateContent: () => false } },
         {
           provide: ForumApi,
           useValue: {

@@ -39,7 +39,8 @@ señales su propia clave (`moderation.safety`, S-34), las apelaciones la de sanc
    `isolation`. Un delegado aterriza en la primera pestaña que tiene; un `?pestana=` que no
    puede abrir cae a esa misma; el resumen no se pide sin `audit`. Los atajos «Sancionar
    autor» / «Sancionar a {nombre}» solo aparecen con `moderation.bans`, y «Eliminar mensaje»
-   sigue siendo del equipo (rol), porque `PostService` así lo exige.
+   sigue siendo del equipo (rol), porque `PostService` así lo exige. *(Modificado por ADR
+   0040 en 2.141.0: la autoridad sobre contenido ajeno pasa a la clave `moderation.posts`.)*
 4. **`/admin` sigue siendo de ADMIN.** Las claves `admin.*` (dos en 2.137.0; cuatro desde
    2.138.0, S-39) no tienen titular por defecto fuera de ADMIN y la consola de administración mezcla rutas de rol (sitio,
    invitaciones, borrado de cuentas) con rutas de clave; abrirla a una clave suelta daría

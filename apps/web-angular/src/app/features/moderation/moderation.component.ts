@@ -102,8 +102,8 @@ export class ModerationComponent {
   readonly tabs = computed(() => visibleTabs((key) => this.auth.can(key)));
   /** Whether the «sanction» shortcuts of the other tabs lead anywhere. */
   readonly canSanction = computed(() => this.auth.can('moderation.bans'));
-  /** Removing a reported message is still a team action (`PostService`), not a delegable key. */
-  readonly canDeleteContent = computed(() => this.auth.isStaff());
+  /** Removing a reported message follows `moderation.posts` since B-74 (`PostService` asks the same key). */
+  readonly canDeleteContent = computed(() => this.auth.canModerateContent());
 
   readonly activeTab = signal<BanTab>('overview');
 

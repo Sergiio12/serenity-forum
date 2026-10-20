@@ -168,6 +168,7 @@ describe('ModerationComponent — cola de denuncias', () => {
             isAdmin: () => role === 'ADMIN',
             isStaff: () => true,
             can: (key: string) => role === 'ADMIN' || permissions.includes(key),
+            canModerateContent: () => role === 'ADMIN' || permissions.includes('moderation.posts'),
           },
         },
         { provide: NotificationStore, useValue: { moderationPending: signal(0) } },

@@ -42,7 +42,7 @@
       </div>
     </div>
 
-    @if (auth.isStaff()) {
+    @if (auth.canModerateContent()) {
       <app-thread-staff-tools [thread]="t" (threadChanged)="thread.set($event)" (reloadRequested)="reload()" />
     }
 
@@ -56,7 +56,7 @@
 
     @if (t.poll; as poll) {
       <app-poll-box [poll]="poll" [threadId]="t.id"
-                    [canManage]="auth.isStaff() || auth.user()?.username === t.author.username" />
+                    [canManage]="auth.canModerateContent() || auth.user()?.username === t.author.username" />
     }
 
     @if (newReplies()) {
@@ -100,7 +100,7 @@
 
           <div class="post-body">
             <div class="post-head">
-              @if (auth.isStaff()) {
+              @if (auth.canModerateContent()) {
                 <input type="checkbox" class="mod-pick" [checked]="picked.has(post.id)"
                        (change)="picked.set(post.id, $any($event.target).checked)"
                        [attr.aria-label]="'Seleccionar el mensaje {n} para moderar' | t: { n: t.posts.page * t.posts.size + index + 1 }" />
@@ -278,7 +278,7 @@
                       <button role="menuitem" type="button" (click)="sharePost(post); closePostMenu()">
                         <app-icon name="link" [size]="14" /> {{ 'Copiar enlace' | t }}
                       </button>
-                      @if (auth.isStaff()) {
+                      @if (auth.canModerateContent()) {
                         <button role="menuitem" type="button" (click)="togglePin(post); closePostMenu()">
                           <app-icon name="pin" [size]="14" /> {{ post.pinned ? ('Desanclar' | t) : ('Anclar' | t) }}
                         </button>
@@ -427,7 +427,7 @@
                            (restored)="onRevisionRestored($event)" />
 }
 
-@if (auth.isStaff()) {
+@if (auth.canModerateContent()) {
   @if (thread(); as moderated) {
     <app-thread-inline-mod [thread]="moderated" [selection]="picked" (changed)="reload()" (threadGone)="leaveDeletedThread()" />
   }

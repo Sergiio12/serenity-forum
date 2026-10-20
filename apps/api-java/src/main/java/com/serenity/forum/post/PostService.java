@@ -7,10 +7,10 @@ import com.serenity.forum.automod.WordFilterAction;
 import com.serenity.forum.automod.WordFilterDecision;
 import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.common.BadRequestException;
-import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.edithistory.EditHistoryService;
+import com.serenity.forum.moderation.ContentAuthority;
 import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
@@ -44,13 +44,16 @@ public class PostService {
     private final WordFilterService wordFilters;
     private final AuditService audit;
     private final SafetySignalService safety;
+    private final ContentAuthority authority;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
     public PostService(PostRepository postRepository, UserRepository userRepository,
             EditHistoryService editHistory, PostDtoAssembler assembler,
             WordFilterService wordFilters, AuditService audit,
-            com.serenity.forum.config.AppProperties properties, SafetySignalService safety) {
+            com.serenity.forum.config.AppProperties properties, SafetySignalService safety,
+            ContentAuthority authority) {
         this.postRepository = postRepository;
+        this.authority = authority;
         this.userRepository = userRepository;
         this.editHistory = editHistory;
         this.assembler = assembler;
@@ -407,11 +410,10 @@ public class PostService {
         author.setLikesReceived(Math.max(0, author.getLikesReceived() - post.getLikeCount()));
     }
 
+    /** The author, or whoever holds {@code moderation.posts} (B-74). */
     private void requireAuthorOrStaff(Post post, ForumUser user) {
-        boolean isAuthor = post.getAuthor().getId().equals(user.getId());
-        if (!isAuthor && !user.isStaff()) {
-            throw new ForbiddenException("Solo el autor o el equipo de moderación pueden hacer esto.");
-        }
+        authority.requireAuthorOrModerator(post.getAuthor(), user,
+                "Solo el autor o el equipo de moderación pueden hacer esto.");
     }
 
     private ForumUser findViewer(String username) {

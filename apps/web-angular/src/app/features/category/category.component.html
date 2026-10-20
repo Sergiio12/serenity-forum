@@ -76,7 +76,7 @@
 
         <div class="thread-main">
           <div class="thread-title">
-            @if (auth.isStaff()) {
+            @if (auth.canModerateContent()) {
               <input type="checkbox" class="mod-pick" [checked]="picked.has(thread.id)"
                      (change)="picked.set(thread.id, $any($event.target).checked)"
                      [attr.aria-label]="'Seleccionar «{title}» para moderar' | t: { title: thread.title }" />
@@ -136,7 +136,7 @@
   }
 </section>
 
-@if (auth.isStaff()) {
+@if (auth.canModerateContent()) {
   <app-category-inline-mod [threads]="threads().items" [selection]="picked" (changed)="retry()" />
 }
 }

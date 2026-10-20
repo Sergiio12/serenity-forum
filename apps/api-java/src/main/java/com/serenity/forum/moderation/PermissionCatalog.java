@@ -23,7 +23,12 @@ public final class PermissionCatalog {
     /** Isolate members from interacting with specific profiles. */
     public static final String ISOLATION = "moderation.isolation";
 
-    /** Pin posts and flag content as spam. */
+    /**
+     * Act on content of others: edit and withdraw messages, change tags and
+     * prefixes, close, move and pin threads, mark solutions, flag spam (B-74;
+     * before 2.141.0 only the console doors hung from the key and the actions
+     * themselves went by role).
+     */
     public static final String POSTS = "moderation.posts";
 
     /** Read the staff audit trail and member moderation history. */
@@ -69,7 +74,9 @@ public final class PermissionCatalog {
                 entry(SAFETY, MessageKey.of("Revisar las señales de apoyo"), Set.of(Role.STAFF)),
                 entry(BANS, MessageKey.of("Gestionar sanciones y apelaciones"), Set.of(Role.STAFF)),
                 entry(ISOLATION, MessageKey.of("Aislar interacciones entre perfiles"), Set.of(Role.STAFF)),
-                entry(POSTS, MessageKey.of("Fijar mensajes y marcar spam"), Set.of(Role.STAFF)),
+                entry(POSTS,
+                        MessageKey.of("Moderar mensajes e hilos ajenos (editar, retirar, fijar, cerrar, mover, spam)"),
+                        Set.of(Role.STAFF)),
                 entry(AUDIT, MessageKey.of("Consultar la auditoría del equipo"), Set.of(Role.STAFF)),
                 entry(WARNINGS, MessageKey.of("Emitir avisos formales a miembros"), Set.of(Role.STAFF)),
                 entry(AUTOMOD, MessageKey.of("Configurar la automoderación"), Set.of()),
