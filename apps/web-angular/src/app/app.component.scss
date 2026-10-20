@@ -218,6 +218,14 @@
   .brand .brand-sub { display: none; }
 }
 
+/* 320 px (reflujo, 1.4.10): con «Entrar» y «Registro» la cabecera de visita se
+   salía 10 px; se aprietan huecos y rellenos sin quitar nada. */
+@media (max-width: 340px) {
+  .header-inner { padding-inline: 0.5rem; }
+  .header-actions { gap: 0.15rem; }
+  .auth-buttons .btn { padding-inline: 0.32rem; }
+}
+
 .icon-btn {
   background: none;
   border: 1px solid transparent;

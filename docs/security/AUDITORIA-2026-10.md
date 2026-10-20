@@ -690,6 +690,19 @@ a 390 px con las dos cuentas). `npm audit --omit=dev` 0. Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Vigésima novena pasada (2026-10-20, v2.141.8): reflujo
+
+Alcance: cinco hojas de estilo (anchos mínimos, envoltura, una consulta de medios) y la pasada
+de reflujo en `states.mjs`. Sin plantillas nuevas ni cambios de API. Se comprobó que las notas
+del equipo, la búsqueda de miembros de administración y la caja de búsqueda siguen enviando lo
+mismo (solo cambia el ancho del campo) y que la cabecera de visita conserva `Entrar` y
+`Registro` a 320 px (no se oculta ninguna vía de acceso). `npm audit --omit=dev` 0. Sin
+hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

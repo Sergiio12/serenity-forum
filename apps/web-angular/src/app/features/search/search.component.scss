@@ -1,8 +1,8 @@
 .search-box {
   margin-bottom: 1.25rem;
 
-  .card-body { display: flex; gap: 0.5rem;
-    input { flex: 1; } }
+  .card-body { display: flex; flex-wrap: wrap; gap: 0.5rem;
+    input { flex: 1 1 10rem; min-width: 0; } }
 }
 
 /* Fila de filtros bajo la caja: ámbito, foro, fecha y orden en una sola línea. */

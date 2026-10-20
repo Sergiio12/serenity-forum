@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.8] — 2026-10-20
+
+### Corregido
+
+- **Reflujo a 320 px** (U-46, WCAG 1.4.10): perfil (notas del equipo), búsqueda, administración y
+  las pantallas de visita desplazaban la página en horizontal (un `<input>` con `flex: 1` no
+  encoge por debajo de su `size`; la cabecera de visita con `Entrar` + `Registro`). La lista de
+  actividad del centro de moderación pasa a una columna por debajo de 420 px: la frase ya no se
+  corta a la altura del nombre.
+
+### Añadido
+
+- `states.mjs`: pasada `reflow` (320 px y 390 px con raíz a 20 px) con el elemento culpable.
+
 ## [2.141.7] — 2026-10-20
 
 ### Corregido

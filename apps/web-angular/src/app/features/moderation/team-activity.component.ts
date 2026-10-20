@@ -140,11 +140,21 @@ export const TEAM_ACTIVITY_SIZE = 8;
       .activity-row .when { grid-column: 2; }
       .activity-row .activity-text {
         white-space: normal;
+        overflow-wrap: anywhere;
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         line-clamp: 2;
       }
+    }
+
+    /* Pantallas estrechas (320 px, o 390 con la letra del navegador ampliada): la
+       insignia ya ocupaba más de media fila y la frase quedaba en 90 px; ahora la
+       insignia va arriba y la frase y la hora debajo, a todo el ancho. */
+    @media (max-width: 420px) {
+      .activity-row { grid-template-columns: minmax(0, 1fr); row-gap: 0.25rem; }
+      .activity-row .action-badge { justify-self: start; }
+      .activity-row .when { grid-column: 1; }
     }
   `],
 })

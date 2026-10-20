@@ -154,6 +154,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   registra entonces el botón del menú como origen y vuelve ahí.
 - En móvil la hamburguesa (`navOpen`) y el avatar (`menuOpen`) son capas distintas y
   excluyentes; nunca dos capas de la cabecera a la vez.
+- **Reflujo**: a 320 px nada desplaza la página en horizontal (1.4.10). Un `<input>` en un
+  flex lleva siempre `min-width: 0` (si no, no encoge por debajo de su `size`) y la fila
+  admite `flex-wrap`. Las tiras que de verdad son más anchas que la pantalla (barra del
+  equipo, pestañas, laterales de consola, tablas) se desplazan ellas, con `overflow-x: auto`.
 - **Objetivos táctiles**: por debajo de 760 px ningún enlace o botón mide menos de 24 px de
   alto si tiene otro a menos de 12 px (2.5.8). Los enlaces de autor en listas van
   `inline-block` con 4 px de relleno vertical o en una línea con más interlínea; el

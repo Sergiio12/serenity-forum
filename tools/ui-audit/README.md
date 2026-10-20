@@ -51,7 +51,11 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   **tamaño de los objetivos** (`target-size`, WCAG 2.5.8): un control de menos de
   24×24 px con otro a menos de 12 px de su centro; los enlaces dentro de una frase
   quedan exentos. Para «cubierto» y tamaño cuentan también los enlaces sueltos, no
-  solo los botones. Conviene
+  solo los botones. Al final hace una pasada de **reflujo** (WCAG 1.4.10): a 320 px
+  con la letra por defecto y a 390 px con la raíz a 20 px, ninguna ruta puede
+  desplazarse en horizontal; si lo hace, señala el elemento más externo que
+  asoma (`SERENITY_STATES_WIDTHS=0` ejecuta solo esa pasada, en un minuto;
+  `SERENITY_STATES_REFLOW=0` la quita). Conviene
   pasarlo con dos cuentas (`SERENITY_USER=admin` y un miembro): los estados
   «míos» y las capas disponibles cambian con quien mira; un paso de `LAYERS`
   con prefijo `*` prueba cada coincidencia hasta que aparece el siguiente. Nació en

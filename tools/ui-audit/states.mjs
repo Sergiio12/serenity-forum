@@ -36,7 +36,15 @@ const applyTheme = (t) => {
   document.documentElement.setAttribute('data-theme', calm ? t.slice(5) : t);
   document.documentElement.classList.toggle('calm-mode', calm);
 };
-const WIDTHS = (process.env.SERENITY_STATES_WIDTHS ?? '1366,390').split(',').map(Number);
+/** `SERENITY_STATES_WIDTHS=0` deja solo la pasada de reflujo. */
+const WIDTHS = (process.env.SERENITY_STATES_WIDTHS ?? '1366,390').split(',').map(Number).filter((w) => w > 0);
+/**
+ * Pasada final de «reflujo» (WCAG 1.4.10): a 320 px con la letra por defecto, y a 390 px con la
+ * letra del navegador ampliada (raíz a 20 px, lo que hace quien sube el tamaño en los ajustes),
+ * ninguna ruta puede desplazarse en horizontal. Solo mira el ancho del documento: tarda un
+ * minuto. `SERENITY_STATES_REFLOW=0` la desactiva.
+ */
+const REFLOW = process.env.SERENITY_STATES_REFLOW === '0' ? [] : [[320, ''], [390, '20px']];
 /**
  * Capas que solo existen tras un clic: ruta, pasos (selector CSS, o «texto=» / «texto^=»
  * para un botón por su rótulo) y el contenedor dentro del que se mide. Se abren una vez
@@ -506,6 +514,47 @@ for (const width of WIDTHS) {
     await browser.close();
   }
 }
+if (REFLOW.length) {
+  const browser = await launch({ width: 390, height: 800 });
+  try {
+    const page = await browser.newPage();
+    await spanish(page);
+    const anonymous = await browser.newPage();
+    await spanish(anonymous);
+    await page.setViewport({ width: 390, height: 800, deviceScaleFactor: 1 });
+    await signIn(page, base, api, user, password);
+    for (const [width, rootFont] of REFLOW) {
+      for (const tab of [page, anonymous]) await tab.setViewport({ width, height: 800, deviceScaleFactor: 1 });
+      for (const path of ROUTES) {
+        if (filter && !path.includes(filter)) continue;
+        const tab = GUEST_ONLY.includes(path) ? anonymous : page;
+        await tab.goto(base + path, { waitUntil: 'networkidle2', timeout: 30000 }).catch(() => {});
+        await tab.evaluate((size) => { document.documentElement.style.fontSize = size; }, rootFont);
+        await pause(250);
+        const excess = await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (excess <= 1) continue;
+        counters.findings++;
+        // El culpable: el elemento más externo que asoma por la derecha.
+        const culprit = await tab.evaluate(() => {
+          const W = document.documentElement.clientWidth;
+          const name = (el) => el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '');
+          for (const el of document.querySelectorAll('body *')) {
+            const r = el.getBoundingClientRect();
+            const parent = el.parentElement;
+            if (r.right > W + 1 && r.width > 0 && !(parent && parent !== document.body && parent.getBoundingClientRect().right > W + 1)) {
+              return `${name(el)}${parent ? ' en ' + name(parent) : ''}`;
+            }
+          }
+          return '?';
+        });
+        console.log(`${width}\t${rootFont ? 'raíz ' + rootFont : 'raíz 16px'}\t${path}\trest\t-\treflow\tla página se desplaza ${excess} px en horizontal (${culprit})`);
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
 console.error(`ui-states: ${counters.findings} hallazgo(s) en ${counters.measured} controles medidos `
-  + `(${counters.layers} capas abiertas, ${THEMES.length} temas, ${WIDTHS.join('/')} px).`);
+  + `(${counters.layers} capas abiertas, ${THEMES.length} temas, ${WIDTHS.join('/')} px`
+  + `${REFLOW.length ? ', reflujo a 320 px y 390 px con raíz 20 px' : ''}).`);
 process.exitCode = 0;

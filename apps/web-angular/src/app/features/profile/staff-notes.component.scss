@@ -6,10 +6,14 @@
 
 .note-composer {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 
+  /* `min-width: 0`: un <input> no encoge por debajo de su `size` en un flex y a
+     320 px empujaba el botón fuera de la pantalla (reflow, 1.4.10). */
   input {
-    flex: 1;
+    flex: 1 1 10rem;
+    min-width: 0;
     padding: 0.5rem 0.7rem;
     border: 1px solid var(--field-border);
     border-radius: 8px;
