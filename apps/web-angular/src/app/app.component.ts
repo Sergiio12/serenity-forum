@@ -20,6 +20,7 @@ import { ReadingNudgeService } from './core/reading-nudge.service';
 import { ReadingNudgeComponent } from './shared/reading-nudge/reading-nudge.component';
 import { StaffBarComponent } from './shared/staff-bar/staff-bar.component';
 import { FocusOnShowDirective } from './shared/focus-on-show/focus-on-show.directive';
+import { restoreFocus } from './shared/focus-on-show/restore-focus';
 import { MINIMUM_AGE } from './core/age-policy';
 import { NotificationStore } from './core/notification-store';
 import { NotificationStreamService } from './core/notification-stream.service';
@@ -128,9 +129,11 @@ export class AppComponent implements OnDestroy {
     if (this.bellOpen() && !target.closest('.bell-menu')) {
       this.bellOpen.set(false);
     }
-    if (this.menuOpen() && !target.closest('.user-menu') && !target.closest('.nav-toggle')
-        && !target.closest('.main-nav')) {
+    if (this.menuOpen() && !target.closest('.user-menu')) {
       this.menuOpen.set(false);
+    }
+    if (this.navOpen() && !target.closest('.nav-toggle') && !target.closest('.main-nav')) {
+      this.navOpen.set(false);
     }
     if (this.searchOpen() && !target.closest('.search-bar') && !target.closest('.search-toggle')) {
       this.searchOpen.set(false);
@@ -149,9 +152,17 @@ export class AppComponent implements OnDestroy {
         this.quick.set(null);
         this.quickActive.set(-1);
       }
+      // El foco vuelve al botón que abrió la capa (campana, cuenta o menú móvil):
+      // si no, se queda en <body> y Tab arranca desde el principio de la página.
+      const trigger = this.bellOpen() ? '.bell-btn' : this.menuOpen() ? '.user-btn' : this.navOpen() ? '.nav-toggle' : null;
+      const layer = this.bellOpen() ? '.bell-dropdown' : this.menuOpen() ? '.account-menu' : '.main-nav';
       this.bellOpen.set(false);
       this.menuOpen.set(false);
+      this.navOpen.set(false);
       this.searchOpen.set(false);
+      if (trigger) {
+        restoreFocus(trigger, this.document.querySelector(layer));
+      }
       return;
     }
     if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
@@ -188,7 +199,10 @@ export class AppComponent implements OnDestroy {
   private readonly push = inject(PushNotificationService);
   readonly year = new Date().getFullYear();
   readonly searchOpen = signal(false);
+  /** Desplegable de la cuenta (avatar); en móvil es una capa distinta de la navegación. */
   readonly menuOpen = signal(false);
+  /** Navegación principal desplegada con la hamburguesa (solo existe por debajo de 860 px). */
+  readonly navOpen = signal(false);
   readonly bellOpen = signal(false);
 
   /** Live results of the header search dropdown. */
@@ -416,6 +430,7 @@ export class AppComponent implements OnDestroy {
     this.bellOpen.update((open) => !open);
     if (this.bellOpen()) {
       this.menuOpen.set(false);
+      this.navOpen.set(false);
       this.notifications.loadRecent();
     }
   }
@@ -435,6 +450,20 @@ export class AppComponent implements OnDestroy {
     this.menuOpen.update((open) => !open);
     if (this.menuOpen()) {
       this.bellOpen.set(false);
+      this.navOpen.set(false);
+    }
+  }
+
+  /**
+   * Hamburguesa móvil. Hasta 2.141.5 compartía señal con el menú de la cuenta: en
+   * móvil el avatar abría también la navegación, que se pintaba encima del
+   * desplegable de la cuenta y dejaba «Cerrar sesión» y «Preferencias» sin acceso.
+   */
+  toggleNav(): void {
+    this.navOpen.update((open) => !open);
+    if (this.navOpen()) {
+      this.bellOpen.set(false);
+      this.menuOpen.set(false);
     }
   }
 
@@ -501,6 +530,7 @@ export class AppComponent implements OnDestroy {
     if (term.length >= 2) {
       this.searchOpen.set(false);
       this.menuOpen.set(false);
+      this.navOpen.set(false);
       void this.router.navigate(['/busqueda'], { queryParams: { q: term } });
     }
   }
@@ -525,6 +555,7 @@ export class AppComponent implements OnDestroy {
     this.sanction.set(null);
     this.bellOpen.set(false);
     this.menuOpen.set(false);
+    this.navOpen.set(false);
     void this.router.navigate(['/']);
   }
 }

@@ -39,6 +39,7 @@ import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.com
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edit-history-dialog.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
 import { MenuKeysDirective } from '../../shared/menu-keys/menu-keys.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage } from '../../core/problem-detail';
@@ -280,13 +281,13 @@ export class ThreadComponent implements OnDestroy, OnInit {
       return;
     }
     this.closePostMenu();
-    this.reactionPickerFor.set(null);
+    this.closePicker();
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.closePostMenu();
-    this.reactionPickerFor.set(null);
+    this.closePicker();
     if (this.decorateOpen()) {
       this.decorateOpen.set(false);
     }
@@ -449,7 +450,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     const previous: Post = { ...post, reactions: post.reactions.map((entry) => ({ ...entry })) };
     this.replacePost(withReaction(post, type));
-    this.reactionPickerFor.set(null);
+    this.closePicker();
 
     this.api.react(post.publicKey || post.id, type).subscribe({
       next: (result) => {
@@ -496,6 +497,15 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   togglePicker(post: Post): void {
     this.reactionPickerFor.update((current) => current === post.id ? null : post.id);
+  }
+
+  /** Closes the reaction picker; focus goes back to its button when it was inside (Escape, pick). */
+  closePicker(): void {
+    if (this.reactionPickerFor() === null) {
+      return;
+    }
+    restoreFocus('.picker-btn[aria-expanded="true"]', document.querySelector('.picker'));
+    this.reactionPickerFor.set(null);
   }
 
   /** Fills the composer quoting the given message (a quote of a quote is dropped). */

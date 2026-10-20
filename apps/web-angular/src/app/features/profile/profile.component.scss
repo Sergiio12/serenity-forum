@@ -448,7 +448,7 @@
   display: grid;
   gap: 4px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  animation: fade-up 0.16s var(--ease-out, ease) both;
+  animation: fade-up 0.16s var(--ease-out, ease) backwards;
 
   .menu-head {
     font-size: 11px;

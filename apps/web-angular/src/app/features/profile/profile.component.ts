@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -21,6 +21,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { FeedbackService } from '../../core/feedback.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
 import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
 import { StaffNotesComponent } from './staff-notes.component';
 import { ProfileWallComponent } from './profile-wall.component';
@@ -58,6 +59,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
 export class ProfileComponent implements OnInit {
 
   private readonly title = inject(Title);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly i18n = inject(I18nService);
   private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
@@ -154,9 +156,15 @@ export class ProfileComponent implements OnInit {
     return 'profile-cover dark-plate cover-' + style.toLowerCase();
   }
 
+  /** Cierra los menús y devuelve el foco a su botón si estaba dentro (Escape, elegir una opción). */
   closeMenus(): void {
+    const trigger = this.modMenuOpen() ? '.mod-strip-btn' : this.contentMenuOpen() ? '.content-menu-btn' : null;
+    const layer = trigger ? this.host.nativeElement.querySelector('.dropdown-menu') : null;
     this.contentMenuOpen.set(false);
     this.modMenuOpen.set(false);
+    if (trigger) {
+      restoreFocus(trigger, layer);
+    }
   }
 
   /** Click fuera de los anclajes: cierra los menús, como en cualquier foro. */

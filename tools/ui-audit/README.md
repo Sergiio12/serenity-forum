@@ -36,13 +36,21 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   visible que no sea un control. Lista en TSV lo que baja de AA (4.5:1 texto,
   3:1 texto grande, iconos y bordes) y resume por stderr. Las casillas, radios
   y deslizadores los pinta el navegador y no se miden. `SERENITY_STATES_PAGES`
-  sustituye la lista fija de rutas (p. ej. un perfil del equipo). Conviene
+  sustituye la lista fija de rutas (p. ej. un perfil del equipo);
+  `SERENITY_STATES_THEMES=calm-light,calm-dark` mide el modo calma (por defecto
+  `light,dark`). También comprueba que el **centro de cada control visible recibe
+  el clic** (`covered`: un menú bajo la tarjeta siguiente, una capa sobre otra);
+  para eso congela con `animation-duration: 0s`, no con `animation: none`, de modo
+  que lo que deja `animation-fill-mode` (un `transform` que crea contexto de
+  apilamiento) siga presente. Conviene
   pasarlo con dos cuentas (`SERENITY_USER=admin` y un miembro): los estados
   «míos» y las capas disponibles cambian con quien mira; un paso de `LAYERS`
   con prefijo `*` prueba cada coincidencia hasta que aparece el siguiente. Nació en
   2.141.2 tras comprobar que la política estática de tokens (`make a11y-check`)
   no veía los tintes de hover ni los bordes de campo; en 2.141.3 encontró que el
-  selector de reacciones no se abría con ningún clic.
+  selector de reacciones no se abría con ningún clic; en 2.141.5, que el menú «…»
+  quedaba debajo del mensaje siguiente y que en móvil la navegación tapaba el
+  menú de la cuenta.
 - `npm run brand [-- ./salida]` — regenera los ficheros de marca a partir de
   `assets/brand/mark.svg`: iconos de la PWA 192/512 (transparentes y
   `maskable`) y la imagen social `og-default.png` con las tipografías del

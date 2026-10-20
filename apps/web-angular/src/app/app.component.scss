@@ -173,8 +173,11 @@
   }
 }
 
-.nav-toggle { display: inline-grid; }
-@media (min-width: 860px) { .nav-toggle { display: none; } }
+/* Hamburguesa solo en móvil: en escritorio las pestañas ya están a la vista y el
+   botón duplicaría al de cuenta. `.icon-btn.nav-toggle` para ganar a `.icon-btn`
+   (declarado después), que la volvía a mostrar. */
+.icon-btn.nav-toggle { display: inline-grid; }
+@media (min-width: 860px) { .icon-btn.nav-toggle { display: none; } }
 
 .header-actions {
   /* Encima de las pestañas (position:relative) para que los desplegables
@@ -244,7 +247,9 @@
 .user-menu { position: relative; }
 
 .account-menu {
-  min-width: 272px;
+  /* `.dropdown.account-menu` para que el `min-width: 180px` de `.dropdown` (declarado después)
+     no gane: la fila de contadores se partía en móvil. Nunca más ancho que la pantalla. */
+  &.dropdown { min-width: min(288px, calc(100vw - 1.5rem)); }
 
   .account-head {
     display: flex;

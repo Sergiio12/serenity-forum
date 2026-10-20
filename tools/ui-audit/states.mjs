@@ -17,7 +17,8 @@
 // diálogos de denuncia y aviso, herramientas de moderación) y mide dentro de ellas.
 //
 // Uso: node states.mjs [filtro]   (SERENITY_USER para la cuenta; SERENITY_STATES_WIDTHS, por defecto 1366,390;
-//      SERENITY_STATES_PAGES=/ruta,/otra para medir rutas que no están en la lista fija)
+//      SERENITY_STATES_PAGES=/ruta,/otra para medir rutas que no están en la lista fija;
+//      SERENITY_STATES_THEMES=light,dark,calm-light,calm-dark para incluir el modo calma)
 
 import { GUEST_ONLY, PAGES, launch, signIn, spanish } from './browser.mjs';
 
@@ -28,7 +29,13 @@ const password = process.env.SERENITY_PASSWORD ?? 'Serenidad2026';
 const filter = process.argv[2];
 /** Rutas a medir: las 28 de browser.mjs, o la lista de SERENITY_STATES_PAGES (p. ej. un perfil del equipo). */
 const ROUTES = process.env.SERENITY_STATES_PAGES ? process.env.SERENITY_STATES_PAGES.split(',') : PAGES;
-const THEMES = ['light', 'dark'];
+/** Temas a medir: light y dark por defecto; calm-light y calm-dark añaden la clase del modo calma. */
+const THEMES = (process.env.SERENITY_STATES_THEMES ?? 'light,dark').split(',');
+const applyTheme = (t) => {
+  const calm = t.startsWith('calm-');
+  document.documentElement.setAttribute('data-theme', calm ? t.slice(5) : t);
+  document.documentElement.classList.toggle('calm-mode', calm);
+};
 const WIDTHS = (process.env.SERENITY_STATES_WIDTHS ?? '1366,390').split(',').map(Number);
 /**
  * Capas que solo existen tras un clic: ruta, pasos (selector CSS, o «texto=» / «texto^=»
@@ -168,6 +175,33 @@ function auditTextInPage(controls, root) {
   return out;
 }
 
+/**
+ * Corre dentro de la página: todos los controles visibles del ámbito (sin agrupar por firma)
+ * cuyo centro no recibe el clic. Vale el propio control, un descendiente o un ancestro (el centro
+ * cae en un hueco propio); si no, se anota quién lo tapa: un menú bajo la tarjeta siguiente, una
+ * barra fija encima de un botón… Se mide una sola vez por página y capa: no depende del tema.
+ */
+function coveredInPage(selector, root) {
+  const out = [];
+  const scoped = root ? selector.split(',').map((part) => `${root} ${part.trim()}`).join(', ') : selector;
+  const name = (el) => {
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/)[0] : '';
+    return el.tagName.toLowerCase() + (cls ? '.' + cls : '');
+  };
+  for (const el of document.querySelectorAll(scoped)) {
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.opacity === '0' || cs.pointerEvents === 'none') continue;
+    if (el.closest('[aria-hidden="true"], .feedback-outlet, .skip-link')) continue;
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
+    out.push({ label: `${name(el)} «${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 18)}»`, by: name(hit) });
+  }
+  return out;
+}
+
 /** Corre dentro de la página: localiza los controles visibles, uno por firma. */
 function collectInPage(selector, max, root) {
   const visible = (el) => {
@@ -263,10 +297,16 @@ async function openLayer(tab, layer) {
 async function auditControls(tab, width, path, root, counters) {
   const where = root ? `${path} ${root}` : path;
   for (const theme of THEMES) {
-    await tab.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    await tab.evaluate(applyTheme, theme);
     for (const t of await tab.evaluate(auditTextInPage, CONTROLS, root ?? null)) {
       counters.findings++;
       console.log(`${width}\t${theme}\t${where}\trest\t${t.label}\tstatic-text\t${t.value.toFixed(2)}:1 (suelo ${t.floor})`);
+    }
+    if (theme === THEMES[0]) {
+      for (const c of await tab.evaluate(coveredInPage, CONTROLS, root ?? null)) {
+        counters.findings++;
+        console.log(`${width}\t${theme}\t${where}\trest\t${c.label}\tcovered\tel centro lo tapa ${c.by}`);
+      }
     }
     const controls = await tab.evaluate(collectInPage, CONTROLS, MAX_PER_PAGE, root ?? null);
     for (let i = 0; i < controls.length; i++) {
@@ -312,7 +352,10 @@ async function auditControls(tab, width, path, root, counters) {
   }
 }
 
-const FREEZE = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+/* Sin transiciones y con las animaciones ya acabadas: duración 0 en vez de `animation: none`
+   para que lo que deja `animation-fill-mode` (p. ej. un transform que crea contexto de
+   apilamiento y tapa un menú) siga ahí y la prueba de «cubierto» lo vea. */
+const FREEZE = '*, *::before, *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }';
 const counters = { findings: 0, measured: 0, layers: 0 };
 for (const width of WIDTHS) {
   const browser = await launch({ width, height: 900 });

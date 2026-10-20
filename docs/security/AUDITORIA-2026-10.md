@@ -645,6 +645,26 @@ del servidor (ADR 0040). Los cambios son hojas de estilo, dos variables CSS y un
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos de seguridad. La paridad SPA/API de la vista de miembro queda comprobada desde el navegador (capas del equipo ausentes del DOM, no ocultas). | comprobado |
 
+## Vigésima sexta pasada (2026-10-20, v2.141.5): capas, foco y nada de servidor
+
+Alcance: los cambios de U-43 (cabecera, menús, foco) y el resto de la aplicación en busca de
+defectos críticos. Sin cambios en la API ni en dependencias; la SPA no recibe ninguna entrada
+nueva: `restoreFocus` solo toma selectores constantes del código y nunca texto de usuario, y
+el único `innerHTML` nuevo está en una prueba de Jest. Se revisó que separar `navOpen` de
+`menuOpen` no abre nada para quien no debe: los enlaces de la navegación móvil siguen saliendo
+de `visibleLinks()` (filtrados por `AuthStore.can`) y el servidor sigue siendo la autoridad.
+Comprobaciones vivas sin sesión: `GET /api/moderation/overview` y `POST /api/posts/1/react`
+→ 401. `npm audit --omit=dev`: 0. Desde el punto de vista de seguridad **no hay hallazgos**;
+desde el de disponibilidad para la persona, dos defectos de interfaz que impedían usar
+funciones existentes (menú «…» tapado, cuenta tapada en móvil) y que no eran de seguridad pero
+sí de **salida**: en móvil no se podía cerrar sesión desde la cabecera, lo que en un dispositivo
+compartido deja la sesión abierta más tiempo del que la persona quería. Queda corregido y con
+prueba automática (`covered` en `states.mjs`).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-46 | MEDIO (higiene de sesión) | En móvil «Cerrar sesión» quedaba bajo la navegación desplegada: la persona no podía cerrar sesión desde la cabecera (sí desde Ajustes). | corregido 2.141.5 |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

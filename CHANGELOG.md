@@ -4,6 +4,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.5] — 2026-10-20
+
+### Corregido
+
+- **El menú «…» de cada mensaje quedaba debajo del mensaje siguiente** (U-43): la entrada
+  `fade-up … both` dejaba un `transform` aplicado que creaba un contexto de apilamiento; con
+  ratón solo se podían pulsar las primeras opciones (y las del último mensaje). Ahora
+  `animation-fill-mode: backwards` en mensajes, caja de respuesta y menú del perfil.
+- **Móvil: el avatar abría a la vez la cuenta y la navegación**, y la navegación tapaba la
+  cuenta («Preferencias» y «Cerrar sesión» inalcanzables desde la cabecera). Hamburguesa y
+  avatar tienen ahora señales distintas y excluyentes (`navOpen` / `menuOpen`); la hamburguesa
+  ya no aparece en escritorio y el desplegable de la cuenta vuelve a su ancho (288 px).
+- **Escape devuelve el foco a su botón** en campana, cuenta, navegación móvil, selector de
+  reacciones y herramientas de moderación del perfil (antes caía a `<body>`); los diálogos de
+  aviso y suspensión abiertos desde ese menú vuelven al botón del menú (WCAG 2.4.3).
+
+### Añadido
+
+- `shared/focus-on-show/restore-focus.ts` (`restoreFocus(selector, capa)`), con pruebas.
+- `states.mjs`: medida `covered` (el centro de cada control visible debe recibir el clic),
+  congelación con `animation-duration: 0s`, y `SERENITY_STATES_THEMES` para medir calma.
+
 ## [2.141.4] — 2026-10-20
 
 ### Corregido

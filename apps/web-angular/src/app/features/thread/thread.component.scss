@@ -24,7 +24,10 @@
 .posts { display: grid; gap: 0.9rem; }
 
 .post {
-  animation: fade-up 0.25s var(--ease-out, ease) both;
+  /* `backwards`, no `both`: con `both` el transform final (aunque sea identidad)
+     se queda aplicado y crea un contexto de apilamiento, de modo que el menú
+     «…» (z-index 40) quedaba debajo del mensaje siguiente y no se podía pulsar. */
+  animation: fade-up 0.25s var(--ease-out, ease) backwards;
   transition: border-color 0.16s ease, box-shadow 0.2s var(--ease-out, ease);
 
   &:hover {
@@ -851,5 +854,5 @@
 
 /* La caja de respuesta respira dentro de su tarjeta. */
 #reply-composer {
-  animation: fade-up 0.2s var(--ease-out, ease) both;
+  animation: fade-up 0.2s var(--ease-out, ease) backwards;
 }

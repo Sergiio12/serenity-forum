@@ -227,6 +227,44 @@ describe('ProfileComponent', () => {
     expect(block.querySelector('.show-all')!.textContent!.trim()).toBe('2');
   });
 
+  it('el menú de moderación devuelve el foco a su botón al cerrarse y el diálogo de aviso lo hereda como origen', () => {
+    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    const component = create();
+    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const strip = root.querySelector('.mod-strip-btn') as HTMLButtonElement;
+
+    // Abrir, bajar al primer elemento y Escape: el foco vuelve al botón, no a <body>.
+    strip.click();
+    http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
+    fixture.detectChanges();
+    const first = root.querySelector('.mod-menu button') as HTMLButtonElement;
+    first.focus();
+    component.onEscape();
+    fixture.detectChanges();
+    expect(root.querySelector('.mod-menu')).toBeNull();
+    expect(document.activeElement).toBe(strip);
+
+    // «Avisar» destruye el elemento pulsado: el diálogo registra al botón del menú como origen
+    // y, al cerrarse, el foco vuelve ahí.
+    strip.click();
+    http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
+    fixture.detectChanges();
+    const avisar = Array.from(root.querySelectorAll<HTMLButtonElement>('.mod-menu button'))
+      .find((b) => b.textContent!.trim() === 'Avisar')!;
+    avisar.focus();
+    avisar.click();
+    fixture.detectChanges();
+    expect(component.warnDialogOpen()).toBe(true);
+    expect(root.querySelector('.warn-dialog')).not.toBeNull();
+    (root.querySelector('.warn-dialog textarea, .warn-dialog input, .warn-dialog button') as HTMLElement).focus();
+    component.onEscape();
+    fixture.detectChanges();
+    expect(root.querySelector('.warn-dialog')).toBeNull();
+    expect(document.activeElement).toBe(strip);
+  });
+
   it('suspender desde el perfil pide duración y confirma repitiéndola; nunca permanente por defecto', async () => {
     // El staff mira el perfil de otra persona.
     TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);

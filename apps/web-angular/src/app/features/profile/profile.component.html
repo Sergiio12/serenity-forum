@@ -162,7 +162,7 @@
 
             @if (!isOwnProfile()) {
               <div class="menu-anchor">
-                <button class="btn btn-ghost pill" type="button" (click)="toggleContentMenu()"><app-icon name="search" [size]="13" /> {{ 'Contenido' | t }} <app-icon name="chevron-down" [size]="12" /></button>
+                <button class="btn btn-ghost pill content-menu-btn" type="button" (click)="toggleContentMenu()"><app-icon name="search" [size]="13" /> {{ 'Contenido' | t }} <app-icon name="chevron-down" [size]="12" /></button>
                 @if (contentMenuOpen()) {
                   <div class="dropdown-menu">
                     <span class="menu-head">{{ 'Encontrar contenido' | t }}</span>

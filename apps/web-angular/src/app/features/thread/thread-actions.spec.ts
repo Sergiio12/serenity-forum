@@ -321,6 +321,31 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(root.querySelector('.picker')).toBeNull();
   });
 
+  it('Escape o elegir una reacción cierran el selector y devuelven el foco a su botón', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector('.picker-btn') as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+    const option = root.querySelector('.picker-option') as HTMLButtonElement;
+    option.focus();
+    expect(document.activeElement).toBe(option);
+
+    component.onEscape();
+    fixture.detectChanges();
+    expect(root.querySelector('.picker')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    // Elegir una opción también cierra y vuelve al botón, no a <body>.
+    trigger.click();
+    fixture.detectChanges();
+    (root.querySelector('.picker-option') as HTMLButtonElement).focus();
+    component.react(postOf(component, 5), 'LIKE');
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(trigger);
+    http.expectOne((req) => req.url.endsWith('/react')).flush({ reactionScore: 1, myReaction: 'LIKE', reactions: [{ type: 'LIKE', count: 1 }] });
+  });
+
   it('un fallo deja el mensaje EXACTAMENTE como estaba y avisa', () => {
     const component = create();
     const before = { ...postOf(component, 5), reactions: [...postOf(component, 5).reactions] };

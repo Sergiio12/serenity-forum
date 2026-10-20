@@ -92,7 +92,7 @@ describe('AppComponent — cascarón del foro', () => {
           provide: NotificationStore,
           useValue: {
             refresh: storeRefresh, refreshQuiet: storeRefreshQuiet, unread: () => 0, badge: () => 0,
-            loading: () => false, failed: () => false, recent: () => [],
+            loading: () => false, failed: () => false, recent: () => [], loadRecent: () => undefined,
             conversationBadge: () => '', moderationBadge: () => moderationBadge,
             moderationPending: () => Number(moderationBadge) || 0,
             moderationQueues: () => ({ reports: Number(moderationBadge) || 0, appeals: 0, quarantined: 0 }),
@@ -175,6 +175,61 @@ describe('AppComponent — cascarón del foro', () => {
     expect(component.quickActive()).toBe(-1);
   });
 
+  it('Escape devuelve el foco al botón que abrió la capa (campana, cuenta o hamburguesa)', () => {
+    authed = true;
+    const component = boot();
+    const el = fixture.nativeElement as HTMLElement;
+
+    component.toggleBell();
+    fixture.detectChanges();
+    const bellBtn = el.querySelector<HTMLButtonElement>('.bell-btn')!;
+    // Tab dentro del desplegable y Escape: el foco vuelve a la campana, no a <body>.
+    el.querySelector<HTMLElement>('.bell-dropdown')?.setAttribute('tabindex', '-1');
+    el.querySelector<HTMLElement>('.bell-dropdown')?.focus();
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.bellOpen()).toBe(false);
+    expect(document.activeElement).toBe(bellBtn);
+
+    component.toggleMenu();
+    fixture.detectChanges();
+    const userBtn = el.querySelector<HTMLButtonElement>('.user-btn')!;
+    el.querySelector<HTMLAnchorElement>('.account-menu a')!.focus();
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.menuOpen()).toBe(false);
+    expect(document.activeElement).toBe(userBtn);
+
+    component.toggleNav();
+    fixture.detectChanges();
+    const navToggle = el.querySelector<HTMLButtonElement>('.nav-toggle')!;
+    el.querySelector<HTMLAnchorElement>('.main-nav a')!.focus();
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.navOpen()).toBe(false);
+    expect(document.activeElement).toBe(navToggle);
+  });
+
+  it('la hamburguesa y el avatar abren capas distintas y excluyentes', () => {
+    authed = true;
+    const component = boot();
+    const el = fixture.nativeElement as HTMLElement;
+
+    component.toggleNav();
+    fixture.detectChanges();
+    expect(component.navOpen()).toBe(true);
+    expect(component.menuOpen()).toBe(false);
+    expect(el.querySelector('.main-nav')!.classList).toContain('open');
+    expect(el.querySelector('.account-menu')).toBeNull();
+    expect(el.querySelector('.nav-toggle')!.getAttribute('aria-expanded')).toBe('true');
+
+    component.toggleMenu();
+    fixture.detectChanges();
+    expect(component.menuOpen()).toBe(true);
+    expect(component.navOpen()).toBe(false);
+    expect(el.querySelector('.main-nav')!.classList).not.toContain('open');
+    expect(el.querySelector('.account-menu')).not.toBeNull();
+    expect(el.querySelector('.nav-toggle')!.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('.user-btn')!.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('«/» enfoca la caja principal de búsqueda salvo desde campos de texto', () => {
     const component = boot();
     const deskInput = fixture.nativeElement.querySelector<HTMLInputElement>('.header-search input[type=search]');
@@ -216,6 +271,10 @@ describe('AppComponent — cascarón del foro', () => {
     component.menuOpen.set(true);
     component.onDocumentClick(fuera);
     expect(component.menuOpen()).toBe(false);
+
+    component.navOpen.set(true);
+    component.onDocumentClick(fuera);
+    expect(component.navOpen()).toBe(false);
 
     component.searchOpen.set(true);
     component.onDocumentClick(fuera);

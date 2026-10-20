@@ -115,8 +115,8 @@
         <app-icon name="search" [size]="17" />
       </button>
 
-      <button class="icon-btn nav-toggle" type="button" (click)="toggleMenu()" [attr.aria-label]="'Menú' | t"
-              aria-haspopup="dialog" [attr.aria-expanded]="menuOpen()">
+      <button class="icon-btn nav-toggle" type="button" (click)="toggleNav()" [attr.aria-label]="'Menú' | t"
+              aria-controls="main-nav" [attr.aria-expanded]="navOpen()">
         <app-icon name="menu" [size]="17" />
       </button>
 
@@ -196,13 +196,13 @@
     </div>
   </div>
 
-  <nav class="main-nav" [class.open]="menuOpen()" [attr.aria-label]="'Navegación principal' | t">
+  <nav class="main-nav" id="main-nav" [class.open]="navOpen()" [attr.aria-label]="'Navegación principal' | t">
     @for (link of visibleLinks(); track link.path) {
       <a [routerLink]="link.path" routerLinkActive="active" #rla="routerLinkActive" [routerLinkActiveOptions]="{ exact: link.exact }"
          [queryParams]="link.path === '/moderacion' && notifications.moderationPending() > 0 ? { pestana: 'denuncias' } : null"
          [attr.aria-current]="rla.isActive ? 'page' : null"
          [class.nav-optional]="link.optional" [class.mail-link]="link.path === '/moderacion'"
-         (click)="menuOpen.set(false)">
+         (click)="navOpen.set(false)">
         {{ link.label | t }}
         @if (link.path === '/moderacion' && notifications.moderationBadge()) {
           <span class="mail-badge" [attr.aria-label]="'{n} pendientes de revisar' | t: { n: notifications.moderationPending() }">{{ notifications.moderationBadge() }}</span>
@@ -211,11 +211,11 @@
     }
     @if (auth.isAuthenticated()) {
       <a routerLink="/vigilados" routerLinkActive="active" #rlVig="routerLinkActive"
-         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="menuOpen.set(false)">{{ 'Vigilados' | t }}</a>
+         [attr.aria-current]="rlVig.isActive ? 'page' : null" (click)="navOpen.set(false)">{{ 'Vigilados' | t }}</a>
       <a routerLink="/marcadores" routerLinkActive="active" #rlMar="routerLinkActive"
-         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="menuOpen.set(false)">{{ 'Marcadores' | t }}</a>
+         [attr.aria-current]="rlMar.isActive ? 'page' : null" (click)="navOpen.set(false)">{{ 'Marcadores' | t }}</a>
       <a routerLink="/mensajes" routerLinkActive="active" #rlMen="routerLinkActive"
-         [attr.aria-current]="rlMen.isActive ? 'page' : null" (click)="menuOpen.set(false)" class="mail-link">
+         [attr.aria-current]="rlMen.isActive ? 'page' : null" (click)="navOpen.set(false)" class="mail-link">
         {{ 'Mensajes' | t }}
         @if (notifications.conversationBadge() && !auth.isPaused()) {
           <span class="mail-badge">{{ notifications.conversationBadge() }}</span>

@@ -123,6 +123,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   pseudoelementos `::view-transition-*` (reglas explícitas en `styles.scss`; el comodín
   `*` no los alcanza).
 - Nada parpadea, nada rebota, nada se mueve mientras se lee.
+- Las entradas (`fade-up`, `page-in`) usan `animation-fill-mode: backwards`, nunca `both`,
+  en cualquier elemento que contenga capas absolutas (tarjetas de mensaje, menús): con
+  `both` el `transform` final se queda aplicado, crea un contexto de apilamiento y el menú
+  «…» de un mensaje se pintaba debajo del mensaje siguiente (U-43).
 
 ## 6. Cómo añadir una pantalla sin romper la identidad
 
@@ -143,6 +147,13 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 - Un **modal** es un host con `aria-modal="true"` y `appFocusOnShow`: con eso recibe foco al
   abrirse, atrapa Tab, bloquea el desplazamiento de la página y devuelve el foco al cerrarse.
   Escape lo cierra (cada diálogo lo cablea). No hace falta nada más para un diálogo nuevo.
+- Una **capa no modal** (menú, campana, cuenta, selector) devuelve el foco a su botón al
+  cerrarse con Escape o al elegir una opción: `restoreFocus('.boton', capa)`
+  (`shared/focus-on-show/restore-focus.ts`) lo hace solo si el foco estaba dentro o se perdió.
+  Si una opción del menú abre un diálogo, cerrar el menú **antes** de abrirlo: el diálogo
+  registra entonces el botón del menú como origen y vuelve ahí.
+- En móvil la hamburguesa (`navOpen`) y el avatar (`menuOpen`) son capas distintas y
+  excluyentes; nunca dos capas de la cabecera a la vez.
 - Las filas de hilo llevan **vista previa** en dos líneas (`.thread-excerpt` / `.row-excerpt`,
   68 ch, `--text-muted`) cuando la API la da; si no la da, la fila no reserva sitio.
 
