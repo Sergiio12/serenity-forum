@@ -53,7 +53,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
     StaffNotesComponent, ProfileWallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
-  styleUrl: './profile.component.scss',
+  styleUrls: ['./profile.component.scss', './profile-moderation.scss'],
 })
 export class ProfileComponent implements OnInit {
 

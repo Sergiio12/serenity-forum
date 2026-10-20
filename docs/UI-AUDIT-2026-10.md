@@ -97,7 +97,7 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
-## Tercera pasada — 2026-10-19 (v2.140.0 → v2.140.4)
+## Tercera pasada — 2026-10-19 (v2.140.0 → v2.140.5)
 
 Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
 hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
@@ -125,9 +125,12 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 
 ## Lo que queda
 
-- Página de miembro (`profile.component.scss`, ~1 000 líneas): sigue heredada del
-  tema XenForo; la pasada U-28/U-29 arregla el móvil, el escritorio queda para
-  una ronda propia.
+- Página de miembro: la hoja se ha partido en `profile.component.scss` (724
+  líneas, maquetación) y `profile-moderation.scss` (282, herramientas del
+  equipo) con capturas a página completa **byte a byte idénticas** antes y
+  después (1366 y 390, dos perfiles); los dos bloques duplicados (`.side-stats`,
+  `.side-empty`) quedaron fundidos. El rediseño de escritorio, si llega, parte
+  de ahí.
 - Capturas de referencia por pantalla guardadas en el repositorio para
   comparar visualmente entre versiones (hoy se generan en local y se miran).
 - Contraste: `make a11y-check` cubre los tokens; falta medir los estados

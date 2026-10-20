@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.140.5] — 2026-10-20
+
+### Cambiado
+
+- **Hoja de estilos del perfil partida en dos** sin cambio visual: `profile.component.scss`
+  (maquetación, 724 líneas) y `profile-moderation.scss` (herramientas del equipo, 282), cargadas
+  en ese orden por `styleUrls`; los bloques duplicados `.side-stats` y `.side-empty` se fundieron.
+  Verificado con capturas a página completa idénticas byte a byte (1366 y 390 px, dos perfiles,
+  cuenta de administración con la franja de moderación).
+
 ## [2.140.4] — 2026-10-19
 
 ### Cambiado
