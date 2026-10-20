@@ -665,6 +665,20 @@ prueba automática (`covered` en `states.mjs`).
 | --- | --- | --- | --- |
 | S-46 | MEDIO (higiene de sesión) | En móvil «Cerrar sesión» quedaba bajo la navegación desplegada: la persona no podía cerrar sesión desde la cabecera (sí desde Ajustes). | corregido 2.141.5 |
 
+## Vigésima séptima pasada (2026-10-20, v2.141.6): herramienta, no aplicación
+
+Alcance: solo cambia `tools/ui-audit/states.mjs` (sonda de teclado y dos capas más). La
+herramienta corre en local contra la demo con las cuentas de la semilla; las nuevas capas abren
+el diálogo de **eliminar un mensaje** y el de **suspender una cuenta** y se cierran con Escape:
+se comprobó en el TSV y en la base (los tres mensajes de `/t/4` y el estado de `nube_tinta`
+siguen intactos tras cuatro barridos) que medir no ejecuta. Sin cambios en API, SPA ni
+dependencias. Revisión general sin hallazgos nuevos; S-43 (dependencias de desarrollo) y la
+pausa de Actions siguen como estaban.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

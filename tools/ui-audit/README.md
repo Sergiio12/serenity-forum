@@ -42,7 +42,12 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   el clic** (`covered`: un menú bajo la tarjeta siguiente, una capa sobre otra);
   para eso congela con `animation-duration: 0s`, no con `animation: none`, de modo
   que lo que deja `animation-fill-mode` (un `transform` que crea contexto de
-  apilamiento) siga presente. Conviene
+  apilamiento) siga presente. Y en cada capa abierta prueba el **teclado**: en un
+  modal, doce Tab no salen de él (`tab-trap`); Escape la cierra (`escape`) y el
+  foco vuelve al botón que la abrió o, si ese botón era una opción de menú que ya
+  no existe, al botón del menú (`focus-return`). Las capas incluyen los diálogos
+  que preceden a una acción (eliminar mensaje, suspender cuenta): medirlos no la
+  ejecuta, porque nunca se pulsa Enter y Escape cancela. Conviene
   pasarlo con dos cuentas (`SERENITY_USER=admin` y un miembro): los estados
   «míos» y las capas disponibles cambian con quien mira; un paso de `LAYERS`
   con prefijo `*` prueba cada coincidencia hasta que aparece el siguiente. Nació en

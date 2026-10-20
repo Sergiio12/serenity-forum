@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.6] — 2026-10-20
+
+### Añadido
+
+- `states.mjs` prueba el **teclado de cada capa** (U-44): `tab-trap` en modales, `escape` y
+  `focus-return` (al botón que la abrió o, si era una opción de menú, al botón del menú). Dos
+  capas más: diálogo de confirmación (eliminar mensaje) y de suspensión; Escape cancela y
+  nunca se pulsa Enter.
+
 ## [2.141.5] — 2026-10-20
 
 ### Corregido

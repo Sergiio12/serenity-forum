@@ -55,6 +55,9 @@ const LAYERS = [
   { path: '/t/4', steps: ['texto=Prefijo y etiquetas'], scope: '.decorate-dialog' },
   { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn'], scope: '.mod-menu' },
   { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto=Avisar'], scope: '.warn-dialog' },
+  // Diálogos que preceden a una acción: medirlos no la ejecuta (Escape cancela; nunca se pulsa Enter).
+  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto^=Suspender'], scope: '.ban-dialog' },
+  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Eliminar'], scope: '.confirm-dialog' },
 ];
 /** Controles distintos medidos por pantalla: un estilo se mide una vez (misma firma), no cien. */
 const MAX_PER_PAGE = 40;
@@ -257,14 +260,14 @@ async function locate(tab, step) {
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Pulsa el objetivo de un paso y devuelve su manejador (quien llama lo libera), o null. */
 async function clickStep(tab, step) {
   const { el } = await locate(tab, step);
-  if (!el) return false;
+  if (!el) return null;
   await el.evaluate((n) => n.scrollIntoView({ block: 'center' }));
   await el.click();
-  await el.dispose();
   await pause(150);
-  return true;
+  return el;
 }
 
 /**
@@ -273,24 +276,73 @@ async function clickStep(tab, step) {
  * del primer mensaje que se pueda denunciar», que depende de quién mira.
  */
 async function openLayer(tab, layer) {
+  const triggers = [];
+  const fail = async () => { for (const t of triggers) await t.dispose(); return null; };
   for (let k = 0; k < layer.steps.length; k++) {
     const step = layer.steps[k];
     const next = layer.steps[k + 1];
     const reached = async () => (next ? (await locate(tab, next)).el !== null : (await tab.$(layer.scope)) !== null);
     if (!step.startsWith('*')) {
-      if (!(await clickStep(tab, step))) return false;
+      const el = await clickStep(tab, step);
+      if (!el) return fail();
+      triggers.push(el);
       continue;
     }
     const { count } = await locate(tab, step.slice(1));
     let ok = false;
     for (let n = 1; n <= count && !ok; n++) {
-      await clickStep(tab, `${step.slice(1)}@${n}`);
+      const el = await clickStep(tab, `${step.slice(1)}@${n}`);
       ok = await reached();
-      if (!ok) { await tab.keyboard.press('Escape'); await pause(100); }
+      if (ok) triggers.push(el);
+      else { await el?.dispose(); await tab.keyboard.press('Escape'); await pause(100); }
     }
-    if (!ok) return false;
+    if (!ok) return fail();
   }
-  return (await tab.$(layer.scope)) !== null;
+  if ((await tab.$(layer.scope)) === null) return fail();
+  return triggers;
+}
+
+/**
+ * Teclado de la capa abierta: en un modal (`aria-modal="true"`) Tab no sale de él; Escape la
+ * cierra en todos los casos y el foco vuelve al botón que la abrió (si ese botón ya no existe
+ * —una opción de menú—, al botón del paso anterior). WCAG 2.1.2, 2.4.3; APG «dialog» y «menu».
+ */
+async function auditKeyboard(tab, width, path, layer, triggers, report) {
+  const modal = await tab.$eval(layer.scope, (el) => el.getAttribute('aria-modal') === 'true');
+  const inside = () => tab.evaluate((scope) => document.querySelector(scope)?.contains(document.activeElement) ?? false, layer.scope);
+  await tab.evaluate((scope) => {
+    const first = document.querySelector(scope)?.querySelector('button, a[href], input, select, textarea, [tabindex="-1"]');
+    first?.focus({ preventScroll: true });
+  }, layer.scope);
+  if (modal) {
+    let out = 0;
+    for (let i = 0; i < 12; i++) {
+      await tab.keyboard.press('Tab');
+      if (!(await inside())) out++;
+    }
+    if (out) report('focus', 'tab-trap', `Tab salió del modal ${out}/12 veces`);
+    await tab.evaluate((scope) => {
+      document.querySelector(scope)?.querySelector('button, a[href], input, select, textarea')?.focus({ preventScroll: true });
+    }, layer.scope);
+  }
+  await tab.keyboard.press('Escape');
+  await pause(200);
+  if ((await tab.$(layer.scope)) !== null) {
+    report('focus', 'escape', 'Escape no cierra la capa');
+    return;
+  }
+  let expected = null;
+  for (let k = triggers.length - 1; k >= 0 && expected === null; k--) {
+    if (await triggers[k].evaluate((el) => el.isConnected)) expected = triggers[k];
+  }
+  const returned = expected ? await tab.evaluate((el) => el === document.activeElement, expected) : false;
+  if (!returned) {
+    const where = await tab.evaluate(() => {
+      const a = document.activeElement;
+      return a ? a.tagName.toLowerCase() + (a.className && typeof a.className === 'string' ? '.' + a.className.trim().split(/\s+/)[0] : '') : 'nada';
+    });
+    report('focus', 'focus-return', `tras Escape el foco queda en ${where}`);
+  }
 }
 
 /** Mide todos los controles (o los de `root`) de la pestaña en los dos temas. */
@@ -385,7 +437,7 @@ for (const width of WIDTHS) {
       await auditControls(tab, width, path, null, counters);
       for (const layer of LAYERS.filter((l) => l.path === path && (!l.widths || l.widths.includes(width)))) {
         // La capa anterior se cerró con Escape; si algo quedó abierto se recarga la página.
-        if (await tab.$('[role="dialog"], [role="menu"], .main-nav.open') !== null) {
+        if (await tab.$('[role="dialog"], [role="alertdialog"], [role="menu"], .main-nav.open') !== null) {
           try {
             await tab.goto(base + path, { waitUntil: 'networkidle2', timeout: 30000 });
           } catch {
@@ -394,14 +446,18 @@ for (const width of WIDTHS) {
           await tab.addStyleTag({ content: FREEZE });
           await tab.evaluate(installHelpers);
         }
-        if (!(await openLayer(tab, layer))) {
+        const triggers = await openLayer(tab, layer);
+        if (!triggers) {
           console.log(`${width}\t-\t${path}\tlayer\t${layer.scope}\tskip\tno se pudo abrir (${layer.steps.join(' → ')})`);
           continue;
         }
         counters.layers++;
         await auditControls(tab, width, path, layer.scope, counters);
-        await tab.keyboard.press('Escape');
-        await pause(150);
+        await auditKeyboard(tab, width, path, layer, triggers, (state, metric, value) => {
+          counters.findings++;
+          console.log(`${width}\t-\t${path} ${layer.scope}\t${state}\t${layer.scope}\t${metric}\t${value}`);
+        });
+        for (const t of triggers) await t.dispose();
       }
     }
   } finally {
