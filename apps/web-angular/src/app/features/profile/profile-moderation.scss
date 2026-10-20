@@ -138,7 +138,7 @@
 
   &:hover { border-color: var(--accent); color: var(--text); }
 
-  &.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-bright); }
+  &.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 }
 
 .ban-dialog .warn-points { flex-wrap: wrap; }
@@ -218,7 +218,7 @@
 
   input[type='text'] {
     background: var(--panel);
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     color: var(--text);
     font-size: 0.85rem;

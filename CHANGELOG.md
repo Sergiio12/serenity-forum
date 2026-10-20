@@ -4,6 +4,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.2] — 2026-10-20
+
+### Corregido
+
+- **Bordes de campo y pestañas activas en AA** (U-40): todos los `input`, `textarea` y
+  `select` dibujaban su límite con `--line-strong` (1.6:1) sobre un fondo igual al del panel;
+  nace `--field-border` (≥ 3:1 en los cuatro temas, WCAG 1.4.11) en la regla global y en los
+  siete sitios que la sobrescribían (buscador de la cabecera, selector de rol, filtro de
+  prefijo, buscador de miembros, notas del equipo, registros). Las pestañas activas de filtros
+  (búsqueda, notificaciones, orden de miembros, aviso, moderación del perfil) escriben con
+  `--accent` en lugar del verde de CTA (3.95–4.37:1 sobre su tinte); la página actual de la
+  paginación usa `--on-accent` (en oscuro era blanco sobre verde claro, 2.72:1); `--accent`
+  oscuro sube a `#5ab48b` y `--warn` baja a `#7c6303` / `#bda105` para cumplir en hover sobre
+  superficies elevadas y sobre su tinte.
+
+### Añadido
+
+- `tools/ui-audit/states.mjs` (`make ui-states [ROUTE=…]`): mide en Chromium el contraste de
+  cada control en reposo, hover y foco, en claro y oscuro, con el fondo real compuesto
+  (tintes, degradados, `color-mix`): texto, iconos solitarios, borde de campo e indicador de
+  foco. 28 rutas, 670 controles: 131 hallazgos antes de esta versión, 0 después.
+- `.a11y-audit.json`: 5 pares nuevos (borde de campo sobre lienzo y panel elevado; acento sobre
+  tinte sobre panel elevado; mostaza sobre tinte; acento vivo como texto sobre panel elevado),
+  116 pares en 4 temas.
+
 ## [2.141.1] — 2026-10-20
 
 ### Corregido

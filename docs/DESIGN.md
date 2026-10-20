@@ -47,7 +47,7 @@ de etiqueta mantienen su radio pequeño para no competir con los botones.
 
 ## 3. Color
 
-Los acentos verdes (`--accent #1c724e`, `--brand #2a722e`; en oscuro `#4fae83` / `#46ad78`)
+Los acentos verdes (`--accent #1c724e`, `--brand #2a722e`; en oscuro `#5ab48b` / `#46ad78`)
 son la marca. Desde 2.141.1 se eligen para cumplir AA **también en hover**: un acento sobre
 su propio tinte (`--accent-soft`, mismo tono) pierde contraste frente al panel desnudo
 (4.17:1 con el verde anterior sobre el lienzo), así que la política mide los pares
@@ -67,6 +67,14 @@ cambia entre temas es el **papel**:
   con valor propio en cada tema porque los seis originales eran hexadecimales fijos y en
   claro solo uno llegaba a 4.5:1 (el amarillo de «Me divierte» se quedaba en 2.35:1). Los
   nuevos cumplen como texto sobre panel, panel elevado y lienzo.
+- **Campos de formulario**: el borde es `--field-border` (`#8f8775` claro, `#6b7a71`
+  oscuro), no `--line-strong`: como el fondo del campo es el del panel, el borde es el único
+  límite visible y 1.4.11 le pide 3:1 (la línea decorativa se queda en 1.6:1). Al pasar el
+  puntero sube a `--text-faint` y con el foco al anillo `--ring` sobre `--accent-bright`.
+- **Pestañas y filtros activos** escriben con `--accent` sobre `--accent-soft`;
+  `--accent-bright` es el verde de CTA (fondo con texto blanco) y de los anillos de foco, y
+  como texto solo vale sobre panel o panel elevado (4.5:1 en claro por poco), nunca sobre
+  un tinte. `tools/ui-audit/states.mjs` mide esto en la SPA real (`make ui-states`).
 
 ## 4. Ilustración
 

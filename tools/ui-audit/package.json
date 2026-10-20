@@ -9,7 +9,8 @@
     "audit": "node audit.mjs",
     "shots": "node shots.mjs",
     "brand": "node brand.mjs",
-    "snapshots": "node snapshots.mjs"
+    "snapshots": "node snapshots.mjs",
+    "states": "node states.mjs"
   },
   "devDependencies": {
     "@sparticuz/chromium": "^153.0.0",

@@ -1,6 +1,6 @@
 # ui-audit — medir la interfaz real
 
-Cuatro guiones de Node sobre un Chromium sin cabeza:
+Cinco guiones de Node sobre un Chromium sin cabeza:
 
 - `npm run audit` — recorre 23 rutas en dos anchos (1366 y 390 px) con la
   sesión de un miembro de demostración y lista, en TSV, lo que rompe la
@@ -22,6 +22,18 @@ Cuatro guiones de Node sobre un Chromium sin cabeza:
   de un puñado de píxeles sueltos por pantalla (`SERENITY_SNAPSHOT_TOLERANCE`,
   por defecto 4: el antialias de un glifo). Las referencias viven fuera de git (`snapshots/` está en
   `.gitignore`): se escriben antes de tocar estilos y se comprueban después.
+- `npm run states -- [filtro]` — contraste **por estado**: para cada control
+  distinto de cada pantalla (botones, enlaces-botón, pestañas, campos, chips;
+  hasta 40 firmas por ruta) mide en reposo, con el puntero encima y con el
+  foco, en light y en dark, el contraste del texto frente al fondo que se
+  pinta de verdad (compositando tintes translúcidos, degradados y
+  `color-mix`), el de los iconos solitarios, el borde de los campos cuando su
+  fondo no se distingue del panel (1.4.11) y si el foco deja algún rastro
+  visible (2.4.7). Lista en TSV lo que baja de AA (4.5:1 texto, 3:1 texto
+  grande, iconos y bordes) y resume por stderr. Las casillas, radios y
+  deslizadores los pinta el navegador y no se miden. Nació en 2.141.2 tras
+  comprobar que la política estática de tokens (`make a11y-check`) no veía
+  los tintes de hover ni los bordes de campo.
 - `npm run brand [-- ./salida]` — regenera los ficheros de marca a partir de
   `assets/brand/mark.svg`: iconos de la PWA 192/512 (transparentes y
   `maskable`) y la imagen social `og-default.png` con las tipografías del
@@ -36,6 +48,7 @@ SERENITY_BASE=http://localhost:4200 SERENITY_API=http://localhost:8080 npm run a
 npm run shots -- ./out
 SERENITY_USER=admin npm run snapshots -- write     # antes de un cambio de estilos
 SERENITY_USER=admin npm run snapshots -- check     # después; make ui-snapshots-write / -check hacen lo mismo
+SERENITY_USER=admin npm run states -- /admin       # contraste por estado de una ruta; make ui-states ROUTE=/admin
 ```
 
 Las capturas dependen del estado de los datos (hilos leídos, avisos

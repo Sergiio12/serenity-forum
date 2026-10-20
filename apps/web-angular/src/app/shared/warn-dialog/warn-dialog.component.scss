@@ -52,7 +52,7 @@
 
   &:hover { border-color: var(--accent); color: var(--text); }
 
-  &.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-bright); }
+  &.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 }
 
 .warn-actions {

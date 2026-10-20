@@ -227,7 +227,7 @@
 .role-select {
   background-color: var(--panel-raised);
   background-position: right 0.4rem center;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   color: var(--text);
   border-radius: var(--radius-sm);
   padding: 0.25rem 1.7rem 0.25rem 0.45rem;
@@ -252,7 +252,7 @@
     flex: 1;
     min-width: 12rem;
     background: var(--panel-raised);
-    border: 1px solid var(--line);
+    border: 1px solid var(--field-border);
     border-radius: var(--radius-sm);
     color: var(--text);
     padding: 0.3rem 0.6rem;

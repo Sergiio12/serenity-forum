@@ -72,7 +72,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
     .page.current {
       background: var(--accent);
       border-color: var(--accent);
-      color: #fff;
+      color: var(--on-accent);
       font-weight: 600;
       cursor: default;
     }

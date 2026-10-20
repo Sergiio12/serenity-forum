@@ -595,6 +595,22 @@ observación de seguridad es de accesibilidad como requisito legal (EN 301 549 /
 los contadores de reacción y los estados hover quedaban por debajo de AA en el tema claro y
 ahora se miden. `npm audit` sin cambios respecto a S-43.
 
+## Vigésima tercera pasada (2026-10-20, v2.141.2): `states.mjs` y los bordes de campo
+
+Foco: la herramienta nueva (`tools/ui-audit/states.mjs`) y el alcance de los cambios de
+estilo. La herramienta corre **solo** en el Chromium local, con la misma sesión de
+demostración cacheada en 0600 que `audit.mjs` y `snapshots.mjs`, simula puntero y foco sin
+enviar formularios (no pulsa, solo `hover()` y `focus()`) y no toca ningún dato: una pasada
+deja la base de demostración como estaba (comprobado: `/api/moderation/overview` y los
+contadores de `/api/threads/4` idénticos antes y después de medir `/t/4` y `/admin`). Los cambios de la SPA son tokens y reglas de
+borde/color; ninguna plantilla, ruta ni enlazado nuevo. `npm audit`: `apps/web-angular`
+producción 0, `tools/ui-audit` 0 (sin cambio respecto a S-43).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Accesibilidad como requisito legal (EN 301 549 / WCAG 2.2 AA): los límites de los campos de formulario estaban en 1.6:1 en toda la aplicación (criterio 1.4.11, 3:1). Resuelto con `--field-border` y verificado por `make a11y-check` (política) y `make ui-states` (navegador, 670 controles, 0 hallazgos). | resuelto |
+| — | — | `states.mjs` inyecta una hoja que anula transiciones y lee estilos computados; nada se guarda salvo el TSV que imprime. No deja capturas ni volcados con contenido de usuarios. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

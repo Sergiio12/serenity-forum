@@ -414,7 +414,7 @@
     width: 100%;
     padding: 0.42rem 0.7rem 0.42rem 2.1rem;
     border-radius: 999px;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--field-border);
     background: var(--panel-raised);
     color: var(--text);
     font-size: 0.9rem;
@@ -448,7 +448,7 @@
     flex: 1;
     padding: 0.4rem 0.65rem;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--field-border);
     background: var(--panel);
     color: var(--text);
 

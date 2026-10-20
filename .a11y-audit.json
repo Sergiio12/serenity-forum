@@ -14,6 +14,10 @@
     "panel es una cota conservadora» era falsa para el acento sobre su propio tinte",
     "(mismo tono: el verde sobre verde claro baja de 5.21 a 4.17:1 sobre el lienzo),",
     "y se midió en el navegador en 2.141.1 (hover y foco de los botones del hilo).",
+    "En 2.141.2 tools/ui-audit/states.mjs recorrió las 28 rutas en reposo/hover/foco y añadió:",
+    "el borde de los campos (--line-strong daba 1.6:1; nace --field-border, ≥3:1), el acento",
+    "oscuro sobre su tinte en superficies elevadas (4.26:1), la mostaza en hover (4.40:1) y el",
+    "acento vivo como texto de pestaña activa (3.95:1 sobre el tinte).",
     "",
     "'review-by' caduca la política entera: pasada la fecha la comprobación falla",
     "aunque todo cuadre, para obligar a pasearla de nuevo (misma regla que deps-audit).",
@@ -183,6 +187,38 @@
       "bg": "--panel-raised",
       "min": 4.5,
       "context": "contador de reacción «angry» como texto (chip en reposo sobre panel, en hover sobre panel elevado; pestañas del diálogo de reacciones)"
+    },
+    {
+      "fg": "--field-border",
+      "bg": "--bg",
+      "min": 3.0,
+      "context": "borde de los campos de formulario (input, textarea, select): el único límite visible del campo cuando su fondo es el del panel (1.4.11); se audita sobre el lienzo y sobre el panel elevado, las superficies más próximas al color del campo"
+    },
+    {
+      "fg": "--field-border",
+      "bg": "--panel-raised",
+      "min": 3.0,
+      "context": "borde de los campos de formulario sobre el panel elevado (cabeceras de tarjeta, barras de filtros)"
+    },
+    {
+      "fg": "--accent",
+      "bg": "--accent-soft",
+      "under": "--panel-raised",
+      "min": 4.5,
+      "context": "botón fantasma y pestaña activa en hover dentro de barras elevadas (calendario, filtros): acento sobre su tinte compositado sobre el panel elevado"
+    },
+    {
+      "fg": "--warn",
+      "bg": "--warn-soft",
+      "under": "--bg",
+      "min": 4.5,
+      "context": "botones de la tira de moderación en hover (fijar, cerrar, herramientas): mostaza sobre su tinte, lienzo como peor caso"
+    },
+    {
+      "fg": "--accent-bright",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "acento vivo usado como texto (posición del podio, resultado de encuesta, enlace de la ficha de reacciones) sobre el panel elevado; como texto de pestaña activa sobre --accent-soft se sustituyó por --accent en 2.141.2"
     }
   ]
 }

@@ -45,7 +45,7 @@
     select,
     input {
       padding: 6px 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--field-border);
       border-radius: 8px;
       background: var(--panel-raised, rgba(0, 0, 0, 0.25));
       color: var(--text);
