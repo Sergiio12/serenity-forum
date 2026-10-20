@@ -187,7 +187,9 @@
                     {{ reaction.count }}
                   </button>
                 }
-                <span class="score" [class.positive]="post.reactionScore > 0" [class.negative]="post.reactionScore < 0">{{ 'Puntuación:' | t }} {{ post.reactionScore }}</span>
+                @if (post.reactions.length > 0) {
+                  <span class="score" [class.positive]="post.reactionScore > 0" [class.negative]="post.reactionScore < 0">{{ 'Puntuación:' | t }} {{ post.reactionScore }}</span>
+                }
                 @if (auth.isAuthenticated()) {
                   <button class="thanks-btn" type="button" [class.thanked]="post.thankedByMe === true"
                           [attr.aria-pressed]="post.thankedByMe === true"

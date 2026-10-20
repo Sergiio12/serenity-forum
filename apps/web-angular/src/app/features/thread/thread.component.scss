@@ -210,16 +210,21 @@
   flex-wrap: wrap;
 }
 
+/* Los contadores de reacción son botones de la misma barra que «Dar las
+   gracias»: 30 px de alto y el mismo radio (U-38; antes píldoras de 23 px,
+   por debajo del objetivo mínimo de 24 px y más bajas que sus vecinos). */
 .reaction-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  height: 30px;
   border: 1px solid var(--line-strong);
   background: var(--panel);
   color: var(--text-muted);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
+  font: inherit;
   font-size: 0.82rem;
-  padding: 0.18rem 0.6rem;
+  padding: 0 0.6rem;
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease,
     transform 0.15s var(--ease-out, ease);
@@ -590,7 +595,10 @@
   color: var(--text-faint);
   font-size: 11.5px;
   cursor: pointer;
+  /* 24 px de objetivo sin mover la línea de metadatos: el alto extra se compensa con margen negativo. */
+  min-height: 24px;
   padding: 2px 4px;
+  margin-block: -3px;
   border-radius: 4px;
 
   &:hover {

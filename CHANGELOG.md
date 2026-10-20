@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.140.7] — 2026-10-20
+
+### Cambiado
+
+- **Pie de los mensajes del hilo** (U-38): los contadores de reacción miden 30 px como el resto de
+  la barra (antes píldoras de 23 px, por debajo del objetivo mínimo de 24 px); «Puntuación: 0»
+  ya no se pinta en los mensajes sin reacciones; «Editado · ver historial» alcanza 24 px de
+  objetivo sin mover la línea. El auditor de interfaz recorre `/t/4` (hilo con reacciones,
+  edición y solución) en lugar de `/t/1`, que no ejercitaba esa barra.
+
 ## [2.140.6] — 2026-10-20
 
 ### Añadido

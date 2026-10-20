@@ -94,7 +94,7 @@ export async function spanish(page) {
 // (/moderacion, /admin) solo se recorren si la cuenta tiene acceso: con una
 // cuenta de miembro redirigen y la captura es la portada.
 export const PAGES = [
-  '/', '/login', '/register', '/contrasena/olvidada', '/c/ansiedad', '/c/ansiedad/recursos', '/t/1', '/miembros',
+  '/', '/login', '/register', '/contrasena/olvidada', '/c/ansiedad', '/c/ansiedad/recursos', '/t/4', '/miembros',
   '/miembros/nube_tinta', '/busqueda?q=ansiedad', '/ajustes', '/notificaciones', '/c/ansiedad/nuevo', '/mensajes',
   '/mensajes/nueva', '/marcadores', '/vigilados', '/etiquetas', '/etiquetas/ansiedad', '/clasificacion', '/trofeos',
   '/ayuda', '/novedades', '/calendario', '/conectados', '/moderacion', '/admin', '/no-existe',
