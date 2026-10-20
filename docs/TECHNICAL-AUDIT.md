@@ -21,7 +21,7 @@
 > migraciones (H2 y dialecto PostgreSQL), 572 pruebas Java, 782 pruebas Jest en 119
 > suites, 2050 claves i18n en 68/68 plantillas, `make check` como puerta única (Actions en
 > pausa por facturación, ADR 0009). La auditoría de seguridad vigente es
-> `docs/security/AUDITORIA-2026-10.md` (S-01…S-42); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
+> `docs/security/AUDITORIA-2026-10.md` (S-01…S-43); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
 > la guía visual, `docs/DESIGN.md`; el trabajo pendiente, `docs/BACKLOG.md` y `docs/ROADMAP.md`.
 
 ---

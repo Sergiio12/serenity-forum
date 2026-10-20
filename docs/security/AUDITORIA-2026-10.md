@@ -565,6 +565,17 @@ previas; búsqueda de nuevos `[innerHTML]`.
 | --- | --- | --- | --- |
 | S-42 | — | **Sin hallazgo.** `highlightTerms` escapa el texto **antes** de envolver las coincidencias en `<mark>` y escapa también las palabras buscadas al construir la expresión regular (`escapeRegExp(escapeHtml(term))`), así que ni el contenido ni la consulta pueden introducir etiquetas; el único efecto raro es cosmético (buscar «amp» marca dentro de `&amp;`). Los extractos de los listados siguen interpolados como texto y la consulta que los alimenta excluye cuarentena, borrados y contenido sensible. La barra inferior solo cambia una clase CSS según `window.scrollY`; no lee ni escribe nada más | comprobado |
 
+## Vigésima pasada (2026-10-20, v2.140.6 → v2.140.7): herramientas de interfaz y cadena npm
+
+Foco: las dos rondas de utillaje (`snapshots.mjs`, caché de sesión en `browser.mjs`) y una
+pasada de `npm audit` sobre la SPA y `tools/ui-audit`, que no se repetía desde la decimoséptima.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-43 | BAJO | `npm audit` en `apps/web-angular`: **0 avisos en producción** (`--omit=dev`) y 24 en desarrollo, todos sin versión corregida publicada: `braces` ≤ 3.0.3 (GHSA-vfj7-8cjw-p6xm, agotamiento de pila con patrones anidados; llega por `webpack-dev-server` → `http-proxy-middleware` → `micromatch`) y `sprintf-js` ≤ 1.1.3 (GHSA-hp3w-g68c-fv3c; por `js-yaml` 3 dentro de `babel-plugin-istanbul`). Ninguno se empaqueta en el navegador ni corre en el servidor: afectan al servidor de desarrollo local y a la cobertura de Jest, con entrada controlada por quien desarrolla. `tools/ui-audit`: 0 avisos. | vigilar: se recogen en la próxima actualización de Angular CLI / Jest cuando publiquen la corrección; `make deps-check` ya los lista |
+| — | — | Caché de sesión de las herramientas de interfaz: el token de la cuenta de demostración se escribe en el directorio temporal del sistema con permisos 0600, se valida contra `/api/auth/me` y se puede desactivar (`SERENITY_SESSION_CACHE=`). No entra en el repositorio ni en los artefactos. El limitador de inicios de sesión (8 por cuarto de hora e identificador) queda intacto: la herramienta se adapta a él, no lo relaja. | comprobado |
+| — | — | `snapshots.mjs` inyecta un `Date` congelado y una hoja de estilos en la página **solo** en el Chromium de la herramienta (`evaluateOnNewDocument`); nada de eso toca el código servido. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

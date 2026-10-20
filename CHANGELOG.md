@@ -14,6 +14,11 @@ proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza
   objetivo sin mover la línea. El auditor de interfaz recorre `/t/4` (hilo con reacciones,
   edición y solución) en lugar de `/t/1`, que no ejercitaba esa barra.
 
+### Seguridad
+
+- Vigésima pasada de la auditoría (S-43): `npm audit` con 0 avisos en producción; los 24 de
+  desarrollo (`braces`, `sprintf-js`) no tienen corrección publicada y no se empaquetan.
+
 ## [2.140.6] — 2026-10-20
 
 ### Añadido
