@@ -299,9 +299,9 @@
   }
 
   &.muted {
-    background: rgb(93 156 236 / 0.14);
-    color: #5d9cec;
-    border-color: rgb(93 156 236 / 0.3);
+    background: var(--info-soft);
+    color: var(--info); /* era #5d9cec fijo: 2.9:1 en claro */
+    border-color: color-mix(in srgb, var(--info) 30%, transparent);
   }
 }
 

@@ -75,6 +75,13 @@ cambia entre temas es el **papel**:
   `--accent-bright` es el verde de CTA (fondo con texto blanco) y de los anillos de foco, y
   como texto solo vale sobre panel o panel elevado (4.5:1 en claro por poco), nunca sobre
   un tinte. `tools/ui-audit/states.mjs` mide esto en la SPA real (`make ui-states`).
+- **Placas e insignias** (`_badges.scss`): las placas de rango, la del equipo y el nombre de
+  administrador tienen tokens por tema (`--rank-*`, `--rank-team-*`, `--role-admin`); hasta
+  2.141.3 eran hexadecimales de tema oscuro y en claro desaparecían (1.83:1). La portada del
+  perfil es oscura en los dos temas y lleva `.dark-plate`, que activa la paleta oscura de las
+  placas dentro de ella. Los prefijos de hilo con tono fijo escriben en blanco sobre fondos
+  ≥ 4.5:1; el prefijo por defecto y «Guía» usan `--on-accent`. `--info`/`--info-soft` es el
+  azul informativo (mensaje privado, silenciado), el único azul semántico fuera de las reacciones.
 
 ## 4. Ilustración
 

@@ -238,7 +238,7 @@
 
     &:hover { color: var(--accent); }
 
-    &.admin { color: #b75d09; }
+    &.admin { color: var(--role-admin); }
   }
 
   .podium-points {
@@ -300,7 +300,7 @@
 
       &:hover { color: var(--accent); }
 
-      &.admin { color: #b75d09; }
+      &.admin { color: var(--role-admin); }
     }
   }
 

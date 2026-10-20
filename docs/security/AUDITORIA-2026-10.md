@@ -611,6 +611,24 @@ producción 0, `tools/ui-audit` 0 (sin cambio respecto a S-43).
 | — | — | Accesibilidad como requisito legal (EN 301 549 / WCAG 2.2 AA): los límites de los campos de formulario estaban en 1.6:1 en toda la aplicación (criterio 1.4.11, 3:1). Resuelto con `--field-border` y verificado por `make a11y-check` (política) y `make ui-states` (navegador, 670 controles, 0 hallazgos). | resuelto |
 | — | — | `states.mjs` inyecta una hoja que anula transiciones y lee estilos computados; nada se guarda salvo el TSV que imprime. No deja capturas ni volcados con contenido de usuarios. | comprobado |
 
+## Vigésima cuarta pasada (2026-10-20, v2.141.3): capas de un clic y herramienta de contraste
+
+Foco: `states.mjs` ahora **pulsa** (abre menús y diálogos) y la pregunta es si puede ejecutar
+una acción con efectos. Revisión de `LAYERS`: todos los pasos abren un contenedor y ninguno
+pulsa un botón que envíe (denunciar y avisar se abren pero el guion solo mide y cierra con
+Escape; no rellena ni confirma). Comprobado de nuevo antes y después de la pasada completa:
+`/api/moderation/overview` idéntico (incluido `logEntries`, el registro de auditoría) y en
+`/api/threads/4` solo sube el contador de vistas, como con cualquier visita.
+El cambio de `thread.component.ts` (selector de reacciones) no abre superficie: el mismo
+`react()` que ya existía, ahora alcanzable con el ratón. Hallazgo de proceso: la política de
+contraste daba verde con 17 tokens del tema oscuro sin leer (selector a dos líneas); ahora
+falla, y la prueba lo fija. `npm audit`: sin cambios (S-43).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-45 | BAJO | **Defecto funcional** encontrado por la herramienta: el selector de reacciones no se abría con ningún clic desde el origen del proyecto (el `document:click` lo cerraba en el mismo tick). Sin impacto de seguridad; afecta a la utilidad del foro y a la paridad con la API (`POST /api/posts/{id}/react` solo era alcanzable por teclado desde los contadores). | resuelto |
+| — | — | `make a11y-check` con tokens sin resolver pasaba en verde: una regresión silenciosa del control de accesibilidad (requisito legal). Ahora es fallo (+1 prueba). | resuelto |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

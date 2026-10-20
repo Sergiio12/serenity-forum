@@ -409,7 +409,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #7ec699;
+  color: var(--brand); /* era #7ec699 fijo: 1.98:1 en claro */
   font-weight: 600;
 }
 
@@ -479,7 +479,7 @@
     }
 
     &.danger {
-      color: #ef9a9a;
+      color: var(--danger-text); /* era #ef9a9a fijo: 1.94:1 en claro */
     }
   }
 

@@ -54,6 +54,8 @@
   --warn: #7c6303;              /* mostaza legible como texto AA sobre el papel y sobre --warn-soft en hover (4.64:1) */
   --warn-soft: rgba(169, 138, 1, 0.1);
   --like: #c22e32;
+  --info: #2464b9;              /* azul informativo (mensajes privados, silencios): AA sobre su tinte en el lienzo */
+  --info-soft: rgba(36, 100, 185, 0.08);
 
   /* Shape & elevation: hairline borders with a breath of shadow. */
   --radius: 12px;
@@ -144,6 +146,8 @@ html[data-theme='dark'] {
   --warn: #bda105;
   --warn-soft: rgba(187, 159, 5, 0.12);
   --like: #d1383d;
+  --info: #76a5e4;
+  --info-soft: rgba(118, 165, 228, 0.12);
 
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.28), 0 1px 6px rgba(0, 0, 0, 0.18);
   --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.3), 0 10px 26px rgba(0, 0, 0, 0.35);
@@ -155,6 +159,9 @@ html[data-theme='dark'] {
 
 html { color-scheme: light; }
 html[data-theme='dark'] { color-scheme: dark; }
+
+/* Placas de rango, equipo y administrador: sus tokens viven en un partial (la hoja roza el tope de líneas). */
+@include meta.load-css('badges');
 
 body {
   margin: 0;

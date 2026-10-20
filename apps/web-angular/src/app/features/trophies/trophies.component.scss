@@ -39,6 +39,8 @@
   /* Steps already passed read as done; the current one is the highlighted stop. */
   &.reached { border-color: rgba(46, 125, 50, 0.4); color: var(--text); }
   &.current { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); font-weight: 600; }
+  /* Sobre el tinte del peldaño actual el gris tenue baja de AA en oscuro (4.30:1): los puntos van en el texto base. */
+  &.current .chip-points { color: var(--text); }
 }
 
 .trophy-row {

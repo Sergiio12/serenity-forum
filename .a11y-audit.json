@@ -31,7 +31,8 @@
   "review-by": "2027-03-19",
   "styles": [
     "apps/web-angular/src/styles/styles.scss",
-    "apps/web-angular/src/styles/_console.scss"
+    "apps/web-angular/src/styles/_console.scss",
+    "apps/web-angular/src/styles/_badges.scss"
   ],
   "pairs": [
     {
@@ -219,6 +220,123 @@
       "bg": "--panel-raised",
       "min": 4.5,
       "context": "acento vivo usado como texto (posición del podio, resultado de encuesta, enlace de la ficha de reacciones) sobre el panel elevado; como texto de pestaña activa sobre --accent-soft se sustituyó por --accent en 2.141.2"
+    },
+    {
+      "fg": "--rank-new",
+      "bg": "--bg",
+      "min": 4.5,
+      "context": "placa de rango «new» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), lienzo debajo"
+    },
+    {
+      "fg": "--rank-new",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "placa de rango «new» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), panel elevado debajo"
+    },
+    {
+      "fg": "--rank-active",
+      "bg": "--bg",
+      "min": 4.5,
+      "context": "placa de rango «active» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), lienzo debajo"
+    },
+    {
+      "fg": "--rank-active",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "placa de rango «active» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), panel elevado debajo"
+    },
+    {
+      "fg": "--rank-known",
+      "bg": "--bg",
+      "min": 4.5,
+      "context": "placa de rango «known» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), lienzo debajo"
+    },
+    {
+      "fg": "--rank-known",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "placa de rango «known» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), panel elevado debajo"
+    },
+    {
+      "fg": "--rank-veteran",
+      "bg": "--bg",
+      "min": 4.5,
+      "context": "placa de rango «veteran» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), lienzo debajo"
+    },
+    {
+      "fg": "--rank-veteran",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "placa de rango «veteran» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), panel elevado debajo"
+    },
+    {
+      "fg": "--rank-expert",
+      "bg": "--bg",
+      "min": 4.5,
+      "context": "placa de rango «expert» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), lienzo debajo"
+    },
+    {
+      "fg": "--rank-expert",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "placa de rango «expert» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), panel elevado debajo"
+    },
+    {
+      "fg": "--rank-legend",
+      "bg": "--bg",
+      "min": 4.5,
+      "context": "placa de rango «legend» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), lienzo debajo"
+    },
+    {
+      "fg": "--rank-legend",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "placa de rango «legend» (rank-badge): texto sobre su tinte translúcido (alfa ≤ 0.28 del mismo tono), panel elevado debajo"
+    },
+    {
+      "fg": "--rank-team-text",
+      "bg": "--rank-team-from",
+      "min": 4.5,
+      "context": "placa STAFF/ADMIN del equipo: texto sobre la parada del degradado que peor contrasta con él"
+    },
+    {
+      "fg": "--rank-team-text",
+      "bg": "--rank-team-to",
+      "min": 4.5,
+      "context": "placa STAFF/ADMIN del equipo: la otra parada del degradado"
+    },
+    {
+      "fg": "--role-admin",
+      "bg": "--bg",
+      "min": 4.5,
+      "context": "nombre de administrador en portada y clasificación sobre el lienzo"
+    },
+    {
+      "fg": "--role-admin",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "nombre de administrador en portada y clasificación sobre el panel elevado"
+    },
+    {
+      "fg": "--role-admin",
+      "bg": "--brand-soft",
+      "under": "--panel-raised",
+      "min": 4.5,
+      "context": "nombre de administrador en su propia fila de la clasificación («mi puesto», tinte de marca sobre el panel elevado)"
+    },
+    {
+      "fg": "--info",
+      "bg": "--info-soft",
+      "under": "--bg",
+      "min": 4.5,
+      "context": "chip informativo (mensaje privado en notificaciones, «silenciado» en administración): azul sobre su tinte, lienzo debajo como peor caso"
+    },
+    {
+      "fg": "--info",
+      "bg": "--info-soft",
+      "under": "--panel-raised",
+      "min": 4.5,
+      "context": "el mismo chip dentro de una cabecera o fila elevada"
     }
   ]
 }

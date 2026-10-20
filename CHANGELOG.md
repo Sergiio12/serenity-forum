@@ -4,6 +4,33 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.3] — 2026-10-20
+
+### Corregido
+
+- **El selector de reacciones no se abría con ningún clic**: el `document:click` que cierra los
+  menús del hilo solo exceptuaba `.menu-anchor`, así que el clic que abría el selector lo
+  cerraba en el mismo tick (ratón o Enter). Ahora exceptúa también `.picker-anchor`; la prueba
+  nueva hace el clic real y estaba en rojo antes del arreglo.
+- **Placas e insignias en AA** (U-41): las placas de rango (`rank-badge`) eran hexadecimales de
+  tema oscuro («Nuevo miembro» 1.83:1 en claro, STAFF 2.97:1 en ambos temas) y pasan a tokens
+  por tema en `_badges.scss` (`--rank-*`, `--rank-team-*`, `--role-admin`, `.dark-plate` para la
+  portada del perfil); prefijos «Guía» (2.15:1 en oscuro), «Éxito» y «Aviso» (3.1 y 2.9:1);
+  «Suspender cuenta…», «Miembro del equipo», «Ahora mismo» y el nombre de administrador con
+  hexadecimales fijos (1.8–4.1:1 en claro); pestaña de navegación activa (4.43:1), pestaña activa
+  de la ficha de reacciones (4.37:1), puntos del peldaño actual (4.30:1 en oscuro); chips
+  «mensaje» y «silenciado» en azul fijo → `--info`/`--info-soft`.
+- `tools/a11y-audit`: un token sin resolver en un tema es **fallo**, no aviso (un selector a dos
+  líneas dejó 17 tokens del oscuro sin leer y la comprobación seguía en verde). +1 prueba.
+
+### Añadido
+
+- `states.mjs` mide a 1366 y 390 px, abre once capas de un clic (menús de cabecera, ficha de
+  reacciones, selector, menú «…», denuncia, aviso, prefijo/etiquetas, herramientas de
+  moderación) y pasa por todo el texto estático visible; `SERENITY_STATES_WIDTHS`,
+  `SERENITY_STATES_PAGES`. 1 414 controles: 0 hallazgos tras esta versión.
+- `.a11y-audit.json`: +28 pares (196 en 4 temas).
+
 ## [2.141.2] — 2026-10-20
 
 ### Corregido

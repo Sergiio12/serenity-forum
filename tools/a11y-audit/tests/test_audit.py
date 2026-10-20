@@ -36,6 +36,13 @@ GOOD_POLICY = {
     "pairs": [
         {"fg": "--text", "bg": "--panel", "min": 4.5, "context": "texto"},
         {"fg": "--on-accent", "bg": "--accent", "min": 4.5, "context": "CTA"},
+    ],
+}
+
+GHOST_POLICY = {
+    **GOOD_POLICY,
+    "pairs": [
+        *GOOD_POLICY["pairs"],
         {"fg": "--missing", "bg": "--panel", "min": 4.5, "context": "token fantasma"},
     ],
 }
@@ -63,8 +70,13 @@ class AuditEndToEndTest(unittest.TestCase):
             code, output = self.run_cli(root)
         self.assertEqual(code, 0)
         self.assertIn("cumple la política WCAG AA", output)
-        # tokens fantasma se informan, no rompen la comprobación
-        self.assertIn("No computables", output)
+
+    def test_a_ghost_token_fails_and_names_the_theme(self) -> None:
+        # Un token que no existe en un tema deja de vigilarlo: eso rompe la comprobación.
+        with workspace(policy_data=GHOST_POLICY) as root:
+            code, output = self.run_cli(root)
+        self.assertEqual(code, 1)
+        self.assertIn("token sin resolver en este tema: --missing", output)
 
     def test_a_pair_below_aa_is_exit_one_and_names_the_theme(self) -> None:
         with workspace(styles=BROKEN_STYLES) as root:
@@ -146,7 +158,7 @@ class PolicyLoadTest(unittest.TestCase):
     def test_pairs_and_review_date(self) -> None:
         with workspace() as root:
             policy = Policy.load(root / ".a11y-audit.json")
-        self.assertEqual(len(policy.pairs), 3)
+        self.assertEqual(len(policy.pairs), 2)
         self.assertEqual(policy.pairs[0].fg, "--text")
         self.assertEqual(policy.review_by.isoformat(), "2999-01-01")
 

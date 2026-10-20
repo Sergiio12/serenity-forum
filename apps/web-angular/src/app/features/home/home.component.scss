@@ -346,7 +346,7 @@
   color: var(--brand);
   text-decoration: none;
 
-  &.admin { color: #b75d09; }
+  &.admin { color: var(--role-admin); }
 
   &:hover { text-decoration: underline; }
 }

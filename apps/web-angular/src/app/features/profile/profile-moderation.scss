@@ -17,7 +17,7 @@
     gap: 7px;
     margin: 0 0 6px;
     font-size: 14px;
-    color: #93c5fd;
+    color: var(--accent); /* era #93c5fd fijo: 1.77:1 en claro */
   }
 
   p {

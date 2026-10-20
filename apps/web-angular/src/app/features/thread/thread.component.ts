@@ -267,12 +267,16 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /**
    * A click anywhere else closes the open menu and reaction picker. Clicks
-   * inside the menu anchor are the menu's own business (the items close it
-   * themselves once their action ran), so they are left alone.
+   * inside the menu anchor or the picker anchor are their own business (the
+   * items close them themselves once their action ran), so they are left
+   * alone. The picker anchor was missing until 2.141.3: the click that opened
+   * the picker bubbled to the document and closed it in the same tick, so no
+   * click (mouse or Enter on the button) ever showed it; only tests setting
+   * the signal did.
    */
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
-    if (event.target instanceof Element && event.target.closest('.menu-anchor')) {
+    if (event.target instanceof Element && event.target.closest('.menu-anchor, .picker-anchor')) {
       return;
     }
     this.closePostMenu();

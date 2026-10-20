@@ -36,6 +36,7 @@ def text_report(findings: list[Finding]) -> str:
             lines.append(
                 f"{_MARK[finding.severity]} [{finding.theme}] {finding.fg} sobre {finding.bg}: "
                 f"{ratio} (suelo {finding.minimum}:1) — {finding.context or finding.detail}"
+                + (f" [{finding.detail}]" if finding.ratio is None else "")
             )
     infos = [f for f in findings if f.severity == "info" and f.ratio is None]
     if infos:

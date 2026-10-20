@@ -72,9 +72,13 @@ def evaluate_pair(rule: PairRule, theme: Theme) -> Finding:
     fg_raw = rule.fg if not rule.fg.startswith("--") else theme.resolve(rule.fg)
     bg_raw = rule.bg if not rule.bg.startswith("--") else theme.resolve(rule.bg)
     if fg_raw is None or bg_raw is None:
+        # Un token que no existe en un tema es un fallo, no un aviso: la pareja
+        # dejó de vigilar ese tema sin que nadie lo decidiera (en 2.141.3 un
+        # selector a dos líneas dejó 17 tokens del tema oscuro sin leer y la
+        # comprobación seguía en verde).
         missing = rule.fg if fg_raw is None else rule.bg
         return Finding(
-            "info", theme.name, rule.fg, rule.bg, None, rule.minimum, rule.context,
+            "fail", theme.name, rule.fg, rule.bg, None, rule.minimum, rule.context,
             f"token sin resolver en este tema: {missing}",
         )
     fg_color = parse_color(fg_raw)

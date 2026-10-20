@@ -10,8 +10,14 @@
 //   field-border  campo cuyo borde no llega a 3:1 frente a su entorno y cuyo fondo
 //                 tampoco se distingue (1.4.11: el límite del componente debe verse)
 //   focus         al recibir el foco del teclado no cambia ni el contorno ni la sombra
+//   static-text   texto que no es un control (párrafos, chips, metadatos) por debajo de AA en reposo
 //
-// Uso: node states.mjs [filtro]   (SERENITY_USER para la cuenta; ancho fijo 1366)
+// Además de lo que hay en pantalla al cargar, abre las capas que solo existen tras un
+// clic (LAYERS: menús de la cabecera, ficha de reacciones, selector, menú del mensaje,
+// diálogos de denuncia y aviso, herramientas de moderación) y mide dentro de ellas.
+//
+// Uso: node states.mjs [filtro]   (SERENITY_USER para la cuenta; SERENITY_STATES_WIDTHS, por defecto 1366,390;
+//      SERENITY_STATES_PAGES=/ruta,/otra para medir rutas que no están en la lista fija)
 
 import { GUEST_ONLY, PAGES, launch, signIn, spanish } from './browser.mjs';
 
@@ -20,8 +26,29 @@ const api = process.env.SERENITY_API ?? 'http://localhost:8080';
 const user = process.env.SERENITY_USER ?? 'nube_tinta';
 const password = process.env.SERENITY_PASSWORD ?? 'Serenidad2026';
 const filter = process.argv[2];
+/** Rutas a medir: las 28 de browser.mjs, o la lista de SERENITY_STATES_PAGES (p. ej. un perfil del equipo). */
+const ROUTES = process.env.SERENITY_STATES_PAGES ? process.env.SERENITY_STATES_PAGES.split(',') : PAGES;
 const THEMES = ['light', 'dark'];
-const WIDTH = 1366;
+const WIDTHS = (process.env.SERENITY_STATES_WIDTHS ?? '1366,390').split(',').map(Number);
+/**
+ * Capas que solo existen tras un clic: ruta, pasos (selector CSS, o «texto=» / «texto^=»
+ * para un botón por su rótulo) y el contenedor dentro del que se mide. Se abren una vez
+ * por ancho y se miden en los dos temas; ninguna envía nada (abrir y cerrar con Escape).
+ */
+const LAYERS = [
+  { path: '/', steps: ['.bell-btn'], scope: '.bell-dropdown' },
+  { path: '/', steps: ['.user-btn'], scope: '.account-menu' },
+  { path: '/', steps: ['.nav-toggle'], scope: '.main-nav.open', widths: [390] },
+  { path: '/t/4', steps: ['.reactors-btn'], scope: '.reactors-card' },
+  { path: '/t/4', steps: ['.picker-btn'], scope: '.picker' },
+  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]'], scope: '.post-menu' },
+  // El primer mensaje de /t/4 es del equipo (no se denuncia): el menú del segundo.
+  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]@2', 'texto=Denunciar'], scope: '.report-dialog' },
+  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]', 'texto^=Advertir a'], scope: '.warn-dialog' },
+  { path: '/t/4', steps: ['texto=Prefijo y etiquetas'], scope: '.decorate-dialog' },
+  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn'], scope: '.mod-menu' },
+  { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto=Avisar'], scope: '.warn-dialog' },
+];
 /** Controles distintos medidos por pantalla: un estilo se mide una vez (misma firma), no cien. */
 const MAX_PER_PAGE = 40;
 
@@ -30,9 +57,8 @@ const CONTROLS = 'button, a.btn, .btn, [role="tab"], [role="menuitem"], '
   + 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), '
   + 'textarea, select, .chip, .tag-chip';
 
-/** Corre dentro de la página: mide un control en su estado actual. */
-function measureInPage(index) {
-  const el = window.__serenityControls[index];
+/** Corre dentro de la página una vez por carga: deja en window.__sc la aritmética de color. */
+function installHelpers() {
   const parse = (c) => {
     // color-mix() devuelve color(srgb r g b [/ a]) con componentes 0..1.
     if (c.startsWith('color(srgb')) {
@@ -62,17 +88,33 @@ function measureInPage(index) {
     for (const c of layers) out = blend(c, out);
     return out;
   };
+  /** Fondo efectivo de un elemento para su texto: su color, o la parada peor de su degradado. */
+  const backgroundOf = (el, cs, fg) => {
+    const behind = surfaceBehind(el.parentElement);
+    const own = parse(cs.backgroundColor);
+    let bg = own[3] === 0 ? behind : blend(own, behind);
+    const stops = cs.backgroundImage === 'none' ? [] : (cs.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(parse);
+    if (stops.length > 0) {
+      const fgSolid = fg[3] < 1 ? blend(fg, bg) : fg;
+      bg = stops.map((c) => (c[3] < 1 ? blend(c, bg) : c)).sort((a, b) => ratio(fgSolid, a) - ratio(fgSolid, b))[0];
+    }
+    return { bg, behind };
+  };
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.opacity !== '0';
+  };
+  window.__sc = { parse, lum, blend, ratio, surfaceBehind, backgroundOf, visible };
+}
+
+/** Corre dentro de la página: mide un control en su estado actual. */
+function measureInPage(index) {
+  const { parse, blend, ratio, backgroundOf } = window.__sc;
+  const el = window.__serenityControls[index];
   const cs = getComputedStyle(el);
-  const behind = surfaceBehind(el.parentElement);
-  const own = parse(cs.backgroundColor);
-  let bg = own[3] === 0 ? behind : blend(own, behind);
-  // Un degradado no tiene backgroundColor: se toma la parada que peor contraste da con el texto.
-  const stops = cs.backgroundImage === 'none' ? [] : (cs.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(parse);
   const fg = parse(cs.color);
-  if (stops.length > 0) {
-    const fgSolid = fg[3] < 1 ? blend(fg, bg) : fg;
-    bg = stops.map((c) => (c[3] < 1 ? blend(c, bg) : c)).sort((a, b) => ratio(fgSolid, a) - ratio(fgSolid, b))[0];
-  }
+  const { bg, behind } = backgroundOf(el, cs, fg);
   const text = (el.value && el.tagName !== 'BUTTON' ? '' : el.textContent || '').trim();
   const size = parseFloat(cs.fontSize);
   const bold = parseInt(cs.fontWeight, 10) >= 700;
@@ -94,8 +136,40 @@ function measureInPage(index) {
   };
 }
 
+/**
+ * Corre dentro de la página: contraste en reposo de TODO el texto visible que no sea un
+ * control (esos se miden aparte, con sus estados). Un resultado por firma de estilo.
+ */
+function auditTextInPage(controls, root) {
+  const { parse, blend, ratio, backgroundOf, visible } = window.__sc;
+  const out = [];
+  const seen = new Set();
+  const scope = root ? document.querySelector(root) : document.body;
+  if (!scope) return out;
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.nodeValue.trim().length > 1 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+  });
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!el || el.closest(`${controls}, script, style, [aria-hidden="true"], .feedback-outlet, .skip-link`)) continue;
+    if (!visible(el)) continue;
+    const cs = getComputedStyle(el);
+    const key = `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}|${cs.color}|${cs.fontSize}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const fg = parse(cs.color);
+    const { bg } = backgroundOf(el, cs, fg);
+    const size = parseFloat(cs.fontSize);
+    const large = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
+    const value = ratio(fg[3] < 1 ? blend(fg, bg) : fg, bg);
+    const floor = large ? 3 : 4.5;
+    if (value < floor) out.push({ label: `${key.split('|')[0]} «${n.nodeValue.trim().slice(0, 18)}»`, value, floor });
+  }
+  return out;
+}
+
 /** Corre dentro de la página: localiza los controles visibles, uno por firma. */
-function collectInPage(selector, max) {
+function collectInPage(selector, max, root) {
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -108,7 +182,8 @@ function collectInPage(selector, max) {
     return `${host ? host.tagName.toLowerCase() + ' ' : ''}${kind}${classes ? '.' + classes : ''}`;
   };
   const seen = new Map();
-  for (const el of document.querySelectorAll(selector)) {
+  const scoped = root ? selector.split(',').map((part) => `${root} ${part.trim()}`).join(', ') : selector;
+  for (const el of document.querySelectorAll(scoped)) {
     if (!visible(el) || el.closest('[aria-hidden="true"], .feedback-outlet, .skip-link')) continue;
     const key = signature(el);
     if (!seen.has(key)) seen.set(key, el);
@@ -118,72 +193,147 @@ function collectInPage(selector, max) {
   return [...seen.entries()].map(([key, el]) => ({ key, text: (el.textContent || '').trim().slice(0, 18) }));
 }
 
-const browser = await launch({ width: WIDTH, height: 900 });
-let findings = 0;
-let measured = 0;
-try {
-  const page = await browser.newPage();
-  await page.setViewport({ width: WIDTH, height: 900, deviceScaleFactor: 1 });
-  await spanish(page);
-  const anonymous = await browser.newPage();
-  await anonymous.setViewport({ width: WIDTH, height: 900, deviceScaleFactor: 1 });
-  await spanish(anonymous);
-  await signIn(page, base, api, user, password);
-  for (const path of PAGES) {
-    if (filter && !path.includes(filter)) continue;
-    const tab = GUEST_ONLY.includes(path) ? anonymous : page;
-    try {
-      await tab.goto(base + path, { waitUntil: 'networkidle0', timeout: 30000 });
-    } catch (error) {
-      console.log(`${WIDTH}\t-\t${path}\tfail\t-\t-\t${error.message.slice(0, 80)}`);
-      continue;
+/**
+ * Pulsa un paso de LAYERS: selector CSS o «texto=» / «texto^=» de un botón visible; un
+ * sufijo «@n» elige la n-ésima coincidencia visible (1 por defecto).
+ */
+async function clickStep(tab, step) {
+  const [spec, nth] = step.split('@');
+  const handle = await tab.evaluateHandle((selector, index) => {
+    const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    let matches;
+    if (selector.startsWith('texto=') || selector.startsWith('texto^=')) {
+      const prefix = selector.startsWith('texto^=');
+      const wanted = selector.slice(prefix ? 7 : 6);
+      matches = [...document.querySelectorAll('button, a')].filter((el) => {
+        const t = (el.textContent || '').trim();
+        return visible(el) && (prefix ? t.startsWith(wanted) : t === wanted);
+      });
+    } else {
+      matches = [...document.querySelectorAll(selector)].filter(visible);
     }
-    await tab.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
-    for (const theme of THEMES) {
-      await tab.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
-      const controls = await tab.evaluate(collectInPage, CONTROLS, MAX_PER_PAGE);
-      for (let i = 0; i < controls.length; i++) {
-        const label = `${controls[i].key}${controls[i].text ? ' «' + controls[i].text + '»' : ''}`;
-        const report = (state, metric, value) => {
-          findings++;
-          console.log(`${WIDTH}\t${theme}\t${path}\t${state}\t${label}\t${metric}\t${value}`);
-        };
-        const rest = await tab.evaluate(measureInPage, i);
-        if (rest.disabled) continue;
-        measured++;
-        const states = [['rest', rest]];
-        const handle = await tab.evaluateHandle((n) => window.__serenityControls[n], i);
-        try {
-          await handle.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
-          await handle.hover();
-          states.push(['hover', await tab.evaluate(measureInPage, i)]);
-          await tab.mouse.move(2, 2);
-          await tab.keyboard.press('Shift');
-          await handle.evaluate((el) => el.focus({ preventScroll: true }));
-          states.push(['focus', await tab.evaluate(measureInPage, i)]);
-          await handle.evaluate((el) => el.blur());
-        } catch {
-          // Un control que se va al pasarle el puntero (menús) se mide solo en reposo.
-        } finally {
-          await handle.dispose();
+    return matches[index - 1] ?? null;
+  }, spec, Number(nth ?? 1));
+  const el = handle.asElement();
+  if (!el) { await handle.dispose(); return false; }
+  await el.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+  await el.click();
+  await handle.dispose();
+  return true;
+}
+
+/** Mide todos los controles (o los de `root`) de la pestaña en los dos temas. */
+async function auditControls(tab, width, path, root, counters) {
+  const where = root ? `${path} ${root}` : path;
+  for (const theme of THEMES) {
+    await tab.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    for (const t of await tab.evaluate(auditTextInPage, CONTROLS, root ?? null)) {
+      counters.findings++;
+      console.log(`${width}\t${theme}\t${where}\trest\t${t.label}\tstatic-text\t${t.value.toFixed(2)}:1 (suelo ${t.floor})`);
+    }
+    const controls = await tab.evaluate(collectInPage, CONTROLS, MAX_PER_PAGE, root ?? null);
+    for (let i = 0; i < controls.length; i++) {
+      const label = `${controls[i].key}${controls[i].text ? ' «' + controls[i].text + '»' : ''}`;
+      const report = (state, metric, value) => {
+        counters.findings++;
+        console.log(`${width}\t${theme}\t${where}\t${state}\t${label}\t${metric}\t${value}`);
+      };
+      // Un diálogo recién abierto ya tiene el foco en su primer campo: el reposo se mide sin él.
+      await tab.evaluate(() => document.activeElement?.blur?.());
+      const rest = await tab.evaluate(measureInPage, i);
+      if (rest.disabled) continue;
+      counters.measured++;
+      const states = [['rest', rest]];
+      const handle = await tab.evaluateHandle((n) => window.__serenityControls[n], i);
+      try {
+        await handle.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+        await handle.hover();
+        states.push(['hover', await tab.evaluate(measureInPage, i)]);
+        await tab.mouse.move(2, 2);
+        await tab.keyboard.press('Shift');
+        await handle.evaluate((el) => el.focus({ preventScroll: true }));
+        states.push(['focus', await tab.evaluate(measureInPage, i)]);
+        await handle.evaluate((el) => el.blur());
+      } catch {
+        // Un control que se va al pasarle el puntero (menús) se mide solo en reposo.
+      } finally {
+        await handle.dispose();
+      }
+      for (const [state, m] of states) {
+        const floor = m.large ? 3 : 4.5;
+        if (m.text !== null && m.text < floor) report(state, 'text', `${m.text.toFixed(2)}:1 (suelo ${floor})`);
+        if (m.icon !== null && m.icon < 3) report(state, 'icon', `${m.icon.toFixed(2)}:1 (suelo 3)`);
+        if (m.field && state !== 'hover' && (m.border === null || m.border < 3) && m.surface < 1.5) {
+          report(state, 'field-border', `borde ${m.border === null ? '—' : m.border.toFixed(2) + ':1'}, fondo ${m.surface.toFixed(2)}:1`);
         }
-        for (const [state, m] of states) {
-          const floor = m.large ? 3 : 4.5;
-          if (m.text !== null && m.text < floor) report(state, 'text', `${m.text.toFixed(2)}:1 (suelo ${floor})`);
-          if (m.icon !== null && m.icon < 3) report(state, 'icon', `${m.icon.toFixed(2)}:1 (suelo 3)`);
-          if (m.field && state !== 'hover' && (m.border === null || m.border < 3) && m.surface < 1.5) {
-            report(state, 'field-border', `borde ${m.border === null ? '—' : m.border.toFixed(2) + ':1'}, fondo ${m.surface.toFixed(2)}:1`);
-          }
-        }
-        const focus = states.find(([s]) => s === 'focus')?.[1];
-        if (focus && focus.outline === rest.outline && focus.shadow === rest.shadow && focus.border === rest.border) {
-          report('focus', 'focus', 'sin cambio de contorno, sombra ni borde');
-        }
+      }
+      const focus = states.find(([s]) => s === 'focus')?.[1];
+      if (focus && focus.outline === rest.outline && focus.shadow === rest.shadow && focus.border === rest.border) {
+        report('focus', 'focus', 'sin cambio de contorno, sombra ni borde');
       }
     }
   }
-} finally {
-  await browser.close();
 }
-console.error(`ui-states: ${findings} hallazgo(s) en ${measured} controles medidos (${THEMES.length} temas, ${WIDTH} px).`);
+
+const FREEZE = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+const counters = { findings: 0, measured: 0, layers: 0 };
+for (const width of WIDTHS) {
+  const browser = await launch({ width, height: 900 });
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
+    await spanish(page);
+    const anonymous = await browser.newPage();
+    await anonymous.setViewport({ width, height: 900, deviceScaleFactor: 1 });
+    await spanish(anonymous);
+    await signIn(page, base, api, user, password);
+    for (const path of ROUTES) {
+      if (filter && !path.includes(filter)) continue;
+      const tab = GUEST_ONLY.includes(path) ? anonymous : page;
+      try {
+        await tab.goto(base + path, { waitUntil: 'networkidle0', timeout: 30000 });
+      } catch (error) {
+        // Un flujo SSE que sigue abierto tras cargar impide la red ociosa; vale con la página pintada.
+        const painted = await tab.$('main').catch(() => null);
+        if (!painted) {
+          console.log(`${width}\t-\t${path}\tfail\t-\t-\t${error.message.slice(0, 80)}`);
+          continue;
+        }
+      }
+      await tab.addStyleTag({ content: FREEZE });
+      await tab.evaluate(installHelpers);
+      await auditControls(tab, width, path, null, counters);
+      for (const layer of LAYERS.filter((l) => l.path === path && (!l.widths || l.widths.includes(width)))) {
+        // La capa anterior se cerró con Escape; si algo quedó abierto se recarga la página.
+        if (await tab.$('[role="dialog"], [role="menu"], .main-nav.open') !== null) {
+          try {
+            await tab.goto(base + path, { waitUntil: 'networkidle2', timeout: 30000 });
+          } catch {
+            // Con un flujo SSE abierto la red nunca queda ociosa del todo; se sigue con lo cargado.
+          }
+          await tab.addStyleTag({ content: FREEZE });
+          await tab.evaluate(installHelpers);
+        }
+        let opened = true;
+        for (const step of layer.steps) {
+          if (!(await clickStep(tab, step))) { opened = false; break; }
+          await new Promise((resolve) => setTimeout(resolve, 150));
+        }
+        const present = opened && await tab.$(layer.scope) !== null;
+        if (!present) {
+          console.log(`${width}\t-\t${path}\tlayer\t${layer.scope}\tskip\tno se pudo abrir (${layer.steps.join(' → ')})`);
+          continue;
+        }
+        counters.layers++;
+        await auditControls(tab, width, path, layer.scope, counters);
+        await tab.keyboard.press('Escape');
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+console.error(`ui-states: ${counters.findings} hallazgo(s) en ${counters.measured} controles medidos `
+  + `(${counters.layers} capas abiertas, ${THEMES.length} temas, ${WIDTHS.join('/')} px).`);
 process.exitCode = 0;

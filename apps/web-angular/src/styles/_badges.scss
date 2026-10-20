@@ -1,0 +1,34 @@
+/* Tokens de las placas e insignias que se pintan con color propio: rango de
+   la escalera (rank-badge), placa del equipo y nombre de administrador. Hasta
+   2.141.3 eran hexadecimales fijos pensados para el tema oscuro: «Nuevo
+   miembro» daba 1.83:1 en claro y la placa STAFF 2.97:1 en los dos temas.
+   Cada valor cumple 4.5:1 como texto sobre su tinte compositado sobre el
+   lienzo, el panel y el panel elevado (`.a11y-audit.json`, `make ui-states`). */
+
+:root {
+  --rank-new: #4f6478;
+  --rank-active: #15639c;
+  --rank-known: #1f6a4e;
+  --rank-veteran: #885817;
+  --rank-expert: #8f30ad;
+  --rank-legend: #ae1717;
+  --rank-team-from: #1f7a55;    /* placa STAFF: degradado con texto blanco (5.29:1 en la parada clara) */
+  --rank-team-to: #175f41;
+  --rank-team-text: #ffffff;
+  --role-admin: #9e5108;        /* nombre de administrador en listas; también sobre la fila «mi puesto» (tinte de marca) */
+}
+
+/* El tema oscuro y, en cualquier tema, las superficies que son oscuras a propósito
+   (la portada del perfil se pinta en #232a26 en claro y en oscuro). */
+html[data-theme='dark'], .dark-plate {
+  --rank-new: #a5b5c4;
+  --rank-active: #77bbec;
+  --rank-known: #5fd0a5;
+  --rank-veteran: #e8b777;
+  --rank-expert: #d5a1e5;
+  --rank-legend: #f19595;
+  --rank-team-from: #5ab48b;    /* en oscuro la placa es clara y el texto oscuro (6.03:1 en la parada oscura) */
+  --rank-team-to: #2ea886;
+  --rank-team-text: #0b1a13;
+  --role-admin: #f4851c;
+}

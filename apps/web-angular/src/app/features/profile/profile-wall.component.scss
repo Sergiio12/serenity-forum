@@ -125,7 +125,7 @@
   }
 
   &.danger:hover {
-    color: #ef9a9a;
+    color: var(--danger-text);
   }
 
   &.mini {

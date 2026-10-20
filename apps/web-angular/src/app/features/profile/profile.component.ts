@@ -150,7 +150,8 @@ export class ProfileComponent implements OnInit {
   /** Gradient cover of the profile header, from the member's cover style. */
   coverClass(): string {
     const style = this.profile()?.coverStyle ?? 'SLATE';
-    return 'cover-' + style.toLowerCase();
+    // «dark-plate»: la portada es oscura en los dos temas, así que las placas de rango usan su paleta oscura.
+    return 'profile-cover dark-plate cover-' + style.toLowerCase();
   }
 
   closeMenus(): void {

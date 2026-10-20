@@ -29,11 +29,17 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   pinta de verdad (compositando tintes translúcidos, degradados y
   `color-mix`), el de los iconos solitarios, el borde de los campos cuando su
   fondo no se distingue del panel (1.4.11) y si el foco deja algún rastro
-  visible (2.4.7). Lista en TSV lo que baja de AA (4.5:1 texto, 3:1 texto
-  grande, iconos y bordes) y resume por stderr. Las casillas, radios y
-  deslizadores los pinta el navegador y no se miden. Nació en 2.141.2 tras
-  comprobar que la política estática de tokens (`make a11y-check`) no veía
-  los tintes de hover ni los bordes de campo.
+  visible (2.4.7). Mide a 1366 y 390 px (`SERENITY_STATES_WIDTHS`), abre las
+  capas que solo existen tras un clic (`LAYERS`: menús de la cabecera, ficha
+  de reacciones, selector, menú «…», denuncia, aviso, prefijo y etiquetas,
+  herramientas de moderación) y pasa además por **todo el texto estático**
+  visible que no sea un control. Lista en TSV lo que baja de AA (4.5:1 texto,
+  3:1 texto grande, iconos y bordes) y resume por stderr. Las casillas, radios
+  y deslizadores los pinta el navegador y no se miden. `SERENITY_STATES_PAGES`
+  sustituye la lista fija de rutas (p. ej. un perfil del equipo). Nació en
+  2.141.2 tras comprobar que la política estática de tokens (`make a11y-check`)
+  no veía los tintes de hover ni los bordes de campo; en 2.141.3 encontró que el
+  selector de reacciones no se abría con ningún clic.
 - `npm run brand [-- ./salida]` — regenera los ficheros de marca a partir de
   `assets/brand/mark.svg`: iconos de la PWA 192/512 (transparentes y
   `maskable`) y la imagen social `og-default.png` con las tipografías del

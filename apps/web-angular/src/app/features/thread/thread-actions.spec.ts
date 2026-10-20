@@ -303,6 +303,24 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(component.menuFor()).toBeNull();
   });
 
+  it('el selector de reacciones se abre con un clic real y sobrevive al burbujeo hasta el documento', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector('.picker-btn') as HTMLButtonElement;
+    // Un clic de verdad: el (click) del botón abre y el mismo evento llega a document:click.
+    trigger.click();
+    fixture.detectChanges();
+    expect(component.reactionPickerFor()).not.toBeNull();
+    expect(root.querySelector('.picker')).not.toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    // Un clic fuera del anclaje sí lo cierra.
+    (root.querySelector('h1') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(component.reactionPickerFor()).toBeNull();
+    expect(root.querySelector('.picker')).toBeNull();
+  });
+
   it('un fallo deja el mensaje EXACTAMENTE como estaba y avisa', () => {
     const component = create();
     const before = { ...postOf(component, 5), reactions: [...postOf(component, 5).reactions] };

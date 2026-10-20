@@ -66,7 +66,7 @@
   &.active {
     border-color: var(--accent-bright);
     background: var(--accent-soft);
-    color: var(--accent-bright);
+    color: var(--accent);
   }
 
   &.r-LIKE app-icon { color: var(--reaction-like); }

@@ -56,8 +56,8 @@ const TITLE_CLASSES: Record<string, string> = {
     }
 
     .rank--team {
-      background: linear-gradient(135deg, #2ea886, #177a5e);
-      color: #fff;
+      background: linear-gradient(135deg, var(--rank-team-from), var(--rank-team-to));
+      color: var(--rank-team-text);
       border-color: rgba(46, 168, 134, 0.55);
       box-shadow: 0 0 10px rgba(46, 168, 134, 0.28);
       text-transform: uppercase;
@@ -80,12 +80,12 @@ const TITLE_CLASSES: Record<string, string> = {
       animation-duration: 2.3s;
     }
 
-    .rank--new { background: linear-gradient(135deg, rgba(148, 163, 184, 0.22), rgba(148, 163, 184, 0.1)); color: #9fb0c0; }
-    .rank--active { background: linear-gradient(135deg, rgba(75, 163, 227, 0.24), rgba(75, 163, 227, 0.1)); color: #74b9ec; }
-    .rank--known { background: linear-gradient(135deg, rgba(46, 168, 134, 0.24), rgba(46, 168, 134, 0.1)); color: #5fd0a5; }
-    .rank--veteran { background: linear-gradient(135deg, rgba(224, 169, 93, 0.26), rgba(224, 169, 93, 0.1)); color: #e6b26d; }
-    .rank--expert { background: linear-gradient(135deg, rgba(196, 120, 220, 0.26), rgba(196, 120, 220, 0.1)); color: #d29ae3; }
-    .rank--legend { background: linear-gradient(135deg, rgba(224, 90, 90, 0.28), rgba(224, 90, 90, 0.12)); color: #f08c8c; }
+    .rank--new { background: linear-gradient(135deg, rgba(148, 163, 184, 0.22), rgba(148, 163, 184, 0.1)); color: var(--rank-new); }
+    .rank--active { background: linear-gradient(135deg, rgba(75, 163, 227, 0.24), rgba(75, 163, 227, 0.1)); color: var(--rank-active); }
+    .rank--known { background: linear-gradient(135deg, rgba(46, 168, 134, 0.24), rgba(46, 168, 134, 0.1)); color: var(--rank-known); }
+    .rank--veteran { background: linear-gradient(135deg, rgba(224, 169, 93, 0.26), rgba(224, 169, 93, 0.1)); color: var(--rank-veteran); }
+    .rank--expert { background: linear-gradient(135deg, rgba(196, 120, 220, 0.26), rgba(196, 120, 220, 0.1)); color: var(--rank-expert); }
+    .rank--legend { background: linear-gradient(135deg, rgba(224, 90, 90, 0.28), rgba(224, 90, 90, 0.12)); color: var(--rank-legend); }
 
     .rank--legend::after { animation-duration: 3.4s; }
 
