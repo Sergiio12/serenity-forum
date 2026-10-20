@@ -35,9 +35,16 @@ export async function launch(viewport = { width: 1366, height: 900 }) {
   return puppeteer.launch({ executablePath, args: chromium.args, headless: true, defaultViewport: viewport, env });
 }
 
-/** Una sola sesión por ejecución: el guardián de inicios de sesión de la API limita los intentos seguidos. */
+/**
+ * Una sola sesión por ejecución y, entre ejecuciones, la última guardada en el directorio
+ * temporal del sistema (`SERENITY_SESSION_CACHE` para cambiar la ruta, vacío para no guardar):
+ * el guardián de inicios de sesión de la API admite 8 por cuarto de hora y una tanda de
+ * auditoría, capturas y regresión visual los agotaba. La sesión guardada se valida con
+ * `/api/auth/me` antes de usarla; si caducó se inicia otra.
+ */
 let session;
 export async function signIn(page, base, api, identifier, password) {
+  if (!session) session = await restoreSession(api, identifier);
   if (!session) {
     const res = await fetch(`${api}/api/auth/login`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -46,10 +53,32 @@ export async function signIn(page, base, api, identifier, password) {
     if (!res.ok) throw new Error(`login ${res.status}`);
     const body = await res.json();
     session = { token: body.token, user: body.user };
+    const cache = sessionCachePath(identifier);
+    if (cache) fs.writeFileSync(cache, JSON.stringify(session), { mode: 0o600 });
   }
   // La SPA guarda la sesión en sessionStorage; hay que estar en el origen para escribirla.
   await page.goto(base + '/', { waitUntil: 'networkidle0' });
   await page.evaluate((s) => sessionStorage.setItem('serenity.session', JSON.stringify(s)), session);
+}
+
+function sessionCachePath(identifier) {
+  if (process.env.SERENITY_SESSION_CACHE === '') return null;
+  if (process.env.SERENITY_SESSION_CACHE) return process.env.SERENITY_SESSION_CACHE;
+  const safe = String(identifier).toLowerCase().replace(/[^a-z0-9_.-]/g, '_');
+  return path.join(os.tmpdir(), `serenity-ui-session-${safe}.json`);
+}
+
+async function restoreSession(api, identifier) {
+  const cache = sessionCachePath(identifier);
+  if (!cache || !fs.existsSync(cache)) return null;
+  try {
+    const saved = JSON.parse(fs.readFileSync(cache, 'utf8'));
+    if (!saved?.token || saved.user?.username?.toLowerCase() !== String(identifier).toLowerCase()) return null;
+    const res = await fetch(`${api}/api/auth/me`, { headers: { authorization: `Bearer ${saved.token}` } });
+    return res.ok ? saved : null;
+  } catch {
+    return null;
+  }
 }
 
 /** La interfaz en español, que es el idioma fuente, con independencia del del sistema. */

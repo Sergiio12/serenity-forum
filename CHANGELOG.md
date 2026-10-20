@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.140.6] — 2026-10-20
+
+### Añadido
+
+- **Regresión visual** (`tools/ui-audit/snapshots.mjs`, `make ui-snapshots-write` /
+  `ui-snapshots-check`): captura a página completa de las 25 pantallas con sesión en 1366 y
+  390 px con reloj congelado, sin animaciones, cursor, barras de desplazamiento ni avisos
+  efímeros; `check` compara píxel a píxel con la referencia local (umbral de 8 niveles por canal
+  para el tramado de los degradados y 4 píxeles sueltos para el antialias), deja un `*.diff.png`
+  por pantalla cambiada y termina con 1. Las referencias quedan fuera de git
+  (`tools/ui-audit/snapshots/`). Sustituye al guion suelto con el que se verificó la partición
+  de la hoja del perfil en 2.140.5.
+- Las herramientas de `tools/ui-audit` reutilizan la sesión entre ejecuciones (fichero en el
+  directorio temporal, validado con `/api/auth/me`; `SERENITY_SESSION_CACHE=` lo desactiva): el
+  limitador de inicios de sesión de la API (8 por cuarto de hora) cortaba una tanda completa.
+
 ## [2.140.5] — 2026-10-20
 
 ### Cambiado

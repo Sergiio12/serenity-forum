@@ -56,7 +56,20 @@ make api-run      # en una terminal
 make web-start    # en otra
 cd tools/ui-audit && npm install && npm run audit > audit.tsv
 npm run shots -- ./out            # capturas de todas las pantallas
+SERENITY_USER=admin npm run snapshots -- write   # referencias antes de tocar estilos
+SERENITY_USER=admin npm run snapshots -- check   # después: píxel a píxel, *.diff.png por cambio
 ```
+
+`snapshots` (o `make ui-snapshots-write` / `make ui-snapshots-check`) es la
+regresión visual: 25 rutas con sesión × 1366 y 390 px a página completa, con
+el reloj congelado, sin animaciones, cursor, barras de desplazamiento ni avisos
+efímeros, y tolerando el tramado de los degradados (hasta 8 niveles por canal)
+y el antialias de un glifo (hasta 4 píxeles sueltos por pantalla).
+Una pantalla que cambia sale como `CAMBIÓ` con los píxeles distintos y su
+`diff.png`; el comando termina con 1. Las referencias no se guardan en git
+(dependen de los datos de la base local): se escriben antes del cambio y se
+comprueban después, en la misma sesión y sin navegar entre medias con la
+cuenta usada.
 
 `tools/ui-audit/README.md` explica las variables (`SERENITY_CHROME` para usar
 un Chrome local). El auditor no está en `make check`: necesita navegador y
@@ -97,7 +110,7 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
-## Tercera pasada — 2026-10-19 (v2.140.0 → v2.140.5)
+## Tercera pasada — 2026-10-19 (v2.140.0 → v2.140.6)
 
 Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
 hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
@@ -122,6 +135,7 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 | U-36 | Novedades en móvil (`whats-new.component.scss` ≤ 600 px) | La puntuación («★ 0») ocupaba una columna propia a la derecha de cada fila: título y extracto perdían ~50 px de ancho y envolvían una línea más. | La puntuación baja a la esquina de la línea de metadatos (misma celda que el cuerpo, colocación explícita; la línea reserva el hueco). |
 | U-37 | Chapas del equipo en móvil (`shared/rank-badge`, hilo y tablón) | Un mensaje del equipo lleva dos chapas (STAFF/ADMIN + título de la escalera); en la columna estrecha de la ficha móvil se apilaban y la ficha volvía a crecer 30 px. | Entrada `compact` en `RankBadgeComponent`: por debajo de 820 px el equipo muestra solo su chapa de equipo (el título se lee en el perfil); por encima no cambia nada. Activada en el hilo y en las filas del tablón. Ficha del equipo en móvil 97 → 67 px. +3 pruebas (`rank-badge.component.spec`, nuevo). |
 | — | `styles.scss` | Superó las 1 000 líneas de `.guard` con la barra inferior. | La barra y el botón «volver arriba» (que se apoya en ella vía `--dock-h`) viven en `styles/_dock.scss` (cargado con `meta.load-css` para conservar la cascada). |
+| — | `tools/ui-audit/snapshots.mjs` | La prueba «capturas idénticas antes y después» de la partición del perfil se hizo con un guion suelto en `/tmp`; no quedaba en el repositorio ni cubría más que cuatro pantallas. | Herramienta de regresión visual (`write`/`check`, 50 capturas, diff en PNG, código de salida). Calibración: dos ejecuciones seguidas daban 48/50 idénticas; las dos restantes eran el tramado de un degradado (un nivel por canal, en franjas diagonales) y el estado de lectura de la portada tras visitar tablones durante la pasada, no la interfaz. De ahí el umbral por canal (8), la tolerancia de 4 píxeles sueltos (una tercera pasada dio 1 px en 50 pantallas: el antialias de un nombre de usuario) y la pasada de calentamiento de `write`. Con eso, `write` + `check` + `check`: 50/50 y 50/50 (±1 px). La sesión de las herramientas se guarda en el directorio temporal y se reutiliza (el limitador de la API admite 8 inicios por cuarto de hora). |
 
 ## Lo que queda
 
@@ -131,8 +145,10 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
   después (1366 y 390, dos perfiles); los dos bloques duplicados (`.side-stats`,
   `.side-empty`) quedaron fundidos. El rediseño de escritorio, si llega, parte
   de ahí.
-- Capturas de referencia por pantalla guardadas en el repositorio para
-  comparar visualmente entre versiones (hoy se generan en local y se miran).
+- Regresión visual: `snapshots.mjs` compara en local; las referencias no van
+  en git porque dependen de los datos de la base. Si Actions vuelve a correr,
+  el paso natural es sembrar la demo en CI y guardar las capturas como
+  artefacto de cada ejecución.
 - Contraste: `make a11y-check` cubre los tokens; falta medir los estados
   `:hover`/`:focus` de los botones nuevos de 30 px.
 - Barra inferior: se retira al bajar (U-30); medir en uso real si los umbrales
