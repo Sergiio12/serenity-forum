@@ -103,6 +103,45 @@ class AuditEndToEndTest(unittest.TestCase):
         return code, buffer.getvalue()
 
 
+class TintedBackgroundTest(unittest.TestCase):
+    """Un tinte con alfa (`--accent-soft`) solo se mide si la política dice qué hay debajo."""
+
+    STYLES = GOOD_STYLES.replace(
+        "  --accent: #1e7a54;\n",
+        "  --accent: #1e7a54;\n  --soft: rgba(30, 122, 84, 0.09);\n  --bg: #f3f1ea;\n",
+    ).replace(
+        "  --accent: #4fae83;\n",
+        "  --accent: #4fae83;\n  --soft: rgba(79, 174, 131, 0.13);\n  --bg: #131815;\n",
+    )
+
+    def evaluate(self, pair: dict) -> list:
+        from serenity_a11y_audit.audit import run_audit
+
+        policy = {**GOOD_POLICY, "pairs": [pair]}
+        with workspace(self.STYLES, policy) as root:
+            return run_audit(Policy.load(root / ".a11y-audit.json"), root)
+
+    def test_without_under_the_pair_is_not_computable(self) -> None:
+        findings = self.evaluate({"fg": "--accent", "bg": "--soft", "min": 4.5, "context": "hover"})
+        self.assertTrue(all(f.ratio is None and "qué hay debajo" in f.detail for f in findings))
+
+    def test_with_under_the_tint_is_composited_over_the_surface(self) -> None:
+        findings = self.evaluate(
+            {"fg": "--accent", "bg": "--soft", "under": "--bg", "min": 4.5, "context": "hover"}
+        )
+        light = next(f for f in findings if f.theme == "light")
+        # El verde #1e7a54 sobre su tinte sobre el lienzo claro: 4.17:1, por debajo de AA;
+        # sobre el panel desnudo daría 5.2:1. Esa diferencia es la razón de `under`.
+        self.assertEqual(light.severity, "fail")
+        self.assertAlmostEqual(light.ratio, 4.17, places=2)
+
+    def test_under_with_alpha_is_refused(self) -> None:
+        findings = self.evaluate(
+            {"fg": "--accent", "bg": "--soft", "under": "--soft", "min": 4.5, "context": "hover"}
+        )
+        self.assertTrue(all(f.ratio is None for f in findings))
+
+
 class PolicyLoadTest(unittest.TestCase):
     def test_pairs_and_review_date(self) -> None:
         with workspace() as root:

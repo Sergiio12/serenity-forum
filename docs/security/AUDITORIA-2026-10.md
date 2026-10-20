@@ -587,6 +587,14 @@ integración de las tres situaciones (autor, equipo sin clave, miembro con clave
 | S-40 | BAJO | Cerrado: `ContentAuthority` responde por `moderation.posts` en `PostService` (editar, retirar), `ThreadService` (etiquetas, prefijo), `ThreadAdminService` (cerrar, fijar, renombrar, mover, retirar, restaurar) y `PostModerationService` (solución). La negativa deja `permission_denied` con la clave en la auditoría, como el resto de comprobaciones. La concesión a un MEMBER **no** arrastra nada más: sanciones (`moderation.bans`), cambio de rol y borrado de cuentas (ADMIN) siguen fuera, comprobado en `ContentAuthorityTest`. | resuelto |
 | S-44 | — | **Sin hallazgo** en el resto de `isStaff()` que deciden acciones: muro de perfil (`ProfilePostService`), eventos y recursos son contenidos de otro tipo y conservan el rol a propósito (ADR 0040 §6); la lectura de la cuarentena y de hilos retirados sigue siendo de rol (lectura, no acción). La interfaz muestra las puertas por `canModerateContent()`, pero quien construya la petición a mano recibe el mismo 403. | comprobado |
 
+## Vigésima segunda pasada (2026-10-20, v2.141.1): tokens de color y política de contraste
+
+Foco: la ronda toca solo hojas de estilo, `.a11y-audit.json` y `tools/a11y-audit` (lector
+estático de SCSS). Sin superficie nueva: ningún selector, ninguna ruta, ningún dato. La única
+observación de seguridad es de accesibilidad como requisito legal (EN 301 549 / WCAG 2.2 AA):
+los contadores de reacción y los estados hover quedaban por debajo de AA en el tema claro y
+ahora se miden. `npm audit` sin cambios respecto a S-43.
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

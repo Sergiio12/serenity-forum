@@ -29,14 +29,22 @@
   --text-faint: #646e69;
 
   /* Interactive colors */
-  --accent: #1e7a54;            /* links, active text */
+  --accent: #1c724e;            /* links, active text: AA también sobre --accent-soft (hover, 4.65:1) */
   --accent-bright: #227e58;     /* primary CTA: texto blanco AA (5.01:1) */
   --on-accent: #ffffff;         /* color del texto SOBRE acentos/CTA */
   --accent-soft: rgba(30, 122, 84, 0.09);
-  --brand: #2e7d32;             /* semantic success / accepted */
+  --brand: #2a722e;             /* semantic success / accepted: AA sobre --accent-soft (hover de «Solución») */
   --brand-soft: rgba(46, 125, 50, 0.08);
   --orange: #96690f;            /* warm gold legible como texto AA (4.86:1) */
   --orange-soft: rgba(179, 135, 43, 0.12);
+  /* Reacciones (estilo XenForo): un color por tipo, AA como texto sobre panel,
+     panel elevado y lienzo; el tema oscuro trae los suyos. */
+  --reaction-like: #266bc6;
+  --reaction-love: #d32126;
+  --reaction-haha: #8c661b;
+  --reaction-wow: #117787;
+  --reaction-sad: #5f6d83;
+  --reaction-angry: #b64b1b;
   --danger: #c22e32;
   --danger-soft: rgba(194, 46, 50, 0.07);
   /* Danger coloreado para TINTAR texto/iconos (errores, acciones destructivas);
@@ -118,8 +126,14 @@ html[data-theme='dark'] {
   --accent-bright: #5cc493;
   --on-accent: #171c19;         /* dark: texto oscuro SOBRE acentos claros (8:1) */
   --accent-soft: rgba(79, 174, 131, 0.13);
-  --brand: #3f9d6d;
+  --brand: #46ad78;             /* AA sobre --accent-soft (4.66:1) */
   --brand-soft: rgba(63, 157, 109, 0.14);
+  --reaction-like: #5b94df;
+  --reaction-love: #e86c6f;
+  --reaction-haha: #d69e2e;
+  --reaction-wow: #17a2b8;
+  --reaction-sad: #8693a8;
+  --reaction-angry: #e37240;
   --orange: #d9a441;
   --orange-soft: rgba(217, 164, 65, 0.14);
   --danger: #d1383d;
@@ -933,11 +947,11 @@ html.calm-mode::view-transition-new(*) {
    apagado, pero SIEMPRE legible (AA): cada tema trae su valor — auditoría
    tools/a11y-audit. */
 html.calm-mode {
-  --accent: #657a6c;
-  --accent-bright: #657a6c;
+  --accent: #55675b;            /* AA también sobre su tinte en hover (4.65:1 sobre el lienzo) */
+  --accent-bright: #55675b;
   --on-accent: #ffffff;
   --accent-soft: rgba(101, 122, 108, 0.12);
-  --brand: #657a6c;
+  --brand: #55675b;
   --brand-soft: rgba(101, 122, 108, 0.1);
   --shadow-soft: none;
   --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.12);

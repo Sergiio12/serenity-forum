@@ -47,8 +47,12 @@ de etiqueta mantienen su radio pequeño para no competir con los botones.
 
 ## 3. Color
 
-Los acentos verdes (`--accent #1e7a54`, `--brand #2e7d32`) no cambian: son la marca.
-Lo que cambia es el **papel**:
+Los acentos verdes (`--accent #1c724e`, `--brand #2a722e`; en oscuro `#4fae83` / `#46ad78`)
+son la marca. Desde 2.141.1 se eligen para cumplir AA **también en hover**: un acento sobre
+su propio tinte (`--accent-soft`, mismo tono) pierde contraste frente al panel desnudo
+(4.17:1 con el verde anterior sobre el lienzo), así que la política mide los pares
+«acento sobre tinte sobre superficie» con `under` y los tokens se fijaron por ellos. Lo que
+cambia entre temas es el **papel**:
 
 - Tema claro: superficies cálidas (`--bg #f3f1ea`, `--panel #fffdf8`, `--line #e4dfd3`),
   degradados radiales muy suaves en el fondo y un grano fijo casi imperceptible
@@ -57,8 +61,12 @@ Lo que cambia es el **papel**:
 - `--warm` (mostaza) y `--warm-soft` dan el segundo acento, reservado a la portada y a
   tonos de aviso; como texto solo sobre `--panel`/`--bg` (par verificado en
   `.a11y-audit.json`, ≥ 4.5:1 en los cuatro temas).
-- **Modo calma** (`html.calm-mode`) desatura los acentos a `#657a6c`/`#a7b8ad` y apaga
+- **Modo calma** (`html.calm-mode`) desatura los acentos a `#55675b`/`#a7b8ad` y apaga
   todo movimiento; la identidad se sostiene en forma y tipografía, no en color.
+- **Reacciones**: un color por tipo (`--reaction-like … --reaction-angry`, estilo XenForo),
+  con valor propio en cada tema porque los seis originales eran hexadecimales fijos y en
+  claro solo uno llegaba a 4.5:1 (el amarillo de «Me divierte» se quedaba en 2.35:1). Los
+  nuevos cumplen como texto sobre panel, panel elevado y lienzo.
 
 ## 4. Ilustración
 

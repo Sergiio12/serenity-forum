@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.1] — 2026-10-20
+
+### Corregido
+
+- **Contraste en hover y de las reacciones** (U-39): los seis colores de reacción pasan a tokens
+  por tema (`--reaction-like … --reaction-angry`) con AA como texto en claro y oscuro (antes
+  hexadecimales fijos: en claro el amarillo daba 2.35:1 y solo uno llegaba a 4.5:1); `--accent`
+  y `--brand` se ajustan para cumplir también sobre su propio tinte (`--accent-soft`, hover de
+  botones fantasma, «Dar las gracias», «Solución»): claro `#1c724e` / `#2a722e`, oscuro
+  `--brand #46ad78`, calma `#55675b`. `tools/a11y-audit` admite `under` (superficie opaca bajo un
+  tinte) y la política suma 10 pares medidos; la aproximación «tinte ≈ panel» se retira por falsa.
+
 ## [2.141.0] — 2026-10-20
 
 ### Cambiado

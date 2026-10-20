@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from serenity_a11y_audit.tokens import Theme, load_themes
-from serenity_a11y_audit.wcag import contrast_ratio, parse_color
+from serenity_a11y_audit.wcag import composite, contrast_ratio, parse_color
 
 SEVERITY_ORDER = {"info": 0, "fail": 1}
 
@@ -21,6 +21,8 @@ class PairRule:
     bg: str
     minimum: float
     context: str
+    #: Superficie opaca bajo un `bg` con alfa (tintes `-soft`): token o literal.
+    under: str | None = None
 
 
 @dataclass
@@ -50,6 +52,7 @@ class Policy:
                 bg=str(item["bg"]),
                 minimum=float(item.get("min", 4.5)),
                 context=str(item.get("context", "")),
+                under=str(item["under"]) if item.get("under") else None,
             )
             for item in data.get("pairs", [])
         ]
@@ -84,13 +87,17 @@ def evaluate_pair(rule: PairRule, theme: Theme) -> Finding:
             f"{which}: {fg_raw if fg_color is None else bg_raw}",
         )
     if bg_color[3] < 1.0:
-        # Un fondo con alfa se mezcla con lo que haya debajo y aquí no hay
-        # navegador que lo resuelva: declararlo «no computable» es la medida
-        # honesta (el fg con alfa sí se composita sobre el fondo, eso es fiel).
-        return Finding(
-            "info", theme.name, rule.fg, rule.bg, None, rule.minimum, rule.context,
-            f"fondo con alfa ({rule.bg}={bg_raw}): no computable sin saber qué hay debajo",
-        )
+        # Un fondo con alfa se mezcla con lo que haya debajo: si la política
+        # dice qué hay debajo (`under`, una superficie opaca) se composita; si
+        # no, declararlo «no computable» es la medida honesta (el fg con alfa
+        # sí se composita sobre el fondo, eso es fiel).
+        under = _resolve_under(rule, theme)
+        if under is None:
+            return Finding(
+                "info", theme.name, rule.fg, rule.bg, None, rule.minimum, rule.context,
+                f"fondo con alfa ({rule.bg}={bg_raw}): no computable sin saber qué hay debajo",
+            )
+        bg_color = composite(bg_color, under)
     ratio = contrast_ratio(fg_color, bg_color)
     if ratio + 1e-9 < rule.minimum:
         return Finding(
@@ -100,6 +107,17 @@ def evaluate_pair(rule: PairRule, theme: Theme) -> Finding:
     return Finding(
         "info", theme.name, rule.fg, rule.bg, ratio, rule.minimum, rule.context, "cumple",
     )
+
+
+def _resolve_under(rule: PairRule, theme: Theme) -> tuple[float, float, float, float] | None:
+    """La superficie opaca declarada bajo un tinte, o None si falta o no es opaca."""
+    if rule.under is None:
+        return None
+    raw = rule.under if not rule.under.startswith("--") else theme.resolve(rule.under)
+    color = parse_color(raw) if raw else None
+    if color is None or color[3] < 1.0:
+        return None
+    return color
 
 
 def run_audit(policy: Policy, root: Path, today: date | None = None) -> list[Finding]:

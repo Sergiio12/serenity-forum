@@ -9,9 +9,11 @@
     "",
     "Los pares se evalúan en TODOS los temas (light, dark y los calm derivados);",
     "si un acento cambia en un tema, el par se reevalúa solo. Los fondos `-soft`",
-    "(tintes translúcidos sobre panel) se aproximan por --panel: en ambos temas",
-    "componen un fondo ligeramente más claro que el panel, así que cumplir sobre",
-    "panel es una cota conservadora.",
+    "(tintes translúcidos) se declaran con `under`: la superficie opaca que hay",
+    "debajo, sobre la que el tinte se composita. La vieja aproximación «cumplir sobre",
+    "panel es una cota conservadora» era falsa para el acento sobre su propio tinte",
+    "(mismo tono: el verde sobre verde claro baja de 5.21 a 4.17:1 sobre el lienzo),",
+    "y se midió en el navegador en 2.141.1 (hover y foco de los botones del hilo).",
     "",
     "'review-by' caduca la política entera: pasada la fecha la comprobación falla",
     "aunque todo cuadre, para obligar a pasearla de nuevo (misma regla que deps-audit).",
@@ -117,6 +119,70 @@
       "bg": "--panel-raised",
       "min": 3.0,
       "context": "indicador de foco sobre superficies elevadas (modals, cabeceras)"
+    },
+    {
+      "fg": "--accent",
+      "bg": "--accent-soft",
+      "under": "--bg",
+      "min": 4.5,
+      "context": "hover de botones fantasma y acciones de texto: acento sobre su propio tinte, sobre el lienzo (la peor superficie)"
+    },
+    {
+      "fg": "--accent",
+      "bg": "--accent-soft",
+      "under": "--panel",
+      "min": 4.5,
+      "context": "hover de «Dar las gracias», «Quién reaccionó» y acciones del mensaje: acento sobre su tinte, sobre panel"
+    },
+    {
+      "fg": "--brand",
+      "bg": "--accent-soft",
+      "under": "--panel",
+      "min": 4.5,
+      "context": "hover de «Solución»: verde de éxito sobre el tinte del acento, sobre panel"
+    },
+    {
+      "fg": "--brand",
+      "bg": "--accent-soft",
+      "under": "--bg",
+      "min": 4.5,
+      "context": "hover de «Solución» cuando el mensaje se pinta sobre el lienzo"
+    },
+    {
+      "fg": "--reaction-like",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "contador de reacción «like» como texto (chip en reposo sobre panel, en hover sobre panel elevado; pestañas del diálogo de reacciones)"
+    },
+    {
+      "fg": "--reaction-love",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "contador de reacción «love» como texto (chip en reposo sobre panel, en hover sobre panel elevado; pestañas del diálogo de reacciones)"
+    },
+    {
+      "fg": "--reaction-haha",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "contador de reacción «haha» como texto (chip en reposo sobre panel, en hover sobre panel elevado; pestañas del diálogo de reacciones)"
+    },
+    {
+      "fg": "--reaction-wow",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "contador de reacción «wow» como texto (chip en reposo sobre panel, en hover sobre panel elevado; pestañas del diálogo de reacciones)"
+    },
+    {
+      "fg": "--reaction-sad",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "contador de reacción «sad» como texto (chip en reposo sobre panel, en hover sobre panel elevado; pestañas del diálogo de reacciones)"
+    },
+    {
+      "fg": "--reaction-angry",
+      "bg": "--panel-raised",
+      "min": 4.5,
+      "context": "contador de reacción «angry» como texto (chip en reposo sobre panel, en hover sobre panel elevado; pestañas del diálogo de reacciones)"
     }
   ]
 }

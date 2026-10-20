@@ -20,7 +20,7 @@
     margin: 0;
     font-size: 1rem;
     color: var(--text-strong);
-    app-icon { color: #e0393e; }
+    app-icon { color: var(--reaction-love); }
   }
 }
 
@@ -69,12 +69,12 @@
     color: var(--accent-bright);
   }
 
-  &.r-LIKE app-icon { color: #4a89dc; }
-  &.r-LOVE app-icon { color: #e0393e; }
-  &.r-HAHA app-icon { color: #d69e2e; }
-  &.r-WOW app-icon { color: #17a2b8; }
-  &.r-SAD app-icon { color: #7c8aa0; }
-  &.r-ANGRY app-icon { color: #e0652e; }
+  &.r-LIKE app-icon { color: var(--reaction-like); }
+  &.r-LOVE app-icon { color: var(--reaction-love); }
+  &.r-HAHA app-icon { color: var(--reaction-haha); }
+  &.r-WOW app-icon { color: var(--reaction-wow); }
+  &.r-SAD app-icon { color: var(--reaction-sad); }
+  &.r-ANGRY app-icon { color: var(--reaction-angry); }
 }
 
 .reactors-count {
@@ -140,12 +140,12 @@
   background: var(--panel-raised);
   border: 1px solid var(--line);
 
-  &.r-LIKE { color: #4a89dc; }
-  &.r-LOVE { color: #e0393e; }
-  &.r-HAHA { color: #d69e2e; }
-  &.r-WOW { color: #17a2b8; }
-  &.r-SAD { color: #7c8aa0; }
-  &.r-ANGRY { color: #e0652e; }
+  &.r-LIKE { color: var(--reaction-like); }
+  &.r-LOVE { color: var(--reaction-love); }
+  &.r-HAHA { color: var(--reaction-haha); }
+  &.r-WOW { color: var(--reaction-wow); }
+  &.r-SAD { color: var(--reaction-sad); }
+  &.r-ANGRY { color: var(--reaction-angry); }
 }
 
 .reactors-empty,
