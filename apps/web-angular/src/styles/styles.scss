@@ -27,13 +27,14 @@
   /* Text */
   --text: #262c28;
   --text-soft: #55605a;
-  --text-faint: #646e69;
+  --text-faint: #5d6762;        /* AA también sobre filas tintadas (--accent-soft sobre panel elevado) */
 
   /* Interactive colors */
   --accent: #1c724e;            /* links, active text: AA también sobre --accent-soft (hover, 4.65:1) */
   --accent-bright: #227e58;     /* primary CTA: texto blanco AA (5.01:1) */
   --on-accent: #ffffff;         /* color del texto SOBRE acentos/CTA */
   --accent-soft: rgba(30, 122, 84, 0.09);
+  --accent-soft-opaque: #ebf1e9;  /* el mismo tinte ya compuesto sobre --panel: no se apila */
   --brand: #2a722e;             /* semantic success / accepted: AA sobre --accent-soft (hover de «Solución») */
   --brand-soft: rgba(46, 125, 50, 0.08);
   --orange: #96690f;            /* warm gold legible como texto AA (4.86:1) */
@@ -124,12 +125,13 @@ html[data-theme='dark'] {
 
   --text: #c7cfc9;
   --text-soft: #97a29b;
-  --text-faint: #8a968f;
+  --text-faint: #a0aaa4;        /* AA también sobre filas tintadas, incluido el tinte gris del modo calma */
 
   --accent: #5ab48b;            /* AA sobre su tinte también en --panel-raised (hover en barras, 4.6:1) */
   --accent-bright: #5cc493;
   --on-accent: #171c19;         /* dark: texto oscuro SOBRE acentos claros (8:1) */
   --accent-soft: rgba(79, 174, 131, 0.13);
+  --accent-soft-opaque: #23352c;
   --brand: #46ad78;             /* AA sobre --accent-soft (4.66:1) */
   --brand-soft: rgba(63, 157, 109, 0.14);
   --reaction-like: #5b94df;
@@ -342,7 +344,9 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
   &:hover:not(:disabled) {
     color: var(--accent);
     border-color: var(--accent);
-    background: var(--accent-soft);
+    /* Tinte OPACO sobre el panel: dentro de una fila que ya está tintada (marcadores,
+       clasificación) el tinte translúcido se apilaba y el acento caía a 4.18:1 en oscuro. */
+    background: var(--accent-soft-opaque);
   }
 }
 
@@ -960,6 +964,7 @@ html.calm-mode {
   --accent-bright: #55675b;
   --on-accent: #ffffff;
   --accent-soft: rgba(101, 122, 108, 0.12);
+  --accent-soft-opaque: #edede7;
   --brand: #55675b;
   --brand-soft: rgba(101, 122, 108, 0.1);
   --shadow-soft: none;
@@ -982,6 +987,7 @@ html.calm-mode[data-theme='dark'] {
   --accent-bright: #8aa79a;
   --on-accent: #171c19;
   --accent-soft: rgba(167, 184, 173, 0.13);
+  --accent-soft-opaque: #2e3631;
   --brand: #a7b8ad;
   --brand-soft: rgba(167, 184, 173, 0.1);
 }

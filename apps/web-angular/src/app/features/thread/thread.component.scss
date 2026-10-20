@@ -233,13 +233,6 @@
 
   &:active { transform: scale(0.94); }
 
-  &.mine {
-    border-color: var(--accent-bright);
-    color: var(--accent-bright);
-    background: var(--accent-soft);
-    font-weight: 600;
-  }
-
   /* Color por tipo de reacción, estilo XenForo 2 */
   &.r-LIKE { color: var(--reaction-like); }
   &.r-LOVE { color: var(--reaction-love); }
@@ -247,6 +240,15 @@
   &.r-WOW { color: var(--reaction-wow); }
   &.r-SAD { color: var(--reaction-sad); }
   &.r-ANGRY { color: var(--reaction-angry); }
+
+  /* La reacción propia va después de los colores por tipo: sobre el tinte del acento el azul
+     de «Me gusta» caía a 4.17:1 en oscuro; el acento sobre su propio tinte está auditado. */
+  &.mine {
+    border-color: var(--accent-bright);
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
 
   /* La propia reacción elegida mantiene su color de tipo. */
 }
@@ -757,21 +759,29 @@
 
   .hide-mobile { display: none; }
 
-  /* Pie del mensaje en móvil: las reacciones y su selector en una fila,
-     puntuación y «quién reaccionó» debajo, y las acciones a la derecha en
-     su propia fila, en vez de un revoltijo de cinco alturas. */
+  /* Pie del mensaje en móvil, en DOS filas: arriba los contadores, «Dar las
+     gracias», el selector y «quién reaccionó» (solo icono: conserva título y
+     nombre accesible); abajo la puntuación a la izquierda y las acciones a la
+     derecha. La zona de reacciones se disuelve (display: contents) para que
+     la puntuación pueda cambiar de fila; el salto lo pone un pseudoelemento. */
   .post-foot {
     flex-wrap: wrap;
     row-gap: 0.35rem;
+
+    &::before { content: ''; flex-basis: 100%; height: 0; order: 2; }
   }
 
   .reaction-zone {
-    flex: 1 1 100%;
+    display: contents;
 
-    .picker-anchor { order: 1; }
-    .score, .reactors-btn { order: 2; }
+    > * { order: 1; }
+    .score { order: 3; }
   }
 
+  .reactors-btn { gap: 0; }
+
+  .post-foot > :not(.reaction-zone) { order: 4; }
+  /* Las acciones a la derecha haya o no puntuación (en un mensaje sin reacciones no la hay). */
   .post-foot > .reaction-zone + * { margin-inline-start: auto; }
 }
 

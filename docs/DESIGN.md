@@ -75,6 +75,10 @@ cambia entre temas es el **papel**:
   `--accent-bright` es el verde de CTA (fondo con texto blanco) y de los anillos de foco, y
   como texto solo vale sobre panel o panel elevado (4.5:1 en claro por poco), nunca sobre
   un tinte. `tools/ui-audit/states.mjs` mide esto en la SPA real (`make ui-states`).
+- **Tintes que no se apilan**: el hover de los botones fantasma usa `--accent-soft-opaque`,
+  el tinte del acento ya compuesto sobre el panel (por tema y en calma). Un tinte translúcido
+  dentro de una fila que ya está tintada (marcadores, «mi puesto») se sumaba y el acento caía
+  a 4.18:1 en oscuro; con el valor opaco el resultado no depende de lo que haya debajo.
 - **Placas e insignias** (`_badges.scss`): las placas de rango, la del equipo y el nombre de
   administrador tienen tokens por tema (`--rank-*`, `--rank-team-*`, `--role-admin`); hasta
   2.141.3 eran hexadecimales de tema oscuro y en claro desaparecían (1.83:1). La portada del

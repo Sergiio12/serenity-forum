@@ -209,8 +209,9 @@
                 }
                 @if (post.reactions.length > 0) {
                   <button class="reactors-btn" type="button" (click)="reactorsFor.set(post.id)"
-                          [attr.aria-haspopup]="'dialog'" [attr.title]="'Ver quién reaccionó a este mensaje' | t">
-                    <app-icon name="users" [size]="13" /> {{ 'Quién reaccionó' | t }}
+                          [attr.aria-haspopup]="'dialog'" [attr.title]="'Ver quién reaccionó a este mensaje' | t"
+                          [attr.aria-label]="'Quién reaccionó' | t">
+                    <app-icon name="users" [size]="13" /> <span class="hide-mobile">{{ 'Quién reaccionó' | t }}</span>
                   </button>
                 }
                 @if (auth.isAuthenticated()) {

@@ -629,6 +629,22 @@ falla, y la prueba lo fija. `npm audit`: sin cambios (S-43).
 | S-45 | BAJO | **Defecto funcional** encontrado por la herramienta: el selector de reacciones no se abría con ningún clic desde el origen del proyecto (el `document:click` lo cerraba en el mismo tick). Sin impacto de seguridad; afecta a la utilidad del foro y a la paridad con la API (`POST /api/posts/{id}/react` solo era alcanzable por teclado desde los contadores). | resuelto |
 | — | — | `make a11y-check` con tokens sin resolver pasaba en verde: una regresión silenciosa del control de accesibilidad (requisito legal). Ahora es fallo (+1 prueba). | resuelto |
 
+## Vigésima quinta pasada (2026-10-20, v2.141.4): la vista de miembro
+
+Foco: la ronda mide la SPA con una cuenta **sin permisos** (`nube_tinta`) y es una ocasión
+para comprobar, desde el navegador, que la interfaz de miembro no ofrece lo que la API le
+negaría. Con esa sesión `states.mjs` no pudo abrir las capas del equipo (herramientas de
+moderación, aviso, prefijo y etiquetas) porque sus disparadores no existen en el DOM —no es
+que estén ocultos por CSS—, y el menú «…» ofrece «Copiar enlace» y «Denunciar» en el
+mensaje de otro miembro, solo «Copiar enlace» en el del equipo (no se denuncia al equipo
+desde ahí) y «Editar», «Eliminar» y «Copiar enlace» en el propio. Coincide con la autoridad
+del servidor (ADR 0040). Los cambios son hojas de estilo, dos variables CSS y un atributo
+`aria-label`. `npm audit`: sin cambios (S-43).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos de seguridad. La paridad SPA/API de la vista de miembro queda comprobada desde el navegador (capas del equipo ausentes del DOM, no ocultas). | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

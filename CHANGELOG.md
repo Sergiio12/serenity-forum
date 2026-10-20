@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.4] — 2026-10-20
+
+### Corregido
+
+- **Pie del mensaje en móvil en dos filas** (U-42): contadores, «Dar las gracias», selector y
+  «quién reaccionó» (solo icono, con nombre accesible y título) arriba; puntuación y acciones
+  abajo. Antes eran tres filas con «Quién reaccionó» huérfano.
+- **Vista de miembro en AA**: el contador de la reacción propia escribía el color por tipo sobre
+  el tinte del acento (4.17:1 en oscuro); el hover de los botones fantasma apilaba su tinte sobre
+  filas ya tintadas (marcadores, 4.18:1) → `--accent-soft-opaque`; `--text-faint` sube un punto
+  en los dos temas para leerse sobre filas tintadas (conversación sin leer, 4.30:1).
+
+### Añadido
+
+- `states.mjs`: pasos `*selector` que prueban cada coincidencia hasta que el siguiente paso
+  aparece (la denuncia se abre en el primer mensaje que la permita, sea quien sea quien mira).
+- `.a11y-audit.json`: +2 pares (204 en 4 temas).
+
 ## [2.141.3] — 2026-10-20
 
 ### Corregido

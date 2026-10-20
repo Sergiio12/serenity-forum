@@ -42,8 +42,8 @@ const LAYERS = [
   { path: '/t/4', steps: ['.reactors-btn'], scope: '.reactors-card' },
   { path: '/t/4', steps: ['.picker-btn'], scope: '.picker' },
   { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]'], scope: '.post-menu' },
-  // El primer mensaje de /t/4 es del equipo (no se denuncia): el menú del segundo.
-  { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]@2', 'texto=Denunciar'], scope: '.report-dialog' },
+  // Se denuncia el primer mensaje que lo permita: ni los del equipo ni los propios lo ofrecen.
+  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Denunciar'], scope: '.report-dialog' },
   { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]', 'texto^=Advertir a'], scope: '.warn-dialog' },
   { path: '/t/4', steps: ['texto=Prefijo y etiquetas'], scope: '.decorate-dialog' },
   { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn'], scope: '.mod-menu' },
@@ -194,10 +194,11 @@ function collectInPage(selector, max, root) {
 }
 
 /**
- * Pulsa un paso de LAYERS: selector CSS o «texto=» / «texto^=» de un botón visible; un
- * sufijo «@n» elige la n-ésima coincidencia visible (1 por defecto).
+ * Localiza el objetivo de un paso de LAYERS: selector CSS o «texto=» / «texto^=» de un botón
+ * visible; un sufijo «@n» elige la n-ésima coincidencia visible (1 por defecto). Devuelve el
+ * elemento (o null) y cuántas coincidencias visibles hay.
  */
-async function clickStep(tab, step) {
+async function locate(tab, step) {
   const [spec, nth] = step.split('@');
   const handle = await tab.evaluateHandle((selector, index) => {
     const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -212,14 +213,50 @@ async function clickStep(tab, step) {
     } else {
       matches = [...document.querySelectorAll(selector)].filter(visible);
     }
-    return matches[index - 1] ?? null;
+    return { el: matches[index - 1] ?? null, count: matches.length };
   }, spec, Number(nth ?? 1));
-  const el = handle.asElement();
-  if (!el) { await handle.dispose(); return false; }
+  const el = (await handle.getProperty('el')).asElement();
+  const count = await (await handle.getProperty('count')).jsonValue();
+  await handle.dispose();
+  return { el, count };
+}
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function clickStep(tab, step) {
+  const { el } = await locate(tab, step);
+  if (!el) return false;
   await el.evaluate((n) => n.scrollIntoView({ block: 'center' }));
   await el.click();
-  await handle.dispose();
+  await el.dispose();
+  await pause(150);
   return true;
+}
+
+/**
+ * Abre una capa siguiendo sus pasos. Un paso con prefijo «*» prueba cada coincidencia
+ * visible hasta que el paso siguiente (o el contenedor final) aparece: sirve para «el menú
+ * del primer mensaje que se pueda denunciar», que depende de quién mira.
+ */
+async function openLayer(tab, layer) {
+  for (let k = 0; k < layer.steps.length; k++) {
+    const step = layer.steps[k];
+    const next = layer.steps[k + 1];
+    const reached = async () => (next ? (await locate(tab, next)).el !== null : (await tab.$(layer.scope)) !== null);
+    if (!step.startsWith('*')) {
+      if (!(await clickStep(tab, step))) return false;
+      continue;
+    }
+    const { count } = await locate(tab, step.slice(1));
+    let ok = false;
+    for (let n = 1; n <= count && !ok; n++) {
+      await clickStep(tab, `${step.slice(1)}@${n}`);
+      ok = await reached();
+      if (!ok) { await tab.keyboard.press('Escape'); await pause(100); }
+    }
+    if (!ok) return false;
+  }
+  return (await tab.$(layer.scope)) !== null;
 }
 
 /** Mide todos los controles (o los de `root`) de la pestaña en los dos temas. */
@@ -314,20 +351,14 @@ for (const width of WIDTHS) {
           await tab.addStyleTag({ content: FREEZE });
           await tab.evaluate(installHelpers);
         }
-        let opened = true;
-        for (const step of layer.steps) {
-          if (!(await clickStep(tab, step))) { opened = false; break; }
-          await new Promise((resolve) => setTimeout(resolve, 150));
-        }
-        const present = opened && await tab.$(layer.scope) !== null;
-        if (!present) {
+        if (!(await openLayer(tab, layer))) {
           console.log(`${width}\t-\t${path}\tlayer\t${layer.scope}\tskip\tno se pudo abrir (${layer.steps.join(' → ')})`);
           continue;
         }
         counters.layers++;
         await auditControls(tab, width, path, layer.scope, counters);
         await tab.keyboard.press('Escape');
-        await new Promise((resolve) => setTimeout(resolve, 150));
+        await pause(150);
       }
     }
   } finally {

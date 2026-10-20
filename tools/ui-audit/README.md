@@ -36,7 +36,10 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   visible que no sea un control. Lista en TSV lo que baja de AA (4.5:1 texto,
   3:1 texto grande, iconos y bordes) y resume por stderr. Las casillas, radios
   y deslizadores los pinta el navegador y no se miden. `SERENITY_STATES_PAGES`
-  sustituye la lista fija de rutas (p. ej. un perfil del equipo). Nació en
+  sustituye la lista fija de rutas (p. ej. un perfil del equipo). Conviene
+  pasarlo con dos cuentas (`SERENITY_USER=admin` y un miembro): los estados
+  «míos» y las capas disponibles cambian con quien mira; un paso de `LAYERS`
+  con prefijo `*` prueba cada coincidencia hasta que aparece el siguiente. Nació en
   2.141.2 tras comprobar que la política estática de tokens (`make a11y-check`)
   no veía los tintes de hover ni los bordes de campo; en 2.141.3 encontró que el
   selector de reacciones no se abría con ningún clic.

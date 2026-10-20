@@ -337,6 +337,19 @@
       "under": "--panel-raised",
       "min": 4.5,
       "context": "el mismo chip dentro de una cabecera o fila elevada"
+    },
+    {
+      "fg": "--accent",
+      "bg": "--accent-soft-opaque",
+      "min": 4.5,
+      "context": "botón fantasma en hover: tinte opaco del acento ya compuesto sobre el panel (no se apila con la fila tintada que tenga debajo)"
+    },
+    {
+      "fg": "--text-faint",
+      "bg": "--accent-soft",
+      "under": "--panel-raised",
+      "min": 4.5,
+      "context": "texto tenue dentro de filas tintadas (conversación sin leer, fila propia de la clasificación, marcador en hover)"
     }
   ]
 }
