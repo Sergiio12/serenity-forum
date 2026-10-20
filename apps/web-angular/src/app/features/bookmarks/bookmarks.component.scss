@@ -27,6 +27,10 @@
 
   .author { color: var(--text-muted); }
   .last-when { color: inherit; &:hover { color: var(--accent); } }
+
+  /* Móvil: la línea de datos se parte y sus enlaces quedan uno sobre otro;
+     con más interlínea cada uno tiene sus 24 px (2.5.8). */
+  @media (max-width: 759px) { .muted { line-height: 1.85; } }
 }
 
 .bookmark-side {

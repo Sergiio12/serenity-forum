@@ -66,6 +66,8 @@ const CONTROLS = 'button, a.btn, .btn, [role="tab"], [role="menuitem"], '
   // Casillas, radios y deslizadores los pinta el navegador (accent-color): no se miden.
   + 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), '
   + 'textarea, select, .chip, .tag-chip';
+/** Para «cubierto» y tamaño de objetivo cuentan también los enlaces sueltos, no solo los botones. */
+const TARGETS = `a[href], ${CONTROLS}`;
 
 /** Corre dentro de la página una vez por carga: deja en window.__sc la aritmética de color. */
 function installHelpers() {
@@ -201,6 +203,40 @@ function coveredInPage(selector, root) {
     const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
     if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
     out.push({ label: `${name(el)} «${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 18)}»`, by: name(hit) });
+  }
+  return out;
+}
+
+/**
+ * Corre dentro de la página: objetivos táctiles menores de 24×24 px cuyo círculo de 24 px
+ * (centrado) toca otro objetivo (WCAG 2.5.8: el tamaño o la separación). Un enlace dentro de
+ * un párrafo está exento (texto en línea). Se mide a lo ancho de móvil, con cada control
+ * centrado en pantalla para que las barras fijas no se cuelen en la medida.
+ */
+function smallTargetsInPage(selector, root) {
+  const out = [];
+  const targets = 'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"]';
+  const scoped = root ? selector.split(',').map((part) => `${root} ${part.trim()}`).join(', ') : selector;
+  for (const el of document.querySelectorAll(scoped)) {
+    const cs = getComputedStyle(el);
+    let r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.opacity === '0' || cs.pointerEvents === 'none') continue;
+    if (r.width >= 24 && r.height >= 24) continue;
+    if (el.closest('[aria-hidden="true"], .feedback-outlet, .skip-link')) continue;
+    // Enlace dentro de una frase (hay texto corrido junto a él): su tamaño lo fija la línea.
+    const inSentence = [...el.parentElement.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+    if (cs.display === 'inline' && el.tagName === 'A' && (inSentence || el.closest('p, dd, .rich-text'))) continue;
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    r = el.getBoundingClientRect();
+    const cx = r.x + r.width / 2;
+    const cy = r.y + r.height / 2;
+    const other = [[cx - 12, cy], [cx + 12, cy], [cx, cy - 12], [cx, cy + 12]]
+      .map(([x, y]) => document.elementFromPoint(x, y)?.closest(targets))
+      .find((hit) => hit && hit !== el && !el.contains(hit) && !hit.contains(el));
+    if (!other) continue;
+    const name = (n) => n.tagName.toLowerCase() + (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/)[0] : '');
+    out.push({ label: `${name(el)} «${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 18)}»`,
+      value: `${Math.round(r.width)}×${Math.round(r.height)} px y a menos de 12 px de ${name(other)}` });
   }
   return out;
 }
@@ -355,9 +391,15 @@ async function auditControls(tab, width, path, root, counters) {
       console.log(`${width}\t${theme}\t${where}\trest\t${t.label}\tstatic-text\t${t.value.toFixed(2)}:1 (suelo ${t.floor})`);
     }
     if (theme === THEMES[0]) {
-      for (const c of await tab.evaluate(coveredInPage, CONTROLS, root ?? null)) {
+      for (const c of await tab.evaluate(coveredInPage, TARGETS, root ?? null)) {
         counters.findings++;
         console.log(`${width}\t${theme}\t${where}\trest\t${c.label}\tcovered\tel centro lo tapa ${c.by}`);
+      }
+      if (width <= 480) {
+        for (const t of await tab.evaluate(smallTargetsInPage, TARGETS, root ?? null)) {
+          counters.findings++;
+          console.log(`${width}\t${theme}\t${where}\trest\t${t.label}\ttarget-size\t${t.value}`);
+        }
       }
     }
     const controls = await tab.evaluate(collectInPage, CONTROLS, MAX_PER_PAGE, root ?? null);

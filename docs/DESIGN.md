@@ -154,6 +154,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   registra entonces el botón del menú como origen y vuelve ahí.
 - En móvil la hamburguesa (`navOpen`) y el avatar (`menuOpen`) son capas distintas y
   excluyentes; nunca dos capas de la cabecera a la vez.
+- **Objetivos táctiles**: por debajo de 760 px ningún enlace o botón mide menos de 24 px de
+  alto si tiene otro a menos de 12 px (2.5.8). Los enlaces de autor en listas van
+  `inline-block` con 4 px de relleno vertical o en una línea con más interlínea; el
+  escritorio no cambia. `make ui-states` lo mide (`target-size`).
 - Las filas de hilo llevan **vista previa** en dos líneas (`.thread-excerpt` / `.row-excerpt`,
   68 ch, `--text-muted`) cuando la API la da; si no la da, la fila no reserva sitio.
 

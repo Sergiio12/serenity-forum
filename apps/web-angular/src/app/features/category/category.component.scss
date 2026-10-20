@@ -176,6 +176,14 @@
 
   .username-link { color: var(--text-soft); font-weight: 600; }
   a:hover { color: var(--accent); text-decoration: underline; }
+
+  /* Móvil: los dos enlaces (quién y cuándo) van en línea y con 24 px de alto
+     cada uno (WCAG 2.5.8); apilados a 16 px el pulgar que iba al último
+     mensaje abría el perfil. */
+  @media (max-width: 759px) {
+    .last-lines { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 0.6rem; }
+    a { padding-block: 0.25rem; }
+  }
 }
 
 .pagination-bar { padding: 0.8rem 1rem; border-top: 1px solid var(--line); display: flex; justify-content: center; }

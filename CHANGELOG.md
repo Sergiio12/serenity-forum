@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.7] — 2026-10-20
+
+### Corregido
+
+- **Objetivos táctiles en móvil** (U-45): en el tablón, «quién» y «cuándo» del último mensaje
+  iban apilados a 16 px (el pulgar que iba al último mensaje abría el perfil); en la portada el
+  autor de cada tendencia quedaba pegado al título; en marcadores dos autores quedaban uno sobre
+  otro. Ahora 24 px de alto o más interlínea por debajo de 760 px (WCAG 2.5.8).
+
+### Añadido
+
+- `states.mjs`: medida `target-size` a 390 px y enlaces sueltos en `covered`.
+
 ## [2.141.6] — 2026-10-20
 
 ### Añadido

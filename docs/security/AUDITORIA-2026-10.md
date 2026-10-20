@@ -679,6 +679,17 @@ pausa de Actions siguen como estaban.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Vigésima octava pasada (2026-10-20, v2.141.7): hojas de estilo y herramienta
+
+Alcance: tres hojas de estilo de componente (relleno e interlínea solo en móvil) y
+`states.mjs`. Sin superficie nueva: ni plantillas, ni enlaces, ni API. Se repasó que los
+rellenos no cambian qué elemento recibe el clic (la medida `covered` sigue a 0 en las 28 rutas
+a 390 px con las dos cuentas). `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
