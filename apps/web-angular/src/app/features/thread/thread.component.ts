@@ -39,6 +39,7 @@ import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.com
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edit-history-dialog.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
 import { MenuKeysDirective } from '../../shared/menu-keys/menu-keys.directive';
 import { KeepOnScreenDirective } from '../../shared/keep-on-screen/keep-on-screen.directive';
@@ -78,7 +79,7 @@ const REPLY_MAX_LENGTH = 20000;
   imports: [TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
     ThreadDecorateDialogComponent, ThreadStaffToolsComponent, ThreadInlineModComponent, MenuKeysDirective,
-    KeepOnScreenDirective,
+    KeepOnScreenDirective, ReturnFocusDirective,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],

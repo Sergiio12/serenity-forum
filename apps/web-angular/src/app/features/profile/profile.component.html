@@ -137,7 +137,7 @@
 
           <div class="cover-actions">
             @if (isOwnProfile()) {
-              <button class="btn btn-ghost pill" type="button" (click)="startEdit()"><app-icon name="edit" [size]="13" /> {{ 'Editar perfil' | t }}</button>
+              <button class="btn btn-ghost pill" type="button" id="edit-profile" (click)="startEdit()" [attr.aria-expanded]="editing()"><app-icon name="edit" [size]="13" /> {{ 'Editar perfil' | t }}</button>
               <a class="btn btn-ghost pill" routerLink="/ajustes"><app-icon name="gear" [size]="13" /> {{ 'Ajustes' | t }}</a>
             } @else {
               <div class="follow-box">
@@ -454,7 +454,7 @@
             </section>
 
             @if (editing() && isOwnProfile()) {
-              <section class="card">
+              <section class="card" appFocusOnShow appReturnFocus="#edit-profile">
                 <div class="card-header"><h2>{{ 'Editar mi perfil' | t }}</h2></div>
                 <div class="card-body edit-form">
                   <label for="edit-bio">{{ 'Biografía (visible públicamente)' | t }}</label>
@@ -470,6 +470,7 @@
                          [ngModel]="editSignature()" (ngModelChange)="editSignature.set($event)" />
                   <div class="edit-actions">
                     <button class="btn btn-primary btn-sm" type="button" (click)="saveProfile()">{{ 'Guardar cambios' | t }}</button>
+                    <button class="btn btn-ghost btn-sm" type="button" (click)="editing.set(false)">{{ 'Cancelar' | t }}</button>
                   </div>
                 </div>
               </section>

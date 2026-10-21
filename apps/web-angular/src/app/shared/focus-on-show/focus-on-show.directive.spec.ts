@@ -39,6 +39,38 @@ class HostWithoutFieldComponent {
   imports: [FocusOnShowDirective],
   template: `
     @if (open) {
+      <div appFocusOnShow>
+        <button type="button" id="toolbar">Negrita</button>
+        <input type="file" id="hidden-file" tabindex="-1" />
+        <textarea id="text"></textarea>
+      </div>
+    }
+  `,
+})
+class HostButtonBeforeFieldComponent {
+  open = false;
+}
+
+@Component({
+  standalone: true,
+  imports: [FocusOnShowDirective],
+  template: `
+    @if (open) {
+      <div appFocusOnShow>
+        <button type="button" id="only-button">Cerrar</button>
+      </div>
+    }
+  `,
+})
+class HostButtonsOnlyComponent {
+  open = false;
+}
+
+@Component({
+  standalone: true,
+  imports: [FocusOnShowDirective],
+  template: `
+    @if (open) {
       <div appFocusOnShow focusSelf>
         <textarea></textarea>
       </div>
@@ -77,6 +109,22 @@ describe('FocusOnShowDirective', () => {
     fixture.detectChanges();
     jest.runAllTimers();
     expect(document.activeElement?.tagName).toBe('TEXTAREA');
+  });
+
+  it('prefers the first field even when a toolbar button or a hidden file input comes first', () => {
+    const fixture = TestBed.createComponent(HostButtonBeforeFieldComponent);
+    fixture.componentInstance.open = true;
+    fixture.detectChanges();
+    jest.runAllTimers();
+    expect(document.activeElement?.id).toBe('text');
+  });
+
+  it('focuses the first button when the overlay has buttons but no field', () => {
+    const fixture = TestBed.createComponent(HostButtonsOnlyComponent);
+    fixture.componentInstance.open = true;
+    fixture.detectChanges();
+    jest.runAllTimers();
+    expect(document.activeElement?.id).toBe('only-button');
   });
 
   it('falls back to the host itself when the overlay has no field', () => {

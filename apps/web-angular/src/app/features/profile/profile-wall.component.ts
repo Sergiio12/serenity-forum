@@ -15,6 +15,8 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
 import { renderRichText } from '../../shared/rich-text';
@@ -33,7 +35,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
   selector: 'app-profile-wall',
   standalone: true,
   imports: [TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, MemberHoverDirective,
-    PostEditorComponent, ReportDialogComponent],
+    PostEditorComponent, ReportDialogComponent, FocusOnShowDirective, ReturnFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-wall.component.html',
   styleUrl: './profile-wall.component.scss',

@@ -21,6 +21,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { FeedbackService } from '../../core/feedback.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
 import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
 import { StaffNotesComponent } from './staff-notes.component';
@@ -50,7 +51,7 @@ type ProfileTab = 'muro' | 'actividad' | 'mensajes' | 'info';
   selector: 'app-profile',
   standalone: true,
   imports: [TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, RelativeTimePipe, PresenceDotComponent,
-    MemberHoverDirective, FocusOnShowDirective, BreadcrumbsComponent, WarnDialogComponent,
+    MemberHoverDirective, FocusOnShowDirective, ReturnFocusDirective, BreadcrumbsComponent, WarnDialogComponent,
     StaffNotesComponent, ProfileWallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',

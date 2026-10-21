@@ -865,6 +865,18 @@ plantilla; no inserta HTML ni evalúa texto de usuario: los selectores se constr
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima tercera pasada (2026-10-21, v2.141.22): foco en editores en línea
+
+Alcance: `appReturnFocus` sobre selectores formados con ids numéricos de mensajes
+(`#post-menu-<n>`, `#wall-edit-<n>`) y uno fijo (`#edit-profile`); orden de búsqueda de
+`appFocusOnShow` (solo `querySelector` de selectores constantes); botón «Cancelar» del perfil
+(descarta el borrador local, sin llamada). Sin API, cadenas nuevas ni dependencias.
+`npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

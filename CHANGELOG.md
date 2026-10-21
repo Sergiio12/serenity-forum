@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.22] — 2026-10-21
+
+### Corregido
+
+- **Foco al editar mensajes y perfil** (U-60, WCAG 2.4.3): «Editar» un mensaje del hilo abre el editor
+  con el foco en el texto (antes caía en el primer botón de la barra) y «Cancelar» devuelve el foco a
+  «Más acciones» del mensaje; en el muro, «Cancelar» vuelve a «Editar»; el formulario «Editar mi perfil»
+  recibe el foco al aparecer, gana el botón «Cancelar» que le faltaba y, al cerrarse, el foco vuelve a
+  «Editar perfil» (`aria-expanded`). `appFocusOnShow` prefiere el primer campo a cualquier botón que lo
+  preceda, en todas las capas.
+
 ## [2.141.21] — 2026-10-21
 
 ### Corregido

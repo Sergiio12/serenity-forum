@@ -192,7 +192,11 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   abrió («Configurar ahora», «Editar», «Renombrar», «Añadir sinónimo») recibe el foco al aparecer
   (`appFocusOnShow`; `focusSelf` si hay que leer una explicación antes del campo), se cierra con
   Escape y lleva `[appReturnFocus]="'#boton-que-vuelve'"` para que el foco regrese a ese botón —o
-  al bloque— en vez de caer a `<body>` (U-59).
+  al bloque— en vez de caer a `<body>` (U-59). Vale también cuando el botón sigue a la vista
+  («Editar perfil», «Más acciones» de un mensaje): el botón lleva un id estable y, si procede,
+  `aria-expanded`. Escape solo cancela paneles sin texto libre: un editor con borrador escrito se
+  cierra con su «Cancelar» (U-60). `appFocusOnShow` enfoca el primer campo aunque un botón (barra del
+  editor, cierre de cabecera) vaya antes en el DOM; solo cae en un botón si no hay campo.
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que

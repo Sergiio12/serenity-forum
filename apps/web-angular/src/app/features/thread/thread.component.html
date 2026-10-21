@@ -144,11 +144,13 @@
                 <button class="btn btn-ghost btn-sm" type="button" (click)="revealIgnored(post)">{{ 'Mostrar igualmente' | t }}</button>
               </div>
             } @else if (editingPostId() === post.id) {
+              <div class="edit-area" appFocusOnShow [appReturnFocus]="'#post-menu-' + post.id">
               <app-post-editor [(value)]="editBox" [rows]="6" [maxLength]="20000" (saveShortcut)="saveEdit()"
                                [label]="'Texto del mensaje' | t" />
               <input class="edit-reason" type="text" maxlength="200" [attr.aria-label]="'Motivo de la edición' | t"
                      [attr.placeholder]="'Motivo de la edición (público, opcional)' | t"
                      [value]="editReasonBox()" (input)="editReasonBox.set($any($event.target).value)" />
+              </div>
             } @else if (isCovered(post)) {
               <div class="cw-cover">
                 <app-icon name="warn" [size]="16" />
@@ -259,7 +261,7 @@
                   <app-icon name="reply" [size]="14" />
                 </button>
                 <span class="menu-anchor">
-                  <button class="post-action" type="button" (click)="togglePostMenu(post)"
+                  <button class="post-action" type="button" (click)="togglePostMenu(post)" [id]="'post-menu-' + post.id"
                           [class.active]="menuFor() === post.id"
                           [attr.aria-expanded]="menuFor() === post.id"
                           aria-haspopup="menu" [attr.aria-label]="'Más acciones' | t" [attr.title]="'Más acciones' | t">
