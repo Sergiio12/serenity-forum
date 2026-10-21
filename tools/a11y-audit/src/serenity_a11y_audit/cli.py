@@ -58,7 +58,7 @@ def run_fields(root: Path) -> int:
     findings = scan_fields(root)
     for finding in findings:
         print(finding)
-    print(f"Campos sin nombre accesible: {len(findings)} (en {root}).")
+    print(f"Campos, botones o diálogos sin nombre accesible: {len(findings)} (en {root}).")
     return 1 if findings else 0
 
 

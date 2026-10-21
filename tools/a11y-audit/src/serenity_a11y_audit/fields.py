@@ -1,12 +1,14 @@
-"""Campos de formulario sin nombre accesible en las plantillas de Angular.
+"""Campos, botones y diálogos sin nombre accesible en las plantillas de Angular.
 
 Un `<input>`, `<textarea>`, `<select>` o `<app-post-editor>` necesita un nombre
 que el lector de pantalla anuncie (WCAG 1.3.1 y 4.1.2): una `<label for>` que
 apunte a su `id`, estar dentro de una `<label>`, o `aria-label` /
 `aria-labelledby` / `title` (también enlazados: `[attr.aria-label]`). El
-placeholder no vale: desaparece en cuanto se escribe. Es un análisis
-estático de texto, deliberadamente simple: lo que mide la interfaz viva está
-en `tools/ui-audit/audit.mjs` (`a11y-name`).
+placeholder no vale: desaparece en cuanto se escribe. Un `<button>` lo
+necesita cuando dentro no hay texto (solo un icono o un pomo), y un
+`role="dialog"` siempre. Es un análisis estático de texto, deliberadamente
+simple, que llega donde la medición en vivo de `tools/ui-audit/audit.mjs`
+(`a11y-name`) no abre: pestañas, menús y diálogos cerrados.
 """
 
 from __future__ import annotations
@@ -17,9 +19,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TAG = re.compile(r"<(input|textarea|select|app-post-editor)\b([^>]*?)/?>", re.S)
+BUTTON = re.compile(r"<button\b([^>]*)>(.*?)</button>", re.S)
+DIALOG = re.compile(r"<\w[\w-]*\b([^>]*?role=\"(?:alert)?dialog\"[^>]*)>", re.S)
+MARKUP = re.compile(r"<[^>]+>")
+CONTROL_FLOW = re.compile(r"@(?:if|else if|else|for|switch|case|default|empty)\b[^{]*\{|\}")
 SKIPPED_TYPES = re.compile(r'type="(hidden|checkbox|radio|submit|button)"')
 NAMED = re.compile(r"aria-label|aria-labelledby|(?:^|[\s\[.])title[\]=]")
 ID = re.compile(r'(?:\bid|\[id\])="([^"]+)"')
+NOTES = {
+    "button": "sin texto, aria-label ni aria-labelledby (un icono o un pomo no es un nombre)",
+    "dialog": "sin aria-label ni aria-labelledby (el diálogo se anuncia sin título)",
+}
 NOTE = "sin etiqueta, aria-label ni aria-labelledby (el placeholder no es un nombre)"
 
 
@@ -33,7 +43,8 @@ class UnnamedField:
     snippet: str
 
     def __str__(self) -> str:
-        return f"{self.path}:{self.line}: <{self.tag}> {NOTE}: {self.snippet}"
+        note = NOTES.get(self.tag, NOTE)
+        return f"{self.path}:{self.line}: <{self.tag}> {note}: {self.snippet}"
 
 
 def _has_label_for(template: str, attrs: str) -> bool:
@@ -48,9 +59,27 @@ def _inside_label(before: str) -> bool:
     return before.rfind("<label") > before.rfind("</label>")
 
 
+def _button_has_text(inner: str) -> bool:
+    if "{{" in inner or "<ng-content" in inner:
+        return True
+    text = CONTROL_FLOW.sub("", MARKUP.sub("", inner))
+    return bool(text.strip())
+
+
 def unnamed_fields(template: str, path: Path) -> list[UnnamedField]:
-    """Campos de una plantilla (HTML o TS con plantilla en línea) sin nombre."""
+    """Campos, botones mudos y diálogos de una plantilla (HTML o TS en línea) sin nombre."""
     findings: list[UnnamedField] = []
+    for match in BUTTON.finditer(template):
+        attrs, inner = match.groups()
+        if NAMED.search(attrs) or _button_has_text(inner):
+            continue
+        line = template[: match.start()].count("\n") + 1
+        findings.append(UnnamedField(path, line, "button", " ".join(attrs.split())[:80]))
+    for match in DIALOG.finditer(template):
+        if NAMED.search(match.group(1)):
+            continue
+        line = template[: match.start()].count("\n") + 1
+        findings.append(UnnamedField(path, line, "dialog", " ".join(match.group(1).split())[:80]))
     for match in TAG.finditer(template):
         tag, attrs = match.group(1), match.group(2)
         if SKIPPED_TYPES.search(attrs):
@@ -64,7 +93,7 @@ def unnamed_fields(template: str, path: Path) -> list[UnnamedField]:
             continue
         snippet = " ".join(attrs.split())[:80]
         findings.append(UnnamedField(path, before.count("\n") + 1, tag, snippet))
-    return findings
+    return sorted(findings, key=lambda f: f.line)
 
 
 def template_files(root: Path) -> Iterable[Path]:
@@ -79,6 +108,7 @@ def scan_fields(root: Path) -> list[UnnamedField]:
     findings: list[UnnamedField] = []
     for path in template_files(root):
         text = path.read_text(encoding="utf-8")
-        if any(tag in text for tag in ("<input", "<textarea", "<select", "<app-post-editor")):
+        if any(tag in text for tag in ("<input", "<textarea", "<select", "<app-post-editor",
+                                       "<button", "dialog")):
             findings.extend(unnamed_fields(text, path.relative_to(root)))
     return findings

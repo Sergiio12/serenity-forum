@@ -166,10 +166,11 @@
               }
               <div class="setting-row">
                 <div>
-                  <strong>{{ 'Mostrar mi firma en los mensajes' | t }}</strong>
-                  <p class="muted">{{ 'Si la apagas, tus mensajes dejan de llevarla.' | t }}</p>
+                  <strong id="signature-switch-label">{{ 'Mostrar mi firma en los mensajes' | t }}</strong>
+                  <p class="muted" id="signature-switch-hint">{{ 'Si la apagas, tus mensajes dejan de llevarla.' | t }}</p>
                 </div>
                 <button class="switch" type="button" role="switch"
+                        aria-labelledby="signature-switch-label" aria-describedby="signature-switch-hint"
                         [attr.aria-checked]="s.signatureEnabled"
                         [class.on]="s.signatureEnabled" (click)="toggle('signatureEnabled')">
                   <span class="knob"></span>
@@ -188,10 +189,11 @@
             @for (option of notificationToggles; track option.key) {
               <div class="setting-row">
                 <div>
-                  <strong>{{ option.label | t }}</strong>
-                  <p class="muted">{{ option.hint | t }}</p>
+                  <strong [id]="option.key + '-switch-label'">{{ option.label | t }}</strong>
+                  <p class="muted" [id]="option.key + '-switch-hint'">{{ option.hint | t }}</p>
                 </div>
                 <button class="switch" type="button" role="switch"
+                        [attr.aria-labelledby]="option.key + '-switch-label'" [attr.aria-describedby]="option.key + '-switch-hint'"
                         [attr.aria-checked]="s[option.key]"
                         [class.on]="s[option.key]" (click)="toggle(option.key)">
                   <span class="knob"></span>
@@ -277,20 +279,22 @@
             </div>
             <div class="setting-row">
               <div>
-                <strong>{{ 'Mostrar mi cumpleaños y mi edad' | t }}</strong>
-                <p class="muted">{{ 'Los demás ven el día, el mes y los años que cumples, y la comunidad te felicita. Tu fecha de nacimiento completa no se muestra nunca. Si lo apagas, desapareces del widget de cumpleaños y tu edad deja de verse.' | t }}</p>
+                <strong id="birthday-switch-label">{{ 'Mostrar mi cumpleaños y mi edad' | t }}</strong>
+                <p class="muted" id="birthday-switch-hint">{{ 'Los demás ven el día, el mes y los años que cumples, y la comunidad te felicita. Tu fecha de nacimiento completa no se muestra nunca. Si lo apagas, desapareces del widget de cumpleaños y tu edad deja de verse.' | t }}</p>
               </div>
               <button class="switch" type="button" role="switch"
+                      aria-labelledby="birthday-switch-label" aria-describedby="birthday-switch-hint"
                       [attr.aria-checked]="s.showBirthday" [class.on]="s.showBirthday" (click)="toggle('showBirthday')">
                 <span class="knob"></span>
               </button>
             </div>
             <div class="setting-row">
               <div>
-                <strong>{{ 'Mostrar cuando estoy en línea' | t }}</strong>
-                <p class="muted">{{ 'Si lo apagas, tu punto de presencia y tu última conexión desaparecen para los demás.' | t }}</p>
+                <strong id="online-switch-label">{{ 'Mostrar cuando estoy en línea' | t }}</strong>
+                <p class="muted" id="online-switch-hint">{{ 'Si lo apagas, tu punto de presencia y tu última conexión desaparecen para los demás.' | t }}</p>
               </div>
               <button class="switch" type="button" role="switch"
+                      aria-labelledby="online-switch-label" aria-describedby="online-switch-hint"
                       [attr.aria-checked]="s.showOnline" [class.on]="s.showOnline" (click)="toggle('showOnline')">
                 <span class="knob"></span>
               </button>

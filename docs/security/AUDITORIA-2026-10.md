@@ -818,6 +818,17 @@ antes). `npm audit --omit=dev` 0. Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima novena pasada (2026-10-21, v2.141.18): interruptores de ajustes
+
+Alcance: `id`/`aria-labelledby`/`aria-describedby` en `settings.component.html` y dos patrones más
+en el auditor estático. Sin API, cadenas ni dependencias. Los ids derivan de claves fijas de
+preferencias (`notifyReplies-switch-label`…), no de datos de la persona. `npm audit --omit=dev` 0.
+Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

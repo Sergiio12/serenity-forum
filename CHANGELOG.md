@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.18] — 2026-10-21
+
+### Corregido
+
+- **Interruptores de Ajustes sin nombre** (U-56, WCAG 4.1.2): los ocho `role="switch"` (firma,
+  notificaciones, cumpleaños, en línea) se anunciaban sin decir de qué eran. Ahora toman nombre y
+  explicación del texto de su fila (`aria-labelledby`/`aria-describedby`).
+
+### Añadido
+
+- `serenity_a11y_audit fields` también señala botones sin texto ni nombre y diálogos sin título.
+
 ## [2.141.17] — 2026-10-21
 
 ### Corregido

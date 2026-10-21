@@ -20,6 +20,13 @@ NAMED = """
 <input type="checkbox" /><input type="hidden" /><input type="submit" />
 <app-post-editor inputId="body" />
 <app-post-editor [label]="'Tu respuesta' | t" />
+<button type="button"><app-icon name="x" /> Cerrar</button>
+<button type="button">{{ 'Guardar' | t }}</button>
+<button type="button">@if (busy()) { Guardando… } @else { Guardar }</button>
+<button class="icon" [attr.aria-label]="'Cerrar' | t"><app-icon name="x" /></button>
+<button class="switch" role="switch" aria-labelledby="l1"><span class="knob"></span></button>
+<button type="button"><ng-content /></button>
+<div role="dialog" [attr.aria-label]="'Denunciar' | t"></div>
 """
 
 UNNAMED = """
@@ -28,6 +35,9 @@ UNNAMED = """
 <textarea rows="3"
           [value]="draft()"></textarea>
 <app-post-editor [(value)]="composer" />
+<button class="switch" type="button" role="switch"
+        [attr.aria-checked]="on()"><span class="knob"></span></button>
+<div class="modal-card" role="dialog" aria-modal="true"></div>
 """
 
 
@@ -38,8 +48,11 @@ class FieldsTest(unittest.TestCase):
     def test_placeholder_alone_is_reported_with_its_line(self) -> None:
         findings = unnamed_fields(UNNAMED, Path("bad.html"))
         self.assertEqual([(f.line, f.tag) for f in findings],
-                         [(3, "input"), (4, "textarea"), (6, "app-post-editor")])
+                         [(3, "input"), (4, "textarea"), (6, "app-post-editor"), (7, "button"),
+                          (9, "dialog")])
         self.assertIn("placeholder no es un nombre", str(findings[0]))
+        self.assertIn("un icono o un pomo no es un nombre", str(findings[3]))
+        self.assertIn("se anuncia sin título", str(findings[4]))
 
     def test_cli_scans_html_and_components_but_not_specs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -51,7 +64,7 @@ class FieldsTest(unittest.TestCase):
             with contextlib.redirect_stdout(out):
                 code = main(["fields", "--templates", tmp])
             self.assertEqual(code, 1)
-            self.assertIn("Campos sin nombre accesible: 6", out.getvalue())
+            self.assertIn("sin nombre accesible: 10", out.getvalue())
             (root / "a.component.html").write_text(NAMED, encoding="utf-8")
             (root / "b.component.ts").write_text(NAMED, encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):

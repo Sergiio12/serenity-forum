@@ -168,6 +168,27 @@ describe('SettingsComponent', () => {
     expect(row?.querySelector('button.switch')?.getAttribute('aria-checked')).toBe('false');
   });
 
+  it('cada interruptor toma su nombre y su explicación del texto de la fila (aria-labelledby)', () => {
+    deepLink = 'privacidad';
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    flushInitialLoads();
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    const switches = Array.from(host.querySelectorAll<HTMLButtonElement>('button.switch'));
+    expect(switches.length).toBeGreaterThan(0);
+    for (const toggle of switches) {
+      const label = host.querySelector('#' + toggle.getAttribute('aria-labelledby'));
+      const hint = host.querySelector('#' + toggle.getAttribute('aria-describedby'));
+      expect(label?.textContent?.trim()).toBeTruthy();
+      expect(hint?.textContent?.trim()).toBeTruthy();
+    }
+    const online = switches.find((toggle) => toggle.getAttribute('aria-labelledby') === 'online-switch-label');
+    expect(host.querySelector('#online-switch-label')?.textContent).toContain('Mostrar cuando estoy en línea');
+    expect(online).toBeDefined();
+  });
+
   it('sends a single flipped field when a preference is toggled', () => {
     const fixture = TestBed.createComponent(SettingsComponent);
     fixture.detectChanges();

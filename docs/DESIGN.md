@@ -181,7 +181,9 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   firma); el placeholder nunca es el nombre. La pista (`.field-hint`) y el error de un campo llevan
   `id` y el campo los apunta con `aria-describedby`; cuando el valor es inválido, `aria-invalid="true"`
   (U-54; `audit.mjs` lo vigila con `a11y-name` y `a11y-describe`, y `make a11y-check` corre
-  `serenity_a11y_audit fields` sobre las plantillas, capas cerradas incluidas: U-55).
+  `serenity_a11y_audit fields` sobre las plantillas, capas cerradas incluidas: U-55). Lo mismo vale
+  para los botones sin texto (icono, pomo de un interruptor) y para todo `role="dialog"`: nombre por
+  `aria-label` o `aria-labelledby` hacia el texto que ya se ve (U-56).
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que
