@@ -829,6 +829,19 @@ Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima pasada (2026-10-21, v2.141.19): pestañas de las consolas
+
+Alcance: SCSS de ajustes, moderación, registros y administración; `safety-terms` pasa a hoja propia
+(mismas reglas, más el parcial de consola); un `div` nuevo en la fila de la pausa; 17 rutas más en
+las herramientas de medición. Sin API, cadenas ni dependencias. Las pestañas de moderación y
+administración siguen tras el mismo `StaffConsoleInterceptor` y las mismas comprobaciones de
+permiso de la SPA: medir con la cuenta de administración no abre nada a un miembro (las mismas
+rutas redirigen con `nube_tinta`). `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

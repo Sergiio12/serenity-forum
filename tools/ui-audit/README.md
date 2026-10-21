@@ -2,7 +2,8 @@
 
 Cinco guiones de Node sobre un Chromium sin cabeza:
 
-- `npm run audit` — recorre las 28 rutas en dos anchos (1366 y 390 px) con la
+- `npm run audit` — recorre las 45 rutas (28 pantallas y las 17 pestañas de
+  Ajustes, Moderación y Administración que no son la primera) en dos anchos (1366 y 390 px) con la
   sesión de un miembro de demostración (las tres de invitado —acceso, alta,
   contraseña olvidada— sin sesión) y lista, en TSV, lo que rompe la
   simetría o el tacto: **botones hermanos con alturas o radios distintos**,

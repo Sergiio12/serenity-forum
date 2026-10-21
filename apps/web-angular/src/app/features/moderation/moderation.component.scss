@@ -677,7 +677,7 @@ tr.inactive td { opacity: 0.62; }
   select,
   input {
     padding: 0.4rem 0.6rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border); /* --border (la línea decorativa) daba 1.2:1 (U-57) */
     border-radius: 8px;
     background: var(--panel-raised);
     color: var(--text);

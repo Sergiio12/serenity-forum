@@ -55,7 +55,7 @@ function measure() {
     if (visible(el) && r.right > window.innerWidth + 1 && getComputedStyle(el).position !== 'fixed' && !scrolls(el)) out.push(['overflow', label(el), Math.round(r.right) + '>' + window.innerWidth]);
   });
   document.querySelectorAll('button').forEach((b) => {
-    if (visible(b) && !b.textContent.trim() && !b.getAttribute('aria-label') && !b.getAttribute('title')) out.push(['a11y-name', label(b), '']);
+    if (visible(b) && !b.textContent.trim() && !b.getAttribute('aria-label') && !b.getAttribute('aria-labelledby') && !b.getAttribute('title')) out.push(['a11y-name', label(b), '']);
   });
   // Un campo necesita nombre propio (etiqueta, aria-label o aria-labelledby): el placeholder se va al escribir.
   const named = (el) => (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) || el.closest('label')

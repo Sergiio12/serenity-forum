@@ -1,0 +1,17 @@
+/* ============================================================
+   Léxico de señales de seguridad. Comparte con la consola la tabla,
+   su envoltorio desplazable y los botones de fila: sin el parcial,
+   la tabla se dibujaba sin estilo y ensanchaba la página en móvil (U-57).
+   ============================================================ */
+
+@use '../../../styles/console';
+
+:host { display: block; }
+
+.inline-form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; margin-bottom: 0.8rem; }
+.field { display: grid; gap: 0.25rem; font-size: 0.85rem; }
+.field.grow { flex: 1 1 16rem; }
+.field input,
+.field select { width: 100%; }
+.disabled-row { opacity: 0.6; }
+.noisy { color: var(--warning, #a15c00); font-weight: 600; }

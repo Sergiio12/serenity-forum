@@ -249,6 +249,9 @@
   gap: 0.5rem;
   margin-bottom: 0.75rem;
 
+  /* El selector mide lo que su opción más larga: a 320 px ensanchaba la página (U-57). */
+  .role-select { min-width: 0; max-width: 100%; }
+
   input[type='text'] {
     flex: 1;
     min-width: 12rem;

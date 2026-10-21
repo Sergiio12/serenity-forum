@@ -213,13 +213,15 @@
                 <p class="muted">
                   {{ 'Unos días sin campana ni contadores: lo nuevo se guarda y te espera, los avisos del equipo llegan igual, y nada se borra. Puedes terminarla antes cuando quieras.' | t }}
                 </p>
-                <div class="pause-action-row" role="group" [attr.aria-label]="'Duración de la pausa' | t">
-                  @for (days of pauseOptions; track days) {
-                    <button type="button" class="chip" [class.active]="pauseDays() === days"
-                            [attr.aria-pressed]="pauseDays() === days" (click)="pauseDays.set(days)">
-                      {{ '{n} días' | t: { n: days } }}
-                    </button>
-                  }
+                <div class="pause-action-row">
+                  <div class="pause-durations" role="group" [attr.aria-label]="'Duración de la pausa' | t">
+                    @for (days of pauseOptions; track days) {
+                      <button type="button" class="chip" [class.active]="pauseDays() === days"
+                              [attr.aria-pressed]="pauseDays() === days" (click)="pauseDays.set(days)">
+                        {{ '{n} días' | t: { n: days } }}
+                      </button>
+                    }
+                  </div>
                   <button class="btn btn-primary" type="button" [disabled]="pauseSaving()" (click)="startPause()">
                     {{ pauseSaving() ? ('Activando…' | t) : ('Empezar la pausa' | t) }}
                   </button>

@@ -184,6 +184,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   `serenity_a11y_audit fields` sobre las plantillas, capas cerradas incluidas: U-55). Lo mismo vale
   para los botones sin texto (icono, pomo de un interruptor) y para todo `role="dialog"`: nombre por
   `aria-label` o `aria-labelledby` hacia el texto que ya se ve (U-56).
+- **Paneles de consola encapsulados**: todo componente que pinte una tabla de consola trae
+  `@use 'styles/console'` en su propio SCSS y usa `.console-table` dentro de `.table-wrap`; los
+  estilos del padre no entran en el hijo (`console-tables.spec` lo exige). Texto sobre un degradado va
+  en una pastilla con fondo propio, nunca con sombra sola (U-57).
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que

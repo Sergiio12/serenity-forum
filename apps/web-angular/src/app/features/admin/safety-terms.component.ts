@@ -59,7 +59,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
         <p class="muted">{{ 'El léxico está vacío: ninguna expresión abre señales.' | t }}</p>
       } @else {
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="console-table">
             <thead><tr><th>{{ 'Expresión' | t }}</th><th>{{ 'Gravedad' | t }}</th><th>{{ 'Estado' | t }}</th><th>{{ 'Señales' | t }}</th><th>{{ 'Falsos positivos' | t }}</th><th></th></tr></thead>
             <tbody>
               @for (term of terms(); track term.id) {
@@ -91,14 +91,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
       }
     </div>
   `,
-  styles: [`
-    .inline-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-bottom: .8rem; }
-    .field { display: grid; gap: .25rem; font-size: .85rem; }
-    .field.grow { flex: 1 1 16rem; }
-    .field input, .field select { width: 100%; }
-    .disabled-row { opacity: .6; }
-    .noisy { color: var(--warning, #a15c00); font-weight: 600; }
-  `],
+  styleUrl: './safety-terms.component.scss',
 })
 export class SafetyTermsComponent {
   /** Share of false positives from which a term is flagged as noisy (needs enough signals to mean anything). */

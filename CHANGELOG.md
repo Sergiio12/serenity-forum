@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.19] — 2026-10-21
+
+### Corregido
+
+- **Pestañas que no eran la primera** (U-57): interruptores de Ajustes de 24 px de alto (antes 22);
+  la tabla del léxico de señales recupera el estilo de consola y deja de ensanchar la página en
+  móvil; el nombre de cada portada en «Apariencia» va en una pastilla legible sobre el degradado;
+  los filtros del registro de moderación tienen borde de campo visible; el botón activo
+  «Borrados/Cambios» de registros usa el color de texto sobre acento; el selector del registro de
+  auditoría ya no desplaza la página a 320 px; las duraciones de la pausa forman su propio grupo.
+
+### Añadido
+
+- `ui-audit`: `PAGES` incluye las 17 pestañas de Ajustes, Moderación y Administración (45 rutas);
+  `audit.mjs` acepta `aria-labelledby`; `states.mjs` mide el texto contra una pastilla hija.
+- `console-tables.spec`: los paneles hijos de las consolas deben traer el parcial `styles/console`.
+
 ## [2.141.18] — 2026-10-21
 
 ### Corregido

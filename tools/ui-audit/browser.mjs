@@ -105,6 +105,13 @@ export const PAGES = [
   '/miembros/nube_tinta', '/busqueda?q=ansiedad', '/ajustes', '/notificaciones', '/c/ansiedad/nuevo', '/mensajes',
   '/mensajes/nueva', '/marcadores', '/vigilados', '/etiquetas', '/etiquetas/ansiedad', '/clasificacion', '/trofeos',
   '/ayuda', '/novedades', '/calendario', '/conectados', '/moderacion', '/admin', '/no-existe',
+  // Pestañas que no son la primera: la medición en vivo solo ve lo que carga (U-57).
+  '/ajustes?tab=perfil', '/ajustes?tab=notificaciones', '/ajustes?tab=privacidad', '/ajustes?tab=apariencia',
+  '/moderacion?pestana=denuncias', '/moderacion?pestana=cuarentena', '/moderacion?pestana=senales',
+  '/moderacion?pestana=apelaciones', '/moderacion?pestana=sanciones', '/moderacion?pestana=aislamientos',
+  '/moderacion?pestana=registro', '/admin?pestana=estructura', '/admin?pestana=etiquetas',
+  '/admin?pestana=automoderacion', '/admin?pestana=seguridad', '/admin?pestana=configuracion',
+  '/admin?pestana=registros',
 ];
 /** Rutas que piden sesión: anónimas redirigen al acceso, así que no se capturan. */
 export const PRIVATE = ['/ajustes', '/notificaciones', '/c/ansiedad/nuevo', '/mensajes', '/mensajes/nueva',

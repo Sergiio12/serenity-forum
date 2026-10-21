@@ -23,7 +23,7 @@ try {
       if (authed) await signIn(page, base, api, process.env.SERENITY_USER ?? 'nube_tinta', process.env.SERENITY_PASSWORD ?? 'Serenidad2026');
       for (const path of PAGES) {
         if (only && !path.includes(only)) continue;
-        if (!authed && PRIVATE.includes(path)) continue;
+        if (!authed && PRIVATE.includes(path.split('?')[0])) continue;
         if (authed && GUEST_ONLY.includes(path)) continue;
         const file = `${out}/${width}-${authed ? 'auth' : 'anon'}-${name(path)}.png`;
         try {

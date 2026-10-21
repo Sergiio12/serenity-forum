@@ -148,6 +148,13 @@ function measureInPage(index) {
   const fg = parse(cs.color);
   const { bg, behind } = backgroundOf(el, cs, fg);
   const text = (el.value && el.tagName !== 'BUTTON' ? '' : el.textContent || '').trim();
+  // Si todo el texto vive en un hijo con fondo propio (una pastilla sobre un degradado), el texto se
+  // mide contra esa pastilla compuesta sobre el fondo del control, con el color del hijo.
+  const pill = text ? [...el.children].find((k) => k.textContent.trim() === text) : null;
+  const pillCs = pill ? getComputedStyle(pill) : null;
+  const pillBg = pillCs ? parse(pillCs.backgroundColor) : [0, 0, 0, 0];
+  const textFg = pillBg[3] > 0 ? parse(pillCs.color) : fg;
+  const textBg = pillBg[3] > 0 ? (pillBg[3] < 1 ? blend(pillBg, bg) : pillBg) : bg;
   const size = parseFloat(cs.fontSize);
   const bold = parseInt(cs.fontWeight, 10) >= 700;
   const large = size >= 24 || (size >= 18.66 && bold);
@@ -156,7 +163,7 @@ function measureInPage(index) {
   const border = parse(cs.borderTopColor);
   const hasBorder = cs.borderTopStyle !== 'none' && parseFloat(cs.borderTopWidth) > 0 && border[3] > 0;
   return {
-    text: text ? ratio(fg[3] < 1 ? blend(fg, bg) : fg, bg) : null,
+    text: text ? ratio(textFg[3] < 1 ? blend(textFg, textBg) : textFg, textBg) : null,
     large,
     icon: !text && icon ? ratio(icon[3] < 1 ? blend(icon, bg) : icon, bg) : null,
     border: hasBorder ? ratio(border[3] < 1 ? blend(border, behind) : border, behind) : null,
