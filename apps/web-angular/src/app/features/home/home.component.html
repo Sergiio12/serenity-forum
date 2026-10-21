@@ -143,7 +143,7 @@
           <div class="mood-ends" aria-hidden="true"><span>{{ 'Muy bajo' | t }}</span><span>{{ 'Genial' | t }}</span></div>
           <p class="mood-label">{{ moodLabel() }}</p>
           @if (pickedMood() !== null) {
-            <input class="mood-note" type="text" maxlength="500" autocomplete="off"
+            <input class="mood-note" type="text" maxlength="500" autocomplete="off" [attr.aria-label]="'Nota sobre tu ánimo' | t"
                    [attr.placeholder]="'Una nota para ti, solo para ti' | t"
                    [value]="moodNote()" (input)="moodNote.set($any($event.target).value)" />
             <button class="btn btn-ghost btn-sm mood-save" type="button"

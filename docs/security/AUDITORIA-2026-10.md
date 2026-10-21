@@ -805,6 +805,19 @@ revela nada nuevo. Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima octava pasada (2026-10-21, v2.141.17): campos de las capas de moderación
+
+Alcance: `aria-label` en nueve campos (seis de ellos en el menú de moderación, el diálogo de
+suspensión y el panel de rol del perfil), `tabindex=-1` en el selector de archivo del avatar y una
+orden nueva del auditor estático (`fields`) que solo lee plantillas. Sin API ni dependencias; cinco
+cadenas fijas nuevas en el catálogo. Los nombres no incluyen datos de la persona observada ni
+revelan a un miembro que existan controles de moderación (solo se renderizan con permiso, como
+antes). `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

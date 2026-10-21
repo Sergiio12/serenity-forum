@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.17] — 2026-10-21
+
+### Corregido
+
+- **Nueve campos más sin nombre accesible** (U-55, WCAG 1.3.1/4.1.2), todos en capas o paneles que solo
+  existen tras un clic: sinónimo de etiqueta, nota de ánimo, edición y comentario del muro, motivo y
+  «aislar» del menú de moderación, selector de rol, motivo de la suspensión y el selector de archivo del
+  avatar (que además sale del orden de tabulación: lo abre su botón).
+
+### Añadido
+
+- `serenity_a11y_audit fields`: rastreo estático de las plantillas de la SPA en busca de campos sin
+  nombre; `make a11y-check` lo encadena tras el contraste.
+
 ## [2.141.16] — 2026-10-21
 
 ### Corregido

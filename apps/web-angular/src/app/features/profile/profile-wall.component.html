@@ -26,7 +26,7 @@
         </header>
 
         @if (editingPostId() === post.id) {
-          <textarea class="wall-edit" rows="3" maxlength="1000"
+          <textarea class="wall-edit" rows="3" maxlength="1000" [attr.aria-label]="'Texto del mensaje' | t"
                     [value]="editDraft()" (input)="editDraft.set($any($event.target).value)"></textarea>
           <div class="wall-edit-actions">
             <button class="btn btn-primary btn-sm" type="button"
@@ -108,7 +108,7 @@
             @if (auth.user(); as viewer) {
               <app-avatar [username]="viewer.username" [avatarUrl]="viewer.avatarUrl" [size]="28" />
             }
-            <input type="text" maxlength="500" [attr.placeholder]="'Escribe un comentario…' | t"
+            <input type="text" maxlength="500" [attr.placeholder]="'Escribe un comentario…' | t" [attr.aria-label]="'Tu comentario' | t"
                    [(ngModel)]="commentDraft" (keyup.enter)="submitComment(post)" />
             <button class="btn btn-primary btn-sm" type="button"
                     [disabled]="commentDraft().trim().length === 0" (click)="submitComment(post)">

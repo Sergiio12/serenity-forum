@@ -1,9 +1,14 @@
 """`serenity-a11y-audit` — auditor estático de contraste del tema del foro.
 
     python3 -m serenity_a11y_audit [check] [--policy RUTA] [--format json]
+    python3 -m serenity_a11y_audit fields [--templates DIR]
+
+`check` evalúa el contraste de la política; `fields` busca en las plantillas
+de la SPA campos de formulario sin nombre accesible.
 
 Códigos de salida: 0 todo en regla, 1 hay pares por debajo de AA (o la
-política está caducada), 2 uso incorrecto (política inexistente, JSON roto).
+política está caducada) o campos sin nombre, 2 uso incorrecto (política o
+directorio inexistentes, JSON roto).
 """
 
 from __future__ import annotations
@@ -14,6 +19,7 @@ import sys
 from pathlib import Path
 
 from serenity_a11y_audit.audit import Policy, run_audit
+from serenity_a11y_audit.fields import scan_fields
 from serenity_a11y_audit.report import json_report, text_report
 
 DESCRIPTION = (
@@ -28,8 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
         "command",
         nargs="?",
         default="check",
-        choices=["check"],
-        help="única orden (por defecto): evalúa la política",
+        choices=["check", "fields"],
+        help="check (por defecto): evalúa la política; fields: campos sin nombre accesible",
     )
     parser.add_argument(
         "--policy",
@@ -37,11 +43,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="ruta de la política (por defecto, la del repositorio)",
     )
     parser.add_argument("--format", choices=["text", "json"], default="text")
+    parser.add_argument(
+        "--templates",
+        default="apps/web-angular/src/app",
+        help="raíz de las plantillas que revisa `fields` (por defecto, la SPA del repositorio)",
+    )
     return parser
+
+
+def run_fields(root: Path) -> int:
+    if not root.is_dir():
+        print(f"no existe el directorio de plantillas: {root}", file=sys.stderr)
+        return 2
+    findings = scan_fields(root)
+    for finding in findings:
+        print(finding)
+    print(f"Campos sin nombre accesible: {len(findings)} (en {root}).")
+    return 1 if findings else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "fields":
+        return run_fields(Path(args.templates))
     policy_path = Path(args.policy)
     if not policy_path.exists():
         print(f"no existe la política: {policy_path}", file=sys.stderr)

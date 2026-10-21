@@ -205,8 +205,9 @@ schema-parity: ## Compara la forma de los esquemas H2 y PostgreSQL
 	  --against $(API_DIR)/src/main/resources/db/migration
 	@echo "Paridad estructural H2/PostgreSQL correcta."
 
-a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
+a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema y que todo campo de la SPA tenga nombre accesible
 	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check
+	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit fields
 
 ui-audit: ## Mide la SPA real en Chromium sin cabeza (botones hermanos desiguales, objetivos < 24 px, desbordes); requiere API y SPA levantadas y `npm install` en tools/ui-audit
 	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node audit.mjs

@@ -71,7 +71,7 @@
           </div>
           @if (aliasTarget() === tag.slug) {
             <div class="managed-tag-alias-form">
-              <input type="text" maxlength="60" [attr.placeholder]="'p. ej. ataques-de-panico' | t"
+              <input type="text" maxlength="60" [attr.placeholder]="'p. ej. ataques-de-panico' | t" [attr.aria-label]="'Nuevo sinónimo' | t"
                      [value]="newAlias()" (input)="newAlias.set($any($event.target).value)"
                      (keyup.enter)="addAlias()" />
               <button class="btn btn-primary btn-sm" type="button" [disabled]="!!operation()" (click)="addAlias()">

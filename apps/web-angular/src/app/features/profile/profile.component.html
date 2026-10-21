@@ -191,11 +191,12 @@
               <div class="dropdown-menu mod-menu">
                 <span class="menu-head">{{ 'Motivo (queda en el registro)' | t }}</span>
                 <input type="text" maxlength="400" [attr.placeholder]="'Explícalo brevemente…' | t"
+                       [attr.aria-label]="'Motivo (queda en el registro)' | t"
                        [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)" />
 
                 <span class="menu-head">{{ 'Contenido del perfil' | t }}</span>
                 <div class="isolate-row">
-                  <input type="text" maxlength="30" [attr.placeholder]="'Aislar del perfil…' | t"
+                  <input type="text" maxlength="30" [attr.placeholder]="'Aislar del perfil…' | t" [attr.aria-label]="'Perfil que aislar' | t"
                          [ngModel]="isolateTarget()" (ngModelChange)="isolateTarget.set($event)" />
                   <button type="button" (click)="isolate()"><app-icon name="eye-off" [size]="13" /> {{ 'Aislar' | t }}</button>
                 </div>
@@ -271,7 +272,7 @@
               <h3>{{ 'Rol' | t }}</h3>
               <p class="muted">{{ 'Solo los administradores pueden cambiarlo.' | t }}</p>
               <div class="staff-row">
-                <select [ngModel]="staffRole()" (ngModelChange)="staffRole.set($event)" [disabled]="!canChangeRole()">
+                <select [ngModel]="staffRole()" (ngModelChange)="staffRole.set($event)" [disabled]="!canChangeRole()" [attr.aria-label]="'Rol' | t">
                   <option value="MEMBER">{{ 'Miembro' | t }}</option>
                   <option value="STAFF">{{ 'Staff' | t }}</option>
                   <option value="ADMIN">{{ 'Administrador' | t }}</option>
@@ -544,6 +545,7 @@
         {{ 'Bloquea el acceso a la cuenta durante el tiempo elegido. El miembro puede apelar; la suspensión queda en el registro.' | t }}
       </p>
       <textarea rows="3" maxlength="400" [attr.placeholder]="'Motivo de la suspensión (el miembro lo leerá)' | t"
+                [attr.aria-label]="'Motivo de la suspensión' | t"
                 [ngModel]="staffReason()" (ngModelChange)="staffReason.set($event)"></textarea>
       <div class="warn-points" role="radiogroup" [attr.aria-label]="'Duración de la suspensión' | t">
         <span>{{ 'Duración:' | t }}</span>

@@ -109,7 +109,8 @@
                 <div>
                   <p class="muted">{{ 'Una imagen cuadrada y clara ayuda a reconocerte en el foro. Se convierte a JPEG y no supera 1 MB.' | t }}</p>
                   <div class="btn-row">
-                    <input #avatarFile class="visually-hidden" type="file" accept="image/png,image/jpeg,image/gif"
+                    <input #avatarFile class="visually-hidden" type="file" accept="image/png,image/jpeg,image/gif" tabindex="-1"
+                           [attr.aria-label]="'Elegir imagen' | t"
                            (change)="selectAvatar($event)" />
                     <button class="btn btn-primary" type="button" [disabled]="avatarSaving()"
                             (click)="avatarFile.click()">
