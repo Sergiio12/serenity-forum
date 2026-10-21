@@ -14,7 +14,7 @@
   .thread-stats { grid-column: 2; grid-row: 2; }
   .thread-last { grid-column: 2; grid-row: 3; }
 
-  @media (min-width: 760px) {
+  @media (min-width: 47.5em) {
     grid-template-columns: 40px minmax(0, 1fr) 160px 158px;
 
     > app-avatar { align-self: center; }
@@ -123,7 +123,7 @@
 
   /* Móvil: una línea de texto («2 respuestas · 0 vistas») en vez de dos
      cajas; la misma regla que los tablones de la portada. */
-  @media (max-width: 759.9px) {
+  @media (max-width: 47.49375em) {
     grid-auto-columns: max-content;
     gap: 0.35rem;
     align-items: baseline;
@@ -180,7 +180,7 @@
   /* Móvil: los dos enlaces (quién y cuándo) van en línea y con 24 px de alto
      cada uno (WCAG 2.5.8); apilados a 16 px el pulgar que iba al último
      mensaje abría el perfil. */
-  @media (max-width: 759px) {
+  @media (max-width: 47.4375em) {
     .last-lines { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 0.6rem; }
     a { padding-block: 0.25rem; }
   }
@@ -228,7 +228,7 @@
 
 /* En móvil los controles del listado caen a segunda línea en vez de
    desbordar la pantalla. */
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .card-header {
     flex-wrap: wrap;
     gap: 0.4rem 0.8rem;

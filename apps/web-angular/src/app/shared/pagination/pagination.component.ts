@@ -79,7 +79,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
     .page:disabled { opacity: 0.45; cursor: not-allowed; }
     .page-step { font-weight: 600; }
     .gap { border: none; background: none; cursor: default; }
-    @media (max-width: 640px) {
+    @media (max-width: 40em) {
       .page-label { display: none; }
     }
   `],

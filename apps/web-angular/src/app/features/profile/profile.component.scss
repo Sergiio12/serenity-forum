@@ -13,7 +13,7 @@
   gap: 16px;
   align-items: start;
 
-  @media (max-width: 920px) {
+  @media (max-width: 57.5em) {
     /* Una columna: primero la portada (identidad), después las fichas. */
     grid-template-columns: minmax(0, 1fr);
 
@@ -520,7 +520,7 @@
 
   // On narrow screens the strip scrolls; the fade on the right edge is the
   // cue that there are more sections than the ones in view.
-  @media (max-width: 600px) {
+  @media (max-width: 37.5em) {
     mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
     scroll-snap-type: x proximity;
 
@@ -689,7 +689,7 @@
 }
 
 // Responsive: the cover stacks on narrow screens
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .cover-inner {
     flex-direction: column;
     align-items: stretch;

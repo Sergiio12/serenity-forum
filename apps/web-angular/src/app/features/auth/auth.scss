@@ -30,7 +30,7 @@
     &.left { left: clamp(-2rem, 2vw, 3rem); bottom: -1.5rem; transform: rotate(-12deg); }
     &.right { right: clamp(-2rem, 2vw, 3rem); top: -1rem; transform: rotate(168deg); }
 
-    @media (max-width: 720px) { display: none; }
+    @media (max-width: 45em) { display: none; }
   }
 }
 

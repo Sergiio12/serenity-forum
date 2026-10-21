@@ -474,7 +474,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
       white-space: nowrap;
     }
 
-    @media (max-width: 560px) {
+    @media (max-width: 35em) {
       .gate { padding: 1.2rem 1.1rem 1rem; }
       .gate-facts { grid-template-columns: 1fr; }
       .cd-value { font-size: 1.55rem; }

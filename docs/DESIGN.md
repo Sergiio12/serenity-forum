@@ -163,6 +163,12 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   flex lleva siempre `min-width: 0` (si no, no encoge por debajo de su `size`) y la fila
   admite `flex-wrap`. Las tiras que de verdad son más anchas que la pantalla (barra del
   equipo, pestañas, laterales de consola, tablas) se desplazan ellas, con `overflow-x: auto`.
+- **Puntos de corte en `em`** (U-48): toda consulta de medios de anchura va en `em`
+  (`45em` = 720 px con la letra por defecto, `53.75em` = 860 px, `61.25em` = 980 px). Los
+  `em` de una consulta de medios se miden sobre la letra por defecto del navegador, no sobre
+  `html`, así que quien la sube en los ajustes (a 24 px, por ejemplo) ve la disposición de una
+  pantalla un 50 % más estrecha, que es la que le cabe; con la letra por defecto el corte cae
+  en el mismo píxel que antes. `states.mjs` lo comprueba a 768 px con letra a 24 px.
 - **Objetivos táctiles**: por debajo de 760 px ningún enlace o botón mide menos de 24 px de
   alto si tiene otro a menos de 12 px (2.5.8). Los enlaces de autor en listas van
   `inline-block` con 4 px de relleno vertical o en una línea con más interlínea; el

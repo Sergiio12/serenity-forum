@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.10] — 2026-10-21
+
+### Corregido
+
+- **Puntos de corte en `em`** (U-48): las 85 consultas de medios de anchura estaban en píxeles y no
+  seguían a la letra por defecto del navegador; con la letra a 24 px y 768 px de ancho la portada se
+  desplazaba 224 px en horizontal (los botones del aviso de bienvenida) y la clasificación 70 px.
+  Conversión N/16: con la letra por defecto el corte cae en el mismo píxel.
+
+### Añadido
+
+- `browser.mjs`: `launch(…, { defaultFontSize })` fija la letra por defecto del navegador; la pasada
+  de reflujo de `states.mjs` la usa (320 px/16, 390 px/20 y 768 px/24) y ya no culpa a lo que asoma
+  dentro de una tira con desplazamiento propio.
+
 ## [2.141.9] — 2026-10-21
 
 ### Corregido

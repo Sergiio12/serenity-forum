@@ -79,7 +79,7 @@
 }
 
 /* Móviles: el requisito baja a su propia línea en vez de comprimir el título. */
-@media (max-width: 560px) {
+@media (max-width: 35em) {
   .trophy-row { grid-template-columns: 40px minmax(0, 1fr); }
   .trophy-req { grid-column: 2; }
 }

@@ -20,7 +20,7 @@
     min-width: 0;
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     flex-wrap: wrap;
 
     app-avatar { flex: none; }
@@ -225,7 +225,7 @@
 
 /* Móvil: el pie recupera el hueco del avatar para que «Me gusta · Denunciar ·
    Comentar» quepan en una fila; la fecha sube a la cabecera. */
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .wall-post { padding: 12px; }
 
   .wall-main header {

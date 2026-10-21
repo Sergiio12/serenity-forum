@@ -175,7 +175,7 @@
 
   .menu-anchor { position: relative; }
 
-  @media (max-width: 480px) {
+  @media (max-width: 30em) {
     .mod-strip-label { display: none; }
 
     .menu-anchor { margin-left: auto; }

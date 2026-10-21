@@ -58,7 +58,7 @@
 
 .page-head .subtitle .btn-link { padding: 0 0.15rem; vertical-align: baseline; }
 
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   .filter-row { padding-inline: 0.75rem; }
   .filter-box { flex: 1 1 45%; select { flex: 1; max-width: none; } }
   .reset-filters { margin-inline-start: 0; }

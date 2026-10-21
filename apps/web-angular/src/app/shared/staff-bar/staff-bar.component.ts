@@ -127,7 +127,7 @@ export const STAFF_QUEUES: readonly StaffQueue[] = [
     .spacer { flex: 1; }
 
     /* Narrow screens: the queues keep their words, the rest keeps its icon. */
-    @media (max-width: 720px) {
+    @media (max-width: 45em) {
       .staff-bar-label span, .staff-link span { display: none; }
       .staff-bar-label { padding-right: 0.4rem; }
     }

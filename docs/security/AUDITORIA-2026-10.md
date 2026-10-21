@@ -716,6 +716,20 @@ hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima primera pasada (2026-10-21, v2.141.10): puntos de corte en `em`
+
+Alcance: 85 líneas `@media` en 39 ficheros de la SPA (solo cambia la unidad del umbral) y dos
+ficheros de la herramienta de auditoría (`browser.mjs` añade un flag de Chromium que solo afecta al
+navegador de pruebas; `states.mjs`). Sin plantillas nuevas, sin cambios de API ni dependencias.
+`npm audit --omit=dev` 0. Se revisó que ningún corte oculte vías de acceso o avisos: lo que se oculta
+por anchura (rótulos de la barra del equipo, «Ver hilos», nombre de la marca) conserva `title` y
+`aria-label` o un enlace equivalente, igual que antes, y ahora también cuando la letra va ampliada.
+Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

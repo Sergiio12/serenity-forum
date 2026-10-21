@@ -52,10 +52,14 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   24×24 px con otro a menos de 12 px de su centro; los enlaces dentro de una frase
   quedan exentos. Para «cubierto» y tamaño cuentan también los enlaces sueltos, no
   solo los botones. Al final hace una pasada de **reflujo** (WCAG 1.4.10): a 320 px
-  con la letra por defecto y a 390 px con la raíz a 20 px, ninguna ruta puede
-  desplazarse en horizontal; si lo hace, señala el elemento más externo que
-  asoma (`SERENITY_STATES_WIDTHS=0` ejecuta solo esa pasada, en un minuto;
-  `SERENITY_STATES_REFLOW=0` la quita). Conviene
+  con la letra por defecto, a 390 px con la letra del navegador a 20 px y a 768 px
+  con la letra a 24 px, ninguna ruta puede desplazarse en horizontal; si lo hace,
+  señala el elemento más externo que asoma fuera de una tira con desplazamiento
+  propio. La letra se fija en el navegador (`launch(…, { defaultFontSize })`, flag
+  `--blink-settings=defaultFontSize`), no con un estilo en `<html>`: así las
+  consultas de medios en `em` responden como en el navegador real de quien sube la
+  letra en los ajustes (`SERENITY_STATES_WIDTHS=0` ejecuta solo esa pasada, en
+  minuto y medio; `SERENITY_STATES_REFLOW=0` la quita). Conviene
   pasarlo con dos cuentas (`SERENITY_USER=admin` y un miembro): los estados
   «míos» y las capas disponibles cambian con quien mira; un paso de `LAYERS`
   con prefijo `*` prueba cada coincidencia hasta que aparece el siguiente. Nació en

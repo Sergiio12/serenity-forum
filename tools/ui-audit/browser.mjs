@@ -10,10 +10,17 @@ import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 
-export async function launch(viewport = { width: 1366, height: 900 }) {
+/**
+ * `defaultFontSize` reproduce la letra por defecto que la persona fija en los ajustes del
+ * navegador (16 px si no lo toca): a diferencia de poner `font-size` en `<html>`, cambia la
+ * raíz de `rem` y también la referencia de las consultas de medios en `em`, como en un
+ * navegador real.
+ */
+export async function launch(viewport = { width: 1366, height: 900 }, { defaultFontSize = 16 } = {}) {
+  const extra = defaultFontSize === 16 ? [] : [`--blink-settings=defaultFontSize=${defaultFontSize}`];
   const explicit = process.env.SERENITY_CHROME;
   if (explicit) {
-    return puppeteer.launch({ executablePath: explicit, headless: true, defaultViewport: viewport });
+    return puppeteer.launch({ executablePath: explicit, args: extra, headless: true, defaultViewport: viewport });
   }
   const { default: chromium } = await import('@sparticuz/chromium');
   const executablePath = await chromium.executablePath();
@@ -32,7 +39,7 @@ export async function launch(viewport = { width: 1366, height: 900 }) {
   const env = { ...process.env };
   const ldPath = [path.join(libDir, 'lib'), path.dirname(executablePath), env.LD_LIBRARY_PATH].filter(Boolean).join(':');
   env.LD_LIBRARY_PATH = ldPath;
-  return puppeteer.launch({ executablePath, args: chromium.args, headless: true, defaultViewport: viewport, env });
+  return puppeteer.launch({ executablePath, args: [...chromium.args, ...extra], headless: true, defaultViewport: viewport, env });
 }
 
 /**

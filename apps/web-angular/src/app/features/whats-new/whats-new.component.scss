@@ -61,7 +61,7 @@
 
 /* Móvil: la puntuación baja a la esquina de la línea de metadatos en vez de
    ocupar una columna propia; el título y el extracto ganan ~50 px de ancho. */
-@media (max-width: 600px) {
+@media (max-width: 37.5em) {
   .feed-row {
     grid-template-columns: 38px minmax(0, 1fr);
 

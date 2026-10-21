@@ -92,7 +92,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
       &:hover { color: var(--text-soft); }
     }
 
-    @media (max-width: 540px) {
+    @media (max-width: 33.75em) {
       .reading-nudge { right: 0.6rem; left: 0.6rem; max-width: none; }
     }
   `],

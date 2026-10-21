@@ -14,7 +14,7 @@
   gap: 0.4rem;
   flex-wrap: wrap;
 
-  @media (max-width: 560px) {
+  @media (max-width: 35em) {
     width: 100%;
 
     .btn { flex: 1 1 auto; justify-content: center; }
@@ -38,7 +38,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 
-  @media (min-width: 820px) {
+  @media (min-width: 51.25em) {
     grid-template-columns: 190px minmax(0, 1fr);
   }
 }
@@ -62,7 +62,7 @@
     &:hover { color: var(--accent); }
   }
 
-  @media (min-width: 820px) {
+  @media (min-width: 51.25em) {
     grid-template-columns: 1fr;
     border-radius: var(--radius) 0 0 var(--radius);
   }
@@ -72,7 +72,7 @@
    como hace XenForo en su vista estrecha. La tarjeta extendida (estadísticas
    y medallas) se lee en el perfil; aquí repetirla bajo cada mensaje empuja el
    contenido varias pantallas hacia abajo. */
-@media (max-width: 819px) {
+@media (max-width: 51.1875em) {
   .postbit {
     /* Avatar a la izquierda; a su derecha el nombre con la chapa y, debajo,
        la presencia: dos líneas de texto a la altura del avatar, en vez de
@@ -747,7 +747,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   .post-menu {
     position: fixed;
     top: auto;

@@ -2,7 +2,7 @@
   display: grid;
   gap: 1.25rem;
 
-  @media (min-width: 860px) { grid-template-columns: 1.2fr 1fr; }
+  @media (min-width: 53.75em) { grid-template-columns: 1.2fr 1fr; }
 }
 
 .rules-list {

@@ -78,7 +78,7 @@
 
 /* En un móvil el enlace del calendario baja a su propia fila, a la derecha,
    en vez de desbordar la pantalla. */
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   .calendar-toolbar {
     h2 { flex: 1 1 auto; }
 
@@ -286,7 +286,7 @@
   font-size: 0.82rem;
 }
 
-@media (max-width: 620px) {
+@media (max-width: 38.75em) {
   .page-head {
     align-items: stretch;
     gap: 10px;

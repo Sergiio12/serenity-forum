@@ -100,7 +100,7 @@ const TITLE_CLASSES: Record<string, string> = {
 
     /* Compact mode (narrow screens only): a team member shows just the team
        plate; the ladder title still reads on the profile. */
-    @media (max-width: 819px) {
+    @media (max-width: 51.1875em) {
       :host(.compact) .rank--team + .rank { display: none; }
     }
   `],

@@ -148,7 +148,7 @@
 
 .map-meta { font-size: 0.76rem; strong { color: var(--accent); } }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .map-body { grid-template-columns: 1fr; }
   .map-faces { margin-inline-start: 0; }
   .map-toggle { margin-inline-start: auto; }

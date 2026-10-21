@@ -98,7 +98,7 @@ import { AppIconComponent } from '../icon/icon.component';
 
     .inline-mod-clear { color: #b9c4bd; font-weight: 500; }
 
-    @media (max-width: 600px) {
+    @media (max-width: 37.5em) {
       .inline-mod-bar { left: 0.5rem; right: 0.5rem; }
     }
   `],

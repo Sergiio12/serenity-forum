@@ -105,7 +105,7 @@
   --page-gutter: 1.25rem;
   --page-inline: max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
 
-  @media (min-width: 860px) {
+  @media (min-width: 53.75em) {
     --nav-height: 103px;
   }
 }
@@ -414,7 +414,7 @@ pre { padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); 
 .btn-primary app-icon, .btn-brand app-icon { color: var(--on-accent); }
 
 /* Touch: fatter targets on small screens; dialogs stack their actions. */
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   /* En un móvil un rótulo largo se parte antes que desbordar la pantalla. */
   .btn { min-height: 40px; max-width: 100%; white-space: normal; }
 

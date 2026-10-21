@@ -94,7 +94,7 @@
   align-items: center;
   transition: background-color 0.16s var(--ease-out, ease);
 
-  @media (min-width: 700px) {
+  @media (min-width: 43.75em) {
     grid-template-columns: 2rem 42px minmax(0, 1fr) auto;
   }
 
@@ -136,7 +136,7 @@
   gap: 1.1rem;
   grid-column: 2 / -1;
 
-  @media (min-width: 700px) {
+  @media (min-width: 43.75em) {
     grid-column: auto;
   }
 

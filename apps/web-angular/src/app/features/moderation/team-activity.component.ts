@@ -135,7 +135,7 @@ export const TEAM_ACTIVITY_SIZE = 8;
 
     /* Móvil: la frase se parte en dos líneas en vez de cortarse con puntos
        suspensivos a la altura del nombre, que era lo único que cabía. */
-    @media (max-width: 600px) {
+    @media (max-width: 37.5em) {
       .activity-row { grid-template-columns: auto minmax(0, 1fr); }
       .activity-row .when { grid-column: 2; }
       .activity-row .activity-text {
@@ -151,7 +151,7 @@ export const TEAM_ACTIVITY_SIZE = 8;
     /* Pantallas estrechas (320 px, o 390 con la letra del navegador ampliada): la
        insignia ya ocupaba más de media fila y la frase quedaba en 90 px; ahora la
        insignia va arriba y la frase y la hora debajo, a todo el ancho. */
-    @media (max-width: 420px) {
+    @media (max-width: 26.25em) {
       .activity-row { grid-template-columns: minmax(0, 1fr); row-gap: 0.25rem; }
       .activity-row .action-badge { justify-self: start; }
       .activity-row .when { grid-column: 1; }

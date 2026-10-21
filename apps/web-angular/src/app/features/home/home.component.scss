@@ -7,11 +7,11 @@
   display: grid;
   gap: 1.25rem;
 
-  @media (min-width: 980px) {
+  @media (min-width: 61.25em) {
     grid-template-columns: minmax(0, 1fr) 296px;
   }
 
-  @media (min-width: 1280px) {
+  @media (min-width: 80em) {
     grid-template-columns: minmax(0, 1fr) 320px;
   }
 }
@@ -98,7 +98,7 @@
   .board-links { grid-column: 3; grid-row: 2; align-self: baseline; }
   .board-latest { grid-column: 2 / -1; grid-row: 3; }
 
-  @media (max-width: 859.9px) {
+  @media (max-width: 53.74375em) {
     gap: 0.3rem 0.75rem;
     padding: 0.7rem 0.85rem;
 
@@ -116,7 +116,7 @@
     }
   }
 
-  @media (min-width: 860px) {
+  @media (min-width: 53.75em) {
     grid-template-columns: 44px minmax(0, 2fr) 150px minmax(0, 1.5fr);
     row-gap: 0.15rem;
     align-items: center;
@@ -240,7 +240,7 @@
   /* Móvil: los contadores son una línea de texto («1 hilo · 3 mensajes») en
      vez de dos cajas de 4,5 rem; cada tablón ahorra una banda entera y la
      portada deja de medir siete pantallas. */
-  @media (max-width: 859.9px) {
+  @media (max-width: 53.74375em) {
     grid-auto-columns: max-content;
     gap: 0.35rem;
     align-items: baseline;
@@ -289,7 +289,7 @@
     &:hover { color: var(--accent); }
 
     /* Móvil: 24 px de alto para que el pulgar no acabe en el título de encima (2.5.8). */
-    @media (max-width: 759px) { display: inline-block; padding-block: 0.25rem; }
+    @media (max-width: 47.4375em) { display: inline-block; padding-block: 0.25rem; }
   }
 }
 
@@ -301,7 +301,7 @@
   align-content: start;
   min-width: 0;
 
-  @media (max-width: 979.9px) {
+  @media (max-width: 61.24375em) {
     grid-column: 1 / -1;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
@@ -477,7 +477,7 @@
 
     &:hover { color: var(--accent); text-decoration: underline; }
 
-    @media (max-width: 759px) { display: inline-block; padding-block: 0.25rem; }
+    @media (max-width: 47.4375em) { display: inline-block; padding-block: 0.25rem; }
   }
 
   strong { color: var(--text-muted); font-weight: 700; }
@@ -603,7 +603,7 @@
     align-items: stretch;
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     flex-wrap: wrap;
 
     .notice-actions {
@@ -616,7 +616,7 @@
     }
   }
 
-  @media (max-width: 480px) {
+  @media (max-width: 30em) {
     .notice-actions { grid-template-columns: 1fr; }
   }
 }

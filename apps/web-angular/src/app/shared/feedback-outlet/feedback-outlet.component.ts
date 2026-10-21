@@ -186,7 +186,7 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
       to { transform: scaleX(0); }
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: 47.9375em) {
       .feedback-outlet {
         top: calc(env(safe-area-inset-top) + 0.5rem);
         left: 0;

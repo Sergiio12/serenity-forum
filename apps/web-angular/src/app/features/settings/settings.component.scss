@@ -12,7 +12,7 @@
   .settings-panel { max-width: 54rem; }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .settings-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -57,7 +57,7 @@
 /* Móvil: las secciones en fila desplazable, como pestañas, en lugar de una
    columna que empuja el formulario una pantalla hacia abajo. Va después de
    la regla base para prevalecer sobre su «column». */
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .settings-nav {
     flex-direction: row;
     overflow-x: auto;
@@ -422,7 +422,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 30em) {
   .avatar-editor {
     align-items: flex-start;
     flex-direction: column;

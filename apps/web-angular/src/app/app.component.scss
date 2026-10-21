@@ -67,7 +67,7 @@
 
     /* Solo cuando la barra tiene sitio de sobra: con la navegación
        completa de un miembro del equipo (staff/admin) se reserva. */
-    @media (min-width: 1500px) { display: inline; }
+    @media (min-width: 93.75em) { display: inline; }
   }
 }
 
@@ -120,7 +120,7 @@
     }
   }
 
-  @media (max-width: 859px) {
+  @media (max-width: 53.6875em) {
     &.open {
       display: grid;
       position: absolute;
@@ -147,7 +147,7 @@
     }
   }
 
-  @media (min-width: 860px) {
+  @media (min-width: 53.75em) {
     display: flex;
     /* Safety net: the team sees two more tabs than a member, and a narrow
        desktop must never clip the last one. The strip scrolls sideways
@@ -162,13 +162,13 @@
     a.nav-optional { display: none; }
   }
 
-  @media (min-width: 1180px) {
+  @media (min-width: 73.75em) {
     a.nav-optional { display: inline-block; }
   }
 
   /* Between the point where every tab returns and a wide desktop, the tabs
      sit a little closer so the thirteen of the team fit in 1280px. */
-  @media (min-width: 1180px) and (max-width: 1439px) {
+  @media (min-width: 73.75em) and (max-width: 89.9375em) {
     a { padding-inline: 0.72rem; }
   }
 }
@@ -177,7 +177,7 @@
    botón duplicaría al de cuenta. `.icon-btn.nav-toggle` para ganar a `.icon-btn`
    (declarado después), que la volvía a mostrar. */
 .icon-btn.nav-toggle { display: inline-grid; }
-@media (min-width: 860px) { .icon-btn.nav-toggle { display: none; } }
+@media (min-width: 53.75em) { .icon-btn.nav-toggle { display: none; } }
 
 .header-actions {
   /* Encima de las pestañas (position:relative) para que los desplegables
@@ -193,7 +193,7 @@
 }
 
 /* Pantallas estrechas: solo avatar (sin nombre) y gaps compactos. */
-@media (max-width: 400px) {
+@media (max-width: 25em) {
   .header-actions { gap: 0.25rem; }
 
   .user-btn { gap: 0.25rem; padding: 0.25rem; }
@@ -220,7 +220,7 @@
 
 /* 320 px (reflujo, 1.4.10): con «Entrar» y «Registro» la cabecera de visita se
    salía 10 px; se aprietan huecos y rellenos sin quitar nada. */
-@media (max-width: 340px) {
+@media (max-width: 21.25em) {
   .header-inner { padding-inline: 0.5rem; }
   .header-actions { gap: 0.15rem; }
   .auth-buttons .btn { padding-inline: 0.32rem; }
@@ -444,11 +444,11 @@
 
   button { margin-left: 0.45rem; border-radius: 999px; padding-inline: 0.9rem; }
 
-  @media (min-width: 1000px) { display: flex; }
+  @media (min-width: 62.5em) { display: flex; }
 }
 
 .search-toggle { display: inline-grid; }
-@media (min-width: 1000px) { .search-toggle { display: none; } }
+@media (min-width: 62.5em) { .search-toggle { display: none; } }
 
 .search-bar {
   padding: 0.5rem var(--page-inline, 1.25rem);
@@ -526,7 +526,7 @@
     flex: none;
   }
 
-  @media (max-width: 620px) {
+  @media (max-width: 38.75em) {
     align-items: flex-start;
     flex-direction: column;
     gap: 0.45rem;
@@ -613,7 +613,7 @@
   padding: 2rem var(--page-inline, 1.25rem) 1.5rem;
   grid-template-columns: 1fr;
 
-  @media (min-width: 720px) {
+  @media (min-width: 45em) {
   grid-template-columns: 2fr 1fr 1fr 1fr; }
 
   .footer-brand {

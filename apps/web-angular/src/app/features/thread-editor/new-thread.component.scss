@@ -89,7 +89,7 @@ form textarea, form input[type='text'] { width: 100%; }
   grid-template-columns: minmax(160px, 220px) 1fr;
   gap: 14px;
 
-  @media (max-width: 640px) {
+  @media (max-width: 40em) {
     grid-template-columns: 1fr;
   }
 }

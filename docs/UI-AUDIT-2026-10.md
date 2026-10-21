@@ -110,7 +110,7 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
-## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.9)
+## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.10)
 
 Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
 hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
@@ -148,6 +148,8 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 
 | U-47 | Tamaños de letra en `rem` (`styles.scss` y 16 hojas o estilos en línea más; 83 valores) | El cuerpo (`body { font-size: 14px }`) y 83 tamaños de letra de componentes estaban en píxeles. Un píxel absoluto no escala con el tamaño de letra que la persona elige en los ajustes del navegador (WCAG 1.4.4 cubre el zoom, que sí escalaba; pero quien lee mal y sube la letra por defecto en lugar de hacer zoom se encontraba con el cuerpo clavado en 14 px y las fichas de etiqueta en 11 px). La pasada de reflujo de U-46, que emula raíz a 20 px, solo ejercitaba los textos en `rem`/`em`; los demás ni crecían ni podían romper. | Conversión aritmética exacta (N/16: 14 → 0.875 rem, 11 → 0.6875 rem, 12.5 → 0.78125 rem, 28 → 1.75 rem…) sin tocar ningún otro valor, de modo que con la raíz por defecto (16 px) el resultado es el mismo píxel: `snapshots.mjs check` da 50/50 idénticas. Con raíz 20 px el cuerpo pasa de 14 a 17.5 px y la ficha de etiqueta de 11 a 13.75 px (medido en `/t/4`), y la pasada de reflujo (320 px y 390 px con raíz 20 px) sigue en 0 hallazgos en las 28 rutas con administración y con miembro, ahora con todo el texto creciendo. Regla nueva en DESIGN §1: ningún `font-size` en px. |
 
+| U-48 | Puntos de corte en `em` (85 consultas de medios en 39 ficheros; `states.mjs`, `browser.mjs`) | Con la letra del navegador a 24 px (ajustes, no zoom) y 768 px de ancho, la portada se desplazaba 224 px en horizontal y la clasificación 70 px: el aviso de bienvenida ponía sus tres botones en una fila de `max-content` y solo los apilaba por debajo de `720px`, un corte en píxeles que no se mueve con la letra; con la letra un 50 % mayor los botones no cabían ni a 768 px. Era un patrón general: las 85 consultas de medios de anchura estaban en px, así que con la letra ampliada cada pantalla recibía la disposición de escritorio con texto de móvil. La pasada de reflujo de U-46 no lo veía porque emulaba la raíz con un estilo en `<html>`, que no cambia la referencia de las consultas de medios. | Todas las consultas pasan a `em` (N/16: `720px` → `45em`, `859.9px` → `53.74375em`); con la letra por defecto el corte cae en el mismo píxel (capturas: 47/50 idénticas y las 3 restantes solo cambian en presencia y contadores, comprobado invirtiendo la prueba con `git stash`). `browser.mjs` admite `launch(…, { defaultFontSize })` (`--blink-settings=defaultFontSize`), que es la letra por defecto real del navegador; la pasada de reflujo la usa en vez del estilo en `<html>`, añade 768 px con letra a 24 px y deja de señalar como culpable lo que asoma dentro de una tira con desplazamiento propio. Antes del cambio esa pasada daba 2 hallazgos con administración; después, 0 en las 28 rutas con administración y con miembro. Regla en DESIGN §7. |
+
 ## Lo que queda
 
 - Página de miembro: la hoja se ha partido en `profile.component.scss` (724
@@ -164,9 +166,9 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
   390 px, con once capas de un clic, todo el texto estático y la prueba de
   «cubierto» (U-43), el teclado de cada capa (U-44) y el tamaño de los
   objetivos táctiles (U-45) y el reflujo a 320 px y con letra ampliada (U-46, con
-  todo el texto en `rem` desde U-47),
+  todo el texto en `rem` desde U-47 y los cortes en `em` desde U-48),
   dan 0 hallazgos con la cuenta de administración y con la de un miembro, en los
-  cuatro temas (U-40–U-47). Fuera del guion quedan solo los estados que dependen de datos que
+  cuatro temas (U-40–U-48). Fuera del guion quedan solo los estados que dependen de datos que
   la demo no tiene (muro con publicaciones ajenas, historial de ediciones).
 - Barra inferior: se retira al bajar (U-30); medir en uso real si los umbrales
   (160 px / 12 px) molestan en pantallas muy cortas.
