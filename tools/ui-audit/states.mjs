@@ -83,7 +83,25 @@ const LAYERS = [
   { path: '/moderacion?pestana=sanciones', steps: ['texto=Nueva sanción'], scope: '.ban-dialog' },
   { path: '/moderacion?pestana=sanciones', steps: ['texto=Historial', 'texto=Ficha'], scope: '.ban-detail-dialog' },
   { path: '/admin', steps: ['texto=Permisos'], scope: '.permissions-dialog' },
+  // Paneles en línea que sustituyen a su botón (U-59/U-60): se cierran con su «Cancelar»
+  // (`close`, buscado dentro del panel o de `closeIn`) y el foco debe volver al botón indicado en
+  // `returnTo` (o al disparador, si sigue en la página). Al abrir, el foco tiene que entrar en el
+  // panel. «Editar perfil» solo existe en el perfil propio (nube_tinta) y «Editar» en el muro solo
+  // para el equipo: con la otra cuenta se omiten.
+  { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Editar'], scope: '.edit-area', close: 'texto=Cancelar',
+    closeIn: '.post:has(.edit-area)' },
+  { path: '/miembros/nube_tinta', steps: ['texto=Editar'], scope: '.wall-edit-area', close: 'texto=Cancelar',
+    returnTo: '[id^="wall-edit-"]' },
+  { path: '/miembros/nube_tinta', steps: ['texto=Editar perfil'], scope: '.edit-form', close: 'texto=Cancelar', returnTo: '#edit-profile' },
+  { path: '/admin?pestana=estructura', steps: ['*texto=Editar'], scope: '.edit-panel', close: 'texto=Cancelar',
+    returnTo: '[id^="edit-forum-"]' },
+  { path: '/admin?pestana=etiquetas', steps: ['*texto=Renombrar'], scope: '.managed-tag-rename-form', close: 'texto=Cancelar',
+    returnTo: '[id^="rename-"]' },
+  { path: '/admin?pestana=etiquetas', steps: ['*texto^=Añadir sinónimo'], scope: '.managed-tag-alias-form', close: 'texto=Cancelar',
+    returnTo: '[id^="alias-"]' },
 ];
+/** Cualquier capa abierta de la lista: si queda algo tras cerrar, se recarga la página. */
+const ANY_LAYER = [...new Set(LAYERS.map((l) => l.scope))].join(', ');
 /** Controles distintos medidos por pantalla: un estilo se mide una vez (misma firma), no cien. */
 const MAX_PER_PAGE = 40;
 
@@ -310,23 +328,25 @@ function collectInPage(selector, max, root) {
  * visible; un sufijo «@n» elige la n-ésima coincidencia visible (1 por defecto). Devuelve el
  * elemento (o null) y cuántas coincidencias visibles hay.
  */
-async function locate(tab, step) {
+async function locate(tab, step, within = null) {
   const [spec, nth] = step.split('@');
-  const handle = await tab.evaluateHandle((selector, index) => {
+  const handle = await tab.evaluateHandle((selector, index, scope) => {
+    const root = scope ? document.querySelector(scope) : document;
+    if (!root) return { el: null, count: 0 };
     const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
     let matches;
     if (selector.startsWith('texto=') || selector.startsWith('texto^=')) {
       const prefix = selector.startsWith('texto^=');
       const wanted = selector.slice(prefix ? 7 : 6);
-      matches = [...document.querySelectorAll('button, a')].filter((el) => {
+      matches = [...root.querySelectorAll('button, a')].filter((el) => {
         const t = (el.textContent || '').trim();
         return visible(el) && (prefix ? t.startsWith(wanted) : t === wanted);
       });
     } else {
-      matches = [...document.querySelectorAll(selector)].filter(visible);
+      matches = [...root.querySelectorAll(selector)].filter(visible);
     }
     return { el: matches[index - 1] ?? null, count: matches.length };
-  }, spec, Number(nth ?? 1));
+  }, spec, Number(nth ?? 1), within);
   const el = (await handle.getProperty('el')).asElement();
   const count = await (await handle.getProperty('count')).jsonValue();
   await handle.dispose();
@@ -377,10 +397,29 @@ async function openLayer(tab, layer) {
   return triggers;
 }
 
+/** Dónde está el foco, para el informe: etiqueta y primera clase, o «nada». */
+const focusWhere = (tab) => tab.evaluate(() => {
+  const a = document.activeElement;
+  return a ? a.tagName.toLowerCase() + (a.className && typeof a.className === 'string' ? '.' + a.className.trim().split(/\s+/)[0] : '') : 'nada';
+});
+
+/**
+ * Al abrir un diálogo o un panel en línea el foco debe entrar en él (`focus-enter`); los menús
+ * y popovers abiertos con el ratón pueden dejarlo en su botón, así que no se les exige.
+ */
+async function auditFocusEnter(tab, layer, report) {
+  const expects = layer.close !== undefined
+    || await tab.$eval(layer.scope, (el) => /dialog/.test(el.getAttribute('role') ?? ''));
+  if (!expects) return;
+  const entered = await tab.evaluate((scope) => document.querySelector(scope)?.contains(document.activeElement) ?? false, layer.scope);
+  if (!entered) report('focus', 'focus-enter', `al abrir el foco queda en ${await focusWhere(tab)}`);
+}
+
 /**
  * Teclado de la capa abierta: en un modal (`aria-modal="true"`) Tab no sale de él; Escape la
- * cierra en todos los casos y el foco vuelve al botón que la abrió (si ese botón ya no existe
- * —una opción de menú—, al botón del paso anterior). WCAG 2.1.2, 2.4.3; APG «dialog» y «menu».
+ * cierra en todos los casos (o su botón `close`, en los paneles en línea) y el foco vuelve al
+ * botón que la abrió (si ese botón ya no existe —una opción de menú—, al botón del paso anterior;
+ * o al selector `returnTo`). WCAG 2.1.2, 2.4.3; APG «dialog» y «menu».
  */
 async function auditKeyboard(tab, width, path, layer, triggers, report) {
   const modal = await tab.$eval(layer.scope, (el) => el.getAttribute('aria-modal') === 'true');
@@ -400,10 +439,30 @@ async function auditKeyboard(tab, width, path, layer, triggers, report) {
       document.querySelector(scope)?.querySelector('button, a[href], input, select, textarea')?.focus({ preventScroll: true });
     }, layer.scope);
   }
-  await tab.keyboard.press('Escape');
+  const how = layer.close ? `«${layer.close.replace(/^texto\^?=/, '')}»` : 'Escape';
+  if (layer.close) {
+    const { el } = await locate(tab, layer.close, layer.closeIn ?? layer.scope);
+    if (!el) {
+      report('focus', 'close', `el panel no tiene el botón ${how}`);
+      return;
+    }
+    await el.focus();
+    await el.click();
+    await el.dispose();
+  } else {
+    await tab.keyboard.press('Escape');
+  }
   await pause(200);
   if ((await tab.$(layer.scope)) !== null) {
-    report('focus', 'escape', 'Escape no cierra la capa');
+    report('focus', 'escape', `${how} no cierra la capa`);
+    return;
+  }
+  if (layer.returnTo) {
+    const back = await tab.evaluate((selector) => {
+      const a = document.activeElement;
+      return a !== null && a !== document.body && a.closest(selector) !== null;
+    }, layer.returnTo);
+    if (!back) report('focus', 'focus-return', `tras ${how} el foco queda en ${await focusWhere(tab)} (se esperaba ${layer.returnTo})`);
     return;
   }
   let expected = null;
@@ -418,13 +477,7 @@ async function auditKeyboard(tab, width, path, layer, triggers, report) {
     if (el.matches(focusable)) return false;
     return a !== null && a !== document.body && (el.contains(a) || (el.parentElement?.contains(a) ?? false));
   }, expected) : false;
-  if (!returned) {
-    const where = await tab.evaluate(() => {
-      const a = document.activeElement;
-      return a ? a.tagName.toLowerCase() + (a.className && typeof a.className === 'string' ? '.' + a.className.trim().split(/\s+/)[0] : '') : 'nada';
-    });
-    report('focus', 'focus-return', `tras Escape el foco queda en ${where}`);
-  }
+  if (!returned) report('focus', 'focus-return', `tras ${how} el foco queda en ${await focusWhere(tab)}`);
 }
 
 /**
@@ -563,8 +616,8 @@ for (const width of WIDTHS) {
       await auditControls(tab, width, path, null, counters);
       if (width <= 480) await auditFocusObscured(tab, width, path, counters);
       for (const layer of LAYERS.filter((l) => l.path === path && (!l.widths || l.widths.includes(width)))) {
-        // La capa anterior se cerró con Escape; si algo quedó abierto se recarga la página.
-        if (await tab.$('[role="dialog"], [role="alertdialog"], [role="menu"], .main-nav.open') !== null) {
+        // La capa anterior se cerró con Escape o con su «Cancelar»; si algo quedó abierto se recarga la página.
+        if (await tab.$(`[role="dialog"], [role="alertdialog"], [role="menu"], ${ANY_LAYER}`) !== null) {
           try {
             await tab.goto(base + path, { waitUntil: 'networkidle2', timeout: 30000 });
           } catch {
@@ -579,11 +632,13 @@ for (const width of WIDTHS) {
           continue;
         }
         counters.layers++;
-        await auditControls(tab, width, path, layer.scope, counters);
-        await auditKeyboard(tab, width, path, layer, triggers, (state, metric, value) => {
+        const report = (state, metric, value) => {
           counters.findings++;
           console.log(`${width}\t-\t${path} ${layer.scope}\t${state}\t${layer.scope}\t${metric}\t${value}`);
-        });
+        };
+        await auditFocusEnter(tab, layer, report);
+        await auditControls(tab, width, path, layer.scope, counters);
+        await auditKeyboard(tab, width, path, layer, triggers, report);
         for (const t of triggers) await t.dispose();
       }
     }

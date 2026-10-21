@@ -58,7 +58,12 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   apilamiento) siga presente. Y en cada capa abierta prueba el **teclado**: en un
   modal, doce Tab no salen de él (`tab-trap`); Escape la cierra (`escape`) y el
   foco vuelve al botón que la abrió o, si ese botón era una opción de menú que ya
-  no existe, al botón del menú (`focus-return`). Las capas incluyen los diálogos
+  no existe, al botón del menú (`focus-return`). Los diálogos y los **paneles en
+  línea** que sustituyen a su botón (editar un mensaje del hilo o del muro, «Editar
+  perfil», editar un foro, renombrar o añadir sinónimo a una etiqueta) tienen además
+  que recibir el foco al abrirse (`focus-enter`); los paneles se cierran con su
+  «Cancelar» (`close`, buscado dentro del panel o de `closeIn`; si falta, `close`) y el
+  foco debe volver al botón que indica `returnTo` (U-61). Las capas incluyen los diálogos
   que preceden a una acción (eliminar mensaje, suspender cuenta): medirlos no la
   ejecuta, porque nunca se pulsa Enter y Escape cancela. A 390 px mide además el
   **tamaño de los objetivos** (`target-size`, WCAG 2.5.8): un control de menos de

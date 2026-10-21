@@ -877,6 +877,17 @@ Alcance: `appReturnFocus` sobre selectores formados con ids numéricos de mensaj
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima cuarta pasada (2026-10-21, v2.141.23): herramienta de estados
+
+Alcance: solo `tools/ui-audit/states.mjs` (herramienta local, fuera del artefacto desplegado): los
+pasos nuevos abren paneles de edición y los cierran con «Cancelar» sin guardar ni enviar nada; el
+selector `closeIn` y `returnTo` son constantes del fichero y se evalúan con `querySelector` en el
+navegador de pruebas. Sin cambios en API, SPA ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

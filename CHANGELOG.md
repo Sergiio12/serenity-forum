@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.23] — 2026-10-21
+
+### Cambiado
+
+- **Batería de estados** (U-61): `states.mjs` comprueba de forma permanente que los diálogos y los
+  paneles en línea reciben el foco al abrirse (`focus-enter`) y que los paneles con «Cancelar»
+  (editar mensaje del hilo o del muro, «Editar perfil», editar foro, renombrar y sinónimo de etiqueta)
+  devuelven el foco a su botón (`close`, `closeIn`, `returnTo` en `LAYERS`). Sin cambios en la
+  aplicación.
+
 ## [2.141.22] — 2026-10-21
 
 ### Corregido
