@@ -162,6 +162,15 @@ html[data-theme='dark'] {
 html { color-scheme: light; }
 html[data-theme='dark'] { color-scheme: dark; }
 
+/* Al llegar con Tab a un control, o al enfocar un campo, el navegador desplaza lo justo para que
+   asome: quedaba bajo la cabecera pegajosa o bajo la barra inferior del móvil (U-52). El relleno
+   de desplazamiento reserva esas franjas en todo desplazamiento programado (foco, anclas,
+   scrollIntoView). */
+html {
+  scroll-padding-top: calc(var(--nav-height, 60px) + 0.5rem);
+  scroll-padding-bottom: calc(var(--dock-h, 0px) + 0.5rem);
+}
+
 /* Placas de rango, equipo y administrador: sus tokens viven en un partial (la hoja roza el tope de líneas). */
 @include meta.load-css('badges');
 
@@ -582,35 +591,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-bright)
   &.warn { color: var(--warn); }
 }
 
-/* ---------- Alerts (inline messages) ---------- */
-
-.alert {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  border-radius: var(--radius);
-  padding: 0.5rem 0.7rem;
-  font-size: 0.88rem;
-  border: 1px solid transparent;
-}
-
-.alert-danger {
-  background: var(--danger-soft);
-  border-color: rgba(194, 46, 50, 0.3);
-  color: var(--danger-text);
-}
-
-.alert-info {
-  background: var(--accent-soft);
-  border-color: rgba(79, 174, 131, 0.3);
-  color: var(--accent);
-}
-
-.alert-success {
-  background: var(--brand-soft);
-  border-color: rgba(46, 125, 50, 0.3);
-  color: var(--brand);
-}
+/* Avisos en línea (.alert-*): en su partial, cargado aquí para conservar la cascada. */
+@include meta.load-css('alerts');
 
 /* ---------- Utility ---------- */
 

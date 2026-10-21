@@ -769,6 +769,17 @@ forzado). Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima quinta pasada (2026-10-21, v2.141.14): foco no oculto
+
+Alcance: dos propiedades CSS en `html`, un partial de estilos movido sin cambios y una métrica en
+`states.mjs`. Sin plantillas, API ni dependencias. `npm audit --omit=dev` 0. Relevante para la
+seguridad de uso: con teclado en móvil, los botones de envío y los enlaces de ayuda del pie (024,
+112) quedaban bajo la barra al recibir el foco; ahora son visibles al llegar a ellos. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.14] — 2026-10-21
+
+### Corregido
+
+- **Foco oculto al navegar con Tab** (U-52, WCAG 2.4.11): el control enfocado quedaba bajo la cabecera
+  pegajosa o bajo la barra inferior del móvil (unas 200 paradas de Tab en las 28 rutas a 390×667 con
+  letra ampliada; 24 controles con la letra por defecto). `scroll-padding` en `html` reserva ambas
+  franjas en todo desplazamiento programado.
+
+### Añadido
+
+- `states.mjs`: métrica `focus-obscured` (recorrido con Tab a lo ancho de móvil).
+
+### Interno
+
+- Los avisos en línea (`.alert-*`) pasan a `styles/_alerts.scss` (tope de 1000 líneas de `styles.scss`).
+
 ## [2.141.13] — 2026-10-21
 
 ### Corregido

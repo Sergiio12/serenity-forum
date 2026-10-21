@@ -415,6 +415,44 @@ async function auditKeyboard(tab, width, path, layer, triggers, report) {
   }
 }
 
+/**
+ * Foco no oculto (WCAG 2.4.11): recorre la página con Tab y señala el control que, al recibir el
+ * foco, queda bajo la cabecera pegajosa o bajo la barra inferior del móvil (el navegador solo
+ * desplaza lo justo para que asome; `scroll-padding` en `html` reserva esas franjas). Un control
+ * más alto que el hueco libre no puede caber entero y se exime, igual que las áreas de texto (el
+ * navegador trae a la vista el cursor, no la caja). Solo a lo ancho de móvil.
+ */
+async function auditFocusObscured(tab, width, path, counters) {
+  const count = await tab.evaluate(() => [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]
+    .filter((e) => e.getClientRects().length && !e.closest('.site-header, .mobile-dock, .skip-link, .staff-bar')).length);
+  await tab.evaluate(() => window.scrollTo(0, 0));
+  const seen = new Set();
+  for (let i = 0; i < Math.min(count + 12, 80); i++) {
+    await tab.keyboard.press('Tab');
+    const hit = await tab.evaluate(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body || a.closest('.site-header, .mobile-dock, .skip-link, .staff-bar')) return null;
+      // En un área de texto el navegador trae a la vista el cursor (las primeras líneas), no la caja.
+      if (a.tagName === 'TEXTAREA' || a.isContentEditable) return null;
+      const b = a.getBoundingClientRect();
+      const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+      const dock = document.querySelector('.mobile-dock');
+      const dockTop = dock && getComputedStyle(dock).display !== 'none' && dock.getBoundingClientRect().top < innerHeight
+        ? dock.getBoundingClientRect().top : innerHeight;
+      if (b.height > dockTop - header - 16) return null;
+      if (b.top >= header - 1 && b.bottom <= dockTop + 1) return null;
+      const cls = typeof a.className === 'string' && a.className ? '.' + a.className.trim().split(/\s+/)[0] : '';
+      return `${a.tagName.toLowerCase()}${cls} «${(a.textContent || a.getAttribute('aria-label') || '').trim().slice(0, 18)}»: ${b.top < header ? 'bajo la cabecera' : 'bajo la barra inferior'} (${Math.round(b.top)}–${Math.round(b.bottom)} px)`;
+    });
+    if (hit && !seen.has(hit)) {
+      seen.add(hit);
+      counters.findings++;
+      console.log(`${width}\t-\t${path}\tfocus\t${hit.split(':')[0]}\tfocus-obscured\t${hit.split(': ')[1]}`);
+    }
+  }
+  await tab.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+}
+
 /** Mide todos los controles (o los de `root`) de la pestaña en los dos temas. */
 async function auditControls(tab, width, path, root, counters) {
   const where = root ? `${path} ${root}` : path;
@@ -511,6 +549,7 @@ for (const width of WIDTHS) {
       await tab.addStyleTag({ content: FREEZE });
       await tab.evaluate(installHelpers);
       await auditControls(tab, width, path, null, counters);
+      if (width <= 480) await auditFocusObscured(tab, width, path, counters);
       for (const layer of LAYERS.filter((l) => l.path === path && (!l.widths || l.widths.includes(width)))) {
         // La capa anterior se cerró con Escape; si algo quedó abierto se recarga la página.
         if (await tab.$('[role="dialog"], [role="alertdialog"], [role="menu"], .main-nav.open') !== null) {

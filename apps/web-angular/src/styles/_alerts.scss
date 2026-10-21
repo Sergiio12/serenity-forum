@@ -1,0 +1,32 @@
+/* Avisos en línea (`.alert`, `.alert-danger|info|success`). Separados de
+   styles.scss por tamaño (tope de 1000 líneas del guard); se cargan con
+   meta.load-css en el mismo punto de la cascada. */
+
+.alert {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.7rem;
+  font-size: 0.88rem;
+  border: 1px solid transparent;
+}
+
+.alert-danger {
+  background: var(--danger-soft);
+  border-color: rgba(194, 46, 50, 0.3);
+  color: var(--danger-text);
+}
+
+.alert-info {
+  background: var(--accent-soft);
+  border-color: rgba(79, 174, 131, 0.3);
+  color: var(--accent);
+}
+
+.alert-success {
+  background: var(--brand-soft);
+  border-color: rgba(46, 125, 50, 0.3);
+  color: var(--brand);
+}
+

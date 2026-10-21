@@ -57,7 +57,11 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   24×24 px con otro a menos de 12 px de su centro; los enlaces dentro de una frase
   quedan exentos. Para «cubierto» y tamaño cuentan también los enlaces sueltos, no
   solo los botones. «Cubierto» señala también el control que ni desplazando llega a
-  la pantalla (una capa fija más alta o más ancha que la ventana). Al final hace una pasada de **reflujo** (WCAG 1.4.10): a 320 px
+  la pantalla (una capa fija más alta o más ancha que la ventana). A lo ancho de móvil
+  recorre además cada ruta con Tab (**`focus-obscured`**, WCAG 2.4.11): el control que al
+  recibir el foco queda bajo la cabecera pegajosa o bajo la barra inferior; se eximen las
+  áreas de texto (el navegador trae el cursor, no la caja) y lo más alto que el hueco libre.
+  Al final hace una pasada de **reflujo** (WCAG 1.4.10): a 320 px
   con la letra por defecto, a 390 px con la letra del navegador a 20 px y a 768 px
   con la letra a 24 px, ninguna ruta puede desplazarse en horizontal; si lo hace,
   señala el elemento más externo que asoma fuera de una tira con desplazamiento

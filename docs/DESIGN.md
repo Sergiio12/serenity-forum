@@ -172,6 +172,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 - **Capas flotantes pequeñas** (selector de reacciones y similares): centradas en su botón por
   CSS y con `appKeepOnScreen`, que al abrirse mide si asoman por un borde y publica la corrección
   en `--keep-on-screen-shift` (la hoja la suma a su `transform`). Cuando caben no cambia nada (U-50).
+- **Foco nunca oculto** (2.4.11): `html { scroll-padding-top: cabecera + 0.5rem; scroll-padding-bottom:
+  barra + 0.5rem }` reserva las franjas fijas en todo desplazamiento programado (Tab, foco de un
+  campo, anclas, `scrollIntoView`), así que un control enfocado no queda bajo la cabecera ni bajo la
+  barra inferior (U-52). Nada más necesita `scroll-margin` propio.
 - **Ficha de miembro**: flotante y fija; el servicio calcula su altura máxima con el hueco real
   entre el ancla y el borde de la ventana (descontando la barra inferior) y la ficha se desplaza
   dentro; desplazarla no la cierra (sí cualquier otro desplazamiento) y Escape devuelve el foco al
