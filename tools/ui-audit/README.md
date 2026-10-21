@@ -31,7 +31,8 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   fondo no se distingue del panel (1.4.11) y si el foco deja algún rastro
   visible (2.4.7). Mide a 1366 y 390 px (`SERENITY_STATES_WIDTHS`), con la letra
   por defecto del navegador que se pida (`SERENITY_STATES_FONT=20` para la batería
-  entera con la letra ampliada, como en U-49), abre las
+  entera con la letra ampliada, como en U-49) y la altura de ventana que se pida
+  (`SERENITY_STATES_HEIGHT=667`, un teléfono pequeño, como en U-50), abre las
   capas que solo existen tras un clic (`LAYERS`: menús de la cabecera, ficha
   de reacciones, selector, menú «…», denuncia, aviso, prefijo y etiquetas,
   herramientas de moderación) y pasa además por **todo el texto estático**
@@ -53,7 +54,8 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   **tamaño de los objetivos** (`target-size`, WCAG 2.5.8): un control de menos de
   24×24 px con otro a menos de 12 px de su centro; los enlaces dentro de una frase
   quedan exentos. Para «cubierto» y tamaño cuentan también los enlaces sueltos, no
-  solo los botones. Al final hace una pasada de **reflujo** (WCAG 1.4.10): a 320 px
+  solo los botones. «Cubierto» señala también el control que ni desplazando llega a
+  la pantalla (una capa fija más alta o más ancha que la ventana). Al final hace una pasada de **reflujo** (WCAG 1.4.10): a 320 px
   con la letra por defecto, a 390 px con la letra del navegador a 20 px y a 768 px
   con la letra a 24 px, ninguna ruta puede desplazarse en horizontal; si lo hace,
   señala el elemento más externo que asoma fuera de una tira con desplazamiento

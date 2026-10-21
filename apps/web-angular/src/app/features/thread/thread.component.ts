@@ -41,6 +41,7 @@ import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edi
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
 import { MenuKeysDirective } from '../../shared/menu-keys/menu-keys.directive';
+import { KeepOnScreenDirective } from '../../shared/keep-on-screen/keep-on-screen.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage } from '../../core/problem-detail';
 import { REACTION_KINDS, reactionIcon, reactionLabel } from '../../core/reaction-kinds';
@@ -77,6 +78,7 @@ const REPLY_MAX_LENGTH = 20000;
   imports: [TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
     ThreadDecorateDialogComponent, ThreadStaffToolsComponent, ThreadInlineModComponent, MenuKeysDirective,
+    KeepOnScreenDirective,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],

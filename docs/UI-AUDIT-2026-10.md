@@ -110,7 +110,7 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
-## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.11)
+## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.12)
 
 Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
 hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
@@ -152,6 +152,8 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 
 | U-49 | Menú principal bajo la barra inferior; chapa y cifras con la letra ampliada (`app.component.scss`, `rank-badge`, `thread`, `leaderboard`; `states.mjs`) | Primera batería completa de `states.mjs` con la letra real del navegador a 20 px (`SERENITY_STATES_FONT`, nuevo): «cubierto» cazó que en el menú principal abierto a 390 px «Marcadores» y «Mensajes» quedaban debajo de la barra inferior fija (el panel es `position: absolute` bajo la cabecera pegajosa, sin altura máxima: 877 px de catorce destinos en una pantalla de 900). Comprobado con `git stash`, el defecto ya existía **con la letra por defecto** en un teléfono de 390×667 px: «Vigilados», «Marcadores» y «Mensajes» bajo la barra, sin forma de llegar a ellos (el panel acompaña a la cabecera al desplazarse). Además, a 360 px con letra a 20 px (Android con letra «grande»), la ficha compacta del autor en el hilo (la chapa de rango no encogía) y las cifras de la clasificación (tres `span` en una fila `nowrap`) desplazaban la página 10 y 14 px. | Menú: `max-height: calc(100dvh - var(--nav-height) - var(--dock-h))`, `overflow-y: auto`, `overscroll-behavior: contain` (el panel se desplaza él; a 667 px el último destino se alcanza). Ficha del autor: columnas `minmax(0, max-content)` para nombre y chapa con `justify-content: start` (sin `1fr`, el hueco iba a la columna del avatar y corría la fila 66 px: detectado por las capturas y corregido antes de cerrar); la chapa (`:host` `inline-block; max-width: 100%`, `.rank` con `text-overflow: ellipsis`) ya no ensancha nada; en la pareja «EquipoSerenidad / STAFF» la chapa queda entera y el nombre se recorta. Clasificación: `.figures` con `flex-wrap` y `nowrap` por cifra. Resultado: `states.mjs` 0 a 390/20 (claro, admin; oscuro, miembro), a 1366/20 y a 390/16; reflujo 0 a 360/20 en las 28 rutas; capturas con letra por defecto idénticas salvo presencia y contadores (≤ 0.13 %). Fuera de alcance: 360 px con letra a 24 px (16 em de ancho útil: cabecera de visita, caja de búsqueda y chapas vuelven a asomar). |
 
+| U-50 | Menú de cuenta bajo la barra y selector de reacciones fuera de pantalla en teléfono bajo con letra ampliada (`app.component.scss`, `thread`, `keep-on-screen.directive.ts`; `states.mjs`) | Batería de `states.mjs` en ventana de **390×667** (`SERENITY_STATES_HEIGHT`, nuevo) con letra a 20 px, y «cubierto» ampliado para señalar el control que ni desplazando llega a la pantalla (antes `elementFromPoint` devolvía `null` fuera de la ventana y el caso pasaba en silencio). Dos hallazgos: en el menú de cuenta «Cerrar sesión» quedaba bajo la barra inferior (el `.dropdown` no tenía altura máxima) y en el selector de reacciones «Me gusta» y «Guau» quedaban 41 px fuera del borde izquierdo: el selector se centra en su botón y, con la letra ampliada, el pie del primer mensaje envuelve y deja el botón a 51 px del borde. Con la letra por defecto todos los selectores cabían (botón a ≥ 173 px) y a 667 px de alto la batería daba 0. | `.dropdown`: `max-height: calc(100dvh - cabecera - barra - 0.75rem)`, `overflow: hidden auto`, `overscroll-behavior: contain`. Directiva `appKeepOnScreen` (3 pruebas Jest): mide el selector al renderizarse y, si asoma, publica `--keep-on-screen-shift`, que `.picker` suma a su `translateX(-50%)`; cuando cabe no toca nada. Resultado: 0 hallazgos a 390×667/20 (claro admin, oscuro miembro), a 390×900/16 y en las capas de `/` y `/t/4`; los cuatro diálogos (denuncia, aviso, suspensión, prefijo) ya cabían a 667 px con letra ampliada. Capturas con letra por defecto: solo presencia y contadores (las dos reglas tocadas afectan a capas que no están abiertas en ninguna captura). |
+
 ## Lo que queda
 
 - Página de miembro: la hoja se ha partido en `profile.component.scss` (724
@@ -170,7 +172,7 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
   objetivos táctiles (U-45) y el reflujo a 320 px y con letra ampliada (U-46, con
   todo el texto en `rem` desde U-47 y los cortes en `em` desde U-48),
   dan 0 hallazgos con la cuenta de administración y con la de un miembro, en los
-  cuatro temas (U-40–U-49), también con la letra del navegador a 20 px. Fuera del guion quedan solo los estados que dependen de datos que
+  cuatro temas (U-40–U-50), también con la letra del navegador a 20 px y en una ventana de 667 px de alto. Fuera del guion quedan solo los estados que dependen de datos que
   la demo no tiene (muro con publicaciones ajenas, historial de ediciones).
 - Barra inferior: se retira al bajar (U-30); medir en uso real si los umbrales
   (160 px / 12 px) molestan en pantallas muy cortas.

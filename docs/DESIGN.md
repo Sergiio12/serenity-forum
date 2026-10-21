@@ -169,7 +169,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   `html`, así que quien la sube en los ajustes (a 24 px, por ejemplo) ve la disposición de una
   pantalla un 50 % más estrecha, que es la que le cabe; con la letra por defecto el corte cae
   en el mismo píxel que antes. `states.mjs` lo comprueba a 768 px con letra a 24 px.
-- **Capas y altura**: una capa anclada a la cabecera (menú principal abierto, menús) lleva
+- **Capas flotantes pequeñas** (selector de reacciones y similares): centradas en su botón por
+  CSS y con `appKeepOnScreen`, que al abrirse mide si asoman por un borde y publica la corrección
+  en `--keep-on-screen-shift` (la hoja la suma a su `transform`). Cuando caben no cambia nada (U-50).
+- **Capas y altura**: una capa anclada a la cabecera (menú principal abierto, menús desplegables) lleva
   `max-height: calc(100dvh - var(--nav-height) - var(--dock-h))` y `overflow-y: auto`: en un
   teléfono de 667 px de alto, o con la letra ampliada, catorce destinos no caben y los últimos
   quedaban bajo la barra inferior (U-49). Un nombre y su chapa en la misma fila van en columnas

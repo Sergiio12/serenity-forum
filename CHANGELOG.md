@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.12] — 2026-10-21
+
+### Corregido
+
+- **Menú de cuenta y selector de reacciones en teléfono bajo con letra ampliada** (U-50): «Cerrar
+  sesión» quedaba bajo la barra inferior (los desplegables de la cabecera tienen ahora altura máxima
+  y se desplazan) y las dos primeras reacciones del selector quedaban fuera del borde izquierdo
+  (nueva directiva `appKeepOnScreen`, que lo recoloca solo cuando asoma).
+
+### Añadido
+
+- `states.mjs`: `SERENITY_STATES_HEIGHT` (ventana baja) y «cubierto» señala el control que no llega a
+  la pantalla ni desplazando.
+
 ## [2.141.11] — 2026-10-21
 
 ### Corregido

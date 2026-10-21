@@ -355,7 +355,8 @@
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
-  transform: translateX(-50%);
+  /* Centrado en su botón; si asoma por un borde, appKeepOnScreen lo corrige (U-50). */
+  transform: translateX(calc(-50% + var(--keep-on-screen-shift, 0px)));
   z-index: 40;
   display: grid;
   grid-template-columns: repeat(3, 1fr);

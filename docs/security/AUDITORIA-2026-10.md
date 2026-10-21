@@ -743,6 +743,19 @@ alcanzan con teclado y con el dedo. Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima tercera pasada (2026-10-21, v2.141.12): desplegables y selector
+
+Alcance: una regla de altura en `app.component.scss`, una directiva nueva de 40 líneas que solo lee
+`getBoundingClientRect` y escribe una variable CSS en su propio elemento (sin entrada externa, sin
+HTML), su hoja asociada y dos variables de entorno en `states.mjs`. Sin API ni dependencias. `npm
+audit --omit=dev` 0. Relevante para la seguridad de uso: «Cerrar sesión» era el control tapado en
+teléfonos bajos con letra ampliada; ahora se alcanza (el cierre de sesión seguía disponible desde
+Ajustes). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

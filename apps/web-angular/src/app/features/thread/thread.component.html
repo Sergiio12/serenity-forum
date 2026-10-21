@@ -222,7 +222,7 @@
                       <app-icon name="smile-plus" [size]="15" />
                     </button>
                     @if (reactionPickerFor() === post.id) {
-                      <span class="picker">
+                      <span class="picker" appKeepOnScreen>
                         @for (kind of reactionKinds; track kind) {
                           <button type="button" class="picker-option"
                                   [class.mine]="post.myReaction === kind"
