@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.16] — 2026-10-21
+
+### Corregido
+
+- **Campos sin nombre accesible** (U-54, WCAG 1.3.1/4.1.2): las cajas de respuesta y edición del hilo,
+  la respuesta en conversación, el muro del perfil, la firma y el motivo de edición solo tenían
+  placeholder. Ahora llevan nombre (`aria-label`); la firma recupera además su placeholder.
+- **Alta y restablecer contraseña**: la pista, el estado en vivo y el error de cada campo van asociados
+  con `aria-describedby`, y el campo inválido lleva `aria-invalid`.
+
+### Añadido
+
+- `PostEditorComponent`: entrada `label`.
+- `ui-audit` (`audit.mjs`): `a11y-name` cubre los campos y `a11y-describe` vigila las pistas y errores
+  de campo; mide también las tres rutas de invitado.
+
 ## [2.141.15] — 2026-10-21
 
 ### Corregido

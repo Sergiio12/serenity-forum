@@ -29,12 +29,14 @@
       <div class="form-field">
         <label for="username">{{ 'Nombre de usuario (obligatorio y único)' | t }}</label>
         <input id="username" type="text" name="username" autocomplete="username" spellcheck="false"
-               [ngModel]="username()" (ngModelChange)="onUsernameInput($event)" required />
-        <span class="field-hint">
+               [ngModel]="username()" (ngModelChange)="onUsernameInput($event)" required
+               [attr.aria-invalid]="usernameInvalid() || usernameStatus() === 'taken' || usernameStatus() === 'invalid' ? true : null"
+               [attr.aria-describedby]="usernameDescribedBy()" />
+        <span class="field-hint" id="username-hint">
           {{ 'Es tu identidad en todo el foro: publicaciones, likes, sanciones… Nadie más podrá usarlo. De 3 a 20 caracteres: letras, números o guion bajo.' | t }}
         </span>
         @if (usernameStatus() !== 'idle') {
-          <span class="username-status" [class]="usernameStatus()">
+          <span class="username-status" id="username-status" [class]="usernameStatus()">
             @if (usernameStatus() === 'free') {
               <app-icon name="check" [size]="12" />
             } @else if (usernameStatus() === 'taken' || usernameStatus() === 'invalid') {
@@ -44,7 +46,7 @@
           </span>
         }
         @if (usernameInvalid()) {
-          <span class="field-error">{{ 'Revisa el nombre de usuario: 3–20 caracteres sin espacios.' | t }}</span>
+          <span class="field-error" id="username-error">{{ 'Revisa el nombre de usuario: 3–20 caracteres sin espacios.' | t }}</span>
         }
       </div>
 
@@ -57,18 +59,20 @@
       <div class="form-field">
         <label for="password">{{ 'Contraseña (mínimo 10 caracteres, con mayúsculas, minúsculas y números, sin tu nombre ni tu correo)' | t }}</label>
         <input id="password" type="password" name="password" autocomplete="new-password"
-               [ngModel]="password()" (ngModelChange)="password.set($event)" required />
+               [ngModel]="password()" (ngModelChange)="password.set($event)" required
+               [attr.aria-invalid]="passwordInvalid() ? true : null"
+               [attr.aria-describedby]="passwordInvalid() ? 'password-error' : null" />
         @if (passwordInvalid()) {
-          <span class="field-error">{{ passwordMessage() }}</span>
+          <span class="field-error" id="password-error">{{ passwordMessage() }}</span>
         }
       </div>
 
       @if (accessMode() === 'PRIVATE') {
         <div class="form-field">
           <label for="invite">{{ 'Código de invitación' | t }}</label>
-          <input id="invite" type="text" name="inviteCode" maxlength="32" autocomplete="off"
+          <input id="invite" type="text" name="inviteCode" maxlength="32" autocomplete="off" aria-describedby="invite-hint"
                  [attr.placeholder]="'XXXX-XXXX-XXXX' | t" [ngModel]="inviteCode()" (ngModelChange)="inviteCode.set($event)" />
-          <span class="field-hint muted">{{ 'Este foro es privado: la administración te habrá dado un código de un solo uso.' | t }}</span>
+          <span class="field-hint muted" id="invite-hint">{{ 'Este foro es privado: la administración te habrá dado un código de un solo uso.' | t }}</span>
         </div>
       }
 

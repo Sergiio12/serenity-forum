@@ -64,7 +64,7 @@
       } @else {
         <div class="card-body composer">
           <app-post-editor [(value)]="replyBody" [rows]="3" [maxLength]="maxLength" (saveShortcut)="send()"
-                           [placeholder]="'Escribe un mensaje amable…' | t" />
+                           [label]="'Tu mensaje' | t" [placeholder]="'Escribe un mensaje amable…' | t" />
           <div class="composer-foot">
             <span class="hint" [class.over]="overLimit" aria-live="polite">
               {{ 'Ctrl+Enter para enviar' | t }}

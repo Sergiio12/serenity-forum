@@ -70,9 +70,9 @@ export type PasswordResetMode = 'request' | 'confirm';
             <form (ngSubmit)="submit()">
               <div class="form-field">
                 <label for="password">{{ 'Contraseña nueva' | t }}</label>
-                <input id="password" type="password" name="password" autocomplete="new-password"
+                <input id="password" type="password" name="password" autocomplete="new-password" aria-describedby="password-hint"
                        [ngModel]="password()" (ngModelChange)="password.set($event)" required />
-                <span class="field-hint">{{ 'De 10 a 72 caracteres, con mayúscula, minúscula y número; sin tu nombre de usuario dentro.' | t }}</span>
+                <span class="field-hint" id="password-hint">{{ 'De 10 a 72 caracteres, con mayúscula, minúscula y número; sin tu nombre de usuario dentro.' | t }}</span>
               </div>
               @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
               <button class="btn btn-primary btn-block" type="submit" [disabled]="sending() || !password()">

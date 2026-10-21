@@ -792,6 +792,19 @@ pasaba por la plantilla escapado). Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima séptima pasada (2026-10-21, v2.141.16): nombres accesibles y pistas asociadas
+
+Alcance: atributos ARIA (`aria-label`, `aria-describedby`, `aria-invalid`) sobre campos ya
+existentes, una entrada `label` en `PostEditorComponent` y dos reglas en `audit.mjs`. Sin API ni
+dependencias; cinco cadenas nuevas en el catálogo (texto fijo, sin datos de usuario salvo el nombre
+público del perfil en el muro, que ya se interpolaba en el placeholder). `npm audit --omit=dev` 0.
+`aria-invalid` en el alta se deriva del formato y de la disponibilidad que la API ya devolvía: no
+revela nada nuevo. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

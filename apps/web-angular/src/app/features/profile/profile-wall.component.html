@@ -3,6 +3,7 @@
     <div class="wall-composer">
       <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="44" />
       <app-post-editor [(value)]="composer" [rows]="2" [maxLength]="1000"
+                       [label]="'Mensaje para el perfil de {name}' | t: { name: username() }"
                        [placeholder]="'Escribe algo en el perfil de {name}…' | t: { name: username() }" />
       <button class="btn btn-primary btn-sm" type="button"
               [disabled]="sending() || composer().trim().length === 0" (click)="publish()">

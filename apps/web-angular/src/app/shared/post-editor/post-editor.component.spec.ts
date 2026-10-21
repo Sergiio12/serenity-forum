@@ -148,6 +148,14 @@ describe('PostEditorComponent maxLength', () => {
     expect(counter()?.classList.contains('over')).toBe(false);
   });
 
+  it('names the textarea through `label` and leaves no aria-label behind when none is given', () => {
+    fixture.detectChanges();
+    expect(textarea().hasAttribute('aria-label')).toBe(false);
+    fixture.componentRef.setInput('label', 'Tu respuesta');
+    fixture.detectChanges();
+    expect(textarea().getAttribute('aria-label')).toBe('Tu respuesta');
+  });
+
   it('flags text pasted past the ceiling so the server rejection is not a surprise', () => {
     fixture.componentRef.setInput('maxLength', 100);
     fixture.componentRef.setInput('value', 'x'.repeat(101));

@@ -1,11 +1,13 @@
 // Mide la interfaz real y lista lo que un ojo tarda en ver: botones hermanos
 // con alturas o radios distintos, objetivos interactivos de menos de 24 px,
-// elementos que desbordan la pantalla y botones sin nombre accesible.
+// elementos que desbordan la pantalla, botones y campos sin nombre accesible y
+// pistas o errores de campo que el campo no anuncia (`aria-describedby`).
 //
 //   SERENITY_BASE=http://localhost:4200 SERENITY_API=http://localhost:8080 npm run audit
 //
 // Salida: TSV (ancho, ruta, regla, contenedor, detalle). Los enlaces de texto
-// dentro de párrafos y listas no cuentan como objetivos pequeños.
+// dentro de párrafos y listas no cuentan como objetivos pequeños. Las rutas de
+// invitado (acceso, alta, contraseña olvidada) se miden sin sesión.
 import { launch, signIn, spanish, PAGES, GUEST_ONLY, VIEWPORTS } from './browser.mjs';
 
 const base = process.env.SERENITY_BASE ?? 'http://localhost:4200';
@@ -55,6 +57,19 @@ function measure() {
   document.querySelectorAll('button').forEach((b) => {
     if (visible(b) && !b.textContent.trim() && !b.getAttribute('aria-label') && !b.getAttribute('title')) out.push(['a11y-name', label(b), '']);
   });
+  // Un campo necesita nombre propio (etiqueta, aria-label o aria-labelledby): el placeholder se va al escribir.
+  const named = (el) => (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) || el.closest('label')
+    || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby');
+  document.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]), textarea, select').forEach((el) => {
+    if (visible(el) && !named(el)) out.push(['a11y-name', label(el), el.placeholder || '']);
+  });
+  // La pista o el error que acompaña a un campo se anuncia con él solo si el campo lo apunta con aria-describedby.
+  document.querySelectorAll('.form-field .field-hint:not([aria-hidden="true"]), .form-field .field-error').forEach((note) => {
+    const controls = [...note.closest('.form-field').querySelectorAll('input:not([type=hidden]), textarea, select')];
+    if (controls.length !== 1 || !visible(note)) return;
+    const ids = (controls[0].getAttribute('aria-describedby') || '').split(/\s+/);
+    if (!note.id || !ids.includes(note.id)) out.push(['a11y-describe', label(controls[0]), note.textContent.trim().slice(0, 40)]);
+  });
   return out.slice(0, 60);
 }
 
@@ -66,21 +81,25 @@ try {
     await page.setViewport({ width, height });
     await spanish(page);
     await signIn(page, base, api, user, password);
+    const guest = await browser.newPage(); // sin iniciar sesión: la sesión vive en sessionStorage, por pestaña
+    await guest.setViewport({ width, height });
+    await spanish(guest);
     for (const path of PAGES) {
-      if (GUEST_ONLY.includes(path)) continue;
+      const tab = GUEST_ONLY.includes(path) ? guest : page;
       try {
-        await page.goto(base + path, { waitUntil: 'networkidle0', timeout: 30000 });
+        await tab.goto(base + path, { waitUntil: 'networkidle0', timeout: 30000 });
       } catch (error) {
         console.log(`${width}\t${path}\tfail\t${error.message.slice(0, 80)}`);
         continue;
       }
       await new Promise((r) => setTimeout(r, 300));
-      for (const [rule, where, detail] of await page.evaluate(measure)) {
+      for (const [rule, where, detail] of await tab.evaluate(measure)) {
         findings += 1;
         console.log(`${width}\t${path}\t${rule}\t${where}\t${detail}`);
       }
     }
     await page.close();
+    await guest.close();
   }
 } finally {
   await browser.close();

@@ -155,8 +155,8 @@
                 {{ 'Aparece bajo cada mensaje tuyo. Se muestra tal y como la ves aquí:' | t }}
                 <strong>{{ 'negrita' | t }}</strong>, <em>{{ 'cursiva' | t }}</em>{{ ', citas y menciones incluidas.' | t }}
               </p>
-              <app-post-editor [(value)]="signature" [rows]="3" [maxLength]="300"
-                               [attr.placeholder]="'— Firmado con cariño, {name}' | t: { name: auth.user()?.username }" />
+              <app-post-editor [(value)]="signature" [rows]="3" [maxLength]="300" [label]="'Firma' | t"
+                               [placeholder]="'— Firmado con cariño, {name}' | t: { name: auth.user()?.username }" />
               @if (signature().trim()) {
                 <div class="signature-preview">
                   <span class="muted">{{ 'Vista previa:' | t }}</span>

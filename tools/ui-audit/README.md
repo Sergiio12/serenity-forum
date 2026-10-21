@@ -2,11 +2,16 @@
 
 Cinco guiones de Node sobre un Chromium sin cabeza:
 
-- `npm run audit` — recorre 23 rutas en dos anchos (1366 y 390 px) con la
-  sesión de un miembro de demostración y lista, en TSV, lo que rompe la
+- `npm run audit` — recorre las 28 rutas en dos anchos (1366 y 390 px) con la
+  sesión de un miembro de demostración (las tres de invitado —acceso, alta,
+  contraseña olvidada— sin sesión) y lista, en TSV, lo que rompe la
   simetría o el tacto: **botones hermanos con alturas o radios distintos**,
-  **objetivos interactivos de menos de 24 px**, **desbordes horizontales** y
-  botones sin nombre accesible.
+  **objetivos interactivos de menos de 24 px**, **desbordes horizontales**,
+  **botones y campos sin nombre accesible** (`a11y-name`; el placeholder no
+  cuenta: se va al escribir) y **pistas o errores de campo que el campo no
+  anuncia** (`a11y-describe`: un `.field-hint`/`.field-error` dentro de un
+  `.form-field` de un solo control exige que ese control lo apunte con
+  `aria-describedby`).
 - `npm run shots -- ./out [filtro]` — captura cada pantalla (escritorio y
   móvil, anónima y con sesión) para mirarla antes y después de un cambio.
 - `npm run snapshots -- write|check [./snapshots] [filtro]` — regresión

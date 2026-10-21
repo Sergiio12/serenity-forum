@@ -52,7 +52,7 @@ let nextEditorId = 0;
         <div class="editor-preview" [innerHTML]="renderedValue()"></div>
       } @else {
         <textarea #box [id]="inputId() || uid + '-box'" [rows]="rows()" [placeholder]="placeholder()" [(ngModel)]="value"
-                  [attr.maxlength]="maxLength()" aria-haspopup="listbox"
+                  [attr.maxlength]="maxLength()" [attr.aria-label]="label() || null" aria-haspopup="listbox"
                   [attr.aria-expanded]="suggestions().length > 0"
                   [attr.aria-controls]="suggestions().length > 0 ? uid + '-mentions' : null"
                   [attr.aria-activedescendant]="suggestions().length > 0 ? uid + '-mention-' + activeSuggestion() : null"
@@ -89,6 +89,12 @@ export class PostEditorComponent {
    * gives the label nothing to focus.
    */
   readonly inputId = input('');
+  /**
+   * Accessible name of the textarea when no `<label for>` points at it (a
+   * reply box, the wall composer, the signature). A placeholder is not a
+   * name: it vanishes as soon as the person types.
+   */
+  readonly label = input('');
   /**
    * Ceiling the API enforces on this text, when the caller knows it: the
    * textarea stops accepting characters there and a counter appears once the

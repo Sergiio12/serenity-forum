@@ -109,6 +109,20 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     expect(component.usernameMessage()).toBe('');
   }));
 
+  it('el campo de usuario anuncia su pista, su estado y su error (aria-describedby / aria-invalid)', fakeAsync(() => {
+    const component = setup();
+    const field = (): HTMLInputElement => fixture.nativeElement.querySelector('#username');
+    expect(field().getAttribute('aria-describedby')).toBe('username-hint');
+    expect(field().hasAttribute('aria-invalid')).toBe(false);
+
+    component.onUsernameInput('a');
+    fixture.detectChanges();
+    expect(field().getAttribute('aria-describedby')).toBe('username-hint username-status');
+    expect(field().getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#username-status')?.textContent).toContain('entre 3 y 20');
+    tick(500);
+  }));
+
   it('un usuario ocupado bloquea el alta sin llamar al servidor', fakeAsync(() => {
     available = false;
     const component = setup();

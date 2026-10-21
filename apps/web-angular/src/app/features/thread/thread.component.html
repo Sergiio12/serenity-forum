@@ -144,8 +144,9 @@
                 <button class="btn btn-ghost btn-sm" type="button" (click)="revealIgnored(post)">{{ 'Mostrar igualmente' | t }}</button>
               </div>
             } @else if (editingPostId() === post.id) {
-              <app-post-editor [(value)]="editBox" [rows]="6" [maxLength]="20000" (saveShortcut)="saveEdit()" />
-              <input class="edit-reason" type="text" maxlength="200"
+              <app-post-editor [(value)]="editBox" [rows]="6" [maxLength]="20000" (saveShortcut)="saveEdit()"
+                               [label]="'Texto del mensaje' | t" />
+              <input class="edit-reason" type="text" maxlength="200" [attr.aria-label]="'Motivo de la edición' | t"
                      [attr.placeholder]="'Motivo de la edición (público, opcional)' | t"
                      [value]="editReasonBox()" (input)="editReasonBox.set($any($event.target).value)" />
             } @else if (isCovered(post)) {
@@ -370,7 +371,7 @@
           }
           <div id="reply-composer">
             <app-post-editor [value]="replyBox()" (valueChange)="onReplyInput($event)" [rows]="5" [maxLength]="replyMaxLength"
-                             (saveShortcut)="sendReply()"
+                             (saveShortcut)="sendReply()" [label]="'Tu respuesta' | t"
                              [placeholder]="'Escribe con cariño. Recuerda: experiencias sí, diagnósticos no.' | t" />
           </div>
           <div class="form-field sensitive-toggle">

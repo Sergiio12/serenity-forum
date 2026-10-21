@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -77,6 +77,10 @@ export class RegisterComponent {
   readonly awaitingEmail = signal<string | null>(null);
 
   readonly usernameInvalid = signal(false);
+  /** `aria-describedby` of the username field: hint, live status and error, whichever are rendered. */
+  readonly usernameDescribedBy = computed(() => ['username-hint',
+    this.usernameStatus() !== 'idle' ? 'username-status' : '',
+    this.usernameInvalid() ? 'username-error' : ''].filter(Boolean).join(' '));
   readonly passwordInvalid = signal(false);
   /** Why the password was refused, in the same words the API would answer. */
   readonly passwordMessage = signal('');
