@@ -703,6 +703,19 @@ hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima pasada (2026-10-21, v2.141.9): tamaños de letra en `rem`
+
+Alcance: 83 líneas en 17 ficheros de la SPA, todas ellas valores de `font-size` (`git diff` filtrado
+por ese patrón deja cero líneas). Sin plantillas nuevas, sin cambios de API, sin dependencias
+nuevas. `npm audit --omit=dev` 0. Se comprobó que ningún texto de aviso (crisis, consentimiento,
+errores) cambia de tamaño con la raíz por defecto (50/50 capturas idénticas) y que con la raíz
+ampliada ninguno queda cortado ni fuera de la pantalla (reflujo 0 en 28 rutas, dos cuentas). Sin
+hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -36,7 +36,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 12.5px;
+    font-size: 0.78125rem;
 
     > span {
       opacity: 0.75;
@@ -97,13 +97,13 @@
   }
 
   .records-id {
-    font-size: 11px;
+    font-size: 0.6875rem;
     opacity: 0.7;
   }
 
   .records-muted {
     opacity: 0.55;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .col-actor {
@@ -115,7 +115,7 @@
     small {
       display: block;
       opacity: 0.7;
-      font-size: 11px;
+      font-size: 0.6875rem;
     }
   }
 
@@ -129,7 +129,7 @@
     justify-content: center;
     gap: 16px;
     margin-top: 12px;
-    font-size: 12px;
+    font-size: 0.75rem;
     opacity: 0.85;
   }
 
@@ -167,7 +167,7 @@
     margin: 0 0 12px;
 
     dt {
-      font-size: 11px;
+      font-size: 0.6875rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       opacity: 0.65;
@@ -180,7 +180,7 @@
       small {
         display: block;
         opacity: 0.7;
-        font-size: 11px;
+        font-size: 0.6875rem;
       }
     }
   }
@@ -211,7 +211,7 @@
     small {
       margin-left: auto;
       opacity: 0.7;
-      font-size: 11px;
+      font-size: 0.6875rem;
     }
   }
 
@@ -219,7 +219,7 @@
     padding: 1px 7px;
     border: 1px solid var(--border);
     border-radius: 999px;
-    font-size: 10.5px;
+    font-size: 0.65625rem;
     letter-spacing: 0.03em;
 
     &.is-deletion {

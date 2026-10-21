@@ -110,7 +110,7 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
-## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.8)
+## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.9)
 
 Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
 hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
@@ -146,6 +146,8 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 | U-45 | Objetivos táctiles de 16 px pegados a otro (`category`, `home`, `bookmarks` `.scss`; `states.mjs`) | Medida nueva `target-size` a 390 px (WCAG 2.5.8: menos de 24×24 px **y** otro objetivo a menos de 12 px del centro; los enlaces dentro de una frase están exentos). En el tablón, «quién» y «cuándo» del último mensaje iban apilados a 16 px: el pulgar que iba al último mensaje abría el perfil. En la portada, el autor de cada hilo en tendencia (18 px) quedaba pegado al título de encima; en marcadores, al partirse la línea de datos, dos autores quedaban uno sobre otro. 10 hallazgos con la hoja anterior. | Tablón: los dos enlaces en línea y con 24 px de alto en móvil. Portada: enlaces de autor `inline-block` con 4 px de relleno vertical en móvil. Marcadores: interlínea 1.85 en la línea de datos en móvil. Solo por debajo de 760 px; el escritorio no cambia. `states.mjs`: `TARGETS` (enlaces sueltos además de botones) para `covered` y `target-size`. 0 hallazgos a 390 px con administración (347 controles) y miembro (328). |
 | U-46 | Reflujo a 320 px y con la letra del navegador ampliada (`staff-notes`, `search`, `admin`, `team-activity`, `app.component.scss`; `states.mjs`) | Pasada nueva de **reflujo** (WCAG 1.4.10): a 320 px con la letra por defecto y a 390 px con la raíz a 20 px (lo que hace quien sube el tamaño en los ajustes del navegador), ninguna ruta puede desplazarse en horizontal. Cuatro rutas se desplazaban a 320 px: perfil (el formulario de notas del equipo: un `<input>` con `flex: 1` no encoge por debajo de su `size` y empujaba el botón fuera), búsqueda (misma causa en la caja), administración (misma causa en la búsqueda de miembros) y las tres pantallas de visita (`Entrar` + `Registro` en la cabecera, 10 px). En el centro de moderación la lista de actividad reservaba más de media fila para la insignia y dejaba 90 px para la frase, que se cortaba («Equip…»). El barrido con raíz a 20 px cazó además una regresión propia durante la ronda (el nombre de la marca reapareció a 390 px al mover una regla) antes de que llegara a confirmarse. | `input { flex: 1 1 10rem; min-width: 0 }` y `flex-wrap` en los tres formularios; cabecera de visita con huecos y rellenos más cortos por debajo de 340 px; lista de actividad en una columna por debajo de 420 px (insignia arriba, frase y hora debajo, `overflow-wrap: anywhere`). `states.mjs`: pasada final `reflow` (320 px raíz 16 px y 390 px raíz 20 px; `SERENITY_STATES_WIDTHS=0` la deja sola, `SERENITY_STATES_REFLOW=0` la quita) que señala el elemento más externo que asoma. Lo que queda dentro de tiras con desplazamiento propio (barra del equipo, pestañas, laterales de las consolas, tablas) no es hallazgo: se desplaza la tira, no la página. Resultado: 0 hallazgos de reflujo en las 28 rutas con administración y con miembro; `states.mjs` 0 a 390 px en las rutas tocadas. |
 
+| U-47 | Tamaños de letra en `rem` (`styles.scss` y 16 hojas o estilos en línea más; 83 valores) | El cuerpo (`body { font-size: 14px }`) y 83 tamaños de letra de componentes estaban en píxeles. Un píxel absoluto no escala con el tamaño de letra que la persona elige en los ajustes del navegador (WCAG 1.4.4 cubre el zoom, que sí escalaba; pero quien lee mal y sube la letra por defecto en lugar de hacer zoom se encontraba con el cuerpo clavado en 14 px y las fichas de etiqueta en 11 px). La pasada de reflujo de U-46, que emula raíz a 20 px, solo ejercitaba los textos en `rem`/`em`; los demás ni crecían ni podían romper. | Conversión aritmética exacta (N/16: 14 → 0.875 rem, 11 → 0.6875 rem, 12.5 → 0.78125 rem, 28 → 1.75 rem…) sin tocar ningún otro valor, de modo que con la raíz por defecto (16 px) el resultado es el mismo píxel: `snapshots.mjs check` da 50/50 idénticas. Con raíz 20 px el cuerpo pasa de 14 a 17.5 px y la ficha de etiqueta de 11 a 13.75 px (medido en `/t/4`), y la pasada de reflujo (320 px y 390 px con raíz 20 px) sigue en 0 hallazgos en las 28 rutas con administración y con miembro, ahora con todo el texto creciendo. Regla nueva en DESIGN §1: ningún `font-size` en px. |
+
 ## Lo que queda
 
 - Página de miembro: la hoja se ha partido en `profile.component.scss` (724
@@ -161,9 +163,10 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 - Contraste y pulsabilidad: reposo, hover y foco de las 28 rutas, a 1366 y
   390 px, con once capas de un clic, todo el texto estático y la prueba de
   «cubierto» (U-43), el teclado de cada capa (U-44) y el tamaño de los
-  objetivos táctiles (U-45) y el reflujo a 320 px y con letra ampliada (U-46),
+  objetivos táctiles (U-45) y el reflujo a 320 px y con letra ampliada (U-46, con
+  todo el texto en `rem` desde U-47),
   dan 0 hallazgos con la cuenta de administración y con la de un miembro, en los
-  cuatro temas (U-40–U-46). Fuera del guion quedan solo los estados que dependen de datos que
+  cuatro temas (U-40–U-47). Fuera del guion quedan solo los estados que dependen de datos que
   la demo no tiene (muro con publicaciones ajenas, historial de ediciones).
 - Barra inferior: se retira al bajar (U-30); medir en uso real si los umbrales
   (160 px / 12 px) molestan en pantallas muy cortas.

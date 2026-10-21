@@ -341,13 +341,13 @@
   border: 1px dashed var(--border);
   border-radius: 5px;
   background: var(--raised);
-  font-size: 15px;
+  font-size: 0.9375rem;
   letter-spacing: 3px;
   user-select: all;
 }
 
 .totp-input-sm {
-  font-size: 18px;
+  font-size: 1.125rem;
   letter-spacing: 6px;
   width: 160px;
 }

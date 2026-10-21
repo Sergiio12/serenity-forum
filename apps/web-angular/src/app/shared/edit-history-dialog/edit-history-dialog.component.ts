@@ -70,12 +70,12 @@ import { I18nService } from '../../core/i18n/i18n.service';
       gap: 8px;
       padding: 8px 12px;
       background: var(--panel-raised);
-      font-size: 12px;
+      font-size: 0.75rem;
     }
 
     .revision-content {
       padding: 10px 12px;
-      font-size: 13px;
+      font-size: 0.8125rem;
     }
 
     .revision-empty {

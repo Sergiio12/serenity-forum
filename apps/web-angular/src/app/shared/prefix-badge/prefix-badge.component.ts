@@ -19,7 +19,7 @@ import { ThreadPrefix } from '../../core/models/api.models';
       display: inline-block;
       padding: 2px 9px;
       border-radius: 4px;
-      font-size: 11px;
+      font-size: 0.6875rem;
       font-weight: 600;
       line-height: 1.5;
       color: var(--on-accent);

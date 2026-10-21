@@ -28,6 +28,11 @@ de ahí; cuando una decisión nueva no encaje en la metáfora, probablemente sob
   pantalla, como en la portada («…escuchar y *mejorar*.»).
 - Medida de lectura: el cuerpo de un mensaje tiene `max-width: 72ch`, 1.02 rem, interlineado
   1.7. Las descripciones de los vacíos, 42 ch centradas.
+- **Ningún `font-size` en píxeles** (U-47). El cuerpo es `0.875rem` (14 px con la raíz por
+  defecto) y los tamaños de componente van en `rem` (11 px → `0.6875rem`, 12 px → `0.75rem`,
+  13 px → `0.8125rem`) o en `em` cuando deben seguir al padre. Así la letra crece con el tamaño
+  que la persona elige en los ajustes del navegador, no solo con el zoom; la pasada de reflujo
+  de `states.mjs` (raíz a 20 px) lo comprueba. `letter-spacing`, bordes y radios sí pueden ir en px.
 
 ## 2. Forma: la hoja
 

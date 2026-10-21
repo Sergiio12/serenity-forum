@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.9] — 2026-10-21
+
+### Corregido
+
+- **Tamaños de letra en `rem`** (U-47): el cuerpo (`14px` → `0.875rem`) y 83 tamaños de letra
+  de componentes estaban en píxeles y no crecían con la letra por defecto del navegador. La
+  conversión es aritmética (N/16): con la raíz por defecto el resultado es el mismo píxel (50/50
+  capturas idénticas); con raíz a 20 px el cuerpo pasa de 14 a 17.5 px y la pasada de reflujo sigue
+  en 0 hallazgos en las 28 rutas.
+
 ## [2.141.8] — 2026-10-20
 
 ### Corregido

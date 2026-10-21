@@ -598,7 +598,7 @@
   border: none;
   background: none;
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   cursor: pointer;
   /* 24 px de objetivo sin mover la línea de metadatos: el alto extra se compensa con margen negativo. */
   min-height: 24px;
@@ -637,7 +637,7 @@
   border: 1px dashed var(--line);
   border-radius: 8px;
   color: var(--text-faint);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 // ---- Barra de selección multi-cita ----
@@ -651,7 +651,7 @@
   border-left: 3px solid var(--accent);
   border-radius: 6px;
   background: rgb(10 149 255 / 6%);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .report-btn.active {
@@ -800,7 +800,7 @@
     radial-gradient(220px 90px at 88% -10%, color-mix(in srgb, var(--warn) 16%, transparent), transparent 70%),
     color-mix(in srgb, var(--warn) 8%, var(--panel));
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 
   > app-icon { color: var(--warn); flex-shrink: 0; }
 
@@ -820,7 +820,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--orange) 12%, var(--panel));
   color: var(--orange);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 

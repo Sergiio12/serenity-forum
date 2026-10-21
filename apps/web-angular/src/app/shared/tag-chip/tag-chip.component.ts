@@ -31,7 +31,7 @@ import { AppIconComponent } from '../icon/icon.component';
       border: 1px solid var(--line);
       background: var(--panel-raised);
       color: inherit;
-      font-size: 11px;
+      font-size: 0.6875rem;
       line-height: 1.5;
       text-decoration: none;
       transition: border-color 0.15s, color 0.15s;

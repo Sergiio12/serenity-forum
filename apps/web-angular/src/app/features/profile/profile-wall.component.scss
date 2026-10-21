@@ -59,7 +59,7 @@
 
   .when {
     color: var(--text-faint);
-    font-size: 12.5px;
+    font-size: 0.78125rem;
   }
 
   /* La fecha va al pie en escritorio y a la cabecera en móvil (720px). */
@@ -78,7 +78,7 @@
   background: var(--panel-raised);
   border-radius: 8px;
   padding: 5px 10px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--text-faint);
   margin-bottom: 8px;
 
@@ -88,7 +88,7 @@
 
   &.mini {
     padding: 3px 8px;
-    font-size: 11.5px;
+    font-size: 0.71875rem;
     margin-bottom: 6px;
   }
 }
@@ -110,7 +110,7 @@
   border: none;
   background: transparent;
   color: var(--text-faint);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   padding: 5px 9px;
   border-radius: 6px;
   cursor: pointer;
@@ -129,7 +129,7 @@
   }
 
   &.mini {
-    font-size: 11.5px;
+    font-size: 0.71875rem;
     padding: 3px 7px;
     margin-top: 2px;
   }
@@ -162,18 +162,18 @@
 
   .comment-author {
     font-weight: 700;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--brand);
   }
 
   .when {
     color: var(--text-faint);
-    font-size: 11.5px;
+    font-size: 0.71875rem;
   }
 
   .comment-body {
     margin: 0 0 4px;
-    font-size: 13.5px;
+    font-size: 0.84375rem;
     line-height: 1.5;
   }
 }
@@ -218,7 +218,7 @@
 
   .when {
     color: var(--text-faint);
-    font-size: 12px;
+    font-size: 0.75rem;
     margin-right: 6px;
   }
 }
@@ -250,7 +250,7 @@
   border: none;
   background: transparent;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 4px 8px;
   border-radius: 5px;
   cursor: pointer;
@@ -284,7 +284,7 @@
   border: none;
   background: transparent;
   color: var(--accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   padding: 4px 0;
   cursor: pointer;
 
