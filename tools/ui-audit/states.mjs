@@ -64,6 +64,8 @@ const LAYERS = [
   { path: '/', steps: ['.bell-btn'], scope: '.bell-dropdown' },
   { path: '/', steps: ['.user-btn'], scope: '.account-menu' },
   { path: '/', steps: ['.nav-toggle'], scope: '.main-nav.open', widths: [390] },
+  // La ficha de miembro: el clic en el avatar la deja fijada (en táctil no hay hover).
+  { path: '/t/4', steps: ['.postbit app-avatar'], scope: '.hover-layer' },
   { path: '/t/4', steps: ['.reactors-btn'], scope: '.reactors-card' },
   { path: '/t/4', steps: ['.picker-btn'], scope: '.picker' },
   { path: '/t/4', steps: ['.post-action[aria-haspopup="menu"]'], scope: '.post-menu' },
@@ -396,7 +398,14 @@ async function auditKeyboard(tab, width, path, layer, triggers, report) {
   for (let k = triggers.length - 1; k >= 0 && expected === null; k--) {
     if (await triggers[k].evaluate((el) => el.isConnected)) expected = triggers[k];
   }
-  const returned = expected ? await tab.evaluate((el) => el === document.activeElement, expected) : false;
+  // Vale el propio disparador o, si no es enfocable (un avatar), el enlace o botón que lo acompaña.
+  const returned = expected ? await tab.evaluate((el) => {
+    const a = document.activeElement;
+    if (a === el) return true;
+    const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    if (el.matches(focusable)) return false;
+    return a !== null && a !== document.body && (el.contains(a) || (el.parentElement?.contains(a) ?? false));
+  }, expected) : false;
   if (!returned) {
     const where = await tab.evaluate(() => {
       const a = document.activeElement;

@@ -32,8 +32,10 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   visible (2.4.7). Mide a 1366 y 390 px (`SERENITY_STATES_WIDTHS`), con la letra
   por defecto del navegador que se pida (`SERENITY_STATES_FONT=20` para la batería
   entera con la letra ampliada, como en U-49) y la altura de ventana que se pida
-  (`SERENITY_STATES_HEIGHT=667`, un teléfono pequeño, como en U-50), abre las
-  capas que solo existen tras un clic (`LAYERS`: menús de la cabecera, ficha
+  (`SERENITY_STATES_HEIGHT=667`, un teléfono pequeño, como en U-50; `make ui-states-phone`
+  junta las tres variables), abre las
+  capas que solo existen tras un clic (`LAYERS`: menús de la cabecera, ficha de miembro fijada
+  desde el avatar, ficha
   de reacciones, selector, menú «…», denuncia, aviso, prefijo y etiquetas,
   herramientas de moderación) y pasa además por **todo el texto estático**
   visible que no sea un control. Lista en TSV lo que baja de AA (4.5:1 texto,
@@ -87,6 +89,7 @@ npm run shots -- ./out
 SERENITY_USER=admin npm run snapshots -- write     # antes de un cambio de estilos
 SERENITY_USER=admin npm run snapshots -- check     # después; make ui-snapshots-write / -check hacen lo mismo
 SERENITY_USER=admin npm run states -- /admin       # contraste por estado de una ruta; make ui-states ROUTE=/admin
+make ui-states-phone                               # 390×667 con letra a 20 px: menús, fichas y diálogos caben o se desplazan
 ```
 
 Las capturas dependen del estado de los datos (hilos leídos, avisos

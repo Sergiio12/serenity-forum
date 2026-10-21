@@ -756,6 +756,19 @@ Ajustes). Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima cuarta pasada (2026-10-21, v2.141.13): ficha de miembro
+
+Alcance: `member-card.service.ts` (cálculo de altura y foco; `document.querySelector('.mobile-dock')`
+solo lee una medida), `member-hover-outlet.component.ts` (filtro del oyente de `scroll`, Escape),
+pruebas, `states.mjs` y un objetivo de Makefile. Sin plantillas con datos nuevos, sin API ni
+dependencias. `npm audit --omit=dev` 0. La ficha sigue mostrando solo el perfil público que ya
+devolvía la API; el foco tras Escape se limita a enlaces y botones existentes (sin `tabindex`
+forzado). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

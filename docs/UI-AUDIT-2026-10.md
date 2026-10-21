@@ -110,7 +110,7 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
-## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.12)
+## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.13)
 
 Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
 hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
@@ -154,6 +154,8 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 
 | U-50 | Menú de cuenta bajo la barra y selector de reacciones fuera de pantalla en teléfono bajo con letra ampliada (`app.component.scss`, `thread`, `keep-on-screen.directive.ts`; `states.mjs`) | Batería de `states.mjs` en ventana de **390×667** (`SERENITY_STATES_HEIGHT`, nuevo) con letra a 20 px, y «cubierto» ampliado para señalar el control que ni desplazando llega a la pantalla (antes `elementFromPoint` devolvía `null` fuera de la ventana y el caso pasaba en silencio). Dos hallazgos: en el menú de cuenta «Cerrar sesión» quedaba bajo la barra inferior (el `.dropdown` no tenía altura máxima) y en el selector de reacciones «Me gusta» y «Guau» quedaban 41 px fuera del borde izquierdo: el selector se centra en su botón y, con la letra ampliada, el pie del primer mensaje envuelve y deja el botón a 51 px del borde. Con la letra por defecto todos los selectores cabían (botón a ≥ 173 px) y a 667 px de alto la batería daba 0. | `.dropdown`: `max-height: calc(100dvh - cabecera - barra - 0.75rem)`, `overflow: hidden auto`, `overscroll-behavior: contain`. Directiva `appKeepOnScreen` (3 pruebas Jest): mide el selector al renderizarse y, si asoma, publica `--keep-on-screen-shift`, que `.picker` suma a su `translateX(-50%)`; cuando cabe no toca nada. Resultado: 0 hallazgos a 390×667/20 (claro admin, oscuro miembro), a 390×900/16 y en las capas de `/` y `/t/4`; los cuatro diálogos (denuncia, aviso, suspensión, prefijo) ya cabían a 667 px con letra ampliada. Capturas con letra por defecto: solo presencia y contadores (las dos reglas tocadas afectan a capas que no están abiertas en ninguna captura). |
 
+| U-51 | Ficha de miembro recortada en teléfono bajo y apaisado; se cerraba al desplazarla; foco tras Escape (`member-card.service.ts`, `member-hover-outlet.component.ts`; `states.mjs`, Makefile) | La ficha de miembro no estaba entre las capas de `states.mjs`; al añadirla (clic en el avatar la fija, como en táctil) salieron tres defectos, dos de ellos **con la letra por defecto**: a 390×667 la ficha abría a 367 px de alto 374 y «Ver perfil / Seguir / Mensaje privado» quedaban a 698–728 px, fuera de la ventana y sin desplazamiento (el servicio solo estimaba 340 px de alto y la capa fija llevaba `max-height: 100vh − 24px`, que no cuenta desde dónde empieza); en apaisado (844×390) igual (botones a 559 px); a 360 px con letra a 20 px, colocada arriba, el enlace del nombre salía por el borde superior (−117 px). Además el oyente de `scroll` en captura cerraba la ficha también al desplazar **su propio** contenido (la promesa «si el perfil es muy alto, se desplaza dentro» era falsa desde el principio), y Escape dejaba el foco en `body`. | `positionOf` devuelve `maxHeight` = hueco real desde el borde anclado hasta el opuesto (menos la barra inferior del móvil si se pinta, que también cuenta para elegir arriba/abajo); la capa lo aplica y se desplaza ella (`overflow: hidden auto`). El cierre por desplazamiento ignora los eventos nacidos dentro de la ficha. `closeFromKeyboard()`: Escape en una ficha fijada devuelve el foco al ancla si es enfocable o al enlace/botón más cercano (el nombre junto al avatar). 5 pruebas Jest nuevas (servicio y outlet). `states.mjs`: capa `.hover-layer` permanente y `focus-return` admite el enlace vecino cuando el disparador no es enfocable; `make ui-states-phone` (390×667, letra 20 px). Resultado: 0 hallazgos en 390×667/20 (14 capas), 1366+390/16 dos temas (27 capas, 1397 controles), 844×390/16 oscuro miembro; la ficha es alcanzable hasta el último botón en los cinco tamaños sondeados. |
+
 ## Lo que queda
 
 - Página de miembro: la hoja se ha partido en `profile.component.scss` (724
@@ -172,7 +174,7 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
   objetivos táctiles (U-45) y el reflujo a 320 px y con letra ampliada (U-46, con
   todo el texto en `rem` desde U-47 y los cortes en `em` desde U-48),
   dan 0 hallazgos con la cuenta de administración y con la de un miembro, en los
-  cuatro temas (U-40–U-50), también con la letra del navegador a 20 px y en una ventana de 667 px de alto. Fuera del guion quedan solo los estados que dependen de datos que
+  cuatro temas (U-40–U-51), también con la letra del navegador a 20 px y en una ventana de 667 px de alto (`make ui-states-phone`). Fuera del guion quedan solo los estados que dependen de datos que
   la demo no tiene (muro con publicaciones ajenas, historial de ediciones).
 - Barra inferior: se retira al bajar (U-30); medir en uso real si los umbrales
   (160 px / 12 px) molestan en pantallas muy cortas.

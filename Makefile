@@ -45,7 +45,7 @@ AUDIT_RS_RELEASE ?=
 .PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
         web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity schema-check a11y-check ui-audit ui-states ui-snapshots-write ui-snapshots-check deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
+        schema-parity schema-check a11y-check ui-audit ui-states ui-states-phone ui-snapshots-write ui-snapshots-check deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -219,6 +219,9 @@ ui-snapshots-check: ## Compara cada pantalla con su referencia píxel a píxel y
 
 ui-states: ## Mide el contraste real de cada control en reposo, hover y foco (texto, iconos, borde de campo e indicador de foco) en light y dark; TSV por stdout, resumen por stderr. Filtro opcional: `make ui-states ROUTE=/admin`
 	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node states.mjs $(ROUTE)
+
+ui-states-phone: ## Lo mismo en un teléfono pequeño exigente: 390×667 con la letra del navegador a 20 px (menús, fichas y diálogos deben caber o desplazarse). Filtro opcional: ROUTE=/t/4
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} SERENITY_STATES_WIDTHS=390 SERENITY_STATES_HEIGHT=667 SERENITY_STATES_FONT=20 SERENITY_STATES_REFLOW=0 node states.mjs $(ROUTE)
 
 i18n-check: ## Cruza las claves `| t` de la SPA y los textos Java del servidor con sus diccionarios (sin traducir, huérfanas, a medias o concatenadas = fallo)
 	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map check

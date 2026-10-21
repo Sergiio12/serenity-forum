@@ -230,6 +230,78 @@ describe('MemberCardService — tarjeta emergente de miembros', () => {
     expect(state.bottom).toBeGreaterThan(0);
   }));
 
+  it('la altura máxima es el hueco real hasta el borde opuesto, para que los botones no queden fuera', fakeAsync(() => {
+    // Ventana de 800: ancla a 200–220 → abajo desde 230, caben 800 − 230 − 12 = 558.
+    service.enter('debajo', anchor({ top: 200, bottom: 220 }));
+    tick(180);
+    expect(service.popup()!.maxHeight).toBe(558);
+    service.hideNow();
+
+    // Ancla a 760–780 → arriba, borde inferior a 800 − 760 + 10 = 50; caben 800 − 50 − 12 = 738.
+    service.enter('arriba', anchor({ top: 760, bottom: 780 }));
+    tick(180);
+    expect(service.popup()!.bottom).toBe(50);
+    expect(service.popup()!.maxHeight).toBe(738);
+    service.hideNow();
+
+    // Teléfono bajo: 667 de alto, ancla centrada → abajo desde 353, caben 302 (antes 374 y los
+    // botones a 698–728 px, fuera de una ventana de 667).
+    Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 667 });
+    service.enter('bajo', anchor({ top: 323, bottom: 343 }));
+    tick(180);
+    expect(service.popup()!.placement).toBe('below');
+    expect(service.popup()!.maxHeight).toBe(302);
+    service.hideNow();
+
+    // Con la barra inferior del móvil (58 px) el hueco de abajo cuenta sin ella: ancla a 100–120
+    // → abajo desde 130, caben 667 − 130 − 58 − 12 = 467; con el ancla centrada ya hay más sitio
+    // arriba (323) que abajo (266) y la tarjeta sube: borde inferior a 354, caben 667 − 354 − 12 = 301.
+    const dock = document.createElement('nav');
+    dock.className = 'mobile-dock';
+    dock.getBoundingClientRect = () => ({ height: 58, width: 390, top: 609, bottom: 667, left: 0, right: 390, x: 0, y: 609, toJSON: () => ({}) }) as DOMRect;
+    document.body.appendChild(dock);
+    service.enter('con-barra-abajo', anchor({ top: 100, bottom: 120 }));
+    tick(180);
+    expect(service.popup()!.placement).toBe('below');
+    expect(service.popup()!.maxHeight).toBe(467);
+    service.hideNow();
+    service.enter('con-barra-arriba', anchor({ top: 323, bottom: 343 }));
+    tick(180);
+    expect(service.popup()!.placement).toBe('above');
+    expect(service.popup()!.maxHeight).toBe(301);
+    dock.remove();
+    Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 800 });
+  }));
+
+  it('Escape en la tarjeta fijada devuelve el foco al enlace que la abrió, o al más cercano al avatar', () => {
+    const link = document.createElement('a');
+    link.href = '/miembros/nube_tinta';
+    document.body.appendChild(link);
+    service.openPinned('nube_tinta', link);
+    service.closeFromKeyboard();
+    expect(service.popup()).toBeNull();
+    expect(document.activeElement).toBe(link);
+
+    // Un avatar (no enfocable) dentro de la ficha del autor: va al enlace del nombre, al lado.
+    const postbit = document.createElement('div');
+    const avatar = document.createElement('span');
+    const name = document.createElement('a');
+    name.href = '/miembros/nube_tinta';
+    postbit.append(avatar, name);
+    document.body.appendChild(postbit);
+    service.openPinned('nube_tinta', avatar);
+    service.closeFromKeyboard();
+    expect(document.activeElement).toBe(name);
+
+    // Una tarjeta solo de hover (sin fijar) se cierra sin mover el foco.
+    link.focus();
+    service.enter('otra', avatar);
+    service.closeFromKeyboard();
+    expect(document.activeElement).toBe(link);
+    link.remove();
+    postbit.remove();
+  });
+
   it('el segundo clic en el mismo nombre fijado cierra (alterna)', () => {
     const el = anchor();
     service.togglePinned('nube_tinta', el);

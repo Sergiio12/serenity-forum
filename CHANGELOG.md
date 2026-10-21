@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.13] — 2026-10-21
+
+### Corregido
+
+- **Ficha de miembro** (U-51): en un teléfono bajo (667 px) o apaisado los botones «Ver perfil /
+  Seguir / Mensaje privado» quedaban fuera de la ventana sin desplazamiento; ahora la ficha mide su
+  altura máxima con el hueco real (descontando la barra inferior) y se desplaza dentro. Desplazar su
+  propio contenido ya no la cierra. Escape en una ficha fijada devuelve el foco al enlace que la
+  abrió (o al del nombre junto al avatar).
+
+### Añadido
+
+- `make ui-states-phone` (390×667 con letra a 20 px) y la ficha de miembro como capa permanente de
+  `states.mjs`.
+
 ## [2.141.12] — 2026-10-21
 
 ### Corregido

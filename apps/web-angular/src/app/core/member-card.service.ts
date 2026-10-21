@@ -20,6 +20,8 @@ export interface MemberCardPopup {
   bottom: number | null;
   left: number;
   placement: 'below' | 'above';
+  /** Room left between the card's anchored edge and the viewport edge: the card scrolls inside it. */
+  maxHeight: number;
 }
 
 /** Width of the floating card, kept in sync with its stylesheet. */
@@ -164,7 +166,28 @@ export class MemberCardService {
     this.popup.set(null);
   }
 
+  /**
+   * Escape on a pinned card: closes it and hands the focus back to the element that opened
+   * it (or to the nearest link or button around it when the anchor itself — an avatar — is
+   * not focusable), so the next Tab continues from there and not from the top of the page
+   * (WCAG 2.4.3; U-51). A hover card has no keyboard origin and simply closes.
+   */
+  closeFromKeyboard(): void {
+    const anchor = this.popup()?.pinned ? this.anchor : null;
+    this.hideNow();
+    const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    const target = anchor === null
+      ? null
+      : anchor.matches(focusable)
+        ? anchor
+        : anchor.querySelector<HTMLElement>(focusable) ?? anchor.parentElement?.querySelector<HTMLElement>(focusable) ?? null;
+    target?.focus({ preventScroll: true });
+  }
+
+  private anchor: HTMLElement | null = null;
+
   private show(username: string, member: MemberCard | string, anchor: HTMLElement, pinned = false): void {
+    this.anchor = anchor;
     const cached = this.cache.get(username.toLowerCase());
     const cachedProfile = cached !== undefined && Date.now() - cached.at < CACHE_TTL_MS ? cached.profile : null;
     this.popup.set({
@@ -195,19 +218,25 @@ export class MemberCardService {
     });
   }
 
-  private positionOf(anchor: HTMLElement): { top: number | null; bottom: number | null; left: number; placement: 'below' | 'above' } {
+  private positionOf(anchor: HTMLElement): Pick<MemberCardPopup, 'top' | 'bottom' | 'left' | 'placement' | 'maxHeight'> {
     const rect = anchor.getBoundingClientRect();
     const rawLeft = rect.left + rect.width / 2 - CARD_WIDTH / 2;
     const left = Math.min(Math.max(rawLeft, 10), Math.max(window.innerWidth - CARD_WIDTH - 10, 10));
     // Colocación por espacio real: abajo si cabe, si no arriba anclando el
     // borde inferior (la tarjeta puede ser más alta que la estimación).
-    const spaceBelow = window.innerHeight - rect.bottom;
+    // La barra inferior del móvil (fija) resta hueco por abajo; cuando no se pinta mide 0.
+    const dock = document.querySelector('.mobile-dock')?.getBoundingClientRect().height ?? 0;
+    const spaceBelow = window.innerHeight - rect.bottom - dock;
     const spaceAbove = rect.top;
     const fitsBelow = spaceBelow >= Math.min(ESTIMATED_HEIGHT, window.innerHeight - 24);
     const placement = fitsBelow || spaceBelow >= spaceAbove ? 'below' : 'above';
     const top = placement === 'below' ? Math.min(rect.bottom + 10, window.innerHeight - 24) : null;
     const bottom = placement === 'above' ? Math.max(window.innerHeight - rect.top + 10, 12) : null;
-    return { top, bottom, left, placement };
+    // La tarjeta nunca asoma por el borde opuesto: en un teléfono bajo (667 px) o apaisado
+    // (390 px) los botones «Ver perfil / Seguir / Mensaje» quedaban fuera sin desplazamiento (U-51).
+    const room = top !== null ? window.innerHeight - top - dock : window.innerHeight - (bottom ?? 0);
+    const maxHeight = Math.max(room - 12, 120);
+    return { top, bottom, left, placement, maxHeight };
   }
 
   private cancelShow(): void {

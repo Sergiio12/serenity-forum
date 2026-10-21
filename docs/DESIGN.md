@@ -172,6 +172,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
 - **Capas flotantes pequeñas** (selector de reacciones y similares): centradas en su botón por
   CSS y con `appKeepOnScreen`, que al abrirse mide si asoman por un borde y publica la corrección
   en `--keep-on-screen-shift` (la hoja la suma a su `transform`). Cuando caben no cambia nada (U-50).
+- **Ficha de miembro**: flotante y fija; el servicio calcula su altura máxima con el hueco real
+  entre el ancla y el borde de la ventana (descontando la barra inferior) y la ficha se desplaza
+  dentro; desplazarla no la cierra (sí cualquier otro desplazamiento) y Escape devuelve el foco al
+  enlace que la abrió o al del nombre junto al avatar (U-51).
 - **Capas y altura**: una capa anclada a la cabecera (menú principal abierto, menús desplegables) lleva
   `max-height: calc(100dvh - var(--nav-height) - var(--dock-h))` y `overflow-y: auto`: en un
   teléfono de 667 px de alto, o con la letra ampliada, catorce destinos no caben y los últimos

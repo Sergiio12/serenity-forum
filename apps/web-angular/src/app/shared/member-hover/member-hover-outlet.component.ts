@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 
@@ -7,8 +7,9 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
 
 /**
  * Single floating layer that renders the member hover-card wherever it was
- * triggered. Closes on navigation, Escape key and any scroll (capture phase,
- * so inner scrollable containers count too).
+ * triggered. Closes on navigation, Escape key and any scroll outside the card
+ * (capture phase, so scrollable containers behind it count too; the card's own
+ * scroll keeps it open).
  */
 @Component({
   selector: 'app-member-hover-outlet',
@@ -22,7 +23,7 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
     @if (service.popup(); as state) {
       <div class="hover-layer" [class.above]="state.placement === 'above'"
            [style.top.px]="state.top" [style.bottom.px]="state.bottom"
-           [style.left.px]="state.left"
+           [style.left.px]="state.left" [style.max-height.px]="state.maxHeight"
            (mouseenter)="service.keep()" (mouseleave)="service.leave()">
         <app-member-hover-card [state]="state" (goProfile)="dismiss()" (goMessage)="dismiss()" />
       </div>
@@ -34,21 +35,18 @@ import { MemberHoverCardComponent } from './member-hover-card.component';
       z-index: 1200;
       width: 340px;
       max-width: calc(100vw - 20px);
-      max-height: calc(100vh - 24px);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       box-shadow: 0 18px 44px rgba(10, 30, 50, 0.22);
-      overflow: hidden;
+      /* Nunca se recorta: la altura máxima la pone el servicio según el hueco real entre el
+         ancla y el borde de la ventana, y si el perfil es más alto, se desplaza dentro (U-51). */
+      overflow: hidden auto;
+      overscroll-behavior: contain;
       animation: pop-in 0.14s ease-out;
     }
 
-    /* Nunca se recorta: si el perfil es muy alto, se desplaza dentro. */
-    .hover-layer app-member-hover-card {
-      display: block;
-      max-height: calc(100vh - 24px);
-      overflow-y: auto;
-    }
+    .hover-layer app-member-hover-card { display: block; }
 
     @keyframes pop-in {
       from { opacity: 0; transform: translateY(6px); }
@@ -66,10 +64,19 @@ export class MemberHoverOutletComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly navigationSubscription: Subscription;
 
-  private readonly onScroll = () => this.service.hideNow();
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /* Any scroll of the page (or of a container behind the card) closes it; the card's own
+     scroll must not: on a short phone the member scrolls inside it to reach the buttons (U-51). */
+  private readonly onScroll = (event: Event) => {
+    if (event.target instanceof Node && this.element.nativeElement.contains(event.target)) {
+      return;
+    }
+    this.service.hideNow();
+  };
   private readonly onKeydown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
-      this.service.hideNow();
+      this.service.closeFromKeyboard();
     }
   };
 
