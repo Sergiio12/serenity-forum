@@ -176,6 +176,37 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     expect(alert?.textContent).toContain('Ya existe una cuenta con ese correo.');
   });
 
+  it('«Crear cuenta» siempre se alcanza con Tab: sin las casillas, explica y lleva el foco a la primera que falta', () => {
+    const component = setup();
+    component.username.set('viento_sur');
+    component.usernameStatus.set('free');
+    component.email.set('viento@correo.es');
+    component.password.set('Password123');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const submit = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(submit.disabled).toBe(false);
+
+    component.submit();
+    fixture.detectChanges();
+    expect(registerCalls).toEqual([]);
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('marca las dos casillas');
+    expect(document.activeElement).toBe(el.querySelector('#rules'));
+    expect(el.querySelector('#rules')?.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector('#age')?.getAttribute('aria-invalid')).toBe('true');
+
+    component.acceptsRules.set(true);
+    component.submit();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(el.querySelector('#age'));
+    expect(el.querySelector('#rules')?.getAttribute('aria-invalid')).toBeNull();
+
+    component.confirmsAge.set(true);
+    component.submit();
+    expect(registerCalls).toHaveLength(1);
+    expect(component.consentMissing()).toBe(false);
+  });
+
   it('con verificación por correo, el alta no navega: muestra a qué dirección se escribió', () => {
     registerPending = true;
     const component = setup();

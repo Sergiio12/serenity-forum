@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.25] — 2026-10-21
+
+### Corregido
+
+- **Teclado en los formularios largos** (U-63, WCAG 2.1.1 / 2.4.3): la barra de formato del editor es
+  una sola parada de Tab (flechas para moverse dentro, Inicio/Fin), en vez de siete antes de llegar al
+  texto; «Vista previa» anuncia su estado. En el registro, «Crear cuenta» ya no está desactivado hasta
+  marcar las casillas (desaparecía del recorrido de Tab): al pulsarlo sin ellas explica qué falta,
+  marca las casillas y lleva el foco a la primera.
+
 ## [2.141.24] — 2026-10-21
 
 ### Corregido

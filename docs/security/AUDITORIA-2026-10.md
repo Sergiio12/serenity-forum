@@ -899,6 +899,18 @@ riesgo de uso, no de seguridad, pero evitable). Sin API, cadenas ni dependencias
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima sexta pasada (2026-10-21, v2.141.25): registro y editor
+
+Alcance: el botón «Crear cuenta» deja de estar desactivado por las casillas de consentimiento; la
+comprobación sigue en `submit()` del cliente **y**, como siempre, en el servidor (`ageConfirmed`
+obligatorio en `POST /api/auth/register`: sin él responde 400), así que no se abre ninguna vía para
+registrarse sin confirmar la edad. Barra del editor: solo orden de foco, sin cambios en lo que
+inserta. Una cadena nueva en `en.json`. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -200,6 +200,13 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   diálogo no modal de la cabecera (campana, cuenta) lleva `focusSelf`: el foco va al propio
   diálogo y Tab sigue por su primer enlace; nunca al primer botón, que puede ser «Cerrar sesión»
   (U-62).
+- **Barras de herramientas y botones de envío** (2.1.1, 2.4.3): un grupo de botones de formato
+  (`role="toolbar"`) es una sola parada de Tab con *roving tabindex* (←/→, Inicio/Fin), no una por
+  botón. El botón que envía un formulario no se desactiva por casillas o campos sin rellenar —un
+  botón `disabled` desaparece del recorrido de Tab y del lector—: se pulsa, explica qué falta con una
+  alerta, marca los campos con `aria-invalid` y lleva el foco al primero. Solo se desactiva mientras
+  se envía (U-63). Vale desactivarlo cuando el único requisito es el campo inmediatamente anterior
+  (responder, publicar en el muro), porque al llegar a él ya está activo.
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que

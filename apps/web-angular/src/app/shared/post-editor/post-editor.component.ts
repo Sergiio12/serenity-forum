@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../icon/icon.component';
 import { renderRichText } from '../rich-text';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { tk } from '../../core/i18n/i18n.service';
 
 // Prefijos únicos por instancia: un hilo puede mostrar varios editores a la vez.
 let nextEditorId = 0;
@@ -23,29 +24,18 @@ let nextEditorId = 0;
   template: `
     <div class="post-editor">
       <div class="editor-toolbar" role="toolbar" [attr.aria-label]="'Formato del mensaje' | t">
-        <button class="tool-btn" type="button" [attr.title]="'Negrita' | t" (click)="wrapSelection('**')" [attr.aria-label]="'Negrita' | t">
-          <app-icon name="bold" [size]="14" />
-        </button>
-        <button class="tool-btn" type="button" [attr.title]="'Cursiva' | t" (click)="wrapSelection('*')" [attr.aria-label]="'Cursiva' | t">
-          <app-icon name="italic" [size]="14" />
-        </button>
-        <button class="tool-btn" type="button" [attr.title]="'Cita' | t" (click)="prefixLines('> ')" [attr.aria-label]="'Cita' | t">
-          <app-icon name="quote" [size]="14" />
-        </button>
-        <button class="tool-btn" type="button" [attr.title]="'Código' | t" (click)="wrapSelection('\`')" [attr.aria-label]="'Código' | t">
-          <app-icon name="code" [size]="14" />
-        </button>
-        <button class="tool-btn" type="button" [attr.title]="'Lista' | t" (click)="prefixLines('- ')" [attr.aria-label]="'Lista' | t">
-          <app-icon name="list" [size]="14" />
-        </button>
-        <button class="tool-btn" type="button" [attr.title]="'Mencionar a alguien' | t" (click)="insertAtCursor('@')" [attr.aria-label]="'Mencionar' | t">
-          <app-icon name="at" [size]="14" />
-        </button>
-        <span class="spacer"></span>
-        <button class="tool-btn preview-toggle" type="button" (click)="preview.set(!preview())"
-                [class.active]="preview()" [attr.aria-label]="'Vista previa' | t">
-          <app-icon name="eye" [size]="14" /> {{ 'Vista previa' | t }}
-        </button>
+        @for (tool of TOOLS; track tool.name; let i = $index) {
+          @if (tool.name === 'preview') {
+            <span class="spacer"></span>
+          }
+          <button class="tool-btn" type="button" [class.preview-toggle]="tool.name === 'preview'"
+                  [class.active]="tool.name === 'preview' && preview()"
+                  [tabindex]="toolIndex() === i ? 0 : -1" [attr.title]="tool.title | t" [attr.aria-label]="tool.label | t"
+                  [attr.aria-pressed]="tool.name === 'preview' ? preview() : null"
+                  (click)="runTool(tool.name)" (keydown)="onToolKeydown($event, i)" (focus)="toolIndex.set(i)">
+            <app-icon [name]="tool.icon" [size]="14" />@if (tool.name === 'preview') { {{ 'Vista previa' | t }}}
+          </button>
+        }
       </div>
 
       @if (preview()) {
@@ -118,6 +108,40 @@ export class PostEditorComponent {
   private readonly api = inject(ForumApi);
   private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');
   private directory: MemberCard[] | null = null;
+
+  /** Formatting buttons, in toolbar order. The preview toggle goes last, after a spacer. */
+  protected readonly TOOLS: readonly EditorTool[] = EDITOR_TOOLS;
+  /** The only toolbar button Tab reaches (APG «toolbar»: one stop, arrows move inside). */
+  protected readonly toolIndex = signal(0);
+
+  protected runTool(name: EditorToolName): void {
+    switch (name) {
+      case 'bold': this.wrapSelection('**'); break;
+      case 'italic': this.wrapSelection('*'); break;
+      case 'quote': this.prefixLines('> '); break;
+      case 'code': this.wrapSelection('`'); break;
+      case 'list': this.prefixLines('- '); break;
+      case 'mention': this.insertAtCursor('@'); break;
+      case 'preview': this.preview.set(!this.preview()); break;
+    }
+  }
+
+  /** Left/Right/Home/End move between the toolbar buttons; Tab leaves the toolbar. */
+  protected onToolKeydown(event: KeyboardEvent, index: number): void {
+    const last = this.TOOLS.length - 1;
+    const next = event.key === 'ArrowRight' ? (index === last ? 0 : index + 1)
+      : event.key === 'ArrowLeft' ? (index === 0 ? last : index - 1)
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? last
+      : null;
+    if (next === null) {
+      return;
+    }
+    event.preventDefault();
+    this.toolIndex.set(next);
+    const buttons = (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLButtonElement>('.tool-btn');
+    buttons?.[next]?.focus();
+  }
 
   protected onInput(): void {
     this.updateSuggestions();
@@ -235,3 +259,22 @@ export class PostEditorComponent {
     this.activeSuggestion.set(0);
   }
 }
+
+type EditorToolName = 'bold' | 'italic' | 'quote' | 'code' | 'list' | 'mention' | 'preview';
+
+interface EditorTool {
+  readonly name: EditorToolName;
+  readonly icon: string;
+  readonly label: string;
+  readonly title: string;
+}
+
+const EDITOR_TOOLS: readonly EditorTool[] = [
+  { name: 'bold', icon: 'bold', label: tk('Negrita'), title: tk('Negrita') },
+  { name: 'italic', icon: 'italic', label: tk('Cursiva'), title: tk('Cursiva') },
+  { name: 'quote', icon: 'quote', label: tk('Cita'), title: tk('Cita') },
+  { name: 'code', icon: 'code', label: tk('Código'), title: tk('Código') },
+  { name: 'list', icon: 'list', label: tk('Lista'), title: tk('Lista') },
+  { name: 'mention', icon: 'at', label: tk('Mencionar'), title: tk('Mencionar a alguien') },
+  { name: 'preview', icon: 'eye', label: tk('Vista previa'), title: tk('Vista previa') },
+];

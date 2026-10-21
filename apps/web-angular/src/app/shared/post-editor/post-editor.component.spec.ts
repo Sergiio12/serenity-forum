@@ -164,3 +164,53 @@ describe('PostEditorComponent maxLength', () => {
     expect(counter()?.classList.contains('over')).toBe(true);
   });
 });
+
+describe('PostEditorComponent toolbar keyboard', () => {
+  let fixture: ComponentFixture<PostEditorComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [PostEditorComponent, HttpClientTestingModule],
+    }).compileComponents();
+    fixture = TestBed.createComponent(PostEditorComponent);
+    fixture.detectChanges();
+  });
+
+  function buttons(): HTMLButtonElement[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('.tool-btn'));
+  }
+
+  it('is a single Tab stop: only one button is tabbable and the arrows move inside (APG toolbar)', () => {
+    const tools = buttons();
+    expect(tools).toHaveLength(7);
+    expect(tools.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1]);
+
+    tools[0].focus();
+    tools[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(tools[1]);
+    expect(tools.map((b) => b.tabIndex)).toEqual([-1, 0, -1, -1, -1, -1, -1]);
+
+    tools[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(tools[6]);
+    expect(tools[6].getAttribute('aria-label')).toBe('Vista previa');
+
+    tools[6].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(tools[0]);
+
+    tools[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(tools[6]);
+  });
+
+  it('the preview toggle announces its state and still switches the view', () => {
+    const preview = buttons()[6];
+    expect(preview.getAttribute('aria-pressed')).toBe('false');
+    preview.click();
+    fixture.detectChanges();
+    expect(preview.getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.editor-preview')).not.toBeNull();
+  });
+});

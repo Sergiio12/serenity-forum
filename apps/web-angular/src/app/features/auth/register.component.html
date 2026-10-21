@@ -77,12 +77,14 @@
       }
 
       <label class="check-row">
-        <input type="checkbox" [ngModel]="acceptsRules()" (ngModelChange)="acceptsRules.set($event)" name="rules" />
+        <input type="checkbox" id="rules" [ngModel]="acceptsRules()" (ngModelChange)="acceptsRules.set($event)" name="rules"
+               [attr.aria-invalid]="consentMissing() && !acceptsRules() ? true : null" />
         <span>{{ 'Leo y acepto las' | t }} <a routerLink="/ayuda">{{ 'normas de la comunidad' | t }}</a>{{ ': respeto cero juicios.' | t }}</span>
       </label>
 
       <label class="check-row">
-        <input type="checkbox" [ngModel]="confirmsAge()" (ngModelChange)="confirmsAge.set($event)" name="age" />
+        <input type="checkbox" id="age" [ngModel]="confirmsAge()" (ngModelChange)="confirmsAge.set($event)" name="age"
+               [attr.aria-invalid]="consentMissing() && !confirmsAge() ? true : null" />
         <span>{{ 'Tengo {age} años o más. Serenity es una comunidad para personas de esa edad en adelante; si tienes menos, en la' | t: { age: minimumAge() } }} <a routerLink="/ayuda">{{ 'página de ayuda' | t }}</a> {{ 'hay líneas pensadas para ti.' | t }}</span>
       </label>
 
@@ -90,7 +92,7 @@
         <p class="field-error" role="alert">{{ error() }}</p>
       }
 
-      <button class="btn btn-brand btn-block" type="submit" [disabled]="sending() || !acceptsRules() || !confirmsAge()">
+      <button class="btn btn-brand btn-block" type="submit" [disabled]="sending()">
         {{ sending() ? ('Creando cuenta…' | t) : ('Crear cuenta' | t) }}
       </button>
     </form>
