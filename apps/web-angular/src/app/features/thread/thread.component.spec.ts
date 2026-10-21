@@ -4,7 +4,6 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { of } from 'rxjs';
 
 import { MemberCard, Page, Post, ThreadDetail } from '../../core/models/api.models';
-import { ConfirmService } from '../../core/confirm.service';
 import { ThreadComponent } from './thread.component';
 
 /** Thread map answered to the `/summary` request the first post triggers. */
@@ -111,7 +110,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
     return fixture.componentInstance;
   };
@@ -162,28 +160,6 @@ describe('ThreadComponent', () => {
       'Ya iba escribiendo esto.\n\n> @nube_tinta escribió:\n> Mi respuesta real.\n> \n> Segunda idea.\n\n');
   });
 
-  it('the moderation dialog describes the one flag that changes', async () => {
-    const component = create();
-    const confirm = TestBed.inject(ConfirmService);
-    const asked: { title: string; message: string }[] = [];
-    jest.spyOn(confirm, 'confirm').mockImplementation((options) => {
-      asked.push({ title: options.title, message: options.message });
-      return Promise.resolve(true);
-    });
-
-    await component.moderate(true, false);
-    http.expectOne('/api/threads/7/moderate').flush({});
-    await component.moderate(true, true);
-    http.expectOne('/api/threads/7/moderate').flush({});
-    await component.moderate(false, true);
-    http.expectOne('/api/threads/7/moderate').flush({});
-
-    expect(asked.map((entry) => entry.title)).toEqual(['Fijar hilo', 'Cerrar hilo', 'Dejar de fijar el hilo']);
-    expect(asked[1].message).toContain('no admitirá más respuestas');
-    expect(component.thread()!.sticky).toBe(false);
-    expect(component.thread()!.locked).toBe(true);
-  });
-
   it('toggleWatch updates the state optimistically and confirms the response', () => {
     const component = create();
     component.toggleWatch();
@@ -211,7 +187,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(2);
   });
 
@@ -230,7 +205,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(3);
   });
 
@@ -245,7 +219,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(0);
     expect(fixture.componentInstance.thread()?.id).toBe(7);
   });
@@ -261,7 +234,6 @@ describe('ThreadComponent', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     expect(fixture.componentInstance.currentPage()).toBe(1);
   });
 
@@ -329,7 +301,6 @@ describe('ThreadComponent', () => {
     http.expectOne(`/api/threads/${key}/similar?limit=5`).flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
 
     const component = fixture.componentInstance;

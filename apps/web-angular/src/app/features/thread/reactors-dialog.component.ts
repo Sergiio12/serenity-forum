@@ -9,6 +9,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** One row of the list, whatever tab is selected. */
 export interface ReactorRow {
@@ -26,7 +27,7 @@ export interface ReactorRow {
 @Component({
   selector: 'app-reactors-dialog',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, AppIconComponent, FocusOnShowDirective, MemberHoverDirective,
+  imports: [TPipe, RouterLink, AvatarComponent, AppIconComponent, FocusOnShowDirective, MemberHoverDirective,
     RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reactors-dialog.component.html',

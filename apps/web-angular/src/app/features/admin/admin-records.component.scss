@@ -1,0 +1,234 @@
+/* ============================================================
+   Auditoría de registros — qué se borró, quién y cuándo, y la
+   ventana de cambios. Comparte con la consola el bloque de fallo,
+   la tabla y los botones de fila.
+   ============================================================ */
+
+@use '../../../styles/console';
+
+:host { display: block; }
+
+.panel-hint {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.empty-line {
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+}
+
+.records-panel {
+  .records-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel-soft, rgba(255, 255, 255, 0.02));
+  }
+
+  .records-filter {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78125rem;
+
+    > span {
+      opacity: 0.75;
+    }
+
+    select,
+    input {
+      padding: 6px 10px;
+      border: 1px solid var(--field-border);
+      border-radius: 8px;
+      background: var(--panel-raised, rgba(0, 0, 0, 0.25));
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    input[type='date'] {
+      color-scheme: dark;
+    }
+  }
+
+  .records-mode {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    .btn.is-active {
+      background: var(--accent, #57a773);
+      color: var(--on-accent, #101613); /* el texto fijo oscuro daba 3.1:1 sobre el acento claro (U-57) */
+      border-color: transparent;
+    }
+  }
+
+  .records-refresh {
+    margin-left: auto;
+    align-self: center;
+  }
+
+  .records-empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 4px;
+  }
+
+  .records-label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 46ch;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .records-id {
+    font-size: 0.6875rem;
+    opacity: 0.7;
+  }
+
+  .records-muted {
+    opacity: 0.55;
+    font-size: 0.75rem;
+  }
+
+  .col-actor {
+    span {
+      display: block;
+      font-size: 0.84rem;
+    }
+
+    small {
+      display: block;
+      opacity: 0.7;
+      font-size: 0.6875rem;
+    }
+  }
+
+  tr.is-deleted .records-label span {
+    opacity: 0.8;
+  }
+
+  .records-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: 0.75rem;
+    opacity: 0.85;
+  }
+
+  .records-detail {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel-soft, rgba(255, 255, 255, 0.02));
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+
+      h3 {
+        margin: 0;
+        font-size: 0.95rem;
+      }
+    }
+  }
+
+  .records-detail-label {
+    margin: 0 0 12px;
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+  }
+
+  .records-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px 16px;
+    margin: 0 0 12px;
+
+    dt {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      opacity: 0.65;
+    }
+
+    dd {
+      margin: 2px 0 0;
+      font-size: 0.86rem;
+
+      small {
+        display: block;
+        opacity: 0.7;
+        font-size: 0.6875rem;
+      }
+    }
+  }
+
+  .records-history-title {
+    margin: 4px 0 8px;
+    font-size: 0.86rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+  }
+
+  .records-history {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    li {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    small {
+      margin-left: auto;
+      opacity: 0.7;
+      font-size: 0.6875rem;
+    }
+  }
+
+  .records-history-type {
+    padding: 1px 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.65625rem;
+    letter-spacing: 0.03em;
+
+    &.is-deletion {
+      border-color: var(--danger, #b04a4a);
+      color: var(--danger, #d46a6a);
+    }
+  }
+
+  .records-history-who {
+    font-weight: 600;
+  }
+}

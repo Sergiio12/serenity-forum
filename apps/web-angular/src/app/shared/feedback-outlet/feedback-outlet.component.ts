@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { FeedbackMessage, FeedbackService } from '../../core/feedback.service';
 import { AppIconComponent } from '../icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
   success: 'check',
@@ -20,7 +21,7 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
 @Component({
   selector: 'app-feedback-outlet',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [TPipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="feedback-outlet" aria-live="polite">
@@ -41,7 +42,7 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
             }
           </div>
           <button type="button" class="card-close" (click)="feedback.dismiss(card.id)"
-                  aria-label="Cerrar aviso">
+                  [attr.aria-label]="'Cerrar aviso' | t">
             <app-icon name="close" [size]="14" />
           </button>
           @if (card.duration > 0) {
@@ -185,7 +186,7 @@ const ICON_BY_KIND: Record<FeedbackMessage['kind'], string> = {
       to { transform: scaleX(0); }
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: 47.9375em) {
       .feedback-outlet {
         top: calc(env(safe-area-inset-top) + 0.5rem);
         left: 0;

@@ -48,24 +48,55 @@ defecto; en producción se combina `prod,postgres` con credenciales de entorno.
 
 ### Smoke test real de PostgreSQL
 
-La suite normal continúa usando H2. Para comprobar el motor de producción se ha
-separado `PostgresSmokeTest`, desactivado por defecto mediante
-`SERENITY_RUN_POSTGRES_TESTS`. Con PostgreSQL 16 escuchando en localhost se puede
-ejecutar:
+La suite normal continúa usando H2. El motor de producción lo comprueban
+`PostgresSmokeTest` (migraciones, esquema y barrido de todos los GET) y
+`PostgresWriteSmokeTest` (las escrituras, como tres historias: miembro, equipo
+de moderación y administración; cada paso debe responder 2xx), ambos
+condicionados a `SERENITY_RUN_POSTGRES_TESTS`; desde la 2.104.3 forman parte
+de `make check`:
 
 ```bash
-SERENITY_RUN_POSTGRES_TESTS=true \\
-SERENITY_DB_URL=jdbc:postgresql://localhost:5432/serenity \\
-SERENITY_DB_USERNAME=serenity \\
-SERENITY_DB_PASSWORD=serenity \\
-mvn -B -f apps/api-java/pom.xml -Dtest=PostgresSmokeTest test
+make postgres-smoke          # servidor efímero (PostgreSQL 16 de bootstrap-tools.sh)
+SERENITY_DB_URL=jdbc:postgresql://localhost:5432/serenity \
+SERENITY_DB_USERNAME=serenity SERENITY_DB_PASSWORD=serenity \
+make postgres-smoke          # contra un servidor propio
 ```
 
-El smoke test arranca el contexto Spring completo, ejecuta las 45 migraciones,
-valida las entidades con `ddl-auto: validate` y comprueba que existe la tabla
-creada por V45. El workflow manual `.github/workflows/postgres-smoke.yml`
-reproduce esa comprobación con un servicio PostgreSQL 16; no añade dependencias
-de test ni obliga a usar PostgreSQL en desarrollo.
+Antes que el smoke, `make postgres-migrate` (`scripts-agent-ai/postgres-migrate.sh`)
+aplica las migraciones del dialecto con `psql`, una a una y cada una en su
+transacción, en ese mismo PostgreSQL efímero (o en el de `PG_DSN`, que debe estar
+vacío) y coteja `information_schema.columns` con lo que el texto promete
+(`serenity_schema_map live`: tablas, columnas, tipo y nulabilidad, también en
+las sombras `_aud`). No necesita JVM ni driver JDBC, así que funciona aunque el
+paquete offline no traiga `postgresql`/`flyway-database-postgresql`; el smoke
+añade después la validación de entidades y el recorrido de la API.
+
+Sin servidor ni `SERENITY_DB_URL` el objetivo avisa y se salta; con
+`TOOLS_STRICT=1` (la CI) faltar es fallar. El script
+(`scripts-agent-ai/postgres-smoke.sh`) hace `initdb` en una carpeta temporal,
+arranca PostgreSQL en un puerto libre de localhost, crea la base y la destruye al
+salir. Necesita que el paquete offline traiga `postgresql` y
+`flyway-database-postgresql` (ambos `runtime` en el pom); si no los trae, lo dice
+y remite a regenerar la rama `ci/deps-cache`.
+
+El smoke arranca el contexto Spring completo (las 56 migraciones del dialecto y
+`ddl-auto: validate`), comprueba que `flyway_schema_history` tiene una fila por
+fichero de `db/migration-postgres` —el número se lee del classpath, no se
+escribe a mano— y que V27, V45 y V49 dejaron su huella; después recorre, por
+HTTP, lo que se comporta distinto en PostgreSQL: registro, hilo con respuesta,
+ánimo, búsqueda, ficha de miembro, notificaciones, **exportación de datos** (una
+escritura dentro de una transacción de solo lectura, que H2 permite y PostgreSQL
+no) y las colas de la consola. Por último barre **todas las rutas GET** que
+Spring tiene registradas (93 hoy, leídas en tiempo de ejecución), como admin y
+como miembro: ninguna puede terminar en 5xx. En la CI es el estado `PostgreSQL
+16 (migraciones y recorrido real)`, con un contenedor de servicio y Maven.
+
+Lo que ese smoke encontró la primera vez que corrió (2.104.3): la migración V27
+del dialecto PostgreSQL usaba `ALTER COLUMN … RENAME TO` (grafía de H2), así que
+**ningún despliegue sobre PostgreSQL podía pasar de V26** desde que se publicó;
+y la exportación de datos devolvía 500 a quien nunca hubiera abierto Ajustes.
+`make schema-parity` señala ahora esa grafía (y `SET NULL`, `AUTO_INCREMENT`,
+`IDENTITY(…)`) en la carpeta PostgreSQL antes de llegar a un servidor.
 
 No se ha inspeccionado el `target/` de la máquina del reporte: la presencia de
 una entidad residual es el diagnóstico respaldado por la reproducción local,

@@ -7,16 +7,18 @@ import com.serenity.forum.automod.WordFilterAction;
 import com.serenity.forum.automod.WordFilterDecision;
 import com.serenity.forum.automod.WordFilterService;
 import com.serenity.forum.common.BadRequestException;
-import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.WriteAccess;
 import com.serenity.forum.edithistory.EditHistoryService;
+import com.serenity.forum.moderation.ContentAuthority;
+import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -41,17 +43,23 @@ public class PostService {
     private final PostDtoAssembler assembler;
     private final WordFilterService wordFilters;
     private final AuditService audit;
+    private final SafetySignalService safety;
+    private final ContentAuthority authority;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public PostService(PostRepository postRepository, UserRepository userRepository,
             EditHistoryService editHistory, PostDtoAssembler assembler,
             WordFilterService wordFilters, AuditService audit,
-            com.serenity.forum.config.AppProperties properties) {
+            com.serenity.forum.config.AppProperties properties, SafetySignalService safety,
+            ContentAuthority authority) {
         this.postRepository = postRepository;
+        this.authority = authority;
         this.userRepository = userRepository;
         this.editHistory = editHistory;
         this.assembler = assembler;
         this.wordFilters = wordFilters;
         this.audit = audit;
+        this.safety = safety;
         this.quarantineThreshold = properties.moderation() == null ? 3 : properties.moderation().quarantineFirstPosts();
     }
 
@@ -61,7 +69,7 @@ public class PostService {
     @Transactional
     public Post createStarterPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
         WriteAccess.requireWritable(author);
-        return saveNewPost(thread, author, content, sensitiveContent, true);
+        return saveNewPost(thread, author, content, sensitiveContent, true, thread.getTitle());
     }
 
     /** Opening message with an explicit quarantine decision (demo seed). */
@@ -69,13 +77,13 @@ public class PostService {
     public Post createStarterPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
             boolean quarantine) {
         WriteAccess.requireWritable(author);
-        return saveNewPost(thread, author, content, sensitiveContent, quarantine);
+        return saveNewPost(thread, author, content, sensitiveContent, quarantine, thread.getTitle());
     }
 
     /** Opening message of the demo seed and system flows: never quarantined. */
     @Transactional
     public Post createStarterPost(ForumThread thread, ForumUser author, String content) {
-        return saveNewPost(thread, author, content, false, false);
+        return saveNewPost(thread, author, content, false, false, null);
     }
 
     /**
@@ -84,7 +92,7 @@ public class PostService {
     @Transactional
     public Post createReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent) {
         WriteAccess.requireWritable(author);
-        return saveNewPost(thread, author, content, sensitiveContent, true);
+        return saveNewPost(thread, author, content, sensitiveContent, true, null);
     }
 
     /** Reply with an explicit quarantine decision (demo seed). */
@@ -92,7 +100,7 @@ public class PostService {
     public Post createReply(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
             boolean quarantine) {
         WriteAccess.requireWritable(author);
-        return saveNewPost(thread, author, content, sensitiveContent, quarantine);
+        return saveNewPost(thread, author, content, sensitiveContent, quarantine, null);
     }
 
     /**
@@ -101,14 +109,18 @@ public class PostService {
      *
      * @param moderate true for real community messages; false for the demo seed
      *                 and the system flows, which are never screened
+     * @param title    the title of the thread when this message opens it, so
+     *                 the filters read what the board will show: a forbidden
+     *                 title refuses the thread and one to review holds the
+     *                 opening (and with it the thread) like any other message
      */
     private Post saveNewPost(ForumThread thread, ForumUser author, String content, boolean sensitiveContent,
-            boolean moderate) {
+            boolean moderate, String title) {
         Optional<WordFilterDecision> verdict = moderate
-                ? wordFilters.screen(content, author)
+                ? wordFilters.screen(title == null ? content : title + "\n" + content, author)
                 : Optional.empty();
         if (verdict.isPresent() && verdict.get().action() == WordFilterAction.BLOCK) {
-            throw new BadRequestException("Tu mensaje contiene una expresión no permitida por las normas del foro.");
+            throw new BadRequestException(WordFilterService.BLOCKED_MESSAGE);
         }
         Post post = new Post();
         post.setThread(thread);
@@ -217,6 +229,15 @@ public class PostService {
     /**
      * Edits a message. Only its author or a staff member may edit it. The
      * previous content is snapshotted into the edit history.
+     *
+     * <p>The new text goes through the same screenings as a new message. An
+     * edit used to bypass both: a message could be published clean and then
+     * rewritten into exactly what the word filters refuse, and a cry for help
+     * typed into an old message was never seen. A BLOCK rule refuses the edit
+     * and leaves the message as it was. A QUARANTINE rule holds an edited
+     * reply for the staff the way it would hold a new one; on the opening
+     * message of a thread —where holding would hide everybody's conversation—
+     * it refuses the edit instead and asks for a rewording.</p>
      */
     @Transactional
     public PostDto edit(Long postId, String username, EditPostRequest request) {
@@ -225,9 +246,49 @@ public class PostService {
         ForumUser editor = requireUser(username);
         requireAuthorOrStaff(post, editor);
         WriteAccess.requireWritable(editor);
+        Optional<WordFilterDecision> verdict = wordFilters.screen(request.content(), editor);
+        boolean hold = false;
+        if (verdict.isPresent()) {
+            if (verdict.get().action() == WordFilterAction.BLOCK) {
+                throw new BadRequestException(WordFilterService.BLOCKED_MESSAGE);
+            }
+            if (!post.isQuarantined()) {
+                if (isOpening(post)) {
+                    throw new BadRequestException("Esa expresión requiere revisión del equipo y el mensaje que abre "
+                            + "un hilo no puede retenerse sin cerrar la conversación: reformúlala, por favor.");
+                }
+                hold = true;
+            }
+        }
         editHistory.recordPreviousContent(post, editor, request.reason());
         post.setContent(request.content());
-        return toDto(post, editor);
+        if (hold) {
+            holdEditedReply(post);
+        }
+        boolean support = safety.screenPost(post, post.getThread(), null);
+        PostDto dto = toDto(post, editor);
+        return support ? dto.withSupportOffered() : dto;
+    }
+
+    private boolean isOpening(Post post) {
+        return openingPostIds(List.of(post.getThread().getId())).contains(post.getId());
+    }
+
+    /**
+     * Takes an edited reply out of the public thread until the staff looks at
+     * it: the counters it earned on publication are given back, so an approval
+     * can hand them out again through the usual release path, and the
+     * thread's activity stamp follows what the community can still read.
+     */
+    private void holdEditedReply(Post post) {
+        ForumThread thread = post.getThread();
+        post.setQuarantined(true);
+        ForumUser author = post.getAuthor();
+        author.setPostCount(Math.max(0, author.getPostCount() - 1));
+        thread.setReplyCount(Math.max(0, thread.getReplyCount() - 1));
+        syncLastPostAt(thread);
+        audit.record(AuditActors.currentUsername().orElse(AuditActors.SYSTEM), "post_held_on_edit",
+                "Mensaje " + post.getId() + " retenido tras una edición (filtro de palabras)");
     }
 
     /**
@@ -349,11 +410,10 @@ public class PostService {
         author.setLikesReceived(Math.max(0, author.getLikesReceived() - post.getLikeCount()));
     }
 
+    /** The author, or whoever holds {@code moderation.posts} (B-74). */
     private void requireAuthorOrStaff(Post post, ForumUser user) {
-        boolean isAuthor = post.getAuthor().getId().equals(user.getId());
-        if (!isAuthor && !user.isStaff()) {
-            throw new ForbiddenException("Solo el autor o el equipo de moderación pueden hacer esto.");
-        }
+        authority.requireAuthorOrModerator(post.getAuthor(), user,
+                "Solo el autor o el equipo de moderación pueden hacer esto.");
     }
 
     private ForumUser findViewer(String username) {

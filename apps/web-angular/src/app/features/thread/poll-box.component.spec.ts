@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { Poll } from '../../core/models/api.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const buildPoll = (over: Partial<Poll> = {}): Poll => ({
   id: 12,
@@ -72,6 +73,24 @@ describe('PollBoxComponent — encuesta del hilo', () => {
     closeCalls = [];
     confirmAnswer = true;
     toasts = [];
+  });
+
+  it('en inglés el recuento de votos y la nota de la encuesta cerrada salen traducidos (B-44)', async () => {
+    setup(buildPoll({ closed: true, totalVotes: 8 }));
+    const i18n = TestBed.inject(I18nService);
+    await i18n.set('en');
+    try {
+      const fixture = TestBed.createComponent(PollBoxComponent);
+      fixture.componentRef.setInput('poll', buildPoll({ closed: true, totalVotes: 8 }));
+      fixture.componentRef.setInput('threadId', 9);
+      fixture.detectChanges();
+      const text = (fixture.nativeElement as HTMLElement).textContent!;
+      expect(text).toContain('Poll closed');
+      expect(text).toContain('8 votes');
+      expect(text).not.toContain('voto');
+    } finally {
+      i18n.set('es');
+    }
   });
 
   it('calcula los porcentajes sobre el total actual, con cero seguro', () => {

@@ -137,17 +137,24 @@ public class DataSeeder implements ApplicationRunner {
                 1. Respeta siempre a los demás: sin juicios, burlas ni ataques.
                 2. No des consejos médicos sustitutivos de un profesional; comparte experiencias.
                 3. Cuida el lenguaje y la privacidad: nada de datos personales de terceros.
-                4. Si sientes que vas a hacerte daño, usa los recursos de la guía de ayuda o llama al 112.
+                4. Si sientes que vas a hacerte daño, abre la página de ayuda: tiene las líneas de tu país, \
+                también por chat o mensaje si no puedes llamar. Si hay peligro inmediato, llama a emergencias.
                 5. Los mensajes de promoción o spam se eliminan sin aviso.
+                6. Serenity es una comunidad para personas de 16 años o más. Si tienes menos, la página de ayuda \
+                tiene líneas pensadas para ti.
                 Gracias por hacer de Serenity un lugar amable."""));
         discovery.dress(rules.id(), "AVISO", List.of("normas", "comunidad"));
         pin(rules);
         ThreadDetailDto help = writer.createThread("guias", "EquipoSerenidad", new CreateThreadRequest(
                 "Recursos y líneas de ayuda (urgencias)",
                 """
-                Si estás pasando por un mal momento intenso, no estás solo:
+                Si estás pasando por un mal momento intenso, no estás solo. La página de ayuda del foro \
+                muestra las líneas del país que elijas (España, México, Argentina, Chile, Colombia, Perú, \
+                Estados Unidos y un directorio internacional), con su número de emergencias y, donde existe, \
+                una vía por chat o mensaje para quien no puede llamar.
+                En España:
                 - Emergencias: 112
-                - Línea de atención a la conducta suicida: 024 (gratuita, 24h)
+                - Línea de atención a la conducta suicida: 024 (gratuita, 24h; también por chat y en lengua de signos)
                 - Teléfono de la Esperanza: 717 003 717
                 - Chat de apoyo: https://www.telefonodelaesperanza.es
                 Pedir ayuda es un acto de valentía. Guarda este hilo en tus favoritos."""));

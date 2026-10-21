@@ -1,13 +1,14 @@
 package com.serenity.forum.thread;
 
-import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.category.Category;
 import com.serenity.forum.category.CategoryRepository;
 import com.serenity.forum.access.AuditService;
+import com.serenity.forum.moderation.ContentAuthority;
 import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.ModerationService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
@@ -36,12 +37,14 @@ public class ThreadAdminService {
     private final NotificationService notificationService;
     private final ThreadService threadService;
     private final AuditService audit;
+    private final ContentAuthority authority;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ThreadAdminService(ForumThreadRepository threadRepository, PostRepository postRepository,
             CategoryRepository categoryRepository, UserRepository userRepository,
             ModerationService moderationService, NotificationService notificationService,
-            ThreadService threadService, AuditService audit) {
+            ThreadService threadService, AuditService audit, ContentAuthority authority) {
+        this.authority = authority;
         this.threadRepository = threadRepository;
         this.postRepository = postRepository;
         this.categoryRepository = categoryRepository;
@@ -78,7 +81,7 @@ public class ThreadAdminService {
         moderationService.log(username, ModAction.RENAME_THREAD, TARGET_THREAD, thread.getId() + "",
                 "\"" + previous + "\" → \"" + title + "\"");
         notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
-                "Tu hilo «" + previous + "» ha sido renombrado a «" + title + "».");
+                Notice.of("Tu hilo «{0}» ha sido renombrado a «{1}».", previous, title));
         return threadService.get(threadId, username, 0, ThreadService.DEFAULT_PAGE_SIZE);
     }
 
@@ -95,7 +98,7 @@ public class ThreadAdminService {
         moderationService.log(username, ModAction.MOVE_THREAD, TARGET_THREAD, thread.getTitle(),
                 "→ " + destination.getName());
         notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
-                "Tu hilo «" + thread.getTitle() + "» se ha movido a " + destination.getName() + ".");
+                Notice.of("Tu hilo «{0}» se ha movido a {1}.", thread.getTitle(), destination.getName()));
         return threadService.get(threadId, username, 0, ThreadService.DEFAULT_PAGE_SIZE);
     }
 
@@ -126,7 +129,7 @@ public class ThreadAdminService {
         moderationService.log(username, ModAction.DELETE_THREAD, TARGET_THREAD, thread.getTitle(), reason);
         audit.record(username, "record_deleted", "Hilo " + threadId + " borrado por la moderación");
         notifyAuthor(thread, username, NotificationType.THREAD_MODERATED,
-                "Tu hilo «" + thread.getTitle() + "» ha sido eliminado por la moderación.");
+                Notice.of("Tu hilo «{0}» ha sido eliminado por la moderación.", thread.getTitle()));
         return threadService.toListItem(thread);
     }
 
@@ -174,7 +177,7 @@ public class ThreadAdminService {
     }
 
     private void notifyAuthor(ForumThread thread, String moderatorUsername, NotificationType type,
-            String message) {
+            Notice message) {
         notificationService.notify(thread.getAuthor(), userRepository.findByUsername(moderatorUsername)
                 .orElse(null), type, thread.getId(), thread.getTitle(), message);
     }
@@ -184,12 +187,11 @@ public class ThreadAdminService {
                 .orElseThrow(() -> new NotFoundException("Hilo", threadId));
     }
 
+    /** Whoever holds {@code moderation.posts} (B-74): the staff by default, a member by grant. */
     private ForumUser requireStaff(String username) {
         ForumUser staff = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
-        if (!staff.isStaff()) {
-            throw new ForbiddenException("Solo el equipo de moderación puede moderar hilos.");
-        }
+        authority.requireModerator(staff);
         return staff;
     }
 }

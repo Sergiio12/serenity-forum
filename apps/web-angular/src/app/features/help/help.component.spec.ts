@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { HelpComponent } from './help.component';
-import { HELP_COUNTRIES } from './help-resources.data';
+import { HELP_COUNTRIES } from '../../core/help-countries';
 
 describe('HelpComponent — ayuda y recursos por país', () => {
   let fixture: ComponentFixture<HelpComponent>;
@@ -59,13 +59,26 @@ describe('HelpComponent — ayuda y recursos por país', () => {
     expect(localStorage.getItem('serenity.help-country')).toBe('MX');
   });
 
-  it('respeta la preferencia guardada al entrar de nuevo', () => {
-    localStorage.setItem('serenity.help-country', 'CO');
-
+  /** A fresh browser session: the shared country service is built anew. */
+  const reopen = (): ComponentFixture<HelpComponent> => {
+    http.verify();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [HelpComponent, HttpClientTestingModule],
+      providers: [provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
     const again = TestBed.createComponent(HelpComponent);
     again.detectChanges();
     http.expectOne('/api/site').flush({ siteName: 'Serenity', rulesText: '' });
     again.detectChanges();
+    return again;
+  };
+
+  it('respeta la preferencia guardada al entrar de nuevo', () => {
+    localStorage.setItem('serenity.help-country', 'CO');
+
+    const again = reopen();
 
     expect(again.componentInstance.countryCode()).toBe('CO');
     expect(again.nativeElement.textContent).toContain('Línea nacional de salud mental');
@@ -74,12 +87,41 @@ describe('HelpComponent — ayuda y recursos por país', () => {
   it('tolera una preferencia guardada desconocida y cae a la detección', () => {
     localStorage.setItem('serenity.help-country', 'XX-no-existe');
 
-    const again = TestBed.createComponent(HelpComponent);
-    again.detectChanges();
-    http.expectOne('/api/site').flush({ siteName: 'Serenity', rulesText: '' });
+    const again = reopen();
 
     expect(HELP_COUNTRIES.some((c) => c.code === again.componentInstance.countryCode()))
       .toBe(true);
+  });
+
+  it('ofrece la vía escrita del país cuando existe y la calla cuando no', () => {
+    const row = fixture.nativeElement.querySelector('.resource-row.write');
+    expect(row).not.toBeNull();
+    expect(row.textContent).toContain('Si prefieres escribir');
+    expect(row.textContent).toContain('Chat del 024');
+    const link: HTMLAnchorElement | null = row.querySelector('a[href="https://www.sanidad.gob.es/linea024/"]');
+    expect(link?.getAttribute('rel')).toBe('noopener');
+    expect(row.textContent).toContain('sanidad.gob.es/linea024');
+
+    const usChip = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('.chip'))
+      .find((chip) => chip.textContent?.includes('Estados Unidos'));
+    usChip?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.resource-row.write a[href="sms:988"]')).not.toBeNull();
+
+    const arChip = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('.chip'))
+      .find((chip) => chip.textContent?.includes('Argentina'));
+    arChip?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.resource-row.write')).toBeNull();
+  });
+
+  it('toda vía escrita del catálogo tiene un SMS o una web a la que ir', () => {
+    for (const country of HELP_COUNTRIES) {
+      if (country.write) {
+        expect(Boolean(country.write.sms || country.write.url)).toBe(true);
+        expect(country.write.url ?? 'https://').toMatch(/^https:\/\//);
+      }
+    }
   });
 
   it('«Otro país» ofrece el directorio internacional en lugar de teléfonos locales', () => {

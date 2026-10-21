@@ -16,6 +16,13 @@
 > existe en la aplicación: se emite al servicio `technical-audit-rs`. Las menciones a
 > `SystemLogService`, `/api/system/logs` y `/api/system/events` que quedan más abajo
 > describen el estado auditado, no el actual. El detalle está en `CHANGELOG.md`.
+>
+> **Estado a 2026-10-21 (v2.141.20)**, para quien llegue aquí buscando cifras: 56
+> migraciones (H2 y dialecto PostgreSQL), 575 pruebas Java, 809 pruebas Jest en 123
+> suites, 2050 claves i18n en 68/68 plantillas, `make check` como puerta única (Actions en
+> pausa por facturación, ADR 0009). La auditoría de seguridad vigente es
+> `docs/security/AUDITORIA-2026-10.md` (S-01…S-44); la de interfaz, `docs/UI-AUDIT-2026-10.md`;
+> la guía visual, `docs/DESIGN.md`; el trabajo pendiente, `docs/BACKLOG.md` y `docs/ROADMAP.md`.
 
 ---
 
@@ -35,6 +42,9 @@ porque describe el estado que se midió.
 | — | **Nuevo:** eliminado `poll/PollOptionRepository.java`, repositorio Spring Data que nadie inyectaba y cuyo único método (`findByPollIdOrderByPositionAsc`) no se llamaba; las opciones de encuesta ya se cargan por `@OneToMany(cascade = ALL, orphanRemoval = true)` con `@OrderBy("position asc")`. |
 | — | **Nuevo:** eliminada `describeHttpError` de `core/api-error.interceptor.ts` —27 líneas exportadas sin ninguna llamada, ni siquiera de su propio spec. |
 | — | **Nuevo:** eliminados los iconos `home` y `send` del catálogo de `IconComponent`; cero referencias en plantillas y componentes. |
+| — | **Nuevo (2.84.0):** el estado «verde» de la rama no lo era. `AvatarStorageService` importaba `javax.imageio.ImageInputStream` (el tipo vive en `javax.imageio.stream`), así que la API no compilaba; tres pruebas (`TagAliasFlowTest`, `CommunityEventFlowTest`, `ConditionalReadsTest`) fallaban en aislamiento por un choque de sobrecarga con `BaseIntegrationTest.createThread` y por aserciones sobre un orden no garantizado; y `NotificationService` incumplía `ParameterNumber` en checkstyle. Todo corregido; `make check` vuelve a ser una puerta real. Lección: no fiarse de un informe de verde sin ejecutarlo. |
+| — | **Nuevo (2.84.0):** `PUT /posts/{id}` no pasaba por los filtros de palabras: un mensaje limpio podía reescribirse en lo que `BLOCK` rechaza. Cerrado (ADR 0012, «Edición de mensajes»). Quedan fuera de los filtros, documentados en `docs/BACKLOG.md`: títulos de hilo editados, muro y comentarios del muro. |
+| Grupo de Angular 19 en `.deps-audit.json` con `review-by: 2026-12-31` (§8.3) | **Resuelto en 2.100.0 y 2.101.0 (ADR 0017).** Angular 19.2 → 20.3 → 21.2 LTS con `ng update`, un salto mayor por ronda; los nueve avisos de runtime del framework desaparecen del informe y la política queda con dos avisos de herramientas de compilación. |
 | Perfil PostgreSQL opcional (F5) | **Entregado en 2.82.0.** H2 sigue por defecto; el perfil `prod,postgres`, las 45 migraciones paralelas y el override Docker están documentados en `docs/ARCHITECTURE.md` y `deploy/README.md`. La mención pendiente de §4.4 y §9.12 pertenece a la fotografía original. |
 
 **Sigue abierto:** §9.0 (la CI no se ejecuta por facturación), §9.1 (`audit-rs` sin
@@ -394,10 +404,10 @@ eslint.config.cjs           angular-eslint + typescript-eslint
 jest.config.mjs             jest-preset-angular, entorno jsdom
 proxy.conf.json             /api → http://localhost:8080
 src/app/app.routes.ts       26 rutas, todas de carga perezosa
-src/app/core/               22 servicios/utilidades + 20 specs + models/api.models.ts
+src/app/core/               22 servicios/utilidades + 20 specs + models/ (api.models.ts + moderation.models.ts + export.models.ts)
 src/app/features/           23 pantallas
 src/app/shared/             17 componentes reutilizables
-src/styles/                 styles.scss (tokens) + _console.scss
+src/styles/                 styles.scss (tokens) + _editor, _profile-social y _console
 ```
 
 Las 23 pantallas, con su peso:
@@ -501,7 +511,7 @@ residente donde el FFI con `libsqlite3` justifica el lenguaje.
 | `hibernate-envers` | pista de auditoría por entidad (ADR 0006) |
 | `flyway-core` | migraciones |
 | `h2` (runtime) | base embebida |
-| `spring-boot-starter-test`, `spring-security-test` (test) | JUnit 5, MockMvc |
+| `spring-boot-starter-test` (test) | JUnit 5, MockMvc (la cadena de seguridad entra por los filtros reales; `spring-security-test` se retiró en 2.116.0 al no usarse) |
 | `com.puppycrawl.tools:checkstyle` 10.12.4 (plugin) | estilo |
 
 **Notablemente ausente, a propósito:** no hay librería de JWT, ni de rate limiting, ni de

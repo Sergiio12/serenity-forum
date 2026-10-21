@@ -44,7 +44,7 @@ class PublicKeyExposureTest extends BaseIntegrationTest {
     @Test
     void aNewConversationAnswersByItsPublicKey() throws Exception {
         String host = registerNamed("clavera");
-        String hostToken = login(host, "Password123");
+        String hostToken = login(host, "Serenidad123");
         String friend = registerNamed("cercano");
 
         var created = jsonOf(postAs("/api/conversations", hostToken, """

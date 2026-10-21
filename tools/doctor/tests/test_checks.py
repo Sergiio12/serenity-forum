@@ -33,17 +33,35 @@ class EnvTest(unittest.TestCase):
 
 
 class MigrationsTest(unittest.TestCase):
-    def _folder(self, names: list[str]) -> Path:
+    def _folder(self, names: list[str], postgres: list[str] | None = None) -> Path:
         folder = Path(tempfile.mkdtemp())
         migration = folder / "apps/api-java/src/main/resources/db/migration"
         migration.mkdir(parents=True)
         for name in names:
             (migration / name).write_text("-- demo\n", encoding="utf-8")
+        if postgres is not None:
+            mirror = migration.with_name("migration-postgres")
+            mirror.mkdir()
+            for name in postgres:
+                (mirror / name).write_text("-- demo pg\n", encoding="utf-8")
         return folder
 
+    def test_postgres_mirror_must_hold_the_same_names(self) -> None:
+        same = checks.check_migrations(self._folder(["V1__base.sql", "V2__mas.sql"],
+                                                    postgres=["V1__base.sql", "V2__mas.sql"]))
+        self.assertEqual(same.worst, Status.OK)
+        self.assertIn("refleja las 2", same.findings[-1].detail)
+        short = checks.check_migrations(self._folder(["V1__base.sql", "V2__mas.sql"],
+                                                     postgres=["V1__base.sql"]))
+        self.assertEqual(short.worst, Status.FAIL)
+        self.assertIn("V2__mas.sql", short.findings[-1].detail)
+        absent = checks.check_migrations(self._folder(["V1__base.sql"]))
+        self.assertEqual(absent.findings[-1].status, Status.FAIL)
+        self.assertIn("migration-postgres", absent.findings[-1].detail)
+
     def test_closed_sequence_is_ok(self) -> None:
-        folder = self._folder(["V1__base.sql", "V2__mas.sql", "V3__ultima.sql"])
-        section = checks.check_migrations(folder)
+        names = ["V1__base.sql", "V2__mas.sql", "V3__ultima.sql"]
+        section = checks.check_migrations(self._folder(names, postgres=names))
         self.assertEqual(section.worst, Status.OK)
         self.assertIn("V1…V3", section.findings[0].detail)
 
@@ -65,6 +83,48 @@ class MigrationsTest(unittest.TestCase):
         section = checks.check_migrations(folder)
         self.assertEqual(section.worst, Status.FAIL)
         self.assertIn("--repo", section.findings[0].remedy or "")
+
+
+class OfflineBundleTest(unittest.TestCase):
+    _POM = """<project>
+  <dependencies>
+    <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId>
+      <scope>runtime</scope></dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+    </dependency>
+  </dependencies>
+  <build><plugins><plugin><dependencies>
+    <dependency><artifactId>no-cuenta</artifactId></dependency>
+  </dependencies></plugin></plugins></build>
+</project>
+"""
+
+    def _repo(self) -> Path:
+        folder = Path(tempfile.mkdtemp())
+        pom = folder / "apps/api-java/pom.xml"
+        pom.parent.mkdir(parents=True)
+        pom.write_text(self._POM, encoding="utf-8")
+        return folder
+
+    def test_reads_only_the_direct_dependencies(self) -> None:
+        self.assertEqual(checks.pom_artifacts(self._repo() / "apps/api-java/pom.xml"),
+                         ["postgresql", "h2"])
+
+    def test_without_bundle_is_only_informative(self) -> None:
+        section = checks.check_offline_bundle(self._repo(), Path(tempfile.mkdtemp()) / "nada")
+        self.assertEqual(section.worst, Status.INFO)
+
+    def test_stale_bundle_names_what_it_lacks(self) -> None:
+        libs = Path(tempfile.mkdtemp())
+        (libs / "h2-2.3.232.jar").write_bytes(b"")
+        section = checks.check_offline_bundle(self._repo(), libs)
+        self.assertEqual(section.worst, Status.FAIL)
+        self.assertIn("postgresql", section.findings[0].detail)
+        self.assertIn("deps-cache", section.findings[0].remedy or "")
+        (libs / "postgresql-42.7.7.jar").write_bytes(b"")
+        self.assertEqual(checks.check_offline_bundle(self._repo(), libs).worst, Status.OK)
 
 
 class ConfigTest(unittest.TestCase):

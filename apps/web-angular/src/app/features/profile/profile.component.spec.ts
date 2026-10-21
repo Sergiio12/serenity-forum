@@ -1,12 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
+import { FeedbackService } from '../../core/feedback.service';
 import { MemberCard, MemberProfile, ProfilePost, SelfUser } from '../../core/models/api.models';
 import { ProfileComponent } from './profile.component';
+import { ProfileWallComponent } from './profile-wall.component';
 
 function card(username: string, extra: Partial<MemberCard> = {}): MemberCard {
   return {
@@ -46,6 +49,7 @@ function profile(over: Partial<MemberProfile> = {}): MemberProfile {
     viewerIgnores: false,
     birthdayToday: false,
     birthDate: null,
+    birthday: null,
     coverStyle: 'AURORA',
     viewerCanIgnore: false,
     viewerCanReport: true,
@@ -108,6 +112,8 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush(payload);
     http.expectOne('/api/members/nube_tinta/followers').flush([card('apuntes_y_cafe'), card('admin', { role: 'ADMIN', staff: true })]);
+    fixture.detectChanges();
+    // The wall is a child of the profile: it asks for its posts once the member is on screen.
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10').flush({
       items: [wallPost(1, '¡Qué bonito escribes!')],
       page: 0, size: 10, totalElements: 1, totalPages: 1,
@@ -115,6 +121,10 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     return fixture.componentInstance;
   };
+
+  /** The wall the page renders inside the «muro» tab; its state lives in the child. */
+  const wall = (): ProfileWallComponent =>
+    fixture.debugElement.query(By.directive(ProfileWallComponent)).componentInstance;
 
   it('renders the member headline and the wall posts', () => {
     create();
@@ -124,17 +134,30 @@ describe('ProfileComponent', () => {
     expect(page.textContent).toContain('¡Qué bonito escribes!');
   });
 
+  it('el cumpleaños se escribe con el día-mes y la edad que manda la API, sin derivar el año', () => {
+    const component = create({ ...profile(), birthday: '--02-29', age: 32, birthDate: null });
+    expect(component.hasBirthday()).toBe(true);
+    expect(component.birthdayLabel()).toBe('29 de febrero · 32 años');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('29 de febrero · 32 años');
+
+    // Sin edad (oculta por el miembro) queda solo el día; sin día-mes, nada.
+    component.profile.set({ ...profile(), birthday: '--10-17', age: null });
+    expect(component.birthdayLabel()).toBe('17 de octubre');
+    component.profile.set({ ...profile(), birthday: null, age: null });
+    expect(component.hasBirthday()).toBe(false);
+    expect(component.birthdayLabel()).toBe('');
+  });
+
   it('shows the not-found state when the member does not exist', () => {
     fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush('no existe', { status: 404, statusText: 'Not Found' });
     http.expectOne('/api/members/nube_tinta/followers').flush([]);
-    http.expectOne('/api/members/nube_tinta/wall?page=0&size=10')
-      .flush({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
     fixture.detectChanges();
 
     const component = fixture.componentInstance;
     expect(component.notFound()).toBe(true);
+    http.expectNone('/api/members/nube_tinta/wall?page=0&size=10'); // sin miembro no hay muro que pedir
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Miembro no encontrado');
   });
 
@@ -144,6 +167,7 @@ describe('ProfileComponent', () => {
     const many = Array.from({ length: 12 }, (_, i) => card('miembro_' + i));
     http.expectOne('/api/members/nube_tinta').flush(profile());
     http.expectOne('/api/members/nube_tinta/followers').flush(many);
+    fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10')
       .flush({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
 
@@ -151,15 +175,15 @@ describe('ProfileComponent', () => {
   });
 
   it('"load more" appends the next wall page and marks the wall complete', () => {
-    const component = create();
-    component.loadWall(false);
+    create();
+    wall().load(false);
     http.expectOne('/api/members/nube_tinta/wall?page=1&size=10').flush({
       items: [wallPost(2, '¡Y esta firma nueva!')],
       page: 1, size: 10, totalElements: 2, totalPages: 2,
     });
 
-    expect(component.wallPosts().map((entry) => entry.id)).toEqual([1, 2]);
-    expect(component.wallComplete()).toBe(true);
+    expect(wall().posts().map((entry) => entry.id)).toEqual([1, 2]);
+    expect(wall().complete()).toBe(true);
   });
 
   it('la presencia oculta se dice, no se deja un «visto» vacío', () => {
@@ -181,6 +205,7 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta').flush(profile({ warningPoints: 0 }));
     http.expectOne('/api/members/nube_tinta/followers').flush([]);
+    fixture.detectChanges();
     http.expectOne('/api/members/nube_tinta/wall?page=0&size=10')
       .flush({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
     fixture.detectChanges();
@@ -200,6 +225,44 @@ describe('ProfileComponent', () => {
     expect(block.querySelectorAll('.trophy-list li').length).toBe(2);
     expect(block.textContent).toContain('Cien gracias');
     expect(block.querySelector('.show-all')!.textContent!.trim()).toBe('2');
+  });
+
+  it('el menú de moderación devuelve el foco a su botón al cerrarse y el diálogo de aviso lo hereda como origen', () => {
+    TestBed.inject(AuthStore).updateUser({ username: 'EquipoSerenidad', role: 'STAFF' } as SelfUser);
+    const component = create();
+    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const strip = root.querySelector('.mod-strip-btn') as HTMLButtonElement;
+
+    // Abrir, bajar al primer elemento y Escape: el foco vuelve al botón, no a <body>.
+    strip.click();
+    http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
+    fixture.detectChanges();
+    const first = root.querySelector('.mod-menu button') as HTMLButtonElement;
+    first.focus();
+    component.onEscape();
+    fixture.detectChanges();
+    expect(root.querySelector('.mod-menu')).toBeNull();
+    expect(document.activeElement).toBe(strip);
+
+    // «Avisar» destruye el elemento pulsado: el diálogo registra al botón del menú como origen
+    // y, al cerrarse, el foco vuelve ahí.
+    strip.click();
+    http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
+    fixture.detectChanges();
+    const avisar = Array.from(root.querySelectorAll<HTMLButtonElement>('.mod-menu button'))
+      .find((b) => b.textContent!.trim() === 'Avisar')!;
+    avisar.focus();
+    avisar.click();
+    fixture.detectChanges();
+    expect(component.warnDialogOpen()).toBe(true);
+    expect(root.querySelector('.warn-dialog')).not.toBeNull();
+    (root.querySelector('.warn-dialog textarea, .warn-dialog input, .warn-dialog button') as HTMLElement).focus();
+    component.onEscape();
+    fixture.detectChanges();
+    expect(root.querySelector('.warn-dialog')).toBeNull();
+    expect(document.activeElement).toBe(strip);
   });
 
   it('suspender desde el perfil pide duración y confirma repitiéndola; nunca permanente por defecto', async () => {
@@ -228,13 +291,37 @@ describe('ProfileComponent', () => {
     http.expectOne('/api/moderation/users/nube_tinta/history').flush([]);
     http.expectOne('/api/members/nube_tinta').flush(profile({ member: card('nube_tinta', { banned: true }) }));
     http.expectOne('/api/members/nube_tinta/followers').flush([]);
-    http.expectOne('/api/moderation/users/nube_tinta/notes').flush([]);
     expect(component.banDialogOpen()).toBe(false);
   });
 
-  it('formats the joined date in the forum tone', () => {
-    const component = create();
-    expect(component.shortDate('2020-06-08T00:00:00Z')).toBe('8 jun 2020');
+  it('una edición del muro rechazada por los filtros muestra el motivo del servidor', () => {
+    create();
+    const errors: string[] = [];
+    jest.spyOn(TestBed.inject(FeedbackService), 'error').mockImplementation((message: string) => { errors.push(message); });
+    const post = wall().posts()[0];
+    wall().startPostEdit(post);
+    wall().editDraft.set('Texto con una expresión vetada');
+    wall().savePostEdit(post);
+    http.expectOne((request) => request.method === 'PUT' && request.url.startsWith('/api/profile-posts/'))
+      .flush({ detail: 'Esa expresión requiere revisión del equipo: reformúlala, por favor.' },
+        { status: 400, statusText: 'Bad Request' });
+    expect(errors).toEqual(['Esa expresión requiere revisión del equipo: reformúlala, por favor.']);
+    expect(wall().editingPostId()).toBe(post.id);
+  });
+
+  it('al cambiar de miembro el muro se vacía y se vuelve a pedir', () => {
+    create();
+    expect(wall().posts().length).toBe(1);
+
+    const current = fixture.componentInstance.profile()!;
+    fixture.componentInstance.profile.set({ ...current, member: { ...current.member, username: 'apuntes_y_cafe' } });
+    fixture.detectChanges();
+
+    expect(wall().posts()).toEqual([]);
+    http.expectOne('/api/members/apuntes_y_cafe/wall?page=0&size=10').flush({
+      items: [wallPost(9, 'Otro muro.')], page: 0, size: 10, totalElements: 1, totalPages: 1,
+    });
+    expect(wall().posts().map((entry) => entry.id)).toEqual([9]);
   });
 
   it('the social dialog drops stale entries and shows retry on failure', () => {

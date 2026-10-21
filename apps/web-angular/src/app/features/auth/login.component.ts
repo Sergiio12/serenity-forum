@@ -6,7 +6,12 @@ import { AuthStore } from '../../core/auth-store';
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { afterLoginUrl, safeReturnUrl } from '../../core/return-url';
-import { problemMessage } from '../../core/problem-detail';
+import { PROBLEM_TYPES, isProblemType, problemMessage } from '../../core/problem-detail';
+import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 /**
  * Login page in the style of a dedicated sign-in portal: brand hero,
@@ -18,7 +23,7 @@ import { problemMessage } from '../../core/problem-detail';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [TPipe, CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './auth.scss',
@@ -29,9 +34,12 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(FeedbackService);
+  private readonly i18n = inject(I18nService);
 
   /** While the board is private the login becomes the front door for everyone. */
   readonly privateBoard = signal(false);
+  /** "I forgot my password" leads to the mail flow only when the forum can send mail (ADR 0036). */
+  readonly passwordResetAvailable = signal(false);
 
   /** In-app path to continue at after signing in; null means the home page. */
   readonly returnUrl = signal<string | null>(null);
@@ -51,7 +59,10 @@ export class LoginComponent {
       void this.router.navigateByUrl(this.destination());
       return;
     }
-    this.api.site().subscribe({ next: (config) => this.privateBoard.set(config.accessMode === 'PRIVATE') });
+    this.api.site().subscribe({ next: (config) => {
+      this.privateBoard.set(config.accessMode === 'PRIVATE');
+      this.passwordResetAvailable.set(config.passwordResetAvailable === true);
+    } });
     // "Recuérdame" prefills the identifier of the next visit; it never signs
     // in and never restores the password (that secret never persists).
     const saved = this.auth.rememberedId();
@@ -79,7 +90,13 @@ export class LoginComponent {
         },
         error: (error) => {
           this.sending.set(false);
-          this.toast.error(problemMessage(error, 'No se pudo iniciar sesión.'));
+          if (isProblemType(error, PROBLEM_TYPES.emailUnverified)) {
+            // Right password, unopened link: the API re-sent it; this is a nudge, not a failure.
+            this.toast.info(problemMessage(error, this.i18n.t('Confirma tu dirección de correo para entrar.')),
+              { duration: 0 });
+            return;
+          }
+          this.toast.error(problemMessage(error, this.i18n.t('No se pudo iniciar sesión.')));
         },
       });
   }
@@ -99,7 +116,7 @@ export class LoginComponent {
       },
       error: () => {
         this.sending.set(false);
-        this.toast.error('Código incorrecto o caducado. Inténtalo de nuevo.');
+        this.toast.error(this.i18n.t('Código incorrecto o caducado. Inténtalo de nuevo.'));
       },
     });
   }

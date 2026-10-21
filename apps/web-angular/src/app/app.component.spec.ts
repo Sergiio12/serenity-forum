@@ -31,6 +31,8 @@ describe('AppComponent — cascarón del foro', () => {
   let storeRefresh: jest.Mock;
   let storeRefreshQuiet: jest.Mock;
   let pingSections: string[];
+  let passwordAdvice: 'common' | 'identity' | null;
+  let dismissAdvice: jest.Mock;
   const sseEvents = new Subject<void>();
 
   const boot = (): AppComponent => {
@@ -46,6 +48,8 @@ describe('AppComponent — cascarón del foro', () => {
     moderationBadge = '';
     siteConfig = PUBLIC_CONFIG;
     siteFails = false;
+    passwordAdvice = null;
+    dismissAdvice = jest.fn(() => { passwordAdvice = null; });
     storeRefresh = jest.fn();
     storeRefreshQuiet = jest.fn();
     pingSections = [];
@@ -61,8 +65,13 @@ describe('AppComponent — cascarón del foro', () => {
             verifySession: () => undefined,
             isAuthenticated: () => authed,
             isStaff: () => staff,
+            canModerate: () => staff,
+            can: (key: string) => admin || (staff && key.startsWith('moderation.')),
             isAdmin: () => admin,
+            isPaused: () => false,
             user: () => (authed ? { username: 'nube_tinta' } : null),
+            passwordAdvice: () => passwordAdvice,
+            dismissPasswordAdvice: dismissAdvice,
             logout: jest.fn(),
           },
         },
@@ -83,9 +92,10 @@ describe('AppComponent — cascarón del foro', () => {
           provide: NotificationStore,
           useValue: {
             refresh: storeRefresh, refreshQuiet: storeRefreshQuiet, unread: () => 0, badge: () => 0,
-            loading: () => false, failed: () => false, recent: () => [],
+            loading: () => false, failed: () => false, recent: () => [], loadRecent: () => undefined,
             conversationBadge: () => '', moderationBadge: () => moderationBadge,
             moderationPending: () => Number(moderationBadge) || 0,
+            moderationQueues: () => ({ reports: Number(moderationBadge) || 0, appeals: 0, quarantined: 0 }),
           },
         },
         { provide: NotificationStreamService, useValue: { events: sseEvents } },
@@ -165,6 +175,61 @@ describe('AppComponent — cascarón del foro', () => {
     expect(component.quickActive()).toBe(-1);
   });
 
+  it('Escape devuelve el foco al botón que abrió la capa (campana, cuenta o hamburguesa)', () => {
+    authed = true;
+    const component = boot();
+    const el = fixture.nativeElement as HTMLElement;
+
+    component.toggleBell();
+    fixture.detectChanges();
+    const bellBtn = el.querySelector<HTMLButtonElement>('.bell-btn')!;
+    // Tab dentro del desplegable y Escape: el foco vuelve a la campana, no a <body>.
+    el.querySelector<HTMLElement>('.bell-dropdown')?.setAttribute('tabindex', '-1');
+    el.querySelector<HTMLElement>('.bell-dropdown')?.focus();
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.bellOpen()).toBe(false);
+    expect(document.activeElement).toBe(bellBtn);
+
+    component.toggleMenu();
+    fixture.detectChanges();
+    const userBtn = el.querySelector<HTMLButtonElement>('.user-btn')!;
+    el.querySelector<HTMLAnchorElement>('.account-menu a')!.focus();
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.menuOpen()).toBe(false);
+    expect(document.activeElement).toBe(userBtn);
+
+    component.toggleNav();
+    fixture.detectChanges();
+    const navToggle = el.querySelector<HTMLButtonElement>('.nav-toggle')!;
+    el.querySelector<HTMLAnchorElement>('.main-nav a')!.focus();
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.navOpen()).toBe(false);
+    expect(document.activeElement).toBe(navToggle);
+  });
+
+  it('la hamburguesa y el avatar abren capas distintas y excluyentes', () => {
+    authed = true;
+    const component = boot();
+    const el = fixture.nativeElement as HTMLElement;
+
+    component.toggleNav();
+    fixture.detectChanges();
+    expect(component.navOpen()).toBe(true);
+    expect(component.menuOpen()).toBe(false);
+    expect(el.querySelector('.main-nav')!.classList).toContain('open');
+    expect(el.querySelector('.account-menu')).toBeNull();
+    expect(el.querySelector('.nav-toggle')!.getAttribute('aria-expanded')).toBe('true');
+
+    component.toggleMenu();
+    fixture.detectChanges();
+    expect(component.menuOpen()).toBe(true);
+    expect(component.navOpen()).toBe(false);
+    expect(el.querySelector('.main-nav')!.classList).not.toContain('open');
+    expect(el.querySelector('.account-menu')).not.toBeNull();
+    expect(el.querySelector('.nav-toggle')!.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('.user-btn')!.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('«/» enfoca la caja principal de búsqueda salvo desde campos de texto', () => {
     const component = boot();
     const deskInput = fixture.nativeElement.querySelector<HTMLInputElement>('.header-search input[type=search]');
@@ -207,6 +272,10 @@ describe('AppComponent — cascarón del foro', () => {
     component.onDocumentClick(fuera);
     expect(component.menuOpen()).toBe(false);
 
+    component.navOpen.set(true);
+    component.onDocumentClick(fuera);
+    expect(component.navOpen()).toBe(false);
+
     component.searchOpen.set(true);
     component.onDocumentClick(fuera);
     expect(component.searchOpen()).toBe(false);
@@ -240,6 +309,40 @@ describe('AppComponent — cascarón del foro', () => {
     expect(storeRefresh).not.toHaveBeenCalled();
   });
 
+  it('el consejo de contraseña se muestra con tono amable, enlaza a Ajustes y se descarta', () => {
+    authed = true;
+    passwordAdvice = 'common';
+    boot();
+    const host: HTMLElement = fixture.nativeElement;
+    const banner = host.querySelector<HTMLElement>('.password-advice');
+    expect(banner).not.toBeNull();
+    expect(banner?.getAttribute('role')).toBe('status');
+    expect(banner?.textContent).toContain('Un detalle sobre tu contraseña.');
+    expect(banner?.textContent).toContain('listas de contraseñas más usadas');
+    expect(banner?.textContent).toContain('no tienes que hacerlo ahora');
+    expect(banner?.querySelector('a.btn')?.getAttribute('href')).toBe('/ajustes?tab=cuenta');
+
+    banner?.querySelector<HTMLButtonElement>('button.btn-ghost')?.click();
+    fixture.detectChanges();
+
+    expect(dismissAdvice).toHaveBeenCalled();
+    expect(host.querySelector('.password-advice')).toBeNull();
+  });
+
+  it('el consejo de identidad explica su motivo y sin sesión no aparece nada', () => {
+    authed = true;
+    passwordAdvice = 'identity';
+    boot();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.password-advice')?.textContent)
+      .toContain('Lleva tu nombre de usuario o tu correo');
+
+    authed = false;
+    passwordAdvice = null;
+    const fresh = TestBed.createComponent(AppComponent);
+    fresh.detectChanges();
+    expect((fresh.nativeElement as HTMLElement).querySelector('.password-advice')).toBeNull();
+  });
+
   it('el modo calma se persiste en localStorage y en la clase html', () => {
     const component = boot();
     expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
@@ -253,6 +356,57 @@ describe('AppComponent — cascarón del foro', () => {
     component.toggleCalm();
     expect(localStorage.getItem('serenity.calm')).toBe('0');
     expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
+  });
+
+  it('la barra inferior se esconde al leer hacia abajo y vuelve al subir o cerca del inicio', () => {
+    const component = boot();
+    const scrollTo = (y: number): void => {
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+      component.onScroll();
+    };
+    expect(component.dockHidden()).toBe(false);
+
+    scrollTo(100);
+    scrollTo(300);
+    expect(component.dockHidden()).toBe(true);
+
+    scrollTo(306);
+    expect(component.dockHidden()).toBe(true);
+
+    scrollTo(280);
+    expect(component.dockHidden()).toBe(false);
+
+    scrollTo(900);
+    expect(component.dockHidden()).toBe(true);
+    scrollTo(40);
+    expect(component.dockHidden()).toBe(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.mobile-dock').classList.contains('is-hidden')).toBe(false);
+  });
+
+  it('el selector de idioma del pie traduce la cabecera y el pie, persiste y marca <html lang>', () => {
+    boot();
+    const host: HTMLElement = fixture.nativeElement;
+    const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('.lang-switch .lang-btn'));
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Español', 'English']);
+    expect(host.querySelector('.skip-link')?.textContent).toBe('Saltar al contenido principal');
+    expect(host.querySelector('.auth-buttons .btn-ghost')?.textContent).toBe('Entrar');
+
+    buttons[1].click();
+    fixture.detectChanges();
+
+    expect(host.querySelector('.skip-link')?.textContent).toBe('Skip to main content');
+    expect(host.querySelector('.auth-buttons .btn-ghost')?.textContent).toBe('Sign in');
+    expect(host.querySelector('.main-nav a')?.textContent?.trim()).toBe('Forums');
+    expect(host.querySelector('.header-search input')?.getAttribute('placeholder')).toBe('Search threads, posts and members…');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('serenity.lang')).toBe('en');
+    expect(document.documentElement.getAttribute('lang')).toBe('en');
+
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(host.querySelector('.skip-link')?.textContent).toBe('Saltar al contenido principal');
+    expect(document.documentElement.getAttribute('lang')).toBe('es');
   });
 
   it('un clic en una @mención dentro de un mensaje navega por el router, sin recargar la página', () => {

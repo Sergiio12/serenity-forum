@@ -10,7 +10,10 @@ import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
+import { SafetyApi } from '../../core/safety-api.service';
 import { LogEntry, MemberCard, ModerationOverview, Page, QuarantinedPost } from '../../core/models/api.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { ACTION_LABELS } from '../../shared/moderation-actions';
 import { ModerationComponent } from './moderation.component';
 
@@ -68,6 +71,8 @@ describe('Registro de moderación y cuarentena', () => {
       imports: [ModerationComponent],
       providers: [
         provideRouter([]),
+        { provide: SafetyApi, useValue: { overview: () => of({ open: 0, openHigh: 0, reviewed: 0 }) } },
+        { provide: ModerationApi, useExisting: ForumApi },
         {
           provide: ForumApi,
           useValue: {
@@ -98,7 +103,7 @@ describe('Registro de moderación y cuarentena', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
         { provide: FeedbackService, useValue: { success: () => undefined, info: () => undefined, error: () => undefined } },
         { provide: ConfirmService, useValue: { confirm: async () => true } },
-        { provide: AuthStore, useValue: { isAdmin: () => true } },
+        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, can: () => true, canModerateContent: () => true } },
         { provide: NotificationStore, useValue: { moderationPending: signal(0) } },
       ],
     });
@@ -129,6 +134,27 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.actionTone('DISMISS_REPORT')).toBe('neutral');
   });
 
+  it('en inglés las pestañas, los filtros de la cola y las etiquetas del registro salen traducidos (B-44)', async () => {
+    const component = setup({ pestana: 'registro' });
+    const i18n = TestBed.inject(I18nService);
+    await i18n.set('en');
+    try {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Moderation centre');
+      expect(text).toContain('Quarantine');
+      expect(text).toContain('No actions logged yet.');
+      expect(text).toContain('Log');
+      expect(text).not.toContain('Sign up'); // «Registro||bitácora» no es el botón de registro
+      expect(text).not.toContain('Cuarentena');
+      expect(i18n.t(component.logActions.find((option) => option.value === 'POST_APPROVED')!.label))
+        .toBe('Quarantine: approved');
+      expect(component.actionLabel('POST_APPROVED')).toBe('Cuarentena: aprobado'); // la clave no cambia
+    } finally {
+      i18n.set('es');
+    }
+  });
+
   it('una tarjeta del resumen abre el registro ya filtrado por la acción', () => {
     const component = setup();
     component.logModerator.set('alguien');
@@ -136,7 +162,8 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.activeTab()).toBe('log');
     expect(component.logAction()).toBe('MUTE');
     expect(component.logModerator()).toBe('');
-    expect(logCalls).toEqual([{ action: 'MUTE', moderator: undefined }]);
+    // The first call is the dashboard feed (no filters); the card then opens the log filtered.
+    expect(logCalls).toEqual([{ action: undefined, moderator: undefined }, { action: 'MUTE', moderator: undefined }]);
   });
 
   it('el resumen cuenta la cuarentena y aprobar un mensaje la refresca', () => {
@@ -144,7 +171,7 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.overview()?.quarantined).toBe(2);
     component.selectTab('quarantine');
     fixture.detectChanges();
-    const badge = fixture.nativeElement.querySelector('.console-tabs button[aria-selected="true"] .tab-badge');
+    const badge = fixture.nativeElement.querySelector('.console-side button[aria-selected="true"] .tab-badge');
     expect(badge?.textContent?.trim()).toBe('2');
 
     const before = overviewCalls;

@@ -9,8 +9,10 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
 /**
@@ -44,7 +46,16 @@ public class RateLimiter {
      */
     static final int MAX_KEYS = 20_000;
 
+    /**
+     * Scopes the rejection counters may grow to. Keys are {@code scope|subject}
+     * and the scopes are literals in the guards, so the ceiling is never near;
+     * it only keeps a stray key shape from turning the counters into a leak.
+     */
+    static final int MAX_SCOPES = 32;
+    static final String OTHER_SCOPE = "other";
+
     private final Map<String, Window> hits = new ConcurrentHashMap<>();
+    private final Map<String, AtomicLong> rejections = new ConcurrentHashMap<>();
     private final AtomicInteger operations = new AtomicInteger();
     private final LongSupplier clock;
 
@@ -77,7 +88,56 @@ public class RateLimiter {
             return entry;
         });
         sweepOccasionally(now);
+        if (!allowed[0]) {
+            countRejection(key);
+        }
         return allowed[0];
+    }
+
+    /**
+     * How long until the window of a key frees one slot: the age the oldest
+     * hit still counted has left. Meant for the {@code Retry-After} of a 429
+     * right after a rejected {@link #tryAcquire}; never less than one second,
+     * so a client that honours it does not retry inside the same window. A key
+     * that is not tracked (aged out, or never hit) can retry at once.
+     */
+    public Duration retryAfter(String key) {
+        Window entry = hits.get(key);
+        if (entry == null) {
+            return Duration.ZERO;
+        }
+        long now = clock.getAsLong();
+        long[] wait = new long[1];
+        hits.computeIfPresent(key, (ignored, current) -> {
+            Long oldest = current.oldest();
+            wait[0] = oldest == null ? 0 : oldest + current.millis - now;
+            return current;
+        });
+        if (wait[0] <= 0) {
+            return Duration.ZERO;
+        }
+        return Duration.ofSeconds(Math.max(1, (wait[0] + 999) / 1000));
+    }
+
+    /**
+     * Rejections since start-up per scope —the part of the key before the first
+     * {@code |}: {@code login}, {@code post}, {@code report}…—, sorted by scope.
+     * Operators read it from {@code GET /api/metrics}: a burst in one scope is
+     * either an attack or a limit that is too tight for real people.
+     */
+    public Map<String, Long> rejections() {
+        Map<String, Long> snapshot = new TreeMap<>();
+        rejections.forEach((scope, count) -> snapshot.put(scope, count.get()));
+        return snapshot;
+    }
+
+    private void countRejection(String key) {
+        int separator = key.indexOf('|');
+        String scope = separator > 0 ? key.substring(0, separator) : key;
+        if (!rejections.containsKey(scope) && rejections.size() >= MAX_SCOPES) {
+            scope = OTHER_SCOPE;
+        }
+        rejections.computeIfAbsent(scope, ignored -> new AtomicLong()).incrementAndGet();
     }
 
     /** How many keys are being tracked; the tests watch the memory through it. */
@@ -145,6 +205,11 @@ public class RateLimiter {
         void hit(long now) {
             stamps.addLast(now);
             lastHit = now;
+        }
+
+        /** The oldest hit still counted, or null when the window is empty. */
+        Long oldest() {
+            return stamps.peekFirst();
         }
 
         int size() {

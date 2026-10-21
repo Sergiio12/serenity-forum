@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** One breadcrumb step; when `link` is set the step is clickable. */
 export interface Crumb {
@@ -13,11 +14,11 @@ export interface Crumb {
 @Component({
   selector: 'app-breadcrumbs',
   standalone: true,
-  imports: [RouterLink],
+  imports: [TPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="crumbs" aria-label="Ruta de navegación">
-      <a routerLink="/" class="crumb home" aria-label="Inicio">
+    <nav class="crumbs" [attr.aria-label]="'Ruta de navegación' | t">
+      <a routerLink="/" class="crumb home" [attr.aria-label]="'Inicio' | t">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor"
           d="M12 3 2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>
       </a>

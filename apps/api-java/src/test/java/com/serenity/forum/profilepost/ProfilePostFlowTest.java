@@ -19,7 +19,7 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
     void deliversWallPostsAndTracksLikes() throws Exception {
         String owner = registerNamed("wallowner");
         String author = registerNamed("wallauthor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
 
         var created = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
                 "{\"body\":\"¡Bienvenido al foro! Pasa por presentaciones cuando quieras.\"}"));
@@ -27,7 +27,7 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
         assertThat(created.path("author").path("username").asText()).isEqualTo(author);
         assertThat(created.path("likeCount").asLong()).isZero();
 
-        var notifications = jsonOf(getAs("/api/notifications", login(owner, "Password123")));
+        var notifications = jsonOf(getAs("/api/notifications", login(owner, "Serenidad123")));
         assertThat(notifications.path("items").get(0).path("type").asText()).isEqualTo("PROFILE_POST");
 
         var anonymousWall = jsonOf(getAs("/api/members/" + owner + "/wall", null));
@@ -49,9 +49,9 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
     @Test
     void profileStatusIsOnlyWhatTheMemberWroteOnTheirOwnWall() throws Exception {
         String owner = registerNamed("statusowner");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         String visitor = registerNamed("statusvisitor");
-        String visitorToken = login(visitor, "Password123");
+        String visitorToken = login(visitor, "Serenidad123");
 
         // A visitor's greeting must not become the member's status line.
         postAs("/api/members/" + owner + "/wall", visitorToken,
@@ -79,9 +79,9 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
     void silenceBlocksWritingAndDeletionRespectsPermissions() throws Exception {
         String owner = registerNamed("wallowner2");
         String author = registerNamed("wallauthor2");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String outsider = registerNamed("walloutsider");
-        String outsiderToken = login(outsider, "Password123");
+        String outsiderToken = login(outsider, "Serenidad123");
         String staff = login("EquipoSerenidad", DEMO_PASSWORD);
 
         var created = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
@@ -112,7 +112,7 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
     void authorCanDeleteOwnPostAndValidationHolds() throws Exception {
         String owner = registerNamed("wallowner3");
         String author = registerNamed("wallauthor3");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
 
         postAs("/api/members/" + owner + "/wall", authorToken, "{\"body\":\"   \"}")
                 .andExpect(status().isBadRequest());
@@ -136,7 +136,7 @@ class ProfilePostFlowTest extends BaseIntegrationTest {
     void wallActionsTravelWithPublicKeys() throws Exception {
         String owner = registerNamed("wallclave");
         String author = registerNamed("muroautor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
 
         var created = jsonOf(postAs("/api/members/" + owner + "/wall", authorToken,
                 "{\"body\":\"Mensaje de muro para las claves públicas.\"}"));

@@ -1,10 +1,10 @@
 @if (notFound()) {
-  <app-breadcrumbs [items]="[{ label: 'Foro no encontrado' }]" />
+  <app-breadcrumbs [items]="[{ label: 'Foro no encontrado' | t }]" />
   <div class="empty-state">
     <app-icon name="warn" [size]="26" aria-hidden="true" />
-    <h3>Este foro no existe</h3>
-    <p>Puede que el enlace esté mal escrito o que el equipo lo haya reorganizado.</p>
-    <a class="btn btn-ghost" routerLink="/">Volver a la portada</a>
+    <h3>{{ 'Este foro no existe' | t }}</h3>
+    <p>{{ 'Puede que el enlace esté mal escrito o que el equipo lo haya reorganizado.' | t }}</p>
+    <a class="btn btn-ghost" routerLink="/">{{ 'Volver a la portada' | t }}</a>
   </div>
 } @else {
 <app-breadcrumbs [items]="[{ label: board()?.name ?? '…' }]" />
@@ -17,37 +17,39 @@
     }
   </div>
   @if (board(); as current) {
-    <a class="btn btn-ghost btn-sm" [routerLink]="['/c', current.slug, 'recursos']">
-      <app-icon name="book" [size]="14" /> Recursos
-    </a>
-    @if (auth.isAuthenticated()) {
-      <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">+ Nuevo hilo</a>
-    }
+    <div class="head-actions">
+      <a class="btn btn-ghost btn-sm" [routerLink]="['/c', current.slug, 'recursos']">
+        <app-icon name="book" [size]="14" /> {{ 'Recursos' | t }}
+      </a>
+      @if (auth.isAuthenticated()) {
+        <a class="btn btn-brand btn-sm" [routerLink]="['/c', current.slug, 'nuevo']">{{ '+ Nuevo hilo' | t }}</a>
+      }
+    </div>
   }
 </div>
 
 <section class="card">
   <div class="card-header">
-    <h2>Hilos</h2>
+    <h2>{{ 'Hilos' | t }}</h2>
     <span class="spacer"></span>
     <label class="sort-box">
-      <span class="muted">Prefijo</span>
-      <select (change)="setPrefixFilter($any($event.target).value)" aria-label="Filtrar por prefijo">
-        <option value="">Todos</option>
+      <span class="muted">{{ 'Prefijo' | t }}</span>
+      <select (change)="setPrefixFilter($any($event.target).value)" [attr.aria-label]="'Filtrar por prefijo' | t">
+        <option value="">{{ 'Todos' | t }}</option>
         @for (option of prefixOptions(); track option.key) {
           <option value="{{ option.key }}" [selected]="prefixFilter() === option.key">{{ option.title }}</option>
         }
       </select>
     </label>
     <label class="sort-box">
-      <span class="muted">Ordenar por</span>
-      <select (change)="setSort($any($event.target).value)" aria-label="Ordenar hilos">
+      <span class="muted">{{ 'Ordenar por' | t }}</span>
+      <select (change)="setSort($any($event.target).value)" [attr.aria-label]="'Ordenar hilos' | t">
         @for (option of sortOptions; track option.value) {
-          <option value="{{ option.value }}" [selected]="sort() === option.value">{{ option.label }}</option>
+          <option value="{{ option.value }}" [selected]="sort() === option.value">{{ option.label | t }}</option>
         }
       </select>
     </label>
-    <span class="muted">{{ threads().totalElements }} {{ threads().totalElements === 1 ? 'hilo' : 'hilos' }}</span>
+    <span class="muted">{{ threads().totalElements }} {{ threads().totalElements === 1 ? ('hilo' | t) : ('hilos' | t) }}</span>
   </div>
 
   @if (loading()) {
@@ -58,26 +60,34 @@
   } @else if (failed()) {
     <div class="empty-state">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
-      <h3>No pudimos cargar los hilos de esta categoría</h3>
-      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-      <button class="btn btn-ghost" type="button" (click)="retry()">Reintentar</button>
+      <h3>{{ 'No pudimos cargar los hilos de esta categoría' | t }}</h3>
+      <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+      <button class="btn btn-ghost" type="button" (click)="retry()">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (threads().items.length === 0) {
     <div class="empty-state">
-      <h3>Aún no hay hilos aquí</h3>
-      <p>Sé la primera persona en abrir la conversación.</p>
+      <h3>{{ 'Aún no hay hilos aquí' | t }}</h3>
+      <p>{{ 'Sé la primera persona en abrir la conversación.' | t }}</p>
     </div>
   } @else {
     @for (thread of threads().items; track thread.id) {
-      <article class="thread-row" [class.pinned]="thread.sticky">
+      <article class="thread-row" [class.pinned]="thread.sticky" [class.picked]="picked.has(thread.id)">
         <app-avatar [username]="thread.author.username" [avatarUrl]="thread.author.avatarUrl" [size]="40" />
 
         <div class="thread-main">
           <div class="thread-title">
+            @if (auth.canModerateContent()) {
+              <input type="checkbox" class="mod-pick" [checked]="picked.has(thread.id)"
+                     (change)="picked.set(thread.id, $any($event.target).checked)"
+                     [attr.aria-label]="'Seleccionar «{title}» para moderar' | t: { title: thread.title }" />
+            }
             <app-thread-icons [sticky]="thread.sticky" [locked]="thread.locked" />
             <app-prefix-badge [prefix]="thread.prefix" />
             <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
           </div>
+          @if (thread.excerpt) {
+            <p class="thread-excerpt">{{ thread.excerpt }}</p>
+          }
           @if (thread.tags.length > 0) {
             <div class="thread-row-tags">
               @for (tag of thread.tags; track tag.slug) {
@@ -87,9 +97,9 @@
           }
           <div class="thread-meta">
             @if (thread.solved) {
-              <span class="solved-chip"><app-icon name="check" [size]="11" /> Resuelto</span>
+              <span class="solved-chip"><app-icon name="check" [size]="11" /> {{ 'Resuelto' | t }}</span>
             }
-            <app-rank-badge [title]="thread.author.title" [isStaff]="thread.author.staff" />
+            <app-rank-badge [title]="thread.author.title" [isStaff]="thread.author.staff" [compact]="true" />
             <a [routerLink]="['/miembros', thread.author.username]" [appMemberCard]="thread.author">{{ thread.author.username }}</a>
             <span class="dot">·</span>
             <span>{{ thread.createdAt | timeAgo }}</span>
@@ -97,8 +107,8 @@
         </div>
 
         <div class="thread-stats">
-          <div class="stat"><strong>{{ thread.replyCount }}</strong><span>{{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span></div>
-          <div class="stat"><strong>{{ thread.viewCount }}</strong><span>{{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span></div>
+          <div class="stat"><strong>{{ thread.replyCount }}</strong><span>{{ thread.replyCount === 1 ? ('respuesta' | t) : ('respuestas' | t) }}</span></div>
+          <div class="stat"><strong>{{ thread.viewCount }}</strong><span>{{ thread.viewCount === 1 ? ('vista' | t) : ('vistas' | t) }}</span></div>
         </div>
 
         <div class="thread-last muted">
@@ -108,10 +118,10 @@
               <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>
               <a class="last-when" [routerLink]="['/t', thread.publicKey || thread.id]"
                  [fragment]="thread.lastPostKey ? 'post-' + thread.lastPostKey : undefined"
-                 title="Ir al último mensaje">{{ thread.lastPostAt | timeAgo }}</a>
+                 [attr.title]="'Ir al último mensaje' | t">{{ thread.lastPostAt | timeAgo }}</a>
             </span>
           } @else {
-            <span class="last-lines">último mensaje<span>{{ thread.lastPostAt | timeAgo }}</span></span>
+            <span class="last-lines">{{ 'último mensaje' | t }}<span>{{ thread.lastPostAt | timeAgo }}</span></span>
           }
         </div>
       </article>
@@ -125,4 +135,8 @@
     }
   }
 </section>
+
+@if (auth.canModerateContent()) {
+  <app-category-inline-mod [threads]="threads().items" [selection]="picked" (changed)="retry()" />
+}
 }

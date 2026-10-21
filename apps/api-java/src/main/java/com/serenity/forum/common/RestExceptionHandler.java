@@ -26,7 +26,10 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import com.serenity.forum.common.i18n.MessageKey;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.observability.TechIncidentRecorder;
+import com.serenity.forum.security.RequestBodyLimitFilter;
 
 import jakarta.validation.ConstraintViolationException;
 
@@ -44,16 +47,26 @@ import jakarta.validation.ConstraintViolationException;
  * <p>Nothing is stored in this application. The signal is queued for the audit
  * service and forgotten; see {@code TechSignalEmitter} for why that cannot
  * affect the request being handled.
+ *
+ * <p>Every detail goes through {@link ServerMessages} (ADR 0027): the Spanish
+ * text is the key, the request's {@code Accept-Language} picks the dictionary
+ * and whatever a person typed (a username, a parameter name) is an argument,
+ * never part of the key.
  */
 @RestControllerAdvice
 public class RestExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(RestExceptionHandler.class);
 
-    private final TechIncidentRecorder incidents;
+    /** Namespace of the problem types a client may branch on; the name after it is the contract. */
+    static final String PROBLEM_TYPE_BASE = "urn:serenity:problem:";
 
-    public RestExceptionHandler(TechIncidentRecorder incidents) {
+    private final TechIncidentRecorder incidents;
+    private final ServerMessages messages;
+
+    public RestExceptionHandler(TechIncidentRecorder incidents, ServerMessages messages) {
         this.incidents = incidents;
+        this.messages = messages;
     }
 
     /**
@@ -61,12 +74,22 @@ public class RestExceptionHandler {
      * and server errors are recorded as anomalies.
      */
     @ExceptionHandler(ApiException.class)
-    public ProblemDetail handleApiException(ApiException ex) {
+    public ResponseEntity<ProblemDetail> handleApiException(ApiException ex) {
         int status = ex.getStatus().value();
         if (status >= 500 || status == 429) {
             incidents.capture(ex, status, currentPath(), currentMethod());
         }
-        return build(ex.getStatus(), ex.getMessage());
+        HttpHeaders headers = new HttpHeaders();
+        // RFC 6585: a 429 may say when to come back. Seconds, never zero —the
+        // limiter rounds up—, and omitted when the limit cannot tell.
+        if (ex instanceof RateLimitedException limited && !limited.getRetryAfter().isZero()) {
+            headers.set(HttpHeaders.RETRY_AFTER, Long.toString(limited.getRetryAfter().toSeconds()));
+        }
+        ProblemDetail problem = build(ex.getStatus(), ex.getTemplate(), ex.getArgs());
+        if (ex.getProblemType() != null) {
+            problem.setType(java.net.URI.create(PROBLEM_TYPE_BASE + ex.getProblemType()));
+        }
+        return new ResponseEntity<>(problem, headers, ex.getStatus());
     }
 
     /**
@@ -76,7 +99,7 @@ public class RestExceptionHandler {
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
         ProblemDetail problem = build(HttpStatus.BAD_REQUEST, "La petición contiene campos inválidos.");
         problem.setProperty("errors", ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .map(error -> error.getField() + ": " + messages.translate(error.getDefaultMessage()))
                 .toList());
         return problem;
     }
@@ -92,7 +115,8 @@ public class RestExceptionHandler {
         // y marcado para eliminación en Spring 6.2, y compilar con una API que se
         // va es dejar una rotura programada.
         problem.setProperty("errors", ex.getAllErrors().stream()
-                .map(error -> error.getDefaultMessage() == null ? error.toString() : error.getDefaultMessage())
+                .map(error -> error.getDefaultMessage() == null
+                        ? error.toString() : messages.translate(error.getDefaultMessage()))
                 .toList());
         return problem;
     }
@@ -106,7 +130,7 @@ public class RestExceptionHandler {
     public ProblemDetail handleConstraintViolation(ConstraintViolationException ex) {
         ProblemDetail problem = build(HttpStatus.BAD_REQUEST, "La petición contiene parámetros inválidos.");
         problem.setProperty("errors", ex.getConstraintViolations().stream()
-                .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
+                .map(violation -> violation.getPropertyPath() + ": " + messages.translate(violation.getMessage()))
                 .toList());
         return problem;
     }
@@ -117,8 +141,7 @@ public class RestExceptionHandler {
      */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ProblemDetail handleMissingParameter(MissingServletRequestParameterException ex) {
-        return build(HttpStatus.BAD_REQUEST,
-                "Falta el parámetro obligatorio '" + ex.getParameterName() + "'.");
+        return build(HttpStatus.BAD_REQUEST, "Falta el parámetro obligatorio '{0}'.", ex.getParameterName());
     }
 
     /**
@@ -126,8 +149,7 @@ public class RestExceptionHandler {
      */
     @ExceptionHandler(MissingRequestHeaderException.class)
     public ProblemDetail handleMissingHeader(MissingRequestHeaderException ex) {
-        return build(HttpStatus.BAD_REQUEST,
-                "Falta la cabecera obligatoria '" + ex.getHeaderName() + "'.");
+        return build(HttpStatus.BAD_REQUEST, "Falta la cabecera obligatoria '{0}'.", ex.getHeaderName());
     }
 
     /**
@@ -136,9 +158,9 @@ public class RestExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        String expected = ex.getRequiredType() == null ? "esperado" : ex.getRequiredType().getSimpleName();
-        return build(HttpStatus.BAD_REQUEST,
-                "El parámetro '" + ex.getName() + "' no tiene el tipo " + expected + ".");
+        Object expected = ex.getRequiredType() == null
+                ? MessageKey.of("esperado") : ex.getRequiredType().getSimpleName();
+        return build(HttpStatus.BAD_REQUEST, "El parámetro '{0}' no tiene el tipo {1}.", ex.getName(), expected);
     }
 
     /**
@@ -179,7 +201,7 @@ public class RestExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ProblemDetail> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
         ProblemDetail problem = build(HttpStatus.METHOD_NOT_ALLOWED,
-                "El método " + ex.getMethod() + " no está permitido en esta ruta.");
+                "El método {0} no está permitido en esta ruta.", ex.getMethod());
         HttpHeaders headers = new HttpHeaders();
         if (ex.getSupportedHttpMethods() != null) {
             headers.setAllow(ex.getSupportedHttpMethods());
@@ -192,6 +214,13 @@ public class RestExceptionHandler {
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handleUnreadable(HttpMessageNotReadableException ex) {
+        // A chunked body cut by RequestBodyLimitFilter arrives wrapped by the
+        // JSON converter: it is a size problem, not a syntax one.
+        for (Throwable cause = ex.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof RequestBodyLimitFilter.BodyTooLargeException) {
+                return build(HttpStatus.PAYLOAD_TOO_LARGE, "El cuerpo de la petición supera el máximo permitido.");
+            }
+        }
         return build(HttpStatus.BAD_REQUEST, "El cuerpo de la petición no es un JSON válido.");
     }
 
@@ -271,12 +300,13 @@ public class RestExceptionHandler {
     }
 
     /**
-     * Builds the RFC 7807 document. {@code forStatusAndDetail} already fills in
-     * {@code type}, {@code title} and {@code status}: writing the title again as
-     * a property used to serialize the key twice, which strict JSON clients
-     * reject (RFC 8259 asks for unique member names).
+     * Builds the RFC 7807 document in the language of the request.
+     * {@code forStatusAndDetail} already fills in {@code type}, {@code title}
+     * and {@code status}: writing the title again as a property used to
+     * serialize the key twice, which strict JSON clients reject (RFC 8259 asks
+     * for unique member names).
      */
-    private ProblemDetail build(HttpStatus status, String message) {
-        return ProblemDetail.forStatusAndDetail(status, message);
+    private ProblemDetail build(HttpStatus status, String template, Object... args) {
+        return ProblemDetail.forStatusAndDetail(status, messages.translate(template, args));
     }
 }

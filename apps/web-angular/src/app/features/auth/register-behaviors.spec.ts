@@ -13,6 +13,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
   let available: boolean;
   let registerCalls: Array<{ username: string; email: string; password: string; inviteCode: string | undefined }>;
   let registerFails: boolean;
+  let registerPending: boolean;
   let router: Router;
   let queryParams: Record<string, string>;
 
@@ -27,6 +28,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     available = true;
     registerCalls = [];
     registerFails = false;
+    registerPending = false;
     queryParams = {};
     TestBed.configureTestingModule({
       imports: [RegisterComponent],
@@ -39,7 +41,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
         {
           provide: ForumApi,
           useValue: {
-            site: () => of({ accessMode: 'PUBLIC', name: 'Serenity', privateMessage: '', announcements: [] }),
+            site: () => of({ accessMode: 'PUBLIC', name: 'Serenity', privateMessage: '', announcements: [], minimumAge: 16 }),
             usernameAvailable: (name: string) => {
               availabilityCalls.push(name);
               return of({ available, reason: available ? '¡Está libre!' : 'Ya está en uso.' });
@@ -51,8 +53,11 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
           useValue: {
             register: (username: string, email: string, password: string, inviteCode?: string) => {
               registerCalls.push({ username, email, password, inviteCode });
-              return registerFails
-                ? throwError(() => ({ error: { detail: 'Ya existe una cuenta con ese correo.' } }))
+              if (registerFails) {
+                return throwError(() => ({ error: { detail: 'Ya existe una cuenta con ese correo.' } }));
+              }
+              return registerPending
+                ? of({ token: null, user: null, emailVerificationPending: true })
                 : of({ token: 'jwt', user: null });
             },
           },
@@ -104,6 +109,20 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     expect(component.usernameMessage()).toBe('');
   }));
 
+  it('el campo de usuario anuncia su pista, su estado y su error (aria-describedby / aria-invalid)', fakeAsync(() => {
+    const component = setup();
+    const field = (): HTMLInputElement => fixture.nativeElement.querySelector('#username');
+    expect(field().getAttribute('aria-describedby')).toBe('username-hint');
+    expect(field().hasAttribute('aria-invalid')).toBe(false);
+
+    component.onUsernameInput('a');
+    fixture.detectChanges();
+    expect(field().getAttribute('aria-describedby')).toBe('username-hint username-status');
+    expect(field().getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#username-status')?.textContent).toContain('entre 3 y 20');
+    tick(500);
+  }));
+
   it('un usuario ocupado bloquea el alta sin llamar al servidor', fakeAsync(() => {
     available = false;
     const component = setup();
@@ -114,6 +133,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.email.set('x@y.z');
     component.password.set('Password123');
     component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
     component.submit();
 
     expect(registerCalls).toEqual([]);
@@ -140,6 +160,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.email.set('viento@correo.es');
     component.password.set('Password123');
     component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
 
     component.submit();
     expect(registerCalls).toEqual([{ username: 'viento_sur', email: 'viento@correo.es', password: 'Password123', inviteCode: undefined }]);
@@ -149,6 +170,30 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.submit();
     expect(component.error()).toBe('Ya existe una cuenta con ese correo.');
     expect(component.sending()).toBe(false);
+    // Lo que importa es que la persona lo lea: en la tarjeta, como alerta.
+    fixture.detectChanges();
+    const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Ya existe una cuenta con ese correo.');
+  });
+
+  it('con verificación por correo, el alta no navega: muestra a qué dirección se escribió', () => {
+    registerPending = true;
+    const component = setup();
+    component.username.set('brisa_leve');
+    component.usernameStatus.set('free');
+    component.email.set('brisa@correo.es');
+    component.password.set('Password123');
+    component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
+
+    component.submit();
+    fixture.detectChanges();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    expect(component.awaitingEmail()).toBe('brisa@correo.es');
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Revisa tu correo');
+    expect(el.textContent).toContain('brisa@correo.es');
+    expect(el.querySelector('form')).toBeNull();
   });
 
   it('con returnUrl, el alta vuelve a donde iba el visitante y «Entrar» lo conserva', () => {
@@ -164,6 +209,7 @@ describe('RegisterComponent — alta con disponibilidad en vivo', () => {
     component.email.set('viento@correo.es');
     component.password.set('Password123');
     component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
     component.submit();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/t/abc-123#post-k9');
   });

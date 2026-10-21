@@ -8,12 +8,13 @@ name: CI
 # Estados que publica este flujo (son los nombres que se marcan como
 # obligatorios en la protección de ramas):
 #   · mvn build                     compila la API y pasa Checkstyle
-#   · Tests Java (JUnit + MockMvc)  suite de integración de la API
+#   · Tests Java (JUnit + MockMvc)  suite de integración de la API, con su cobertura (JaCoCo)
 #   · Vía offline (sin Maven)       la vía de escape (scripts/ + paquete de deps)
 #   · Tests Web (Jest)              suite de la SPA, con su cobertura
 #   · Build web (Angular)           build de producción sin warnings
 #   · Lint web (ESLint)             estilo del TypeScript y de las plantillas
 #   · npm audit                     política de dependencias (.deps-audit.json)
+#   · Avisos Maven (GitHub Advisory DB)  la misma política sobre el backend
 #   · Versión (SemVer)              los cinco sitios cuadran y el código sube versión
 #   · Herramientas (Python y Zig)   pruebas, Ruff, ShellCheck y auditoría estática
 #   · Herramientas en Python 3.10 / 3.13   el suelo de versiones soportado
@@ -130,8 +131,26 @@ jobs:
           java-version: "21"
           cache: maven
 
+      # `mvn test` deja también la cobertura de JaCoCo (informe en
+      # target/site/jacoco y suelo del pom, ADR 0023): si la suite baja del
+      # suelo, este paso falla con el detalle de JaCoCo en el log.
       - name: Tests
         run: mvn -B --no-transfer-progress -f apps/api-java/pom.xml test
+
+      - name: Cobertura en el resumen
+        if: always()
+        run: |
+          python3 .github/scripts/cobertura.py --jacoco apps/api-java/target/site/jacoco/jacoco.xml \
+            --titulo "Cobertura de la API (JaCoCo)" || true
+
+      - name: Publicar el informe de cobertura
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: cobertura-api
+          path: apps/api-java/target/site/jacoco/
+          if-no-files-found: ignore
+          retention-days: 7
 
       # Con `mvn test` los fallos no aparecen como anotación, y el log del job
       # no siempre es descargable. Este paso traduce el informe de Surefire a
@@ -161,6 +180,57 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # ── El motor de producción ────────────────────────────────────────────────
+  # La suite corre sobre H2. Este estado arranca la aplicación entera contra
+  # PostgreSQL 16 (un contenedor de servicio): las 49 migraciones del dialecto,
+  # la validación de entidades y un recorrido de escritura, búsqueda,
+  # exportación y consola (`PostgresSmokeTest`). Hasta la 2.104.3 vivía en un
+  # flujo aparte que solo se lanzaba a mano, y por eso una migración con
+  # sintaxis de H2 (V27) rompió todo despliegue sobre PostgreSQL sin que ningún
+  # estado lo contara. En local es `make postgres-smoke` con un servidor efímero.
+  postgres:
+    name: PostgreSQL 16 (migraciones y recorrido real)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TOOLS_STRICT: "1"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: serenity
+          POSTGRES_USER: serenity
+          POSTGRES_PASSWORD: serenity
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U serenity -d serenity"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Por Maven y no por el paquete offline: el driver de PostgreSQL y
+      # flyway-database-postgresql son `runtime` en el pom y Maven los resuelve
+      # siempre; el paquete de ci/deps-cache solo los trae si se regeneró
+      # después de añadirlos.
+      - name: Smoke contra PostgreSQL
+        env:
+          SERENITY_RUN_POSTGRES_TESTS: "true"
+          SERENITY_DB_URL: jdbc:postgresql://localhost:5432/serenity
+          SERENITY_DB_USERNAME: serenity
+          SERENITY_DB_PASSWORD: serenity
+        run: mvn -B --no-transfer-progress -f apps/api-java/pom.xml -Dtest=PostgresSmokeTest,PostgresWriteSmokeTest -Dsurefire.failIfNoSpecifiedTests=true test
+
   # ── La vía de escape: compilar y probar sin Maven ─────────────────────────
   # `scripts-agent-ai/api-*.sh` es lo que se usa cuando no hay Maven Central (o no hay
   # Maven): compila con javac contra el paquete de dependencias de la rama
@@ -170,6 +240,11 @@ jobs:
     name: Vía offline (sin Maven)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # Un paquete anterior al pom no es una vía offline: bootstrap-deps.sh lo
+      # convierte en fallo con nombre en vez de dejar que la suite pase sobre H2
+      # sin el driver de producción.
+      TOOLS_STRICT: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -177,9 +252,10 @@ jobs:
       # El paquete se regenera solo cuando cambia el pom.xml, así que su hash
       # identifica también la caché: mientras el pom no cambie, no se descarga.
       # La clave es exacta a propósito: restaurar el paquete de un pom anterior
-      # entrega unos JARs incompletos y bootstrap-deps.sh los da por buenos
-      # (solo comprueba que la carpeta existe), así que la compilación revienta
-      # con la dependencia nueva sin descargar.
+      # entrega unos JARs incompletos. Desde la 2.104.4 bootstrap-deps.sh compara
+      # el pom con los JAR y, con TOOLS_STRICT=1, un paquete desfasado es fallo
+      # con nombre (antes solo miraba que la carpeta existiera y la dependencia
+      # nueva reventaba al compilar, o peor, al arrancar si era `runtime`).
       - name: Caché del paquete de dependencias
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -247,22 +323,23 @@ jobs:
       - name: Preparar la web
         uses: ./.github/actions/setup-web
 
-      - name: Build
-        working-directory: apps/web-angular
-        run: |
-          set -o pipefail
-          npm run build 2>&1 | tee /tmp/build-web.log
-          # Este proyecto exige un build sin warnings, así que un aviso rompe el
-          # estado. El patrón busca el marcador de Angular ([WARNING], que es
-          # como salen los presupuestos) y las líneas que empiezan por
-          # «Warning:»; no casa con los avisos de npm («npm warn»), que no son
-          # del build.
-          if grep -qiE "\[warning\]|^[[:space:]]*warning[: ]" /tmp/build-web.log; then
-            echo "::error::El build ha emitido warnings (ver el log del paso)"
-            grep -inE "\[warning\]|^[[:space:]]*warning[: ]" /tmp/build-web.log | sed -n '1,10p' \
-              | while IFS= read -r line; do echo "::error::${line:0:350}"; done
-            exit 1
-          fi
+      # Este proyecto exige un build sin warnings, así que un aviso rompe el
+      # estado. La regla vive en el script, el mismo que ejecuta `make web-build`
+      # dentro de `make check`: una sola definición de «build en verde».
+      - name: Build (sin avisos)
+        run: make web-build
+
+      # Las métricas del build (inicial, trozos perezosos, tiempo) las escribe el
+      # propio `make web-build` en el resumen del flujo; el JSON queda como
+      # artefacto para comparar dos ejecuciones sin leer dos registros.
+      - name: Publicar las métricas del build
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: metricas-web
+          path: apps/web-angular/dist/metricas-web.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   # ── Web: estilo ───────────────────────────────────────────────────────────
   lint-web:
@@ -334,6 +411,54 @@ jobs:
           PYTHONPATH=tools/deps-audit/src python3 -m serenity_deps_audit check \
             /tmp/npm-audit.json --policy .deps-audit.json --format md >> "$GITHUB_STEP_SUMMARY" || true
 
+  # ── Dependencias del backend: la misma política sobre Maven ───────────────
+  # Maven no trae un `audit`. La lista resuelta del pom (`dependency:list`) se
+  # cruza con la GitHub Advisory Database —la base que alimenta Dependabot— y
+  # se juzga con la misma política y las mismas fechas de revisión que la de
+  # npm. Nació de la auditoría de 2026-10 (docs/security/AUDITORIA-2026-10.md):
+  # el backend acumulaba avisos críticos con la puerta de npm en verde.
+  dependencias-maven:
+    name: Avisos Maven (GitHub Advisory DB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Solo lo que viaja en el jar (runtime): lo que falla en una dependencia
+      # de pruebas no ataca al foro en marcha, y la herramienta además descarta
+      # el ámbito test por su cuenta.
+      - name: Resolver las dependencias del pom
+        run: |
+          mvn -B -q --no-transfer-progress -f apps/api-java/pom.xml dependency:list \
+            -DincludeScope=runtime -DoutputFile=/tmp/maven-deps.txt
+          test -s /tmp/maven-deps.txt || { echo "::error::dependency:list no generó la lista"; exit 1; }
+          grep -c ':' /tmp/maven-deps.txt
+
+      - name: Aplicar la política de dependencias
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PYTHONPATH=tools/deps-audit/src python3 -m serenity_deps_audit check-maven \
+            /tmp/maven-deps.txt \
+            --policy .deps-audit.json \
+            --format github
+
+      - name: Resumen en el log del job
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PYTHONPATH=tools/deps-audit/src python3 -m serenity_deps_audit check-maven \
+            /tmp/maven-deps.txt --policy .deps-audit.json --format md >> "$GITHUB_STEP_SUMMARY" || true
+
   # ── Versión: los cinco sitios y la regla de subirla ───────────────────────
   version:
     name: Versión (SemVer)
@@ -377,6 +502,11 @@ jobs:
     name: Herramientas (Python y Zig)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # `TOOLS_STRICT` es lo que convierte los lints en puerta: sin él, un Ruff o
+    # un ShellCheck ausentes se saltan con un aviso y el estado sale en verde
+    # sin haber mirado nada (misma idea que AUDIT_RS_STRICT más abajo).
+    env:
+      TOOLS_STRICT: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -435,8 +565,39 @@ jobs:
       - name: Paridad estructural H2/PostgreSQL
         run: make schema-parity
 
+      # Las 53 migraciones del dialecto, aplicadas de verdad en el PostgreSQL 16
+      # de pgserver (sin JVM ni driver JDBC) y el catálogo cotejado con el texto;
+      # el trabajo `postgres` arranca después la aplicación entera encima.
+      - name: Migraciones aplicadas en PostgreSQL 16 (catálogo cotejado)
+        run: make postgres-migrate
+
       - name: Contraste WCAG AA del tema
         run: make a11y-check
+
+      - name: Diccionarios de la interfaz sincronizados (i18n)
+        run: make i18n-check
+
+      - name: Variables de despliegue reenviadas por compose
+        run: make deploy-env-check
+
+      # El nginx del sistema basta para `nginx -t`: la sintaxis y las directivas
+      # de la plantilla son las de cualquier 1.2x; la imagen de producción se
+      # ensaya con `--smoke` en un host con Docker (deploy/README.md).
+      - name: Configuración de nginx del despliegue (nginx -t)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends nginx-core >/dev/null
+          make nginx-check
+
+      - name: Compatibilidad hacia Spring Boot 4 (patrones retirados)
+        run: make boot4-readiness
+
+      # Que las puertas existan de verdad: todo trabajo cuelga del resumen,
+      # todo `make` de este flujo está en `make check` y nada se salta en
+      # silencio. Es la comprobación que habría detectado el trabajo de
+      # escritorio fuera del veredicto y `guard-test` fuera de `make check`.
+      - name: Cableado de las puertas
+        run: make gates-check
 
   # ── Módulo de auditoría técnica (Rust) ─────────────────────────────────────
   # Es el único componente del repositorio que no tenía ninguna puerta: ni
@@ -487,6 +648,8 @@ jobs:
     name: Aplicación de escritorio de la auditoría (Java 21 + Swing)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TOOLS_STRICT: "1"  # bootstrap-deps.sh: un paquete desfasado es fallo
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -667,14 +830,17 @@ jobs:
       - cambios
       - compilacion
       - java
+      - postgres
       - offline
       - js
       - build-web
       - lint-web
       - dependencias
+      - dependencias-maven
       - version
       - herramientas
       - tecnica
+      - escritorio
       - compatibilidad
       - e2e
     steps:
@@ -690,13 +856,17 @@ jobs:
               "cambios": "Cambios del push",
               "compilacion": "mvn build",
               "java": "Tests Java (JUnit + MockMvc)",
+              "postgres": "PostgreSQL 16 (migraciones y recorrido real)",
               "offline": "Vía offline (sin Maven)",
               "js": "Tests Web (Jest)",
               "build-web": "Build web (Angular)",
               "lint-web": "Lint web (ESLint)",
               "dependencias": "npm audit",
+              "dependencias-maven": "Avisos Maven (GitHub Advisory DB)",
               "version": "Versión (SemVer)",
               "herramientas": "Herramientas (Python y Zig)",
+              "tecnica": "Módulo de auditoría técnica (Rust)",
+              "escritorio": "Aplicación de escritorio de la auditoría (Java 21 + Swing)",
               "compatibilidad": "Herramientas en Python 3.10 y 3.13",
               "e2e": "E2E navegable (Puppeteer)",
           }

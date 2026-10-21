@@ -7,6 +7,8 @@ import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.common.i18n.MessageKey;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserMapper;
@@ -62,7 +64,7 @@ public class BanService {
         validateDuration(durationSeconds);
         ForumUser target = requireManageable(targetUsername, moderatorUsername);
         if (activeBan(target.getId()) != null) {
-            throw new ConflictException(target.getUsername() + " ya está suspendido.");
+            throw new ConflictException("{0} ya está suspendido.", target.getUsername());
         }
         ForumUser moderator = requireUser(moderatorUsername);
         Instant now = Instant.now();
@@ -80,7 +82,7 @@ public class BanService {
         moderationService.log(moderatorUsername, ModAction.BAN, TARGET_USER, target.getUsername(),
                 describe(durationSeconds) + " · " + reason);
         notificationService.notify(target, moderator, NotificationType.SANCTION, null, null,
-                "Tu cuenta ha sido suspendida (" + describe(durationSeconds) + "). Motivo: " + reason);
+                Notice.of("Tu cuenta ha sido suspendida ({0}). Motivo: {1}", describe(durationSeconds), reason));
         return toDto(ban, now);
     }
 
@@ -110,7 +112,7 @@ public class BanService {
 
         moderationService.log(moderatorUsername, ModAction.UNBAN, TARGET_USER, target.getUsername(), note);
         notificationService.notify(target, moderator, NotificationType.SANCTION_LIFTED, null, null,
-                "Tu suspensión ha sido levantada. Bienvenido de nuevo.");
+                Notice.of("Tu suspensión ha sido levantada. Bienvenido de nuevo."));
         return toDto(ban, Instant.now());
     }
 
@@ -122,7 +124,7 @@ public class BanService {
         ForumUser target = requireManageable(targetUsername, moderatorUsername);
         Ban ban = activeBan(target.getId());
         if (ban == null) {
-            throw new BadRequestException(target.getUsername() + " no está suspendido.");
+            throw new BadRequestException("{0} no está suspendido.", target.getUsername());
         }
         return lift(ban.getId(), moderatorUsername, note);
     }
@@ -222,7 +224,7 @@ public class BanService {
         moderationService.log(ban.getIssuedBy().getUsername(), ModAction.BAN_EXPIRED, TARGET_USER,
                 target.getUsername(), "La sanción temporal llegó a su fin.");
         notificationService.notify(target, ban.getIssuedBy(), NotificationType.SANCTION_LIFTED, null, null,
-                "Tu sanción temporal ha expirado. Ya puedes participar de nuevo.");
+                Notice.of("Tu sanción temporal ha expirado. Ya puedes participar de nuevo."));
     }
 
     private void validateDuration(Long durationSeconds) {
@@ -255,9 +257,10 @@ public class BanService {
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 
-    private String describe(Long durationSeconds) {
+    /** «permanente» (a word, translated with the notice) or a compact «3d 2h» that needs none. */
+    private Object describe(Long durationSeconds) {
         if (durationSeconds == null) {
-            return "permanente";
+            return MessageKey.of("permanente");
         }
         long days = durationSeconds / 86_400;
         long hours = durationSeconds % 86_400 / 3_600;

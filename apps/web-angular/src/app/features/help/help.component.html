@@ -1,38 +1,39 @@
-<app-breadcrumbs [items]="[{ label: 'Ayuda y recursos' }]" />
+<app-breadcrumbs [items]="[{ label: 'Ayuda y recursos' | t }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="book" [size]="18" /> Ayuda y recursos</h1>
-    <p class="subtitle">Las normas de la casa y las líneas de ayuda de tu país, siempre a mano.</p>
+    <h1><app-icon name="book" [size]="18" /> {{ 'Ayuda y recursos' | t }}</h1>
+    <p class="subtitle">{{ 'Las normas de la casa y las líneas de ayuda de tu país, siempre a mano.' | t }}</p>
   </div>
 </div>
 
 <div class="crisis-banner">
+  <app-illustration class="crisis-art" name="calm" />
   <span>
-    <strong>Si ahora mismo estás en crisis:</strong>
+    <strong>{{ 'Si ahora mismo estás en crisis:' | t }}</strong>
     @if (country().crisis.tel) {
-      llama al <strong><a [href]="telHref(country().crisis.tel)">{{ country().crisis.tel }}</a></strong>
-      ({{ country().crisis.note }})
+      {{ 'llama al' | t }} <strong><a [href]="telHref(country().crisis.tel)">{{ country().crisis.tel }}</a></strong>
+      ({{ country().crisis.note | t }})
       @if (country().emergency !== country().crisis.tel) {
-        o al <strong><a [href]="telHref(country().emergency)">{{ country().emergency }}</a></strong>
+        {{ 'o al' | t }} <strong><a [href]="telHref(country().emergency)">{{ country().emergency }}</a></strong>
       }.
     } @else {
-      tu país tiene su propia línea de crisis:
-      <strong><a href="https://findahelpline.com" target="_blank" rel="noopener">búscala en Find a Helpline</a></strong>.
+      {{ 'tu país tiene su propia línea de crisis:' | t }}
+      <strong><a href="https://findahelpline.com" target="_blank" rel="noopener">{{ 'búscala en Find a Helpline' | t }}</a></strong>.
     }
-    Pedir ayuda es un acto de valentía.
+    {{ 'Pedir ayuda es un acto de valentía.' | t }}
   </span>
 </div>
 
 <div class="help-grid">
   <section class="card">
-    <div class="card-header"><h2>Normas de la comunidad</h2></div>
+    <div class="card-header"><h2>{{ 'Normas de la comunidad' | t }}</h2></div>
     @if (customRules()) {
       <div class="card-body custom-rules">{{ customRules() }}</div>
     } @else {
       <ol class="rules-list card-body">
         @for (rule of rules; track rule) {
-          <li>{{ rule }}</li>
+          <li>{{ rule | t }}</li>
         }
       </ol>
     }
@@ -40,9 +41,9 @@
 
   <section class="card">
     <div class="card-header">
-      <h2>Líneas de ayuda</h2>
+      <h2>{{ 'Líneas de ayuda' | t }}</h2>
     </div>
-    <div class="country-picker" role="group" aria-label="País de las líneas de ayuda">
+    <div class="country-picker" role="group" [attr.aria-label]="'País de las líneas de ayuda' | t">
       @for (c of countries; track c.code) {
         <button
           class="chip"
@@ -50,34 +51,69 @@
           [class.active]="c.code === countryCode()"
           [attr.aria-pressed]="c.code === countryCode()"
           (click)="setCountry(c.code)">
-          {{ c.label }}
+          {{ c.label | t }}
         </button>
       }
     </div>
     <p class="muted picker-note">
-      Mostramos las líneas de <strong>{{ country().label }}</strong>
-      (lo supusimos por tu zona horaria; cámbialo y lo recordaremos en este navegador).
+      {{ 'Mostramos las líneas de' | t }} <strong>{{ country().label | t }}</strong>
+      {{ '(lo supusimos por tu zona horaria; cámbialo y lo recordaremos en este navegador).' | t }}
     </p>
     @for (resource of country().resources; track resource.name) {
       <div class="resource-row" [class.urgent]="resource.urgent">
-        <strong>{{ resource.name }}</strong>
+        <strong>{{ resource.name | t }}</strong>
         <span class="muted">
           @if (resource.tel) { <a [href]="telHref(resource.tel)">{{ resource.tel }}</a> · }
           @if (resource.url) { <a [href]="resource.url" target="_blank" rel="noopener">{{ resource.url.replace('https://', '') }}</a> · }
-          {{ resource.detail }}
+          {{ resource.detail | t }}
+        </span>
+      </div>
+    }
+    @if (country().write; as write) {
+      <div class="resource-row write">
+        <strong><app-icon name="mail" [size]="14" /> {{ 'Si prefieres escribir' | t }}</strong>
+        <span class="muted">
+          @if (write.sms) { <a [href]="smsHref(write.sms)">{{ 'SMS al {n}' | t: { n: write.sms } }}</a> · }
+          @if (write.url) { <a [href]="write.url" target="_blank" rel="noopener">{{ shortUrl(write.url) }}</a> · }
+          {{ write.label | t }}: {{ write.detail | t }}
         </span>
       </div>
     }
     <div class="card-body muted">
-      También puedes leer el hilo fijado <a routerLink="/c/guias">Guías y recursos</a> del foro.
+      {{ 'También puedes leer el hilo fijado' | t }} <a routerLink="/c/guias">{{ 'Guías y recursos' | t }}</a> {{ 'del foro.' | t }}
+    </div>
+  </section>
+
+  <section class="card" id="acceso">
+    <div class="card-header"><h2><app-icon name="lock" [size]="15" /> {{ 'Acceso a tu cuenta' | t }}</h2></div>
+    <div class="card-body access-help">
+      <p>
+        <strong>{{ 'Contraseña olvidada.' | t }}</strong>
+        @if (passwordResetAvailable()) {
+          <a routerLink="/contrasena/olvidada">{{ 'Pide un enlace por correo' | t }}</a>{{ ': llega a la dirección de tu cuenta y sirve una sola vez.' | t }}
+        } @else {
+          {{ 'Este foro no envía correo, así que no puede mandarte un enlace: escribe al equipo y te la cambiarán a mano.' | t }}
+        }
+      </p>
+      <p>
+        <strong>{{ 'App de autenticación perdida.' | t }}</strong>
+        {{ 'Si activaste la verificación en dos pasos y ya no tienes la app ni la clave que guardaste, el equipo puede desactivarla: comprobará que eres tú y después entrarás solo con tu contraseña.' | t }}
+      </p>
+      <p class="muted">
+        <strong>{{ 'Cómo escribir al equipo:' | t }}</strong>
+        @if (contactEmail(); as address) {
+          {{ 'desde la dirección con la que te registraste, a' | t }} <a [href]="mailHref(address)">{{ address }}</a>{{ '. Di tu nombre de usuario; no incluyas nunca tu contraseña.' | t }}
+        } @else {
+          {{ 'si puedes entrar, por mensaje privado a cualquier miembro del equipo (llevan la insignia junto al nombre). Si no puedes entrar, pide a alguien de confianza que avise por ti o espera a que la administración publique una dirección de contacto aquí.' | t }}
+        }
+      </p>
     </div>
   </section>
 
   <section class="card">
-    <div class="card-header"><h2>Sobre los trofeos</h2></div>
+    <div class="card-header"><h2>{{ 'Sobre los trofeos' | t }}</h2></div>
     <div class="card-body">
-      <p class="muted">Publicar y recibir «me gusta» desbloquea trofeos; sus puntos te acercan a un nuevo título junto a
-        tu nombre. Consulta el catálogo y tu progreso en la página de <a routerLink="/trofeos">trofeos</a>.</p>
+      <p class="muted">{{ 'Publicar y recibir «me gusta» desbloquea trofeos; sus puntos te acercan a un nuevo título junto a tu nombre. Consulta el catálogo y tu progreso en la página de' | t }} <a routerLink="/trofeos">{{ 'trofeos' | t }}</a>.</p>
     </div>
   </section>
 </div>

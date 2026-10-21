@@ -5,6 +5,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -28,6 +31,8 @@ public class StreamTickets {
     private static final Duration DEFAULT_TTL = Duration.ofSeconds(60);
     private static final int TICKET_BYTES = 32;
     private static final int EVICT_ABOVE = 10_000;
+    /** Outstanding tickets one account may hold; the oldest goes when another is issued. */
+    static final int MAX_PENDING_PER_MEMBER = 8;
 
     private final SecureRandom random = new SecureRandom();
     private final ConcurrentMap<String, PendingTicket> tickets = new ConcurrentHashMap<>();
@@ -50,6 +55,7 @@ public class StreamTickets {
         random.nextBytes(payload);
         String ticket = HexFormat.of().formatHex(payload);
         tickets.put(ticket, new PendingTicket(username, clock.instant().plus(ttl)));
+        capPerMember(username);
         sweepStale();
         return ticket;
     }
@@ -68,6 +74,21 @@ public class StreamTickets {
             return Optional.empty();
         }
         return Optional.of(pending.username());
+    }
+
+    /**
+     * One account cannot fill the store by asking for tickets in a loop
+     * (S-37): beyond the ceiling its oldest pending tickets are dropped,
+     * which is the same fate they would meet in sixty seconds.
+     */
+    private void capPerMember(String username) {
+        List<Map.Entry<String, PendingTicket>> mine = tickets.entrySet().stream()
+                .filter(entry -> entry.getValue().username().equals(username))
+                .sorted(Comparator.comparing(entry -> entry.getValue().expiresAt()))
+                .toList();
+        for (int i = 0; i < mine.size() - MAX_PENDING_PER_MEMBER; i++) {
+            tickets.remove(mine.get(i).getKey());
+        }
     }
 
     /** Drops the expired tickets so the map stays bounded under fire. */

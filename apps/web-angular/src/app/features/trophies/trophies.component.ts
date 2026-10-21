@@ -7,11 +7,13 @@ import { MemberRank, MemberTitleStep, Trophy, UserTrophy } from '../../core/mode
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** The two families of trophies, in the order the catalogue lists them. */
 const METRICS: ReadonlyArray<{ key: Trophy['metric']; title: string; unit: string }> = [
-  { key: 'POSTS', title: 'Por participar', unit: 'mensajes publicados' },
-  { key: 'LIKES_RECEIVED', title: 'Por ayudar', unit: 'me gusta recibidos' },
+  { key: 'POSTS', title: tk('Por participar'), unit: tk('mensajes publicados') },
+  { key: 'LIKES_RECEIVED', title: tk('Por ayudar'), unit: tk('me gusta recibidos') },
 ];
 
 /**
@@ -22,7 +24,7 @@ const METRICS: ReadonlyArray<{ key: Trophy['metric']; title: string; unit: strin
 @Component({
   selector: 'app-trophies',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, RelativeTimePipe, BreadcrumbsComponent],
+  imports: [TPipe, AppIconComponent, RouterLink, RelativeTimePipe, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trophies.component.html',
   styleUrl: './trophies.component.scss',

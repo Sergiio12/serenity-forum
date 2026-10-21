@@ -21,7 +21,7 @@ class PollFlowTest extends BaseIntegrationTest {
     @Test
     void createsThreadsWithPollAndLetsMembersChangeTheirVote() throws Exception {
         String author = registerNamed("pollauthor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
 
         long threadId = createThreadWithPoll(authorToken, "¿Cuál es tu rutina favorita?",
                 "[\"Caminar al aire libre\", \"Respiración guiada\", \"Escribir un diario\"]");
@@ -32,7 +32,7 @@ class PollFlowTest extends BaseIntegrationTest {
         assertThat(detail.path("poll").path("totalVotes").asLong()).isZero();
 
         String voter = registerNamed("voter");
-        String voterToken = login(voter, "Password123");
+        String voterToken = login(voter, "Serenidad123");
         long firstOptionId = detail.path("poll").path("options").get(0).path("id").asLong();
         long secondOptionId = detail.path("poll").path("options").get(1).path("id").asLong();
 
@@ -57,7 +57,7 @@ class PollFlowTest extends BaseIntegrationTest {
     @Test
     void rejectsInvalidPollDefinitions() throws Exception {
         String author = registerNamed("pollstrict");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
 
         expectBadRequest(authorToken, "Título válido para encuesta corta", "{\"question\":\"¿?\","
                 + "\"options\":[\"Solo una\"]}");
@@ -70,12 +70,12 @@ class PollFlowTest extends BaseIntegrationTest {
     @Test
     void closureBlocksVotingAndRespectsPermissions() throws Exception {
         String author = registerNamed("pollcloser");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         long threadId = createThreadWithPoll(authorToken, "¿Preferís mañana o tarde?",
                 "[\"Mañana\", \"Tarde\"]");
 
         String voter = registerNamed("pollvoter");
-        String voterToken = login(voter, "Password123");
+        String voterToken = login(voter, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         mockMvc.perform(post("/api/threads/" + threadId + "/poll/close")

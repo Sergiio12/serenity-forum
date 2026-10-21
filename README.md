@@ -1,7 +1,7 @@
 # Serenity Forum
 
 [![Verificación](https://img.shields.io/badge/verificaci%C3%B3n-make%20check-2ea44f)](#calidad-y-ci)
-[![Versión](https://img.shields.io/badge/version-2.83.0-blue)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-2.141.20-blue)](CHANGELOG.md)
 [![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
 
 **Foro comunitario de salud mental** con la estructura, la estética y las funcionalidades de un
@@ -16,8 +16,8 @@ flujo local ni las migraciones H2 históricas.
 
 | Capa       | Tecnología                                                                     |
 | ---------- | ------------------------------------------------------------------------------ |
-| API        | Java 21 · Spring Boot 3.5.4 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 (por defecto) · PostgreSQL 16 (perfil opcional) |
-| Web        | Angular 19 (standalone + signals) · SCSS propio, sin frameworks CSS            |
+| API        | Java 21 · Spring Boot 3.5.16 · Spring Security (sesión HS256 propia) · Spring Data JPA · Flyway · H2 (por defecto) · PostgreSQL 16 (perfil opcional) |
+| Web        | Angular 22 (standalone + signals) · SCSS propio, sin frameworks CSS            |
 | Auditoría técnica | Rust 1.88 sin crates + `libsqlite3` por FFI — proceso, base y credenciales propios |
 | Calidad    | JUnit 5 + MockMvc (421) · Checkstyle · Jest (586) · ESLint · Puppeteer (11 flujos) · GitHub Actions |
 | Herramientas | 9 propias: Python 3 sin dependencias (8) y Zig (1) · sin `node_modules` ni instaladores |
@@ -25,7 +25,9 @@ flujo local ni las migraciones H2 históricas.
 El estado real del repositorio —inventario, dependencias entre módulos, ramas y deuda
 detectada— está auditado en [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md). Las
 decisiones de diseño, en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) y
-[`docs/adr/`](docs/adr/).
+[`docs/adr/`](docs/adr/); la seguridad, en [`docs/security/AUDITORIA-2026-10.md`](docs/security/AUDITORIA-2026-10.md);
+la identidad visual, en [`docs/DESIGN.md`](docs/DESIGN.md); el trabajo pendiente, en
+[`docs/BACKLOG.md`](docs/BACKLOG.md) y [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 
@@ -55,7 +57,7 @@ explícito. Se instala con `scripts-agent-ai/bootstrap-rust.sh`, que lo trae del
 > alguien ejecuta `make audit-rs-build|test|lint` a mano. Es una brecha abierta; ver
 > [`docs/TECHNICAL-AUDIT.md`](docs/TECHNICAL-AUDIT.md), apartado 9.
 
-Zig 0.14.1, Ruff y ShellCheck —necesarios para `make audit`, `make tools-lint` y
+Zig 0.14.1, Ruff, ShellCheck y PostgreSQL 16 —necesarios para `make audit`, `make tools-lint`, `make postgres-smoke` y
 `make lint-sh`— no se instalan a mano: `make tools-setup` los trae como ruedas de PyPI a un
 entorno aislado.
 
@@ -106,7 +108,8 @@ scripts-agent-ai/bootstrap-deps.sh
 
 scripts-agent-ai/api-build.sh        # compila a apps/api-java/target/classes
 scripts-agent-ai/api-run.sh 8080     # arranca la API en el puerto 8080
-scripts-agent-ai/api-test.sh         # 421 tests de integración
+scripts-agent-ai/api-test.sh         # suite de integración (481 pruebas)
+scripts-agent-ai/api-coverage.sh     # la misma suite con JaCoCo: informe en target/site/jacoco y suelo
 scripts-agent-ai/api-checkstyle.sh   # estilo de código
 scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API en marcha vía HTTP
 ```
@@ -114,7 +117,7 @@ scripts-agent-ai/semilla-demo.py     # opcional: enriquece la semilla de una API
 Con Maven: `mvn test`, `mvn checkstyle:check`.
 
 La base de datos es **H2 embebida en fichero** (`apps/api-java/data/serenity.mv.db`): se crea sola en el
-primer arranque y **Flyway aplica las 45 migraciones** de esquema automáticamente (`V1`–`V45`).
+primer arranque y **Flyway aplica las 56 migraciones** de esquema automáticamente (`V1`–`V56`).
 Un seeder puebla
 la base con un foro de demostración (categorías, hilos, respuestas, trofeos, mensajes, denuncias…)
 solo cuando la base está vacía. `scripts-agent-ai/semilla-demo.py [base]` (Python 3, sin dependencias)
@@ -238,8 +241,9 @@ Todo lo siguiente está operativo y verificado por los tests.
   perfil muestra el aviso «¡Hoy es su cumpleaños!» y la portada lista los próximos en el widget
   «Cumpleaños» (hoy primero, con la edad que cumplen).
 - **Seguir / seguidores** con muro de actividad del miembro seguido.
-- **Ignorar miembros**: lo ignorado no aparece en tu experiencia y no puede interactuar contigo;
-  gestión desde Ajustes → Privacidad.
+- **Ignorar miembros**: lo ignorado no aparece en tu experiencia y no puede interactuar contigo
+  (ni conversaciones privadas, ni muro, ni avisos en tu campana; para esa persona parece un ajuste
+  de privacidad); gestión desde Ajustes → Privacidad.
 - **Autoridad del equipo**: el staff y la administración no pueden ser ignorados ni denunciados
   (regla aplicada por la API y reflejada en la interfaz), y el equipo no puede ignorar a nadie:
   su deber es ver toda la comunidad. Sus perfiles llevan galones («Equipo de moderación» /
@@ -338,7 +342,11 @@ Todo lo siguiente está operativo y verificado por los tests.
   generado con `jpackage` por `scripts\audit-desktop-installer.ps1`—;
   `make audit-rs-dashboard` abre el cuadro de mando de terminal en vivo y
   `make audit-rs-demo` dibuja una composición de ejemplo sin servicio ni puerto.
-  El recorrido completo está en `technical-audit-rs/README.md`. No
+  El recorrido completo está en `technical-audit-rs/README.md`. Para quien
+  en lugar de recibir prefiere **tirar**, `GET /api/metrics` sirve el texto
+  Prometheus del proceso con un token de operador (`SERENITY_METRICS_TOKEN`;
+  sin él, 404) y `GET /api/openapi.json` el contrato generado desde los
+  controladores (ADR 0015). No
   hay pestaña que los
   muestre porque no hay nada que mostrar: un administrador de la comunidad
   modera el foro, y la traza interna del backend no es material de
@@ -426,9 +434,13 @@ Todo lo siguiente está operativo y verificado por los tests.
 
 ### Descubrimiento y actividad
 
-- **Buscador global** (hilos, mensajes, miembros) que encuentra por **título del
-  hilo, contenido de los mensajes, etiqueta y nombre del foro**: buscar «ansiedad»
-  devuelve tanto el hilo etiquetado como las discusiones de ese foro. Si no hay
+- **Buscador global** (hilos, mensajes, miembros) sobre un **índice propio** (ADR 0025, sin
+  dependencias): encuentra por **título del hilo, contenido de los mensajes, etiqueta,
+  sinónimo y nombre del foro**, sin distinguir mayúsculas, acentos ni plural («emoción»
+  encuentra «Emociones»), exige todas las palabras, toma la última como prefijo y ordena por
+  relevancia (o actividad, antigüedad, respuestas). Buscar «ansiedad» devuelve tanto el hilo
+  etiquetado como las discusiones de ese foro. El índice se actualiza en la misma transacción
+  que cada cambio y puede reconstruirse desde Administración. Si no hay
   resultados, la página sugiere las etiquetas más usadas. También admite
   resultados paginados y
   **búsqueda de todo el contenido de un miembro** (`/busqueda?author=usuario`,
@@ -507,7 +519,15 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Sin oráculo de nombres**: la comprobación en vivo de disponibilidad de usuario tiene su
   propio techo (60/h por IP), así que no sirve para enumerar miembros registrados.
 - **Techos anti-flood por cuenta**: hilos 5/h, respuestas 60/h, acciones de muro 30/h, privados
-  120/h y reportes 10/h; una cuenta dañada no puede ahogar el foro y cada 429 explica el canal.
+  120/h y reportes 10/h; una cuenta dañada no puede ahogar el foro y cada 429 explica el canal
+  y dice cuándo se libera (`Retry-After`), que la SPA traduce a «podrás volver a intentarlo en…».
+- **Dieciséis años o más**: el registro pide declararlo en una casilla propia, el perfil no
+  acepta fechas de nacimiento por debajo y la ayuda incluye líneas para menores (ADR 0019).
+  Sin verificación documental ni perfilado: una regla clara, no una sospecha.
+- **Irse es un derecho, no una emergencia**: cualquier miembro puede pedir la baja desde
+  Ajustes (contraseña y, si la usa, segundo factor); la cuenta sigue viva 14 días con un botón
+  para cancelar, y después se aplica la tumba y se borran diario de ánimo, push, marcadores,
+  seguimientos y avatar (ADR 0018). Antes puede descargarse todo con «Mis datos».
 - **URL con claves públicas**: hilos, posts, conversaciones y muro se nombran por `publicKey`
   en la barra y en los enlaces; no hay PK numérico que enumerar ni adivinar, y los guards del
   servidor aceptan la clave o el ID interno del staff indistintamente. Las pantallas de hilo y
@@ -583,6 +603,16 @@ Todo lo siguiente está operativo y verificado por los tests.
 - **Modo calma**: el botón de hoja de la cabecera desatura la interfaz y
   quita movimiento y sombras para momentos sensibles; se recuerda por
   navegador.
+- **Resumen semanal por correo, si lo pides dos veces** (ADR 0024): desde Ajustes ›
+  Notificaciones se solicita, el foro envía un enlace y solo ese enlace lo activa. Un correo
+  los lunes, en texto plano, con los títulos de los hilos vigilados con respuestas, los nuevos
+  en las etiquetas que sigues y lo más comentado; nunca mensajes privados ni extractos, y sin
+  novedades no se envía. Cada correo lleva una baja de un clic que funciona sin sesión. Solo
+  existe si el despliegue configura un relé SMTP (`SERENITY_MAIL_HOST`).
+- **Con ese mismo relé, el alta verifica el correo y la contraseña se recupera sola**
+  (ADR 0035, 0036): la cuenta nueva entra desde el enlace del correo y el alta responde igual
+  exista o no la dirección; «¿Olvidaste tu contraseña?» envía un enlace de una hora y un solo
+  uso que cierra todas las sesiones y no abre ninguna. Sin relé, nada de esto cambia.
 
 ### Salud mental, el propósito del foro
 
@@ -595,33 +625,40 @@ Todo lo siguiente está operativo y verificado por los tests.
 ## Estructura del repositorio
 
 ```
-apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
+apps/api-java/                       API REST — Spring Boot 3.5.16, Java 21
   checkstyle/checkstyle.xml          reglas de estilo (Sun checks adaptadas, 120 cols)
-  src/main/java/com/serenity/forum/  32 paquetes por dominio, 346 clases
+  src/main/java/com/serenity/forum/  39 paquetes por dominio, 473 clases
     access/          control de acceso del staff, invitaciones, registro de auditoría
+    ai/              puerto de IA: `AiProvider`, pasarela con presupuesto, cortacircuitos y veto a lo externo (ADR 0014)
     audit/           pista de auditoría por entidad (Envers) y borrado lógico
-    auth/            login, registro, JWT HS256, TOTP, roles
+    auth/            login, registro, JWT HS256, TOTP, roles, avisos de seguridad al buzón
     automod/         filtros de palabras y sus acciones
     bookmark/        marcadores
     common/          excepciones de dominio, RFC 7807, paginación, referencias públicas
     config/          SecurityConfig, propiedades, semilla de datos
     conversation/    mensajería privada
     edithistory/     revisiones de mensajes
+    event/           calendario comunitario y su suscripción iCalendar
+    export/          exportación de los datos propios del miembro (ADR 0013)
     feed/            RSS 2.0
     category/        categorías y subforos, visitas y marcados como leídos
     health/          GET /api/health y /api/health/ready
     ignore/          miembros ignorados
+    mail/            resumen semanal por correo: puerto `OutboundMail`, doble consentimiento, tokens HMAC, envío programado (ADR 0024)
     mention/         menciones
     moderation/      denuncias, avisos, bans, apelaciones, aislamientos, permisos (61 clases)
     mood/            diario de ánimo
     notification/    avisos y canal SSE
-    observability/   incidentes y métricas técnicas hacia el servicio de auditoría
-                     y contexto de petición (correlación e IP)
+    observability/   incidentes y métricas técnicas hacia el servicio de auditoría,
+                     GET /api/metrics (Prometheus, ADR 0015) y contexto de petición (correlación e IP)
+    openapi/         GET /api/openapi.json generado desde los controladores (ADR 0015)
     poll/            encuestas
     post/            mensajes, citas, reacciones
     presence/        conectados ahora
     prefix/          prefijos de hilo
     profilepost/     muro del perfil
+    resource/        recursos recomendados por categoría
+    safety/          señales de apoyo: léxico, clasificador local de reglas, cola revisada por personas (ADR 0012, 0014)
     search/          buscador
     security/        filtros de endurecimiento, limitadores, TOTP, IP de confianza
     siteconfig/      configuración del sitio en tabla clave/valor
@@ -633,13 +670,14 @@ apps/api-java/                       API REST — Spring Boot 3.5.4, Java 21
     watch/           hilos vigilados
   src/main/resources/application.yml    configuración y valores por defecto (desarrollo)
   src/main/resources/application-prod.yml  perfil `prod`: sin secretos literales ni datos de demo
-  src/main/resources/db/migration/      V1–V45 (Flyway, inmutables)
+  src/main/resources/db/migration/      V1–V56 (Flyway, inmutables; `db/migration-postgres/` es el dialecto PostgreSQL)
   src/test/java/                        suite de integración (MockMvc + contexto real + H2)
-apps/web-angular/                    SPA — Angular 19 standalone + signals
-  src/app/core/        26 servicios y utilidades + 24 specs; models/api.models.ts
+apps/web-angular/                    SPA — Angular 22 standalone + signals
+  src/app/core/        35 servicios y utilidades + 28 specs (fachadas HTTP `ForumApi`, `ModerationApi`, `SafetyApi`); models/ (api.models.ts reexporta moderation.models.ts y export.models.ts)
   src/app/features/    23 pantallas, todas de carga perezosa
-  src/app/shared/      17 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación)
-  src/styles/          styles.scss (tokens y base) + _console.scss
+  src/app/shared/      22 componentes y directivas reutilizables + 3 utilidades (rich-text, acciones de moderación, ilustraciones)
+  src/styles/          styles.scss (tokens y base) + _fonts, _editor, _profile-social y _console
+  src/assets/fonts/    Instrument Sans y Fraunces (variables, subconjunto latino, OFL 1.1) — docs/DESIGN.md
 technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rust, sin crates)
   src/console/         consola web de exploración embebida en el binario (HTML, CSS, JS)
   src/query.rs         lenguaje de consulta de la consola, analizado en el servidor
@@ -648,11 +686,13 @@ technical-audit-rs/                  módulo EXTERNO de auditoría técnica (Rus
   examples/demo.rs     cuadro de mando de ejemplo: `make audit-rs-demo`
   desktop/             aplicación gráfica de escritorio (Java 21 + Swing, solo JDK): `make audit-desktop-run`
   desktop/packaging/   icono del instalador de Windows (.exe por jpackage: `scripts\audit-desktop-installer.ps1`)
-tools/                               9 herramientas propias (8 en Python, 1 en Zig)
+tools/                               10 herramientas propias (9 en Python, 1 en Zig)
   a11y-audit/          contraste WCAG AA de los tokens del tema
-  api-surface-map/     cruza las llamadas del frontend con las rutas del backend
+  ui-audit/            medición de la interfaz real en Chromium sin cabeza
+  i18n-map/            claves `| t` de la SPA y textos Java de la API frente a sus diccionarios; cobertura y envoltura
+  api-surface-map/     cruza frontend, backend y docs/API.md (rotas, sin documentar, fantasmas)
   audit-viewer/        consola del registro de auditoría, con redacción de datos
-  deps-audit/          política sobre npm audit
+  deps-audit/          política sobre npm audit y sobre las dependencias Maven
   doctor/              diagnóstico del entorno (versiones, migraciones, config, puertos)
   guard/               auditor estático del repositorio (Zig, binario único)
   schema-map/          mapa del esquema a partir de las migraciones; genera docs/SCHEMA.md
@@ -660,10 +700,10 @@ tools/                               9 herramientas propias (8 en Python, 1 en Z
 scripts/               PowerShell para Windows 10 (28 .ps1) + e2e/ (Puppeteer, multiplataforma)
 scripts-agent-ai/      shell para Linux y macOS: build/test/checkstyle/run + bootstraps
 docs/                  ARCHITECTURE.md, API.md, SCHEMA.md, BUNDLE-AUDIT.md, ROADMAP.md,
-                       TECHNICAL-AUDIT.md y adr/ (7 decisiones)
+                       BACKLOG.md, TECHNICAL-AUDIT.md, security/ (auditorías) y adr/ (22 decisiones)
 .github/               workflows/ (ci, release, deps-cache), actions/, scripts/,
                        ISSUE_TEMPLATE/, CODEOWNERS, SECURITY.md, dependabot.yml
-deploy/                Dockerfile de la API y de la SPA, plantilla de nginx y compose.yml
+deploy/                Dockerfile de la API y de la SPA, plantilla de nginx, compose.yml y scripts de backup
 Makefile               33 objetivos de desarrollo (`make help`)
 .guard                 política del auditor estático (clave = valor)
 .deps-audit.json       política de dependencias (umbral, excepciones con caducidad)
@@ -692,11 +732,13 @@ y el porqué de los lenguajes, en [`docs/adr/0002`](docs/adr/0002-lenguajes-de-l
 | ----------- | -------- | ------------ | ------- |
 | [`tools/versioning`](tools/versioning/README.md) | Python | Que la versión sea la misma en `pom.xml`, `package.json`, el lockfile, el CHANGELOG y la insignia; cálculo de la siguiente y notas de release. | `make version-check` |
 | [`tools/guard`](tools/guard/README.md) | Zig | Auditoría estática: secretos, credenciales literales, migraciones destructivas, restos de depuración, pruebas enfocadas, deuda y ficheros desmesurados. | `make audit` |
-| [`tools/api-surface-map`](tools/api-surface-map/README.md) | Python | Cruza cada llamada del frontend con la ruta del backend que la sirve; una llamada rota hace fallar la comprobación. | `make api-surface` |
-| [`tools/deps-audit`](tools/deps-audit/README.md) | Python | Convierte `npm audit` en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
-| [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid. | `python3 -m serenity_schema_map check` |
+| [`tools/api-surface-map`](tools/api-surface-map/README.md) | Python | Cruza cada llamada del frontend con la ruta del backend que la sirve, y las rutas del backend con `docs/API.md`; una llamada rota, una ruta sin documentar o una fila fantasma hacen fallar la comprobación. | `make api-surface` |
+| [`tools/deps-audit`](tools/deps-audit/README.md) | Python | Convierte `npm audit` y los avisos Maven (GitHub Advisory Database sobre `mvn dependency:list`) en un estado con política escrita: bloquea los avisos nuevos por encima del umbral y exige revisar los aceptados cuando caducan. | `make deps-check` |
+| [`tools/schema-map`](tools/schema-map/README.md) | Python | Reproduce las migraciones Flyway y devuelve resumen, descripción por tabla y `docs/SCHEMA.md` con diagrama Mermaid; `compare` cruza H2 con PostgreSQL y `live` cruza las migraciones con el catálogo de un PostgreSQL que acaba de aplicarlas (`make postgres-migrate`). | `python3 -m serenity_schema_map check` |
 | [`tools/doctor`](tools/doctor/README.md) | Python | Diagnóstico del entorno: versiones, secuencia de migraciones, configuración, artefactos y servicios vivos, con la reparación junto a cada hallazgo. | `python3 -m serenity_doctor --repo .` |
 | [`tools/a11y-audit`](tools/a11y-audit/README.md) | Python | Contraste WCAG AA de los tokens del tema (claro, oscuro y modo calma), con política en `.a11y-audit.json`. | `python3 -m serenity_a11y_audit check` |
+| [`tools/ui-audit`](tools/ui-audit/README.md) | Node | Mide la SPA real en un Chromium sin cabeza: botones hermanos con alturas o radios distintos, objetivos de menos de 24 px, desbordes y capturas de cada pantalla. Fuera de `make check` (necesita navegador y las dos apps). | `make ui-audit` |
+| [`tools/i18n-map`](tools/i18n-map/README.md) | Python | Cruza las claves `'texto' \| t` y `t('texto')` de la SPA con `src/assets/i18n/*.json`, y los textos que emite la API (`new XException("…")`, `message = "…"`, `build(HttpStatus.X, "…")`) con `apps/api-java/src/main/resources/i18n/*.json`: claves sin traducir, entradas huérfanas, marcadores que no coinciden, pantallas a medias y literales concatenados con variables fallan; `report`/`server-report` miden la cobertura y `wrap` envuelve una plantilla nueva. | `make i18n-check` |
 | [`tools/audit-viewer`](tools/audit-viewer/README.md) | Python + Tkinter | Lee el registro de auditoría (API o volcado), lo filtra, lo resume, lo exporta y lo redacta para poder compartirlo. | `python3 -m serenity_audit_viewer stats --demo` |
 
 ```bash
@@ -708,10 +750,11 @@ make tools-test             # 241 pruebas de las herramientas de Python
 ## API REST
 
 Contrato completo y ejemplos en [`docs/API.md`](docs/API.md). La superficie real, contada
-sobre el código, son **29 controladores y 157 endpoints** (72 `GET`, 60 `POST`, 14 `PUT`,
-11 `DELETE`); son cifras que mueven cada cambio, así que la referencia es la herramienta
+sobre el código, son **35 controladores y 198 endpoints** (91 `GET`, 69 `POST`, 19 `PUT`,
+19 `DELETE`); son cifras que mueven cada cambio, así que la referencia es la herramienta
 que las mide y no este párrafo. `make api-surface` comprueba en cada push que cada llamada
-del frontend tiene su ruta en el backend; hoy no hay ninguna rota. Resumen de familias:
+del frontend tiene su ruta en el backend y que `docs/API.md` lista exactamente las rutas que
+existen; hoy no hay ninguna rota, ninguna sin documentar y ninguna fantasma. Resumen de familias:
 
 | Área            | Endpoints (base `/api`)                                        |
 | --------------- | -------------------------------------------------------------- |
@@ -750,23 +793,26 @@ están en [`docs/adr/0004`](docs/adr/0004-estados-de-ci.md).
 | ------ | ------------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación |
 | `mvn build` | Compila la API; Checkstyle (Sun checks adaptadas, sin avisos) va incluido en la fase `validate` |
-| `Tests Java (JUnit + MockMvc)` | 421 pruebas de integración sobre el contexto real con H2 |
-| `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite |
-| `Tests Web (Jest)` | 586 pruebas de la SPA en 85 suites |
-| `Build web (Angular)` | Build de producción sin warnings |
+| `Tests Java (JUnit + MockMvc)` | 528 pruebas de integración sobre el contexto real con H2, con la cobertura de JaCoCo en el resumen (artefacto `cobertura-api`) y su suelo (líneas ≥ 85 %, ramas ≥ 65 %; ADR 0023) |
+| `Vía offline (sin Maven)` | Compila con `javac` contra el bundle de `ci/deps-cache` y ejecuta la misma suite (falla si no descubre ninguna prueba) |
+| `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción (contenedor de servicio): las 56 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las tres historias de escritura (miembro, moderación, administración: unos 110 pasos, todos 2xx). En local, `make postgres-smoke` levanta un PostgreSQL efímero sin Docker |
+| `Tests Web (Jest)` | 731 pruebas de la SPA en 112 suites, con la cobertura en el resumen del flujo |
+| `Build web (Angular)` | Build de producción sin warnings, con el mismo script que `make web-build` dentro de `make check` (AOT comprueba las plantillas; `make web-typecheck` adelanta en tres segundos los errores de tipos que Jest no ve). Las métricas del build —inicial bruto y transferido, trozos perezosos, tiempo— van al resumen del flujo y al artefacto `metricas-web` (`.github/scripts/metricas_web.py`) |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas |
 | `npm audit` | Política de dependencias (`.deps-audit.json`): bloquea los avisos nuevos sobre el umbral y exige revisar las excepciones caducadas |
+| `Avisos Maven (GitHub Advisory DB)` | La misma política sobre los jars del backend: `mvn dependency:list` cruzado con la GitHub Advisory Database (ADR 0022) |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube |
-| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff, ShellCheck, auditoría estática (`tools/guard`), superficie API cruzada, esquema reproducido y contraste WCAG AA |
-| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las 310 pruebas del módulo (303 de librería y 7 de integración), con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
+| `Herramientas (Python y Zig)` | Pruebas de las herramientas, Ruff y ShellCheck (`TOOLS_STRICT=1`: si faltan, falla), pruebas del auditor, auditoría estática (`tools/guard --strict`: los avisos también bloquean), superficie API cruzada, esquema reproducido y paridad, migraciones aplicadas en un PostgreSQL 16 real con el catálogo cotejado (`make postgres-migrate`, sin JVM), contraste WCAG AA, diccionarios de la interfaz sincronizados (`make i18n-check`), variables de despliegue reenviadas por compose (`make deploy-env-check`), configuración de nginx renderizada y aceptada por `nginx -t` (`make nginx-check`), compatibilidad hacia Spring Boot 4 (`make boot4-readiness`, ADR 0029) y el cableado de las propias puertas (`make gates-check`) |
+| `Módulo de auditoría técnica (Rust)` | Clippy `-D warnings`, `rustfmt` y las pruebas del módulo, con `AUDIT_RS_STRICT` para que un toolchain ausente falle en vez de saltarse |
 | `Aplicación de escritorio de la auditoría (Java 21 + Swing)` | Checkstyle con las reglas de la API y 28 pruebas JUnit en modo headless; las capturas PNG que pintan se publican como artefacto. Después, la parte portátil del instalador: JAR + runtime `jlink` + imagen `jpackage` (`make audit-desktop-package`) |
 | `Herramientas en Python 3.10 / 3.13` | El suelo de versiones que prometen los `pyproject` (la matriz publica dos estados) |
 | `E2E navegable (Puppeteer)` | 11 flujos críticos (portada, registro, login, hilo con encuesta, marcadores, Escape en diálogos, moderación, automoderación, tablas de administración, tema y cierre de sesión) contra un entorno real |
 | `Resumen de la verificación` | Los anteriores en un solo estado |
 
-> **El módulo Rust ya tiene puerta propia.** El trabajo `Módulo de auditoría técnica (Rust)`
-> pasa Clippy con `-D warnings`, `rustfmt` y las 244 pruebas, con `AUDIT_RS_STRICT=1` para
-> que un toolchain ausente falle en vez de saltarse en silencio.
+> **Ninguna puerta queda hueca.** Cada trabajo cuelga del `Resumen` (también el
+> de escritorio, que hasta la 2.104.2 fallaba sin que el veredicto lo contara),
+> todo `make` de la CI es requisito de `make check` y los lints opcionales corren
+> con `TOOLS_STRICT=1`; `make gates-check` lo comprueba en cada push.
 
 En local, `make check` ejecuta lo mismo sin navegador y `make check-all` añade
 la suite E2E (con una API y una SPA arrancadas). Todo lo que la CI publica se
@@ -774,7 +820,7 @@ puede reproducir en la máquina de quien desarrolla:
 
 ```bash
 make help          # catálogo de objetivos
-make check         # API, web, dependencias, herramientas y auditoría
+make check         # API, web (tipos, tests, lint, build), dependencias, herramientas, auditoría y cableado de puertas
 make check-all     # lo anterior + E2E en navegador
 ```
 

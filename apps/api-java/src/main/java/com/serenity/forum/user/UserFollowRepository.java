@@ -1,6 +1,8 @@
 package com.serenity.forum.user;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -17,7 +19,13 @@ public interface UserFollowRepository extends JpaRepository<UserFollow, Long> {
 
     long countByFollowerId(Long followerId);
 
-    List<UserFollow> findByFollowedIdOrderByCreatedAtDesc(Long followedId);
+    /** Who follows a member, newest first, with the follower rows loaded. */
+    @Query("select f from UserFollow f join fetch f.follower where f.followed.id = :followedId "
+            + "order by f.createdAt desc")
+    List<UserFollow> findByFollowedIdOrderByCreatedAtDesc(@Param("followedId") Long followedId);
 
-    List<UserFollow> findByFollowerIdOrderByCreatedAtDesc(Long followerId);
+    /** Whom a member follows, newest first, with the followed rows loaded. */
+    @Query("select f from UserFollow f join fetch f.followed where f.follower.id = :followerId "
+            + "order by f.createdAt desc")
+    List<UserFollow> findByFollowerIdOrderByCreatedAtDesc(@Param("followerId") Long followerId);
 }

@@ -5,6 +5,8 @@ import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.common.i18n.MessageKey;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.trophy.TrophyService;
@@ -59,13 +61,13 @@ public class PostReactionService {
         if (type == null) {
             throw new BadRequestException("Reacción desconocida.");
         }
+        PostVisibility.require(post, member);
         ForumUser author = post.getAuthor();
         if (author.getId().equals(member.getId())) {
             throw new ForbiddenException("No puedes reaccionar a tu propio mensaje.");
         }
         if (isolationService.blocks(member, author)) {
-            throw new ForbiddenException("Estás aislado: no puedes interactuar con "
-                    + author.getUsername() + ".");
+            throw new ForbiddenException("Estás aislado: no puedes interactuar con {0}.", author.getUsername());
         }
 
         var existing = reactionRepository.findByPostIdAndUserId(postId, member.getId());
@@ -153,7 +155,19 @@ public class PostReactionService {
     private void notifyAuthor(Post post, ForumUser reactor, ForumUser author, ReactionType type) {
         ForumThread thread = post.getThread();
         notificationService.notify(author, reactor, NotificationType.LIKE, thread.getId(), post.getId(),
-                thread.getTitle(), reactor.getUsername() + " reaccionó con «" + type.getDisplayName()
-                        + "» a tu mensaje en «" + thread.getTitle() + "».");
+                thread.getTitle(), Notice.of("{0} reaccionó con «{1}» a tu mensaje en «{2}».",
+                        reactor.getUsername(), labelOf(type), thread.getTitle()));
+    }
+
+    /** The reaction name as a dictionary key; the switch keeps the list in step with the enum. */
+    private static MessageKey labelOf(ReactionType type) {
+        return switch (type) {
+            case LIKE -> MessageKey.of("Me gusta");
+            case LOVE -> MessageKey.of("Me encanta");
+            case HAHA -> MessageKey.of("Jaja");
+            case WOW -> MessageKey.of("Guau");
+            case SAD -> MessageKey.of("Triste");
+            case ANGRY -> MessageKey.of("Enfadado");
+        };
     }
 }

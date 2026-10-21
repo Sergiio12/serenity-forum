@@ -11,6 +11,7 @@ import argparse
 import datetime as dt
 import sys
 
+from .maven import MavenAuditError, fetch_advisories, load_coordinates
 from .model import NpmAuditError, load_npm_audit
 from .policy import Policy, PolicyError, Result
 
@@ -22,12 +23,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=_PHASE,
         description=(
-            "Comprueba el informe de `npm audit --json` contra la política del "
-            "repositorio: falla con los avisos nuevos y avisa de los aceptados "
-            "cuya fecha de revisión ha pasado."
+            "Comprueba las dependencias contra la política del repositorio: el "
+            "informe de `npm audit --json` (check) o la lista de `mvn dependency:list` "
+            "cruzada con la GitHub Advisory Database (check-maven). Falla con los "
+            "avisos nuevos y avisa de los aceptados cuya fecha de revisión ha pasado."
         ),
     )
-    parser.add_argument("--version", action="version", version=f"{_PHASE} 1.0.0")
+    parser.add_argument("--version", action="version", version=f"{_PHASE} 1.1.0")
     commands = parser.add_subparsers(dest="command", required=True)
 
     check = commands.add_parser("check", help="aplica la política a un informe de npm audit")
@@ -37,32 +39,59 @@ def build_parser() -> argparse.ArgumentParser:
         default="-",
         help="informe JSON (por defecto, la entrada estándar; '-' también lo es)",
     )
-    check.add_argument("--policy", default=DEFAULT_POLICY, help=f"política a aplicar (por defecto {DEFAULT_POLICY})")
-    check.add_argument(
+    _common_options(check)
+    check.set_defaults(handler=_cmd_check)
+
+    maven = commands.add_parser(
+        "check-maven",
+        help="aplica la política a las dependencias Maven (GitHub Advisory Database)",
+    )
+    maven.add_argument(
+        "dependencies",
+        nargs="?",
+        default="-",
+        help=(
+            "salida de `mvn dependency:list` o un fichero con una coordenada "
+            "grupo:artefacto:versión por línea (por defecto, la entrada estándar)"
+        ),
+    )
+    maven.add_argument(
+        "--token",
+        default="",
+        help="token de GitHub (por defecto GITHUB_TOKEN o GH_TOKEN; sin token la cuota es menor)",
+    )
+    _common_options(maven)
+    maven.set_defaults(handler=_cmd_check_maven)
+    return parser
+
+
+def _common_options(command: argparse.ArgumentParser) -> None:
+    command.add_argument(
+        "--policy", default=DEFAULT_POLICY, help=f"política a aplicar (por defecto {DEFAULT_POLICY})"
+    )
+    command.add_argument(
         "--format",
         choices=("text", "md", "github"),
         default="text",
         help="texto legible, tabla Markdown (para el resumen de la CI) o anotaciones de GitHub",
     )
-    check.add_argument(
+    command.add_argument(
         "--today",
         default="",
         help="fecha que se considera «hoy» (YYYY-MM-DD), para pruebas y simulaciones",
     )
-    check.add_argument(
+    command.add_argument(
         "--quiet",
         action="store_true",
         help="solo el veredicto final",
     )
-    check.set_defaults(handler=_cmd_check)
-    return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.handler(args)
-    except (NpmAuditError, PolicyError) as error:
+    except (NpmAuditError, MavenAuditError, PolicyError) as error:
         print(f"{_PHASE}: {error}", file=sys.stderr)
         return 2
 
@@ -71,17 +100,28 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
-    policy = Policy.load(args.policy)
-    advisories = load_npm_audit(args.report)
+    policy = Policy.load(args.policy, ecosystem="npm")
+    return _judge(policy, load_npm_audit(args.report), args, "npm")
+
+
+def _cmd_check_maven(args: argparse.Namespace) -> int:
+    policy = Policy.load(args.policy, ecosystem="maven")
+    coordinates = load_coordinates(args.dependencies)
+    advisories = fetch_advisories(coordinates, token=args.token or None)
+    if not args.quiet:
+        print(f"{len(coordinates)} coordenadas Maven consultadas en la GitHub Advisory Database")
+    return _judge(policy, advisories, args, "maven")
+
+
+def _judge(policy: Policy, advisories: list, args: argparse.Namespace, label: str) -> int:
     today = (
         dt.date.fromisoformat(args.today)
         if args.today
         else dt.datetime.now(dt.timezone.utc).date()
     )
     result = policy.evaluate(advisories, today)
-
     if not args.quiet:
-        _render(result, args.format)
+        _render(result, args.format, label)
     _verdict(result, args.format)
     return 0 if result.ok else 1
 
@@ -89,9 +129,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
 # ── Salida ──────────────────────────────────────────────────────────────────
 
 
-def _render(result: Result, fmt: str) -> None:
+def _render(result: Result, fmt: str, label: str = "npm") -> None:
     if fmt == "md":
-        print(_markdown(result))
+        print(_markdown(result, label))
         return
     if fmt == "github":
         _render_github(result)
@@ -154,8 +194,8 @@ def _render_github(result: Result) -> None:
         print(f"::notice title=Política limpiable::el aviso {identifier} ya no aparece; se puede borrar")
 
 
-def _markdown(result: Result) -> str:
-    lines = [f"**Dependencias** — {_summary_line(result)}", ""]
+def _markdown(result: Result, label: str = "npm") -> str:
+    lines = [f"**Dependencias ({label})** — {_summary_line(result)}", ""]
     if result.blocking:
         lines += ["| Gravedad | Paquete | Aviso |", "| --- | --- | --- |"]
         lines += [

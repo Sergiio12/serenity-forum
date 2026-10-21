@@ -18,7 +18,11 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.component';
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { InlineSelection } from '../../shared/inline-mod/inline-selection';
+import { CategoryInlineModComponent } from './category-inline-mod.component';
 import { boardIcon } from '../../core/board-icons';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService, tk } from '../../core/i18n/i18n.service';
 
 const PAGE_SIZE = 15;
 
@@ -28,7 +32,7 @@ const PAGE_SIZE = 15;
 @Component({
   selector: 'app-category',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective, PrefixBadgeComponent, TagChipComponent, BreadcrumbsComponent],
+  imports: [TPipe, RouterLink, AvatarComponent, PaginationComponent, RelativeTimePipe, ThreadIconsComponent, RankBadgeComponent, AppIconComponent, MemberHoverDirective, PrefixBadgeComponent, TagChipComponent, BreadcrumbsComponent, CategoryInlineModComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category.component.html',
   styleUrl: './category.component.scss',
@@ -36,6 +40,7 @@ const PAGE_SIZE = 15;
 export class CategoryComponent implements OnInit {
 
   private readonly title = inject(Title);
+  private readonly i18n = inject(I18nService);
   private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
   private readonly route = inject(ActivatedRoute);
@@ -53,12 +58,14 @@ export class CategoryComponent implements OnInit {
   readonly sort = signal<'last' | 'replies' | 'views' | 'new'>('last');
   readonly prefixOptions = signal<ThreadPrefix[]>([]);
   readonly prefixFilter = signal('');
+  /** Inline moderation: threads the team ticked on this page (`category-inline-mod.component.ts` acts on them). */
+  readonly picked = new InlineSelection<number>();
 
   readonly sortOptions: ReadonlyArray<{ value: 'last' | 'replies' | 'views' | 'new'; label: string }> = [
-    { value: 'last', label: 'Actividad reciente' },
-    { value: 'new', label: 'Más nuevos' },
-    { value: 'replies', label: 'Más respuestas' },
-    { value: 'views', label: 'Más vistos' },
+    { value: 'last', label: tk('Actividad reciente') },
+    { value: 'new', label: tk('Más nuevos') },
+    { value: 'replies', label: tk('Más respuestas') },
+    { value: 'views', label: tk('Más vistos') },
   ];
 
   ngOnInit(): void {
@@ -141,6 +148,7 @@ export class CategoryComponent implements OnInit {
           return;
         }
         this.threads.set(threads);
+        this.picked.retain(threads.items.map((thread) => thread.id));
         this.loading.set(false);
       },
       error: (error) => this.fail(error),
@@ -151,7 +159,7 @@ export class CategoryComponent implements OnInit {
     this.loading.set(false);
     if (problemStatus(error) === 404) {
       this.notFound.set(true);
-      this.title.setTitle('Foro no encontrado — Serenity');
+      this.title.setTitle(this.i18n.t('Foro no encontrado') + ' — Serenity');
     } else {
       this.failed.set(true);
     }

@@ -48,8 +48,8 @@ public final class WriteAccess {
     public static void requireWritable(ForumUser user, Instant now) {
         requireNotSuspended(user);
         if (user.isMuted(now)) {
-            throw new ForbiddenException("Estás en silencio hasta el " + deadline(user.getMutedUntil())
-                    + ". Motivo: " + user.getMutedReason());
+            throw new ForbiddenException("Estás en silencio hasta el {0}. Motivo: {1}",
+                    deadline(user.getMutedUntil()), user.getMutedReason());
         }
     }
 
@@ -60,7 +60,7 @@ public final class WriteAccess {
      */
     public static void requireNotSuspended(ForumUser user) {
         if (user.isBanned()) {
-            throw new ForbiddenException("Tu cuenta está suspendida. Motivo: " + user.getBanReason());
+            throw new ForbiddenException("Tu cuenta está suspendida. Motivo: {0}", user.getBanReason());
         }
     }
 

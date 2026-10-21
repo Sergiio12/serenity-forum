@@ -4,6 +4,7 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserMapper;
@@ -57,7 +58,7 @@ public class IsolationService {
         ForumUser target = requireUser(targetUsername);
         ForumUser moderator = requireUser(moderatorUsername);
         if (isolationRepository.existsByUserIdAndTargetId(user.getId(), target.getId())) {
-            throw new ConflictException(user.getUsername() + " ya está aislado de " + target.getUsername() + ".");
+            throw new ConflictException("{0} ya está aislado de {1}.", user.getUsername(), target.getUsername());
         }
         UserIsolation isolation = new UserIsolation();
         isolation.setUser(user);
@@ -68,7 +69,7 @@ public class IsolationService {
         moderationService.log(moderatorUsername, ModAction.ISOLATE, "USUARIO", user.getUsername(),
                 "Aislado de " + target.getUsername() + " · " + nullToBlank(reason));
         notificationService.notify(user, moderator, NotificationType.SANCTION, null, null,
-                "Ya no puedes interactuar con " + target.getUsername() + ". Motivo: " + nullToBlank(reason));
+                Notice.of("Ya no puedes interactuar con {0}. Motivo: {1}", target.getUsername(), nullToBlank(reason)));
         return toDto(isolation);
     }
 
@@ -80,7 +81,7 @@ public class IsolationService {
         requireUser(username);
         requireUser(targetUsername);
         if (!isolationRepository.existsByUserUsernameAndTargetUsername(username, targetUsername)) {
-            throw new NotFoundException("Aislamiento entre " + username + " y " + targetUsername);
+            throw NotFoundException.of("Aislamiento entre {0} y {1}", username, targetUsername);
         }
         isolationRepository.deleteByUserIdAndTargetId(
                 userRepository.findByUsername(username).orElseThrow().getId(),

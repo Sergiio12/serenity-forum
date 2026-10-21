@@ -1,21 +1,21 @@
-<app-breadcrumbs [items]="[{ label: 'Mensajes privados' }]" />
+<app-breadcrumbs [items]="[{ label: 'Mensajes privados' | t }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="mail" [size]="18" /> Mensajes privados</h1>
+    <h1><app-icon name="mail" [size]="18" /> {{ 'Mensajes privados' | t }}</h1>
     <p class="subtitle">
       @if (unreadRows() > 0) {
-        {{ unreadRows() === 1 ? 'Una conversación con mensajes nuevos.' : unreadRows() + ' conversaciones con mensajes nuevos.' }}
+        {{ unreadRows() === 1 ? ('Una conversación con mensajes nuevos.' | t) : ('{n} conversaciones con mensajes nuevos.' | t: { n: unreadRows() }) }}
       } @else {
-        Intercambios tranquilos entre miembros: nadie más puede leerlos.
+        {{ 'Intercambios tranquilos entre miembros: nadie más puede leerlos.' | t }}
       }
     </p>
   </div>
-  <a class="btn btn-primary" routerLink="/mensajes/nueva"><app-icon name="plus" [size]="13" /> Nuevo mensaje</a>
+  <a class="btn btn-primary" routerLink="/mensajes/nueva"><app-icon name="plus" [size]="13" /> {{ 'Nuevo mensaje' | t }}</a>
 </div>
 
 <section class="card">
-  <div class="card-header"><h2>Bandeja de entrada</h2></div>
+  <div class="card-header"><h2>{{ 'Bandeja de entrada' | t }}</h2></div>
 
   @if (loading()) {
     <div class="skeleton-block" aria-hidden="true"></div>
@@ -24,16 +24,16 @@
   } @else if (failed()) {
     <div class="empty-state">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
-      <h3>No pudimos cargar tus conversaciones</h3>
-      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-      <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+      <h3>{{ 'No pudimos cargar tus conversaciones' | t }}</h3>
+      <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+      <button class="btn btn-ghost" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (conversations().length === 0) {
     <div class="empty-state">
-      <app-icon name="mail" [size]="26" aria-hidden="true" />
-      <h3>Aún no tienes conversaciones</h3>
-      <p>Los mensajes privados son intercambios tranquilos entre miembros: nadie más puede leerlos.</p>
-      <a class="btn btn-ghost" routerLink="/miembros">Buscar a alguien con quien hablar</a>
+      <app-illustration class="empty-art" name="seedling" />
+      <h3>{{ 'Aún no tienes conversaciones' | t }}</h3>
+      <p>{{ 'Los mensajes privados son intercambios tranquilos entre miembros: nadie más puede leerlos.' | t }}</p>
+      <a class="btn btn-ghost" routerLink="/miembros">{{ 'Buscar a alguien con quien hablar' | t }}</a>
     </div>
   } @else {
     @for (conversation of conversations(); track conversation.id) {
@@ -52,7 +52,7 @@
               {{ other.username }}{{ last ? '' : ', ' }}
             }
             @if (othersOf(conversation).length === 0) {
-              Solo tú
+              {{ 'Solo tú' | t }}
             }
           </span>
           <span class="preview">{{ previewOf(conversation) }}</span>

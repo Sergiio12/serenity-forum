@@ -2,6 +2,7 @@ package com.serenity.forum.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.serenity.forum.common.ProblemResponses;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.observability.TechIncidentRecorder;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,12 +32,14 @@ public class SecurityRejectionHandler {
     private final TechIncidentRecorder incidents;
     private final AuthRejectionAuditor rejectionAuditor;
     private final ObjectMapper objectMapper;
+    private final ServerMessages messages;
 
     public SecurityRejectionHandler(TechIncidentRecorder incidents, AuthRejectionAuditor rejectionAuditor,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper, ServerMessages messages) {
         this.incidents = incidents;
         this.rejectionAuditor = rejectionAuditor;
         this.objectMapper = objectMapper;
+        this.messages = messages;
     }
 
     /**
@@ -55,6 +58,8 @@ public class SecurityRejectionHandler {
         } else {
             rejectionAuditor.recordForbidden(request);
         }
-        ProblemResponses.write(objectMapper, response, status, null, detail, request.getRequestURI());
+        // Before the DispatcherServlet there is no LocaleContext yet: read the header here.
+        ProblemResponses.write(objectMapper, response, status, null,
+                messages.translate(detail, messages.localeOf(request)), request.getRequestURI());
     }
 }

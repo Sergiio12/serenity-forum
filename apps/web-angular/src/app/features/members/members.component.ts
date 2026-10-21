@@ -12,12 +12,15 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { PresenceDotComponent } from '../../shared/presence-dot/presence-dot.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 export const MEMBER_SORTS = [
-  { key: 'points', label: 'Puntos de trofeo', unit: 'puntos' },
-  { key: 'posts', label: 'Mensajes', unit: 'mensajes' },
-  { key: 'likes', label: 'Me gusta', unit: 'me gusta' },
-  { key: 'newest', label: 'Más nuevos', unit: null },
+  { key: 'points', label: tk('Puntos de trofeo'), unit: tk('puntos') },
+  { key: 'posts', label: tk('Mensajes'), unit: tk('mensajes') },
+  { key: 'likes', label: tk('Me gusta'), unit: tk('me gusta') },
+  { key: 'newest', label: tk('Más nuevos'), unit: null },
 ] as const;
 
 export type MemberSort = (typeof MEMBER_SORTS)[number]['key'];
@@ -36,8 +39,8 @@ const FILTER_DEBOUNCE_MS = 300;
 @Component({
   selector: 'app-members',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, BreadcrumbsComponent, PaginationComponent, RankBadgeComponent,
-    RelativeTimePipe, PresenceDotComponent, MemberHoverDirective, AppIconComponent],
+  imports: [TPipe, RouterLink, AvatarComponent, BreadcrumbsComponent, PaginationComponent, RankBadgeComponent,
+    RelativeTimePipe, PresenceDotComponent, MemberHoverDirective, AppIconComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './members.component.html',
   styleUrl: './members.component.scss',

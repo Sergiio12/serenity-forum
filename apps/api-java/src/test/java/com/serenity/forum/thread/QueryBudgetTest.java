@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -141,7 +143,7 @@ class QueryBudgetTest extends BaseIntegrationTest {
     @Test
     void aMemberProfileCostsTheSameWhateverItsActivity() throws Exception {
         String username = registerNamed("budgetprofile");
-        String member = login(username, "Password123");
+        String member = login(username, "Serenidad123");
         String viewer = register("budgetvisitor");
         for (int i = 0; i < 5; i++) {
             long threadId = createThread(member, i % 2 == 0 ? "desahogo" : "ansiedad", "Hilo del perfil " + i,
@@ -175,7 +177,7 @@ class QueryBudgetTest extends BaseIntegrationTest {
     @Test
     void aProfileWallCostsTheSameWhateverItsConversation() throws Exception {
         String owner = registerNamed("wallowner");
-        String ownerToken = login(owner, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
         String[] visitors = new String[4];
         for (int i = 0; i < visitors.length; i++) {
             visitors[i] = register("wallguest" + i);
@@ -252,27 +254,29 @@ class QueryBudgetTest extends BaseIntegrationTest {
                     "{\"content\":\"Respuesta presupuesto buscable " + i + " del mismo autor.\"}")
                     .andExpect(status().isCreated());
         }
-        long guest = statementsOf(() -> getAs("/api/search?q=presupuesto%20buscable", null)
-                .andExpect(status().isOk()));
-        long member = statementsOf(() -> getAs("/api/search?q=presupuesto%20buscable", author)
+        // The query goes as a parameter: a «%20» inside the path template is
+        // encoded again by MockMvc, and this budget used to measure a search
+        // that matched nothing.
+        long guest = statementsOf(() -> search("presupuesto buscable", null, "")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.threads.totalElements").value(6)));
+        long member = statementsOf(() -> search("presupuesto buscable", author, "")
                 .andExpect(status().isOk()));
 
-        // Threads by title (page and count) with their batched metadata,
-        // messages (page and count) with their reactions and the settings of
-        // their authors, and members with their cards, once each whatever the
-        // number of matches (measured: 6). A member adds their own row, their
-        // ignores and their own reactions (measured: 9). The title query used
-        // to run twice, once for the total and once more inside the merge.
-        assertThat(guest).as("guest searching a keyword").isLessThanOrEqualTo(8);
-        assertThat(member).as("member searching a keyword").isLessThanOrEqualTo(11);
+        // Per section one index read (page and total in one statement) and
+        // one load by id, then the batched metadata: tags, latest message and
+        // author cards (two reads) for the threads; reactions and author
+        // settings for the messages; the member page. Measured 11 for 3 and
+        // for 9 matches. A member adds their own row, their ignores and their
+        // own reactions (measured: 15).
+        // +1 since 2.139.0: the batched preview of the opening message of each thread hit.
+        assertThat(guest).as("guest searching a keyword").isLessThanOrEqualTo(12);
+        assertThat(member).as("member searching a keyword").isLessThanOrEqualTo(16);
 
-        // The filtered search runs one criteria query per section (page and
-        // count) plus the forum lookup, with the same batched metadata; a
-        // forum filter skips the member section (measured: 7).
-        long filtered = statementsOf(() -> getAs(
-                "/api/search?q=presupuesto%20buscable&category=desahogo&since=week&order=replies", author)
-                .andExpect(status().isOk()));
-        assertThat(filtered).as("member searching with filters").isLessThanOrEqualTo(9);
+        // The filters travel inside the same two index reads; a forum filter
+        // adds the forum lookup and skips the member section (measured: 15).
+        long filtered = statementsOf(() -> search("presupuesto buscable", author,
+                "?category=desahogo&since=week&order=replies").andExpect(status().isOk()));
+        assertThat(filtered).as("member searching with filters").isLessThanOrEqualTo(16);
     }
 
     @Test
@@ -306,7 +310,7 @@ class QueryBudgetTest extends BaseIntegrationTest {
         // with an appeal each and the audit trail those actions wrote.
         for (int i = 0; i < 6; i++) {
             String name = registerNamed("budgetmod" + i);
-            String member = login(name, "Password123");
+            String member = login(name, "Serenidad123");
             long threadId = createThread(member, "desahogo", "Hilo denunciado numero " + i,
                     "Un mensaje que alguien va a denunciar para medir la consola.");
             long postId = jsonOf(getAs("/api/threads/" + threadId, null)).path("posts").path("items").path(0)
@@ -349,7 +353,7 @@ class QueryBudgetTest extends BaseIntegrationTest {
         for (int i = 0; i < 6; i++) {
             String name = registerNamed("budgetadm" + i);
             first = first == null ? name : first;
-            String member = login(name, "Password123");
+            String member = login(name, "Serenidad123");
             long threadId = createThread(member, "desahogo", "Hilo administrado numero " + i,
                     "Un mensaje que la administracion va a borrar para medir la consola.");
             long postId = jsonOf(getAs("/api/threads/" + threadId, null)).path("posts").path("items").path(0)
@@ -400,6 +404,11 @@ class QueryBudgetTest extends BaseIntegrationTest {
         // One atomic update of the counter, no entity flush: no audit revision.
         assertThat(statistics.getEntityUpdateCount()).as("entity updates on a first read").isZero();
         assertThat(statistics.getEntityInsertCount()).as("audit rows on a first read").isZero();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions search(String query, String token, String filters)
+            throws Exception {
+        return mockMvc.perform(withToken(get("/api/search" + filters).param("q", query), token));
     }
 
     private long statementsOf(Request request) throws Exception {

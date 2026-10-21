@@ -15,8 +15,8 @@
       @if (display; as d) {
         <div class="pop-badges">
           <app-rank-badge [title]="d.title" [isStaff]="d.staff" [role]="d.role" />
-          @if (d.banned) { <span class="chip chip-danger">Suspendido</span> }
-          @if (d.mutedUntil) { <span class="chip chip-warn">Silenciado</span> }
+          @if (d.banned) { <span class="chip chip-danger">{{ 'Suspendido' | t }}</span> }
+          @if (d.mutedUntil) { <span class="chip chip-warn">{{ 'Silenciado' | t }}</span> }
         </div>
       }
     </div>
@@ -25,33 +25,33 @@
   <div class="pop-body">
     @if (display; as d) {
       <p class="pop-role">
-        {{ d.title }}@if (location) {<span> · Desde {{ location }}</span>}
+        {{ d.title }}@if (location) {<span> · {{ 'Desde {place}' | t: { place: location } }}</span>}
       </p>
-      <p class="pop-meta">Miembro desde: {{ d.createdAt | timeAgo }}</p>
+      <p class="pop-meta">{{ 'Miembro desde: {when}' | t: { when: (d.createdAt | timeAgo) } }}</p>
       <p class="pop-meta presence" [class.online]="d.online">
         @if (d.online) {
-          En línea ahora
+          {{ 'En línea ahora' | t }}
         } @else {
-          Visto por última vez {{ d.lastSeenAt | timeAgo }}
+          {{ 'Visto por última vez {when}' | t: { when: (d.lastSeenAt | timeAgo) } }}
         }
       </p>
       @if (bio) { <p class="pop-bio">{{ bio }}</p> }
     } @else {
-      <p class="pop-meta">Cargando perfil…</p>
+      <p class="pop-meta">{{ 'Cargando perfil…' | t }}</p>
     }
   </div>
 
   @if (display; as d) {
     <div class="pop-stats">
-      <div class="pop-stat"><strong>{{ d.postCount }}</strong><span>Mensajes</span></div>
-      <div class="pop-stat"><strong>{{ d.likesReceived }}</strong><span>Reacciones</span></div>
-      <div class="pop-stat"><strong>{{ followersCount }}</strong><span>Seguidores</span></div>
-      <div class="pop-stat"><strong>{{ d.trophyPoints }}</strong><span>Puntos</span></div>
+      <div class="pop-stat"><strong>{{ d.postCount }}</strong><span>{{ 'Mensajes' | t }}</span></div>
+      <div class="pop-stat"><strong>{{ d.likesReceived }}</strong><span>{{ 'Reacciones' | t }}</span></div>
+      <div class="pop-stat"><strong>{{ followersCount }}</strong><span>{{ 'Seguidores' | t }}</span></div>
+      <div class="pop-stat"><strong>{{ d.trophyPoints }}</strong><span>{{ 'Puntos' | t }}</span></div>
     </div>
 
     <div class="pop-actions">
       <a class="btn btn-ghost btn-sm" [routerLink]="['/miembros', state.username]" (click)="goProfile.emit()">
-        Ver perfil
+        {{ 'Ver perfil' | t }}
       </a>
       @if (canFollow) {
         <button class="btn btn-sm follow-btn" type="button"
@@ -63,7 +63,7 @@
       }
       @if (canMessage) {
         <a class="btn btn-ghost btn-sm" [routerLink]="['/mensajes/nueva']" [queryParams]="{ to: state.username }"
-           (click)="goMessage.emit()" aria-label="Mensaje privado"><app-icon name="mail" [size]="13" /></a>
+           (click)="goMessage.emit()" [attr.aria-label]="'Mensaje privado' | t"><app-icon name="mail" [size]="13" /></a>
       }
     </div>
   }

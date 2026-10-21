@@ -19,7 +19,7 @@ class AccountDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void adminsDeleteAccountsAndDeletedMembersLoseAllAccess() throws Exception {
         String member = registerNamed("condenado");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String adminToken = login("admin", DEMO_PASSWORD);
 
         long membersBefore = jsonOf(getAs("/api/stats", null)).path("members").asLong();
@@ -31,7 +31,7 @@ class AccountDeletionFlowTest extends BaseIntegrationTest {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/login")
                         .contentType("application/json")
-                        .content("{\"identifier\":\"" + member + "\",\"password\":\"Password123\"}"))
+                        .content("{\"identifier\":\"" + member + "\",\"password\":\"Serenidad123\"}"))
                 .andExpect(status().isUnauthorized());
         getAs("/api/members/" + member, null).andExpect(status().isNotFound());
 
@@ -60,7 +60,7 @@ class AccountDeletionFlowTest extends BaseIntegrationTest {
 
         // Only administrators can delete accounts.
         String intruder = registerNamed("intruso");
-        deleteAs("/api/admin/users/" + intruder, login(intruder, "Password123"))
+        deleteAs("/api/admin/users/" + intruder, login(intruder, "Serenidad123"))
                 .andExpect(status().isForbidden());
     }
 }

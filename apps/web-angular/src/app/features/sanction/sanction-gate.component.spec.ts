@@ -6,6 +6,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { AuthStore } from '../../core/auth-store';
 import { SanctionView } from '../../core/models/api.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const FIXED_NOW = new Date('2026-09-15T12:00:00Z');
 
@@ -98,6 +99,39 @@ describe('SanctionGateComponent — puerta de sanción', () => {
     expect(component.appealLabel('PENDING')).toBe('en revisión');
     expect(component.appealLabel('ACCEPTED')).toBe('aceptada');
     expect(component.appealLabel('REJECTED')).toBe('rechazada');
+  });
+
+  it('en inglés la puerta explica la sanción y el estado de la apelación traducidos (B-44)', async () => {
+    const component = setup();
+    const i18n = TestBed.inject(I18nService);
+    await i18n.set('en');
+    try {
+      fixture.detectChanges();
+      expect(component.appealLabel('PENDING')).toBe('under review');
+      expect(component.appealLabel('REJECTED')).toBe('rejected');
+      expect(fixture.nativeElement.textContent).toContain('Account suspended');
+      expect(fixture.nativeElement.textContent).not.toContain('Cuenta suspendida');
+    } finally {
+      i18n.set('es');
+    }
+  });
+
+  it('la caja de apelación llena la señal sin FormsModule y el formulario envía sin recargar', () => {
+    const component = setup();
+    fixture.detectChanges();
+    const box = fixture.nativeElement.querySelector('#appeal-box') as HTMLTextAreaElement | null;
+    expect(box).not.toBeNull();
+    box!.value = 'Pido revisión porque el mensaje estaba marcado.';
+    box!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.appealBox()).toBe('Pido revisión porque el mensaje estaba marcado.');
+    expect(fixture.nativeElement.textContent).toContain('47/1000');
+
+    const form = fixture.nativeElement.querySelector('form.appeal-form') as HTMLFormElement;
+    const submit = new Event('submit', { cancelable: true });
+    form.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBe(true);
+    expect(createCalls).toHaveLength(1);
   });
 
   it('la apelación exige al menos diez caracteres y respeta el envío en curso', () => {

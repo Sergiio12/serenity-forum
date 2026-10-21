@@ -20,7 +20,7 @@
 
   select { width: 100%; }
 
-  @media (max-width: 560px) {
+  @media (max-width: 35em) {
     align-items: stretch;
     flex-direction: column;
     label { min-width: 0; }
@@ -64,7 +64,7 @@
   gap: 1px;
   border-top: 1px solid var(--line);
 
-  @media (max-width: 680px) { grid-template-columns: 1fr; }
+  @media (max-width: 42.5em) { grid-template-columns: 1fr; }
 }
 
 .highlight-card {
@@ -79,7 +79,7 @@
 
   &:last-child { border-right: none; }
 
-  @media (max-width: 680px) {
+  @media (max-width: 42.5em) {
     border-right: none;
     border-bottom: 1px solid var(--line);
     &:last-child { border-bottom: none; }
@@ -172,7 +172,7 @@
   gap: 1rem;
   margin: 1.4rem 0 1.25rem;
 
-  @media (min-width: 700px) {
+  @media (min-width: 43.75em) {
     grid-template-columns: repeat(3, 1fr);
     align-items: end;
 
@@ -238,7 +238,7 @@
 
     &:hover { color: var(--accent); }
 
-    &.admin { color: #b75d09; }
+    &.admin { color: var(--role-admin); }
   }
 
   .podium-points {
@@ -300,21 +300,24 @@
 
       &:hover { color: var(--accent); }
 
-      &.admin { color: #b75d09; }
+      &.admin { color: var(--role-admin); }
     }
   }
 
   .figures {
     display: flex;
-    gap: 1.2rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.2rem;
     color: var(--text-muted);
     font-size: 0.84rem;
-    white-space: nowrap;
+
+    /* Cada cifra va con su rótulo; si no caben las tres, baja una entera (U-49). */
+    span { white-space: nowrap; }
 
     .points strong { color: var(--brand); }
 
     /* Móvil: las cifras bajan a su propia línea sin empujar la fila. */
-    @media (max-width: 480px) {
+    @media (max-width: 30em) {
       flex-basis: 100%;
       justify-content: flex-end;
       gap: 0.9rem;

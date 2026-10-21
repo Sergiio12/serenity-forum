@@ -30,7 +30,7 @@
 
     &:hover { color: var(--text); }
 
-    &.active { background: var(--accent-soft); color: var(--accent-bright); }
+    &.active { background: var(--accent-soft); color: var(--accent); }
   }
 
   .count {
@@ -92,6 +92,14 @@
   .notification {
     flex: 1;
     min-width: 0;
+  }
+
+  /* Celda de acciones de la fila: separa el botón de descartar de la fila
+     abrible, que es un botón de otra naturaleza (ocupa la tarjeta entera). */
+  .notification-actions {
+    display: flex;
+    align-items: center;
+    flex: none;
   }
 }
 
@@ -155,7 +163,7 @@
 
     &.tone-like { color: var(--like); background: var(--danger-soft); border-color: transparent; }
     &.tone-reply { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
-    &.tone-message { color: #7a89d1; background: rgba(122, 137, 209, 0.14); border-color: transparent; }
+    &.tone-message { color: var(--info); background: var(--info-soft); border-color: transparent; }
     &.tone-mod { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
     &.tone-ok { color: var(--brand); background: var(--brand-soft); border-color: transparent; }
     &.tone-social { color: var(--orange); background: var(--orange-soft); border-color: transparent; }

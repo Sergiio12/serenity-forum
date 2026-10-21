@@ -5,6 +5,8 @@ import { of, throwError } from 'rxjs';
 import { InviteCode } from '../../core/models/api.models';
 import { AdminComponent } from './admin.component';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
+import { SafetyApi } from '../../core/safety-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -56,6 +58,8 @@ describe('AdminComponent — pestaña de invitaciones y seguridad', () => {
       imports: [AdminComponent],
       providers: [
         provideRouter([]),
+        { provide: SafetyApi, useValue: { terms: () => of([]) } },
+        { provide: ModerationApi, useExisting: ForumApi },
         {
           provide: ForumApi,
           useValue: {

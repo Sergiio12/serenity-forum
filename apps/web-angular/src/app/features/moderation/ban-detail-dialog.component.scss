@@ -1,0 +1,121 @@
+/* ---------- Ficha detallada de sanción ---------- */
+
+.ban-detail-dialog {
+  width: min(34rem, 100%);
+
+  .dialog-head.neutral app-icon { color: var(--text-faint); }
+}
+
+.ban-state-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0.9rem 1.2rem 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  color: var(--text-muted);
+  font-size: 0.86rem;
+
+  &.permanent {
+    border-color: rgb(194 46 50 / 0.3);
+    background: var(--danger-soft);
+    color: var(--danger-text);
+  }
+}
+
+.ban-timer {
+  margin: 0.9rem 1.2rem 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+
+  .bt-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .bt-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-faint);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .bt-value {
+    color: var(--text-strong);
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+  }
+
+  .bt-track {
+    margin: 0.6rem 0 0.5rem;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--line);
+    overflow: hidden;
+  }
+
+  .bt-fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 1s linear;
+  }
+
+  .bt-ends {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+  }
+}
+
+.detail-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem 1.2rem;
+  margin: 0.9rem 1.2rem 1rem;
+
+  .fact-wide { grid-column: 1 / -1; }
+
+  div { display: grid; gap: 2px; min-width: 0; }
+
+  dt {
+    color: var(--text-faint);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 35em) {
+  .detail-facts { grid-template-columns: 1fr; }
+}
+
+.ban-detail-dialog .ban-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.9rem 1.2rem 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}

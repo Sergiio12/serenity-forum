@@ -14,6 +14,9 @@ import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 /**
  * The threads wearing one tag: a focused listing like XenForo's tag pages.
@@ -21,14 +24,15 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 @Component({
   selector: 'app-tag-threads',
   standalone: true,
-  imports: [RouterLink, AppIconComponent, BreadcrumbsComponent, RelativeTimePipe,
-    PrefixBadgeComponent, TagChipComponent, ThreadIconsComponent, PaginationComponent, MemberHoverDirective],
+  imports: [TPipe, RouterLink, AppIconComponent, BreadcrumbsComponent, RelativeTimePipe,
+    PrefixBadgeComponent, TagChipComponent, ThreadIconsComponent, PaginationComponent, MemberHoverDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tag-threads.component.html',
   styleUrl: './tag-threads.component.scss',
 })
 export class TagThreadsComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
@@ -122,13 +126,13 @@ export class TagThreadsComponent implements OnInit {
         this.watch.set(state);
         this.watchBusy.set(false);
         this.toast.success(watching
-          ? 'Vigilas esta etiqueta: te avisaremos de los hilos nuevos que la lleven.'
-          : 'Ya no vigilas esta etiqueta.');
+          ? this.i18n.t('Vigilas esta etiqueta: te avisaremos de los hilos nuevos que la lleven.')
+          : this.i18n.t('Ya no vigilas esta etiqueta.'));
       },
       error: () => {
         this.watch.set(current);
         this.watchBusy.set(false);
-        this.toast.error('No se pudo cambiar la vigilancia de la etiqueta.');
+        this.toast.error(this.i18n.t('No se pudo cambiar la vigilancia de la etiqueta.'));
       },
     });
   }

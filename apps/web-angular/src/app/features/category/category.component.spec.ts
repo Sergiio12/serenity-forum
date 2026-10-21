@@ -64,8 +64,11 @@ const buildBoard = (): CategoryGroup => ({
 
 const buildThreads = (): Page<ThreadListItem> => ({
   items: [
-    buildThread(1, { sticky: true, lastPostAuthorUsername: 'piano_y_lluvia', lastPostKey: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }),
-    buildThread(2, { lastPostAuthorUsername: null, lastPostKey: null }),
+    buildThread(1, {
+      sticky: true, lastPostAuthorUsername: 'piano_y_lluvia', lastPostKey: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      excerpt: 'Hola a todos: esta es mi primera semana sin cafe por las tardes…',
+    }),
+    buildThread(2, { lastPostAuthorUsername: null, lastPostKey: null, excerpt: null }),
   ],
   page: 0,
   size: 15,
@@ -94,7 +97,7 @@ describe('CategoryComponent — tablón de categoría', () => {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({ slug: 'desahogo' })) },
         },
-        { provide: AuthStore, useValue: { isAuthenticated: () => authed } },
+        { provide: AuthStore, useValue: { isAuthenticated: () => authed, isStaff: () => false, canModerateContent: () => false } },
         {
           provide: ForumApi,
           useValue: {
@@ -172,6 +175,15 @@ describe('CategoryComponent — tablón de categoría', () => {
     // second row: nothing visible yet (an opening still held), the plain label stays
     expect(columns[1].querySelector('a')).toBeNull();
     expect(columns[1].textContent).toContain('último mensaje');
+  });
+
+  it('cada hilo enseña las primeras palabras de su mensaje inicial cuando la API las da', () => {
+    setup();
+    const el: HTMLElement = fixture.nativeElement;
+    const excerpts = Array.from(el.querySelectorAll<HTMLElement>('.thread-row .thread-excerpt'));
+    // Only the first thread has a previewable opening; the held one shows no preview at all.
+    expect(excerpts).toHaveLength(1);
+    expect(excerpts[0].textContent!.trim()).toBe('Hola a todos: esta es mi primera semana sin cafe por las tardes…');
   });
 
   it('marca el tablón como leído solo con sesión iniciada', () => {

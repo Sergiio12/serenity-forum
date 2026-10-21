@@ -25,7 +25,7 @@ class SanctionAuthorityTest extends BaseIntegrationTest {
     void aMemberCannotSanctionAnotherMember() throws Exception {
         String victim = registerNamed("silenciada");
         String attacker = registerNamed("entrometida");
-        String token = login(attacker, "Password123");
+        String token = login(attacker, "Serenidad123");
 
         postAs("/api/moderation/users/" + victim + "/mute", token,
                 "{\"hours\":24,\"reason\":\"porque puedo\"}")
@@ -38,7 +38,7 @@ class SanctionAuthorityTest extends BaseIntegrationTest {
                 .andExpect(status().isForbidden());
 
         // The member the attack pointed at keeps writing: nothing reached them.
-        long threadId = createThread(login(victim, "Password123"), "desahogo",
+        long threadId = createThread(login(victim, "Serenidad123"), "desahogo",
                 "Sigo pudiendo escribir", "Nadie me ha silenciado, y nadie podía.");
         assertThat(threadId).isPositive();
     }
@@ -46,7 +46,7 @@ class SanctionAuthorityTest extends BaseIntegrationTest {
     @Test
     void staffSilencesAMemberAndLiftsTheSilence() throws Exception {
         String member = registerNamed("ruidosa");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         postAs("/api/moderation/users/" + member + "/mute", staff,
@@ -82,9 +82,19 @@ class SanctionAuthorityTest extends BaseIntegrationTest {
                 "{\"grants\":[{\"permission\":\"moderation.bans\",\"allowed\":true}]}")
                 .andExpect(status().isOk());
 
-        postAs("/api/moderation/users/" + target + "/mute", login(member, "Password123"),
+        String memberToken = login(member, "Serenidad123");
+        postAs("/api/moderation/users/" + target + "/mute", memberToken,
                 "{\"hours\":2,\"reason\":\"delegación en vigor\"}")
                 .andExpect(status().isNoContent());
+
+        // The private representation carries the effective keys, so the SPA can
+        // open the console to the delegate and hide what was not granted (B-72).
+        var mine = jsonOf(getAs("/api/auth/me", memberToken)).path("permissions");
+        assertThat(mine.toString()).isEqualTo("[\"moderation.bans\"]");
+        assertThat(jsonOf(getAs("/api/auth/me", login(target, "Serenidad123"))).path("permissions")).isEmpty();
+        var staff = jsonOf(getAs("/api/auth/me", demoToken("EquipoSerenidad"))).path("permissions").toString();
+        assertThat(staff).contains("moderation.reports", "moderation.safety").doesNotContain("admin.");
+        assertThat(jsonOf(getAs("/api/auth/me", admin)).path("permissions")).hasSize(11);
     }
 
     @Test

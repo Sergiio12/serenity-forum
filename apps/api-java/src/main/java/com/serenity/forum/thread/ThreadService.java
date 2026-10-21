@@ -2,7 +2,6 @@ package com.serenity.forum.thread;
 
 import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.BadRequestException;
-import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.category.Category;
@@ -20,6 +19,7 @@ import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserService;
 import com.serenity.forum.watch.WatchService;
 import com.serenity.forum.common.WriteAccess;
+import com.serenity.forum.moderation.ContentAuthority;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -48,11 +48,14 @@ public class ThreadService {
     private final PollService pollService;
     private final ThreadMetadata metadata;
     private final ReplyPublisher publisher;
+    private final ContentAuthority authority;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public ThreadService(ThreadStores stores, PostService postService, UserService userService,
             WatchService watchService, PollService pollService, ThreadMetadata metadata,
-            ReplyPublisher publisher) {
+            ReplyPublisher publisher, ContentAuthority authority) {
         this.stores = stores;
+        this.authority = authority;
         this.postService = postService;
         this.userService = userService;
         this.watchService = watchService;
@@ -137,12 +140,32 @@ public class ThreadService {
         stores.threads().save(thread);
         // The opening message decides whether the thread is public yet, and
         // the tag watchers are only told about public threads: publish first.
-        publisher.publishFirstPost(thread, author, request.content(), request.sensitiveContent(), quarantine);
+        boolean support = publisher.publishFirstPost(thread, author, request.content(), request.sensitiveContent(),
+                quarantine);
         metadata.attachTags(thread, request.tags(), author);
         if (request.poll() != null) {
             pollService.create(thread, request.poll());
         }
-        return get(thread.getId(), username, 0, DEFAULT_PAGE_SIZE);
+        ThreadDetailDto detail = get(thread.getId(), username, 0, DEFAULT_PAGE_SIZE);
+        return support ? withSupportOnOpening(detail) : detail;
+    }
+
+    /**
+     * The same thread view with the support card switched on for its opening
+     * message, which is the first (and only) message of a thread just created.
+     */
+    private static ThreadDetailDto withSupportOnOpening(ThreadDetailDto detail) {
+        List<PostDto> posts = new ArrayList<>();
+        detail.posts().items().forEach(posts::add);
+        if (!posts.isEmpty()) {
+            posts.set(0, posts.get(0).withSupportOffered());
+        }
+        PageResponse<PostDto> page = new PageResponse<>(posts, detail.posts().page(), detail.posts().size(),
+                detail.posts().totalElements(), detail.posts().totalPages());
+        return new ThreadDetailDto(detail.id(), detail.publicKey(), detail.title(), detail.sticky(), detail.locked(),
+                detail.viewCount(), detail.replyCount(), detail.createdAt(), detail.author(), detail.categorySlug(),
+                detail.categoryName(), detail.watching(), detail.deleted(), detail.awaitingReview(), detail.poll(),
+                detail.bookmarked(), detail.bestAnswerPostId(), detail.prefix(), detail.tags(), page);
     }
 
     /**
@@ -346,13 +369,13 @@ public class ThreadService {
                     .limit(limit)
                     .toList();
         }
-        return toListItems(related);
+        return toListItems(related, false);
     }
 
     @Transactional(readOnly = true)
     public ThreadListItemDto toListItem(ForumThread thread) {
         return toListItem(thread, metadata.tagsOf(thread), metadata.latestVisibleOf(thread).orElse(null),
-                userService.toCard(thread.getAuthor()));
+                userService.toCard(thread.getAuthor()), null);
     }
 
     /**
@@ -361,7 +384,7 @@ public class ThreadService {
      * the card of its author.
      */
     private ThreadListItemDto toListItem(ForumThread thread, List<TagDto> tags, Post latestPost,
-            MemberCardDto author) {
+            MemberCardDto author, Post opening) {
         return new ThreadListItemDto(thread.getId(), thread.getPublicKey(), thread.getTitle(),
                 thread.isSticky(), thread.isLocked(),
                 thread.getReplyCount(), thread.getViewCount(), thread.getCreatedAt(), thread.getLastPostAt(),
@@ -370,21 +393,33 @@ public class ThreadService {
                 metadata.prefixOf(thread), tags == null ? List.of() : tags,
                 latestPost == null ? null : latestPost.getAuthor().getUsername(),
                 latestPost == null ? null : latestPost.getPublicKey(),
-                latestPost == null ? null : UserMapper.avatarUrl(latestPost.getAuthor()));
+                latestPost == null ? null : UserMapper.avatarUrl(latestPost.getAuthor()),
+                opening == null ? null : ThreadSummaryService.excerptOf(opening.getContent()));
     }
 
     /**
-     * Renders a whole listing with three batched lookups —tags, latest visible
-     * message and author cards— instead of three queries per row.
+     * Renders a whole listing with four batched lookups —tags, latest visible
+     * message, previewable opening and author cards— instead of four queries
+     * per row.
      */
     @Transactional(readOnly = true)
     public List<ThreadListItemDto> toListItems(List<ForumThread> threads) {
+        return toListItems(threads, true);
+    }
+
+    /**
+     * Same as {@link #toListItems(List)}; without previews the listing skips
+     * the opening lookup (the "similar threads" block shows titles only).
+     */
+    @Transactional(readOnly = true)
+    public List<ThreadListItemDto> toListItems(List<ForumThread> threads, boolean previews) {
         Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads);
         Map<Long, Post> latest = metadata.latestVisibleByThread(threads);
+        Map<Long, Post> openings = previews ? metadata.previewableOpeningsByThread(threads) : Map.of();
         Map<Long, MemberCardDto> authors = userService.toCards(threads.stream().map(ForumThread::getAuthor).toList());
         return threads.stream()
                 .map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId()),
-                        authors.get(thread.getAuthor().getId())))
+                        authors.get(thread.getAuthor().getId()), openings.get(thread.getId())))
                 .toList();
     }
 
@@ -393,9 +428,10 @@ public class ThreadService {
     public Page<ThreadListItemDto> toListItems(Page<ForumThread> threads) {
         Map<Long, List<TagDto>> tags = metadata.tagsForThreads(threads.getContent());
         Map<Long, Post> latest = metadata.latestVisibleByThread(threads.getContent());
+        Map<Long, Post> openings = metadata.previewableOpeningsByThread(threads.getContent());
         Map<Long, MemberCardDto> authors = userService.toCards(threads.map(ForumThread::getAuthor).getContent());
         return threads.map(thread -> toListItem(thread, tags.get(thread.getId()), latest.get(thread.getId()),
-                authors.get(thread.getAuthor().getId())));
+                authors.get(thread.getAuthor().getId()), openings.get(thread.getId())));
     }
 
     private FeedItemDto toFeedItem(Post post, PostDto postDto, boolean openingPost) {
@@ -406,14 +442,12 @@ public class ThreadService {
     }
 
     /**
-     * Only the author of the thread or the staff may change its tags or prefix.
+     * Only the author of the thread or whoever holds {@code moderation.posts} may change its tags or prefix (B-74).
      */
     private void requireAuthorOrStaff(ForumThread thread, String username) {
         ForumUser user = userService.requireUser(username);
-        boolean author = thread.getAuthor().getId().equals(user.getId());
-        if (!author && !user.isStaff()) {
-            throw new ForbiddenException("Solo el autor del hilo o el equipo pueden hacerlo.");
-        }
+        authority.requireAuthorOrModerator(thread.getAuthor(), user,
+                "Solo el autor del hilo o el equipo pueden hacerlo.");
     }
 
     private static boolean isStaff(ForumUser viewer) {

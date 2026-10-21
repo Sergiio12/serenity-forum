@@ -69,3 +69,8 @@ Thumbs.db
 .env
 .env.local
 deploy/.env
+
+# Salidas de tools/ui-audit (capturas y TSV): estado local, no código.
+tools/ui-audit/out/
+tools/ui-audit/audit.tsv
+tools/ui-audit/snapshots/

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.net.URI;
 import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.Locale;
 
 /**
  * Registers and revokes browser push endpoints. Validation happens before any
@@ -151,12 +152,38 @@ public class PushSubscriptionService {
             URI endpoint = URI.create(raw);
             if (!"https".equalsIgnoreCase(endpoint.getScheme()) || endpoint.getHost() == null
                     || endpoint.getUserInfo() != null
-                    || (endpoint.getPort() != -1 && endpoint.getPort() != 443)) {
+                    || (endpoint.getPort() != -1 && endpoint.getPort() != 443)
+                    || !isPublicHostName(endpoint.getHost())) {
                 throw new IllegalArgumentException();
             }
         } catch (IllegalArgumentException ex) {
             throw new BadRequestException("El endpoint push no es una URL HTTPS válida.");
         }
+    }
+
+    /**
+     * Whether the host looks like a public push service and not something
+     * inside the deployment. The server later POSTs to this address on the
+     * member's word, so a loopback, private or link-local literal, a bare name
+     * without a dot or an internal suffix would turn the push delivery into a
+     * probe of the network behind the API. Browsers only hand out public
+     * names (Google, Mozilla, Apple, Microsoft), so nothing legitimate is lost.
+     */
+    static boolean isPublicHostName(String host) {
+        String name = host.toLowerCase(Locale.ROOT);
+        if (name.startsWith("[") || name.indexOf(':') >= 0) {
+            // IPv6 literal: never a browser push service.
+            return false;
+        }
+        if (name.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+            // IPv4 literal, public or not: push services are named hosts.
+            return false;
+        }
+        if (name.indexOf('.') < 0 || name.endsWith(".")) {
+            return false;
+        }
+        return !(name.equals("localhost") || name.endsWith(".localhost") || name.endsWith(".local")
+                || name.endsWith(".internal") || name.endsWith(".arpa") || name.endsWith(".home.arpa"));
     }
 
     private static void validateKey(String label, String raw, int expectedBytes) {
@@ -169,7 +196,7 @@ public class PushSubscriptionService {
                 throw new IllegalArgumentException();
             }
         } catch (IllegalArgumentException ex) {
-            throw new BadRequestException("La clave push " + label + " no tiene el formato esperado.");
+            throw new BadRequestException("La clave push {0} no tiene el formato esperado.", label);
         }
     }
 

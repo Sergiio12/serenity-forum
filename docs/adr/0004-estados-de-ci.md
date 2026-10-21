@@ -106,6 +106,13 @@ estado.
 - La rama que se quiera proteger se marca con estos estados (al menos
   `Resumen de la verificación`, o los ocho). Cualquier push, en cualquier rama,
   publica su resultado sobre el commit.
+- Como el resumen es el estado que se exige, **todo trabajo nuevo tiene que
+  colgar de su `needs`**: uno que quede fuera puede fallar sin que el veredicto
+  lo cuente (pasó con el de la aplicación de escritorio hasta la 2.104.2). Desde
+  entonces `make gates-check` (`.github/scripts/puertas.py`), que corre en el
+  trabajo de herramientas, lo comprueba en cada push, junto con que todo `make`
+  del flujo esté en `make check` y que los lints opcionales corran en modo
+  estricto.
 - Un aviso de seguridad nuevo y grave **rompe la rama** hasta que se arregle o
   se acepte por escrito en `.deps-audit.json`, con su motivo y su fecha. Esa
   decisión se lee en el diff.

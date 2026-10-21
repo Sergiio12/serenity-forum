@@ -50,6 +50,14 @@ public class ThreadMetadata {
     }
 
     /**
+     * Batched previewable opening message of a listing, keyed by thread id.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Post> previewableOpeningsByThread(List<ForumThread> threads) {
+        return latestPosts.previewableOpeningsByThread(threads);
+    }
+
+    /**
      * Resolves a prefix key coming from a request; blank clears the prefix.
      */
     public ThreadPrefix resolvePrefix(String key) {

@@ -3,7 +3,8 @@
 Órdenes: ``summary`` (cifras y aviso de anomalías), ``table NOMBRE`` (detalle
 de una tabla), ``markdown`` (el documento entero, regenerable en
 `docs/SCHEMA.md`, con ``--mermaid`` opcional), ``check`` (observaciones de
-salud) y ``compare`` (paridad estructural entre dos historiales).
+salud), ``compare`` (paridad estructural entre dos historiales) y ``live``
+(el historial frente al catálogo de un PostgreSQL que acaba de aplicarlo).
 
 Códigos: ``0`` en orden, ``1`` el mapa muestra anomalías, diferencias de
 paridad o la tabla pedida no existe, ``2`` uso incorrecto o carpeta ilegible.
@@ -17,7 +18,8 @@ from pathlib import Path
 
 from serenity_schema_map import __version__, render
 from serenity_schema_map.compare import compare_schemas
-from serenity_schema_map.parser import build_schema
+from serenity_schema_map.live import compare_live, read_catalog
+from serenity_schema_map.parser import build_schema, dialect_findings
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -48,6 +50,12 @@ def build_parser() -> argparse.ArgumentParser:
     compare = sub.add_parser("compare", help="compara la forma de dos esquemas de migraciones")
     compare.add_argument("--against", metavar="CARPETA", required=True,
                          help="segunda carpeta de migraciones que se compara con la principal")
+
+    live = sub.add_parser("live",
+                          help="compara las migraciones con el catálogo de un PostgreSQL real")
+    live.add_argument("--catalog", metavar="CSV", required=True,
+                      help="information_schema.columns como CSV sin cabecera "
+                           "(tabla,columna,data_type,longitud,is_nullable)")
     return parser
 
 
@@ -109,12 +117,39 @@ def main(argv: list[str] | None = None) -> int:
         )
         if findings:
             print("Los esquemas no son compatibles:")
-            print("\\n".join(findings))
+            print("\n".join(findings))
             return 1
+        # La carpeta PostgreSQL (la que se llama así, sea la principal o la
+        # comparada) tiene que estar escrita además en un SQL que PostgreSQL
+        # acepte: la misma forma con una grafía de H2 falla al desplegar.
+        for candidate in (folder, against):
+            if "postgres" not in candidate.name:
+                continue
+            dialect = dialect_findings(candidate)
+            if dialect:
+                print(f"Sintaxis que PostgreSQL rechazaría en {candidate}:")
+                print("\n".join(dialect))
+                return 1
         print(
             f"Esquemas compatibles: {len(schema.tables)} tablas, "
             f"{sum(len(table.columns) for table in schema.tables.values())} columnas, "
             f"{sum(len(table.foreign_keys) for table in schema.tables.values())} relaciones."
+        )
+        return 0
+
+    if args.command == "live":
+        catalog = Path(args.catalog)
+        if not catalog.is_file():
+            print(f"Error: no existe el catálogo {catalog}", file=sys.stderr)
+            return 2
+        findings = compare_live(schema, read_catalog(catalog), expected_name=str(folder))
+        if findings:
+            print("El catálogo de PostgreSQL no coincide con las migraciones:")
+            print("\n".join(findings))
+            return 1
+        print(
+            f"Catálogo conforme: {len(schema.tables)} tablas, "
+            f"{sum(len(table.columns) for table in schema.tables.values())} columnas aplicadas."
         )
         return 0
 

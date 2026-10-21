@@ -10,6 +10,7 @@ import { SettingsComponent } from './settings.component';
 
 const SETTINGS: UserSettings = {
   showOnline: true,
+  showBirthday: true,
   dmPolicy: 'EVERYONE',
   wallPolicy: 'EVERYONE',
   notifyReplies: true,
@@ -19,7 +20,11 @@ const SETTINGS: UserSettings = {
   notifyFollows: true,
   signatureEnabled: true,
   coverStyle: 'AURORA',
+  quietUntil: null,
 };
+
+/** The notifications tab also reads the mail digest state (ADR 0024). */
+const DIGEST_OFF = { available: false, status: 'off', email: null, lastSentAt: null };
 
 describe('SettingsComponent', () => {
   let http: HttpTestingController;
@@ -27,6 +32,7 @@ describe('SettingsComponent', () => {
   let logoutCalls: number;
   let applyCalls: string[];
   let updatedUsers: unknown[];
+  let quietUntilSet: Array<string | null>;
   let confirmAnswer: boolean;
 
   beforeEach(async () => {
@@ -34,6 +40,7 @@ describe('SettingsComponent', () => {
     logoutCalls = 0;
     applyCalls = [];
     updatedUsers = [];
+    quietUntilSet = [];
     confirmAnswer = true;
     await TestBed.configureTestingModule({
       imports: [SettingsComponent, HttpClientTestingModule],
@@ -57,6 +64,7 @@ describe('SettingsComponent', () => {
             logout: () => { logoutCalls += 1; },
             applyResponse: (response: { token?: string | null }) => { if (response.token) { applyCalls.push(response.token); } },
             updateUser: (user: unknown) => { updatedUsers.push(user); },
+            setQuietUntil: (quietUntil: string | null) => { quietUntilSet.push(quietUntil); },
           },
         },
         {
@@ -136,6 +144,51 @@ describe('SettingsComponent', () => {
     expect(document.documentElement.classList.contains('calm-mode')).toBe(false);
   });
 
+  it('Privacidad ofrece el interruptor del cumpleaños y lo guarda solo', () => {
+    deepLink = 'privacidad';
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    flushInitialLoads();
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    const row = Array.from(host.querySelectorAll<HTMLElement>('.setting-row'))
+      .find((element) => element.textContent?.includes('Mostrar mi cumpleaños y mi edad'));
+    expect(row).toBeDefined();
+    expect(row?.textContent).toContain('Tu fecha de nacimiento completa no se muestra nunca');
+    const toggle = row?.querySelector<HTMLButtonElement>('button.switch');
+    expect(toggle?.getAttribute('aria-checked')).toBe('true');
+
+    toggle?.click();
+
+    const req = http.expectOne('/api/members/me/settings');
+    expect(req.request.body).toEqual({ showBirthday: false });
+    req.flush({ ...SETTINGS, showBirthday: false });
+    fixture.detectChanges();
+    expect(row?.querySelector('button.switch')?.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('cada interruptor toma su nombre y su explicación del texto de la fila (aria-labelledby)', () => {
+    deepLink = 'privacidad';
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    flushInitialLoads();
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    const switches = Array.from(host.querySelectorAll<HTMLButtonElement>('button.switch'));
+    expect(switches.length).toBeGreaterThan(0);
+    for (const toggle of switches) {
+      const label = host.querySelector('#' + toggle.getAttribute('aria-labelledby'));
+      const hint = host.querySelector('#' + toggle.getAttribute('aria-describedby'));
+      expect(label?.textContent?.trim()).toBeTruthy();
+      expect(hint?.textContent?.trim()).toBeTruthy();
+    }
+    const online = switches.find((toggle) => toggle.getAttribute('aria-labelledby') === 'online-switch-label');
+    expect(host.querySelector('#online-switch-label')?.textContent).toContain('Mostrar cuando estoy en línea');
+    expect(online).toBeDefined();
+  });
+
   it('sends a single flipped field when a preference is toggled', () => {
     const fixture = TestBed.createComponent(SettingsComponent);
     fixture.detectChanges();
@@ -148,6 +201,132 @@ describe('SettingsComponent', () => {
     expect(req.request.body).toEqual({ notifyLikes: false });
     req.flush({ ...SETTINGS, notifyLikes: false });
     expect(fixture.componentInstance.settings()?.notifyLikes).toBe(false);
+  });
+
+  describe('pausa de bienestar', () => {
+    it('empieza una pausa con los días elegidos y la refleja en la cuenta', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      fixture.componentInstance.selectTab('notificaciones');
+      fixture.detectChanges();
+      http.expectOne('/api/digest').flush(DIGEST_OFF);
+      const until = new Date(Date.now() + 14 * 86_400_000).toISOString();
+
+      fixture.componentInstance.pauseDays.set(14);
+      fixture.componentInstance.startPause();
+      const req = http.expectOne('/api/members/me/settings');
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ pauseDays: 14 });
+      req.flush({ ...SETTINGS, quietUntil: until });
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.pauseActive()).toBe(true);
+      expect(quietUntilSet).toEqual([until]);
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Estás en pausa hasta el');
+      expect(text).toContain('Terminar la pausa ahora');
+    });
+
+    it('terminarla manda 0 días y vuelve a ofrecer las duraciones', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      http.expectOne('/api/members/me/settings')
+        .flush({ ...SETTINGS, quietUntil: new Date(Date.now() + 86_400_000).toISOString() });
+      http.expectOne('/api/members/me/ignored').flush([]);
+      fixture.componentInstance.selectTab('notificaciones');
+      fixture.detectChanges();
+      http.expectOne('/api/digest').flush(DIGEST_OFF);
+      expect(fixture.componentInstance.pauseActive()).toBe(true);
+
+      fixture.componentInstance.endPause();
+      const req = http.expectOne('/api/members/me/settings');
+      expect(req.request.body).toEqual({ pauseDays: 0 });
+      req.flush({ ...SETTINGS, quietUntil: null });
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.pauseActive()).toBe(false);
+      expect(quietUntilSet).toEqual([null]);
+      expect(fixture.nativeElement.textContent).toContain('Empezar la pausa');
+    });
+
+    it('una pausa ya vencida no cuenta como activa', () => {
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      http.expectOne('/api/members/me/settings')
+        .flush({ ...SETTINGS, quietUntil: new Date(Date.now() - 60_000).toISOString() });
+      http.expectOne('/api/members/me/ignored').flush([]);
+      expect(fixture.componentInstance.pauseActive()).toBe(false);
+    });
+  });
+
+  describe('descarga de mis datos', () => {
+    const EXPORT = {
+      exportedAt: '2026-10-08T10:00:00Z',
+      format: 'serenity-member-export/2',
+      profile: { username: 'nube_tinta', email: 'n@test.local', role: 'MEMBER', memberSince: '2026-01-01T00:00:00Z' },
+      settings: SETTINGS,
+      threads: { items: [], count: 0, truncated: false },
+      posts: { items: [{ content: 'hola' }], count: 1, truncated: false },
+      wallPosts: { items: [], count: 0, truncated: false },
+      wallComments: { items: [], count: 0, truncated: false },
+      privateMessages: { items: [], count: 0, truncated: false },
+      moodEntries: { items: [], count: 0, truncated: false },
+      bookmarks: { items: [], count: 0, truncated: false },
+      following: { items: [], count: 0, truncated: false },
+      activity: { watchedThreads: { items: [], count: 0, truncated: false } },
+    };
+
+    function bootWithDownloadSpy(): { component: SettingsComponent; saved: Array<{ name: string; type: string }> } {
+      const saved: Array<{ name: string; type: string }> = [];
+      const urls = URL as unknown as { createObjectURL?: unknown; revokeObjectURL?: unknown };
+      urls.createObjectURL = (blob: Blob) => { saved.push({ name: '', type: blob.type }); return 'blob:x'; };
+      urls.revokeObjectURL = () => undefined;
+      jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        saved[saved.length - 1].name = this.download;
+      });
+      const fixture = TestBed.createComponent(SettingsComponent);
+      fixture.detectChanges();
+      flushInitialLoads();
+      return { component: fixture.componentInstance, saved };
+    }
+
+    it('guarda el JSON con el nombre del miembro y el día, y avisa si algo se recortó', () => {
+      const feedback = TestBed.inject(FeedbackService);
+      const notices: string[] = [];
+      jest.spyOn(feedback, 'success').mockImplementation((message: string) => { notices.push('ok:' + message); });
+      jest.spyOn(feedback, 'warning').mockImplementation((message: string) => { notices.push('warn:' + message); });
+      const { component, saved } = bootWithDownloadSpy();
+
+      component.exportData();
+      http.expectOne('/api/members/me/export').flush(EXPORT);
+      expect(saved).toEqual([{ name: 'serenity-nube_tinta-2026-10-08.json', type: 'application/json;charset=utf-8' }]);
+      expect(notices).toEqual(['ok:Tus datos se han descargado.']);
+      expect(component.exporting()).toBe(false);
+
+      component.exportData();
+      http.expectOne('/api/members/me/export').flush({ ...EXPORT, posts: { items: [], count: 5000, truncated: true } });
+      expect(notices[1]).toContain('warn:');
+      expect(notices[1]).toContain('recortado');
+
+      // A truncated section inside `activity` (edition 2) warns the same way.
+      component.exportData();
+      http.expectOne('/api/members/me/export').flush({ ...EXPORT,
+        activity: { reactions: { items: [], count: 5000, truncated: true } } });
+      expect(notices[2]).toContain('warn:');
+    });
+
+    it('muestra el motivo cuando el servidor rechaza la descarga', () => {
+      const feedback = TestBed.inject(FeedbackService);
+      const errors: string[] = [];
+      jest.spyOn(feedback, 'error').mockImplementation((message: string) => { errors.push(message); });
+      const { component } = bootWithDownloadSpy();
+      component.exportData();
+      http.expectOne('/api/members/me/export').flush({ detail: 'Vuelve a intentarlo mañana.' },
+        { status: 429, statusText: 'Too Many Requests' });
+      expect(errors).toEqual(['Vuelve a intentarlo mañana.']);
+      expect(component.exporting()).toBe(false);
+    });
   });
 
   describe('cambio de contraseña', () => {

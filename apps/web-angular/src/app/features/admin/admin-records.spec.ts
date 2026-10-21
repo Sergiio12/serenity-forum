@@ -1,13 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { RecordAudit } from '../../core/models/api.models';
-import { AdminComponent } from './admin.component';
+import { AdminRecordsComponent } from './admin-records.component';
 import { ForumApi } from '../../core/forum-api.service';
-import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
-import { ConfirmService } from '../../core/confirm.service';
 
 function row(id: number, over: Partial<RecordAudit> = {}): RecordAudit {
   return {
@@ -25,8 +22,8 @@ function row(id: number, over: Partial<RecordAudit> = {}): RecordAudit {
   };
 }
 
-describe('AdminComponent — pestaña de registros (auditoría)', () => {
-  let fixture: ComponentFixture<AdminComponent>;
+describe('AdminRecordsComponent — pestaña de registros (auditoría)', () => {
+  let fixture: ComponentFixture<AdminRecordsComponent>;
   let deletedCalls: Array<{ entity: string; page: number; actor: string | undefined; since: string | undefined }>;
   let changeCalls: Array<{ entity: string; since: string | undefined }>;
   let historyCalls: Array<{ entity: string; id: number }>;
@@ -36,8 +33,9 @@ describe('AdminComponent — pestaña de registros (auditoría)', () => {
   let toasts: string[];
   let deletedTotal: number;
 
-  const boot = (): AdminComponent => {
-    fixture = TestBed.createComponent(AdminComponent);
+  /** Renders the tab, which is what the console does when the administrator enters it. */
+  const boot = (): AdminRecordsComponent => {
+    fixture = TestBed.createComponent(AdminRecordsComponent);
     fixture.detectChanges();
     return fixture.componentInstance;
   };
@@ -53,16 +51,11 @@ describe('AdminComponent — pestaña de registros (auditoría)', () => {
     deletedTotal = 2;
 
     TestBed.configureTestingModule({
-      imports: [AdminComponent],
+      imports: [AdminRecordsComponent],
       providers: [
-        provideRouter([]),
         {
           provide: ForumApi,
           useValue: {
-            members: () => of({ items: [], page: 0, size: 30, totalElements: 0, totalPages: 0 }),
-            search: () => of({ members: { items: [], page: 0, size: 30, totalElements: 0, totalPages: 0 }, threads: [], posts: [] }),
-            categories: () => of([]),
-            site: () => of({ siteName: 'Serenity', tagline: '', registrationOpen: true, rulesText: '', accessMode: 'PUBLIC' }),
             recordEntities: () => of([{ entity: 'THREAD', title: 'Hilos' }, { entity: 'POST', title: 'Mensajes' }]),
             deletedRecords: (entity: string, page: number, _size: number, actor?: string, since?: string) => {
               deletedCalls.push({ entity, page, actor, since });
@@ -88,18 +81,13 @@ describe('AdminComponent — pestaña de registros (auditoría)', () => {
             },
           },
         },
-        { provide: AuthStore, useValue: { isAdmin: () => true, isStaff: () => true, isAuthenticated: () => true, user: () => null } },
         { provide: FeedbackService, useValue: { error: (m: string) => toasts.push('error: ' + m), info: (m: string) => toasts.push('info: ' + m) } },
-        { provide: ConfirmService, useValue: { confirm: () => Promise.resolve(true) } },
       ],
     }).compileComponents();
   });
 
-  it('entrar en la pestaña elige la primera entidad y pide sus borrados página 0', () => {
+  it('al mostrarse elige la primera entidad y pide sus borrados página 0', () => {
     const component = boot();
-    expect(deletedCalls).toEqual([]); // perezoso: hasta entrar no toca nada
-
-    component.selectTab('records');
 
     expect(component.recordEntity()).toBe('THREAD');
     expect(component.recordEntityTitle()).toBe('Hilos');
@@ -109,7 +97,6 @@ describe('AdminComponent — pestaña de registros (auditoría)', () => {
 
   it('los filtros de borrados viajan recortados: actor sólo si escrito, fecha a medianoche UTC', () => {
     const component = boot();
-    component.selectTab('records');
 
     component.recordActor.set('  nube_tinta  ');
     component.recordSince.set('2026-09-10');
@@ -120,7 +107,6 @@ describe('AdminComponent — pestaña de registros (auditoría)', () => {
 
   it('la ventana de cambios usa su propio endpoint y es de una sola página', () => {
     const component = boot();
-    component.selectTab('records');
     deletedCalls.length = 0;
 
     component.selectRecordMode('changes');
@@ -138,7 +124,6 @@ describe('AdminComponent — pestaña de registros (auditoría)', () => {
   it('los borrados sí pagan y respetan los límites', () => {
     deletedTotal = 41; // 3 páginas (20 + 20 + 1)
     const component = boot();
-    component.selectTab('records');
     expect(component.recordPageCount()).toBe(3);
 
     component.moveRecordPage(1);
@@ -154,7 +139,6 @@ describe('AdminComponent — pestaña de registros (auditoría)', () => {
 
   it('cambiar de entidad repide borrados y cambiar de modo repite consulta', () => {
     const component = boot();
-    component.selectTab('records');
     deletedCalls.length = 0;
     changeCalls.length = 0;
 
@@ -172,7 +156,6 @@ describe('AdminComponent — pestaña de registros (auditoría)', () => {
 
   it('abrir una ficha pide historial y caja; un fallo de historial no tumba la ficha', () => {
     const component = boot();
-    component.selectTab('records');
 
     historyFail = true;
     component.openRecord(row(11));
@@ -190,7 +173,6 @@ describe('AdminComponent — pestaña de registros (auditoría)', () => {
 
   it('un fallo de carga de filas suelta el spinner y avisa sin vaciar lo visible', () => {
     const component = boot();
-    component.selectTab('records');
     const before = component.recordRows().length;
 
     recordsFail = true;

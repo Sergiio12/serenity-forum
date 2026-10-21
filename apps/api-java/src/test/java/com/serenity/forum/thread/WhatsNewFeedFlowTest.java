@@ -25,9 +25,9 @@ class WhatsNewFeedFlowTest extends BaseIntegrationTest {
     @DisplayName("el feed distingue la apertura de la respuesta y marca a los ignorados solo para quien ignora")
     void feedIsRenderedForTheViewer() throws Exception {
         String author = registerNamed("feedautor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String reader = registerNamed("feedlector");
-        String readerToken = login(reader, "Password123");
+        String readerToken = login(reader, "Serenidad123");
 
         long threadId = createThread(authorToken, "desahogo", "Hilo para medir el feed de novedades",
                 "Mensaje de apertura con contenido suficiente para publicarse");

@@ -44,6 +44,22 @@ class StreamTicketsTest {
     }
 
     @Test
+    void oneMemberCannotFillTheStoreWithPendingTickets() {
+        // Same instant for every ticket: the cap, not the clock, decides.
+        MovableClock clock = new MovableClock(START);
+        StreamTickets tickets = new StreamTickets(clock, TTL);
+        String first = tickets.issue("nube");
+        for (int i = 0; i < StreamTickets.MAX_PENDING_PER_MEMBER; i++) {
+            clock.advance(Duration.ofMillis(1));
+            tickets.issue("nube");
+        }
+        String other = tickets.issue("otra");
+
+        assertThat(tickets.exchange(first)).as("el más antiguo cayó al pasar el techo").isEmpty();
+        assertThat(tickets.exchange(other)).as("el techo es por cuenta").contains("otra");
+    }
+
+    @Test
     void expiredTicketOpensNothing() {
         // Emitir y canjear no ocurre en el mismo instante: el reloj del test
         // avanza entre las dos llamadas, y con él la vida útil del ticket.

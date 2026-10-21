@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * 404 page. Besides the way home it offers the two things a lost visitor
@@ -11,26 +12,26 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-not-found',
   standalone: true,
-  imports: [RouterLink, FormsModule, AppIconComponent],
+  imports: [RouterLink, FormsModule, AppIconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="empty-state notfound">
       <p class="code" aria-hidden="true">404</p>
-      <h1>Esta página se ha tomado un día de descanso</h1>
-      <p>La dirección no existe o el contenido se movió. Vuelve al <a routerLink="/">foro</a> cuando quieras, aquí estaremos.</p>
+      <h1>{{ 'Esta página se ha tomado un día de descanso' | t }}</h1>
+      <p>{{ 'La dirección no existe o el contenido se movió. Vuelve al' | t }} <a routerLink="/">{{ 'foro' | t }}</a> {{ 'cuando quieras, aquí estaremos.' | t }}</p>
 
       <form class="search" role="search" (submit)="search($event)">
-        <label class="sr-only" for="notfound-q">Buscar en el foro</label>
-        <input id="notfound-q" type="search" name="q" [(ngModel)]="query" placeholder="¿Buscabas algo? Escríbelo aquí…" />
+        <label class="sr-only" for="notfound-q">{{ 'Buscar en el foro' | t }}</label>
+        <input id="notfound-q" type="search" name="q" maxlength="200" [(ngModel)]="query" [attr.placeholder]="'¿Buscabas algo? Escríbelo aquí…' | t" />
         <button class="btn btn-primary" type="submit" [disabled]="!query().trim()">
-          <app-icon name="search" [size]="14" /> Buscar
+          <app-icon name="search" [size]="14" /> {{ 'Buscar' | t }}
         </button>
       </form>
 
-      <nav class="shortcuts" aria-label="Secciones del foro">
-        <a routerLink="/novedades"><app-icon name="rss" [size]="14" /> Novedades</a>
-        <a routerLink="/miembros"><app-icon name="users" [size]="14" /> Miembros</a>
-        <a routerLink="/ayuda"><app-icon name="heart" [size]="14" /> Ayuda</a>
+      <nav class="shortcuts" [attr.aria-label]="'Secciones del foro' | t">
+        <a routerLink="/novedades"><app-icon name="rss" [size]="14" /> {{ 'Novedades' | t }}</a>
+        <a routerLink="/miembros"><app-icon name="users" [size]="14" /> {{ 'Miembros' | t }}</a>
+        <a routerLink="/ayuda"><app-icon name="heart" [size]="14" /> {{ 'Ayuda' | t }}</a>
       </nav>
     </div>
   `,
@@ -41,14 +42,15 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
       box-shadow: var(--shadow-soft);
     }
     .code {
-      font-size: 5rem; font-weight: 800; line-height: 1; margin: 0; letter-spacing: -0.04em;
+      font-family: var(--font-display); font-variation-settings: "opsz" 144;
+      font-size: 5rem; font-weight: 600; line-height: 1; margin: 0; letter-spacing: -0.03em;
       background: linear-gradient(180deg, var(--accent-bright), color-mix(in srgb, var(--accent) 35%, var(--panel)));
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
     h1 { font-size: 1.4rem; color: var(--text-strong); margin: 0.6rem 0 0.4rem; }
     .search { display: flex; align-items: stretch; gap: 0.5rem; margin: 1.5rem 0 1.1rem; }
     .search input { flex: 1; min-width: 0; padding-block: 0.6rem; }
-    .search .btn { min-height: 0; }
+    .search .btn { min-height: 0; padding-block: 0.55rem; }
     .sr-only {
       position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
       clip: rect(0 0 0 0); white-space: nowrap; border: 0;

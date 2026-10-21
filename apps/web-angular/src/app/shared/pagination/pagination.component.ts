@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { AppIconComponent } from '../icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Numbered pagination bar in the XenForo style: «Anterior / Siguiente» around
@@ -13,16 +14,16 @@ import { AppIconComponent } from '../icon/icon.component';
   selector: 'app-pagination',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppIconComponent],
+  imports: [AppIconComponent, TPipe],
   template: `
     @if (totalPages() > 1) {
-      <nav class="pagination" aria-label="Paginación">
+      <nav class="pagination" [attr.aria-label]="'Paginación' | t">
         <button class="page page-step" type="button"
                 [disabled]="currentPage() <= 0"
                 (click)="goTo(currentPage() - 1)"
-                aria-label="Página anterior" title="Página anterior">
+                [attr.aria-label]="'Página anterior' | t" [attr.title]="'Página anterior' | t">
           <app-icon name="chevron-left" [size]="13" />
-          <span class="page-label">Anterior</span>
+          <span class="page-label">{{ 'Anterior' | t }}</span>
         </button>
         @for (page of visiblePages(); track page) {
           @if (page === -1) {
@@ -31,7 +32,7 @@ import { AppIconComponent } from '../icon/icon.component';
             <button class="page" type="button"
                     [class.current]="page === currentPage()"
                     [attr.aria-current]="page === currentPage() ? 'page' : null"
-                    [attr.aria-label]="'Página ' + (page + 1)"
+                    [attr.aria-label]="'Página {n}' | t: { n: page + 1 }"
                     (click)="goTo(page)">
               {{ page + 1 }}
             </button>
@@ -40,8 +41,8 @@ import { AppIconComponent } from '../icon/icon.component';
         <button class="page page-step" type="button"
                 [disabled]="currentPage() >= totalPages() - 1"
                 (click)="goTo(currentPage() + 1)"
-                aria-label="Página siguiente" title="Página siguiente">
-          <span class="page-label">Siguiente</span>
+                [attr.aria-label]="'Página siguiente' | t" [attr.title]="'Página siguiente' | t">
+          <span class="page-label">{{ 'Siguiente' | t }}</span>
           <app-icon name="chevron-right" [size]="13" />
         </button>
       </nav>
@@ -71,14 +72,14 @@ import { AppIconComponent } from '../icon/icon.component';
     .page.current {
       background: var(--accent);
       border-color: var(--accent);
-      color: #fff;
+      color: var(--on-accent);
       font-weight: 600;
       cursor: default;
     }
     .page:disabled { opacity: 0.45; cursor: not-allowed; }
     .page-step { font-weight: 600; }
     .gap { border: none; background: none; cursor: default; }
-    @media (max-width: 640px) {
+    @media (max-width: 40em) {
       .page-label { display: none; }
     }
   `],

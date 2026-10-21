@@ -23,10 +23,10 @@ import java.util.UUID;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
-import javax.imageio.ImageInputStream;
 import javax.imageio.ImageReader;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 
 /**
@@ -114,7 +114,7 @@ public class AvatarStorageService {
             throw new BadRequestException("Selecciona una imagen de avatar.");
         }
         if (file.getSize() > properties.maxAvatarBytes()) {
-            throw new BadRequestException("El avatar no puede superar " + properties.maxAvatarBytes() + " bytes.");
+            throw new BadRequestException("El avatar no puede superar {0} bytes.", properties.maxAvatarBytes());
         }
     }
 

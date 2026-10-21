@@ -14,8 +14,8 @@ revisión**. Cuando la fecha pasa, la comprobación falla aunque no haya apareci
 nada nuevo: una excepción sin caducidad deja de ser una excepción y pasa a ser
 un descuido.
 
-Es Python de biblioteca estándar: el informe lo produce `npm audit`, no esta
-herramienta.
+Es Python de biblioteca estándar: el informe lo produce `npm audit` (o Maven
+más la GitHub Advisory Database, ver abajo), no esta herramienta.
 
 ## Uso
 
@@ -46,6 +46,39 @@ npm audit --json | PYTHONPATH=tools/deps-audit/src \
 Códigos de salida: `0` política cumplida, `1` hay avisos que la incumplen (o la
 política caducó), `2` informe o política ilegibles.
 
+### Las dependencias Maven: `check-maven`
+
+Maven no trae un `audit`. La orden `check-maven` toma la lista resuelta del
+pom y la cruza con la [GitHub Advisory Database](https://github.com/advisories)
+—la misma base que alimenta Dependabot— por su API pública
+(`/advisories?ecosystem=maven&affects=grupo:artefacto@versión`, en lotes de
+40), vuelve a cruzar los rangos de cada aviso con la versión exacta y aplica
+**la misma política** (ADR 0022):
+
+```bash
+# La lista la produce Maven (solo lo que viaja en el jar)
+mvn -q -f apps/api-java/pom.xml dependency:list -DincludeScope=runtime -DoutputFile=/tmp/maven-deps.txt
+
+PYTHONPATH=tools/deps-audit/src python3 -m serenity_deps_audit check-maven /tmp/maven-deps.txt \
+    --policy .deps-audit.json
+```
+
+También vale un fichero con una coordenada por línea (`grupo:artefacto:versión`
+o `grupo:artefacto@versión`). Las coordenadas de ámbito `test`, `provided` y
+`system` se descartan. Un token de GitHub (`GITHUB_TOKEN`, `GH_TOKEN` o
+`--token`) amplía la cuota; sin él la API admite 60 peticiones por hora, de
+sobra para un pom de este tamaño. Sin red hacia `api.github.com` la orden
+falla con su mensaje: no se finge un verde.
+
+`make deps-check-maven` (dentro de `make deps-check`) elige la lista: Maven si
+está instalado; si no, el `dependencies.txt` que `deps-cache.yml` publica en el
+paquete offline, siempre que ese paquete tenga la misma versión de Spring Boot
+que el pom (si no, se omite con aviso y lo hace la CI, job `Avisos Maven`).
+
+Cada grupo aceptado de la política puede decir a qué ecosistema pertenece
+(`"ecosystem": "npm"` o `"maven"`); sin él, vale para los dos. Así un aviso de
+Spring aceptado no sale como «ya no aparece» al juzgar el informe de npm.
+
 ## La política
 
 ```jsonc
@@ -55,6 +88,7 @@ política caducó), `2` informe o política ilegibles.
   "accepted": [
     {
       "reason": "por qué se acepta, escrito para quien lo lea dentro de un año",
+      "ecosystem": "maven",       // opcional: npm | maven (sin él, ambos)
       "review-by": "2026-12-31",  // esta excepción caduca aquí
       "advisories": ["GHSA-xxxx-xxxx-xxxx"]   // avisos concretos, uno a uno
     }
@@ -76,7 +110,7 @@ Tres decisiones que son el sentido de la herramienta:
 ## Verificación
 
 ```bash
-python3 -m unittest discover -s tools/deps-audit -t tools/deps-audit   # 35 pruebas
+python3 -m unittest discover -s tools/deps-audit -t tools/deps-audit   # 47 pruebas
 ```
 
 Las pruebas cubren la lectura del informe de npm (incluidos los formatos raros

@@ -91,6 +91,8 @@ public class ThreadSummaryService {
             return flat;
         }
         int cut = flat.lastIndexOf(' ', EXCERPT_LENGTH);
-        return flat.substring(0, cut > EXCERPT_LENGTH / 2 ? cut : EXCERPT_LENGTH).trim() + "…";
+        String head = flat.substring(0, cut > EXCERPT_LENGTH / 2 ? cut : EXCERPT_LENGTH).trim();
+        // «hasta 8.…» reads badly: the ellipsis replaces a trailing stop or comma.
+        return head.replaceAll("[.,;:]+$", "") + "…";
     }
 }

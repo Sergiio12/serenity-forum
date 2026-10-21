@@ -15,7 +15,7 @@ class RssFeedFlowTest extends BaseIntegrationTest {
     @Test
     void feedExposesTheLatestThreadsAsValidXml() throws Exception {
         String author = registerNamed("reportero");
-        String token = login(author, "Password123");
+        String token = login(author, "Serenidad123");
         String title = "Hilo para el RSS & con caracteres <raros>";
         createThread(token, "habitos", title, "Contenido del hilo sindicado por RSS");
 

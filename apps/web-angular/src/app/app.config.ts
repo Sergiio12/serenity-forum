@@ -1,14 +1,22 @@
-import { ApplicationConfig } from '@angular/core';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { ApplicationConfig, inject, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
+import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 
 import { authInterceptor } from './core/auth.interceptor';
 import { apiErrorInterceptor } from './core/api-error.interceptor';
+import { languageInterceptor } from './core/language.interceptor';
 import { routes } from './app.routes';
+import { I18nService } from './core/i18n/i18n.service';
 
 /** Root application configuration: routing + HTTP with the auth interceptor. */
 export const appConfig: ApplicationConfig = {
   providers: [
+    // Angular 21 arranca sin zona por defecto; la SPA sigue con zone.js hasta
+    // que la migración a zoneless se haga a propósito (ADR 0017).
+    provideZoneChangeDetection(),
+    // El diccionario del idioma elegido llega antes del primer pintado: un
+    // visitante en español no descarga ninguno (ADR 0026, v2.128.0).
+    provideAppInitializer(() => inject(I18nService).whenReady()),
     provideRouter(
       routes,
       withComponentInputBinding(),
@@ -16,7 +24,14 @@ export const appConfig: ApplicationConfig = {
       // devuelve al punto exacto de la lista que estabas leyendo; navegar hacia
       // adelante sigue empezando arriba. Los anchors internos siguen activos.
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
+      // Fundido corto entre rutas (View Transitions API). Donde el navegador no
+      // la soporta se navega como siempre; prefers-reduced-motion y el modo
+      // calma lo reducen a 0 ms desde styles.scss. Sin transición en la carga.
+      withViewTransitions({ skipInitialTransition: true }),
     ),
-    provideHttpClient(withInterceptors([authInterceptor, apiErrorInterceptor])),
+    // Angular 22 usa fetch por defecto; la SPA sigue con XHR a propósito (ADR 0021):
+    // el mismo transporte que hasta ahora, verificado; cambiar a fetch es una
+    // decisión aparte, con su ronda de pruebas, no un efecto lateral de la subida.
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor, languageInterceptor, apiErrorInterceptor])),
   ],
 };

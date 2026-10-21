@@ -10,6 +10,9 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 const PAGE_SIZE = 15;
 
@@ -19,13 +22,14 @@ const PAGE_SIZE = 15;
 @Component({
   selector: 'app-bookmarks',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, AppIconComponent, PaginationComponent, BreadcrumbsComponent],
+  imports: [TPipe, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, AppIconComponent, PaginationComponent, BreadcrumbsComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bookmarks.component.html',
   styleUrl: './bookmarks.component.scss',
 })
 export class BookmarksComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly toast = inject(FeedbackService);
 
   readonly page = signal<Page<Bookmark>>({ items: [], page: 0, size: PAGE_SIZE, totalElements: 0, totalPages: 0 });
@@ -51,7 +55,7 @@ export class BookmarksComponent implements OnInit {
         }
         this.page.set({ ...current, items, totalElements: Math.max(0, current.totalElements - 1) });
       },
-      error: () => this.toast.error('No se pudo quitar el marcador.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo quitar el marcador.')),
     });
   }
 

@@ -39,7 +39,7 @@ class AccessFlowTest extends BaseIntegrationTest {
         String admin = login("admin", "Serenidad2026");
 
         String member = registerNamed("curioso");
-        postAs("/api/admin/invites", login(member, "Password123"), "{\"note\":\"x\",\"validDays\":7}")
+        postAs("/api/admin/invites", login(member, "Serenidad123"), "{\"note\":\"x\",\"validDays\":7}")
                 .andExpect(status().isForbidden());
 
         var created = jsonOf(postAs("/api/admin/invites", admin, "{\"note\":\"Amiga del grupo\",\"validDays\":30}"));
@@ -51,9 +51,39 @@ class AccessFlowTest extends BaseIntegrationTest {
 
         deleteAs("/api/admin/invites/ZZZZ-ZZZZ-ZZZZ", admin).andExpect(status().isBadRequest());
 
-        getAs("/api/admin/audit", login(member, "Password123")).andExpect(status().isForbidden());
+        getAs("/api/admin/audit", login(member, "Serenidad123")).andExpect(status().isForbidden());
         var audit = jsonOf(getAs("/api/admin/audit?page=0&size=10", admin));
         assertThat(audit.path("items").get(0).path("action").asText()).isEqualTo("invite_created");
+    }
+
+    @Test
+    void delegatingPermissionsHandsOverNeitherTheSiteNorTheSecurityTrail() throws Exception {
+        String admin = login("admin", "Serenidad2026");
+        String delegate = registerNamed("delegante");
+        putAs("/api/admin/users/" + delegate + "/permissions", admin,
+                "{\"grants\":[{\"permission\":\"admin.permissions\",\"allowed\":true}]}")
+                .andExpect(status().isOk());
+        String token = login(delegate, "Serenidad123");
+
+        // The key opens what its label says: the permissions dialog.
+        getAs("/api/admin/permissions", token).andExpect(status().isOk());
+        // Before S-39 the same key opened invites, site settings, the trail and its export.
+        getAs("/api/admin/invites", token).andExpect(status().isForbidden());
+        postAs("/api/admin/invites", token, "{\"note\":\"x\",\"validDays\":7}").andExpect(status().isForbidden());
+        putAs("/api/admin/site", token, BODY_PUBLIC).andExpect(status().isForbidden());
+        getAs("/api/admin/audit", token).andExpect(status().isForbidden());
+        getAs("/api/admin/audit/export", token).andExpect(status().isForbidden());
+        postAs("/api/admin/search/reindex", token, null).andExpect(status().isForbidden());
+
+        // Each of those has its own key now.
+        putAs("/api/admin/users/" + delegate + "/permissions", admin,
+                "{\"grants\":[{\"permission\":\"admin.site\",\"allowed\":true},"
+                        + "{\"permission\":\"admin.audit\",\"allowed\":true}]}")
+                .andExpect(status().isOk());
+        getAs("/api/admin/invites", token).andExpect(status().isOk());
+        getAs("/api/admin/audit", token).andExpect(status().isOk());
+        assertThat(jsonOf(getAs("/api/auth/me", token)).path("permissions").toString())
+                .contains("admin.site", "admin.audit", "admin.permissions");
     }
 
     @Test
@@ -70,32 +100,32 @@ class AccessFlowTest extends BaseIntegrationTest {
         // Registration without an invite is rejected; with a live one it works and burns the code.
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register").contentType("application/json")
-                        .content("{\"username\":\"sin_invitacion\",\"email\":\"si@test.local\","
-                                + "\"password\":\"Password123\"}"))
+                        .content("{\"ageConfirmed\":true,\"username\":\"sin_invitacion\",\"email\":\"si@test.local\","
+                                + "\"password\":\"Serenidad123\"}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register").contentType("application/json")
-                        .content("{\"username\":\"sin_invitacion\",\"email\":\"si@test.local\","
-                                + "\"password\":\"Password123\",\"inviteCode\":\"XXXX-XXXX-XXXX\"}"))
+                        .content("{\"ageConfirmed\":true,\"username\":\"sin_invitacion\",\"email\":\"si@test.local\","
+                                + "\"password\":\"Serenidad123\",\"inviteCode\":\"XXXX-XXXX-XXXX\"}"))
                 .andExpect(status().isBadRequest());
 
         var created = jsonOf(postAs("/api/admin/invites", admin, "{\"note\":\"acceso autorizado\",\"validDays\":7}"));
         String code = created.path("code").asText();
         var session = jsonOf(mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register").contentType("application/json")
-                        .content("{\"username\":\"autorizada\",\"email\":\"auto@test.local\","
-                                + "\"password\":\"Password123\",\"inviteCode\":\"" + code + "\"}"))
+                        .content("{\"ageConfirmed\":true,\"username\":\"autorizada\",\"email\":\"auto@test.local\","
+                                + "\"password\":\"Serenidad123\",\"inviteCode\":\"" + code + "\"}"))
                 .andExpect(status().isCreated()));
         assertThat(session.path("token").asText()).isNotBlank();
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register").contentType("application/json")
-                        .content("{\"username\":\"autorizada2\",\"email\":\"auto2@test.local\","
-                                + "\"password\":\"Password123\",\"inviteCode\":\"" + code + "\"}"))
+                        .content("{\"ageConfirmed\":true,\"username\":\"autorizada2\",\"email\":\"auto2@test.local\","
+                                + "\"password\":\"Serenidad123\",\"inviteCode\":\"" + code + "\"}"))
                 .andExpect(status().isBadRequest());
 
         // With a session the private board opens again.
-        String member = login("autorizada", "Password123");
+        String member = login("autorizada", "Serenidad123");
         getAs("/api/threads/1", member).andExpect(status().isOk());
     }
 
@@ -103,7 +133,7 @@ class AccessFlowTest extends BaseIntegrationTest {
     void theTrailFiltersByActorAndByAction() throws Exception {
         String username = registerNamed("filtrada");
         postAs("/api/auth/login", null,
-                "{\"identifier\":\"" + username + "\",\"password\":\"WrongPassword123\"}")
+                "{\"identifier\":\"" + username + "\",\"password\":\"WrongSerenidad123\"}")
                 .andExpect(status().isUnauthorized());
         String admin = login("admin", "Serenidad2026");
         // something the admin did, so the actor filter has two actors to tell apart
@@ -133,7 +163,7 @@ class AccessFlowTest extends BaseIntegrationTest {
     void failedLoginsLeaveAnAuditTrail() throws Exception {
         String username = registerNamed("tropezon");
         postAs("/api/auth/login", null,
-                "{\"identifier\":\"" + username + "\",\"password\":\"WrongPassword123\"}")
+                "{\"identifier\":\"" + username + "\",\"password\":\"WrongSerenidad123\"}")
                 .andExpect(status().isUnauthorized());
 
         String admin = login("admin", "Serenidad2026");
@@ -199,7 +229,7 @@ class AccessFlowTest extends BaseIntegrationTest {
      */
     @Test
     void aDomainPermissionRefusalIsNotATechnicalIncident() throws Exception {
-        String member = login(registerNamed("husmeador"), "Password123");
+        String member = login(registerNamed("husmeador"), "Serenidad123");
         getAs("/api/admin/invites", member).andExpect(status().isForbidden());
 
         settleTechSignals();
@@ -222,7 +252,7 @@ class AccessFlowTest extends BaseIntegrationTest {
     @Test
     void aPermissionRefusalLeavesATraceNamingWhoAndWhat() throws Exception {
         String memberName = registerNamed("sondeador");
-        String member = login(memberName, "Password123");
+        String member = login(memberName, "Serenidad123");
         long before = auditTrail.findAll().stream()
                 .filter(entry -> "permission_denied".equals(entry.getAction())).count();
 

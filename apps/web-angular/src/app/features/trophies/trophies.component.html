@@ -1,14 +1,13 @@
-<app-breadcrumbs [items]="[{ label: 'Trofeos' }]" />
+<app-breadcrumbs [items]="[{ label: ('Trofeos' | t) }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="trophy" [size]="18" /> Trofeos y títulos</h1>
+    <h1><app-icon name="trophy" [size]="18" /> {{ 'Trofeos y títulos' | t }}</h1>
     <p class="subtitle">
-      Se otorgan solos al alcanzar hitos en la comunidad. Sus puntos suman y desbloquean los títulos
-      que acompañan a tu nombre.
+      {{ 'Se otorgan solos al alcanzar hitos en la comunidad. Sus puntos suman y desbloquean los títulos que acompañan a tu nombre.' | t }}
     </p>
   </div>
-  <a class="btn btn-ghost btn-sm" routerLink="/clasificacion">Ver clasificación</a>
+  <a class="btn btn-ghost btn-sm" routerLink="/clasificacion">{{ 'Ver clasificación' | t }}</a>
 </div>
 
 @if (myRank(); as rank) {
@@ -16,13 +15,13 @@
     <div class="card-body my-standing-body">
       <div>
         <strong>{{ rank.title }}</strong>
-        <span class="muted"> · {{ rank.points }} {{ rank.points === 1 ? 'punto' : 'puntos' }} ·
-          {{ earnedCount() }} de {{ trophies().length }} trofeos · puesto {{ rank.position }} de {{ rank.totalMembers }}</span>
+        <span class="muted"> · {{ rank.points }} {{ rank.points === 1 ? ('punto' | t) : ('puntos' | t) }} ·
+          {{ '{earned} de {total} trofeos' | t: { earned: earnedCount(), total: trophies().length } }} · {{ 'puesto {position} de {total}' | t: { position: rank.position, total: rank.totalMembers } }}</span>
       </div>
       @if (rank.nextTitle !== null) {
-        <span class="muted">Te faltan <strong>{{ rank.pointsToNext }}</strong> puntos para <strong>{{ rank.nextTitle }}</strong>.</span>
+        <span class="muted">{{ 'Te faltan {n} puntos para {title}.' | t: { n: rank.pointsToNext, title: rank.nextTitle } }}</span>
       } @else {
-        <span class="legend-chip"><app-icon name="star" [size]="13" /> Has alcanzado la cima.</span>
+        <span class="legend-chip"><app-icon name="star" [size]="13" /> {{ 'Has alcanzado la cima.' | t }}</span>
       }
     </div>
   </section>
@@ -30,8 +29,8 @@
 
 @if (ladder().length > 0) {
   <section class="ladder card">
-    <div class="card-header"><h2>Escalera de títulos</h2></div>
-    <ol class="card-body ladder-row" aria-label="Títulos por puntos de trofeo">
+    <div class="card-header"><h2>{{ 'Escalera de títulos' | t }}</h2></div>
+    <ol class="card-body ladder-row" [attr.aria-label]="'Títulos por puntos de trofeo' | t">
       @for (step of ladder(); track step.title) {
         <li class="rank-chip" [class.reached]="isReached(step)" [class.current]="isCurrentTitle(step)"
             [attr.aria-current]="isCurrentTitle(step) ? 'true' : null">
@@ -48,32 +47,32 @@
 } @else if (failed()) {
   <div class="empty-state">
     <app-icon name="warn" [size]="26" aria-hidden="true" />
-    <h3>No pudimos cargar los trofeos</h3>
-    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-    <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+    <h3>{{ 'No pudimos cargar los trofeos' | t }}</h3>
+    <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
   </div>
 } @else {
   @for (group of groups(); track group.key) {
     <section class="card">
       <div class="card-header">
-        <h2>{{ group.title }}</h2>
+        <h2>{{ group.title | t }}</h2>
         <span class="spacer"></span>
-        <span class="muted">{{ group.trophies.length }} {{ group.trophies.length === 1 ? 'trofeo' : 'trofeos' }}</span>
+        <span class="muted">{{ group.trophies.length }} {{ group.trophies.length === 1 ? ('trofeo' | t) : ('trofeos' | t) }}</span>
       </div>
       @for (trophy of group.trophies; track trophy.code) {
         <div class="trophy-row" [class.earned]="earned(trophy)">
-          <span class="medal" [attr.aria-label]="earned(trophy) ? 'Conseguido' : null">
+          <span class="medal" [attr.aria-label]="earned(trophy) ? ('Conseguido' | t) : null">
             <app-icon [name]="earned(trophy) ? 'check' : 'trophy'" [size]="18" />
           </span>
           <div class="trophy-main">
             <strong>{{ trophy.title }}</strong>
             <span class="muted">{{ trophy.description }}</span>
             @if (earned(trophy); as award) {
-              <span class="earned-when">Conseguido {{ award.awardedAt | timeAgo }}</span>
+              <span class="earned-when">{{ 'Conseguido {when}' | t: { when: (award.awardedAt | timeAgo) } }}</span>
             }
           </div>
           <div class="trophy-req muted">
-            {{ trophy.threshold }} {{ metricLabel(trophy.metric) }} · <strong class="pts">{{ trophy.points }} pts</strong>
+            {{ trophy.threshold }} {{ metricLabel(trophy.metric) | t }} · <strong class="pts">{{ '{n} pts' | t: { n: trophy.points } }}</strong>
           </div>
         </div>
       }

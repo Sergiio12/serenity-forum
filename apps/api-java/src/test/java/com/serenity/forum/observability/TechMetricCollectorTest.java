@@ -104,6 +104,12 @@ class TechMetricCollectorTest {
         // work whose result is thrown away once a minute.
         assertThat(collector.snapshotAndReset().get(0).value()).isZero();
         collector.publish();
+        // The lifetime totals behind /api/metrics are kept regardless: a
+        // scraper does not depend on the audit service being configured.
+        assertThat(collector.lifetime().requests()).isEqualTo(2);
+        assertThat(collector.lifetime().serverErrors()).isEqualTo(1);
+        assertThat(collector.lifetime().totalNanos()).isEqualTo(20 * MS);
+        assertThat(collector.lifetime().slowestNanos()).isEqualTo(10 * MS);
     }
 
     @Test

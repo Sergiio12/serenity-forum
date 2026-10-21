@@ -31,7 +31,7 @@ class GovernmentDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void removingAWordFilterStopsScreeningAndKeepsTheRow() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
-        String memberToken = login(registerNamed("filtradogobierno"), "Password123");
+        String memberToken = login(registerNamed("filtradogobierno"), "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo del filtro retirado",
                 "Mensaje inicial sin la palabra filtrada.");
 
@@ -63,7 +63,7 @@ class GovernmentDeletionFlowTest extends BaseIntegrationTest {
     @Test
     void creatingARemovedPatternAgainBringsTheSameRuleBack() throws Exception {
         String admin = login("admin", DEMO_PASSWORD);
-        String memberToken = login(registerNamed("resucitado"), "Password123");
+        String memberToken = login(registerNamed("resucitado"), "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo del filtro recuperado",
                 "Mensaje inicial sin la palabra filtrada.");
 
@@ -94,7 +94,8 @@ class GovernmentDeletionFlowTest extends BaseIntegrationTest {
         postAs("/api/threads/" + threadId + "/posts", memberToken,
                 "{\"content\":\"Aquí hay otra zarandajarecuperada.\"}")
                 .andExpect(status().isCreated());
-        assertThat(jdbc.queryForObject("select quarantined from posts where thread_id = ? and quarantined = true",
+        // Counted, not read as a number: H2 casts the boolean to an int, PostgreSQL refuses to.
+        assertThat(jdbc.queryForObject("select count(*) from posts where thread_id = ? and quarantined = true",
                 Integer.class, threadId)).isEqualTo(1);
     }
 

@@ -10,4 +10,9 @@ public class ConflictException extends ApiException {
     public ConflictException(String message) {
         super(HttpStatus.CONFLICT, message);
     }
+
+    /** A message template with {@code {n}} placeholders and the values that fill them. */
+    public ConflictException(String template, Object... args) {
+        super(HttpStatus.CONFLICT, template, args);
+    }
 }

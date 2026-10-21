@@ -86,7 +86,7 @@ public class AuditExportService {
         try {
             return Instant.parse(raw.trim());
         } catch (DateTimeParseException ex) {
-            throw new BadRequestException(field + " debe ser una fecha ISO-8601 (ej. 2026-09-01T00:00:00Z)");
+            throw new BadRequestException("{0} debe ser una fecha ISO-8601 (ej. 2026-09-01T00:00:00Z)", field);
         }
     }
 

@@ -24,7 +24,7 @@ class ModerationFlowTest extends BaseIntegrationTest {
     @Test
     void bansBlockLoginAndWritingUntilLifted() throws Exception {
         String member = registerNamed("banned");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         long threadId = createThread(demoToken("nube_tinta"), "desahogo", "Hilo antes de la sancion",
@@ -36,7 +36,7 @@ class ModerationFlowTest extends BaseIntegrationTest {
                 "{\"reason\":\"Rompe las normas repetidamente\"}").andExpect(status().isOk());
 
         // El sancionado conserva la entrada para ver su pantalla de sanción, pero no escribe.
-        demoLogin(member, "Password123").andExpect(status().isOk());
+        demoLogin(member, "Serenidad123").andExpect(status().isOk());
         postAs("/api/threads/" + threadId + "/posts", memberToken, "{\"content\":\"respuesta tras baneo\"}")
                 .andExpect(status().isForbidden());
         postAs("/api/conversations", memberToken,
@@ -49,13 +49,13 @@ class ModerationFlowTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.banned").value(true));
 
         postAs("/api/moderation/users/" + member + "/unban", staff, null).andExpect(status().isOk());
-        demoLogin(member, "Password123").andExpect(status().isOk());
+        demoLogin(member, "Serenidad123").andExpect(status().isOk());
     }
 
     @Test
     void mutesStopWritingButNotReading() throws Exception {
         String member = registerNamed("muted");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         long threadId = createThread(demoToken("nube_tinta"), "off-topic", "Hilo para probar silencios",
@@ -75,7 +75,7 @@ class ModerationFlowTest extends BaseIntegrationTest {
     @Test
     void enforcesTheStaffHierarchy() throws Exception {
         String plain = registerNamed("plain");
-        String plainToken = login(plain, "Password123");
+        String plainToken = login(plain, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         postAs("/api/moderation/users/" + plain + "/ban", plainToken, "{\"reason\":\"autoinfligido\"}")
@@ -91,9 +91,9 @@ class ModerationFlowTest extends BaseIntegrationTest {
     @Test
     void runsTheReportQueue() throws Exception {
         String reporter = registerNamed("reporter");
-        String reporterToken = login(reporter, "Password123");
+        String reporterToken = login(reporter, "Serenidad123");
         String author = registerNamed("reported");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         long threadId = createThread(authorToken, "bienestar", "Hilo que sera denunciado",
@@ -126,7 +126,7 @@ class ModerationFlowTest extends BaseIntegrationTest {
     @Test
     void managesThreadsRenameMoveSoftDeleteAndRestore() throws Exception {
         String author = registerNamed("threadowner");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String staff = demoToken("EquipoSerenidad");
 
         long threadId = createThread(authorToken, "off-topic", "Hilo para operaciones de staff",
@@ -154,7 +154,7 @@ class ModerationFlowTest extends BaseIntegrationTest {
     @Test
     void adminsChangeRolesAndShapeTheBoardTree() throws Exception {
         String member = registerNamed("futurestaff");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String admin = demoToken("admin");
 
         postAs("/api/categories/bienestar/forums", memberToken,

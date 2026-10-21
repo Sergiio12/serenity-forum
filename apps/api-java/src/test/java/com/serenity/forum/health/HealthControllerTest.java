@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import javax.sql.DataSource;
 
 import org.junit.jupiter.api.Test;
+import com.serenity.forum.common.ApplicationVersion;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 
@@ -71,6 +72,6 @@ class HealthControllerTest {
     }
 
     private static HealthController controller(ObjectProvider<BuildProperties> provider, DataSource dataSource) {
-        return new HealthController(provider, dataSource);
+        return new HealthController(new ApplicationVersion(provider), dataSource);
     }
 }

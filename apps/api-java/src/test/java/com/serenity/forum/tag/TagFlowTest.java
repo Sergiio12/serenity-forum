@@ -17,7 +17,7 @@ class TagFlowTest extends BaseIntegrationTest {
     @Test
     void threadsWearPrefixAndTagsThroughTheirWholeLifecycle() throws Exception {
         String author = registerNamed("tagger");
-        String token = login(author, "Password123");
+        String token = login(author, "Serenidad123");
 
         String body = "{\"title\":\"Hilo con etiquetas de prueba\",\"content\":\"Contenido del hilo etiquetado\","
                 + "\"prefix\":\"DUDA\",\"tags\":[\"Ansiedad\",\" respiro \",\"ansiedad\"]}";
@@ -30,7 +30,7 @@ class TagFlowTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.tags.length()").value(2));
 
         long threadId = jsonOf(action).path("id").asLong();
-        String strangerToken = login(registerNamed("bystander"), "Password123");
+        String strangerToken = login(registerNamed("bystander"), "Serenidad123");
 
         // Only the author or the staff may retag.
         putAs("/api/threads/" + threadId + "/tags", strangerToken, "{\"tags\":[\"intruso\"]}")
@@ -92,7 +92,7 @@ class TagFlowTest extends BaseIntegrationTest {
     @Test
     void staffTagRenameLandsInTheAuditTrail() throws Exception {
         String author = registerNamed("tagaudit");
-        String token = login(author, "Password123");
+        String token = login(author, "Serenidad123");
         postAs("/api/categories/ansiedad/threads", token,
                 "{\"title\":\"Hilo para auditar etiquetas\",\"content\":\"Contenido base\","
                         + "\"tags\":[\"conrostro\"]}").andExpect(status().isCreated());

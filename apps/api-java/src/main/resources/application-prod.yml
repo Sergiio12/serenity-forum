@@ -70,6 +70,20 @@ serenity:
     subject: ${SERENITY_PUSH_VAPID_SUBJECT:mailto:admin@example.invalid}
     ttl-seconds: ${SERENITY_PUSH_TTL_SECONDS:60}
 
+  # Puerto de IA: en producción, explícito. Solo proveedores locales mientras el
+  # propietario no decida lo contrario; un proveedor externo con esta llave
+  # cerrada impide el arranque, que es lo que debe pasar (ADR 0014).
+  ai:
+    enabled: ${SERENITY_AI_ENABLED:true}
+    allow-external: ${SERENITY_AI_ALLOW_EXTERNAL:false}
+    timeout-millis: ${SERENITY_AI_TIMEOUT_MILLIS:250}
+    circuit-failures: 5
+    circuit-open-seconds: 60
+
+  # Métricas Prometheus: solo con token de operador; sin él, 404.
+  metrics:
+    token: ${SERENITY_METRICS_TOKEN:}
+
   storage:
     avatar-directory: ${SERENITY_AVATAR_DIRECTORY:/app/data/avatars}
     max-avatar-bytes: ${SERENITY_AVATAR_MAX_BYTES:1048576}

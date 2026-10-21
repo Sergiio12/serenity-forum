@@ -98,8 +98,7 @@ public class MembersController {
         // filter rebuilt it from the row): no need to look the viewer up again.
         boolean ignoring = viewerName != null && !viewerName.equals(username)
                 && ignoreService.isIgnoring(AuditActors.currentOrNull(), username);
-        boolean birthdayToday = birthdays.isBirthday(profile.birthDate());
-        return profile.withViewerContext(ignoring, birthdayToday);
+        return profile.withViewerContext(ignoring);
     }
 
     /**

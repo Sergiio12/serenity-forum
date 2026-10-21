@@ -1,20 +1,20 @@
-<app-breadcrumbs [items]="[{ label: 'Marcadores' }]" />
+<app-breadcrumbs [items]="[{ label: ('Marcadores' | t) }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="bookmark" [size]="18" /> Marcadores</h1>
+    <h1><app-icon name="bookmark" [size]="18" /> {{ 'Marcadores' | t }}</h1>
     <p class="subtitle">
       @if (!loading() && !failed()) {
-        {{ page().totalElements }} {{ page().totalElements === 1 ? 'hilo guardado' : 'hilos guardados' }}, solo visibles para ti.
+        {{ page().totalElements === 1 ? ('1 hilo guardado, solo visible para ti.' | t) : ('{n} hilos guardados, solo visibles para ti.' | t: { n: page().totalElements }) }}
       } @else {
-        Los hilos que guardas para volver a ellos, solo visibles para ti.
+        {{ 'Los hilos que guardas para volver a ellos, solo visibles para ti.' | t }}
       }
     </p>
   </div>
 </div>
 
 <section class="card">
-  <div class="card-header"><h2>Hilos guardados</h2></div>
+  <div class="card-header"><h2>{{ 'Hilos guardados' | t }}</h2></div>
 
   @if (loading()) {
     <div class="skeleton-block" aria-hidden="true"></div>
@@ -23,16 +23,16 @@
   } @else if (failed()) {
     <div class="empty-state">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
-      <h3>No pudimos cargar tus marcadores</h3>
-      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-      <button class="btn btn-ghost" type="button" (click)="reload()">Reintentar</button>
+      <h3>{{ 'No pudimos cargar tus marcadores' | t }}</h3>
+      <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+      <button class="btn btn-ghost" type="button" (click)="reload()">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (bookmarks().length === 0) {
     <div class="empty-state">
-      <app-icon name="bookmark" [size]="26" aria-hidden="true" />
-      <h3>Aún no has guardado ningún hilo</h3>
-      <p>Usa el botón <strong>Guardar</strong> dentro de cualquier hilo para tenerlo siempre a mano.</p>
-      <a class="btn btn-ghost" routerLink="/">Explorar los foros</a>
+      <app-illustration class="empty-art" name="seedling" />
+      <h3>{{ 'Aún no has guardado ningún hilo' | t }}</h3>
+      <p>{{ 'Usa el botón' | t }} <strong>{{ 'Guardar' | t }}</strong> {{ 'dentro de cualquier hilo para tenerlo siempre a mano.' | t }}</p>
+      <a class="btn btn-ghost" routerLink="/">{{ 'Explorar los foros' | t }}</a>
     </div>
   } @else {
     @for (bookmark of bookmarks(); track bookmark.thread.id) {
@@ -41,23 +41,23 @@
         <div class="bookmark-main">
           <a class="bookmark-title" [routerLink]="['/t', bookmark.thread.publicKey || bookmark.thread.id]">{{ bookmark.thread.title }}</a>
           <span class="muted">
-            {{ bookmark.thread.categoryName }} · por
+            {{ bookmark.thread.categoryName }} · {{ 'por' | t }}
             <a class="author" [routerLink]="['/miembros', bookmark.thread.author.username]"
                [appMemberCard]="bookmark.thread.author">{{ bookmark.thread.author.username }}</a>
-            · {{ bookmark.thread.replyCount }} {{ bookmark.thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}
+            · {{ bookmark.thread.replyCount === 1 ? ('1 respuesta' | t) : ('{n} respuestas' | t: { n: bookmark.thread.replyCount }) }}
             @if (bookmark.thread.lastPostAuthorUsername; as lastAuthor) {
-              · último de <a class="author" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>&ngsp;<a class="last-when" [routerLink]="['/t', bookmark.thread.publicKey || bookmark.thread.id]"
+              · {{ 'último de' | t }} <a class="author" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>&ngsp;<a class="last-when" [routerLink]="['/t', bookmark.thread.publicKey || bookmark.thread.id]"
                  [fragment]="bookmark.thread.lastPostKey ? 'post-' + bookmark.thread.lastPostKey : undefined"
-                 title="Ir al último mensaje">{{ bookmark.thread.lastPostAt | timeAgo }}</a>
+                 [attr.title]="'Ir al último mensaje' | t">{{ bookmark.thread.lastPostAt | timeAgo }}</a>
             } @else {
               · {{ bookmark.thread.lastPostAt | timeAgo }}
             }
           </span>
         </div>
         <div class="bookmark-side">
-          <span class="muted">guardado {{ bookmark.savedAt | timeAgo }}</span>
+          <span class="muted">{{ 'guardado {when}' | t: { when: (bookmark.savedAt | timeAgo) } }}</span>
           <button class="btn btn-ghost btn-sm" type="button" (click)="remove(bookmark)"
-                  [attr.aria-label]="'Quitar «' + bookmark.thread.title + '» de los marcadores'">Quitar</button>
+                  [attr.aria-label]="'Quitar «{title}» de los marcadores' | t: { title: bookmark.thread.title }">{{ 'Quitar' | t }}</button>
         </div>
       </div>
     }

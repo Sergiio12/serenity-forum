@@ -12,7 +12,10 @@ import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.IsolationService;
 import com.serenity.forum.mention.MentionService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
+import com.serenity.forum.automod.WordFilterService;
+import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserService;
@@ -50,11 +53,16 @@ public class ProfilePostService {
     private final MentionService mentionService;
     private final com.serenity.forum.user.SettingsService settingsService;
     private final AuditService audit;
+    private final SafetySignalService safety;
+    private final WordFilterService wordFilters;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ProfilePostService(WallStores stores, UserService userService, NotificationService notificationService,
             ModerationService moderationService, IsolationService isolationService, MentionService mentionService,
-            com.serenity.forum.user.SettingsService settingsService, AuditService audit) {
+            com.serenity.forum.user.SettingsService settingsService, AuditService audit, SafetySignalService safety,
+            WordFilterService wordFilters) {
+        this.safety = safety;
+        this.wordFilters = wordFilters;
         this.stores = stores;
         this.userService = userService;
         this.notificationService = notificationService;
@@ -89,17 +97,19 @@ public class ProfilePostService {
         ForumUser author = userService.requireUser(authorUsername);
         WriteAccess.requireWritable(author);
         if (!owner.getId().equals(author.getId()) && isolationService.blocks(author, owner)) {
-            throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de "
-                    + owner.getUsername() + ".");
+            throw new ForbiddenException("Estás aislado: no puedes escribir en el perfil de {0}.", owner.getUsername());
         }
         if (!settingsService.acceptsWallPosts(owner, author)) {
-            throw new ForbiddenException(owner.getUsername() + " no acepta publicaciones en su muro.");
+            throw new ForbiddenException("{0} no acepta publicaciones en su muro.", owner.getUsername());
         }
+        // The wall has no quarantine: the filters refuse here what they would hold in a thread.
+        wordFilters.refuseIfMatched(request.body(), author);
         ProfilePost post = stores.posts().save(new ProfilePost(owner, author, request.body().trim(), Instant.now()));
         notificationService.notify(owner, author, NotificationType.PROFILE_POST, null, null,
-                author.getUsername() + " ha escrito en tu perfil: " + excerpt(post.getBody()));
+                Notice.of("{0} ha escrito en tu perfil: {1}", author.getUsername(), excerpt(post.getBody())));
         mentionService.notifyMentions(post.getBody(), author, null, null);
-        return toDto(post, author);
+        ProfilePostDto dto = toDto(post, author);
+        return safety.screenWallPost(post) ? dto.withSupportOffered() : dto;
     }
 
     /**
@@ -117,7 +127,7 @@ public class ProfilePostService {
             stores.likes().save(new ProfilePostLike(post, user, Instant.now()));
             post.setLikeCount(post.getLikeCount() + 1);
             notificationService.notify(post.getOwner(), user, NotificationType.LIKE, null, null,
-                    "A " + user.getUsername() + " le gusta tu publicación en el perfil.");
+                    Notice.of("A {0} le gusta tu publicación en el perfil.", user.getUsername()));
         }
         stores.posts().save(post);
         return toDto(post, user);
@@ -125,8 +135,10 @@ public class ProfilePostService {
 
     /**
      * Comments on a wall post. Suspended, silenced or isolated members cannot
-     * comment and the post author is notified (unless the commenter is the
-     * author).
+     * comment, nor can somebody the post author or the wall owner ignores
+     * (S-35: ignoring closes every door, and a comment under your own words
+     * is the most direct one); the post author is notified (unless the
+     * commenter is the author).
      */
     @Transactional
     public ProfilePostDto comment(long postId, String commenterUsername, CreateProfileCommentRequest request) {
@@ -134,18 +146,25 @@ public class ProfilePostService {
         ForumUser commenter = userService.requireUser(commenterUsername);
         WriteAccess.requireWritable(commenter);
         ForumUser postAuthor = post.getAuthor();
-        if (!postAuthor.getId().equals(commenter.getId())
-                && isolationService.blocks(commenter, postAuthor)) {
+        boolean ownWords = postAuthor.getId().equals(commenter.getId());
+        // One refusal for isolation and for ignoring: the commenter learns
+        // nothing about which of the two closed the door.
+        if ((!ownWords && isolationService.blocks(commenter, postAuthor))
+                || settingsService.turnsAway(postAuthor, commenter)
+                || settingsService.turnsAway(post.getOwner(), commenter)) {
             throw new ForbiddenException("No puedes comentar en esta publicación.");
         }
+        wordFilters.refuseIfMatched(request.body(), commenter);
         ProfilePostComment saved = stores.comments()
                 .save(new ProfilePostComment(post, commenter, request.body().trim(), Instant.now()));
         if (!postAuthor.getId().equals(commenter.getId())) {
             notificationService.notify(postAuthor, commenter, NotificationType.PROFILE_REPLY, null, null,
-                    commenter.getUsername() + " ha comentado tu publicación: " + excerpt(saved.getBody()));
+                    Notice.of("{0} ha comentado tu publicación: {1}", commenter.getUsername(),
+                            excerpt(saved.getBody())));
         }
         mentionService.notifyMentions(saved.getBody(), commenter, null, null);
-        return toDto(post, commenter);
+        ProfilePostDto dto = toDto(post, commenter);
+        return safety.screenWallComment(saved) ? dto.withSupportOffered() : dto;
     }
 
     /**
@@ -165,7 +184,7 @@ public class ProfilePostService {
             comment.setLikeCount(comment.getLikeCount() + 1);
             if (!comment.getAuthor().getId().equals(user.getId())) {
                 notificationService.notify(comment.getAuthor(), user, NotificationType.LIKE, null, null,
-                        "A " + user.getUsername() + " le gusta tu comentario.");
+                        Notice.of("A {0} le gusta tu comentario.", user.getUsername()));
             }
         }
         stores.comments().save(comment);
@@ -184,6 +203,7 @@ public class ProfilePostService {
         if (!isAuthor && !requester.isStaff()) {
             throw new ForbiddenException("Solo el autor o el equipo pueden editar esta publicación.");
         }
+        wordFilters.refuseIfMatched(request.body(), requester);
         post.setBody(request.body().trim());
         stores.posts().save(post);
         if (!isAuthor) {
@@ -272,7 +292,7 @@ public class ProfilePostService {
             LikeSummary summary = likes.getOrDefault(post.getId(), LikeSummary.NONE);
             rendered.add(new ProfilePostDto(post.getId(), post.getPublicKey(), cards.get(post.getAuthor().getId()),
                     post.getBody(), post.getLikeCount(), summary.likedByViewer(), summary.usernames(),
-                    commentsByPost.getOrDefault(post.getId(), List.of()), post.getCreatedAt()));
+                    commentsByPost.getOrDefault(post.getId(), List.of()), post.getCreatedAt(), false));
         }
         return rendered;
     }

@@ -31,7 +31,7 @@ class RevisionHistoryTest extends BaseIntegrationTest {
     void everyVersionOfAMessageKeepsItsAuthor() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String member = registerNamed("historial");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo con historial de revisiones",
                 "Mensaje inicial con historial.");
         long postId = postIdOf(threadId, memberToken, "Mensaje inicial con historial");
@@ -55,7 +55,7 @@ class RevisionHistoryTest extends BaseIntegrationTest {
     void theHistoryOfADeletedMessageSurvivesTheDeletion() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String member = registerNamed("historialborrado");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo cuyo mensaje se borra",
                 "Mensaje inicial del hilo.");
         postAs("/api/threads/" + threadId + "/posts", memberToken,
@@ -97,7 +97,7 @@ class RevisionHistoryTest extends BaseIntegrationTest {
     void presenceDoesNotWriteTheHistoryOfAnAccount() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String member = registerNamed("presencia");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
         Long memberId = jdbc.queryForObject("select id from users where username = ?", Long.class, member);
         String history = "/api/admin/records/users/" + memberId + "/history";
         int before = jsonOf(getAs(history, admin)).size();
@@ -128,7 +128,7 @@ class RevisionHistoryTest extends BaseIntegrationTest {
     void theHistoryIsForAdministratorsOnly() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String member = registerNamed("historialmiembro");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo de permisos del historial",
                 "Mensaje inicial de permisos.");
         long postId = postIdOf(threadId, memberToken, "Mensaje inicial de permisos");

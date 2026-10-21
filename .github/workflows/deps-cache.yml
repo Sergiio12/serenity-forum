@@ -58,6 +58,13 @@ jobs:
             -DincludeScope=test \
             -Dmdep.outputFile="$GITHUB_WORKSPACE/cache-bundle/classpath.txt"
           test -s "$GITHUB_WORKSPACE/cache-bundle/classpath.txt" || { echo "::error::No se generó el classpath"; exit 1; }
+          # La lista resuelta (grupo:artefacto:versión) permite aplicar la
+          # política de avisos Maven sin Maven: `make deps-check-maven` la lee
+          # del paquete cuando no hay `mvn` en la máquina.
+          mvn -B -q dependency:list \
+            -DincludeScope=runtime \
+            -DoutputFile="$GITHUB_WORKSPACE/cache-bundle/dependencies.txt"
+          test -s "$GITHUB_WORKSPACE/cache-bundle/dependencies.txt" || { echo "::error::No se generó la lista de dependencias"; exit 1; }
           ls "$GITHUB_WORKSPACE/cache-bundle/libs" | wc -l
 
       - name: Recoger las herramientas de comprobación
@@ -80,6 +87,21 @@ jobs:
                 <artifactId>junit-platform-console-standalone</artifactId>
                 <version>1.10.3</version>
               </dependency>
+              <!-- Cobertura por la vía offline (scripts-agent-ai/api-coverage.sh,
+                   ADR 0023): el agente y la CLI, la misma versión que el plugin
+                   del pom (jacoco.version). -->
+              <dependency>
+                <groupId>org.jacoco</groupId>
+                <artifactId>org.jacoco.agent</artifactId>
+                <version>0.8.15</version>
+                <classifier>runtime</classifier>
+              </dependency>
+              <dependency>
+                <groupId>org.jacoco</groupId>
+                <artifactId>org.jacoco.cli</artifactId>
+                <version>0.8.15</version>
+                <classifier>nodeps</classifier>
+              </dependency>
             </dependencies>
           </project>
           EOF
@@ -100,7 +122,7 @@ jobs:
       # descargar el paquete desde la interfaz sin clonar la rama.
       - name: Empaquetar el paquete
         run: |
-          tar czf libs.tar.gz -C cache-bundle libs tools classpath.txt
+          tar czf libs.tar.gz -C cache-bundle libs tools classpath.txt dependencies.txt
           tar czf jdk21.tar.gz -C cache-bundle jdk21
           split -b 55m -d --additional-suffix=.bin libs.tar.gz libs.tar.gz.part-
           split -b 55m -d --additional-suffix=.bin jdk21.tar.gz jdk21.tar.gz.part-

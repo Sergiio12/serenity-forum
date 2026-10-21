@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { FeedbackService } from '../../core/feedback.service';
@@ -7,6 +6,9 @@ import { AuthStore } from '../../core/auth-store';
 import { SanctionAppeal, SanctionView } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /**
  * Full-screen gate shown to sanctioned members while their ban is in force:
@@ -17,50 +19,49 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 @Component({
   selector: 'app-sanction-gate',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, FocusOnShowDirective],
+  imports: [CrisisLineComponent, AppIconComponent, FocusOnShowDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="gate-backdrop">
       <div class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" appFocusOnShow focusSelf>
 
         <header class="gate-header">
-          <p class="gate-eyebrow">Serenity · Estado de la cuenta</p>
-          <h1 id="gate-title">Cuenta suspendida</h1>
-          <p class="gate-lede">El equipo de moderación ha pausado tu acceso a la comunidad.
-            Aquí tienes el detalle completo y cómo pedir revisión.</p>
+          <p class="gate-eyebrow">{{ 'Serenity · Estado de la cuenta' | t }}</p>
+          <h1 id="gate-title">{{ 'Cuenta suspendida' | t }}</h1>
+          <p class="gate-lede">{{ 'El equipo de moderación ha pausado tu acceso a la comunidad. Aquí tienes el detalle completo y cómo pedir revisión.' | t }}</p>
         </header>
 
         @if (isPermanent()) {
           <p class="gate-permanent">
             <app-icon name="lock" [size]="14" />
-            <span><strong>Sanción permanente.</strong>
-              No tiene fecha de restablecimiento; solo un cambio de decisión del equipo la levanta.</span>
+            <span><strong>{{ 'Sanción permanente.' | t }}</strong>
+              {{ 'No tiene fecha de restablecimiento; solo un cambio de decisión del equipo la levanta.' | t }}</span>
           </p>
         } @else {
-          <section class="gate-countdown" aria-label="Tiempo restante de la sanción">
+          <section class="gate-countdown" [attr.aria-label]="'Tiempo restante de la sanción' | t">
             <div class="cd-head">
-              <span class="cd-label"><app-icon name="clock" [size]="13" /> Tiempo restante</span>
+              <span class="cd-label"><app-icon name="clock" [size]="13" /> {{ 'Tiempo restante' | t }}</span>
               <span class="cd-value">{{ remainingLabel() }}</span>
             </div>
-            <div class="cd-track" role="progressbar" aria-label="Parte de la sanción ya cumplida"
+            <div class="cd-track" role="progressbar" [attr.aria-label]="'Parte de la sanción ya cumplida' | t"
                  [attr.aria-valuenow]="elapsedPercent()" aria-valuemin="0" aria-valuemax="100">
               <span class="cd-fill" [style.width.%]="elapsedPercent()"></span>
             </div>
-            <p class="cd-ends">El acceso se restablece el <strong>{{ expiryLabel() }}</strong></p>
+            <p class="cd-ends">{{ 'El acceso se restablece el' | t }} <strong>{{ expiryLabel() }}</strong></p>
           </section>
         }
 
         <dl class="gate-facts">
           <div class="fact-wide">
-            <dt>Motivo</dt>
-            <dd>{{ sanction().reason ?? 'El equipo no dejó un motivo registrado.' }}</dd>
+            <dt>{{ 'Motivo' | t }}</dt>
+            <dd>{{ sanction().reason ?? ('El equipo no dejó un motivo registrado.' | t) }}</dd>
           </div>
           <div>
-            <dt>Emitida por</dt>
+            <dt>{{ 'Emitida por' | t }}</dt>
             <dd>&#64;{{ sanction().issuedByUsername ?? 'equipo' }}</dd>
           </div>
           <div>
-            <dt>Emitida el</dt>
+            <dt>{{ 'Emitida el' | t }}</dt>
             <dd>{{ issuedLabel() }}</dd>
           </div>
         </dl>
@@ -68,18 +69,18 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
         @if (sanction().isolatedFrom.length > 0) {
           <p class="isolated">
             <app-icon name="users" [size]="13" />
-            <span>Además, no puedes interactuar con: {{ sanction().isolatedFrom.join(', ') }}.</span>
+            <span>{{ 'Además, no puedes interactuar con: {names}.' | t: { names: sanction().isolatedFrom.join(', ') } }}</span>
           </p>
         }
 
         @if (sanction().appeal; as appeal) {
-          <section class="gate-appeal" aria-label="Estado de tu apelación">
-            <h2><app-icon name="reply" [size]="15" /> Tu apelación</h2>
+          <section class="gate-appeal" [attr.aria-label]="'Estado de tu apelación' | t">
+            <h2><app-icon name="reply" [size]="15" /> {{ 'Tu apelación' | t }}</h2>
             <ol class="appeal-steps">
               <li class="done">
                 <span class="step-dot" aria-hidden="true"><app-icon name="check" [size]="10" /></span>
                 <div class="step-body">
-                  <strong>Presentada</strong>
+                  <strong>{{ 'Presentada' | t }}</strong>
                   <span class="step-meta">{{ appealDate(appeal.createdAt) }}</span>
                 </div>
               </li>
@@ -88,9 +89,9 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
                   @if (appeal.status !== 'PENDING') { <app-icon name="check" [size]="10" /> }
                 </span>
                 <div class="step-body">
-                  <strong>{{ appeal.status === 'PENDING' ? 'En revisión' : 'Revisada por el equipo' }}</strong>
+                  <strong>{{ appeal.status === 'PENDING' ? ('En revisión' | t) : ('Revisada por el equipo' | t) }}</strong>
                   @if (appeal.status === 'PENDING' && appeal.assignedToUsername) {
-                    <span class="step-meta">La está mirando &#64;{{ appeal.assignedToUsername }}</span>
+                    <span class="step-meta">{{ 'La está mirando @{name}' | t: { name: appeal.assignedToUsername } }}</span>
                   }
                 </div>
               </li>
@@ -100,8 +101,8 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
                   @if (appeal.status !== 'PENDING') { <app-icon name="check" [size]="10" /> }
                 </span>
                 <div class="step-body">
-                  <strong>{{ appeal.status === 'PENDING' ? 'Resolución pendiente'
-                        : appeal.status === 'ACCEPTED' ? 'Aceptada' : 'Rechazada' }}</strong>
+                  <strong>{{ appeal.status === 'PENDING' ? ('Resolución pendiente' | t)
+                        : appeal.status === 'ACCEPTED' ? ('Aceptada' | t) : ('Rechazada' | t) }}</strong>
                   @if (appeal.resolvedAt) {
                     <span class="step-meta">{{ appealDate(appeal.resolvedAt) }}</span>
                   }
@@ -111,31 +112,32 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
             <p class="appeal-msg">«{{ appeal.message }}»</p>
             @if (appeal.resolutionNote) {
               <p class="appeal-answer">
-                <strong>Respuesta del equipo</strong>
+                <strong>{{ 'Respuesta del equipo' | t }}</strong>
                 {{ appeal.resolutionNote }}
               </p>
             }
             @if (appeal.status === 'REJECTED') {
-              <p class="appeal-note">Si necesitas aclarar algo más, el canal es escribir a
-                moderación&#64;serenity.local indicando tu nombre de cuenta.</p>
+              <p class="appeal-note">{{ 'Si necesitas aclarar algo más, el canal es escribir a moderación@serenity.local indicando tu nombre de cuenta.' | t }}</p>
             }
           </section>
         } @else {
-          <section class="gate-appeal" aria-label="Apelar la sanción">
-            <h2><app-icon name="reply" [size]="15" /> Apelar la sanción</h2>
-            <p class="appeal-hint">Cuéntanos por qué deberíamos revisarla: qué ocurrió, qué entendiste
-              mal o qué compromiso haces. La revisará el equipo que la emitió.</p>
-            <form class="appeal-form" (ngSubmit)="fileAppeal()">
-              <label class="sr-only" for="appeal-box">Tu apelación</label>
-              <textarea id="appeal-box" rows="5" maxlength="1000" [(ngModel)]="appealBox" name="appealBox"
-                        placeholder="Escribe tu apelación (mínimo 10 caracteres)…"></textarea>
+          <section class="gate-appeal" [attr.aria-label]="'Apelar la sanción' | t">
+            <h2><app-icon name="reply" [size]="15" /> {{ 'Apelar la sanción' | t }}</h2>
+            <p class="appeal-hint">{{ 'Cuéntanos por qué deberíamos revisarla: qué ocurrió, qué entendiste mal o qué compromiso haces. La revisará el equipo que la emitió.' | t }}</p>
+            <form class="appeal-form" (submit)="$event.preventDefault(); fileAppeal()">
+              <label class="sr-only" for="appeal-box">{{ 'Tu apelación' | t }}</label>
+              <!-- Sin FormsModule a propósito: la puerta vive en el cascarón y una
+                   caja de texto no justifica 54 kB de @angular/forms en el arranque. -->
+              <textarea id="appeal-box" rows="5" maxlength="1000" name="appealBox"
+                        [value]="appealBox()" (input)="appealBox.set(appealInput($event))"
+                        [attr.placeholder]="'Escribe tu apelación (mínimo 10 caracteres)…' | t"></textarea>
               <div class="appeal-foot">
                 <span class="char-count" [class.warn]="appealBox().length > 900">
                   {{ appealBox().length }}/1000
                 </span>
                 <button class="btn btn-primary" type="submit"
                         [disabled]="sending() || appealBox().trim().length < 10">
-                  {{ sending() ? 'Enviando…' : 'Enviar apelación' }}
+                  {{ sending() ? ('Enviando…' | t) : ('Enviar apelación' | t) }}
                 </button>
               </div>
             </form>
@@ -143,10 +145,9 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
         }
 
         <footer class="gate-footer">
-          <p class="gate-crisis">Si necesitas ayuda urgente, llama al
-            <strong><a href="tel:024">024</a></strong> (24&nbsp;h, gratuito).</p>
+          <p class="gate-crisis"><app-crisis-line lead="Si necesitas ayuda urgente:" /></p>
           <button type="button" class="btn btn-ghost btn-sm" (click)="logout()">
-            Cerrar sesión y volver a la entrada
+            {{ 'Cerrar sesión y volver a la entrada' | t }}
           </button>
         </footer>
       </div>
@@ -473,7 +474,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
       white-space: nowrap;
     }
 
-    @media (max-width: 560px) {
+    @media (max-width: 35em) {
       .gate { padding: 1.2rem 1.1rem 1rem; }
       .gate-facts { grid-template-columns: 1fr; }
       .cd-value { font-size: 1.55rem; }
@@ -485,12 +486,19 @@ export class SanctionGateComponent {
   readonly sanction = input.required<SanctionView>();
   readonly appealed = output<void>();
 
+  private readonly i18n = inject(I18nService);
+
   private readonly api = inject(ForumApi);
   private readonly toast = inject(FeedbackService);
   private readonly auth = inject(AuthStore);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly appealBox = signal('');
+
+  /** The text of the appeal box as typed (the form has no FormsModule, see the template). */
+  appealInput(event: Event): string {
+    return (event.target as HTMLTextAreaElement).value;
+  }
   readonly sending = signal(false);
 
   private readonly now = signal(Date.now());
@@ -554,13 +562,14 @@ export class SanctionGateComponent {
   }
 
   appealLabel(status: SanctionAppeal['status']): string {
-    return status === 'PENDING' ? 'en revisión' : status === 'ACCEPTED' ? 'aceptada' : 'rechazada';
+    return status === 'PENDING' ? this.i18n.t('en revisión')
+      : status === 'ACCEPTED' ? this.i18n.t('aceptada') : this.i18n.t('rechazada');
   }
 
   /** Ends the session so another account (or the login screen) takes over. */
   logout(): void {
     this.auth.logout();
-    this.toast.info('Sesión cerrada.');
+    this.toast.info(this.i18n.t('Sesión cerrada.'));
   }
 
   fileAppeal(): void {
@@ -572,12 +581,12 @@ export class SanctionGateComponent {
     this.api.createAppeal(message).subscribe({
       next: () => {
         this.sending.set(false);
-        this.toast.info('Apelación enviada. El equipo que te sancionó la revisará.');
+        this.toast.info(this.i18n.t('Apelación enviada. El equipo que te sancionó la revisará.'));
         this.appealed.emit();
       },
       error: (error) => {
         this.sending.set(false);
-        this.toast.error(error?.error?.message ?? 'No se pudo enviar la apelación.');
+        this.toast.error(error?.error?.message ?? this.i18n.t('No se pudo enviar la apelación.'));
       },
     });
   }
@@ -587,7 +596,7 @@ export class SanctionGateComponent {
     if (!value) {
       return '—';
     }
-    return new Intl.DateTimeFormat('es-ES',
+    return new Intl.DateTimeFormat(this.i18n.locale(),
         { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
         .format(new Date(value));
   }

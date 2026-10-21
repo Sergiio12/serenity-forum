@@ -1,13 +1,13 @@
-<app-breadcrumbs [items]="[{ label: 'Vigilados' }]" />
+<app-breadcrumbs [items]="[{ label: ('Vigilados' | t) }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="eye" [size]="18" /> Vigilados</h1>
+    <h1><app-icon name="eye" [size]="18" /> {{ 'Vigilados' | t }}</h1>
     <p class="subtitle">
       @if (!loading() && !failed()) {
-        {{ watched().totalElements }} {{ watched().totalElements === 1 ? 'hilo vigilado' : 'hilos vigilados' }}; los que tienen actividad nueva van marcados. Las etiquetas vigiladas avisan de los hilos nuevos.
+        {{ watched().totalElements === 1 ? ('1 hilo vigilado' | t) : ('{n} hilos vigilados' | t: { n: watched().totalElements }) }}; {{ 'los que tienen actividad nueva van marcados. Las etiquetas vigiladas avisan de los hilos nuevos.' | t }}
       } @else {
-        Los hilos y las etiquetas que sigues; los hilos con actividad nueva van marcados.
+        {{ 'Los hilos y las etiquetas que sigues; los hilos con actividad nueva van marcados.' | t }}
       }
     </p>
   </div>
@@ -16,12 +16,11 @@
 @if (tags(); as watchedTags) {
   <section class="card tags-card">
     <div class="card-header">
-      <h2><app-icon name="tag" [size]="14" /> Etiquetas vigiladas</h2>
-      <span class="muted">{{ watchedTags.length === 0 ? 'Ninguna todavía' : (watchedTags.length === 1 ? 'Una etiqueta' : watchedTags.length + ' etiquetas') }}</span>
+      <h2><app-icon name="tag" [size]="14" /> {{ 'Etiquetas vigiladas' | t }}</h2>
+      <span class="muted">{{ watchedTags.length === 0 ? ('Ninguna todavía' | t) : (watchedTags.length === 1 ? ('Una etiqueta' | t) : ('{n} etiquetas' | t: { n: watchedTags.length })) }}</span>
     </div>
     @if (watchedTags.length === 0) {
-      <p class="tags-empty muted">Vigila una etiqueta desde su página (botón «Vigilar etiqueta») y te avisaremos cuando
-        alguien abra un hilo nuevo que la lleve. <a routerLink="/etiquetas">Ver las etiquetas</a>.</p>
+      <p class="tags-empty muted">{{ 'Vigila una etiqueta desde su página (botón «Vigilar etiqueta») y te avisaremos cuando alguien abra un hilo nuevo que la lleve.' | t }} <a routerLink="/etiquetas">{{ 'Ver las etiquetas' | t }}</a>.</p>
     } @else {
       <ul class="tag-watch-list">
         @for (tag of watchedTags; track tag.slug) {
@@ -31,7 +30,7 @@
               <span class="tag-count">{{ tag.useCount }}</span>
             </a>
             <button class="tag-unwatch" type="button" (click)="unwatchTag(tag)"
-                    [attr.aria-label]="'Dejar de vigilar la etiqueta «' + tag.title + '»'" title="Dejar de vigilar">
+                    [attr.aria-label]="'Dejar de vigilar la etiqueta «{tag}»' | t: { tag: tag.title }" [attr.title]="'Dejar de vigilar' | t">
               <app-icon name="close" [size]="11" />
             </button>
           </li>
@@ -42,7 +41,7 @@
 }
 
 <section class="card">
-  <div class="card-header"><h2><app-icon name="eye" [size]="14" /> Hilos</h2></div>
+  <div class="card-header"><h2><app-icon name="eye" [size]="14" /> {{ 'Hilos' | t }}</h2></div>
   @if (loading()) {
     <div class="skeleton-block" aria-hidden="true"></div>
     <div class="skeleton-block" aria-hidden="true"></div>
@@ -50,15 +49,15 @@
   } @else if (failed()) {
     <div class="empty-state">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
-      <h3>No pudimos cargar tus hilos vigilados</h3>
-      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-      <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+      <h3>{{ 'No pudimos cargar tus hilos vigilados' | t }}</h3>
+      <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+      <button class="btn btn-ghost" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (watched().items.length === 0) {
     <div class="empty-state">
-      <app-icon name="eye" [size]="26" aria-hidden="true" />
-      <h3>No vigilas ningún hilo</h3>
-      <p>Usa el botón «Vigilar hilo» dentro de cualquier conversación para seguir su actividad. Los hilos que vigiles aparecerán aquí y podrás dejar de seguirlos desde esta misma lista.</p>
+      <app-illustration class="empty-art" name="seedling" />
+      <h3>{{ 'No vigilas ningún hilo' | t }}</h3>
+      <p>{{ 'Usa el botón «Vigilar hilo» dentro de cualquier conversación para seguir su actividad. Los hilos que vigiles aparecerán aquí y podrás dejar de seguirlos desde esta misma lista.' | t }}</p>
     </div>
   } @else {
     @for (entry of watched().items; track entry.thread.id) {
@@ -70,24 +69,24 @@
             @if (entry.hasNewActivity) {
               <a class="new-badge" [routerLink]="['/t', entry.thread.publicKey || entry.thread.id]"
                  [fragment]="entry.thread.lastPostKey ? 'post-' + entry.thread.lastPostKey : undefined"
-                 title="Ir a lo nuevo">NUEVO</a>
+                 [attr.title]="'Ir a lo nuevo' | t">{{ 'NUEVO' | t }}</a>
             }
           </div>
           <span class="muted">{{ entry.thread.categoryName }} · <a [routerLink]="['/miembros', entry.thread.author.username]" [appMemberCard]="entry.thread.author">{{ entry.thread.author.username }}</a>
-            · {{ entry.thread.replyCount }} {{ entry.thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}
+            · {{ entry.thread.replyCount === 1 ? ('1 respuesta' | t) : ('{n} respuestas' | t: { n: entry.thread.replyCount }) }}
             @if (entry.thread.lastPostAuthorUsername; as lastAuthor) {
-              · último de <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>&ngsp;<a class="last-when" [routerLink]="['/t', entry.thread.publicKey || entry.thread.id]"
+              · {{ 'último de' | t }} <a class="username-link" [routerLink]="['/miembros', lastAuthor]" [appMemberCard]="lastAuthor">{{ lastAuthor }}</a>&ngsp;<a class="last-when" [routerLink]="['/t', entry.thread.publicKey || entry.thread.id]"
                  [fragment]="entry.thread.lastPostKey ? 'post-' + entry.thread.lastPostKey : undefined"
-                 [title]="entry.hasNewActivity ? 'Ir a lo nuevo' : 'Ir al último mensaje'">{{ entry.thread.lastPostAt | timeAgo }}</a>
+                 [title]="entry.hasNewActivity ? ('Ir a lo nuevo' | t) : ('Ir al último mensaje' | t)">{{ entry.thread.lastPostAt | timeAgo }}</a>
             } @else {
               · {{ entry.thread.lastPostAt | timeAgo }}
             }
           </span>
         </div>
         <button class="btn btn-ghost btn-sm unwatch-btn" type="button" (click)="unwatch(entry)"
-                title="Dejar de vigilar" [attr.aria-label]="'Dejar de vigilar «' + entry.thread.title + '»'">
+                [attr.title]="'Dejar de vigilar' | t" [attr.aria-label]="'Dejar de vigilar «{title}»' | t: { title: entry.thread.title }">
           <app-icon name="eye-off" [size]="13" aria-hidden="true" />
-          Dejar de vigilar
+          {{ 'Dejar de vigilar' | t }}
         </button>
       </article>
     }

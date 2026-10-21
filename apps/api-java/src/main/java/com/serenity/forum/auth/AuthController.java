@@ -1,11 +1,13 @@
 package com.serenity.forum.auth;
 
+import com.serenity.forum.mail.MailTokenRequest;
 import com.serenity.forum.security.ClientIp;
 import com.serenity.forum.security.LoginRateGuard;
 import com.serenity.forum.user.SelfDto;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,20 +27,52 @@ public class AuthController {
 
     private final AuthService authService;
     private final LoginRateGuard rateGuard;
+    private final PasswordResetService passwordReset;
 
-    public AuthController(AuthService authService, LoginRateGuard rateGuard) {
+    public AuthController(AuthService authService, LoginRateGuard rateGuard, PasswordResetService passwordReset) {
         this.authService = authService;
         this.rateGuard = rateGuard;
+        this.passwordReset = passwordReset;
     }
 
     /**
      * Creates a new account.
      */
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request,
+            HttpServletRequest http) {
         rateGuard.checkRegister(ClientIp.of(http));
-        return authService.register(request, ClientIp.of(http));
+        AuthResponse response = authService.register(request, ClientIp.of(http));
+        // 202: taken, but the mailbox decides (ADR 0035). 201: the session is open.
+        return ResponseEntity.status(response.emailVerificationPending() ? HttpStatus.ACCEPTED : HttpStatus.CREATED)
+                .body(response);
+    }
+
+    /**
+     * "I forgot my password" (ADR 0036): always 202, whatever the identifier;
+     * the mailbox, if there is one, gets the link.
+     */
+    @PostMapping("/password-reset")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void requestPasswordReset(@Valid @RequestBody PasswordResetRequest request, HttpServletRequest http) {
+        rateGuard.checkPasswordReset(ClientIp.of(http));
+        passwordReset.request(request.identifier());
+    }
+
+    /** The link in the recovery mail: sets the new password and signs every device out. */
+    @PostMapping("/password-reset/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmRequest request,
+            HttpServletRequest http) {
+        rateGuard.checkPasswordReset(ClientIp.of(http));
+        passwordReset.confirm(request.token(), request.password());
+    }
+
+    /** The link in the verification mail: no session needed, the token is the proof. */
+    @PostMapping("/verify-email")
+    public AuthResponse verifyEmail(@Valid @RequestBody MailTokenRequest request, HttpServletRequest http) {
+        rateGuard.checkRegister(ClientIp.of(http));
+        return authService.verifyEmail(request.token());
     }
 
     /**
@@ -79,17 +113,23 @@ public class AuthController {
         return authService.setupTotp(principal.getUsername());
     }
 
-    /** Activates the second factor after one valid code. */
+    /**
+     * Activates the second factor after one valid code. The code guesses share
+     * the sign-in budget of the address and account (S-26): a stolen session
+     * must not be able to run through the six digits.
+     */
     @PostMapping("/2fa/enable")
     public void enableTotp(@AuthenticationPrincipal UserDetails principal,
-            @Valid @RequestBody TotpCodeRequest request) {
+            @Valid @RequestBody TotpCodeRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
         authService.enableTotp(principal.getUsername(), request.code());
     }
 
-    /** Deactivates the second factor; the current code proves ownership. */
+    /** Deactivates the second factor; the current code proves ownership. Same budget as above. */
     @PostMapping("/2fa/disable")
     public void disableTotp(@AuthenticationPrincipal UserDetails principal,
-            @Valid @RequestBody TotpCodeRequest request) {
+            @Valid @RequestBody TotpCodeRequest request, HttpServletRequest http) {
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
         authService.disableTotp(principal.getUsername(), request.code());
     }
 
@@ -107,7 +147,10 @@ public class AuthController {
      */
     @PostMapping("/change-password")
     public AuthResponse changePassword(@AuthenticationPrincipal UserDetails principal,
-            @Valid @RequestBody ChangePasswordRequest request) {
+            @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest http) {
+        // The current password is a credential proof: its guesses count
+        // against the sign-in budget of this address and account (S-26).
+        rateGuard.checkLogin(ClientIp.of(http), principal.getUsername());
         authService.changePassword(principal.getUsername(), request);
         return authService.issueSessionAfterPasswordChange(principal.getUsername());
     }

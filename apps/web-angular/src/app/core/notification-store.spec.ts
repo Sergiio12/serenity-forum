@@ -23,12 +23,20 @@ describe('NotificationStore', () => {
 
   let staff = false;
 
-  const buildStore = (http: Record<string, jest.Mock>) =>
-    TestBed.runInInjectionContext(() => new NotificationStore(
-      http as unknown as HttpClient,
-      { isAuthenticated: () => true, isStaff: () => staff } as unknown as AuthStore,
-      feedback as unknown as FeedbackService,
-    ));
+  const buildStore = (http: Record<string, jest.Mock>) => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: HttpClient, useValue: http },
+        {
+          provide: AuthStore,
+          useValue: { isAuthenticated: () => true, isStaff: () => staff, can: (key: string) => staff && key === 'moderation.audit' },
+        },
+        { provide: FeedbackService, useValue: feedback },
+      ],
+    });
+    return TestBed.runInInjectionContext(() => new NotificationStore());
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -59,7 +67,7 @@ describe('NotificationStore', () => {
       get: jest.fn()
         .mockReturnValueOnce(of({ count: 0 }))
         .mockReturnValueOnce(of({ count: 0 }))
-        .mockReturnValueOnce(of({ count: 7 }))
+        .mockReturnValueOnce(of({ count: 7, reports: 4, appeals: 1, quarantined: 2 }))
         .mockReturnValueOnce(of({ count: 0 }))
         .mockReturnValueOnce(of({ count: 0 }))
         .mockReturnValueOnce(throwError(() => new Error('down'))),
@@ -70,9 +78,27 @@ describe('NotificationStore', () => {
     expect(http.get).toHaveBeenLastCalledWith('/api/moderation/pending-count');
     expect(store.moderationPending()).toBe(7);
     expect(store.moderationBadge()).toBe('7');
+    // The staff bar reads the same answer split by queue.
+    expect(store.moderationQueues()).toEqual({ reports: 4, appeals: 1, quarantined: 2 });
 
     store.refresh();
     expect(store.moderationPending()).toBe(7);
+    expect(store.moderationQueues()).toEqual({ reports: 4, appeals: 1, quarantined: 2 });
+  });
+
+  it('an answer without the breakdown (older API) leaves the queues at zero', () => {
+    staff = true;
+    const http = {
+      get: jest.fn()
+        .mockReturnValueOnce(of({ count: 0 }))
+        .mockReturnValueOnce(of({ count: 0 }))
+        .mockReturnValueOnce(of({ count: 3 })),
+    };
+    const store = buildStore(http);
+
+    store.refresh();
+    expect(store.moderationPending()).toBe(3);
+    expect(store.moderationQueues()).toEqual({ reports: 0, appeals: 0, quarantined: 0 });
   });
 
   it('caps the badge label at 99+', () => {

@@ -104,6 +104,12 @@ describe('EventsComponent — calendario de la comunidad', () => {
     expect(feedback.warning).toHaveBeenCalled();
   });
 
+  it('escribe el mes con la inicial en mayúscula y la preposición en minúscula', () => {
+    const component = fixture.componentInstance;
+    component.month.set({ year: 2026, month: 10 });
+    expect(component.monthLabel()).toBe('Octubre de 2026');
+  });
+
   it('ofrece reintento cuando falla la carga mensual', () => {
     calendarFails = true;
     const failed = TestBed.createComponent(EventsComponent);

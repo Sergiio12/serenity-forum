@@ -9,9 +9,13 @@ import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.common.PageResponse;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostRepository;
+import com.serenity.forum.post.PostVisibility;
 import com.serenity.forum.profilepost.ProfilePost;
 import com.serenity.forum.profilepost.WallStores;
+import com.serenity.forum.safety.SafetySignalService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.common.i18n.MessageKey;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.user.ForumUser;
@@ -36,6 +40,9 @@ import java.time.Instant;
 @Service
 public class ModerationService {
 
+    /** Report category of a member worried about the author rather than the content. */
+    public static final String CATEGORY_CONCERN = "CONCERN";
+
     private static final String TARGET_REPORT = "DENUNCIA";
     /**
      * Same target type the sanctions use, so the notes about a member show up
@@ -58,13 +65,15 @@ public class ModerationService {
     private final ModerationCounters counters;
     private final WallStores wallStores;
     private final com.serenity.forum.access.AuditService audit;
+    private final SafetySignalService safety;
 
     @java.lang.SuppressWarnings("checkstyle:ParameterNumber")
     public ModerationService(ReportRepository reportRepository, ModerationLogRepository logRepository,
             MemberNoteRepository noteRepository,
             PostRepository postRepository, ForumThreadRepository threadRepository, UserRepository userRepository,
             NotificationService notificationService, ModerationCounters counters, WallStores wallStores,
-            com.serenity.forum.access.AuditService audit) {
+            com.serenity.forum.access.AuditService audit, SafetySignalService safety) {
+        this.safety = safety;
         this.reportRepository = reportRepository;
         this.logRepository = logRepository;
         this.noteRepository = noteRepository;
@@ -110,6 +119,9 @@ public class ModerationService {
         } else {
             Post post = postRepository.findWithRelationsById(request.postId())
                     .orElseThrow(() -> new NotFoundException("Mensaje", request.postId()));
+            // What the reporter cannot read, the reporter cannot report: the
+            // answer (with the excerpt) would otherwise show held content.
+            PostVisibility.require(post, reporter);
             if (post.getAuthor().isStaff()) {
                 throw new BadRequestException(
                         "Los mensajes del equipo del foro no se pueden denunciar. Escribe a la administración"
@@ -124,7 +136,13 @@ public class ModerationService {
             }
             report.setPost(post);
         }
-        return toDto(reportRepository.save(report));
+        ReportDto created = toDto(reportRepository.save(report));
+        if (CATEGORY_CONCERN.equals(report.getCategory())) {
+            // «Me preocupa esta persona»: besides the report, the team gets a
+            // signal in the safety queue, which is where support is organised.
+            safety.raiseFromReport(reporter, report.getPost(), report.getProfilePost(), request.reason());
+        }
+        return created;
     }
 
     /**
@@ -248,10 +266,11 @@ public class ModerationService {
             try {
                 actionEnum = ModAction.valueOf(action.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException ignored) {
-                throw new BadRequestException("Acción de auditoría desconocida: " + action);
+                throw new BadRequestException("Acción de auditoría desconocida: {0}", action);
             }
         }
-        String moderatorName = moderator == null || moderator.isBlank() ? null : moderator.trim();
+        String moderatorName = moderator == null || moderator.isBlank()
+                ? null : moderator.trim().toLowerCase(Locale.ROOT);
         Pageable pageRequest = Pagination.limited(page, size);
         Page<ModerationLog> entries = (actionEnum == null && moderatorName == null)
                 ? logRepository.findAllByOrderByCreatedAtDesc(pageRequest)
@@ -332,14 +351,13 @@ public class ModerationService {
 
     /**
      * Everything waiting for a human verdict (reports, appeals and held
-     * messages), as three counts instead of the whole dashboard: the staff
-     * navigation polls it alongside the notification badges.
+     * messages), as three counts plus their sum instead of the whole
+     * dashboard: the staff bar polls it alongside the notification badges.
      */
     @Transactional(readOnly = true)
-    public long pendingCount() {
-        return reportRepository.countByStatus(ReportStatus.OPEN)
-                + counters.openAppeals()
-                + postRepository.countByQuarantinedTrue();
+    public PendingCountDto pendingCount() {
+        return new PendingCountDto(reportRepository.countByStatus(ReportStatus.OPEN),
+                counters.openAppeals(), postRepository.countByQuarantinedTrue());
     }
 
     /**
@@ -372,24 +390,24 @@ public class ModerationService {
         report.setHandledBy(moderator);
         report.setHandledAt(Instant.now());
         reportRepository.save(report);
-        boolean resolved = status == ReportStatus.RESOLVED;
-        String verdict;
+        MessageKey outcome = MessageKey.of(status == ReportStatus.RESOLVED ? "resuelta" : "descartada");
+        Notice verdict;
         Post reportedPost = reportedPost(report);
         ProfilePost reportedWall = reportedWallPost(report);
         if (reportedPost != null) {
             String title = reportedPost.getThread().getTitle();
-            verdict = "Tu denuncia sobre «" + title + "» fue " + (resolved ? "resuelta." : "descartada.");
+            verdict = Notice.of("Tu denuncia sobre «{0}» fue {1}.", title, outcome);
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     reportedPost.getThread().getId(), title, verdict);
         } else if (reportedWall != null) {
-            String label = "el muro de @" + reportedWall.getOwner().getUsername();
-            verdict = "Tu denuncia sobre " + label + " fue " + (resolved ? "resuelta." : "descartada.");
+            verdict = Notice.of("Tu denuncia sobre el muro de @{0} fue {1}.", reportedWall.getOwner().getUsername(),
+                    outcome);
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     null, null, verdict);
         } else {
             // The reported content was deleted before the review: the verdict
             // still reaches the reporter, without a link to follow.
-            verdict = "Tu denuncia sobre un contenido eliminado fue " + (resolved ? "resuelta." : "descartada.");
+            verdict = Notice.of("Tu denuncia sobre un contenido eliminado fue {0}.", outcome);
             notificationService.notify(report.getReporter(), report.getHandledBy(), NotificationType.REPORT_CLOSED,
                     null, null, verdict);
         }
@@ -463,14 +481,17 @@ public class ModerationService {
     }
 
     private String normalizeCategory(String category) {
-        return "SPAM".equalsIgnoreCase(category) ? "SPAM" : "RULE_BREAK";
+        if ("SPAM".equalsIgnoreCase(category)) {
+            return "SPAM";
+        }
+        return CATEGORY_CONCERN.equalsIgnoreCase(category) ? CATEGORY_CONCERN : "RULE_BREAK";
     }
 
     private ReportStatus parseStatus(String status) {
         try {
             return ReportStatus.valueOf(status);
         } catch (IllegalArgumentException exception) {
-            throw new BadRequestException("Estado de denuncia desconocido: " + status);
+            throw new BadRequestException("Estado de denuncia desconocido: {0}", status);
         }
     }
 

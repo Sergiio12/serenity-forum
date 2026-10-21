@@ -1,0 +1,62 @@
+/* Notas del equipo sobre el miembro: privadas del staff. The card frame and
+   its header come from the global `.card` rules. */
+:host { display: block; }
+
+.staff-notes .card-body { display: flex; flex-direction: column; gap: 0.7rem; }
+
+.note-composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  /* `min-width: 0`: un <input> no encoge por debajo de su `size` en un flex y a
+     320 px empujaba el botón fuera de la pantalla (reflow, 1.4.10). */
+  input {
+    flex: 1 1 10rem;
+    min-width: 0;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--field-border);
+    border-radius: 8px;
+    background: var(--panel-raised);
+    color: var(--text);
+  }
+}
+
+.note-empty { margin: 0; font-size: 0.85rem; }
+
+.note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+
+  li {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.55rem 0.75rem;
+    background: var(--panel-raised);
+  }
+
+  p { margin: 0.25rem 0 0; font-size: 0.88rem; white-space: pre-wrap; }
+}
+
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+
+  .note-remove {
+    margin-left: auto;
+    border: none;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0.15rem;
+    border-radius: 6px;
+
+    &:hover { color: var(--danger, #c96f6f); }
+  }
+}

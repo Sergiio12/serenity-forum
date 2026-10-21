@@ -6,6 +6,11 @@ El dialecto que cubre es el del repositorio (H2 por Flyway):
   CONSTRAINT ck CHECK (…), CONSTRAINT fk FOREIGN KEY (…) REFERENCES t (c)
   [ON DELETE …], PRIMARY KEY (…), UNIQUE (…))``
 - ``ALTER TABLE t ADD COLUMN c TYPE …``  ·  ``ALTER TABLE t ALTER COLUMN c ...``
+  (``SET NOT NULL``, ``DROP NOT NULL``/``SET NULL``, ``SET DATA TYPE``/``TYPE``)
+- ``ALTER TABLE t DROP COLUMN c`` (una columna por sentencia, la grafía que
+  vale igual en H2 y en PostgreSQL)
+- ``ALTER TABLE t ALTER COLUMN a RENAME TO b`` (H2) y
+  ``ALTER TABLE t RENAME COLUMN a TO b`` (PostgreSQL, y también H2)
 - ``ALTER TABLE t ADD CONSTRAINT ... UNIQUE/PRIMARY KEY/FOREIGN KEY …``
 - ``CREATE [UNIQUE] INDEX i ON t (cols)``
 - Comentarios ``--`` y líneas removidas; macros ``IF NOT EXISTS`` ignoradas
@@ -29,8 +34,27 @@ _CREATE_TABLE = re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s*\
 _ALTER_ADD_COLUMN = re.compile(
     r"ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s+([\s\S]*)", re.I
 )
+_ALTER_DROP_COLUMN = re.compile(
+    r"ALTER\s+TABLE\s+(\w+)\s+DROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?(\w+)", re.I
+)
 _ALTER_SET_NOT_NULL = re.compile(
     r"ALTER\s+TABLE\s+(\w+)\s+ALTER\s+COLUMN\s+(\w+)\s+SET\s+NOT\s+NULL", re.I
+)
+# `DROP NOT NULL` (estándar) y `SET NULL` (grafía de H2) hacen lo mismo.
+_ALTER_DROP_NOT_NULL = re.compile(
+    r"ALTER\s+TABLE\s+(\w+)\s+ALTER\s+COLUMN\s+(\w+)\s+(?:DROP\s+NOT\s+NULL|SET\s+NULL)\b", re.I
+)
+_ALTER_SET_TYPE = re.compile(
+    r"ALTER\s+TABLE\s+(\w+)\s+ALTER\s+COLUMN\s+(\w+)\s+(?:SET\s+DATA\s+)?TYPE\s+([\s\S]+)", re.I
+)
+# Las dos grafías del renombrado: la de H2 (`ALTER COLUMN a RENAME TO b`) y la
+# estándar que entienden PostgreSQL y H2 (`RENAME COLUMN a TO b`). Son la misma
+# operación; que una no valga en PostgreSQL lo señala `dialect_findings`.
+_ALTER_RENAME_H2 = re.compile(
+    r"ALTER\s+TABLE\s+(\w+)\s+ALTER\s+COLUMN\s+(\w+)\s+RENAME\s+TO\s+(\w+)", re.I
+)
+_ALTER_RENAME_STD = re.compile(
+    r"ALTER\s+TABLE\s+(\w+)\s+RENAME\s+COLUMN\s+(\w+)\s+TO\s+(\w+)", re.I
 )
 _ALTER_ADD_CONSTRAINT = re.compile(
     r"ALTER\s+TABLE\s+(\w+)\s+ADD\s+CONSTRAINT\s+(\w+)\s+([\s\S]+)", re.I
@@ -215,12 +239,41 @@ def apply_alter_table(schema: Schema, statement: str) -> None:
         if column and table.column_named(column.name) is None:
             table.columns.append(column)
         return
+    drop_column = _ALTER_DROP_COLUMN.match(statement)
+    if drop_column:
+        table = schema.tables.get(drop_column.group(1))
+        gone = drop_column.group(2)
+        if table is not None:
+            table.columns = [c for c in table.columns if c.name != gone]
+            table.indexes = [i for i in table.indexes if not _index_mentions(i, gone)]
+        return
     set_not_null = _ALTER_SET_NOT_NULL.match(statement)
     if set_not_null:
         table = schema.tables.get(set_not_null.group(1))
         column = table.column_named(set_not_null.group(2)) if table else None
         if column:
             column.nullable = False
+        return
+    drop_not_null = _ALTER_DROP_NOT_NULL.match(statement)
+    if drop_not_null:
+        table = schema.tables.get(drop_not_null.group(1))
+        column = table.column_named(drop_not_null.group(2)) if table else None
+        if column:
+            column.nullable = True
+        return
+    set_type = _ALTER_SET_TYPE.match(statement)
+    if set_type:
+        table = schema.tables.get(set_type.group(1))
+        column = table.column_named(set_type.group(2)) if table else None
+        if column:
+            column.type = _extract_type(set_type.group(3).strip())
+        return
+    rename = _ALTER_RENAME_H2.match(statement) or _ALTER_RENAME_STD.match(statement)
+    if rename:
+        table = schema.tables.get(rename.group(1))
+        column = table.column_named(rename.group(2)) if table else None
+        if column:
+            column.name = rename.group(3)
         return
     constraint = _ALTER_ADD_CONSTRAINT.match(statement)
     if constraint:
@@ -249,6 +302,12 @@ def apply_alter_table(schema: Schema, statement: str) -> None:
                     if column:
                         column.unique = True
         return
+
+
+def _index_mentions(index: str, column: str) -> bool:
+    """Si el índice (`[UNIQUE ]nombre ON (a, b)`) cubre la columna: cae con ella."""
+    inside = index[index.find("(") + 1:index.rfind(")")]
+    return column in _csv(inside)
 
 
 def apply_statement(schema: Schema, statement: str) -> None:
@@ -288,3 +347,34 @@ def build_schema(migrations_dir: Path) -> tuple[Schema, list[tuple[int, str]]]:
             apply_statement(schema, statement)
         provenance.append((number, label))
     return schema, provenance
+
+
+# Grafías que H2 acepta y PostgreSQL rechaza. Una migración de la carpeta
+# PostgreSQL que las use fallará en producción al primer arranque; el intérprete
+# de arriba las entiende igual (para que el mapa salga bien), así que sin esta
+# lista la paridad estructural daría los dos esquemas por iguales y nadie se
+# enteraría hasta desplegar. La forma de comprobarlo de verdad es
+# `make postgres-smoke`; esto solo adelanta el aviso a milisegundos.
+_H2_ONLY = (
+    (re.compile(r"ALTER\s+COLUMN\s+\w+\s+RENAME\s+TO", re.I),
+     "`ALTER COLUMN … RENAME TO` es sintaxis de H2; PostgreSQL usa `RENAME COLUMN … TO`"),
+    (re.compile(r"ALTER\s+COLUMN\s+\w+\s+SET\s+NULL\b", re.I),
+     "`ALTER COLUMN … SET NULL` es sintaxis de H2; PostgreSQL usa `DROP NOT NULL`"),
+    (re.compile(r"\bAUTO_INCREMENT\b", re.I),
+     "`AUTO_INCREMENT` es sintaxis de H2/MySQL; PostgreSQL usa `GENERATED … AS IDENTITY`"),
+    (re.compile(r"\bIDENTITY\s*\(", re.I),
+     "`IDENTITY(…)` es sintaxis de H2; PostgreSQL usa `GENERATED … AS IDENTITY`"),
+)
+
+
+def dialect_findings(migrations_dir: Path) -> list[str]:
+    """Sentencias de la carpeta que PostgreSQL no aceptaría (una línea por hallazgo)."""
+    findings: list[str] = []
+    for file in sorted(migrations_dir.glob("*.sql"), key=lambda f: f.name):
+        if not MIGRATION_PATTERN.match(file.name):
+            continue
+        for statement in split_statements(file.read_text(encoding="utf-8")):
+            for pattern, reason in _H2_ONLY:
+                if pattern.search(statement):
+                    findings.append(f"- {file.name}: {reason}")
+    return findings

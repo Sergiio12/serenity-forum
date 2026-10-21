@@ -18,7 +18,11 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 import { boardIcon } from '../../core/board-icons';
+import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
+import { I18nService, tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Forum index with the XenForo structure: slim welcome notice, header panel
@@ -29,7 +33,7 @@ import { boardIcon } from '../../core/board-icons';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective],
+  imports: [TPipe, CrisisLineComponent, AppIconComponent, RouterLink, AvatarComponent, RelativeTimePipe, MemberHoverDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
@@ -37,6 +41,7 @@ import { boardIcon } from '../../core/board-icons';
 export class HomeComponent {
   private readonly api = inject(ForumApi);
   readonly auth = inject(AuthStore);
+  private readonly i18n = inject(I18nService);
 
   private readonly tagService = inject(TagService);
 
@@ -61,11 +66,11 @@ export class HomeComponent {
   readonly moodNote = signal('');
   readonly moodBusy = signal(false);
   readonly moodOptions = [
-    { value: 1, label: 'Muy bajo' },
-    { value: 2, label: 'Bajo' },
-    { value: 3, label: 'Normal' },
-    { value: 4, label: 'Bien' },
-    { value: 5, label: 'Genial' },
+    { value: 1, label: tk('Muy bajo') },
+    { value: 2, label: tk('Bajo') },
+    { value: 3, label: tk('Normal') },
+    { value: 4, label: tk('Bien') },
+    { value: 5, label: tk('Genial') },
   ];
 
   constructor() {
@@ -120,9 +125,9 @@ export class HomeComponent {
   moodLabel(): string {
     const value = this.pickedMood();
     if (value === null) {
-      return 'Toca un número para registrar cómo va tu día.';
+      return this.i18n.t('Toca un número para registrar cómo va tu día.');
     }
-    return this.moodOptions[value - 1].label;
+    return this.i18n.t(this.moodOptions[value - 1].label);
   }
 
   /** Saves (or updates) today's check-in; the summary comes back refreshed. */

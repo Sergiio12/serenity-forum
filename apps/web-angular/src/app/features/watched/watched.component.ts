@@ -10,6 +10,9 @@ import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.com
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { IllustrationComponent } from '../../shared/illustration/illustration.component';
 
 const PAGE_SIZE = 15;
 
@@ -19,13 +22,14 @@ const PAGE_SIZE = 15;
 @Component({
   selector: 'app-watched',
   standalone: true,
-  imports: [RouterLink, RelativeTimePipe, ThreadIconsComponent, MemberHoverDirective, AppIconComponent, PaginationComponent, BreadcrumbsComponent],
+  imports: [TPipe, RouterLink, RelativeTimePipe, ThreadIconsComponent, MemberHoverDirective, AppIconComponent, PaginationComponent, BreadcrumbsComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './watched.component.html',
   styleUrl: './watched.component.scss',
 })
 export class WatchedComponent implements OnInit {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly toast = inject(FeedbackService);
 
   readonly watched = signal<Page<WatchedThreadModel>>({
@@ -52,7 +56,7 @@ export class WatchedComponent implements OnInit {
     this.api.unwatchTag(tag.slug).subscribe({
       error: () => {
         this.tags.set(current);
-        this.toast.error('No se pudo dejar de vigilar la etiqueta.');
+        this.toast.error(this.i18n.t('No se pudo dejar de vigilar la etiqueta.'));
       },
     });
   }
@@ -104,7 +108,7 @@ export class WatchedComponent implements OnInit {
         const restored = [...current.items];
         restored.splice(Math.min(index, restored.length), 0, entry);
         this.watched.set({ ...current, items: restored, totalElements: current.totalElements + 1 });
-        this.toast.error('No se pudo dejar de vigilar el hilo.');
+        this.toast.error(this.i18n.t('No se pudo dejar de vigilar el hilo.'));
       },
     });
   }

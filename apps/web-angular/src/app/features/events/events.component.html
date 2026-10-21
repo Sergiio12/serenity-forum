@@ -1,79 +1,79 @@
-<app-breadcrumbs [items]="[{ label: 'Calendario de la comunidad' }]" />
+<app-breadcrumbs [items]="[{ label: 'Calendario de la comunidad' | t }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="calendar" [size]="18" /> Calendario de la comunidad</h1>
-    <p class="subtitle">Quedadas, charlas abiertas y pequeños espacios para encontrarnos con calma.</p>
+    <h1><app-icon name="calendar" [size]="18" /> {{ 'Calendario de la comunidad' | t }}</h1>
+    <p class="subtitle">{{ 'Quedadas, charlas abiertas y pequeños espacios para encontrarnos con calma.' | t }}</p>
   </div>
   @if (auth.isStaff()) {
     <button class="btn btn-primary" type="button" (click)="openCreate()">
-      <app-icon name="plus" [size]="14" /> Nuevo evento
+      <app-icon name="plus" [size]="14" /> {{ 'Nuevo evento' | t }}
     </button>
   }
 </div>
 
 <section class="card calendar-panel" aria-labelledby="calendar-month">
   <div class="calendar-toolbar">
-    <button class="icon-button" type="button" (click)="previousMonth()" aria-label="Mes anterior">
+    <button class="icon-button" type="button" (click)="previousMonth()" [attr.aria-label]="'Mes anterior' | t">
       <app-icon name="chevron-left" [size]="16" />
     </button>
     <h2 id="calendar-month">{{ monthLabel() }}</h2>
-    <button class="icon-button" type="button" (click)="nextMonth()" aria-label="Mes siguiente">
+    <button class="icon-button" type="button" (click)="nextMonth()" [attr.aria-label]="'Mes siguiente' | t">
       <app-icon name="chevron-right" [size]="16" />
     </button>
-    <button class="btn btn-ghost btn-sm today-button" type="button" (click)="goToToday()">Hoy</button>
+    <button class="btn btn-ghost btn-sm today-button" type="button" (click)="goToToday()">{{ 'Hoy' | t }}</button>
     <a class="btn btn-ghost btn-sm calendar-subscribe" href="/api/events/calendar.ics"
-       target="_blank" rel="noopener" aria-label="Añadir el calendario a otra aplicación">
-      <app-icon name="calendar" [size]="13" /> Añadir a mi calendario
+       target="_blank" rel="noopener" [attr.aria-label]="'Añadir el calendario a otra aplicación' | t">
+      <app-icon name="calendar" [size]="13" /> {{ 'Añadir a mi calendario' | t }}
     </a>
   </div>
 
   @if (formOpen()) {
-    <form class="event-form" (ngSubmit)="save()" aria-label="Editor de evento">
+    <form class="event-form" (ngSubmit)="save()" [attr.aria-label]="'Editor de evento' | t">
       <div class="form-heading">
         <div>
-          <h3>{{ editing() ? 'Editar evento' : 'Publicar un evento' }}</h3>
-          <p class="muted">Las horas se guardan como un instante y se muestran según tu zona horaria.</p>
+          <h3>{{ editing() ? ('Editar evento' | t) : ('Publicar un evento' | t) }}</h3>
+          <p class="muted">{{ 'Las horas se guardan como un instante y se muestran según tu zona horaria.' | t }}</p>
         </div>
-        <button class="icon-button" type="button" (click)="closeForm()" [disabled]="saving()" aria-label="Cerrar editor">
+        <button class="icon-button" type="button" (click)="closeForm()" [disabled]="saving()" [attr.aria-label]="'Cerrar editor' | t">
           <app-icon name="close" [size]="15" />
         </button>
       </div>
       <div class="form-grid">
         <label class="wide">
-          <span>Título</span>
-          <input name="title" type="text" maxlength="150" required [(ngModel)]="title" placeholder="Ej. Charla abierta sobre descanso" />
+          <span>{{ 'Título' | t }}</span>
+          <input name="title" type="text" maxlength="150" required [(ngModel)]="title" [attr.placeholder]="'Ej. Charla abierta sobre descanso' | t" />
         </label>
         <label class="wide">
-          <span>Descripción</span>
+          <span>{{ 'Descripción' | t }}</span>
           <textarea name="description" rows="4" maxlength="4000" required [(ngModel)]="description"
-                    placeholder="Cuenta qué haremos y qué puede esperar quien se apunte."></textarea>
+                    [attr.placeholder]="'Cuenta qué haremos y qué puede esperar quien se apunte.' | t"></textarea>
         </label>
         <label>
-          <span>Empieza</span>
+          <span>{{ 'Empieza' | t }}</span>
           <input name="startsAt" type="datetime-local" required [(ngModel)]="startsAt" />
         </label>
         <label>
-          <span>Termina <small>(opcional)</small></span>
+          <span>{{ 'Termina' | t }} <small>{{ '(opcional)' | t }}</small></span>
           <input name="endsAt" type="datetime-local" [(ngModel)]="endsAt" />
         </label>
         <label>
-          <span>Lugar <small>(opcional)</small></span>
-          <input name="location" type="text" maxlength="200" [(ngModel)]="location" placeholder="Sala común o dirección" />
+          <span>{{ 'Lugar' | t }} <small>{{ '(opcional)' | t }}</small></span>
+          <input name="location" type="text" maxlength="200" [(ngModel)]="location" [attr.placeholder]="'Sala común o dirección' | t" />
         </label>
         <label>
-          <span>Enlace de reunión <small>(opcional)</small></span>
-          <input name="meetingUrl" type="url" maxlength="500" [(ngModel)]="meetingUrl" placeholder="https://…" />
+          <span>{{ 'Enlace de reunión' | t }} <small>{{ '(opcional)' | t }}</small></span>
+          <input name="meetingUrl" type="url" maxlength="500" [(ngModel)]="meetingUrl" [attr.placeholder]="'https://…' | t" />
         </label>
         <label class="check-label wide">
           <input name="cancelled" type="checkbox" [(ngModel)]="cancelled" />
-          <span>Marcar como cancelado sin retirarlo del calendario</span>
+          <span>{{ 'Marcar como cancelado sin retirarlo del calendario' | t }}</span>
         </label>
       </div>
       <div class="form-actions">
-        <button class="btn btn-ghost" type="button" (click)="closeForm()" [disabled]="saving()">Cancelar</button>
+        <button class="btn btn-ghost" type="button" (click)="closeForm()" [disabled]="saving()">{{ 'Cancelar' | t }}</button>
         <button class="btn btn-primary" type="submit" [disabled]="saving()">
-          {{ saving() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Publicar evento' }}
+          {{ saving() ? ('Guardando…' | t) : editing() ? ('Guardar cambios' | t) : ('Publicar evento' | t) }}
         </button>
       </div>
     </form>
@@ -85,17 +85,17 @@
   } @else if (failed()) {
     <div class="empty-state">
       <app-icon name="warn" [size]="26" aria-hidden="true" />
-      <h3>No pudimos cargar el calendario</h3>
-      <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-      <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+      <h3>{{ 'No pudimos cargar el calendario' | t }}</h3>
+      <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+      <button class="btn btn-ghost" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
     </div>
   } @else if (events().length === 0) {
     <div class="empty-state calendar-empty">
-      <app-icon name="calendar" [size]="28" aria-hidden="true" />
-      <h3>Este mes todavía está tranquilo</h3>
-      <p>Cuando haya una quedada o charla, aparecerá aquí con toda la información para participar.</p>
+      <app-illustration class="empty-art" name="seedling" />
+      <h3>{{ 'Este mes todavía está tranquilo' | t }}</h3>
+      <p>{{ 'Cuando haya una quedada o charla, aparecerá aquí con toda la información para participar.' | t }}</p>
       @if (auth.isStaff()) {
-        <button class="btn btn-ghost" type="button" (click)="openCreate()">Añadir el primer evento</button>
+        <button class="btn btn-ghost" type="button" (click)="openCreate()">{{ 'Añadir el primer evento' | t }}</button>
       }
     </div>
   } @else {
@@ -110,9 +110,9 @@
             <div class="event-title-line">
               <h3>{{ event.title }}</h3>
               @if (event.cancelled) {
-                <span class="status-chip cancelled-chip">Cancelado</span>
+                <span class="status-chip cancelled-chip">{{ 'Cancelado' | t }}</span>
               } @else if (isPast(event)) {
-                <span class="status-chip">Celebrado</span>
+                <span class="status-chip">{{ 'Celebrado' | t }}</span>
               }
             </div>
             <p class="event-description">{{ event.description }}</p>
@@ -123,13 +123,13 @@
               }
               @if (event.meetingUrl) {
                 <a [href]="event.meetingUrl" target="_blank" rel="noopener noreferrer">
-                  <app-icon name="link" [size]="13" /> Entrar en la reunión
+                  <app-icon name="link" [size]="13" /> {{ 'Entrar en la reunión' | t }}
                 </a>
               }
             </div>
             <div class="event-organizer">
               <app-avatar [username]="event.organizer.username" [avatarUrl]="event.organizer.avatarUrl" [size]="24" />
-              <span>Organiza <a [routerLink]="['/miembros', event.organizer.username]" [appMemberCard]="event.organizer">
+              <span>{{ 'Organiza' | t }} <a [routerLink]="['/miembros', event.organizer.username]" [appMemberCard]="event.organizer">
                 {{ event.organizer.username }}</a></span>
             </div>
           </div>
@@ -151,4 +151,4 @@
   }
 </section>
 
-<p class="calendar-note muted"><app-icon name="leaf" [size]="14" /> Si participas, cuida tus límites: acudir es una invitación, nunca una obligación.</p>
+<p class="calendar-note muted"><app-icon name="leaf" [size]="14" /> {{ 'Si participas, cuida tus límites: acudir es una invitación, nunca una obligación.' | t }}</p>

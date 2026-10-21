@@ -17,6 +17,7 @@ describe('Guardias de acceso', () => {
   let authenticated: boolean;
   let staff: boolean;
   let admin: boolean;
+  let delegated: boolean;
   let router: Router;
 
   const run = <T>(fn: (...args: unknown[]) => T): T => TestBed.runInInjectionContext(() => fn());
@@ -25,6 +26,7 @@ describe('Guardias de acceso', () => {
     authenticated = false;
     staff = false;
     admin = false;
+    delegated = false;
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -37,6 +39,7 @@ describe('Guardias de acceso', () => {
             isAuthenticated: () => authenticated,
             isStaff: () => staff,
             isAdmin: () => admin,
+            canModerate: () => staff || delegated,
           },
         },
       ],
@@ -61,16 +64,19 @@ describe('Guardias de acceso', () => {
     expect(urlOf(redirect)).toBe('/login?returnUrl=%2Fvigilados%3Fpage%3D2');
   });
 
-  it('staffGuard solo abre la puerta al equipo: STAFF o ADMIN', () => {
+  it('staffGuard abre la puerta a quien puede moderar: el equipo o un miembro con permiso delegado', () => {
     staff = true;
     expect(run(() => staffGuard({} as never, {} as never))).toBe(true);
 
     staff = false;
     const redirect = run(() => staffGuard({} as never, {} as never));
     expect(urlOf(redirect)).toBe('/');
-    // Un miembro con sesión pero sin rango de equipo tampoco pasa.
+    // Un miembro con sesión pero sin rango ni permiso tampoco pasa.
     authenticated = true;
     expect(urlOf(run(() => staffGuard({} as never, {} as never)))).toBe('/');
+    // Con una clave `moderation.*` delegada (S-27) sí: la API ya le deja (B-72).
+    delegated = true;
+    expect(run(() => staffGuard({} as never, {} as never))).toBe(true);
   });
 
   it('adminGuard solo deja entrar a ADMIN; el equipo de apoyo se queda fuera', () => {

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "serenity-schema-map"
-version = "1.0.0"
+version = "1.2.0"
 description = "Mapa vivo del esquema de Serenity Forum: lee las migraciones Flyway y genera la documentación del esquema actual (texto, Markdown y Mermaid)"
 readme = "README.md"
 requires-python = ">=3.10"

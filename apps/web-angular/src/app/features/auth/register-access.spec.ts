@@ -50,6 +50,7 @@ describe('RegisterComponent access rules', () => {
     component.email.set('nueva@test.local');
     component.password.set('Password123');
     component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
     component.submit();
 
     expect(component.error()).toContain('código de invitación');
@@ -64,9 +65,10 @@ describe('RegisterComponent access rules', () => {
     component.password.set('Password123');
     component.inviteCode.set(' AB2C-3DEF-4GHK ');
     component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
     component.submit();
 
-    expect(registerSpy).toHaveBeenCalledWith('nueva_miembro', 'nueva@test.local', 'Password123', 'AB2C-3DEF-4GHK');
+    expect(registerSpy).toHaveBeenCalledWith('nueva_miembro', 'nueva@test.local', 'Password123', 'AB2C-3DEF-4GHK', true);
   });
 
   it('rejects weak passwords before talking to the API', () => {
@@ -76,6 +78,7 @@ describe('RegisterComponent access rules', () => {
     component.email.set('nueva@test.local');
     component.password.set('solominusculas1');
     component.acceptsRules.set(true);
+    component.confirmsAge.set(true);
     component.submit();
 
     expect(component.passwordInvalid()).toBe(true);

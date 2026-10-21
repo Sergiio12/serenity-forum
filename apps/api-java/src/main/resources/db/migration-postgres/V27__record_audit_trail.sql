@@ -218,7 +218,7 @@ ALTER TABLE word_filters ADD COLUMN IF NOT EXISTS deleted_by BIGINT;
 -- invitación (VARCHAR(20) desde V18). Pasa a llamarse `created_by_name` para que
 -- `created_by` signifique lo mismo en las 44 tablas: el identificador del autor.
 -- El contrato de la API no cambia (`InviteDto.createdBy` sigue siendo el nombre).
-ALTER TABLE invite_codes ALTER COLUMN created_by RENAME TO created_by_name;
+ALTER TABLE invite_codes RENAME COLUMN created_by TO created_by_name;
 
 ALTER TABLE invite_codes ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE invite_codes ADD COLUMN IF NOT EXISTS created_by BIGINT;

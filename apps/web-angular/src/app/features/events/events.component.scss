@@ -20,6 +20,7 @@
 .calendar-toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 14px 16px;
   border-bottom: 1px solid var(--line);
@@ -30,15 +31,17 @@
     margin: 0;
     color: var(--text-strong);
     font-size: 1.05rem;
-    text-transform: capitalize;
   }
 }
 
+/* Misma altura que los `.btn-sm` de al lado (28 px) y sin encoger: un
+   botón de 18 px de ancho apretado por el flex no es un botón. */
 .icon-button {
   display: inline-grid;
   place-items: center;
-  width: 31px;
-  height: 31px;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm, 5px);
@@ -71,6 +74,20 @@
   margin-left: 2px;
   white-space: nowrap;
   text-decoration: none;
+}
+
+/* En un móvil el enlace del calendario baja a su propia fila, a la derecha,
+   en vez de desbordar la pantalla. */
+@media (max-width: 40em) {
+  .calendar-toolbar {
+    h2 { flex: 1 1 auto; }
+
+    .calendar-subscribe {
+      flex: 0 0 100%;
+      margin-left: 0;
+      justify-content: center;
+    }
+  }
 }
 
 .event-form {
@@ -269,7 +286,7 @@
   font-size: 0.82rem;
 }
 
-@media (max-width: 620px) {
+@media (max-width: 38.75em) {
   .page-head {
     align-items: stretch;
     gap: 10px;

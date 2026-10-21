@@ -14,7 +14,7 @@
   gap: 0.4rem;
   flex-wrap: wrap;
 
-  @media (max-width: 560px) {
+  @media (max-width: 35em) {
     width: 100%;
 
     .btn { flex: 1 1 auto; justify-content: center; }
@@ -23,57 +23,11 @@
 
 .posts { display: grid; gap: 0.9rem; }
 
-/* Franja de moderación separada de las acciones de miembro, igual que en
-   el perfil: etiqueta a la izquierda y acciones compactas a la derecha. */
-.mod-strip {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.45rem;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.35rem 0.6rem;
-  margin-bottom: 0.9rem;
-  box-shadow: var(--shadow-soft);
-
-  .mod-strip-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    color: var(--text-faint);
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-right: auto;
-  }
-}
-
-.mod-strip-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-soft);
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0.32rem 0.7rem;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background-color 0.15s var(--ease-out, ease), color 0.15s var(--ease-out, ease);
-
-  &:hover { color: var(--warn); background: var(--warn-soft); }
-
-  &.danger:hover { color: var(--danger-text); background: var(--danger-soft); }
-
-  &.restore:hover { color: var(--brand); background: var(--brand-soft); }
-}
-
 .post {
-  animation: fade-up 0.25s var(--ease-out, ease) both;
+  /* `backwards`, no `both`: con `both` el transform final (aunque sea identidad)
+     se queda aplicado y crea un contexto de apilamiento, de modo que el menú
+     «…» (z-index 40) quedaba debajo del mensaje siguiente y no se podía pulsar. */
+  animation: fade-up 0.25s var(--ease-out, ease) backwards;
   transition: border-color 0.16s ease, box-shadow 0.2s var(--ease-out, ease);
 
   &:hover {
@@ -84,7 +38,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 
-  @media (min-width: 820px) {
+  @media (min-width: 51.25em) {
     grid-template-columns: 190px minmax(0, 1fr);
   }
 }
@@ -108,7 +62,7 @@
     &:hover { color: var(--accent); }
   }
 
-  @media (min-width: 820px) {
+  @media (min-width: 51.25em) {
     grid-template-columns: 1fr;
     border-radius: var(--radius) 0 0 var(--radius);
   }
@@ -118,30 +72,56 @@
    como hace XenForo en su vista estrecha. La tarjeta extendida (estadísticas
    y medallas) se lee en el perfil; aquí repetirla bajo cada mensaje empuja el
    contenido varias pantallas hacia abajo. */
-@media (max-width: 819px) {
+@media (max-width: 51.1875em) {
   .postbit {
-    display: flex;
-    flex-wrap: wrap;
+    /* Avatar a la izquierda; a su derecha el nombre con la chapa y, debajo,
+       la presencia: dos líneas de texto a la altura del avatar, en vez de
+       una fila de nombre y otra de «visto hace…». */
+    display: grid;
+    /* Nombre y chapa pueden encoger las dos (minmax(0, …)): cuando no caben,
+       la rejilla reparte el ancho por igual y la más corta se queda entera;
+       la otra se recorta con puntos suspensivos (U-49). */
+    grid-template-columns: auto minmax(0, max-content) minmax(0, max-content);
+    gap: 0.1rem 0.6rem;
     align-items: center;
-    justify-content: flex-start;
-    gap: 0.4rem 0.6rem;
+    justify-items: start;
+    justify-content: start; /* sin 1fr, el hueco sobrante no ensancha la columna del avatar */
     padding: 0.55rem 0.9rem;
     text-align: left;
+
+    app-avatar { grid-column: 1; grid-row: 1 / span 2; }
+
+    .username {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: end;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    app-rank-badge { grid-column: 3; grid-row: 1; align-self: end; min-width: 0; max-width: 100%; }
+    .presence-chip { grid-column: 2 / -1; grid-row: 2; align-self: start; }
 
     .postbit-stats,
     .medals { display: none; }
   }
 }
 
+/* Tres contadores en una fila (cifra sobre rótulo): la ficha del autor marca
+   la altura mínima de cada mensaje y tres filas apiladas dejaban un hueco
+   bajo cada respuesta corta. */
 .postbit-stats {
-  margin: 0.4rem 0 0;
+  margin: 0.3rem 0 0;
   display: grid;
-  gap: 0.15rem;
-  font-size: 0.78rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem;
+  width: 100%;
 
-  div { display: flex; gap: 0.4rem; justify-content: space-between; }
-  dt { color: var(--text-faint); margin: 0; }
-  dd { margin: 0; color: var(--text-soft); font-weight: 600; }
+  div { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  dt { order: 2; margin: 0; color: var(--text-faint); font-size: 0.64rem; letter-spacing: 0.02em; white-space: nowrap; }
+  dd { order: 1; margin: 0; color: var(--text-soft); font-weight: 700; font-size: 0.9rem; line-height: 1.15; }
 }
 
 .presence-chip {
@@ -165,8 +145,9 @@
   .content {
     white-space: pre-wrap;
     overflow-wrap: break-word;
-    font-size: 0.98rem;
-    line-height: 1.65;
+    font-size: 1.02rem;
+    line-height: 1.7;
+    max-width: 72ch; /* medida de lectura: las líneas largas cansan */
     color: var(--text-strong);
   }
 }
@@ -184,6 +165,20 @@
   margin-top: auto;
   padding-top: 0.6rem;
   border-top: 1px solid var(--line);
+}
+
+/* Moderación en línea: la casilla del equipo y el mensaje marcado. */
+.mod-pick {
+  width: 15px;
+  height: 15px;
+  margin: 0 0.15rem 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.post.picked {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .post-head {
@@ -222,16 +217,21 @@
   flex-wrap: wrap;
 }
 
+/* Los contadores de reacción son botones de la misma barra que «Dar las
+   gracias»: 30 px de alto y el mismo radio (U-38; antes píldoras de 23 px,
+   por debajo del objetivo mínimo de 24 px y más bajas que sus vecinos). */
 .reaction-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  height: 30px;
   border: 1px solid var(--line-strong);
   background: var(--panel);
   color: var(--text-muted);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
+  font: inherit;
   font-size: 0.82rem;
-  padding: 0.18rem 0.6rem;
+  padding: 0 0.6rem;
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease,
     transform 0.15s var(--ease-out, ease);
@@ -240,20 +240,22 @@
 
   &:active { transform: scale(0.94); }
 
+  /* Color por tipo de reacción, estilo XenForo 2 */
+  &.r-LIKE { color: var(--reaction-like); }
+  &.r-LOVE { color: var(--reaction-love); }
+  &.r-HAHA { color: var(--reaction-haha); }
+  &.r-WOW { color: var(--reaction-wow); }
+  &.r-SAD { color: var(--reaction-sad); }
+  &.r-ANGRY { color: var(--reaction-angry); }
+
+  /* La reacción propia va después de los colores por tipo: sobre el tinte del acento el azul
+     de «Me gusta» caía a 4.17:1 en oscuro; el acento sobre su propio tinte está auditado. */
   &.mine {
     border-color: var(--accent-bright);
-    color: var(--accent-bright);
+    color: var(--accent);
     background: var(--accent-soft);
     font-weight: 600;
   }
-
-  /* Color por tipo de reacción, estilo XenForo 2 */
-  &.r-LIKE { color: #4a89dc; }
-  &.r-LOVE { color: #e0393e; }
-  &.r-HAHA { color: #d69e2e; }
-  &.r-WOW { color: #17a2b8; }
-  &.r-SAD { color: #7c8aa0; }
-  &.r-ANGRY { color: #e0652e; }
 
   /* La propia reacción elegida mantiene su color de tipo. */
 }
@@ -278,11 +280,20 @@
   font-size: 0.78rem;
 }
 
+/* La barra de acciones de un mensaje habla un solo idioma: 30 px de alto,
+   el mismo radio y el mismo cuerpo de letra en cada botón, con o sin borde. */
 .thanks-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
   border: 1px solid var(--line-strong);
   background: var(--panel);
-  border-radius: 999px;
-  padding: 0.18rem 0.6rem;
+  border-radius: var(--radius-sm);
+  padding: 0 0.6rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text-muted);
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease,
     transform 0.15s var(--ease-out, ease);
@@ -305,12 +316,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  height: 30px;
   border: none;
   background: transparent;
   color: var(--text-faint);
   font: inherit;
-  font-size: 0.78rem;
-  padding: 0.1rem 0.3rem;
+  font-size: 0.82rem;
+  padding: 0 0.45rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease;
@@ -321,22 +333,30 @@
 .picker-anchor { position: relative; display: inline-flex; }
 
 .picker-btn {
-  border: 1px solid var(--line-strong);
-  background: var(--panel);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 0.45rem;
+  border: none;
+  background: none;
   border-radius: var(--radius-sm);
-  color: var(--text-muted);
+  color: var(--text-faint);
   font-size: 0.82rem;
-  padding: 0.22rem 0.6rem;
   cursor: pointer;
 
-  &:hover { border-color: var(--text-faint); color: var(--accent); }
+  &:hover { color: var(--accent); background: var(--accent-soft); }
+
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 }
 
 .picker {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
-  transform: translateX(-50%);
+  /* Centrado en su botón; si asoma por un borde, appKeepOnScreen lo corrige (U-50). */
+  transform: translateX(calc(-50% + var(--keep-on-screen-shift, 0px)));
   z-index: 40;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -365,12 +385,12 @@
 
   &:hover { background: var(--panel-raised); }
 
-  &.r-LIKE { color: #4a89dc; }
-  &.r-LOVE { color: #e0393e; }
-  &.r-HAHA { color: #d69e2e; }
-  &.r-WOW { color: #17a2b8; }
-  &.r-SAD { color: #7c8aa0; }
-  &.r-ANGRY { color: #e0652e; }
+  &.r-LIKE { color: var(--reaction-like); }
+  &.r-LOVE { color: var(--reaction-love); }
+  &.r-HAHA { color: var(--reaction-haha); }
+  &.r-WOW { color: var(--reaction-wow); }
+  &.r-SAD { color: var(--reaction-sad); }
+  &.r-ANGRY { color: var(--reaction-angry); }
 
   &.mine { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-bright); }
 }
@@ -467,30 +487,6 @@
 
 .login-invite { text-align: center; color: var(--text-soft); }
 
-.staff-panel {
-  margin: 0.8rem 0 1.2rem;
-
-  h3 {
-    margin: 0 0 0.7rem;
-    font-size: 0.95rem;
-    color: var(--text-strong);
-  }
-
-  label {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin: 0 0.7rem 0.5rem 0;
-    color: var(--text-muted);
-    font-size: 0.82rem;
-
-    input,
-    select {
-      min-width: 15rem;
-    }
-  }
-}
-
 .report-btn {
   display: inline-flex;
   align-items: center;
@@ -552,33 +548,6 @@
   }
 }
 
-.report-dialog {
-  h3 {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 0.4rem;
-    color: var(--text-strong);
-  }
-
-  .muted {
-    font-size: 0.85rem;
-    line-height: 1.5;
-  }
-
-  textarea {
-    width: 100%;
-    margin-top: 0.6rem;
-  }
-}
-
-.report-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6rem;
-  margin-top: 0.8rem;
-}
-
 .pinned-badge {
   display: inline-flex;
   align-items: center;
@@ -590,51 +559,6 @@
   font-size: 0.74rem;
   font-weight: 600;
 }
-
-.report-categories {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-top: 0.7rem;
-}
-
-.report-category {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--panel-soft, var(--panel));
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-
-  &:hover {
-    border-color: var(--accent-bright);
-  }
-
-  &.selected {
-    border-color: var(--accent);
-    background: var(--accent-soft, rgba(0, 116, 204, 0.08));
-
-    .report-category-label {
-      color: var(--accent);
-    }
-  }
-}
-
-.report-category-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.report-category-hint {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-
 
 .solved-badge {
   display: inline-flex;
@@ -679,9 +603,12 @@
   border: none;
   background: none;
   color: var(--text-faint);
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   cursor: pointer;
+  /* 24 px de objetivo sin mover la línea de metadatos: el alto extra se compensa con margen negativo. */
+  min-height: 24px;
   padding: 2px 4px;
+  margin-block: -3px;
   border-radius: 4px;
 
   &:hover {
@@ -715,7 +642,7 @@
   border: 1px dashed var(--line);
   border-radius: 8px;
   color: var(--text-faint);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 // ---- Barra de selección multi-cita ----
@@ -729,7 +656,7 @@
   border-left: 3px solid var(--accent);
   border-radius: 6px;
   background: rgb(10 149 255 / 6%);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .report-btn.active {
@@ -741,10 +668,6 @@
     color: #fff;
     background: var(--accent-bright, #0a95ff);
   }
-}
-
-.decorate-dialog {
-  width: min(520px, 100%);
 }
 
 /* ---- Aviso de nuevas respuestas (sin recargar la página) ---- */
@@ -829,7 +752,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   .post-menu {
     position: fixed;
     top: auto;
@@ -844,39 +767,31 @@
 
   .hide-mobile { display: none; }
 
-  /* Pie del mensaje en móvil: las reacciones y su selector en una fila,
-     puntuación y «quién reaccionó» debajo, y las acciones a la derecha en
-     su propia fila, en vez de un revoltijo de cinco alturas. */
+  /* Pie del mensaje en móvil, en DOS filas: arriba los contadores, «Dar las
+     gracias», el selector y «quién reaccionó» (solo icono: conserva título y
+     nombre accesible); abajo la puntuación a la izquierda y las acciones a la
+     derecha. La zona de reacciones se disuelve (display: contents) para que
+     la puntuación pueda cambiar de fila; el salto lo pone un pseudoelemento. */
   .post-foot {
     flex-wrap: wrap;
     row-gap: 0.35rem;
+
+    &::before { content: ''; flex-basis: 100%; height: 0; order: 2; }
   }
 
   .reaction-zone {
-    flex: 1 1 100%;
+    display: contents;
 
-    .picker-anchor { order: 1; }
-    .score, .reactors-btn { order: 2; }
+    > * { order: 1; }
+    .score { order: 3; }
   }
 
+  .reactors-btn { gap: 0; }
+
+  .post-foot > :not(.reaction-zone) { order: 4; }
+  /* Las acciones a la derecha haya o no puntuación (en un mensaje sin reacciones no la hay). */
   .post-foot > .reaction-zone + * { margin-inline-start: auto; }
 }
-
-.warn-points {
-  align-items: center;
-  gap: 0.6rem;
-
-  label { font-size: 0.85rem; color: var(--text-muted); }
-
-  select {
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    background: var(--panel);
-    color: var(--text);
-  }
-}
-
 
 /* Sensitive content cover: message hidden until the reader opts in. */
 .cw-cover {
@@ -890,7 +805,7 @@
     radial-gradient(220px 90px at 88% -10%, color-mix(in srgb, var(--warn) 16%, transparent), transparent 70%),
     color-mix(in srgb, var(--warn) 8%, var(--panel));
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 
   > app-icon { color: var(--warn); flex-shrink: 0; }
 
@@ -910,7 +825,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--orange) 12%, var(--panel));
   color: var(--orange);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 
@@ -944,5 +859,5 @@
 
 /* La caja de respuesta respira dentro de su tarjeta. */
 #reply-composer {
-  animation: fade-up 0.2s var(--ease-out, ease) both;
+  animation: fade-up 0.2s var(--ease-out, ease) backwards;
 }

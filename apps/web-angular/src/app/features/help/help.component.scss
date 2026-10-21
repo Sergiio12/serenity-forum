@@ -2,7 +2,7 @@
   display: grid;
   gap: 1.25rem;
 
-  @media (min-width: 860px) { grid-template-columns: 1.2fr 1fr; }
+  @media (min-width: 53.75em) { grid-template-columns: 1.2fr 1fr; }
 }
 
 .rules-list {
@@ -20,13 +20,14 @@
 
   strong { color: var(--text); }
   &.urgent strong { color: var(--warn); }
+  &.write strong { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--brand); }
 }
 
 
 .custom-rules {
   white-space: pre-line;
   line-height: 1.6;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .country-picker {
@@ -58,5 +59,14 @@
     background: var(--accent-bright);
     border-color: var(--accent-bright);
     color: var(--on-accent);
+  }
+}
+
+.access-help p {
+  margin: 0 0 0.6rem;
+  line-height: 1.5;
+
+  &:last-child {
+    margin-bottom: 0;
   }
 }

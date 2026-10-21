@@ -50,7 +50,7 @@ class ForumResourceFlowTest extends BaseIntegrationTest {
         String key = objectMapper.readTree(created.getResponse().getContentAsString()).path("publicKey").asText();
 
         String member = registerNamed("resourceviewer");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         putAs("/api/categories/guias/resources/" + key, memberToken,
                 "{\"title\":\"Cambio no autorizado\",\"summary\":\"no\",\"body\":\"no\"}")
                 .andExpect(status().isForbidden());

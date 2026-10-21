@@ -3,9 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { AuthStore } from './auth-store';
+import { AuthStore, pauseActive } from './auth-store';
 import { FeedbackService } from './feedback.service';
 import { NotificationStreamService } from './notification-stream.service';
+import { I18nService } from './i18n/i18n.service';
 import { SelfUser } from './models/api.models';
 
 const fakeUser: SelfUser = {
@@ -40,15 +41,23 @@ describe('AuthStore', () => {
       get: httpOverrides.get ?? jest.fn(),
     } as unknown as HttpClient;
     const stream = { sync: jest.fn(), close: jest.fn() } as unknown as NotificationStreamService;
-    const store = TestBed.runInInjectionContext(() =>
-      new AuthStore(http, feedback as unknown as FeedbackService, stream));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: router },
+        { provide: HttpClient, useValue: http },
+        { provide: FeedbackService, useValue: feedback },
+        { provide: NotificationStreamService, useValue: stream },
+      ],
+    });
+    const store = TestBed.runInInjectionContext(() => new AuthStore());
     return { store, http };
   };
 
   it('opens a short-lived session in sessionStorage after register', () => {
     const { store } = buildStore();
 
-    store.register('nube_tinta', 'ana@test.local', 'Password123').subscribe();
+    store.register('nube_tinta', 'ana@test.local', 'Password123', undefined, true).subscribe();
 
     expect(store.isAuthenticated()).toBe(true);
     expect(store.token()).toBe('jwt-token');
@@ -146,6 +155,41 @@ describe('AuthStore', () => {
     expect(stored.token).toBe('jwt-de-recambio');
   });
 
+  it('guarda el consejo de contraseña con la sesión y lo retira al descartarlo o al cambiarla', () => {
+    const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser, passwordAdvice: 'common' }));
+    const { store } = buildStore({ post });
+
+    store.login('nube_tinta', 'Password123', false).subscribe();
+    expect(store.passwordAdvice()).toBe('common');
+    expect(sessionStorage.getItem('serenity.password-advice')).toBe('common');
+
+    // Otra pestaña (o una recarga) lo recupera de sessionStorage.
+    const { store: reloaded } = buildStore({ post });
+    expect(reloaded.passwordAdvice()).toBe('common');
+
+    store.dismissPasswordAdvice();
+    expect(store.passwordAdvice()).toBeNull();
+    expect(sessionStorage.getItem('serenity.password-advice')).toBeNull();
+
+    // Una sesión nueva sin consejo (tras cambiar la contraseña) lo borra aunque siguiera guardado.
+    sessionStorage.setItem('serenity.password-advice', 'identity');
+    store.applyResponse({ token: 'jwt-de-recambio', user: fakeUser } as never);
+    expect(store.passwordAdvice()).toBeNull();
+    expect(sessionStorage.getItem('serenity.password-advice')).toBeNull();
+  });
+
+  it('el consejo no sobrevive al cierre de sesión', () => {
+    const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser, passwordAdvice: 'identity' }));
+    const { store } = buildStore({ post });
+    store.login('nube_tinta', 'Password123', false).subscribe();
+    expect(store.passwordAdvice()).toBe('identity');
+
+    store.logout();
+
+    expect(store.passwordAdvice()).toBeNull();
+    expect(sessionStorage.getItem('serenity.password-advice')).toBeNull();
+  });
+
   it('mirrors a logout performed in another tab through the storage event', () => {
     const { store } = buildStore();
     store.login('nube_tinta', 'Password123', true).subscribe();
@@ -167,6 +211,53 @@ describe('AuthStore', () => {
     expect(store.user()?.bio).toBe('Psicóloga');
   });
 
+  it('los permisos efectivos deciden quién puede moderar; sin lista manda el rol (B-72)', () => {
+    const { store } = buildStore({
+      post: jest.fn().mockReturnValue(of({ token: 't', user: { ...fakeUser, permissions: ['moderation.bans'] } })),
+    });
+    store.login('Elena', 'Password123', true).subscribe();
+
+    // A member with one delegated key: not staff, yet may open the console.
+    expect(store.isStaff()).toBe(false);
+    expect(store.canModerate()).toBe(true);
+    expect(store.can('moderation.bans')).toBe(true);
+    expect(store.can('moderation.reports')).toBe(false);
+
+    // No list at all (session from before 2.137.0): STAFF falls back on the default set, MEMBER on nothing.
+    store.updateUser({ ...fakeUser, role: 'STAFF' });
+    expect(store.can('moderation.reports')).toBe(true);
+    expect(store.can('admin.automod')).toBe(false);
+    store.updateUser({ ...fakeUser });
+    expect(store.canModerate()).toBe(false);
+
+    // Administrators hold everything, whatever the list says.
+    store.updateUser({ ...fakeUser, role: 'ADMIN', permissions: [] });
+    expect(store.can('admin.permissions')).toBe(true);
+    expect(store.canModerate()).toBe(true);
+  });
+
+  it('acting on content of others follows moderation.posts, not the role (B-74)', () => {
+    const { store } = buildStore({
+      post: jest.fn().mockReturnValue(of({ token: 't', user: { ...fakeUser, permissions: ['moderation.posts'] } })),
+    });
+    store.login('Elena', 'Password123', true).subscribe();
+
+    // A member with the delegated key edits, closes and marks solutions; the SPA shows the doors.
+    expect(store.isStaff()).toBe(false);
+    expect(store.canModerateContent()).toBe(true);
+
+    // A staff account whose key was revoked keeps the role but loses the doors.
+    store.updateUser({ ...fakeUser, role: 'STAFF', permissions: ['moderation.reports'] });
+    expect(store.isStaff()).toBe(true);
+    expect(store.canModerateContent()).toBe(false);
+
+    // Staff without a list (old session) keep the default set; plain members have nothing.
+    store.updateUser({ ...fakeUser, role: 'STAFF' });
+    expect(store.canModerateContent()).toBe(true);
+    store.updateUser({ ...fakeUser });
+    expect(store.canModerateContent()).toBe(false);
+  });
+
   it('verifySession refreshes the user and drops revoked sessions silently', () => {
     const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: fakeUser }));
     const get = jest.fn()
@@ -181,5 +272,61 @@ describe('AuthStore', () => {
     store.verifySession();
     expect(store.isAuthenticated()).toBe(false);
     expect(router.navigate).toHaveBeenCalled();
+  });
+
+  it('la pausa de bienestar se lee de la cuenta y se puede actualizar sin volver a pedir el perfil', () => {
+    const { store } = buildStore();
+    store.register('nube_tinta', 'ana@test.local', 'Password123', undefined, true).subscribe();
+    expect(store.isPaused()).toBe(false);
+
+    const until = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    store.setQuietUntil(until);
+    expect(store.isPaused()).toBe(true);
+    expect(store.user()?.quietUntil).toBe(until);
+    expect(JSON.parse(sessionStorage.getItem('serenity.session') ?? '{}').user.quietUntil).toBe(until);
+
+    store.setQuietUntil(null);
+    expect(store.isPaused()).toBe(false);
+  });
+
+  it('el idioma guardado en la cuenta se aplica al entrar y al refrescar; sin él manda el navegador', () => {
+    const post = jest.fn().mockReturnValue(of({ token: 'jwt-token', user: { ...fakeUser, lang: 'en' } }));
+    const get = jest.fn()
+      .mockReturnValueOnce(of({ ...fakeUser, lang: null }))
+      .mockReturnValueOnce(of({ ...fakeUser, lang: 'xx' }))
+      .mockReturnValueOnce(of({ ...fakeUser, lang: 'es' }));
+    const { store } = buildStore({ post, get });
+    // buildStore resets the testing module: the service the store uses lives after it.
+    const i18n = TestBed.inject(I18nService);
+    i18n.set('es');
+    try {
+      store.login('nube_tinta', 'Password123', true).subscribe();
+      expect(i18n.lang()).toBe('en');
+      expect(localStorage.getItem('serenity.lang')).toBe('en');
+
+      // No choice in the account, or one the interface does not speak: nothing changes.
+      store.verifySession();
+      expect(i18n.lang()).toBe('en');
+      store.verifySession();
+      expect(i18n.lang()).toBe('en');
+
+      store.verifySession();
+      expect(i18n.lang()).toBe('es');
+
+      store.setLang('en');
+      expect(i18n.lang()).toBe('en');
+      expect(JSON.parse(sessionStorage.getItem('serenity.session') ?? '{}').user.lang).toBe('en');
+    } finally {
+      i18n.set('es');
+    }
+  });
+
+  it('pauseActive solo cuenta instantes futuros y tolera valores rotos', () => {
+    const now = Date.parse('2026-10-09T10:00:00Z');
+    expect(pauseActive(null, now)).toBe(false);
+    expect(pauseActive(undefined, now)).toBe(false);
+    expect(pauseActive('2026-10-09T09:59:59Z', now)).toBe(false);
+    expect(pauseActive('2026-10-09T10:00:01Z', now)).toBe(true);
+    expect(pauseActive('no-es-una-fecha', now)).toBe(false);
   });
 });

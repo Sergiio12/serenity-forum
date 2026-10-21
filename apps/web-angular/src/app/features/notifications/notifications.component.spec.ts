@@ -7,6 +7,7 @@ import { ForumApi } from '../../core/forum-api.service';
 import { NotificationStore } from '../../core/notification-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { NotificationsComponent } from './notifications.component';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 function notification(id: number, over: Partial<AppNotification> = {}): AppNotification {
   return {
@@ -86,7 +87,20 @@ describe('NotificationsComponent', () => {
     jest.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    TestBed.inject(I18nService).set('es');
+    jest.restoreAllMocks();
+  });
+
+  it('en inglés agrupa los días y cuenta las pendientes en ese idioma (B-44)', async () => {
+    await TestBed.inject(I18nService).set('en');
+    boot();
+
+    const el: HTMLElement = fixture.nativeElement;
+    const days = Array.from(el.querySelectorAll('.day-label')).map((label) => label.textContent!.trim());
+    expect(days).toEqual(['Today', 'Yesterday', '2 March 2025']);
+    expect(el.querySelector('.subtitle')!.textContent).toContain('You have 2 unread');
+  });
 
   it('carga la primera página de 15 y pinta las notificaciones con su tipo', () => {
     boot();

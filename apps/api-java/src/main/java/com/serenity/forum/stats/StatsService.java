@@ -2,7 +2,9 @@ package com.serenity.forum.stats;
 
 import com.serenity.forum.post.PostRepository;
 import com.serenity.forum.thread.ForumThreadRepository;
+import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,9 +30,9 @@ public class StatsService {
      */
     @Transactional(readOnly = true)
     public SiteStatsDto siteTotals() {
-        String latest = userRepository.findFirstByDeletedAtIsNullOrderByCreatedAtDesc()
-                .map(user -> user.getUsername()).orElse(null);
-        return new SiteStatsDto(userRepository.countByDeletedAtIsNull(),
+        String latest = userRepository.findLatestMembers(PageRequest.of(0, 1)).stream()
+                .map(ForumUser::getUsername).findFirst().orElse(null);
+        return new SiteStatsDto(userRepository.countMembers(),
                 threadRepository.countByDeletedFalseAndAwaitingReviewFalse(),
                 postRepository.countByThreadNotDeleted(), latest);
     }

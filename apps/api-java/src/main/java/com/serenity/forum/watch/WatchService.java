@@ -3,6 +3,7 @@ package com.serenity.forum.watch;
 import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.post.LatestPostFinder;
 import com.serenity.forum.post.Post;
 import com.serenity.forum.notification.NotificationType;
@@ -56,7 +57,7 @@ public class WatchService {
      */
     @Transactional
     public void notifyActivity(ForumThread thread, ForumUser replier, Long replyId) {
-        String message = replier.getUsername() + " respondió en «" + thread.getTitle() + "».";
+        Notice message = Notice.of("{0} respondió en «{1}».", replier.getUsername(), thread.getTitle());
         notificationService.notify(thread.getAuthor(), replier, NotificationType.REPLY, thread.getId(), replyId,
                 thread.getTitle(), message);
         for (ThreadWatch watch : watchRepository.findByThreadId(thread.getId(),
@@ -148,7 +149,7 @@ public class WatchService {
                     tags.getOrDefault(thread.getId(), List.of()),
                     latestPost == null ? null : latestPost.getAuthor().getUsername(),
                     latestPost == null ? null : latestPost.getPublicKey(),
-                    latestPost == null ? null : UserMapper.avatarUrl(latestPost.getAuthor()));
+                    latestPost == null ? null : UserMapper.avatarUrl(latestPost.getAuthor()), null);
             boolean hasNew = thread.getLastPostAt().isAfter(watch.getLastReadAt());
             items.add(new WatchedThreadDto(item, hasNew, watch.getCreatedAt()));
         }

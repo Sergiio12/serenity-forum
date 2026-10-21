@@ -1,0 +1,282 @@
+// ============================================================
+// Member profile — herramientas del equipo: tarjeta de autoridad,
+// historial, franja y menú de moderación, avisos, silencios y
+// suspensiones. Segunda hoja de ProfileComponent (styleUrls), por
+// detrás de profile.component.scss para conservar la cascada.
+// ============================================================
+
+// ---------- Authority and staff tools ----------
+
+.authority-card {
+  padding: 14px 18px;
+  border-left: 3px solid rgba(96, 165, 250, 0.55);
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 6px;
+    font-size: 0.875rem;
+    color: var(--accent); /* era #93c5fd fijo: 1.77:1 en claro */
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-faint);
+    font-size: 0.84375rem;
+    line-height: 1.55;
+  }
+}
+
+.staff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.staff-block {
+  display: grid;
+  gap: 8px;
+
+  h3 {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+}
+
+.staff-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.history {
+  border-top: 1px solid var(--border);
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 0.875rem;
+  }
+}
+
+.history-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 0.8125rem;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  .action {
+    flex-shrink: 0;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-sm);
+    background: rgb(140 150 165 / 0.14);
+    color: var(--text-soft);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+
+    // Mismos tonos que el registro de moderación (shared/moderation-actions.ts).
+    &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
+    &.tone-warn { background: var(--warn-soft); color: var(--warn); }
+    &.tone-calm { background: var(--brand-soft); color: var(--brand); }
+    &.tone-info { background: var(--accent-soft); color: var(--accent); }
+  }
+
+  .meta {
+    margin-left: auto;
+    color: var(--text-faint);
+    white-space: nowrap;
+  }
+}
+
+/* Cuentas posiblemente relacionadas (mismo último acceso): lista del equipo. */
+.related-list {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .related-hint {
+    font-size: 0.8rem;
+    color: var(--warn);
+    font-weight: 600;
+  }
+}
+
+.warn-points {
+  color: var(--orange);
+  font-weight: 700;
+}
+
+/* Puntos del aviso y duración de la suspensión: una fila de opciones, no un
+   campo numérico libre (misma escalera que la consola de administración). */
+.choice-chip {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-soft);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.22rem 0.7rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+
+  &:hover { border-color: var(--accent); color: var(--text); }
+
+  &.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+}
+
+.ban-dialog .warn-points { flex-wrap: wrap; }
+
+.ban-hint { margin: 0.4rem 0 0; font-size: 0.8rem; }
+
+
+
+/* Franja de moderación bajo la portada: el trabajo del staff vive aparte,
+   sin mezclarse con las acciones de cualquier miembro (estilo mod-bar XF). */
+.mod-strip {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.6rem;
+  box-shadow: var(--shadow-soft);
+
+  .mod-strip-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--text-faint);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-right: auto;
+  }
+
+  .menu-anchor { position: relative; }
+
+  @media (max-width: 30em) {
+    .mod-strip-label { display: none; }
+
+    .menu-anchor { margin-left: auto; }
+  }
+}
+
+.mod-strip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease-out, ease), color 0.15s var(--ease-out, ease);
+
+  &:hover {
+    color: var(--warn);
+    background: var(--warn-soft);
+  }
+}
+
+/* Menú de moderador: ancho, con secciones y scroll si desborda. */
+.mod-menu {
+  width: min(92vw, 22rem);
+  max-height: min(70vh, 30rem);
+  overflow-y: auto;
+
+  .menu-head {
+    margin-top: 0.35rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.3rem;
+  }
+
+  .menu-head:first-child { margin-top: 0; }
+
+  input[type='text'] {
+    background: var(--panel);
+    border: 1px solid var(--field-border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.85rem;
+    padding: 0.4rem 0.55rem;
+  }
+}
+
+.isolate-row {
+  display: flex;
+  gap: 4px;
+
+  input { flex: 1; min-width: 0; }
+
+  button {
+    flex: none;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 0 0.55rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+
+    &:hover { border-color: var(--warn); color: var(--warn); }
+  }
+}
+
+.mute-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mute-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-soft);
+  border-radius: 999px;
+  font-size: 0.76rem;
+  padding: 0.22rem 0.6rem;
+  cursor: pointer;
+
+  &:hover { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+}
+
+.warn-line {
+  font-size: 0.78rem;
+  color: var(--text-faint);
+  padding: 2px 8px;
+}
+
+button.subtle {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}

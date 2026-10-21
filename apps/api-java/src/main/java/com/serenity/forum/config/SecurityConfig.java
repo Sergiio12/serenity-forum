@@ -4,12 +4,14 @@ import com.serenity.forum.auth.JwtAuthenticationFilter;
 import com.serenity.forum.observability.CorrelationIdFilter;
 import com.serenity.forum.security.PrivateModeFilter;
 import com.serenity.forum.security.PublicReadEtagFilter;
+import com.serenity.forum.security.RequestBodyLimitFilter;
 import com.serenity.forum.security.SecurityRejectionHandler;
 import com.serenity.forum.security.SecurityHeadersFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -70,20 +72,21 @@ public class SecurityConfig {
                         // dereferences a principal that does not exist (a 500
                         // caused by the caller, and a leak of which routes exist).
                         // Order matters: this must come before the permitAll below.
-                        .requestMatchers("/api/members/me", "/api/members/me/**", "/api/tags/watched")
+                        .requestMatchers(PublicRoutes.ALWAYS_AUTHENTICATED)
                         .authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/threads/**", "/api/members/**",
-                                "/api/search", "/api/whats-new", "/api/trophies/**", "/api/stats", "/api/health",
-                                "/api/health/ready", "/api/prefixes", "/api/tags/**", "/api/presence/**",
-                                "/api/feed/**", "/api/events/**", "/api/site",
-                                // A permalink is followed, and the reactions of a message
-                                // read, by anyone the thread is public to; both answers
-                                // apply the same visibility as the thread.
-                                "/api/posts/*/location", "/api/posts/*/reactions")
+                        // The staff consoles (PublicRoutes.STAFF_PREFIXES) have
+                        // no role rule here on purpose: an administrator may
+                        // delegate one permission to a member who is not staff
+                        // (PermissionCatalog). Their perimeter is
+                        // StaffConsoleInterceptor —role or any grant, before
+                        // argument binding— and each handler's granular check
+                        // (S-27).
+                        // The lists live in PublicRoutes so the OpenAPI document
+                        // can say which operations need no token without a second
+                        // copy that drifts.
+                        .requestMatchers(HttpMethod.GET, PublicRoutes.PUBLIC_GET)
                         .permitAll()
-                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/login/verify",
-                                "/api/auth/username-available", "/api/notifications/stream",
-                                "/api/search/quick")
+                        .requestMatchers(PublicRoutes.PUBLIC_ANY)
                         .permitAll()
                         // There is no /api/system/** any more. Technical observability
                         // moved to the external audit service, which has its own
@@ -112,11 +115,15 @@ public class SecurityConfig {
     }
 
     /**
-     * BCrypt password hashing.
+     * BCrypt password hashing, at the cost the deployment configures
+     * ({@code serenity.security.password-cost}, 12 by default). The encoder
+     * still verifies hashes made with any other cost, and
+     * {@link PasswordEncoder#upgradeEncoding} tells the sign-in when one is
+     * weaker than the current setting so it can be replaced.
      */
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder(properties.security().effectivePasswordCost());
     }
 
     /**
@@ -130,6 +137,20 @@ public class SecurityConfig {
             SecurityHeadersFilter filter) {
         FilterRegistrationBean<SecurityHeadersFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
+        return registration;
+    }
+
+    /**
+     * The body ceiling runs first of all, outside the security chain: nothing
+     * —not even the JSON of a sign-in— should be read before it has looked at
+     * {@code Content-Length} (S-23).
+     */
+    @Bean
+    public FilterRegistrationBean<RequestBodyLimitFilter> requestBodyLimitRegistration(
+            RequestBodyLimitFilter filter) {
+        FilterRegistrationBean<RequestBodyLimitFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        registration.addUrlPatterns("/api/*");
         return registration;
     }
 
@@ -159,6 +180,9 @@ public class SecurityConfig {
         configuration.setAllowedOriginPatterns(properties.cors().allowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        // A browser on another origin only sees the simple response headers;
+        // the wait of a 429 and the validator of the public reads must be opted in.
+        configuration.setExposedHeaders(List.of("Retry-After", "ETag"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
         return source;

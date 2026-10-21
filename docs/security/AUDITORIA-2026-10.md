@@ -1,0 +1,869 @@
+# Auditoría de seguridad — 2026-10-10 (v2.106.0)
+
+Revisión completa del proyecto antes de abrir las áreas nuevas de la hoja de
+ruta (cobertura JaCoCo, resumen semanal por correo, índice de búsqueda propio,
+i18n). Alcance: API Java (configuración, autenticación, autorización, entrada,
+salida, dependencias), SPA Angular (saneado, sesión, redirecciones, build),
+despliegue (`deploy/`: imágenes, compose, nginx) y la cadena de verificación.
+Método: lectura del código y la configuración, barrido sistemático de patrones
+(SQL nativo, `innerHTML`, aleatoriedad, registros, secretos), cruce de cada
+jar del backend con la GitHub Advisory Database y comprobación de cada
+endpoint anotado contra la lista de rutas públicas.
+
+Clasificación: CRÍTICO / ALTO / MEDIO / BAJO, por impacto real en esta
+aplicación (no por la puntuación genérica del aviso).
+
+## Resumen
+
+| Nivel | Hallazgos | Estado tras esta ronda |
+| --- | --- | --- |
+| CRÍTICO | 1 — backend quince parches de Spring Boot por detrás, con avisos críticos abiertos en Tomcat, Spring Security y Jackson | corregido en el pom (3.5.16 + Tomcat 10.1.58, Jackson 2.21.7, pgjdbc 42.7.14); verificación de compilación y suite delegada a la CI (ver «Límites») |
+| ALTO | 1 — ninguna puerta vigilaba las dependencias Maven (la de npm estaba verde mientras tanto) | corregido: `check-maven` en `tools/deps-audit`, job `Avisos Maven` en la CI, `make deps-check-maven` |
+| ALTO | 1 — Spring Boot 3.5 ha cerrado su soporte OSS (último parche 3.5.16, 2026-06-25); dos avisos de Spring Framework 6.2 no tienen corrección en esa línea | no aplican a esta API (sin vistas); aceptados con fecha; la salida real es Spring Boot 4 → BACKLOG B-38 |
+| MEDIO | 1 — la SPA se servía sin Content-Security-Policy | corregido: CSP estricta en nginx; `inlineCritical` apagado para que el build no inyecte scripts en línea |
+| MEDIO | 1 — el endpoint Web Push admitía cualquier host HTTPS:443 (SSRF ciega hacia la red interna, con cuerpo cifrado) | corregido: solo nombres públicos (sin literales IP, `localhost`, `.local`, `.internal`…) |
+| BAJO | 4 — observaciones sin cambio de código (abajo) | documentadas |
+
+Lo que **no** se encontró, y se buscó a propósito: inyección SQL (las ocho
+consultas nativas usan parámetros con nombre; no hay concatenación ni
+`JdbcTemplate` con entrada del usuario), XSS (todo `[innerHTML]` pasa por
+`escapeHtml` y produce solo `<strong>/<em>/<code>/<a class="mention">`;
+Angular sanea encima), IDOR (cada controlador no público obtiene el principal
+y los servicios revalidan pertenencia: conversaciones, marcadores, muro,
+apelaciones, exportación, borrado), escalada por anotaciones
+(`@PreAuthorize` solo en `RelatedAccountsController`, sin jerarquías
+genéricas; el resto es `permissionService.require(...)` explícito por
+endpoint), filtración en errores (`RestExceptionHandler` devuelve mensajes
+fijos; `include-message: never` en `prod`), secretos en el repositorio
+(ninguno; los de `application.yml` solo valen fuera del perfil `prod`, que
+los exige por variable), redirecciones abiertas (`safeReturnUrl` en la SPA),
+aleatoriedad débil (`SecureRandom` en TOTP, tickets SSE y desafíos; `UUID`
+para claves públicas), traversal en avatares (clave generada en servidor,
+imagen re-codificada a JPEG, `Content-Type` fijo), límites de memoria en los
+limitadores (20 000 claves / 32 ámbitos con desalojo) y registro de datos
+sensibles (ninguna traza con contraseñas, tokens ni correos).
+
+## Hallazgos
+
+### S-01 · CRÍTICO · Dependencias del backend con avisos abiertos
+
+**Problema.** El `parent` era Spring Boot 3.5.4 (2025-07-24). La línea 3.5
+publicó doce parches más hasta 3.5.16 (2026-06-25). Cruzando cada jar del
+paquete con la GitHub Advisory Database (`gh api /advisories?ecosystem=maven&affects=…`,
+2026-10-10) salían **73 avisos sobre 31 coordenadas: 9 críticos, 27 altos**.
+Los que de verdad tocan a esta API:
+
+| Componente (versión) | Aviso | Por qué importa aquí |
+| --- | --- | --- |
+| spring-security-web 6.5.2 | CVE-2026-22732 (crítico): cabeceras HTTP no escritas en algunas condiciones | la API escribe las suyas en `SecurityHeadersFilter`, pero las de Spring Security (y `Cache-Control`) dependían del mecanismo afectado |
+| spring-security-core 6.5.2 | CVE-2025-41248 (alto): elusión de `@PreAuthorize` en jerarquías genéricas | no aplica hoy (una sola anotación, clase concreta), pero es una trampa para el siguiente controlador |
+| jackson-core / databind 2.19.2 | CVE-2026-89407, -89425, -68494, -91776, -91777… (altos): DoS por números largos, tokens inválidos, referencias | **sí aplica**: todo el JSON de entrada pasa por Jackson, sin autenticación en registro y acceso |
+| tomcat-embed-core 10.1.43 | CVE-2026-43515, -65182, -65905, -68525 (críticos: restricciones de seguridad, DIGEST/FORM), -43513 (alto: smuggling), -41284 | los de autenticación de contenedor no aplican (la app no usa `web.xml`); el smuggling sí, detrás de nginx |
+| spring-core / spring-webmvc 6.2.9 | CVE-2025-41249 (alto, anotaciones), CVE-2026-41845 (alto, DoS recursos versionados), SpEL DoS | anotaciones: misma observación que Security; SpEL no recibe entrada del usuario |
+| spring-data-commons 3.5.2 | CVE-2026-41695/41716 (altos): cachés sin límite con rutas de propiedad externas | la API no enlaza `Sort`/`Pageable` de la petición (clase `Pagination` propia) → no aplica, se corrige igual |
+| postgresql 42.7.7 | CVE-2026-54291, -42198 (altos): SCRAM | lado cliente contra la propia base; impacto bajo, se corrige igual |
+| spring-boot 3.5.4 | CVE-2026-40973 (alto): directorio temporal predecible | bajo en contenedor con usuario propio; se corrige igual |
+
+**Causa.** El proyecto vigilaba npm (`.deps-audit.json`) y nada vigilaba Maven;
+Dependabot está apuntado a `main` (y la CI apagada, ADR 0009).
+
+**Corrección.** `apps/api-java/pom.xml`: `parent` 3.5.16 (gestiona Spring
+Framework 6.2.19, Spring Security 6.5.11, Spring Data 2025.0.13, Hibernate
+6.6.53, Jackson 2.21.4, Tomcat 10.1.55, Logback 1.5.34, pgjdbc 42.7.11) y
+tres propiedades por encima del BOM, del mismo menor, para cerrar lo que el
+BOM todavía deja: `tomcat.version` 10.1.61 (10.1.58, la que citaba el aviso, fue una votación fallida sin artefacto en Central; corregido en 2.118.1), `jackson-bom.version` 2.21.7,
+`postgresql.version` 42.7.14. Con esa lista, la misma consulta devuelve **2
+avisos, los dos de Spring Framework 6.2 sin corrección en su línea** (S-03).
+
+**Límites.** Este entorno no alcanza Maven Central: el pom no se ha compilado
+aquí con 3.5.16 (la suite local sigue corriendo contra el paquete offline de
+3.5.4, que `bootstrap-deps.sh` ya marca como desfasado). La verificación de
+compilación, Checkstyle, 480 pruebas H2 y smoke de PostgreSQL con las
+versiones nuevas la hace la CI (`mvn build`, `Tests Java`, `PostgreSQL 16`), y
+el paquete offline se regenera con `deps-cache.yml`. Es un salto de parche
+dentro de 3.5 (sin cambios de API declarados en las notas de 3.5.5…3.5.16);
+el riesgo residual es de comportamiento, no de compilación, y la suite es la
+red.
+
+### S-02 · ALTO · Sin puerta de avisos para Maven
+
+**Problema.** `make deps-check` y el job `npm audit` solo juzgaban la SPA. El
+backend podía acumular críticos con todo en verde (y lo hizo).
+
+**Corrección.** `tools/deps-audit` gana la orden `check-maven`: lee
+`mvn dependency:list` (o una coordenada por línea), consulta la GitHub
+Advisory Database por lotes (`affects=g:a@v`), cruza los rangos y aplica la
+**misma política** (`.deps-audit.json`: umbral `high`, excepciones con motivo
+y fecha; cada grupo declara ahora su `ecosystem`). Nuevo job de la CI
+`Avisos Maven (GitHub Advisory DB)` (con `GITHUB_TOKEN`), `make
+deps-check-maven` (Maven si lo hay; si no, la lista `dependencies.txt` que
+`deps-cache.yml` publica ahora en el paquete offline; si el paquete está
+desfasado respecto al pom, se omite con aviso en vez de juzgar jars que el pom
+ya no declara). ADR 0022.
+
+### S-03 · ALTO · Spring Boot 3.5 fuera de soporte OSS
+
+**Problema.** 3.5.16 es el último parche de la línea (soporte OSS cerrado en
+junio de 2026). Spring Framework 6.2.19 tiene dos avisos críticos que solo se
+corrigen en 7.0.9: CVE-2026-47890 (corrupción de flujo SSE **al renderizar
+fragmentos de vista**) y CVE-2026-47884 (**XsltView** con un mapeo `/**` sin
+nombre de vista → SSRF/RCE).
+
+**Evaluación.** Ninguno aplica: la API no renderiza vistas. 39
+`@RestController`, cero `@Controller`, `ViewResolver`, `ModelAndView`,
+`XsltView`, `FragmentsRendering` ni motor de plantillas (grep en
+`src/main/java`); el SSE propio es `SseEmitter` con JSON. Se aceptan en
+`.deps-audit.json` con ese motivo y revisión el 2027-03-31.
+
+**Salida.** Spring Boot 4.x (4.0.8 / 4.1.1 a fecha de hoy): Spring Framework
+7, Spring Security 7, Hibernate 7, Jackson 3, Servlet 6.1, JSpecify. Es un
+salto mayor con migración propia (BACKLOG B-38, ALTO): se planifica como las
+de Angular (ADR 0017), en una ronda dedicada con la suite como red, no se
+mezcla con esta.
+
+### S-04 · MEDIO · SPA sin Content-Security-Policy
+
+**Problema.** nginx enviaba `nosniff`, `X-Frame-Options` y `Referrer-Policy`,
+pero ninguna CSP: un XSS que esquivara el saneado de Angular podría cargar
+scripts de cualquier origen y exfiltrar la sesión (`sessionStorage`).
+
+**Corrección.** `deploy/nginx/default.conf.template`: `default-src 'self';
+script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:
+blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self';
+worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self';
+form-action 'self'; frame-ancestors 'none'` (+ `Permissions-Policy`), también
+en `index.html` y `sw.js` (nginx no hereda `add_header` donde se redefine).
+`style-src 'unsafe-inline'` es obligado con Angular (inyecta los estilos de
+componente en `<style>`); `script-src 'self'` exige que el build no inyecte
+scripts en línea, y lo hacía: el inlining de CSS crítico (Beasties) añade un
+`<script>` para cambiar `media` de la hoja. Se apaga `inlineCritical` en
+`angular.json` (la hoja se enlaza normal; 551,6 kB iniciales igual que
+antes) y se comprueba en `dist/web/browser/index.html` que solo quedan los dos
+`<script src>` con hash.
+
+**Límites.** No hay nginx en este entorno; la plantilla usa `set` +
+`add_header … $var always`, directivas estándar. Si alguna vez la SPA carga
+algo externo (fuentes, imágenes de recursos), se añade su origen a la CSP: la
+consola del navegador lo dice con la directiva exacta.
+
+### S-05 · MEDIO · Web Push como SSRF ciega
+
+**Problema.** `PushSubscriptionService.validateEndpoint` exigía HTTPS, puerto
+443 y sin `userinfo`, pero admitía `https://10.0.0.5/…` o
+`https://db.internal/…`. La API hace un POST a esa dirección en cada aviso
+(cuerpo cifrado, sin seguir redirecciones, 5 s de tiempo límite): sondeo de
+la red interna con la palabra del miembro.
+
+**Corrección.** `isPublicHostName`: se rechazan literales IPv4/IPv6,
+nombres sin punto, `localhost`, `*.localhost`, `*.local`, `*.internal`,
+`*.arpa`. Los servicios push reales (Google, Mozilla, Apple, Microsoft) son
+nombres públicos. Prueba `rejectsEndpointsInsideTheDeployment` en
+`WebPushFlowTest` (7 rechazos, 1 alta válida).
+
+### Observaciones BAJO (sin cambio)
+
+- **S-06 · Fecha de nacimiento completa en el perfil público.** Es opcional,
+  la etiqueta de Ajustes dice «pública» y el servicio la usa para la edad y
+  los cumpleaños. Minimización posible: exponer solo día/mes y edad a terceros
+  (la fecha completa es un dato de identidad). **Corregido en v2.122.0 (ADR
+  0033)**: la fecha completa solo la ve su dueño; terceros y el widget reciben
+  día-mes ISO, edad calculada en el servidor y «hoy», y solo mientras
+  `show_birthday` (V54) esté encendido.
+- **S-07 · Miembros suspendidos siguen leyendo.** `SanctionWriteInterceptor`
+  bloquea las escrituras y deja las lecturas (incluidas conversaciones
+  privadas). Es una decisión de producto (la suspensión no borra el acceso al
+  propio historial); se deja constancia por si se quiere endurecer.
+- **S-08 · HSTS fiado de `X-Forwarded-Proto`.** `SecurityHeadersFilter` envía
+  HSTS si la cabecera dice `https`, sin contar saltos de confianza. El único
+  efecto de un valor falso es enviar HSTS sobre HTTP, que los navegadores
+  ignoran. Inocuo.
+- **S-09 · Secreto JWT de desarrollo en `application.yml`.** Solo vale sin
+  perfil `prod`; `prod` exige `SERENITY_JWT_SECRET` o no arranca, y la imagen
+  y compose fijan `prod`. Riesgo únicamente si alguien ejecuta el jar «a
+  pelo» en un servidor sin perfil; `deploy/README.md` y la imagen fijan `prod`.
+
+## Verificación de esta ronda
+
+- `tools/deps-audit`: 47 pruebas (12 nuevas: coordenadas, rangos, lotes,
+  ecosistemas, orden `check-maven` con respuesta fija). Consulta real a la
+  API: lista 3.5.4 → 73 avisos (36 bloqueantes); lista objetivo → 2 avisos,
+  los dos aceptados, política cumplida.
+- API: `WebPushFlowTest` 4/4 (suite completa en la puerta local).
+- Web: build de producción sin avisos, `index.html` sin scripts en línea.
+- Puertas: `make check` completa (ver CHANGELOG 2.106.0).
+
+## Segunda ronda — 2026-10-14 (v2.119.0): credenciales y perímetro
+
+Con las dependencias al día y la CSP en su sitio, la segunda pasada miró lo
+que la primera dio por bueno: cómo se guardan las contraseñas, qué se acepta
+como contraseña, qué cabeceras faltan, qué puede hacer una sola dirección
+contra el borde y con qué privilegios corren los contenedores. Método: lectura
+de `AuthService`, `PasswordPolicy`, `SecurityConfig`, `SecurityHeadersFilter`,
+`deploy/` entero, y una batería de peticiones reales contra la API local.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-10 | ALTO | BCrypt con el coste por defecto de Spring (10). A 10, una tarjeta gráfica de consumo prueba decenas de miles de candidatos por segundo contra una tabla filtrada; el OWASP Password Storage Cheat Sheet recomienda ≥ 10 y el proyecto puede permitirse 12 (≈ 250 ms por verificación en el servidor, cuatro veces más caro para el atacante). | corregido: `serenity.security.password-cost` (12 por defecto, 4 en pruebas, rango 4..31 validado al arrancar); los hashes antiguos se recalculan en el siguiente inicio de sesión de su dueño (`upgradeEncoding`); el hash señuelo de la mitigación de tiempos lleva el mismo coste, para que una cuenta inexistente tarde lo mismo que una real |
+| S-11 | ALTO | La regla de forma (10–72, letra, mayúscula y dígito) dejaba pasar `Password123`, `Qwerty2024!`, `Welcome2026`: la contraseña de la mayoría de las intrusiones por relleno de credenciales. | corregido: lista de 13 304 contraseñas comunes (`passwords/common.txt`, unión de dos listas públicas de SecLists, MIT, ≥ 5 caracteres) consultada en registro, cambio y restablecimiento; se compara también la raíz sin dígitos ni símbolos por delante o detrás (`Password2026!` es `password`); mensaje propio (`TOO_COMMON`) traducido; la regla de identidad sigue teniendo prioridad |
+| S-12 | MEDIO | Las respuestas de la API y de nginx no llevaban `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` ni `X-Permitted-Cross-Domain-Policies`, y `Permissions-Policy` solo apagaba cámara, micrófono y geolocalización. | corregido en `SecurityHeadersFilter` (prueba `everyAnswerCarriesTheHardeningHeaders`) y en `deploy/nginx/security-headers.conf`, un único fichero incluido en el `server` y en cada `location` con `add_header` propio (nginx descarta las cabeceras heredadas al declarar una nueva) |
+| S-13 | MEDIO | nginx anunciaba su versión (`Server: nginx/1.28.x`) y no limitaba peticiones: el guardián de inicios de sesión de la API es por cuenta y por dirección, pero un único origen podía saturar la API con lecturas públicas o enumerar nombres a la velocidad de la red. | corregido: `server_tokens off`; `limit_req` por dirección (`serenity_api` 30 r/s, ráfaga 60; `serenity_auth` 20 r/min, ráfaga 10, para `login`, `login/verify`, `register`, `change-password`, `logout-sessions` y `2fa/*`), respuesta 429; `/api/auth/me` y `username-available` quedan en la zona general para no castigar la navegación normal |
+| S-14 | MEDIO | Los contenedores corrían con las capacidades por defecto de Docker y sistema de ficheros escribible: una ejecución remota de código tendría dónde dejar binarios y con qué escalar. | corregido en `deploy/compose.yml` (y la variante PostgreSQL): `no-new-privileges`, `cap_drop: ALL`, API con `read_only: true` + `tmpfs /tmp`; la web solo recupera `CHOWN SETGID SETUID NET_BIND_SERVICE`, las cuatro que la imagen oficial necesita para arrancar y bajar a `nginx` |
+| S-15 | BAJO | Sin `security.txt` (RFC 9116): quien encontrara un fallo no tenía un canal declarado. | corregido: `/.well-known/security.txt` servido por la SPA (y por nginx con `Cache-Control` corto), con `Contact`, `Policy` (`.github/SECURITY.md`), `Preferred-Languages` y `Expires` 2027-10-14 |
+| S-16 | BAJO | Las cuentas anteriores a S-11 pueden seguir usando una contraseña de la lista o con su propio nombre dentro, y nada se lo dice: la regla se aplica al establecer la contraseña, no al usarla. | corregido en v2.121.0: tras una entrada correcta, `PasswordPolicy.advice` evalúa la contraseña en el único momento en que está en claro y la respuesta de `login` / `login/verify` lleva `passwordAdvice` (`common` \| `identity` \| nulo); la SPA lo muestra una vez por sesión como aviso amable con enlace a Ajustes y botón «Ahora no». No bloquea, no se guarda, no se registra ni se audita; con TOTP el consejo viaja dentro del desafío y solo sale con la sesión (`LoginHardeningTest`) |
+
+Verificación: `PasswordPolicyTest` (12, dos nuevas), `LoginHardeningTest`
+(`theDecoyHashCarriesTheConfiguredCost`,
+`aHashMadeWithALowerCostIsReplacedOnTheNextSignIn`),
+`SecurityHeadersFilterTest` (6, aserciones nuevas en `everyAnswerCarriesTheHardeningHeaders`); suite completa 525/525; `make i18n-check`
+con la clave nueva en los dos diccionarios; el build de producción emite
+`.well-known/security.txt`.
+
+**Límites de esta ronda.** El entorno de trabajo no tiene nginx ni Docker:
+`default.conf.template`, los dos `snippets` y los cambios de `compose.yml`
+están revisados a mano contra la documentación de nginx 1.28 y de Compose,
+pero no ejecutados. Antes de desplegar: `docker compose config` y
+`nginx -t` dentro de la imagen (`deploy/README.md` lo explica, con la vuelta
+atrás de `read_only` si alguna ruta de escritura se nos ha pasado).
+
+## Tercera pasada (2026-10-17, v2.123.0): privacidad de lo que se guarda y de lo que se enseña
+
+Cerrada S-06, la tercera pasada recorrió lo que la API enseña de un miembro a
+quien no es él (`MemberCardDto`, `MemberProfileDto`, seguidores, muro, widget
+de conectados, búsqueda, exportación) y, por primera vez, **lo que la base de
+datos conserva aunque nadie lo lea**: las tablas sombra `_aud` de Envers (ADR
+0006), la baja de cuenta (`AccountErasureService`, `PersonalDataEraser`) y las
+avatares subidos. Método: lectura de los DTO y de cada `@Audited`, consultas
+reales a H2 tras una sesión de pruebas, y la baja completa de una cuenta de
+prueba mirando después qué quedaba en cada tabla.
+
+Lo que salió bien: la tarjeta ya oculta sanciones y presencia a quien no debe;
+los avatares se recodifican a JPEG (sin EXIF, sin GPS); el perfil no filtra
+hilos en revisión ni mensajes en cuarentena; `login` responde igual exista o
+no la cuenta, con hash señuelo; la baja borra diario de ánimo, suscripciones,
+direcciones de acceso y sus tablas `_aud`; `PushSubscription` ya excluía del
+historial su `endpoint` y sus claves.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-17 | ALTO | `users_aud` guardaba, en **cada revisión** de la fila de miembro, una copia de `password_hash`, `totp_secret`, `email`, `last_ip`, `birth_date`, `bio`, `location`, `gender`, `signature` y `last_section`. Consecuencias: cambiar la contraseña o desactivar el segundo factor no retiraba el hash ni el secreto anteriores; la baja de cuenta anulaba la fila viva pero las revisiones seguían con todo; la retención de 90 días de IPs (`LoginIpMaintenance`) no alcanzaba a las copias; y una tabla que nada lee (`RecordAuditRepository.history` solo consulta `rev`, `revtype`, fecha y actor) era el sitio con más datos personales del esquema. | corregido (ADR 0034): los diez campos pasan a `@NotAudited` en `ForumUser`; **V55** elimina las diez columnas de `users_aud` con lo que guardaran (decisión del propietario, 2026-10-17); la cronología quién/cuándo, el usuario, el rol y las sanciones se conservan. Envers ya no abre revisión cuando solo cambian esos campos (un inicio de sesión ya no deja fila). `UserRevisionPrivacyFlowTest` (2) y `make postgres-migrate` contra PostgreSQL real; el lector de `schema-map` aprende `DROP COLUMN` |
+| S-18 | MEDIO | `POST /api/auth/register` responde 409 «Ese correo electrónico ya está registrado»: confirma a quien pregunte que una dirección tiene cuenta en un foro de salud mental. El guardián (10 altas/hora por dirección) y `limit_req` de nginx (20/min) frenan el barrido masivo, no la consulta puntual. | **corregido en 2.124.0** (B-53, ADR 0035): con remitente configurado el alta responde `202 {emailVerificationPending}` **idéntico** exista o no la dirección y es el buzón quien distingue (enlace de activación de 48 h o aviso «ya tienes una cuenta, usuario X»); la cuenta no entra hasta `POST /auth/verify-email`; entrar con la contraseña correcta y el correo sin confirmar da `403 email-unverified` y reenvía el enlace (3/h); el relé caído deshace el alta (`503`); las altas sin confirmar en 7 días se eliminan físicamente y liberan nombre e invitación. **V56** (`users.email_verified_at`, rellenado para las cuentas existentes). Sin remitente el flujo no cambia (el 409 sigue, mitigado por los límites). `EmailVerificationFlowTest` (5) |
+
+## Cuarta pasada (2026-10-18, v2.125.0): lo que viaja en los correos y en los registros
+
+Recién cerrada S-18, la cuarta pasada revisó la pieza que la cierra —los enlaces
+firmados que el foro envía por correo (`MailTokenService`: activación, confirmación
+y baja del resumen)— y el camino que recorren: el buzón, la barra de direcciones, el
+`Referer` de la llamada a la API y el registro de acceso de nginx. Método: lectura de
+`MailTokenService`, `EmailVerificationService`, `AuthService.register`, del componente
+`EmailLinkComponent` y de `deploy/nginx/*`; prueba manual de reutilizar un enlace ya
+usado; comparación del coste de las dos ramas del alta uniforme.
+
+Lo que salió bien: los tokens son HMAC-SHA256 con clave derivada del secreto JWT,
+llevan propósito y caducidad dentro de lo firmado, la comparación es de tiempo
+constante y un token del resumen no vale para activar una cuenta; la API no escribe
+cadenas de consulta ni `Referer` en ningún registro; `Referrer-Policy` ya era
+`strict-origin-when-cross-origin`.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-19 | MEDIO | El enlace de activación seguía abriendo sesión durante sus 48 horas **después** de activar la cuenta: `verify-email` era idempotente y devolvía un token nuevo cada vez. Un enlace en una URL es una contraseña escrita en el historial del navegador, en el `Referer` de la llamada a la API y en el `access.log` de nginx (formato `main`: `$request` completo y `$http_referer`), legible por quien lea los logs y fuera del alcance de cualquier borrado de datos; lo mismo valía, con menos consecuencia, para los enlaces del resumen y para `?q=` de la búsqueda. | corregido en 2.125.0: el enlace funciona **una vez** (una cuenta ya activa responde `400 «ya está activada: entra con tu contraseña»`); la SPA retira el token de la barra de direcciones (`replaceState`) en cuanto lo envía; nginx escribe el registro con el formato propio `serenity` (método, `$uri` sin parámetros, protocolo, estado, bytes, agente; sin `Referer`); `verify-email` pasa a la zona estrecha `serenity_auth`. `EmailVerificationFlowTest`, spec de `email-link` |
+| S-20 | BAJO | En la rama uniforme del alta (ADR 0035) solo la cuenta nueva pagaba el BCrypt de la contraseña (coste 12, ~250 ms): un `202` sensiblemente más rápido decía lo mismo que el `409` retirado. | corregido en 2.125.0: con verificación activa el hash se calcula antes de consultar la dirección y las dos ramas envían un correo; sin verificación el `409` es explícito y el hash solo se calcula para la cuenta que se crea |
+| S-21 | BAJO | El aviso «ya tienes una cuenta (usuario X), entra con tu contraseña» se enviaba igual cuando la dirección pertenecía a una cuenta **eliminada** (la lápida de ADR 0018 conserva el correo) o a un alta **pendiente**: en el primer caso daba un usuario que ya no responde; en el segundo, una contraseña que aún no abre nada. | corregido en 2.125.0: a un alta pendiente se le reenvía el enlace de activación (dentro del presupuesto de 3/h); a una cuenta eliminada se le dice que la dirección estuvo vinculada a una cuenta ya eliminada y cómo volver, sin nombre de usuario |
+
+## Quinta pasada (2026-10-19, v2.126.1): lo que se ve de un alta sin confirmar
+
+Al cerrar el restablecimiento por correo (ADR 0036) se repasó qué superficies públicas
+tocan una cuenta en el estado intermedio que ADR 0035 introdujo: registrada, con
+contraseña y fecha de nacimiento, pero sin abrir su enlace. Método: inventario de las
+consultas de `UserRepository` que filtran `deletedAt is null` y de sus llamadores
+(`UserService`, `StatsService`, `BirthdayService`, `SearchService`).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-22 | BAJO | Un alta pendiente aparecía en el directorio y en la búsqueda de miembros, contaba en el total y podía ser el «último miembro» del widget, salía en el widget de cumpleaños si su fecha caía en la ventana y tenía perfil público (`/members/{username}` → 200 con fecha de alta). Desde fuera se podía confirmar que alguien había pedido ese nombre, y con qué cumpleaños, durante los 7 días de la purga. | corregido en 2.126.1: las consultas públicas exigen `emailVerifiedAt`; el perfil responde `404` hasta activar; la posición en la clasificación tampoco cuenta pendientes. `username-available` sigue diciendo que el nombre está ocupado: es la reserva del nombre, no un dato de la persona (aceptado) |
+
+## Sexta pasada (2026-10-19, v2.130.0): lo que un cliente puede gastar y hasta dónde llega una cuenta corriente
+
+Con producción cerca, la sexta pasada cambió de pregunta: no «qué se ve» sino
+**«qué puede costar»** (memoria, conexiones, CPU) a quien llega sin sesión o con
+una sesión robada, y **qué perímetro** separa a un miembro de las consolas del
+equipo. Método: peticiones reales contra la API local sin nginx delante (cuerpos
+de 20 MB, consultas de 1 500 palabras, flujos SSE repetidos), lectura de
+`SecurityConfig`, `LoginRateGuard`, `NotificationStreamService`, `SearchIndexQuery`
+y de la lista de rutas mapeadas; cruce de los jar fijados en el `pom` con la GitHub
+Advisory Database (2026-10-19: solo los dos avisos ya aceptados de Spring Framework
+6.2; Tomcat 10.1.61, Security 6.5.11, Jackson 2.21.7, pgjdbc 42.7.14, H2 2.3.232,
+Hibernate 6.6.53, Flyway 11.7.2 sin avisos); `npm audit` solo con los avisos de
+herramientas de compilación ya aceptados.
+
+Lo que salió bien: el perfil `prod` exige el secreto JWT (≥ 32 bytes, validado al
+arrancar), apaga la semilla de demostración y la consola H2 y deja CORS vacío; la
+imagen fija `SPRING_PROFILES_ACTIVE=prod` y corre sin privilegios; el avatar comprueba
+dimensiones antes de decodificar (sin bombas de imagen); `change-password`, baja de
+cuenta y `2fa/disable` exigen prueba de posesión; cambiar o restablecer la contraseña
+rota la versión del token (cierra las demás sesiones); las URL de eventos y recursos
+solo admiten `http(s)://` y las escribe el equipo; las páginas de error del contenedor
+no anuncian versión; el `ETag` de lecturas públicas no mezcla cuentas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-23 | ALTO | **Sin techo al cuerpo de las peticiones JSON.** Tomcat solo acota los formularios y Spring solo las subidas multipart: un `POST /api/auth/login` de 20 MB —sin sesión— se leía entero y Jackson lo materializaba en el montículo antes de que la validación dijera «120 caracteres como máximo» (medido: 0,28 s y 20 MB por petición; en paralelo, agota la JVM). nginx lo frena a 2m en el despliegue de referencia, pero quien llegue a la API sin nginx (otro proxy, red interna, un error de compose) no tenía muro. | corregido: `RequestBodyLimitFilter`, el primero de la cadena (`Ordered.HIGHEST_PRECEDENCE`, `/api/*`): `Content-Length` por encima de 2 MiB → `413 application/problem+json` sin tocar el flujo; cuerpo troceado → se cuenta al leerlo y se corta en el mismo límite (el manejador lo traduce a 413, no a «JSON inválido»). `serenity.security.max-request-bytes` para ajustarlo. `RequestBodyLimitTest` (4) |
+| S-24 | MEDIO | **Consulta de búsqueda sin tope de longitud ni de palabras.** El índice propio compila un predicado y una rama `CASE` por término (ADR 0025); una URL de 8 kB son ~900 términos y una consulta de 900 cláusulas en un endpoint público (medido: 0,23 s con el índice de demo, mucho más con un índice real). | corregido: 200 caracteres y 12 palabras como máximo (`400` con mensaje traducido; `quick` responde vacío); `maxlength` en las cuatro cajas de la SPA. `SearchFilterFlowTest` (+1) |
+| S-25 | MEDIO | **Flujos SSE sin límite por cuenta.** `GET /api/notifications/stream` abría un emisor por llamada y los guardaba todos: un script con un token válido podía mantener miles de conexiones asíncronas abiertas (cada una un hueco del contenedor y una entrada en memoria) hasta que ningún otro miembro recibiera avisos. | corregido: ocho flujos por cuenta; el noveno cierra el más antiguo (`NotificationStreamService.MAX_TABS_PER_MEMBER`). `NotificationStreamCeilingTest` |
+| S-26 | MEDIO | **Pruebas de credencial dentro de la sesión sin muro propio.** `change-password` (contraseña actual), `2fa/enable` y `2fa/disable` (código TOTP) no pasaban por `LoginRateGuard`: con una sesión robada se podían probar contraseñas o los 10⁶ códigos sin límite en el proceso (nginx: 20/min en `serenity_auth`, pero véase S-23). La baja de cuenta ya contaba. | corregido: las tres rutas consumen el presupuesto de login de la dirección y la cuenta (8 por 15 min); `LoginRateLimitBypassTest` (+1) |
+| S-27 | MEDIO | **Sin perímetro para las consolas.** `/api/admin/**` y `/api/moderation/**` dependían de que **cada** controlador llamara a `permissionService.require(...)`: hoy lo hacen todos (56 llamadas en los controladores del equipo), pero un controlador nuevo que lo olvide sería una escalada de MEMBER a equipo sin que ninguna prueba lo dijera. Además, como la validación del cuerpo corre antes que el controlador, un miembro cualquiera obtenía con `{}` los errores de validación de 17 formularios del equipo (nombres de campos y reglas) antes del 403. | corregido: `StaffConsoleInterceptor` (registrado en `WebConfig` sobre `PublicRoutes.STAFF_PREFIXES`) rechaza con 403 **antes de enlazar argumentos** a quien no sea STAFF/ADMIN ni tenga ningún permiso delegado (`existsByUserIdAndAllowedTrue`), y deja la misma traza `permission_denied` que una negativa granular. No es una regla de rol en `SecurityConfig` a propósito: el catálogo permite delegar un permiso a un miembro que no es equipo (`SanctionAuthorityTest`), y una regla `hasAnyRole` lo rompía. `StaffPerimeterTest` recorre **todas** las rutas mapeadas bajo esos prefijos (de `RequestMappingHandlerMapping`, así cubre las futuras) y exige 401 sin sesión y 403 —no 400— a un miembro, método a método. Los permisos granulares siguen dentro |
+
+Verificación: suite H2 completa (551), checkstyle, `make i18n-check` (cuatro claves
+nuevas), typecheck, lint y build de la SPA; en vivo tras reiniciar: `curl` con 20 MB →
+`413` inmediato, el mismo cuerpo troceado (`Transfer-Encoding: chunked`) → `413`, una
+consulta de 900 palabras → `400`.
+
+**Límites de esta pasada.** La prueba del límite SSE es unitaria (un emisor sin
+respuesta real no dispara sus callbacks); la liberación del hueco al cerrar la pestaña
+la cubre el flujo en vivo. El techo de 2 MiB vale para hoy (el cuerpo legítimo más
+largo son 12 000 caracteres); si algún día entra una subida mayor, es un ajuste de
+configuración, no de código.
+
+## Séptima, octava y novena pasadas (2026-10-19, v2.131.0 → v2.132.0): la cuenta y quien la tiene
+
+Tres pasadas cortas, una por ronda, con la misma pregunta: **si alguien se hace con la
+contraseña o la sesión de un miembro, ¿qué puede hacer sin que la dueña lo note y qué
+camino de vuelta le queda a ella?** Método: lectura de `AuthService`,
+`PasswordResetService`, `AccountDeletionService`, `MemberExportService`,
+`NotificationService`, `PushSubscriptionService` y de las consolas de la SPA; pruebas en
+vivo con cuentas STAFF y de miembro contra la API local.
+
+Lo que salió bien: la exportación de datos tiene techo (3 al día por cuenta, 5 000 filas
+por sección), `Cache-Control: no-store` y deja rastro `data_exported`; la baja exige
+contraseña (y TOTP cuando lo hay), consume el presupuesto de login, da 14 días de
+reflexión y las cuentas del equipo no pueden irse solas; los endpoints push solo
+aceptan `https://` hacia nombres públicos (sin SSRF hacia la red interna); marcar o
+descartar una notificación comprueba que sea del destinatario; toda acción irreversible
+de las consolas pide confirmación; bajo `/api/moderation/**` y `/api/admin/**` las
+respuestas a un STAFF son nominales (404 por id ajeno, 403 al tocar al equipo o rutas de
+ADMIN, 400 con el campo) y sin filtraciones.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-28 | ALTO | **Perder el autenticador era perder la cuenta.** No había ruta de recuperación del segundo factor ni canal de contacto para quien no puede entrar (séptima pasada). | corregido en v2.131.0 (B-62, ADR 0037): restablecimiento por ADMIN con comprobación fuera de banda, sesiones fuera, tres rastros; `contactEmail` público; tarjeta de ayuda |
+| S-29 | MEDIO | **Las consolas callaban el motivo.** 51 manejadores de error de moderación y administración mostraban «No se pudo…» aunque la API explicara la negativa; quien modera actuaba a ciegas (octava pasada, UX con efecto operativo). | corregido en v2.131.1 (U-14, B-63) |
+| S-30 | MEDIO | **Cambios críticos de la cuenta sin aviso a la dueña.** Cambiar la contraseña, activar o desactivar el segundo factor y pedir la baja quedaban solo en la pista de auditoría (que se lee después). Con una contraseña pescada, un tercero cambiaba la contraseña o activaba un TOTP suyo y la dueña lo descubría al quedarse fuera; con el buzón todavía suyo, un aviso inmediato le deja el restablecimiento por correo (ADR 0036) antes de que el otro consolide nada. El restablecimiento administrativo del 2FA (v2.131.0) ya avisaba; estos cuatro no. | corregido: `AccountSecurityMailer` envía un correo (cuando hay remitente y buzón) en los cuatro casos, con la fecha de baja cuando toca y la misma coletilla «si no has pedido este cambio, cambia tu contraseña ahora mismo y avisa al equipo»; un relé que rechaza no deshace el cambio; un intento fallido no envía nada (recibo, no oráculo). `AccountSecurityMailTest` (2) |
+| — | BAJO | `POST /api/notifications/{id}/read` y `DELETE` responden 403 a un id ajeno y 404 a uno inexistente: permite saber que un id existe, no de quién es ni qué dice. Ids secuenciales sin contenido asociado. | aceptado; se documenta |
+
+Verificación: `AccountSecurityMailTest`, `SelfServiceDeletionFlowTest` y
+`SecondFactorRecoveryTest` juntas (8), suite H2 completa, checkstyle, `make i18n-check`
+(siete claves nuevas de servidor), gates de la SPA sin cambios de código.
+
+**Límites.** Sin remitente configurado (`serenity.mail.host`) no hay aviso: el
+despliegue de referencia lo trae y el README lo pide; la pista de auditoría y la
+notificación de la campana no sustituyen al correo porque quien robó la sesión las ve
+antes que la dueña.
+
+## Décima pasada (2026-10-19, v2.133.0): lo que «ignorar» promete y lo que hacía
+
+Foco acordado: conversaciones privadas y bloqueo. Método: lectura de
+`ConversationService`, `IgnoreService`, `SettingsService.accepts`,
+`NotificationService.notify`, `ProfilePostService`; prueba en vivo con dos cuentas de
+demostración (A ignora a B; B intenta escribir a A).
+
+Lo que salió bien: solo participantes leen o escriben en una conversación (404 para el
+resto); cinco destinatarios como máximo y 5 000 caracteres por mensaje; silenciados y
+aislados no escriben; quien abandona no vuelve a escribir; las políticas «nadie» /
+«a quien sigo» de mensajes y muro se aplican en el servidor; el presupuesto
+`messages-per-hour` cubre crear y responder.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-31 | ALTO | **«Ignorar» solo ocultaba mensajes.** El README y Ajustes prometían «no puede interactuar contigo», pero la relación solo filtraba mensajes en hilos y un indicador del perfil: el miembro ignorado podía abrir conversaciones privadas con quien le ignoraba (comprobado en vivo: `201` y campana con aviso), seguir respondiendo en las abiertas, publicar en su muro (salvo política «nadie») y hacerle sonar la campana con menciones, me gusta y respuestas. En una comunidad de apoyo, ignorar es la primera herramienta contra el acoso y no cumplía. | corregido: `SettingsService.accepts` responde «no acepta» cuando quien recibe ignora a quien escribe (conversaciones nuevas y muro, con el mismo mensaje que la política de privacidad, así el ignorado no aprende nada nuevo); `ConversationService.reply` rechaza con 403 cuando alguna persona que sigue en la conversación ignora al autor; `NotificationService.notify` descarta todo aviso cuyo actor esté ignorado por el destinatario. Dejar de ignorar reabre todo. Ajustes y el perfil dicen ahora lo que hace. `IgnoreReachFlowTest` |
+
+Verificación: `IgnoreReachFlowTest`, `IgnoreFlowTest`, `IgnoreAuthorityFlowTest`,
+`ConversationFlowTest`; suite H2 completa; checkstyle; `make i18n-check` (una clave de
+servidor, dos de la SPA).
+
+**Límites.** Las conversaciones anteriores siguen en la bandeja de quien ignora (es
+historial propio; puede abandonarlas). El 403 al responder en una conversación abierta
+sí es distinguible de un ajuste de privacidad; se aceptó frente a la alternativa de
+guardar el mensaje y ocultarlo (engañar al autor sobre si fue entregado).
+
+## Undécima pasada (2026-10-19, v2.133.1): denuncias y apelaciones desde el lado del miembro
+
+Foco: qué ve quien denuncia, qué ve quien es denunciado, qué puede hacer una cuenta
+corriente con un identificador numérico. Método: lectura de `ModerationService.create`,
+`AppealService`, `ReportDto`, `PostVisibility`; prueba en vivo con una cuenta recién
+registrada (primer mensaje retenido por la cuarentena) y otra cuenta corriente.
+
+Lo que salió bien: una denuncia por contenido exige exactamente un objetivo, 400 caracteres
+de motivo, presupuesto `reports-per-hour`, no se denuncia al equipo ni a una misma, y una
+segunda denuncia abierta sobre lo mismo es 409; la cola y las apelaciones son solo del
+equipo (perímetro S-27 + permiso granular); una apelación por sanción, solo del propio
+sancionado, la resuelve quien la tiene asignada o un ADMIN; quien denuncia no recibe el
+nombre de quien revisa salvo por la respuesta de creación (vacío hasta que se resuelve).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-32 | ALTO | **Leer contenido retenido denunciándolo.** `POST /reports` devolvía la denuncia con un extracto de 320 caracteres del mensaje, su autor y el título del hilo —útil para la cola— pero no aplicaba la regla de visibilidad de los mensajes: con el id numérico (secuencial) de un mensaje **en cuarentena** o de un hilo **retirado por el equipo**, cualquier miembro leía lo que la página del hilo le negaba con 404 (comprobado en vivo: hilo → 404, denuncia → 201 con el texto). Los primeros mensajes de quien acaba de llegar —los que la cuarentena retiene— son precisamente los más delicados de una comunidad de apoyo. Además dejaba una denuncia espuria en la cola. `POST /posts/{id}/react` tampoco la aplicaba (puntos y aviso al autor por un mensaje que no existe para quien reacciona). | corregido: `PostVisibility.require` (la misma regla que hilo, reactores y agradecimientos) se aplica antes de crear la denuncia y antes de reaccionar: 404 idéntico al de la página, sin fila en la cola. `ReportVisibilityFlowTest` (2) |
+| — | BAJO | `POST /moderation/appeals/{id}/assign` admitía reasignar una apelación ya resuelta (solo ruido en el registro). | corregido: 400 «ya fue resuelta» |
+
+Verificación: `ReportVisibilityFlowTest`, `NewcomerQuarantineFlowTest`; suite H2 completa;
+checkstyle; gates habituales. En vivo tras reiniciar: la misma denuncia que antes daba
+`201` con el extracto da `404` y la cola no crece.
+
+**Límites.** Las publicaciones del muro no tienen estado retenido (la cuarentena es de
+hilos); si algún día lo tuvieran, la denuncia del muro debe aplicar la misma regla.
+
+## Duodécima pasada (2026-10-19, v2.134.0): lo que encadena la moderación en línea
+
+Foco: la ronda añade acciones por lote en la SPA (hilo y tablón) y un desglose en
+`pending-count`. Pregunta: ¿abre eso alguna puerta que la acción individual no abría?
+Método: lectura de `ThreadController` (`moderate`, `move`, `rename`, `DELETE`, `restore`),
+`ThreadAdminService` (`requireStaff` en cada uno), `PostController.delete` →
+`PostService.delete` (`requireAuthorOrStaff`), `ModerationController` `/posts/{id}/spam`
+(`PermissionCatalog.POSTS`) y `/moderation/pending-count` (`PermissionCatalog.AUDIT`).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos nuevos. La barra no crea endpoints: cada elemento del lote es la misma llamada individual con la misma autorización y la misma entrada de registro; la interfaz solo se renderiza para el equipo, pero el servidor no depende de ello. El desglose de `pending-count` son tres cifras sin identificadores, bajo el mismo permiso que el panel. | — |
+
+Residuos conocidos que siguen en cola (sin cambio): la publicación de muro de una cuenta
+sancionada o eliminada, la visibilidad y retención de las señales de bienestar, el
+comentario de muro sobre el mensaje de quien ignora (`ProfilePostService.comment`).
+
+## Decimotercera pasada (2026-10-19, v2.135.0): a quién se le puede escribir en el muro
+
+Foco: el residuo «muro de una cuenta sancionada o eliminada» de la pasada anterior.
+Método: lectura de `ProfilePostService` (`list`, `write`, `comment`), de los seis puntos
+de entrada que resuelven un nombre de miembro (`UserService.requireUser`,
+`UserRepository.findByUsername` y sus 68 llamadores) y del ciclo de vida de un alta
+pendiente (ADR 0035: `EmailVerificationService`, `EmailVerificationMaintenance.purgeStale`,
+`PersonalDataEraser.eraseAllOf`), más el inventario de las 50 claves foráneas que apuntan a
+`users`. Resultado: la cuenta **eliminada** ya estaba bien (`findByUsername` filtra
+`deletedAt is null`: muro, seguimiento, conversación y sanciones responden 404) y la
+**sancionada** también (quien está suspendido no escribe —`WriteAccess.requireWritable`— y
+su muro sigue siendo legible, que es lo que la comunidad espera de una suspensión
+temporal). El hueco estaba en el tercer estado, el que S-22 cerró solo de cara al público.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-33 | MEDIO | **Un alta sin confirmar aceptaba muro, seguimiento, conversación, «ignorar» y sanciones.** S-22 ocultó la cuenta pendiente del directorio, la búsqueda, el total y el perfil, pero `findByUsername` seguía devolviéndola: `POST /members/{u}/wall`, `/follow`, `/conversations`, `/ignore`, `/moderation/users/{u}/ban` y el resto de llamadores la trataban como miembro. Dos consecuencias. (1) Integridad y disponibilidad: `purgeStale` borraba físicamente las altas caducadas **en una sola transacción**; una fila de `profile_posts` o `conversation_participants` colgando de una de ellas (claves foráneas sin `ON DELETE`) hacía fallar la transacción entera, de modo que **una publicación en el muro de un alta pendiente congelaba la limpieza de todas las altas pendientes para siempre** —nombres e invitaciones nunca liberados, correos de quien nunca entró retenidos sin plazo (minimización)—, y bastaba conocer el nombre (`username-available` lo confirma). (2) Coherencia: notificaciones y mensajes dirigidos a quien aún no es nadie; el nombre reservado se podía «cargar» de contenido antes de que su dueño abriera el enlace. | corregido: `UserRepository.findByUsername` exige ahora `emailVerifiedAt is not null` —la misma regla que el directorio— y solo el flujo de verificación (activar, reenviar) la ve a través de `findPendingByUsername`; con ello los 68 llamadores responden 404 a un alta pendiente sin tocarlos uno a uno, igual que a una cuenta eliminada. Y `purgeStale` va cuenta por cuenta en transacciones propias (`REQUIRES_NEW`): una referencia huérfana se registra y se salta, las demás se liberan. `EmailVerificationFlowTest` (+2: muro/seguir/conversación/sanción → 404 sin fila; una referencia extraviada no congela el barrido) |
+
+Residuos que siguen en cola: la visibilidad y retención de las señales de bienestar, el
+comentario de muro sobre el mensaje de quien ignora (`ProfilePostService.comment`).
+
+## Decimocuarta pasada (2026-10-19, v2.136.0): quién lee las señales de bienestar y la última puerta de «ignorar»
+
+Foco: los dos residuos que quedaban. Método: lectura de `SafetyController` y
+`SafetySignalService` (apertura, aviso al equipo, cola, historial por miembro, revisión,
+retención `purgeReviewed` a 180 días, `eraseAllOf` con la cuenta), de `PermissionCatalog` y
+`PermissionService` (quién puede tener cada clave), y de `ProfilePostService.comment` frente
+a `SettingsService.accepts` (S-31). La retención resultó correcta: las señales revisadas se
+van a los 180 días, las de una cuenta borrada se van con ella, y las abiertas esperan a una
+persona —que es lo que ADR 0012 promete—. El excerpt se lee en vivo y desaparece con el
+mensaje. Lo que no cuadraba era **quién** podía leerlas.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-34 | MEDIO | **Delegar las denuncias entregaba las señales de bienestar.** ADR 0012 colgó la cola de señales de `moderation.reports` para no añadir clave. Pero esa clave es delegable a cuentas MEMBER (`PermissionCatalog`, S-27): quien recibía «revisar la cola de denuncias» para ayudar con el spam leía también la cola de señales, el historial de hasta 20 señales de **cualquier** miembro (`/moderation/safety/members/{u}`) y podía cerrar revisiones. Una señal dice que alguien puede estar en riesgo: es lo más delicado que el foro sabe de una persona y pide mínimo privilegio propio. | corregido: clave nueva `moderation.safety` («Revisar las señales de apoyo»), por defecto del equipo como el resto de `moderation.*`, exigida en cola, resumen, historial y revisión; el léxico sigue bajo `admin.automod`. Quien ya era STAFF no nota el cambio; un miembro con denuncias delegadas deja de ver las señales salvo concesión explícita. De paso el catálogo llega traducido (`MessageKey` + `ServerMessages`, 9 claves de servidor). `SafetySignalFlowTest` (+1) |
+| S-35 | BAJO | **Comentar bajo las palabras de quien te ignora.** S-31 cerró conversaciones, muro, respuestas y campana, pero `ProfilePostService.comment` solo miraba el aislamiento: el miembro ignorado podía comentar una publicación de quien le ignora (en su muro o en el de una tercera persona) y cualquier publicación del muro de quien le ignora. El aviso se descartaba, pero el comentario quedaba a la vista de la persona que había cerrado la puerta. | corregido: `SettingsService.turnsAway` (la misma consulta de `accepts`) se aplica al autor de la publicación y al dueño del muro, con el **mismo** 403 que el aislamiento («No puedes comentar en esta publicación.»): el ignorado no distingue cuál de las dos lo cerró. `IgnoreReachFlowTest` (+4 comprobaciones) |
+
+Sin residuos de pasadas anteriores en cola. Siguientes candidatos: las notificaciones que
+resolver/descartar una denuncia envía al denunciante (qué dicen, y si revelan al revisor),
+los tickets del canal de eventos (`stream`) y el exportador de actividad.
+
+## Decimoquinta pasada (2026-10-19, v2.136.1): quién firma los avisos del equipo y cuánto vive el canal en vivo
+
+Foco: los tres candidatos que dejó la pasada anterior. Método: lectura de cada
+`notificationService.notify(...)` (cierre de denuncias, sanciones, cambios de rol, apelaciones,
+filtro de palabras), de `NotificationService` (filtro de ignorados y `toDto`), de la plantilla
+de la campana en la SPA, de `StreamTickets`, `NotificationStreamService` y los cuatro puntos
+que suben `tokenVersion` (`AuthService.changePassword`/`revokeSessions`,
+`PasswordResetService.reset`, `SecondFactorRecoveryService.reset`), y del exportador
+(`MemberExportService`, `MemberActivityExporter`). El exportador salió limpio: las denuncias
+presentadas viajan sin revisor ni nota, las apelaciones sin quién resolvió y los privados solo
+los escritos por el propio miembro. Los otros dos frentes no.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-36 | MEDIO | **Los avisos del equipo llevaban nombre.** Los textos de sanción, veredicto de denuncia, cierre de apelación o moderación de hilo eran anónimos a propósito, pero `NotificationDto.actorUsername` copiaba al moderador y la SPA lo imprimía («· por {nombre}») al denunciante y al sancionado: la cadena de represalia que los textos evitaban quedaba servida por el DTO. Además el filtro de ignorados de `NotificationService.notify` descartaba el aviso cuando el destinatario ignoraba al autor: una sanción o un veredicto firmados por un miembro con permisos delegados (S-27) **no llegaban** a quien ignoraba a esa persona. | corregido: `NotificationType.fromTheTeam()` (THREAD_MODERATED, SANCTION, SANCTION_LIFTED, ROLE_CHANGE, REPORT_CLOSED, APPEAL_RESOLVED, WARNING, SECURITY) sale al DTO con `actorUsername` nulo y ningún «ignorar» lo retiene; `actor_id` sigue en la fila para la auditoría. SOLUTION, APPEAL_FILED y SAFETY_SIGNAL siguen firmados porque van al equipo o al autor. `NotificationFlowTest` (+1), `WordFilterFlowTest` |
+| S-37 | MEDIO | **El canal en vivo sobrevivía a la revocación.** `JwtAuthenticationFilter` compara `tokenVersion` en cada petición, pero el `SseEmitter` de `/api/notifications/stream` se abre sin tiempo límite: tras cambiar la contraseña, «cerrar las demás sesiones», usar un enlace de restablecimiento o un reinicio de 2FA por el equipo, la pestaña del dispositivo perdido seguía recibiendo los avisos (y sus extractos) de la cuenta hasta cerrarse sola. Y `POST /stream-ticket` dejaba a una cuenta acumular tickets pendientes sin techo durante 60 s. | corregido: `SessionRevoker.revokeAll` sube la versión **y** cierra todos los emisores del miembro (`NotificationStreamService.disconnect`); los cuatro puntos de revocación pasan por él. `StreamTickets` limita a 8 tickets pendientes por cuenta (cae el más antiguo). `AuthFlowTest` (canal abierto → `logout-sessions` → 0 abiertos), `NotificationStreamCeilingTest` (+1), `StreamTicketsTest` (+1) |
+
+Residuo conocido, sin cambio: la expulsión (ban) no sube `tokenVersion` —las escrituras ya se
+bloquean en `SanctionWriteInterceptor`— y por tanto tampoco cierra el canal; el expulsado sigue
+leyendo lo que podría leer anónimo. Siguientes candidatos: cobertura del borrado de cuenta
+(`conversation_participants`, `profile_posts`), pestañas de consola de la SPA por permiso
+efectivo en lugar de por rol, el ayudante `forBan` sin uso.
+
+## Decimosexta pasada (2026-10-19, v2.136.2): qué queda de una persona tras el borrado
+
+Foco: cobertura del borrado de cuenta (ADR 0018), tabla por tabla contra las 55 del esquema.
+Método: lectura de `AccountErasureService`, `PersonalDataEraser`, `markDeleted`, `users_aud`
+(V55 ya dejó la historia sin datos personales), `UserRepository.findByUsername` (excluye
+lápidas: el token muere con la fila), creación de conversaciones y muro hacia una lápida
+(404 por el mismo motivo), y cada `notificationService.notify(...)` con la lápida como
+destinatario. También el ayudante `AppealService.forBan`, sin ningún llamador: eliminado.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-38 | MEDIO | **La bandeja de la lápida volvía a llenarse.** `notify` no comprobaba `recipient.isDeleted()`: cada respuesta a un hilo antiguo, cada «me gusta» y, sobre todo, cada mensaje en una conversación privada ya abierta creaba una notificación para la cuenta borrada —con extracto del privado— y la empujaba por SSE a cualquier pestaña aún abierta bajo ese nombre (el borrado no cerraba el canal). Además `user_settings` (políticas de privacidad, idioma) y `user_permissions` (concesiones delegadas) sobrevivían al borrado. | corregido: `notify` descarta destinatarios borrados; `AccountErasureService` pasa por `SessionRevoker.revokeAll` (cierra el canal) y limpia `last_section`; `PersonalDataEraser` borra preferencias y permisos y los suma al rastro `personal_data_erased`. ADR 0018 (tercera ronda). `SelfServiceDeletionFlowTest` (+1) |
+
+Comprobado y sin cambio: `conversation_participants` se queda (la otra parte sigue viendo con
+quién hablaba), `member_notes`, avisos, sanciones, denuncias y apelaciones son historial de
+moderación, votos/reacciones/gracias son parte de hilos ajenos (ADR 0018), el correo se
+reserva para la reclamación (ADR 0018) y `users_aud` no guarda datos personales desde V55.
+Siguientes candidatos: pestañas de la consola de la SPA por permiso efectivo (hoy
+`staffGuard` manda a casa a un miembro con permisos delegados: defecto funcional, no de
+seguridad; B-72, resuelto en 2.137.0 con ADR 0039 —la lista de permisos del DTO es cortesía
+de interfaz; cada ruta sigue exigiendo su clave—), y la pasada de rigor sobre el resto de la
+aplicación.
+
+## Decimoséptima pasada (2026-10-19, v2.138.0): una clave que abría más de lo que decía
+
+Foco: después de B-72 (la interfaz ya abre la consola por clave), releer **qué abre cada
+clave** del catálogo frente a cada ruta de `/api/admin/**` y de contenido. Método: lista de
+todos los `permissionService.require(...)`, `isStaff()` e `isAdmin()` fuera del catálogo
+(27 ficheros), y las rutas de `/api/admin/**` controlador por controlador
+(`AccessAdminController`, `RecordAuditController`, `SecondFactorRecoveryController`,
+`WordFilterController`, `SearchAdminController`, `EmailDigestController`,
+`SiteConfigController`, `TagController`, `ModerationController`).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-39 | MEDIO | **`admin.permissions` («Asignar roles y permisos») era la clave genérica de administración.** Además del diálogo de permisos abría la configuración del sitio (`PUT /admin/site`, incluido `accessMode`), las invitaciones (crear, listar, retirar), el registro de seguridad con su filtro y su exportación NDJSON (`/admin/audit*`), la reconstrucción del índice y el envío manual del resumen. Y ni siquiera asignaba roles (eso es `isAdmin()` en `UserAdminService`). Quien la recibía para ayudar con las concesiones leía el rastro de seguridad entero y podía cerrar el foro. | corregido: dos claves nuevas, `admin.site` («Configurar el sitio, invitaciones, índice y resumen») y `admin.audit` («Consultar el registro de seguridad»), sin titular por defecto fuera de ADMIN como el resto de `admin.*`; `admin.permissions` pasa a llamarse «Delegar permisos a otros miembros» y solo abre eso (su javadoc deja escrito que es la clave más poderosa: quien concede puede concederse). Los ADMIN no notan nada; un no-ADMIN con `admin.permissions` concedido pierde sitio/invitaciones/rastro salvo concesión explícita (comportamiento buscado, anotado en CHANGELOG). `AccessFlowTest` (+1), `SanctionAuthorityTest` (11 claves) |
+| S-40 | BAJO | **Revocar `moderation.posts` a un STAFF no le quita la autoridad sobre el contenido.** La clave guarda solo fijar y marcar spam; editar o retirar mensajes ajenos, cerrar o mover hilos y marcar soluciones siguen siendo «autor o equipo» por rol (`PostService.requireAuthorOrStaff`, `ThreadService`, `ThreadAdminService.requireStaff`, `PostModerationService.requireOwnership`). Es más estricto que la clave —ningún miembro delegado gana autoridad de contenido—, así que no hay exposición; solo una sobrescritura `allowed=false` que no hace todo lo que parece. | sin cambio de código: el modelo de contenido es de rol a propósito (ADR 0039 §3, «Eliminar mensaje» sigue siendo de equipo). Acción operativa cuando se quiera retirar esa autoridad: cambiar el rol a MEMBER (`PUT /moderation/users/{u}/role`), que sí la quita entera. Rediseñarlo exigiría tocar cuatro servicios en el límite de parámetros; queda en BACKLOG como B-74 sin prioridad. **Resuelto en 2.141.0** (B-74, ADR 0040): `ContentAuthority` decide por la clave y audita las negativas; `ContentAuthorityTest` |
+
+Comprobado y sin cambio: `RecordAuditService` (historial de filas) y `SecondFactorRecoveryService`
+(reinicio de 2FA) son solo ADMIN por rol; el cambio de rol y el borrado de cuentas, también;
+`/admin/tags/**` es de equipo por rol; `PermissionService.applyOverrides` no permite claves fuera
+del catálogo y deja rastro `PERMISSION_CHANGE`. Detalle conocido: para un miembro **con alguna
+clave** el interceptor del perímetro le deja pasar y una ruta con cuerpo inválido responde 400
+antes del 403 de la clave concreta (`PUT /admin/site` con `{}`); revela nombres de campo del
+formulario, nada más.
+
+## Decimoctava pasada (2026-10-19, v2.139.0): la ronda de interfaz, mirada desde la seguridad
+
+Foco: la ronda B-75 toca la SPA (modales, barra inferior, listados) y añade un dato nuevo a
+la API (`ThreadListItemDto.excerpt`). Método: inventario de los sumideros de HTML de la SPA
+(`[innerHTML]`, `bypassSecurityTrust*`, `target="_blank"`) y lectura del camino del dato
+nuevo desde la consulta hasta la plantilla.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-41 | — | **Sin hallazgo.** Los 13 `[innerHTML]` de la SPA pasan por `renderRichText`/`highlightTerms`, que escapan primero y solo después marcan (`shared/rich-text.ts`); no hay `bypassSecurityTrust*` ni `_blank` sin `rel`. La vista previa nueva se interpola como texto (`{{ thread.excerpt }}`), nunca como HTML, y la consulta que la alimenta excluye de raíz lo que debe quedar tras un aviso: mensaje inicial en cuarentena, borrado (`@SQLRestriction`) o marcado como **contenido sensible** (`findPreviewableOpeningsByThreadIds`); todo el mundo recibe la misma respuesta, como el resto del listado (ETag público, sin variante para el equipo). `ThreadPreviewFlowTest.sensitiveOpeningsAreNotPreviewed` deja la regla fijada | comprobado |
+
+Comprobado y sin cambio: la trampa de foco de los modales (`FocusOnShowDirective`) no
+cambia qué se puede hacer, solo dónde está el foco; la barra inferior enlaza rutas ya
+protegidas por sus guardas; `tools/ui-audit` sigue usando una cuenta de demostración y no
+toca datos.
+
+## Decimonovena pasada (2026-10-19, v2.140.0): extractos, resaltado y barra inferior
+
+Foco: la ronda U-28…U-32 vuelve a tocar dos sumideros de HTML (el extracto de búsqueda,
+ahora a dos líneas, y la vista previa de los listados) y añade lógica de desplazamiento en
+el `AppComponent`. Método: relectura de `shared/rich-text.ts` y de la consulta de las vistas
+previas; búsqueda de nuevos `[innerHTML]`.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-42 | — | **Sin hallazgo.** `highlightTerms` escapa el texto **antes** de envolver las coincidencias en `<mark>` y escapa también las palabras buscadas al construir la expresión regular (`escapeRegExp(escapeHtml(term))`), así que ni el contenido ni la consulta pueden introducir etiquetas; el único efecto raro es cosmético (buscar «amp» marca dentro de `&amp;`). Los extractos de los listados siguen interpolados como texto y la consulta que los alimenta excluye cuarentena, borrados y contenido sensible. La barra inferior solo cambia una clase CSS según `window.scrollY`; no lee ni escribe nada más | comprobado |
+
+## Vigésima pasada (2026-10-20, v2.140.6 → v2.140.7): herramientas de interfaz y cadena npm
+
+Foco: las dos rondas de utillaje (`snapshots.mjs`, caché de sesión en `browser.mjs`) y una
+pasada de `npm audit` sobre la SPA y `tools/ui-audit`, que no se repetía desde la decimoséptima.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-43 | BAJO | `npm audit` en `apps/web-angular`: **0 avisos en producción** (`--omit=dev`) y 24 en desarrollo, todos sin versión corregida publicada: `braces` ≤ 3.0.3 (GHSA-vfj7-8cjw-p6xm, agotamiento de pila con patrones anidados; llega por `webpack-dev-server` → `http-proxy-middleware` → `micromatch`) y `sprintf-js` ≤ 1.1.3 (GHSA-hp3w-g68c-fv3c; por `js-yaml` 3 dentro de `babel-plugin-istanbul`). Ninguno se empaqueta en el navegador ni corre en el servidor: afectan al servidor de desarrollo local y a la cobertura de Jest, con entrada controlada por quien desarrolla. `tools/ui-audit`: 0 avisos. | vigilar: se recogen en la próxima actualización de Angular CLI / Jest cuando publiquen la corrección; `make deps-check` ya los lista |
+| — | — | Caché de sesión de las herramientas de interfaz: el token de la cuenta de demostración se escribe en el directorio temporal del sistema con permisos 0600, se valida contra `/api/auth/me` y se puede desactivar (`SERENITY_SESSION_CACHE=`). No entra en el repositorio ni en los artefactos. El limitador de inicios de sesión (8 por cuarto de hora e identificador) queda intacto: la herramienta se adapta a él, no lo relaja. | comprobado |
+| — | — | `snapshots.mjs` inyecta un `Date` congelado y una hoja de estilos en la página **solo** en el Chromium de la herramienta (`evaluateOnNewDocument`); nada de eso toca el código servido. | comprobado |
+
+## Vigésima primera pasada (2026-10-20, v2.141.0): la autoridad sobre el contenido ajeno
+
+Foco: B-74 cierra S-40. Método: relectura de los cuatro puntos de decisión antes y después,
+búsqueda de otros `isStaff()` que decidan una **acción** sobre contenido ajeno, y prueba de
+integración de las tres situaciones (autor, equipo sin clave, miembro con clave).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-40 | BAJO | Cerrado: `ContentAuthority` responde por `moderation.posts` en `PostService` (editar, retirar), `ThreadService` (etiquetas, prefijo), `ThreadAdminService` (cerrar, fijar, renombrar, mover, retirar, restaurar) y `PostModerationService` (solución). La negativa deja `permission_denied` con la clave en la auditoría, como el resto de comprobaciones. La concesión a un MEMBER **no** arrastra nada más: sanciones (`moderation.bans`), cambio de rol y borrado de cuentas (ADMIN) siguen fuera, comprobado en `ContentAuthorityTest`. | resuelto |
+| S-44 | — | **Sin hallazgo** en el resto de `isStaff()` que deciden acciones: muro de perfil (`ProfilePostService`), eventos y recursos son contenidos de otro tipo y conservan el rol a propósito (ADR 0040 §6); la lectura de la cuarentena y de hilos retirados sigue siendo de rol (lectura, no acción). La interfaz muestra las puertas por `canModerateContent()`, pero quien construya la petición a mano recibe el mismo 403. | comprobado |
+
+## Vigésima segunda pasada (2026-10-20, v2.141.1): tokens de color y política de contraste
+
+Foco: la ronda toca solo hojas de estilo, `.a11y-audit.json` y `tools/a11y-audit` (lector
+estático de SCSS). Sin superficie nueva: ningún selector, ninguna ruta, ningún dato. La única
+observación de seguridad es de accesibilidad como requisito legal (EN 301 549 / WCAG 2.2 AA):
+los contadores de reacción y los estados hover quedaban por debajo de AA en el tema claro y
+ahora se miden. `npm audit` sin cambios respecto a S-43.
+
+## Vigésima tercera pasada (2026-10-20, v2.141.2): `states.mjs` y los bordes de campo
+
+Foco: la herramienta nueva (`tools/ui-audit/states.mjs`) y el alcance de los cambios de
+estilo. La herramienta corre **solo** en el Chromium local, con la misma sesión de
+demostración cacheada en 0600 que `audit.mjs` y `snapshots.mjs`, simula puntero y foco sin
+enviar formularios (no pulsa, solo `hover()` y `focus()`) y no toca ningún dato: una pasada
+deja la base de demostración como estaba (comprobado: `/api/moderation/overview` y los
+contadores de `/api/threads/4` idénticos antes y después de medir `/t/4` y `/admin`). Los cambios de la SPA son tokens y reglas de
+borde/color; ninguna plantilla, ruta ni enlazado nuevo. `npm audit`: `apps/web-angular`
+producción 0, `tools/ui-audit` 0 (sin cambio respecto a S-43).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Accesibilidad como requisito legal (EN 301 549 / WCAG 2.2 AA): los límites de los campos de formulario estaban en 1.6:1 en toda la aplicación (criterio 1.4.11, 3:1). Resuelto con `--field-border` y verificado por `make a11y-check` (política) y `make ui-states` (navegador, 670 controles, 0 hallazgos). | resuelto |
+| — | — | `states.mjs` inyecta una hoja que anula transiciones y lee estilos computados; nada se guarda salvo el TSV que imprime. No deja capturas ni volcados con contenido de usuarios. | comprobado |
+
+## Vigésima cuarta pasada (2026-10-20, v2.141.3): capas de un clic y herramienta de contraste
+
+Foco: `states.mjs` ahora **pulsa** (abre menús y diálogos) y la pregunta es si puede ejecutar
+una acción con efectos. Revisión de `LAYERS`: todos los pasos abren un contenedor y ninguno
+pulsa un botón que envíe (denunciar y avisar se abren pero el guion solo mide y cierra con
+Escape; no rellena ni confirma). Comprobado de nuevo antes y después de la pasada completa:
+`/api/moderation/overview` idéntico (incluido `logEntries`, el registro de auditoría) y en
+`/api/threads/4` solo sube el contador de vistas, como con cualquier visita.
+El cambio de `thread.component.ts` (selector de reacciones) no abre superficie: el mismo
+`react()` que ya existía, ahora alcanzable con el ratón. Hallazgo de proceso: la política de
+contraste daba verde con 17 tokens del tema oscuro sin leer (selector a dos líneas); ahora
+falla, y la prueba lo fija. `npm audit`: sin cambios (S-43).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-45 | BAJO | **Defecto funcional** encontrado por la herramienta: el selector de reacciones no se abría con ningún clic desde el origen del proyecto (el `document:click` lo cerraba en el mismo tick). Sin impacto de seguridad; afecta a la utilidad del foro y a la paridad con la API (`POST /api/posts/{id}/react` solo era alcanzable por teclado desde los contadores). | resuelto |
+| — | — | `make a11y-check` con tokens sin resolver pasaba en verde: una regresión silenciosa del control de accesibilidad (requisito legal). Ahora es fallo (+1 prueba). | resuelto |
+
+## Vigésima quinta pasada (2026-10-20, v2.141.4): la vista de miembro
+
+Foco: la ronda mide la SPA con una cuenta **sin permisos** (`nube_tinta`) y es una ocasión
+para comprobar, desde el navegador, que la interfaz de miembro no ofrece lo que la API le
+negaría. Con esa sesión `states.mjs` no pudo abrir las capas del equipo (herramientas de
+moderación, aviso, prefijo y etiquetas) porque sus disparadores no existen en el DOM —no es
+que estén ocultos por CSS—, y el menú «…» ofrece «Copiar enlace» y «Denunciar» en el
+mensaje de otro miembro, solo «Copiar enlace» en el del equipo (no se denuncia al equipo
+desde ahí) y «Editar», «Eliminar» y «Copiar enlace» en el propio. Coincide con la autoridad
+del servidor (ADR 0040). Los cambios son hojas de estilo, dos variables CSS y un atributo
+`aria-label`. `npm audit`: sin cambios (S-43).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos de seguridad. La paridad SPA/API de la vista de miembro queda comprobada desde el navegador (capas del equipo ausentes del DOM, no ocultas). | comprobado |
+
+## Vigésima sexta pasada (2026-10-20, v2.141.5): capas, foco y nada de servidor
+
+Alcance: los cambios de U-43 (cabecera, menús, foco) y el resto de la aplicación en busca de
+defectos críticos. Sin cambios en la API ni en dependencias; la SPA no recibe ninguna entrada
+nueva: `restoreFocus` solo toma selectores constantes del código y nunca texto de usuario, y
+el único `innerHTML` nuevo está en una prueba de Jest. Se revisó que separar `navOpen` de
+`menuOpen` no abre nada para quien no debe: los enlaces de la navegación móvil siguen saliendo
+de `visibleLinks()` (filtrados por `AuthStore.can`) y el servidor sigue siendo la autoridad.
+Comprobaciones vivas sin sesión: `GET /api/moderation/overview` y `POST /api/posts/1/react`
+→ 401. `npm audit --omit=dev`: 0. Desde el punto de vista de seguridad **no hay hallazgos**;
+desde el de disponibilidad para la persona, dos defectos de interfaz que impedían usar
+funciones existentes (menú «…» tapado, cuenta tapada en móvil) y que no eran de seguridad pero
+sí de **salida**: en móvil no se podía cerrar sesión desde la cabecera, lo que en un dispositivo
+compartido deja la sesión abierta más tiempo del que la persona quería. Queda corregido y con
+prueba automática (`covered` en `states.mjs`).
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| S-46 | MEDIO (higiene de sesión) | En móvil «Cerrar sesión» quedaba bajo la navegación desplegada: la persona no podía cerrar sesión desde la cabecera (sí desde Ajustes). | corregido 2.141.5 |
+
+## Vigésima séptima pasada (2026-10-20, v2.141.6): herramienta, no aplicación
+
+Alcance: solo cambia `tools/ui-audit/states.mjs` (sonda de teclado y dos capas más). La
+herramienta corre en local contra la demo con las cuentas de la semilla; las nuevas capas abren
+el diálogo de **eliminar un mensaje** y el de **suspender una cuenta** y se cierran con Escape:
+se comprobó en el TSV y en la base (los tres mensajes de `/t/4` y el estado de `nube_tinta`
+siguen intactos tras cuatro barridos) que medir no ejecuta. Sin cambios en API, SPA ni
+dependencias. Revisión general sin hallazgos nuevos; S-43 (dependencias de desarrollo) y la
+pausa de Actions siguen como estaban.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Vigésima octava pasada (2026-10-20, v2.141.7): hojas de estilo y herramienta
+
+Alcance: tres hojas de estilo de componente (relleno e interlínea solo en móvil) y
+`states.mjs`. Sin superficie nueva: ni plantillas, ni enlaces, ni API. Se repasó que los
+rellenos no cambian qué elemento recibe el clic (la medida `covered` sigue a 0 en las 28 rutas
+a 390 px con las dos cuentas). `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Vigésima novena pasada (2026-10-20, v2.141.8): reflujo
+
+Alcance: cinco hojas de estilo (anchos mínimos, envoltura, una consulta de medios) y la pasada
+de reflujo en `states.mjs`. Sin plantillas nuevas ni cambios de API. Se comprobó que las notas
+del equipo, la búsqueda de miembros de administración y la caja de búsqueda siguen enviando lo
+mismo (solo cambia el ancho del campo) y que la cabecera de visita conserva `Entrar` y
+`Registro` a 320 px (no se oculta ninguna vía de acceso). `npm audit --omit=dev` 0. Sin
+hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima pasada (2026-10-21, v2.141.9): tamaños de letra en `rem`
+
+Alcance: 83 líneas en 17 ficheros de la SPA, todas ellas valores de `font-size` (`git diff` filtrado
+por ese patrón deja cero líneas). Sin plantillas nuevas, sin cambios de API, sin dependencias
+nuevas. `npm audit --omit=dev` 0. Se comprobó que ningún texto de aviso (crisis, consentimiento,
+errores) cambia de tamaño con la raíz por defecto (50/50 capturas idénticas) y que con la raíz
+ampliada ninguno queda cortado ni fuera de la pantalla (reflujo 0 en 28 rutas, dos cuentas). Sin
+hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima primera pasada (2026-10-21, v2.141.10): puntos de corte en `em`
+
+Alcance: 85 líneas `@media` en 39 ficheros de la SPA (solo cambia la unidad del umbral) y dos
+ficheros de la herramienta de auditoría (`browser.mjs` añade un flag de Chromium que solo afecta al
+navegador de pruebas; `states.mjs`). Sin plantillas nuevas, sin cambios de API ni dependencias.
+`npm audit --omit=dev` 0. Se revisó que ningún corte oculte vías de acceso o avisos: lo que se oculta
+por anchura (rótulos de la barra del equipo, «Ver hilos», nombre de la marca) conserva `title` y
+`aria-label` o un enlace equivalente, igual que antes, y ahora también cuando la letra va ampliada.
+Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima segunda pasada (2026-10-21, v2.141.11): menú del móvil y chapas
+
+Alcance: cuatro hojas de estilo (altura máxima del menú, rejilla de la ficha del autor, chapa,
+cifras de la clasificación) y una variable de entorno en `states.mjs`. Sin plantillas nuevas, sin
+API ni dependencias. `npm audit --omit=dev` 0. Relevante para la seguridad de uso: el menú del móvil
+ocultaba «Mensajes» en teléfonos bajos, la vía a las conversaciones privadas (la barra inferior la
+conserva, así que había camino alternativo); ahora el menú se desplaza y todos los destinos se
+alcanzan con teclado y con el dedo. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima tercera pasada (2026-10-21, v2.141.12): desplegables y selector
+
+Alcance: una regla de altura en `app.component.scss`, una directiva nueva de 40 líneas que solo lee
+`getBoundingClientRect` y escribe una variable CSS en su propio elemento (sin entrada externa, sin
+HTML), su hoja asociada y dos variables de entorno en `states.mjs`. Sin API ni dependencias. `npm
+audit --omit=dev` 0. Relevante para la seguridad de uso: «Cerrar sesión» era el control tapado en
+teléfonos bajos con letra ampliada; ahora se alcanza (el cierre de sesión seguía disponible desde
+Ajustes). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima cuarta pasada (2026-10-21, v2.141.13): ficha de miembro
+
+Alcance: `member-card.service.ts` (cálculo de altura y foco; `document.querySelector('.mobile-dock')`
+solo lee una medida), `member-hover-outlet.component.ts` (filtro del oyente de `scroll`, Escape),
+pruebas, `states.mjs` y un objetivo de Makefile. Sin plantillas con datos nuevos, sin API ni
+dependencias. `npm audit --omit=dev` 0. La ficha sigue mostrando solo el perfil público que ya
+devolvía la API; el foco tras Escape se limita a enlaces y botones existentes (sin `tabindex`
+forzado). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima quinta pasada (2026-10-21, v2.141.14): foco no oculto
+
+Alcance: dos propiedades CSS en `html`, un partial de estilos movido sin cambios y una métrica en
+`states.mjs`. Sin plantillas, API ni dependencias. `npm audit --omit=dev` 0. Relevante para la
+seguridad de uso: con teclado en móvil, los botones de envío y los enlaces de ayuda del pie (024,
+112) quedaban bajo la barra al recibir el foco; ahora son visibles al llegar a ellos. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima sexta pasada (2026-10-21, v2.141.15): error de formulario a la vista
+
+Alcance: directiva `appErrorFocus` (foco y `scrollIntoView` sobre un elemento ya presente en la
+plantilla; no inserta HTML ni lee datos), un contador `attempt` en `new-thread` y `new-conversation`.
+Sin API, plantillas con datos nuevos ni dependencias. `npm audit --omit=dev` 0. El texto del aviso es
+el mismo que ya se interpolaba (mensajes de validación propios y `error.message` de la API, que ya
+pasaba por la plantilla escapado). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima séptima pasada (2026-10-21, v2.141.16): nombres accesibles y pistas asociadas
+
+Alcance: atributos ARIA (`aria-label`, `aria-describedby`, `aria-invalid`) sobre campos ya
+existentes, una entrada `label` en `PostEditorComponent` y dos reglas en `audit.mjs`. Sin API ni
+dependencias; cinco cadenas nuevas en el catálogo (texto fijo, sin datos de usuario salvo el nombre
+público del perfil en el muro, que ya se interpolaba en el placeholder). `npm audit --omit=dev` 0.
+`aria-invalid` en el alta se deriva del formato y de la disponibilidad que la API ya devolvía: no
+revela nada nuevo. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima octava pasada (2026-10-21, v2.141.17): campos de las capas de moderación
+
+Alcance: `aria-label` en nueve campos (seis de ellos en el menú de moderación, el diálogo de
+suspensión y el panel de rol del perfil), `tabindex=-1` en el selector de archivo del avatar y una
+orden nueva del auditor estático (`fields`) que solo lee plantillas. Sin API ni dependencias; cinco
+cadenas fijas nuevas en el catálogo. Los nombres no incluyen datos de la persona observada ni
+revelan a un miembro que existan controles de moderación (solo se renderizan con permiso, como
+antes). `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Trigésima novena pasada (2026-10-21, v2.141.18): interruptores de ajustes
+
+Alcance: `id`/`aria-labelledby`/`aria-describedby` en `settings.component.html` y dos patrones más
+en el auditor estático. Sin API, cadenas ni dependencias. Los ids derivan de claves fijas de
+preferencias (`notifyReplies-switch-label`…), no de datos de la persona. `npm audit --omit=dev` 0.
+Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Cuadragésima pasada (2026-10-21, v2.141.19): pestañas de las consolas
+
+Alcance: SCSS de ajustes, moderación, registros y administración; `safety-terms` pasa a hoja propia
+(mismas reglas, más el parcial de consola); un `div` nuevo en la fila de la pausa; 17 rutas más en
+las herramientas de medición. Sin API, cadenas ni dependencias. Las pestañas de moderación y
+administración siguen tras el mismo `StaffConsoleInterceptor` y las mismas comprobaciones de
+permiso de la SPA: medir con la cuenta de administración no abre nada a un miembro (las mismas
+rutas redirigen con `nube_tinta`). `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Cuadragésima primera pasada (2026-10-21, v2.141.20): diálogos de las consolas
+
+Alcance: `LAYERS` de `states.mjs` y un bloque en `semilla-demo.py` (solo contra la API local de
+demostración, con la cuenta de equipo, y únicamente si no existe ya la sanción). Sin cambios en la
+SPA ni en la API. Medir los diálogos no ejecuta la acción: Escape cancela y nunca se pulsa Enter;
+la sanción de la semilla se levanta en la misma ejecución, así que la cuenta sigue entrando.
+`npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
+## Pendiente que deja esta auditoría
+
+| Id | Qué | Dónde |
+| --- | --- | --- |
+| B-38 | Spring Boot 4.x (salto mayor, una ronda propia) — fase 0 en v2.116.0: `docs/BOOT4-MIGRACION.md`, ADR 0029, `make boot4-readiness` | BACKLOG, ROADMAP |
+| — | Que el propietario lance `deps-cache.yml` (paquete offline con 3.5.16 y `dependencies.txt`) y `ci.yml` (compilación y suites con las versiones nuevas) | operación |
+| — | Revisión de la excepción Maven antes del 2027-03-31 | `.deps-audit.json` |
+| S-18 | Despliegues **sin** remitente siguen respondiendo 409 al correo repetido: configurar `serenity.mail.host` activa la respuesta uniforme (ADR 0035) | README, `deploy/` |
+| S-19 | Un proxy o CDN delante de nginx escribe su propio registro: aplicarle el mismo criterio (sin cadena de consulta ni `Referer`). El de nginx está ensayado: `make nginx-check NGINX_SMOKE_PORT=…` comprueba que ni el token ni `?q=` llegan al `access.log` (v2.127.0) | operación |
+| — | El restablecimiento de contraseña por correo (ADR 0036, v2.126.0) hereda S-19 y S-20: enlace de un solo uso atado al hash, respuesta uniforme con envío en hilo aparte, sin sesión al confirmar; revisar al cambiar el TTL o el presupuesto por cuenta | `PasswordResetService` |
+| S-23 | El techo de 2 MiB y `client_max_body_size 2m` de nginx deben moverse juntos si alguna vez cambia uno | `application.yml`, `deploy/nginx` |
+| S-27 | BAJO: bajo `/api/admin/**` y `/api/moderation/**` una ruta mapeada con otro método responde `405` (y una inexistente `404`) también a un miembro, porque el `DispatcherServlet` resuelve el método antes de los interceptores; permite enumerar verbos, no contenido. Verificado en vivo (`GET /api/admin/site` → 405; `PUT` → 403 antes de validar). Igualarlo exigiría un `AuthorizationManager` que consulte los permisos delegados | `StaffConsoleInterceptor` |
+| S-13/S-14 | `nginx -t` **hecho** (v2.127.0, `make nginx-check`, en `make check` y en la CI) y el límite estrecho ensayado en vivo (429 tras la ráfaga de 10); queda `docker compose config` en un host con Docker y ajustar `limit_req` si el tráfico real lo pide | operación |

@@ -1,24 +1,24 @@
 @if (notFound()) {
-  <app-breadcrumbs [items]="[{ label: 'Etiquetas', link: '/etiquetas' }, { label: 'Etiqueta no encontrada' }]" />
+  <app-breadcrumbs [items]="[{ label: 'Etiquetas' | t, link: '/etiquetas' }, { label: 'Etiqueta no encontrada' | t }]" />
   <div class="empty-state">
-    <app-icon name="tag" [size]="26" aria-hidden="true" />
-    <h3>Esta etiqueta no existe</h3>
-    <p>Ningún hilo lleva «{{ slug() }}»; puede que el enlace esté mal escrito.</p>
-    <a class="btn btn-ghost" routerLink="/etiquetas">Ver todas las etiquetas</a>
+    <app-illustration class="empty-art" name="seedling" />
+    <h3>{{ 'Esta etiqueta no existe' | t }}</h3>
+    <p>{{ 'Ningún hilo lleva «{tag}»; puede que el enlace esté mal escrito.' | t: { tag: slug() } }}</p>
+    <a class="btn btn-ghost" routerLink="/etiquetas">{{ 'Ver todas las etiquetas' | t }}</a>
   </div>
 } @else {
-<app-breadcrumbs [items]="[{ label: 'Etiquetas', link: '/etiquetas' }, { label: tag()?.title ?? slug() }]" />
+<app-breadcrumbs [items]="[{ label: 'Etiquetas' | t, link: '/etiquetas' }, { label: tag()?.title ?? slug() }]" />
 
 <div class="page-head">
   <div>
     <h1><app-icon name="tag" [size]="18" /> {{ tag()?.title ?? '#' + slug() }}</h1>
     <p class="subtitle">
       @if (page(); as result) {
-        {{ result.totalElements }} {{ result.totalElements === 1 ? 'hilo lleva' : 'hilos llevan' }} esta etiqueta.
+        {{ result.totalElements === 1 ? ('1 hilo lleva esta etiqueta.' | t) : ('{n} hilos llevan esta etiqueta.' | t: { n: result.totalElements }) }}
       }
       @if (watch(); as state) {
         @if (state.watchers > 0) {
-          {{ state.watchers === 1 ? 'Una persona la vigila.' : state.watchers + ' personas la vigilan.' }}
+          {{ state.watchers === 1 ? ('Una persona la vigila.' | t) : ('{n} personas la vigilan.' | t: { n: state.watchers }) }}
         }
       }
     </p>
@@ -26,10 +26,10 @@
   @if (watch(); as state) {
     <button class="btn watch-btn" type="button" [class.btn-primary]="!state.watching" [class.btn-ghost]="state.watching"
             [disabled]="watchBusy()" [attr.aria-pressed]="state.watching" (click)="toggleWatch()"
-            [title]="state.watching ? 'Dejar de recibir avisos de los hilos nuevos con esta etiqueta'
-                                    : 'Recibir un aviso cuando alguien abra un hilo con esta etiqueta'">
+            [title]="state.watching ? ('Dejar de recibir avisos de los hilos nuevos con esta etiqueta' | t)
+                                    : ('Recibir un aviso cuando alguien abra un hilo con esta etiqueta' | t)">
       <app-icon [name]="state.watching ? 'check' : 'eye'" [size]="13" />
-      {{ state.watching ? 'Vigilando' : 'Vigilar etiqueta' }}
+      {{ state.watching ? ('Vigilando' | t) : ('Vigilar etiqueta' | t) }}
     </button>
   }
 </div>
@@ -40,16 +40,16 @@
 } @else if (failed()) {
   <div class="empty-state">
     <app-icon name="warn" [size]="26" aria-hidden="true" />
-    <h3>No pudimos cargar los hilos de esta etiqueta</h3>
-    <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-    <button class="btn btn-ghost" type="button" (click)="load(currentPage())">Reintentar</button>
+    <h3>{{ 'No pudimos cargar los hilos de esta etiqueta' | t }}</h3>
+    <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+    <button class="btn btn-ghost" type="button" (click)="load(currentPage())">{{ 'Reintentar' | t }}</button>
   </div>
 } @else {
   @if (page(); as result) {
     @if (result.items.length === 0) {
       <div class="empty-state">
-        <h3>Nadie ha usado esta etiqueta todavía</h3>
-        <p><a routerLink="/etiquetas">Explora otras etiquetas</a></p>
+        <h3>{{ 'Nadie ha usado esta etiqueta todavía' | t }}</h3>
+        <p><a routerLink="/etiquetas">{{ 'Explora otras etiquetas' | t }}</a></p>
       </div>
     }
     <section class="thread-list">
@@ -61,20 +61,23 @@
               <app-prefix-badge [prefix]="thread.prefix" />
               <a [routerLink]="['/t', thread.publicKey || thread.id]">{{ thread.title }}</a>
             </div>
+            @if (thread.excerpt) {
+              <p class="row-excerpt">{{ thread.excerpt }}</p>
+            }
             <div class="row-tags">
               @for (tag of thread.tags; track tag.slug) {
                 <app-tag-chip [tag]="tag" [small]="true" />
               }
             </div>
             <span class="muted">
-              por <a class="username-link" [routerLink]="['/miembros', thread.author.username]"
+              {{ 'por' | t }} <a class="username-link" [routerLink]="['/miembros', thread.author.username]"
                  [appMemberCard]="thread.author">{{ thread.author.username }}</a>
               · {{ thread.lastPostAt | timeAgo }}
             </span>
           </div>
           <div class="row-stats">
-            <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? 'respuesta' : 'respuestas' }}</span>
-            <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? 'vista' : 'vistas' }}</span>
+            <span><strong>{{ thread.replyCount }}</strong> {{ thread.replyCount === 1 ? ('respuesta' | t) : ('respuestas' | t) }}</span>
+            <span><strong>{{ thread.viewCount }}</strong> {{ thread.viewCount === 1 ? ('vista' | t) : ('vistas' | t) }}</span>
           </div>
         </article>
       }

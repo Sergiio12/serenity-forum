@@ -1,4 +1,6 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import { Pipe, PipeTransform, inject } from '@angular/core';
+
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -7,11 +9,15 @@ const MONTH = 30 * DAY;
 const YEAR = 365 * DAY;
 
 /**
- * Formats an ISO timestamp as a compact relative time in Spanish,
- * e.g. "hace 5 min", "ayer", "hace 3 meses" (XenForo style).
+ * Formats an ISO timestamp as a compact relative time in the interface
+ * language, e.g. "hace 5 min", "ayer", "hace 3 meses" (XenForo style).
+ * Impure so a language switch re-renders the stamps already on screen; the
+ * arithmetic is a handful of divisions per check.
  */
-@Pipe({ name: 'timeAgo', standalone: true })
+@Pipe({ name: 'timeAgo', standalone: true, pure: false })
 export class RelativeTimePipe implements PipeTransform {
+  private readonly i18n = inject(I18nService);
+
   transform(value: string | null | undefined): string {
     if (!value) {
       return '';
@@ -21,24 +27,25 @@ export class RelativeTimePipe implements PipeTransform {
       return '';
     }
     const seconds = Math.max(0, Math.floor((Date.now() - then) / 1000));
+    const t = (text: string, n?: number): string => this.i18n.t(text, n === undefined ? undefined : { n });
     if (seconds < MINUTE) {
-      return 'ahora mismo';
+      return t('ahora mismo');
     }
     if (seconds < HOUR) {
-      return `hace ${Math.floor(seconds / MINUTE)} min`;
+      return t('hace {n} min', Math.floor(seconds / MINUTE));
     }
     if (seconds < DAY) {
-      return `hace ${Math.floor(seconds / HOUR)} h`;
+      return t('hace {n} h', Math.floor(seconds / HOUR));
     }
     if (seconds < 2 * DAY) {
-      return 'ayer';
+      return t('ayer');
     }
     if (seconds < MONTH) {
-      return `hace ${Math.floor(seconds / DAY)} días`;
+      return t('hace {n} días', Math.floor(seconds / DAY));
     }
     if (seconds < YEAR) {
-      return `hace ${Math.floor(seconds / MONTH)} mes${seconds < 2 * MONTH ? '' : 'es'}`;
+      return seconds < 2 * MONTH ? t('hace 1 mes') : t('hace {n} meses', Math.floor(seconds / MONTH));
     }
-    return `hace ${Math.floor(seconds / YEAR)} año${seconds < 2 * YEAR ? '' : 's'}`;
+    return seconds < 2 * YEAR ? t('hace 1 año') : t('hace {n} años', Math.floor(seconds / YEAR));
   }
 }

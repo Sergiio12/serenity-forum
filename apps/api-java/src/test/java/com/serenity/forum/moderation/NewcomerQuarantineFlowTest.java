@@ -36,7 +36,7 @@ class NewcomerQuarantineFlowTest extends BaseIntegrationTest {
         long threadId = createThread(veteran, "desahogo", "Hilo con seis recién llegados",
                 "Mensaje inicial de una cuenta con historial.");
         for (int i = 0; i < 6; i++) {
-            String newcomer = login(registerNamed("colanueva" + i), "Password123");
+            String newcomer = login(registerNamed("colanueva" + i), "Serenidad123");
             postAs("/api/threads/" + threadId + "/posts", newcomer,
                     "{\"content\":\"Primer mensaje retenido numero " + i + " para medir la cola.\"}")
                     .andExpect(status().isCreated());
@@ -66,7 +66,7 @@ class NewcomerQuarantineFlowTest extends BaseIntegrationTest {
         String promoted = registerNamed("modnueva");
         putAs("/api/moderation/users/" + promoted + "/role", admin, "{\"role\":\"STAFF\"}")
                 .andExpect(status().isOk());
-        String promotedToken = login(promoted, "Password123");
+        String promotedToken = login(promoted, "Serenidad123");
 
         // No approved message yet, threshold of two: a member would be held.
         // The team moderates the queue; it cannot be in it.
@@ -93,7 +93,7 @@ class NewcomerQuarantineFlowTest extends BaseIntegrationTest {
         long repliesBefore = jsonOf(getAs("/api/threads/" + threadId, null)).path("replyCount").asLong();
 
         String newcomer = registerNamed("novato");
-        String newcomerToken = login(newcomer, "Password123");
+        String newcomerToken = login(newcomer, "Serenidad123");
         // four attempts with a threshold of two: without approvals, all four stay held
         long[] held = new long[4];
         for (int i = 0; i < held.length; i++) {
@@ -137,7 +137,7 @@ class NewcomerQuarantineFlowTest extends BaseIntegrationTest {
     void aThreadWithAHeldOpeningStaysPrivateUntilApproved() throws Exception {
         String admin = login("admin", ADMIN_PASSWORD);
         String newcomer = registerNamed("apertura");
-        String newcomerToken = login(newcomer, "Password123");
+        String newcomerToken = login(newcomer, "Serenidad123");
         String title = "Primer hilo de una cuenta recién llegada " + System.nanoTime() % 100000;
 
         JsonNode created = jsonOf(postAs("/api/categories/desahogo/threads", newcomerToken,

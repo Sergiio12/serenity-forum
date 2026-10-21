@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 
 import { ReactorsDialogComponent } from './reactors-dialog.component';
 import { MemberCard, Reactors } from '../../core/models/api.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 const card = (username: string): MemberCard => ({
   username,
@@ -124,5 +125,21 @@ describe('ReactorsDialogComponent — quién reaccionó', () => {
     const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(closed).toHaveBeenCalledTimes(3);
+  });
+
+  it('las pestañas traducen el nombre de la reacción que manda la API (clave en español)', async () => {
+    create();
+    const i18n = TestBed.inject(I18nService);
+    await i18n.set('en');
+    try {
+      http.expectOne('/api/posts/12/reactions').flush(reactors());
+      fixture.detectChanges();
+      const tabs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.reactors-tab-label'))
+        .map((el) => el.textContent?.trim());
+      expect(tabs).toEqual(['Like', 'Love']);
+      expect(text()).not.toContain('Me encanta');
+    } finally {
+      i18n.set('es');
+    }
   });
 });

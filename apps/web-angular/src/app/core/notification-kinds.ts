@@ -1,3 +1,5 @@
+import { tk } from './i18n/i18n.service';
+
 /**
  * Icon, label and colour family of every notification type the API emits
  * (`NotificationType` in the Java tree). Shared by the bell dropdown and the
@@ -15,27 +17,29 @@ export interface NotificationKind {
 }
 
 export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
-  REPLY: { icon: 'reply', label: 'Respuesta', tone: 'tone-reply' },
-  LIKE: { icon: 'heart', label: 'Reacción', tone: 'tone-like' },
-  THANK: { icon: 'star', label: 'Agradecimiento', tone: 'tone-social' },
-  MESSAGE: { icon: 'mail', label: 'Mensaje privado', tone: 'tone-message' },
-  PROFILE_POST: { icon: 'message', label: 'Tu perfil', tone: 'tone-reply' },
-  PROFILE_REPLY: { icon: 'reply', label: 'Comentario en tu perfil', tone: 'tone-reply' },
-  MENTION: { icon: 'at', label: 'Mención', tone: 'tone-reply' },
-  SOLUTION: { icon: 'check', label: 'Solución', tone: 'tone-ok' },
-  THREAD_MODERATED: { icon: 'shield', label: 'Moderación', tone: 'tone-mod' },
-  SANCTION: { icon: 'lock', label: 'Sanción', tone: 'tone-mod' },
-  SANCTION_LIFTED: { icon: 'unlock', label: 'Sanción levantada', tone: 'tone-ok' },
-  WARNING: { icon: 'warn', label: 'Aviso', tone: 'tone-mod' },
-  ROLE_CHANGE: { icon: 'medal', label: 'Rol', tone: 'tone-social' },
-  FOLLOW: { icon: 'users', label: 'Seguidor', tone: 'tone-social' },
-  TAG_THREAD: { icon: 'tag', label: 'Etiqueta vigilada', tone: 'tone-social' },
-  REPORT_CLOSED: { icon: 'flag', label: 'Denuncia', tone: 'tone-ok' },
-  APPEAL_FILED: { icon: 'restore', label: 'Apelación', tone: 'tone-mod' },
-  APPEAL_RESOLVED: { icon: 'check', label: 'Apelación resuelta', tone: 'tone-ok' },
+  REPLY: { icon: 'reply', label: tk('Respuesta'), tone: 'tone-reply' },
+  LIKE: { icon: 'heart', label: tk('Reacción'), tone: 'tone-like' },
+  THANK: { icon: 'star', label: tk('Agradecimiento'), tone: 'tone-social' },
+  MESSAGE: { icon: 'mail', label: tk('Mensaje privado'), tone: 'tone-message' },
+  PROFILE_POST: { icon: 'message', label: tk('Tu perfil'), tone: 'tone-reply' },
+  PROFILE_REPLY: { icon: 'reply', label: tk('Comentario en tu perfil'), tone: 'tone-reply' },
+  MENTION: { icon: 'at', label: tk('Mención'), tone: 'tone-reply' },
+  SOLUTION: { icon: 'check', label: tk('Solución'), tone: 'tone-ok' },
+  THREAD_MODERATED: { icon: 'shield', label: tk('Moderación'), tone: 'tone-mod' },
+  SANCTION: { icon: 'lock', label: tk('Sanción'), tone: 'tone-mod' },
+  SANCTION_LIFTED: { icon: 'unlock', label: tk('Sanción levantada'), tone: 'tone-ok' },
+  WARNING: { icon: 'warn', label: tk('Aviso'), tone: 'tone-mod' },
+  SECURITY: { icon: 'shield', label: tk('Seguridad'), tone: 'tone-mod' },
+  ROLE_CHANGE: { icon: 'medal', label: tk('Rol'), tone: 'tone-social' },
+  FOLLOW: { icon: 'users', label: tk('Seguidor'), tone: 'tone-social' },
+  TAG_THREAD: { icon: 'tag', label: tk('Etiqueta vigilada'), tone: 'tone-social' },
+  REPORT_CLOSED: { icon: 'flag', label: tk('Denuncia'), tone: 'tone-ok' },
+  APPEAL_FILED: { icon: 'restore', label: tk('Apelación'), tone: 'tone-mod' },
+  APPEAL_RESOLVED: { icon: 'check', label: tk('Apelación resuelta'), tone: 'tone-ok' },
+  SAFETY_SIGNAL: { icon: 'heart', label: tk('Señal de apoyo'), tone: 'tone-mod' },
 };
 
-const UNKNOWN_KIND: NotificationKind = { icon: 'bell', label: 'Aviso', tone: 'tone-neutral' };
+const UNKNOWN_KIND: NotificationKind = { icon: 'bell', label: tk('Aviso'), tone: 'tone-neutral' };
 
 /** Presentation of a notification type; an unknown code degrades to a bell. */
 export function notificationKind(type: string): NotificationKind {

@@ -1,9 +1,9 @@
-<div class="history-card" role="dialog" aria-modal="true" aria-label="Historial de ediciones"
+<div class="history-card" role="dialog" aria-modal="true" [attr.aria-label]="'Historial de ediciones' | t"
      appFocusOnShow (keydown.escape)="closed.emit()">
   <div class="history-head">
-    <app-icon name="clock" [size]="15" /> Historial de ediciones
+    <app-icon name="clock" [size]="15" /> {{ 'Historial de ediciones' | t }}
     <span class="spacer"></span>
-    <button class="btn btn-ghost btn-sm" type="button" (click)="closed.emit()" aria-label="Cerrar historial">
+    <button class="btn btn-ghost btn-sm" type="button" (click)="closed.emit()" [attr.aria-label]="'Cerrar historial' | t">
       <app-icon name="close" [size]="13" />
     </button>
   </div>
@@ -11,14 +11,14 @@
     @if (loading()) {
       <div class="skeleton-block" aria-hidden="true"></div>
     } @else if (!hasRevisions()) {
-      <p class="revision-empty muted">Este mensaje todavía no tiene ediciones guardadas.</p>
+      <p class="revision-empty muted">{{ 'Este mensaje todavía no tiene ediciones guardadas.' | t }}</p>
     }
     @for (revision of revisions(); track revision.id) {
       <article class="revision">
         <div class="revision-head">
           <app-avatar [username]="revision.editor.username" [avatarUrl]="revision.editor.avatarUrl" [size]="22" />
           <strong>{{ revision.editor.username }}</strong>
-          <span class="muted">guardó esta versión {{ revision.editedAt | timeAgo }}</span>
+          <span class="muted">{{ 'guardó esta versión {when}' | t: { when: (revision.editedAt | timeAgo) } }}</span>
           @if (revision.editReason) {
             <span class="muted">· «{{ revision.editReason }}»</span>
           }
@@ -27,7 +27,7 @@
             <button class="btn btn-ghost btn-sm" type="button" [disabled]="restoringId() !== null"
                     (click)="restore(revision)">
               <app-icon name="restore" [size]="12" />
-              {{ restoringId() === revision.id ? 'Restaurando…' : 'Restaurar' }}
+              {{ restoringId() === revision.id ? ('Restaurando…' | t) : ('Restaurar' | t) }}
             </button>
           }
         </div>

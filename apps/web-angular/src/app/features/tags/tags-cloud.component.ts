@@ -5,6 +5,7 @@ import { Tag } from '../../core/models/api.models';
 import { TagService } from '../../core/tag.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * The popular-tags cloud, XenForo style: the bigger and bluer a tag, the
@@ -13,7 +14,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 @Component({
   selector: 'app-tags-cloud',
   standalone: true,
-  imports: [RouterLink, AppIconComponent, BreadcrumbsComponent],
+  imports: [TPipe, RouterLink, AppIconComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tags-cloud.component.html',
   styleUrl: './tags-cloud.component.scss',

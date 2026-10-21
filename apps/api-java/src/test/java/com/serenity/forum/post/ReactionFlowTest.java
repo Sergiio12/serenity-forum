@@ -17,15 +17,15 @@ class ReactionFlowTest extends BaseIntegrationTest {
     @Test
     void scoresSwitchAndToggleWithoutTouchingOtherMembers() throws Exception {
         String author = registerNamed("rxauthor");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         long threadId = createThread(authorToken, "autoestima", "Un hilo para reaccionar",
                 "Publico esto para probar las reacciones del foro.");
         long postId = starterPostOf(threadId, authorToken);
 
         String first = registerNamed("rxfirst");
-        String firstToken = login(first, "Password123");
+        String firstToken = login(first, "Serenidad123");
         String second = registerNamed("rxsecond");
-        String secondToken = login(second, "Password123");
+        String secondToken = login(second, "Serenidad123");
 
         var love = jsonOf(postAs("/api/posts/" + postId + "/react", firstToken, "{\"type\":\"LOVE\"}"));
         assertThat(love.path("reactionScore").asInt()).isEqualTo(1);
@@ -55,7 +55,7 @@ class ReactionFlowTest extends BaseIntegrationTest {
     @Test
     void rejectsSelfReactionsUnknownTypesAndShowsSignatures() throws Exception {
         String author = registerNamed("rxsigner");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         long threadId = createThread(authorToken, "desahogo", "Firma bajo el mensaje",
                 "Pruebo la firma del autor en el render.");
         long postId = starterPostOf(threadId, authorToken);

@@ -4,7 +4,6 @@ import { Observable } from 'rxjs';
 
 import {
   AuthResponse,
-  RelatedAccount,
   AppNotification,
   AuditActionCount,
   AuditEntry,
@@ -36,21 +35,12 @@ import {
   Reactors,
   LogEntry,
   Appeal,
-  Ban,
-  Isolation,
   BirthdayEntry,
   MemberCard,
   MemberProfile,
   SiteConfig,
-  PermissionInfo,
-  PermissionOverride,
   Report,
-  BulkReportAction,
-  BulkReportResult,
-  MemberContext,
   SanctionView,
-  UserPermissions,
-  ModerationOverview,
   Page,
   Post,
   ThanksResult,
@@ -59,12 +49,14 @@ import {
   ReactionCount,
   ReactionKind,
   ReportCategory,
-  ReportStatus,
   UserSettings,
+  UserSettingsChanges,
+  DigestRunReport,
+  SearchReindexReport,
+  EmailDigestState,
   PushConfig,
   PushSubscriptionRequest,
   PushSubscriptionStatus,
-  Warning,
   SearchFilters,
   SearchResults,
   SelfUser,
@@ -80,12 +72,13 @@ import {
   TotpSetup,
   QuarantinedPost,
   MoodSummary,
-  MemberNote,
   WordFilter,
   WordFilterAction,
   RecordAudit,
   RecordEntityOption,
   RecordRevision,
+  MemberExport,
+  SiteConfigChanges,
 } from './models/api.models';
 
 /**
@@ -214,6 +207,11 @@ export class ForumApi {
   /** Removes one alias without removing the canonical tag. */
   removeTagAlias(slug: string, alias: string): Observable<ManagedTag> {
     return this.http.delete<ManagedTag>(`/api/admin/tags/${encodeURIComponent(slug)}/aliases/${encodeURIComponent(alias)}`);
+  }
+
+  /** Changes the visible title of a canonical tag; the slug and its links stay. */
+  renameTag(slug: string, title: string): Observable<Tag> {
+    return this.http.put<Tag>(`/api/tags/${encodeURIComponent(slug)}`, { title });
   }
 
   /** Merges the source into the target and keeps the source slug as an alias. */
@@ -428,13 +426,18 @@ export class ForumApi {
   }
 
   /** Updates the board configuration. Administrators only. */
-  updateSite(config: SiteConfig): Observable<SiteConfig> {
+  updateSite(config: SiteConfigChanges): Observable<SiteConfig> {
     return this.http.put<SiteConfig>('/api/admin/site', config);
   }
 
   /** Deletes a member account. Administrators only; the team is protected. */
   deleteAccount(username: string): Observable<void> {
-    return this.http.delete<void>('/api/admin/users/' + username);
+    return this.http.delete<void>(`/api/admin/users/${encodeURIComponent(username)}`);
+  }
+
+  /** Clears the second factor of a locked-out member (ADR 0037). Administrators only. */
+  resetSecondFactor(username: string): Observable<void> {
+    return this.http.delete<void>(`/api/admin/users/${encodeURIComponent(username)}/second-factor`);
   }
 
   /** Mints a single-use invite code for the private board. Administrators only. */
@@ -642,9 +645,8 @@ export class ForumApi {
     return this.http.delete<TagWatchState>(`/api/tags/${slug}/watch`);
   }
 
-  // ---- Reports & moderation ----
+  // ---- Thread insights, settings & account ----
 
-  /** Threads related to one thread: shared tags first, board fallback after. */
   /** The map of a thread: participants, size and most reacted messages. */
   threadSummary(threadRef: number | string): Observable<ThreadSummary> {
     return this.http.get<ThreadSummary>(`/api/threads/${threadRef}/summary`);
@@ -659,8 +661,62 @@ export class ForumApi {
     return this.http.get<UserSettings>('/api/members/me/settings');
   }
 
-  updateSettings(changes: Partial<UserSettings>): Observable<UserSettings> {
+  updateSettings(changes: UserSettingsChanges): Observable<UserSettings> {
     return this.http.put<UserSettings>('/api/members/me/settings', changes);
+  }
+
+  /** Everything the member gave the board, as a JSON document to keep (rate limited). */
+  exportMyData(): Observable<MemberExport> {
+    return this.http.get<MemberExport>('/api/members/me/export');
+  }
+
+  /**
+   * Asks to leave (ADR 0018): the password —and the second-factor code when the
+   * account uses one— proves it is the member asking. Nothing closes today: the
+   * returned user carries `deletionScheduledFor`, fourteen days ahead.
+   */
+  requestAccountDeletion(password: string, totp?: string | null): Observable<SelfUser> {
+    return this.http.post<SelfUser>('/api/members/me/deletion', { password, totp: totp || null });
+  }
+
+  /** Changes their mind: the request closes and the account was never touched. */
+  cancelAccountDeletion(): Observable<SelfUser> {
+    return this.http.delete<SelfUser>('/api/members/me/deletion');
+  }
+
+  /** Where the member stands with the weekly digest by mail; `available` false hides the section. */
+  digestState(): Observable<EmailDigestState> {
+    return this.http.get<EmailDigestState>('/api/digest');
+  }
+
+  /** Asks for the digest: the API mails a confirmation link and answers `pending`. */
+  requestDigest(): Observable<EmailDigestState> {
+    return this.http.post<EmailDigestState>('/api/digest', null);
+  }
+
+  /** Opt-out from Settings, with the session. */
+  cancelDigest(): Observable<void> {
+    return this.http.delete<void>('/api/digest');
+  }
+
+  /** The link in the confirmation mail; no session needed. */
+  confirmDigest(token: string): Observable<void> {
+    return this.http.post<void>('/api/digest/confirm', { token });
+  }
+
+  /** The link at the bottom of every digest; no session needed. */
+  unsubscribeDigest(token: string): Observable<void> {
+    return this.http.post<void>('/api/digest/unsubscribe', { token });
+  }
+
+  /** Runs the weekly digest job now (administrators); same six-day gap as the schedule. */
+  runDigest(): Observable<DigestRunReport> {
+    return this.http.post<DigestRunReport>('/api/admin/digest/run', null);
+  }
+
+  /** Rebuilds the whole search index now (administrators); 409 while another rebuild runs. */
+  reindexSearch(): Observable<SearchReindexReport> {
+    return this.http.post<SearchReindexReport>('/api/admin/search/reindex', null);
   }
 
   /** Reads the authenticated Web Push capability without touching public caches. */
@@ -701,89 +757,8 @@ export class ForumApi {
     return this.http.post<void>('/api/auth/logout-sessions', {});
   }
 
-  /** Staff investigation: possibly related accounts (never shows addresses). */
-  relatedAccounts(username: string): Observable<RelatedAccount[]> {
-    return this.http.get<RelatedAccount[]>(`/api/moderation/related/${encodeURIComponent(username)}`);
-  }
-
-  warnUser(username: string, reason: string, points: number): Observable<Warning> {
-    return this.http.post<Warning>(`/api/moderation/users/${encodeURIComponent(username)}/warn`, { reason, points });
-  }
-
-  userWarnings(username: string): Observable<Warning[]> {
-    return this.http.get<Warning[]>(`/api/moderation/users/${encodeURIComponent(username)}/warnings`);
-  }
-
   createReport(postId: number, reason: string, category: ReportCategory = 'RULE_BREAK'): Observable<Report> {
     return this.http.post<Report>('/api/reports', { postId, reason, category });
-  }
-
-  reports(status: ReportStatus | 'ALL', page = 0, size = 15): Observable<Page<Report>> {
-    const params = pageParams(page, size);
-    const finalParams = status === 'ALL' ? params : params.set('status', status);
-    return this.http.get<Page<Report>>('/api/reports', { params: finalParams });
-  }
-
-  resolveReport(reportId: number, note: string): Observable<Report> {
-    return this.http.post<Report>(`/api/reports/${reportId}/resolve`, { note });
-  }
-
-  dismissReport(reportId: number, note: string): Observable<Report> {
-    return this.http.post<Report>(`/api/reports/${reportId}/dismiss`, { note });
-  }
-
-  /** Closes several queued reports with one verdict; already reviewed ones are skipped. */
-  bulkReports(ids: number[], action: BulkReportAction, note?: string): Observable<BulkReportResult> {
-    return this.http.post<BulkReportResult>('/api/reports/bulk', { ids, action, note });
-  }
-
-  /** Staff dossier of a member: warnings, notes, sanctions and report history. */
-  memberContext(username: string): Observable<MemberContext> {
-    return this.http.get<MemberContext>(`/api/moderation/users/${encodeURIComponent(username)}/context`);
-  }
-
-  moderationLog(page = 0, size = 15, action?: string, moderator?: string): Observable<Page<LogEntry>> {
-    let params = pageParams(page, size);
-    if (action) {
-      params = params.set('action', action);
-    }
-    if (moderator) {
-      params = params.set('moderator', moderator);
-    }
-    return this.http.get<Page<LogEntry>>('/api/moderation/log', { params });
-  }
-
-  /** Private staff notes about a member. */
-  memberNotes(username: string): Observable<MemberNote[]> {
-    return this.http.get<MemberNote[]>(`/api/moderation/users/${username}/notes`);
-  }
-
-  /** Adds a private staff note about a member. */
-  addMemberNote(username: string, note: string): Observable<MemberNote> {
-    return this.http.post<MemberNote>(`/api/moderation/users/${username}/notes`, { note });
-  }
-
-  /** Removes a staff note (its author or an administrator). */
-  removeMemberNote(noteId: number): Observable<void> {
-    return this.http.delete<void>(`/api/moderation/notes/${noteId}`);
-  }
-
-  moderationOverview(): Observable<ModerationOverview> {
-    return this.http.get<ModerationOverview>('/api/moderation/overview');
-  }
-
-  banUser(username: string, reason: string, durationSeconds: number | null): Observable<Ban> {
-    return this.http.post<Ban>(`/api/moderation/users/${encodeURIComponent(username)}/ban`,
-      { reason, durationSeconds });
-  }
-
-  bans(filter: 'active' | 'history', page = 0, size = 15): Observable<Page<Ban>> {
-    return this.http.get<Page<Ban>>('/api/moderation/bans',
-      { params: pageParams(page, size).set('filter', filter) });
-  }
-
-  liftBan(banId: number, note: string): Observable<Ban> {
-    return this.http.post<Ban>(`/api/moderation/bans/${banId}/lift`, { note });
   }
 
   mySanction(): Observable<SanctionView> {
@@ -792,75 +767,6 @@ export class ForumApi {
 
   createAppeal(message: string): Observable<Appeal> {
     return this.http.post<Appeal>('/api/appeals', { message });
-  }
-
-  appeals(status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'ALL', page = 0, size = 15): Observable<Page<Appeal>> {
-    const params = pageParams(page, size);
-    const finalParams = status === 'ALL' ? params : params.set('status', status);
-    return this.http.get<Page<Appeal>>('/api/moderation/appeals', { params: finalParams });
-  }
-
-  assignAppeal(appealId: number, assignee: string | null): Observable<Appeal> {
-    return this.http.post<Appeal>(`/api/moderation/appeals/${appealId}/assign`, { assignee });
-  }
-
-  resolveAppeal(appealId: number, accept: boolean, note: string): Observable<Appeal> {
-    return this.http.post<Appeal>(`/api/moderation/appeals/${appealId}/resolve`, { accept, note });
-  }
-
-  isolateUser(username: string, target: string, reason: string | null): Observable<Isolation> {
-    return this.http.post<Isolation>(`/api/moderation/users/${encodeURIComponent(username)}/isolate`,
-      { target, reason });
-  }
-
-  liftIsolation(username: string, target: string): Observable<void> {
-    return this.http.delete<void>(`/api/moderation/users/${encodeURIComponent(username)}/isolate/`
-      + encodeURIComponent(target));
-  }
-
-  allIsolations(): Observable<Isolation[]> {
-    return this.http.get<Isolation[]>('/api/moderation/isolations');
-  }
-
-  userIsolations(username: string): Observable<Isolation[]> {
-    return this.http.get<Isolation[]>(`/api/moderation/users/${encodeURIComponent(username)}/isolation`);
-  }
-
-  permissionCatalog(): Observable<PermissionInfo[]> {
-    return this.http.get<PermissionInfo[]>('/api/admin/permissions');
-  }
-
-  userPermissions(username: string): Observable<UserPermissions> {
-    return this.http.get<UserPermissions>(`/api/admin/users/${encodeURIComponent(username)}/permissions`);
-  }
-
-  setUserPermissions(username: string, grants: PermissionOverride[]): Observable<UserPermissions> {
-    return this.http.put<UserPermissions>(`/api/admin/users/${encodeURIComponent(username)}/permissions`,
-      { grants });
-  }
-
-  togglePinPost(postId: number): Observable<{ postId: number; pinned: boolean }> {
-    return this.http.post<{ postId: number; pinned: boolean }>(`/api/posts/${postId}/pin`, {});
-  }
-
-  flagPostAsSpam(postId: number): Observable<Report> {
-    return this.http.post<Report>(`/api/posts/${postId}/spam`, {});
-  }
-
-  unbanUser(username: string): Observable<void> {
-    return this.http.post<void>(`/api/moderation/users/${encodeURIComponent(username)}/unban`, {});
-  }
-
-  muteUser(username: string, hours: number, reason: string): Observable<void> {
-    return this.http.post<void>(`/api/moderation/users/${encodeURIComponent(username)}/mute`, { hours, reason });
-  }
-
-  unmuteUser(username: string): Observable<void> {
-    return this.http.post<void>(`/api/moderation/users/${encodeURIComponent(username)}/unmute`, {});
-  }
-
-  changeRole(username: string, role: MemberCard['role']): Observable<SelfUser> {
-    return this.http.put<SelfUser>(`/api/moderation/users/${encodeURIComponent(username)}/role`, { role });
   }
 
   // ---- Board administration ----
@@ -986,7 +892,7 @@ export class ForumApi {
     if (filters.in === 'titles') {
       params['in'] = 'titles';
     }
-    if (filters.order && filters.order !== 'newest') {
+    if (filters.order && filters.order !== 'relevance') {
       params['order'] = filters.order;
     }
     return this.http.get<SearchResults>('/api/search', { params });

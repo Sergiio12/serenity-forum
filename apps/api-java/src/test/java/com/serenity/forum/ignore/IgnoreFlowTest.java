@@ -17,9 +17,9 @@ class IgnoreFlowTest extends BaseIntegrationTest {
     @Test
     void ignoringHidesOnlyForTheIgnorerAndCanBeUndone() throws Exception {
         String author = registerNamed("noisy");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String viewer = registerNamed("calm");
-        String viewerToken = login(viewer, "Password123");
+        String viewerToken = login(viewer, "Serenidad123");
         long threadId = createThread(authorToken, "desahogo",
                 "Hilo de un miembro que será ignorado",
                 "Escribo un mensaje que el visor preferirá no leer");

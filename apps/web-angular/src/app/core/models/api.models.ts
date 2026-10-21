@@ -1,7 +1,11 @@
 /**
  * Data Transfer Objects mirroring the backend REST API responses.
- * Kept in one place so features stay in sync with the API contract.
+ * Kept behind one import path so features stay in sync with the API contract:
+ * the staff-side and export contracts live in their own files next to this one
+ * and are re-exported here.
  */
+export * from './moderation.models';
+export * from './export.models';
 
 export interface MemberCard {
   username: string;
@@ -22,10 +26,12 @@ export interface MemberCard {
 
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
 
-export type ReportCategory = 'RULE_BREAK' | 'SPAM';
+/** `CONCERN` is «me preocupa esta persona»: it also opens a safety signal. */
+export type ReportCategory = 'RULE_BREAK' | 'SPAM' | 'CONCERN';
 
 export type NotificationType = 'REPLY' | 'LIKE' | 'THANK' | 'MESSAGE' | 'PROFILE_POST' | 'THREAD_MODERATED' | 'SANCTION'
-  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING';
+  | 'SANCTION_LIFTED' | 'ROLE_CHANGE' | 'REPORT_CLOSED' | 'MENTION' | 'FOLLOW' | 'WARNING' | 'SAFETY_SIGNAL'
+  | 'SECURITY';
 
 /** A comment under a profile wall post, likeable on its own. */
 export interface ProfilePostComment {
@@ -51,6 +57,8 @@ export interface ProfilePost {
   likesUsernames: string[];
   comments: ProfilePostComment[];
   createdAt: string;
+  /** Only in the answer to a write: show the author the support card. */
+  supportOffered?: boolean;
 }
 
 export interface PollOption {
@@ -89,160 +97,6 @@ export interface AppNotification {
   createdAt: string;
 }
 
-/** The reported message or wall post, flattened for the queue. */
-export interface ReportedContent {
-  authorUsername: string;
-  excerpt: string;
-  createdAt: string;
-  sensitive: boolean;
-}
-
-export interface Report {
-  id: number;
-  postId: number;
-  postKey?: string | null;
-  threadId: number | null;
-  threadTitle: string | null;
-  reporterUsername: string;
-  reason: string;
-  category: 'RULE_BREAK' | 'SPAM';
-  status: ReportStatus;
-  resolutionNote: string | null;
-  handledByUsername: string | null;
-  createdAt: string;
-  handledAt: string | null;
-  /** Where the reported content lives: a thread, a member wall, or nowhere once deleted. */
-  contextType?: 'HILO' | 'MURO' | 'ELIMINADO';
-  contextLabel?: string | null;
-  contextOwner?: string | null;
-  /** The reported content itself, so the queue can be read in place. */
-  content?: ReportedContent | null;
-}
-
-/** Verdict applied to a batch of queued reports. */
-export type BulkReportAction = 'RESOLVE' | 'DISMISS';
-
-/** Outcome of a batch verdict. */
-export interface BulkReportResult {
-  requested: number;
-  processed: number;
-  skipped: number;
-}
-
-/** Staff dossier of one member, shown next to a complaint. */
-export interface MemberContext {
-  username: string;
-  role: string;
-  staff: boolean;
-  joinedAt: string;
-  warningPoints: number;
-  warningCount: number;
-  noteCount: number;
-  contentReports: number;
-  openContentReports: number;
-  reportsFiled: number;
-  banned: boolean;
-  bannedUntil: string | null;
-  muted: boolean;
-  mutedUntil: string | null;
-  isolationCount: number;
-}
-
-export interface MemberNote {
-  id: number;
-  authorUsername: string;
-  note: string;
-  createdAt: string;
-}
-
-export interface LogEntry {
-  id: number;
-  moderatorUsername: string;
-  action: string;
-  targetType: string;
-  targetLabel: string;
-  detail: string | null;
-  createdAt: string;
-}
-
-export interface ModerationOverview {
-  openReports: number;
-  resolvedReports: number;
-  bannedUsers: number;
-  mutedUsers: number;
-  deletedThreads: number;
-  logEntries: number;
-  activeBans: number;
-  openAppeals: number;
-  isolations: number;
-  warnings: number;
-  /** Messages held in the quarantine, waiting for a verdict. */
-  quarantined: number;
-  /** Everything waiting for a human verdict: open reports + open appeals + quarantined. */
-  pending: number;
-}
-
-export interface Ban {
-  id: number;
-  username: string;
-  issuedByUsername: string;
-  reason: string;
-  createdAt: string;
-  expiresAt: string | null;
-  /** -1 = permanente; 0 = ya vencida; n = segundos restantes. */
-  remainingSeconds: number;
-  liftedAt: string | null;
-  liftedByUsername: string | null;
-  liftNote: string | null;
-  avatarUrl?: string | null;
-}
-
-export interface Appeal {
-  id: number;
-  username: string;
-  banId: number;
-  message: string;
-  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
-  assignedToUsername: string | null;
-  resolutionNote: string | null;
-  createdAt: string;
-  resolvedAt: string | null;
-  banReason: string;
-  banCreatedAt: string;
-  banExpiresAt: string | null;
-}
-
-export interface Isolation {
-  id: number;
-  username: string;
-  targetUsername: string;
-  reason: string | null;
-  issuedByUsername: string;
-  createdAt: string;
-  avatarUrl?: string | null;
-}
-
-export interface SanctionAppeal {
-  id: number;
-  message: string;
-  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
-  assignedToUsername: string | null;
-  resolutionNote: string | null;
-  createdAt: string;
-  resolvedAt: string | null;
-}
-
-export interface SanctionView {
-  banned: boolean;
-  reason: string | null;
-  issuedByUsername: string | null;
-  createdAt: string | null;
-  expiresAt: string | null;
-  remainingSeconds: number;
-  appeal: SanctionAppeal | null;
-  isolatedFrom: string[];
-}
-
 export interface PermissionInfo {
   key: string;
   label: string;
@@ -270,12 +124,24 @@ export interface SelfUser extends Omit<MemberCard, 'role'> {
   gender: string | null;
   /** Whether the TOTP second factor is active for the account. */
   totpEnabled?: boolean;
+  /** End of the wellbeing pause (ISO instant), or null/absent when there is none. */
+  quietUntil?: string | null;
+  /** Day the account will be erased unless the member cancels (ADR 0018); absent when nothing is pending. */
+  deletionScheduledFor?: string | null;
+  /** Language saved in the account ('es' | 'en'); null/absent when the browser decides (ADR 0027). */
+  lang?: string | null;
+  /**
+   * Catalogue keys the member effectively holds (role default plus delegated
+   * overrides, S-27). Absent in sessions restored from before 2.137.0.
+   */
+  permissions?: string[];
 }
 
 /** A member with an upcoming birthday, for the widget. */
 export interface BirthdayEntry {
   card: MemberCard;
-  birthDate: string;
+  /** ISO month-day (`--MM-DD`); the year never leaves the server (S-06). */
+  birthday: string;
   birthdayToday: boolean;
   daysUntilBirthday: number;
   turningAge: number;
@@ -388,6 +254,12 @@ export interface ThreadListItem {
   lastPostKey?: string | null;
   /** Relative public avatar URL of that newest visible message author. */
   lastPostAvatarUrl?: string | null;
+  /**
+   * First words of the opening message as plain text, to scan a listing
+   * without opening every thread. Null when the listing does not preview or
+   * the opening stays behind a notice (sensitive content, quarantine).
+   */
+  excerpt?: string | null;
 }
 
 export type ReactionKind = 'LIKE' | 'LOVE' | 'HAHA' | 'WOW' | 'SAD' | 'ANGRY';
@@ -424,6 +296,8 @@ export interface Post {
   sensitiveContent?: boolean;
   /** Anti-spam quarantine: visible only to its author and the staff. */
   quarantined?: boolean;
+  /** Only in the answer to a write or an edit: show the author the support card. */
+  supportOffered?: boolean;
 }
 
 /** Answer of `GET /api/posts/{ref}/location`: the page a message sits on. */
@@ -465,43 +339,6 @@ export interface QuickMember {
 export interface TotpSetup {
   secret: string;
   otpauthUri: string;
-}
-
-/** A message waiting in the anti-spam quarantine (staff queue). */
-export interface QuarantinedPost {
-  postId: number;
-  postKey?: string;
-  threadId: number;
-  threadKey?: string;
-  threadTitle: string;
-  author: MemberCard;
-  content: string;
-  createdAt: string;
-  /** The author marked it as sensitive: the queue covers it until the reviewer asks. */
-  sensitiveContent?: boolean;
-}
-
-/** What a word filter does with the message that trips it. */
-export type WordFilterAction = 'QUARANTINE' | 'BLOCK';
-
-/** An automoderation rule, with how many messages it has already caught. */
-export interface WordFilter {
-  id: number;
-  pattern: string;
-  action: WordFilterAction;
-  enabled: boolean;
-  hits: number;
-  createdByUsername: string | null;
-  createdAt: string;
-}
-
-/** Staff-only hint of a possibly related account. */
-export interface RelatedAccount {
-  member: MemberCard;
-  sharesLastAddress: boolean;
-
-  /** How many login addresses back the hypothesis (server counts them). */
-  sharedAccesses?: number;
 }
 
 /** One saved revision of the edit history of a message. */
@@ -689,7 +526,10 @@ export interface MemberProfile {
   viewerFollows: boolean;
   viewerIgnores: boolean;
   birthdayToday: boolean;
+  /** Full date: only on the member's own profile (S-06, ADR 0033). */
   birthDate: string | null;
+  /** ISO month-day (`--MM-DD`) others may see; null when hidden or unset. */
+  birthday: string | null;
   coverStyle: CoverStyle;
   /** Server-authoritative: the team cannot be ignored nor reported. */
   viewerCanIgnore: boolean;
@@ -719,7 +559,16 @@ export interface SiteConfig {
   rulesText: string;
   /** PUBLIC: lectura abierta. PRIVATE: todo el foro pide sesión. */
   accessMode: 'PUBLIC' | 'PRIVATE';
+  /** Edad mínima de la comunidad (ADR 0019); el registro la declara y el perfil la respeta. */
+  minimumAge: number;
+  /** Si «¿Olvidaste tu contraseña?» tiene salida: solo cuando el foro puede enviar correo (ADR 0036). */
+  passwordResetAvailable?: boolean;
+  /** Dirección del equipo para quien no puede entrar (ADR 0037); null si no se ha configurado. */
+  contactEmail?: string | null;
 }
+
+/** Lo que la administración puede cambiar de la configuración: la edad mínima y el correo no (ADR 0019, 0036). */
+export type SiteConfigChanges = Omit<SiteConfig, 'minimumAge' | 'passwordResetAvailable'>;
 
 /** Código de invitación de un solo uso (foro privado). */
 export interface InviteCode {
@@ -799,13 +648,54 @@ export interface UserSettings {
   notifyFollows: boolean;
   signatureEnabled: boolean;
   coverStyle: CoverStyle;
+  /** End of the wellbeing pause (ISO instant), or null when there is none. */
+  quietUntil: string | null;
+  /** Language of the interface and the emails ('es' | 'en'); null when nothing was chosen. */
+  lang: string | null;
+  /** Day/month of birth, age and birthday widget visible to others (S-06). */
+  showBirthday: boolean;
 }
+
+/**
+ * What `PUT /members/me/settings` accepts: any subset of the settings plus
+ * `pauseDays` (1–30 starts a wellbeing pause of that many days, 0 ends it).
+ */
+export type UserSettingsChanges = Partial<Omit<UserSettings, 'quietUntil'>> & { pauseDays?: number };
 
 /** Public Web Push capability and this account's current browser state. */
 export interface PushConfig {
   enabled: boolean;
   publicKey: string | null;
   subscribed: boolean;
+}
+
+/**
+ * Where the member stands with the weekly digest by mail (ADR 0024).
+ * `available` false means the installation has no SMTP relay: the section is
+ * not shown at all. `email` is masked by the API (`n***@example.org`).
+ */
+export interface EmailDigestState {
+  available: boolean;
+  status: 'off' | 'pending' | 'active';
+  email: string | null;
+  lastSentAt: string | null;
+}
+
+/** What one run of the weekly digest did (admin). */
+export interface DigestRunReport {
+  candidates: number;
+  sent: number;
+  skipped: number;
+  failed: number;
+}
+
+/** Outcome of one rebuild of the search index (ADR 0025). */
+export interface SearchReindexReport {
+  threads: number;
+  posts: number;
+  analyzerVersion: number;
+  durationMillis: number;
+  rebuiltAt: string;
 }
 
 /** The browser PushSubscription shape accepted by the authenticated API. */
@@ -820,16 +710,6 @@ export interface PushSubscriptionRequest {
 /** Exact-device membership response, never a list of the account's endpoints. */
 export interface PushSubscriptionStatus {
   subscribed: boolean;
-}
-
-export interface Warning {
-  id: number;
-  username: string;
-  issuedByUsername: string;
-  reason: string;
-  points: number;
-  createdAt: string;
-  avatarUrl?: string | null;
 }
 
 export interface ConversationMessage {
@@ -927,8 +807,8 @@ export interface ReactorGroup {
 /** Time windows the search accepts, as the API spells them. */
 export type SearchWindow = 'day' | 'week' | 'month' | 'year';
 
-/** Orderings of the search results. */
-export type SearchOrder = 'newest' | 'oldest' | 'replies';
+/** Orderings of the search results; relevance (best match first) is the default. */
+export type SearchOrder = 'relevance' | 'newest' | 'oldest' | 'replies';
 
 /**
  * Optional narrowing of a keyword search: one forum, a time window, titles
@@ -941,11 +821,22 @@ export interface SearchFilters {
   order?: SearchOrder;
 }
 
+/** What a sign-in gently points out about the password just used (ADR 0031). */
+export type PasswordAdvice = 'common' | 'identity';
+
 export interface AuthResponse {
   token: string | null;
   user: SelfUser | null;
   totpRequired?: boolean;
   challengeToken?: string;
+  /** Present when the password would be refused today; never blocks. */
+  passwordAdvice?: PasswordAdvice | null;
+  /**
+   * The sign-up was taken but the account only opens from the link in the
+   * mailbox (ADR 0035): no token, no user. Same answer whether the address
+   * was free or already registered.
+   */
+  emailVerificationPending?: boolean;
 }
 
 /** A member seen recently, flagged when it belongs to the staff. */

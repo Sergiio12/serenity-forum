@@ -48,7 +48,7 @@ class CommunityEventFlowTest extends BaseIntegrationTest {
     @Test
     void onlyStaffCanManageAndTheEditorCanCancelAnEvent() throws Exception {
         String member = registerNamed("eventmember");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         postAs("/api/events", memberToken,
                 "{\"title\":\"No autorizado\",\"description\":\"no\","
                         + "\"startsAt\":\"2030-06-01T10:00:00Z\"}")
@@ -116,7 +116,9 @@ class CommunityEventFlowTest extends BaseIntegrationTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
                         .content().contentTypeCompatibleWith("text/calendar"))
                 .andReturn();
-        String ical = feed.getResponse().getContentAsString();
+        // RFC 5545 §3.1 folds content lines at 75 octets; a client unfolds them
+        // (CRLF + one whitespace) before reading, and so does this assertion.
+        String ical = feed.getResponse().getContentAsString().replace("\r\n ", "").replace("\r\n\t", "");
         assertThat(ical).contains("BEGIN:VCALENDAR", "VERSION:2.0", "END:VCALENDAR")
                 .contains("SUMMARY:Encuentro\\, calma\\; edición")
                 .contains("LOCATION:Sala\\, norte")

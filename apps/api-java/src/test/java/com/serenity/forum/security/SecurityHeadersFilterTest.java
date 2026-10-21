@@ -28,7 +28,11 @@ class SecurityHeadersFilterTest {
         assertThat(response.getHeader("Content-Security-Policy"))
                 .isEqualTo("default-src 'none'; frame-ancestors 'none'");
         assertThat(response.getHeader("Permissions-Policy"))
-                .isEqualTo("camera=(), microphone=(), geolocation=()");
+                .isEqualTo("camera=(), microphone=(), geolocation=(), payment=(), usb=(), "
+                        + "accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()");
+        assertThat(response.getHeader("Cross-Origin-Resource-Policy")).isEqualTo("same-origin");
+        assertThat(response.getHeader("Cross-Origin-Opener-Policy")).isEqualTo("same-origin");
+        assertThat(response.getHeader("X-Permitted-Cross-Domain-Policies")).isEqualTo("none");
     }
 
     @Test

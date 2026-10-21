@@ -42,6 +42,9 @@ LABEL org.opencontainers.image.title="Serenity Forum web" \
 # rutas prerenderizadas, que no se sirven).
 COPY --from=build /workspace/dist/web/browser/ /usr/share/nginx/html/
 COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+# Los fragmentos que incluye la plantilla no llevan variables de entorno y van
+# fuera de conf.d/ (nginx.conf incluye conf.d/*.conf en el contexto http).
+COPY deploy/nginx/security-headers.conf deploy/nginx/api-proxy.conf /etc/nginx/snippets/
 
 ENV SERENITY_API_UPSTREAM=api:8080
 

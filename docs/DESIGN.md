@@ -1,0 +1,217 @@
+# Guía visual — concepto «Jardín»
+
+Versión 2.120.0 (§7 añadido en 2.139.0) · ADR 0032 · complementa `docs/UI-AUDIT-2026-10.md` (medidas) y
+`.a11y-audit.json` (contraste).
+
+Serenity es un foro de salud mental. Su interfaz no puede parecer «un foro más» ni, en el
+otro extremo, una aplicación clínica: tiene que sentirse como un lugar cuidado al que
+apetece volver. La identidad visual se construye sobre una sola metáfora, **el jardín**:
+algo que crece despacio, que se cuida entre varios y que no juzga. Todo lo que sigue deriva
+de ahí; cuando una decisión nueva no encaje en la metáfora, probablemente sobra.
+
+## 1. Tipografía
+
+| Uso | Familia | Fichero | Ajustes |
+|---|---|---|---|
+| Interfaz (texto, botones, formularios) | **Instrument Sans** (variable `wght` 400–700) | `assets/fonts/instrument-sans*.woff2` | `--font-text` |
+| Titulares `h1`/`h2`, marca, cifras grandes, énfasis | **Fraunces** (variable `opsz` 9–144, `wght` 300–900; `SOFT` fijado a 50, itálica con `WONK` 1) | `assets/fonts/fraunces*.woff2` | `--font-display` |
+
+- Ambas bajo **SIL Open Font License 1.1** (`assets/fonts/OFL-*.txt`), autohospedadas
+  (CSP `font-src 'self'`), subconjunto latino y `font-display: swap`. Las dos romanas se
+  precargan desde `index.html` y las cuatro las cachea el service worker.
+- Fraunces se usa **con eje óptico**: `"opsz" 144` en la marca del portal, 72 en el pie,
+  el valor automático en el resto. A tamaños pequeños vuelve a la sans: ninguna etiqueta,
+  ayuda ni mensaje de error va en serif.
+- Cifras grandes (`.display-number`, estadísticas de tablero e hilo, posición en
+  tendencias) van en Fraunces con `tabular-nums`. Los contadores en línea siguen en sans.
+- Énfasis editorial: `.display-em` (Fraunces itálica, color acento). Solo una palabra por
+  pantalla, como en la portada («…escuchar y *mejorar*.»).
+- Medida de lectura: el cuerpo de un mensaje tiene `max-width: 72ch`, 1.02 rem, interlineado
+  1.7. Las descripciones de los vacíos, 42 ch centradas.
+- **Ningún `font-size` en píxeles** (U-47). El cuerpo es `0.875rem` (14 px con la raíz por
+  defecto) y los tamaños de componente van en `rem` (11 px → `0.6875rem`, 12 px → `0.75rem`,
+  13 px → `0.8125rem`) o en `em` cuando deben seguir al padre. Así la letra crece con el tamaño
+  que la persona elige en los ajustes del navegador, no solo con el zoom; la pasada de reflujo
+  de `states.mjs` (raíz a 20 px) lo comprueba. `letter-spacing`, bordes y radios sí pueden ir en px.
+
+## 2. Forma: la hoja
+
+El radio asimétrico «hoja» es la marca de la casa; la pastilla (`999px`) y el cuadrado puro
+se evitan en superficies propias.
+
+| Token | Valor | Dónde |
+|---|---|---|
+| `--radius-leaf` | `52% 14% 52% 14%` (dos esquinas abiertas, dos casi rectas) | iconos de tablero, avatares, botones de ánimo, posición en tendencias, marcador de grupo |
+| `--radius-leaf-soft` | `1.4rem 0.5rem 1.4rem 0.5rem` | portada (hero), tarjeta del portal de acceso, aviso de crisis |
+| `--radius-btn` | `11px 5px 11px 5px` | `.btn`, `.icon-btn`, `.lang-btn` |
+| `--radius`, `--radius-sm`, `--radius-lg` | sin cambios | tarjetas, campos, menús |
+
+Excepciones conscientes: `.btn-icon` (36 px) y los puntos de presencia/estado siguen
+siendo círculos porque representan objetos redondos (un botón físico, una luz). Los chips
+de etiqueta mantienen su radio pequeño para no competir con los botones.
+
+## 3. Color
+
+Los acentos verdes (`--accent #1c724e`, `--brand #2a722e`; en oscuro `#5ab48b` / `#46ad78`)
+son la marca. Desde 2.141.1 se eligen para cumplir AA **también en hover**: un acento sobre
+su propio tinte (`--accent-soft`, mismo tono) pierde contraste frente al panel desnudo
+(4.17:1 con el verde anterior sobre el lienzo), así que la política mide los pares
+«acento sobre tinte sobre superficie» con `under` y los tokens se fijaron por ellos. Lo que
+cambia entre temas es el **papel**:
+
+- Tema claro: superficies cálidas (`--bg #f3f1ea`, `--panel #fffdf8`, `--line #e4dfd3`),
+  degradados radiales muy suaves en el fondo y un grano fijo casi imperceptible
+  (`body::before`) que quita el aspecto «pantalla».
+- Tema oscuro: verde-gris profundo (`--bg #131815`) en lugar de gris neutro, mismo grano.
+- `--warm` (mostaza) y `--warm-soft` dan el segundo acento, reservado a la portada y a
+  tonos de aviso; como texto solo sobre `--panel`/`--bg` (par verificado en
+  `.a11y-audit.json`, ≥ 4.5:1 en los cuatro temas).
+- **Modo calma** (`html.calm-mode`) desatura los acentos a `#55675b`/`#a7b8ad` y apaga
+  todo movimiento; la identidad se sostiene en forma y tipografía, no en color.
+- **Reacciones**: un color por tipo (`--reaction-like … --reaction-angry`, estilo XenForo),
+  con valor propio en cada tema porque los seis originales eran hexadecimales fijos y en
+  claro solo uno llegaba a 4.5:1 (el amarillo de «Me divierte» se quedaba en 2.35:1). Los
+  nuevos cumplen como texto sobre panel, panel elevado y lienzo.
+- **Campos de formulario**: el borde es `--field-border` (`#8f8775` claro, `#6b7a71`
+  oscuro), no `--line-strong`: como el fondo del campo es el del panel, el borde es el único
+  límite visible y 1.4.11 le pide 3:1 (la línea decorativa se queda en 1.6:1). Al pasar el
+  puntero sube a `--text-faint` y con el foco al anillo `--ring` sobre `--accent-bright`.
+- **Pestañas y filtros activos** escriben con `--accent` sobre `--accent-soft`;
+  `--accent-bright` es el verde de CTA (fondo con texto blanco) y de los anillos de foco, y
+  como texto solo vale sobre panel o panel elevado (4.5:1 en claro por poco), nunca sobre
+  un tinte. `tools/ui-audit/states.mjs` mide esto en la SPA real (`make ui-states`).
+- **Tintes que no se apilan**: el hover de los botones fantasma usa `--accent-soft-opaque`,
+  el tinte del acento ya compuesto sobre el panel (por tema y en calma). Un tinte translúcido
+  dentro de una fila que ya está tintada (marcadores, «mi puesto») se sumaba y el acento caía
+  a 4.18:1 en oscuro; con el valor opaco el resultado no depende de lo que haya debajo.
+- **Placas e insignias** (`_badges.scss`): las placas de rango, la del equipo y el nombre de
+  administrador tienen tokens por tema (`--rank-*`, `--rank-team-*`, `--role-admin`); hasta
+  2.141.3 eran hexadecimales de tema oscuro y en claro desaparecían (1.83:1). La portada del
+  perfil es oscura en los dos temas y lleva `.dark-plate`, que activa la paleta oscura de las
+  placas dentro de ella. Los prefijos de hilo con tono fijo escriben en blanco sobre fondos
+  ≥ 4.5:1; el prefijo por defecto y «Guía» usan `--on-accent`. `--info`/`--info-soft` es el
+  azul informativo (mensaje privado, silenciado), el único azul semántico fuera de las reacciones.
+
+## 4. Ilustración
+
+Componente `app-illustration` (`shared/illustration/`), SVG en línea con `aria-hidden`,
+trazo 1.6 en `currentColor` (toma `--accent`), tamaño por CSS desde el contenedor.
+
+| Nombre | Qué es | Dónde |
+|---|---|---|
+| `sprig` | rama con hojas (160×200) | hero de portada; marco del portal de acceso (dos, al 16 %, ocultas < 720 px) |
+| `seedling` | brote con dos hojas y un arco de tierra (160×180) | vacíos «aún no hay nada» (marcadores, vigilados, mensajes, miembros, etiquetas, notificaciones) |
+| `calm` | círculo con hoja (160×160) | «Todo leído»; aviso de crisis de Ayuda |
+
+Reglas: una ilustración por bloque; nunca sustituye al texto; los vacíos de error
+(`warn`) y de permisos mantienen su icono. No se añaden ilustraciones con rostro ni con
+metáforas médicas.
+
+## 4b. Marca fuera de la página
+
+`assets/brand/mark.svg` es la ficha de `.brand-dot` como fichero: la silueta de hoja
+(`--radius-leaf`), el degradado verde con brillo arriba y la hoja blanca con nervios. De
+ella salen el favicon (SVG + PNG 192), los iconos de la PWA (`icons/icon-192|512.png`
+transparentes; `-maskable` con fondo `#1e7a54` y la ficha al 60 %, margen seguro del
+20 %) y la imagen social `og-default.png` (1200 × 630: fondo `#131815`, «Serenity» en
+Fraunces `opsz 144`, descripción en Instrument Sans, una hoja grande al 16 % como marca de
+agua). No se retocan a mano: `cd tools/ui-audit && npm run brand` los regenera con el
+Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
+`VERSION` en `sw.js` para que la cáscara instalada refresque los iconos.
+
+## 5. Movimiento
+
+- Entre rutas: fundido de 180 ms (View Transitions API vía `withViewTransitions`, sin
+  transición inicial). Donde el navegador no la soporta no pasa nada.
+- La rama del hero se mece (`sway`, 7 s, ±2°).
+- Todo movimiento muere con `prefers-reduced-motion` **y** con el modo calma, incluidos los
+  pseudoelementos `::view-transition-*` (reglas explícitas en `styles.scss`; el comodín
+  `*` no los alcanza).
+- Nada parpadea, nada rebota, nada se mueve mientras se lee.
+- Las entradas (`fade-up`, `page-in`) usan `animation-fill-mode: backwards`, nunca `both`,
+  en cualquier elemento que contenga capas absolutas (tarjetas de mensaje, menús): con
+  `both` el `transform` final se queda aplicado, crea un contexto de apilamiento y el menú
+  «…» de un mensaje se pintaba debajo del mensaje siguiente (U-43).
+
+## 6. Cómo añadir una pantalla sin romper la identidad
+
+1. Un `h1` en Fraunces, el resto en sans; cifras grandes con `.display-number`.
+2. Bloque principal con `--radius-leaf-soft` solo si es «la portada» de esa pantalla; las
+   tarjetas normales siguen con `--radius`.
+3. Vacío con `app-illustration name="seedling"` + `h3` + `p` + una acción.
+4. Comprobar los cuatro temas (`make a11y-check`), medidas (`make ui-audit`) y que el modo
+   calma deja la pantalla quieta.
+
+## 7. Móvil y diálogos (v2.139.0)
+
+- Por debajo de 720 px existe la **barra inferior** (`.mobile-dock`, `styles/_dock.scss`): cinco destinos con
+  icono y rótulo, nunca más. Todo lo fijo al borde inferior suma `--dock-h` a su `bottom`
+  para no quedar debajo.
+- En el móvil los contadores de los listados son una **línea de texto** («1 hilo · 3
+  mensajes»), no cajas; las cajas son de escritorio.
+- Un **modal** es un host con `aria-modal="true"` y `appFocusOnShow`: con eso recibe foco al
+  abrirse, atrapa Tab, bloquea el desplazamiento de la página y devuelve el foco al cerrarse.
+  Escape lo cierra (cada diálogo lo cablea). No hace falta nada más para un diálogo nuevo.
+- Una **capa no modal** (menú, campana, cuenta, selector) devuelve el foco a su botón al
+  cerrarse con Escape o al elegir una opción: `restoreFocus('.boton', capa)`
+  (`shared/focus-on-show/restore-focus.ts`) lo hace solo si el foco estaba dentro o se perdió.
+  Si una opción del menú abre un diálogo, cerrar el menú **antes** de abrirlo: el diálogo
+  registra entonces el botón del menú como origen y vuelve ahí.
+- En móvil la hamburguesa (`navOpen`) y el avatar (`menuOpen`) son capas distintas y
+  excluyentes; nunca dos capas de la cabecera a la vez.
+- **Reflujo**: a 320 px nada desplaza la página en horizontal (1.4.10). Un `<input>` en un
+  flex lleva siempre `min-width: 0` (si no, no encoge por debajo de su `size`) y la fila
+  admite `flex-wrap`. Las tiras que de verdad son más anchas que la pantalla (barra del
+  equipo, pestañas, laterales de consola, tablas) se desplazan ellas, con `overflow-x: auto`.
+- **Puntos de corte en `em`** (U-48): toda consulta de medios de anchura va en `em`
+  (`45em` = 720 px con la letra por defecto, `53.75em` = 860 px, `61.25em` = 980 px). Los
+  `em` de una consulta de medios se miden sobre la letra por defecto del navegador, no sobre
+  `html`, así que quien la sube en los ajustes (a 24 px, por ejemplo) ve la disposición de una
+  pantalla un 50 % más estrecha, que es la que le cabe; con la letra por defecto el corte cae
+  en el mismo píxel que antes. `states.mjs` lo comprueba a 768 px con letra a 24 px.
+- **Capas flotantes pequeñas** (selector de reacciones y similares): centradas en su botón por
+  CSS y con `appKeepOnScreen`, que al abrirse mide si asoman por un borde y publica la corrección
+  en `--keep-on-screen-shift` (la hoja la suma a su `transform`). Cuando caben no cambia nada (U-50).
+- **Foco nunca oculto** (2.4.11): `html { scroll-padding-top: cabecera + 0.5rem; scroll-padding-bottom:
+  barra + 0.5rem }` reserva las franjas fijas en todo desplazamiento programado (Tab, foco de un
+  campo, anclas, `scrollIntoView`), así que un control enfocado no queda bajo la cabecera ni bajo la
+  barra inferior (U-52). Nada más necesita `scroll-margin` propio.
+- **Campos con nombre y pista anunciada** (1.3.1, 4.1.2): todo campo lleva `<label for>`, o
+  `aria-label` cuando no hay etiqueta visible (`<app-post-editor [label]>` para respuestas, muro y
+  firma); el placeholder nunca es el nombre. La pista (`.field-hint`) y el error de un campo llevan
+  `id` y el campo los apunta con `aria-describedby`; cuando el valor es inválido, `aria-invalid="true"`
+  (U-54; `audit.mjs` lo vigila con `a11y-name` y `a11y-describe`, y `make a11y-check` corre
+  `serenity_a11y_audit fields` sobre las plantillas, capas cerradas incluidas: U-55). Lo mismo vale
+  para los botones sin texto (icono, pomo de un interruptor) y para todo `role="dialog"`: nombre por
+  `aria-label` o `aria-labelledby` hacia el texto que ya se ve (U-56).
+- **Paneles de consola encapsulados**: todo componente que pinte una tabla de consola trae
+  `@use 'styles/console'` en su propio SCSS y usa `.console-table` dentro de `.table-wrap`; los
+  estilos del padre no entran en el hijo (`console-tables.spec` lo exige). Texto sobre un degradado va
+  en una pastilla con fondo propio, nunca con sombra sola (U-57).
+- **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
+  de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
+  el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que
+  quien mira la pantalla lo ve y quien usa lector lo oye (U-53). Los errores pegados al botón y los avisos
+  fijos de `FeedbackService` no lo necesitan.
+- **Ficha de miembro**: flotante y fija; el servicio calcula su altura máxima con el hueco real
+  entre el ancla y el borde de la ventana (descontando la barra inferior) y la ficha se desplaza
+  dentro; desplazarla no la cierra (sí cualquier otro desplazamiento) y Escape devuelve el foco al
+  enlace que la abrió o al del nombre junto al avatar (U-51).
+- **Capas y altura**: una capa anclada a la cabecera (menú principal abierto, menús desplegables) lleva
+  `max-height: calc(100dvh - var(--nav-height) - var(--dock-h))` y `overflow-y: auto`: en un
+  teléfono de 667 px de alto, o con la letra ampliada, catorce destinos no caben y los últimos
+  quedaban bajo la barra inferior (U-49). Un nombre y su chapa en la misma fila van en columnas
+  `minmax(0, max-content)` con `justify-content: start`: la más corta se queda entera y la otra
+  se recorta con puntos suspensivos, nunca ensancha la página.
+- **Objetivos táctiles**: por debajo de 760 px ningún enlace o botón mide menos de 24 px de
+  alto si tiene otro a menos de 12 px (2.5.8). Los enlaces de autor en listas van
+  `inline-block` con 4 px de relleno vertical o en una línea con más interlínea; el
+  escritorio no cambia. `make ui-states` lo mide (`target-size`).
+- Las filas de hilo llevan **vista previa** en dos líneas (`.thread-excerpt` / `.row-excerpt`,
+  68 ch, `--text-muted`) cuando la API la da; si no la da, la fila no reserva sitio.
+
+## Licencias
+
+- Fraunces © Undercase Type (Phaedra Charles, Flavia Zimbardi) — OFL 1.1.
+- Instrument Sans © Rodrigo Fuenzalida, Jordan Egstad — OFL 1.1.
+- Ilustraciones y marca: propias del proyecto, misma licencia que el repositorio.

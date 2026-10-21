@@ -1,0 +1,63 @@
+/* The formal-warning dialog of the staff, shared by thread and profile. The
+   backdrop and the card come from the global `.modal-*` rules. */
+.warn-dialog {
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 0.4rem;
+    color: var(--text-strong);
+  }
+
+  .muted {
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  textarea {
+    width: 100%;
+    margin-top: 0.6rem;
+  }
+}
+
+.warn-error {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--danger-text);
+}
+
+/* Points: a row of options, not a free numeric field (same ladder as the
+   admin console). */
+.warn-points {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.choice-chip {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text-soft, var(--text-muted));
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.22rem 0.7rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+
+  &:hover { border-color: var(--accent); color: var(--text); }
+
+  &.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+}
+
+.warn-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}

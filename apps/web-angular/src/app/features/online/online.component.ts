@@ -11,6 +11,7 @@ import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.compo
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** The server keeps a member online this long after their last request. */
 export const ONLINE_WINDOW_MINUTES = 15;
@@ -30,7 +31,7 @@ const PAGE_LIMIT = 100;
 @Component({
   selector: 'app-online',
   standalone: true,
-  imports: [RouterLink, AppIconComponent, BreadcrumbsComponent, AvatarComponent, MemberHoverDirective,
+  imports: [TPipe, RouterLink, AppIconComponent, BreadcrumbsComponent, AvatarComponent, MemberHoverDirective,
     RelativeTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './online.component.html',

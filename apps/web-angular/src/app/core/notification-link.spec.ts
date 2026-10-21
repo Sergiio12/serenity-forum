@@ -17,6 +17,24 @@ function notification(over: Partial<AppNotification> = {}): AppNotification {
 }
 
 describe('notificationLink', () => {
+  it('a safety signal opens the queue of the console, never the message', () => {
+    expect(notificationLink(notification({ type: 'SAFETY_SIGNAL', threadId: null, threadKey: null }))).toEqual({
+      commands: ['/moderacion'],
+      extras: { queryParams: { pestana: 'senales' } },
+    });
+    expect(notificationLink(notification({ type: 'SAFETY_SIGNAL', postId: 7, postKey: 'clave' }))).toEqual({
+      commands: ['/moderacion'],
+      extras: { queryParams: { pestana: 'senales' } },
+    });
+  });
+
+  it('a security notice opens the account tab of Settings', () => {
+    expect(notificationLink(notification({ type: 'SECURITY', threadId: null, threadKey: null }))).toEqual({
+      commands: ['/ajustes'],
+      extras: { queryParams: { tab: 'cuenta' } },
+    });
+  });
+
   it('a reply opens the thread on the anchor of the message, by public keys', () => {
     expect(notificationLink(notification({ postId: 7, postKey: 'clave-mensaje' }))).toEqual({
       commands: ['/t', 'clave-hilo'],

@@ -4,7 +4,86 @@
 > Regenera con:
 > `PYTHONPATH=tools/schema-map/src python3 -m serenity_schema_map markdown --out docs/SCHEMA.md`
 
-**45 migraciones (última V45) · 49 tablas de aplicación (+25 sombra `_aud`) · 623 columnas · 69 claves foráneas · 42 índices**
+**56 migraciones (última V56) · 55 tablas de aplicación (+26 sombra `_aud`) · 686 columnas · 75 claves foráneas · 51 índices**
+
+```mermaid
+erDiagram
+    bans ||--o{ appeals : "ban_id"
+    users ||--o{ appeals : "user_id"
+    users ||--o{ appeals : "assigned_to_id"
+    users ||--o{ bans : "user_id"
+    users ||--o{ bans : "issued_by_id"
+    users ||--o{ bans : "lifted_by_id"
+    users ||--o{ bookmarks : "user_id"
+    forum_threads ||--|{ bookmarks : "thread_id"
+    categories ||--o{ categories : "parent_id"
+    users ||--o{ community_events : "organizer_id"
+    conversations ||--o{ conversation_messages : "conversation_id"
+    users ||--o{ conversation_messages : "author_id"
+    conversations ||--o{ conversation_participants : "conversation_id"
+    users ||--o{ conversation_participants : "user_id"
+    users ||--o{ conversations : "created_by_id"
+    users ||--o{ email_digest_subscriptions : "user_id"
+    categories ||--o{ forum_resources : "category_id"
+    users ||--o{ forum_resources : "author_id"
+    categories ||--o{ forum_threads : "category_id"
+    users ||--o{ forum_threads : "author_id"
+    posts ||--o{ forum_threads : "best_answer_post_id"
+    thread_prefixes ||--o{ forum_threads : "prefix_id"
+    users ||--o{ member_notes : "user_id"
+    users ||--o{ member_notes : "author_id"
+    users ||--o{ moderation_log : "moderator_id"
+    users ||--o{ notifications : "recipient_id"
+    users ||--o{ notifications : "actor_id"
+    polls ||--|{ poll_options : "poll_id"
+    users ||--o{ poll_votes : "user_id"
+    poll_options ||--|{ poll_votes : "option_id"
+    polls ||--|{ poll_votes : "poll_id"
+    forum_threads ||--|{ polls : "thread_id"
+    posts ||--|{ post_edit_history : "post_id"
+    users ||--o{ post_edit_history : "editor_id"
+    posts ||--o{ post_reactions : "post_id"
+    users ||--o{ post_reactions : "user_id"
+    posts ||--o{ post_thanks : "post_id"
+    users ||--o{ post_thanks : "user_id"
+    forum_threads ||--o{ posts : "thread_id"
+    users ||--o{ posts : "author_id"
+    profile_posts ||--o{ profile_post_likes : "post_id"
+    users ||--o{ profile_post_likes : "user_id"
+    users ||--o{ profile_posts : "owner_id"
+    users ||--o{ profile_posts : "author_id"
+    users ||--o{ push_subscriptions : "user_id"
+    users ||--o{ reports : "reporter_id"
+    users ||--o{ reports : "handled_by_id"
+    posts ||--|{ reports : "post_id"
+    profile_posts ||--|{ reports : "profile_post_id"
+    users ||--o{ safety_signals : "user_id"
+    users ||--o{ safety_signals : "reporter_id"
+    users ||--o{ safety_signals : "reviewed_by_id"
+    posts ||--|{ search_post_terms : "post_id"
+    forum_threads ||--|{ search_thread_terms : "thread_id"
+    tags ||--|{ tag_aliases : "tag_id"
+    tags ||--|{ tag_watches : "tag_id"
+    users ||--o{ tag_watches : "user_id"
+    forum_threads ||--|{ thread_tags : "thread_id"
+    tags ||--|{ thread_tags : "tag_id"
+    forum_threads ||--|{ thread_watches : "thread_id"
+    users ||--o{ thread_watches : "user_id"
+    users ||--o{ user_follows : "follower_id"
+    users ||--o{ user_follows : "followed_id"
+    users ||--|{ user_ignores : "ignorer_id"
+    users ||--|{ user_ignores : "ignored_id"
+    users ||--o{ user_isolations : "user_id"
+    users ||--o{ user_isolations : "target_id"
+    users ||--o{ user_isolations : "issued_by_id"
+    users ||--o{ user_permissions : "user_id"
+    users ||--o{ user_settings : "user_id"
+    users ||--o{ user_trophies : "user_id"
+    trophy_definitions ||--o{ user_trophies : "definition_id"
+    users ||--o{ user_warnings : "user_id"
+    users ||--o{ user_warnings : "issued_by_id"
+    users ||--o{ word_filters : "created_by"
+```
 
 ## `appeals` — 15 columnas
 
@@ -39,7 +118,7 @@ Relaciones:
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
 | `id` | BIGINT | no | PK · por defecto `IDENTITY` |
-| `actor` | VARCHAR(20) | no | — |
+| `actor` | VARCHAR(120) | no | — |
 | `action` | VARCHAR(60) | no | — |
 | `detail` | VARCHAR(400) | sí | — |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
@@ -223,6 +302,28 @@ Relaciones:
 Relaciones:
 - `created_by_id` → `users` (`id`)
 
+## `email_digest_subscriptions` — 11 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `user_id` | BIGINT | no | UNICA |
+| `confirmed_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `last_sent_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Relaciones:
+- `user_id` → `users` (`id`)
+
+Índices:
+- idx_email_digest_subscriptions_due ON (deleted, confirmed_at, last_sent_at)
+
 ## `forum_resources` — 16 columnas
 
 | Columna | Tipo | Nulo | Extra |
@@ -307,19 +408,20 @@ Relaciones:
 Índices:
 - idx_forum_visits_user ON (user_id)
 
-## `invite_codes` — 14 columnas
+## `invite_codes` — 15 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
 | `id` | BIGINT | no | PK · por defecto `IDENTITY` |
 | `code` | VARCHAR(32) | no | UNICA |
 | `note` | VARCHAR(200) | sí | — |
-| `created_by` | VARCHAR(20) | no | — |
+| `created_by_name` | VARCHAR(20) | no | — |
 | `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
 | `expires_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `used_by` | VARCHAR(20) | sí | — |
 | `used_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `revoked` | BOOLEAN | no | por defecto `FALSE` |
+| `created_by` | BIGINT | sí | — |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `updated_by` | BIGINT | sí | — |
 | `deleted` | BOOLEAN | no | por defecto `FALSE` |
@@ -390,7 +492,7 @@ Relaciones:
 Índices:
 - idx_mood_user_date ON (user_id, entry_date DESC)
 
-## `notifications` — 16 columnas
+## `notifications` — 18 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
@@ -410,6 +512,8 @@ Relaciones:
 | `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `deleted_by` | BIGINT | sí | — |
 | `post_id` | BIGINT | sí | — |
+| `template` | VARCHAR(300) | sí | — |
+| `args` | VARCHAR(600) | sí | — |
 
 Relaciones:
 - `recipient_id` → `users` (`id`)
@@ -689,7 +793,7 @@ Relaciones:
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
 | `id` | BIGINT | no | PK · por defecto `IDENTITY` |
-| `post_id` | BIGINT | no | — |
+| `post_id` | BIGINT | sí | — |
 | `reporter_id` | BIGINT | no | — |
 | `reason` | VARCHAR(400) | no | — |
 | `status` | VARCHAR(12) | no | — |
@@ -725,6 +829,102 @@ Relaciones:
 | `member_id` | BIGINT | sí | — |
 | `revtimestamp` | BIGINT | no | — |
 | `username` | CHARACTER VARYING(20) | no | — |
+
+## `safety_signals` — 21 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `public_key` | VARCHAR(36) | no | UNICA |
+| `user_id` | BIGINT | no | — |
+| `source` | VARCHAR(20) | no | — |
+| `severity` | VARCHAR(10) | no | — |
+| `content_type` | VARCHAR(20) | no | — |
+| `post_id` | BIGINT | sí | — |
+| `profile_post_id` | BIGINT | sí | — |
+| `profile_comment_id` | BIGINT | sí | — |
+| `thread_id` | BIGINT | sí | — |
+| `matched_terms` | VARCHAR(400) | sí | — |
+| `reporter_id` | BIGINT | sí | — |
+| `reporter_note` | VARCHAR(400) | sí | — |
+| `status` | VARCHAR(12) | no | por defecto `'OPEN'` |
+| `outcome` | VARCHAR(20) | sí | — |
+| `review_note` | VARCHAR(1000) | sí | — |
+| `reviewed_by_id` | BIGINT | sí | — |
+| `reviewed_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `assessed_by` | VARCHAR(40) | sí | — |
+| `assessment_note` | VARCHAR(200) | sí | — |
+
+Relaciones:
+- `user_id` → `users` (`id`)
+- `reporter_id` → `users` (`id`)
+- `reviewed_by_id` → `users` (`id`)
+
+Índices:
+- idx_safety_signals_queue ON (status, severity, created_at)
+- idx_safety_signals_user ON (user_id, created_at)
+- idx_safety_signals_post ON (post_id)
+- idx_safety_signals_profile_post ON (profile_post_id)
+
+## `safety_terms` — 11 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | BIGINT | no | PK · por defecto `IDENTITY` |
+| `pattern` | VARCHAR(120) | no | — |
+| `severity` | VARCHAR(10) | no | — |
+| `enabled` | BOOLEAN | no | por defecto `TRUE` |
+| `created_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `created_by` | BIGINT | sí | — |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `updated_by` | BIGINT | sí | — |
+| `deleted` | BOOLEAN | no | por defecto `FALSE` |
+| `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `deleted_by` | BIGINT | sí | — |
+
+Índices:
+- UNIQUE uq_safety_terms_pattern ON (pattern)
+- idx_safety_terms_enabled ON (enabled, deleted)
+
+## `search_index_state` — 5 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `id` | SMALLINT | no | — |
+| `analyzer_version` | INTEGER | no | — |
+| `rebuilt_at` | TIMESTAMP WITH TIME ZONE | no | — |
+| `thread_count` | BIGINT | no | — |
+| `post_count` | BIGINT | no | — |
+
+## `search_post_terms` — 3 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `post_id` | BIGINT | no | — |
+| `term` | VARCHAR(40) | no | — |
+| `weight` | SMALLINT | no | — |
+
+Relaciones:
+- `post_id` → `posts` (`id`), al borrar: CASCADE
+
+Índices:
+- idx_search_post_terms_term ON (term)
+
+## `search_thread_terms` — 4 columnas
+
+| Columna | Tipo | Nulo | Extra |
+| ------- | ---- | ---- | ----- |
+| `thread_id` | BIGINT | no | — |
+| `term` | VARCHAR(40) | no | — |
+| `source` | SMALLINT | no | — |
+| `weight` | SMALLINT | no | — |
+
+Relaciones:
+- `thread_id` → `forum_threads` (`id`), al borrar: CASCADE
+
+Índices:
+- idx_search_thread_terms_term ON (term)
 
 ## `site_settings` — 9 columnas
 
@@ -977,7 +1177,7 @@ Relaciones:
 Relaciones:
 - `user_id` → `users` (`id`)
 
-## `user_settings` — 19 columnas
+## `user_settings` — 22 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
@@ -1000,6 +1200,9 @@ Relaciones:
 | `deleted` | BOOLEAN | no | por defecto `FALSE` |
 | `deleted_at` | TIMESTAMP WITH TIME ZONE | sí | — |
 | `deleted_by` | BIGINT | sí | — |
+| `quiet_until` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `lang` | VARCHAR(5) | sí | — |
+| `show_birthday` | BOOLEAN | no | por defecto `TRUE` |
 
 Relaciones:
 - `user_id` → `users` (`id`)
@@ -1048,7 +1251,7 @@ Relaciones:
 Índices:
 - idx_warnings_user ON (user_id)
 
-## `users` — 31 columnas
+## `users` — 33 columnas
 
 | Columna | Tipo | Nulo | Extra |
 | ------- | ---- | ---- | ----- |
@@ -1083,6 +1286,8 @@ Relaciones:
 | `deleted` | BOOLEAN | no | por defecto `FALSE` |
 | `deleted_by` | BIGINT | sí | — |
 | `avatar_key` | VARCHAR(80) | sí | — |
+| `deletion_requested_at` | TIMESTAMP WITH TIME ZONE | sí | — |
+| `email_verified_at` | TIMESTAMP(6) WITH TIME ZONE | sí | — |
 
 Índices:
 - idx_users_deleted ON (deleted, deleted_at)

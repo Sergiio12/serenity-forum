@@ -1,6 +1,7 @@
 package com.serenity.forum.user;
 
 import com.serenity.forum.audit.AuditActors;
+import com.serenity.forum.moderation.EffectivePermissions;
 import com.serenity.forum.auth.AuthenticatedMember;
 import com.serenity.forum.common.FormatUtils;
 import com.serenity.forum.trophy.MemberTitle;
@@ -19,9 +20,11 @@ import java.util.Objects;
 public class UserMapper {
 
     private final SettingsService settingsService;
+    private final EffectivePermissions permissions;
 
-    public UserMapper(SettingsService settingsService) {
+    public UserMapper(SettingsService settingsService, EffectivePermissions permissions) {
         this.settingsService = settingsService;
+        this.permissions = permissions;
     }
 
     /**
@@ -109,7 +112,9 @@ public class UserMapper {
         return new SelfDto(user.getId(), user.getUsername(), user.getEmail(), user.getRole().name(),
                 MemberTitle.resolve(user.getTrophyPoints()).getDisplayName(), user.getBio(), user.getTrophyPoints(),
                 user.getPostCount(), user.getLikesReceived(), user.getCreatedAt(), user.getLocation(),
-                user.getSignature(), user.getBirthDate(), user.getGender(), user.isTotpEnabled(), avatarUrl(user));
+                user.getSignature(), user.getBirthDate(), user.getGender(), user.isTotpEnabled(), avatarUrl(user),
+                settingsService.quietUntilOf(user), AccountDeletionService.scheduledFor(user),
+                settingsService.langOf(user), permissions.of(user));
     }
 
     /** Stable public URL: the storage key stays private and never enters JSON. */

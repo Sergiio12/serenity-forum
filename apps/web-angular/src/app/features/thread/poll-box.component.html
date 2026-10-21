@@ -5,16 +5,16 @@
         <h2>{{ p.question }}</h2>
         <span class="poll-meta">
           @if (p.closed) {
-            <app-icon name="lock" [size]="13" /> Encuesta cerrada · {{ p.totalVotes }} voto{{ p.totalVotes === 1 ? '' : 's' }}
+            <app-icon name="lock" [size]="13" /> {{ 'Encuesta cerrada' | t }} · {{ p.totalVotes === 1 ? ('1 voto' | t) : ('{n} votos' | t: { n: p.totalVotes }) }}
           } @else {
-            {{ p.totalVotes }} voto{{ p.totalVotes === 1 ? '' : 's' }}
+            {{ p.totalVotes === 1 ? ('1 voto' | t) : ('{n} votos' | t: { n: p.totalVotes }) }}
             @if (p.myVotedOptionId !== null) {
-              · tu voto queda registrado, puedes cambiarlo
+              · {{ 'tu voto queda registrado, puedes cambiarlo' | t }}
             }
           }
         </span>
         @if (canManage() && !p.closed) {
-          <button class="btn btn-ghost btn-sm" type="button" (click)="close()">Cerrar encuesta</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="close()">{{ 'Cerrar encuesta' | t }}</button>
         }
       </div>
 
@@ -50,7 +50,7 @@
       </ul>
 
       @if (!p.closed && p.totalVotes === 0) {
-        <p class="poll-hint">Sé el primero en votar.</p>
+        <p class="poll-hint">{{ 'Sé el primero en votar.' | t }}</p>
       }
     </div>
   </section>

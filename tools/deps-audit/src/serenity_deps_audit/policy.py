@@ -17,7 +17,10 @@ from pathlib import Path
 
 from .model import SEVERITIES, Advisory
 
-__all__ = ["Accepted", "Policy", "PolicyError", "Result"]
+__all__ = ["ECOSYSTEMS", "Accepted", "Policy", "PolicyError", "Result"]
+
+#: Ecosistemas que puede nombrar un grupo aceptado.
+ECOSYSTEMS = ("npm", "maven")
 
 
 class PolicyError(ValueError):
@@ -45,7 +48,14 @@ class Policy:
     source: str = ""
 
     @classmethod
-    def load(cls, path: str | Path) -> Policy:
+    def load(cls, path: str | Path, ecosystem: str | None = None) -> Policy:
+        """Carga la política; con ``ecosystem`` solo cuentan los grupos de ese ecosistema.
+
+        Un grupo sin ``ecosystem`` vale para todos (es la forma antigua, de
+        cuando solo había npm). Uno con ``"ecosystem": "maven"`` no se mira al
+        juzgar el informe de npm —ni al revés—, para que un aviso de Spring no
+        salga como «aceptado que ya no aparece» en la puerta de la SPA.
+        """
         file = Path(path)
         if not file.is_file():
             raise PolicyError(f"no hay política en {file} (¿ruta equivocada?)")
@@ -68,6 +78,11 @@ class Policy:
         for group in groups:
             if not isinstance(group, dict):
                 raise PolicyError("cada grupo de 'accepted' debe ser un objeto")
+            scope = str(group.get("ecosystem") or "").strip().lower()
+            if scope and scope not in ECOSYSTEMS:
+                raise PolicyError(f"'ecosystem' debe ser uno de {'/'.join(ECOSYSTEMS)}, no {scope!r}")
+            if ecosystem and scope and scope != ecosystem:
+                continue
             reason = str(group.get("reason") or "").strip()
             if not reason:
                 raise PolicyError(

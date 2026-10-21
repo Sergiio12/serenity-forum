@@ -2,6 +2,7 @@ package com.serenity.forum.moderation;
 
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.PermissionOverrideDto;
 import com.serenity.forum.user.UserPermissionInfoDto;
@@ -24,14 +25,27 @@ public class PermissionService {
     private final UserRepository userRepository;
     private final ModerationService moderationService;
     private final com.serenity.forum.security.AuthRejectionAuditor rejections;
+    private final ServerMessages messages;
+    private final EffectivePermissions effective;
 
     public PermissionService(UserPermissionRepository permissionRepository, UserRepository userRepository,
             ModerationService moderationService,
-            com.serenity.forum.security.AuthRejectionAuditor rejections) {
+            com.serenity.forum.security.AuthRejectionAuditor rejections, ServerMessages messages,
+            EffectivePermissions effective) {
         this.permissionRepository = permissionRepository;
+        this.effective = effective;
         this.userRepository = userRepository;
         this.moderationService = moderationService;
         this.rejections = rejections;
+        this.messages = messages;
+    }
+
+    /** The catalogue with its labels in the language of the request, for the admin console. */
+    public List<UserPermissionInfoDto> catalogue() {
+        return PermissionCatalog.entries().stream()
+                .map(entry -> new UserPermissionInfoDto(entry.key(), messages.translate(entry.label()),
+                        entry.defaultRoles()))
+                .toList();
     }
 
     /**
@@ -66,7 +80,7 @@ public class PermissionService {
     public void require(ForumUser user, String key) {
         if (!has(user, key)) {
             rejections.recordPermissionDenied(user.getUsername(), key);
-            throw new ForbiddenException("No tienes el permiso necesario: " + key);
+            throw new ForbiddenException("No tienes el permiso necesario: {0}", key);
         }
     }
 
@@ -84,14 +98,10 @@ public class PermissionService {
     @Transactional(readOnly = true)
     public UserPermissionsDto effectiveFor(String username) {
         ForumUser user = requireUser(username);
-        List<String> effective = PermissionCatalog.entries().stream()
-                .filter(entry -> has(user, entry.key()))
-                .map(UserPermissionInfoDto::key)
-                .toList();
         List<PermissionOverrideDto> overrides = permissionRepository.findByUserId(user.getId()).stream()
                 .map(stored -> new PermissionOverrideDto(stored.getPermission(), stored.isAllowed()))
                 .toList();
-        return new UserPermissionsDto(effective, overrides);
+        return new UserPermissionsDto(effective.of(user), overrides);
     }
 
     /**

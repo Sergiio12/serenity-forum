@@ -5,6 +5,8 @@ import { FeedbackService } from '../../core/feedback.service';
 import { Poll } from '../../core/models/api.models';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { problemMessage } from '../../core/problem-detail';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 /**
  * Thread poll card: question, votable options with result bars, vote changes
@@ -13,13 +15,14 @@ import { problemMessage } from '../../core/problem-detail';
 @Component({
   selector: 'app-poll-box',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [TPipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './poll-box.component.html',
   styleUrl: './poll-box.component.scss',
 })
 export class PollBoxComponent {
   private readonly api = inject(ForumApi);
+  private readonly i18n = inject(I18nService);
   private readonly toast = inject(FeedbackService);
   private readonly confirm = inject(ConfirmService);
 
@@ -61,16 +64,16 @@ export class PollBoxComponent {
       error: (error) => {
         this.override.set(previous);
         this.busy.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo registrar el voto.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo registrar el voto.')));
       },
     });
   }
 
   async close(): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Cerrar encuesta',
-      message: 'Nadie podrá votar más y se mostrarán los resultados finales.',
-      confirmLabel: 'Cerrar encuesta',
+      title: this.i18n.t('Cerrar encuesta'),
+      message: this.i18n.t('Nadie podrá votar más y se mostrarán los resultados finales.'),
+      confirmLabel: this.i18n.t('Cerrar encuesta'),
       danger: true,
     });
     if (!confirmed) {
@@ -80,7 +83,7 @@ export class PollBoxComponent {
       next: (poll) => {
         this.override.set(poll);
       },
-      error: () => this.toast.error('No se pudo cerrar la encuesta.'),
+      error: () => this.toast.error(this.i18n.t('No se pudo cerrar la encuesta.')),
     });
   }
 }

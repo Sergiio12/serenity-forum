@@ -63,6 +63,10 @@ readonly TOOLS_VENV="${SERENITY_VENV:-$HOME/.venv-tools}"
 readonly ZIG_VERSION="0.14.1"
 readonly RUFF_VERSION="0.16.7"
 readonly SHELLCHECK_VERSION="0.11.0.1"
+# PostgreSQL 16 empaquetado como rueda de PyPI (solo se usan sus binarios:
+# initdb, pg_ctl, createdb). Es lo que permite que el smoke del motor de
+# producción corra en local sin Docker ni un servidor instalado.
+readonly PGSERVER_VERSION="0.1.4"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Toolchain de Rust (módulo externo de auditoría técnica)
@@ -139,6 +143,45 @@ tools_python() { printf '%s' "$TOOLS_VENV/bin/python"; }
 
 tools_ready() { [ -x "$(tools_python)" ]; }
 
+# artifactId de cada dependencia directa del pom (solo el bloque <dependencies>
+# raíz, no los de los plugins). Misma lectura que tools/doctor.
+pom_artifacts() {
+  sed -n '/^  <dependencies>/,/^  <\/dependencies>/p' "$API_DIR/pom.xml" \
+    | sed -n 's/.*<artifactId>[[:space:]]*\([^<[:space:]]*\)[[:space:]]*<\/artifactId>.*/\1/p' \
+    | awk '!seen[$0]++'
+}
+
+# Dependencias del pom sin JAR en el bundle offline, una por línea (vacío = al día).
+bundle_missing_artifacts() {
+  local artifact
+  while IFS= read -r artifact; do
+    [ -n "$artifact" ] || continue
+    compgen -G "$LIBS_DIR/libs/$artifact-[0-9]*.jar" >/dev/null || printf '%s\n' "$artifact"
+  done < <(pom_artifacts)
+}
+
+# Exige que el bundle offline traiga el JAR de cada artefacto indicado. El bundle
+# se regenera en la rama ci/deps-cache cuando cambia el pom (deps-cache.yml), pero
+# bootstrap-deps.sh solo comprueba que la carpeta exista: un bundle anterior a
+# una dependencia nueva compila igual y revienta en tiempo de ejecución.
+require_bundle_jars() {
+  local missing=()
+  local artifact
+  for artifact in "$@"; do
+    compgen -G "$LIBS_DIR/libs/$artifact-[0-9]*.jar" >/dev/null || missing+=("$artifact")
+  done
+  [ "${#missing[@]}" -eq 0 ] && return 0
+  fail "El bundle offline ($LIBS_DIR/libs) no trae: ${missing[*]}. Está desfasado respecto al pom: regenera la rama ci/deps-cache (deps-cache.yml, o 'mvn dependency:copy-dependencies' y copiar los JAR a $LIBS_DIR/libs)"
+}
+
+# Carpeta bin/ del PostgreSQL empaquetado en el entorno de herramientas, o
+# vacío si no está instalado (bootstrap-tools.sh lo instala; es opcional).
+postgres_bin_dir() {
+  local candidate
+  candidate="$(find "$TOOLS_VENV" -type d -path '*/pgserver/pginstall/bin' 2>/dev/null | head -1)"
+  [ -n "$candidate" ] && [ -x "$candidate/pg_ctl" ] && printf '%s' "$candidate"
+}
+
 # Ejecuta `zig` desde el compilador que haya: la variable ZIG, el PATH o el
 # paquete oficial de PyPI instalado en el entorno de herramientas.
 zig() {
@@ -156,19 +199,31 @@ python_unittest() {
   python3 -m unittest discover -s "$package_dir" -t "$package_dir"
 }
 
+# Un linter que falta no es un linter que pasa. En local se salta con un aviso
+# (no todo el mundo tiene el entorno de herramientas); con TOOLS_STRICT=1 —lo
+# que exporta la CI, igual que AUDIT_RS_STRICT— la ausencia hace fallar la
+# puerta, para que nunca pueda quedar en verde sin haber mirado nada.
+missing_linter() {
+  local tool="$1"
+  if [ "${TOOLS_STRICT:-0}" = "1" ]; then
+    fail "$tool no está instalado en $TOOLS_VENV y TOOLS_STRICT=1: ejecuta scripts-agent-ai/bootstrap-tools.sh"
+  fi
+  warn "$tool no está instalado en $TOOLS_VENV: se salta este lint (scripts-agent-ai/bootstrap-tools.sh lo instala; con TOOLS_STRICT=1 fallaría)"
+}
+
 # Pasa ShellCheck a todos los scripts del repositorio (si está disponible).
 shellcheck_check() {
   local script="$TOOLS_VENV/bin/shellcheck"
   if ! tools_ready || [ ! -x "$script" ]; then
-    warn "ShellCheck no está instalado en $TOOLS_VENV: se salta el lint de shell (scripts-agent-ai/bootstrap-tools.sh lo instala)"
+    missing_linter "ShellCheck"
     return 0
   fi
-  info "ShellCheck sobre scripts-agent-ai/ y .github/scripts/…"
+  info "ShellCheck sobre scripts-agent-ai/, deploy/ y .github/scripts/…"
   # `-x` sigue los `source` de los scripts (lib.sh); `-S warning` deja fuera
   # los avisos de estilo menores, que aquí no se discuten.
   local files=()
   while IFS= read -r file; do files+=("$file"); done < <(
-    find "$REPO_ROOT/scripts-agent-ai" "$REPO_ROOT/.github/scripts" "$TOOLS_DIR" \
+    find "$REPO_ROOT/scripts-agent-ai" "$REPO_ROOT/deploy" "$REPO_ROOT/.github/scripts" "$TOOLS_DIR" \
       -name '*.sh' -type f 2>/dev/null | sort
   )
   [ "${#files[@]}" -gt 0 ] || { warn "No hay scripts de shell que revisar"; return 0; }
@@ -181,6 +236,6 @@ ruff_check() {
     info "Ruff sobre tools/ y .github/scripts/…"
     "$TOOLS_VENV/bin/ruff" check "$TOOLS_DIR" "$REPO_ROOT/.github/scripts"
   else
-    warn "Ruff no está instalado en $TOOLS_VENV: se salta el lint (scripts-agent-ai/bootstrap-tools.sh lo instala)"
+    missing_linter "Ruff"
   fi
 }

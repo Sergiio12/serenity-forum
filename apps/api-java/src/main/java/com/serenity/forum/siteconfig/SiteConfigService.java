@@ -1,5 +1,6 @@
 package com.serenity.forum.siteconfig;
 
+import com.serenity.forum.user.AgePolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,8 @@ public class SiteConfigService {
     public static final String RULES_TEXT = "rules_text";
     /** PUBLIC: reading is open. PRIVATE: the whole board demands a session. */
     public static final String ACCESS_MODE = "access_mode";
+    /** Public address of the team for whoever cannot sign in (ADR 0037); blank when there is none. */
+    public static final String CONTACT_EMAIL = "contact_email";
 
     public static final String MODE_PUBLIC = "PUBLIC";
     public static final String MODE_PRIVATE = "PRIVATE";
@@ -26,9 +29,11 @@ public class SiteConfigService {
     private static final String TRUE = "true";
 
     private final SiteSettingRepository settings;
+    private final com.serenity.forum.mail.OutboundMail mail;
 
-    public SiteConfigService(SiteSettingRepository settings) {
+    public SiteConfigService(SiteSettingRepository settings, com.serenity.forum.mail.OutboundMail mail) {
         this.settings = settings;
+        this.mail = mail;
     }
 
     /**
@@ -41,7 +46,10 @@ public class SiteConfigService {
                 value(SITE_TAGLINE, DEFAULT_TAGLINE),
                 registrationOpen(),
                 value(RULES_TEXT, ""),
-                accessMode());
+                accessMode(),
+                AgePolicy.MINIMUM_AGE,
+                mail.available(),
+                value(CONTACT_EMAIL, null));
     }
 
     /**
@@ -79,6 +87,7 @@ public class SiteConfigService {
         save(REGISTRATION_OPEN, Boolean.toString(request.registrationOpen()));
         save(RULES_TEXT, request.rulesText() == null ? "" : request.rulesText().trim());
         save(ACCESS_MODE, MODE_PRIVATE.equals(request.accessMode()) ? MODE_PRIVATE : MODE_PUBLIC);
+        save(CONTACT_EMAIL, request.contactEmail() == null ? "" : request.contactEmail().trim());
     }
 
     private String value(String key, String fallback) {

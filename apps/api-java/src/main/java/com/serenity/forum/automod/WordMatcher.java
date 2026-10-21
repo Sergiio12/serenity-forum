@@ -4,11 +4,13 @@ import java.text.Normalizer;
 import java.util.Locale;
 
 /**
- * Whole-word matching for the automoderation filters. Patterns are plain text
- * written by an administrator, never regular expressions: a rule cannot change
- * meaning, cannot escape its own literal and cannot hang a request.
+ * Whole-word matching for the automoderation filters and the safety lexicon.
+ * Patterns are plain text written by an administrator, never regular
+ * expressions: a rule cannot change meaning, cannot escape its own literal and
+ * cannot hang a request. Public so that both screenings share one
+ * normalisation policy instead of two that drift apart.
  */
-final class WordMatcher {
+public final class WordMatcher {
 
     private WordMatcher() {
         // Utility class, not meant to be instantiated.
@@ -20,7 +22,7 @@ final class WordMatcher {
      * {@code "spamming"}) and as a phrase when it has spaces. Comparison
      * ignores case, accents and repeated whitespace.
      */
-    static boolean matches(String content, String pattern) {
+    public static boolean matches(String content, String pattern) {
         String text = normalize(content);
         String needle = normalize(pattern);
         if (needle.isEmpty()) {
@@ -46,7 +48,7 @@ final class WordMatcher {
      * Lowercases and strips diacritics, so «CAFÉ» and «cafe» compare equal.
      * Used both when a rule is stored and when a message is screened.
      */
-    static String normalize(String text) {
+    public static String normalize(String text) {
         if (text == null) {
             return "";
         }

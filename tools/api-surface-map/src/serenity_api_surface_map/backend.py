@@ -17,13 +17,15 @@ _METHOD_MAPPING = re.compile(
 def parse_controller(text: str, source: str) -> list[Endpoint]:
     """Extracts the routes of one controller file (class + method mappings)."""
     class_match = _CLASS_MAPPING.search(text)
-    if class_match is None:
-        return []
-    base = class_match.group(1)
+    # Without a class prefix only absolute method mappings (/api/…) are routes:
+    # a bare @GetMapping on such a class would be "/" and is not ours.
+    base = class_match.group(1) if class_match else ""
     endpoints: list[Endpoint] = []
     for method_match in _METHOD_MAPPING.finditer(text):
         verb = method_match.group(1).upper()
         sub = method_match.group(2) or ""
+        if not class_match and not sub.startswith("/api"):
+            continue
         line = text.count("\n", 0, method_match.start()) + 1
         endpoints.append(Endpoint(
             method=verb,

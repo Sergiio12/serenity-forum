@@ -18,8 +18,8 @@ class GenderProfileFlowTest extends BaseIntegrationTest {
 
     @Test
     void membersPublishTheirGenderAndTheProfileShowsTheAge() throws Exception {
-        String member = registerNamed("identidad");
-        String token = login(member, "Password123");
+        String member = registerNamed("genero");
+        String token = login(member, "Serenidad123");
 
         LocalDate birth = LocalDate.now().minusYears(19);
         putAs("/api/members/me", token, identity(birth, "FEMALE"))

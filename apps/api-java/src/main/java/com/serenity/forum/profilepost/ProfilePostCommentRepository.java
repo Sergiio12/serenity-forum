@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -28,6 +29,11 @@ public interface ProfilePostCommentRepository extends JpaRepository<ProfilePostC
     @Query("select c from ProfilePostComment c join fetch c.author where c.post.id in :postIds"
             + " order by c.createdAt asc, c.id asc")
     List<ProfilePostComment> findByPostIds(@Param("postIds") Collection<Long> postIds);
+
+    /** Every wall comment a member wrote, oldest first, for their data export. */
+    @Query("select c from ProfilePostComment c join fetch c.post p join fetch p.owner where c.author.id = :authorId "
+            + "order by c.createdAt asc, c.id asc")
+    List<ProfilePostComment> findAllByAuthorForExport(@Param("authorId") Long authorId, Pageable pageable);
 
     /**
      * Removes every comment of a post, used before deleting the post itself.

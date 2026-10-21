@@ -119,34 +119,14 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
             + "and t.deleted = false and t.awaitingReview = false order by t.createdAt desc")
     List<ForumThread> findRecentByAuthorWithCategory(@Param("authorId") Long authorId, Pageable pageable);
 
+    /** Every discussion a member opened, oldest first, for their data export. */
+    @Query("select t from ForumThread t join fetch t.category where t.author.id = :authorId "
+            + "order by t.createdAt asc, t.id asc")
+    List<ForumThread> findAllByAuthorForExport(@Param("authorId") Long authorId, Pageable pageable);
+
     /** Paged history of one author's discussions, for the member content search. */
     Page<ForumThread> findByAuthorIdAndDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc(Long authorId,
             Pageable pageable);
-
-    /**
-     * Searches threads by title, case insensitive.
-     */
-    @Query(value = "select t from ForumThread t join fetch t.author where t.deleted = false "
-            + "and t.awaitingReview = false and lower(t.title) like lower(:pattern)",
-            countQuery = "select count(t.id) from ForumThread t where t.deleted = false "
-                    + "and t.awaitingReview = false and lower(t.title) like lower(:pattern)")
-    Page<ForumThread> searchByTitle(String pattern, Pageable pageable);
-
-    /**
-     * Searches threads by title restricted to one author: the keyword search
-     * scoped to the content of a member.
-     */
-    @Query("select t from ForumThread t where t.deleted = false and t.awaitingReview = false "
-            + "and t.author.id = :authorId and lower(t.title) like lower(:pattern)")
-    Page<ForumThread> searchByTitleAndAuthor(String pattern, Long authorId, Pageable pageable);
-
-    /**
-     * Searches threads by the name of the forum they live in, so looking up
-     * a board like "ansiedad" surfaces its discussions too.
-     */
-    @Query("select t from ForumThread t where t.deleted = false and t.awaitingReview = false "
-            + "and lower(t.category.name) like lower(:pattern)")
-    Page<ForumThread> searchByCategoryName(String pattern, Pageable pageable);
 
     /**
      * Counts threads currently soft deleted, shown in the moderation dashboard.
@@ -161,7 +141,17 @@ public interface ForumThreadRepository extends JpaRepository<ForumThread, Long>,
             java.time.Instant since);
 
     /**
-     * The threads with the latest activity, for the public RSS feed.
+     * The threads with the latest activity, author and board loaded, for the
+     * public RSS feed: the caller caps the window.
      */
-    java.util.List<ForumThread> findTop20ByDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc();
+    @Query("select t from ForumThread t join fetch t.author join fetch t.category "
+            + "where t.deleted = false and t.awaitingReview = false order by t.lastPostAt desc")
+    java.util.List<ForumThread> findLatestForFeed(Pageable pageable);
+
+    /**
+     * Threads by id with author and board loaded: the search loads the page
+     * its index ranked in one read and restores the ranking itself.
+     */
+    @Query("select t from ForumThread t join fetch t.author join fetch t.category where t.id in :ids")
+    List<ForumThread> findWithAuthorAndCategoryByIdIn(@Param("ids") java.util.Collection<Long> ids);
 }

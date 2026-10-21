@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
-import { ACTION_LABELS, actionLabel, actionTone } from '../../shared/moderation-actions';
+import { ModerationApi } from '../../core/moderation-api.service';
+import { ACTION_LABELS, actionLabel, actionTone, reportCategory } from '../../shared/moderation-actions';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
@@ -15,30 +16,55 @@ import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, Mode
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
-import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { problemMessage } from '../../core/problem-detail';
+import { SafetyApi } from '../../core/safety-api.service';
+import { SafetyQueueComponent } from './safety-queue.component';
+import { TeamActivityComponent } from './team-activity.component';
+import { durationText, liveSeconds, remainingLabel } from './sanction-duration';
+import { NewBanDialogComponent } from './new-ban-dialog.component';
+import { BanDetailDialogComponent } from './ban-detail-dialog.component';
 import { NotificationStore } from '../../core/notification-store';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService, tk } from '../../core/i18n/i18n.service';
 
 type QueueFilter = ReportStatus | 'ALL';
-type BanTab = 'overview' | 'reports' | 'quarantine' | 'bans' | 'appeals' | 'isolations' | 'log';
+type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appeals' | 'isolations' | 'log';
 
 /**
  * Tabs of the console. Declared outside the class so tests can check every
  * icon against the icon set without instantiating the component.
  */
-/** Console tabs; `slug` is the value of `?pestana=` in the address bar. */
+/**
+ * Console tabs; `slug` is the value of `?pestana=` in the address bar and
+ * `permission` the catalogue key the API asks for behind the tab (S-27):
+ * a member who does not hold it is not shown the door (B-72).
+ */
 export const MODERATION_TABS = [
-  { id: 'overview', slug: 'resumen', label: 'Resumen', icon: 'chart' },
-  { id: 'reports', slug: 'denuncias', label: 'Denuncias', icon: 'flag' },
-  { id: 'quarantine', slug: 'cuarentena', label: 'Cuarentena', icon: 'shield' },
-  { id: 'bans', slug: 'sanciones', label: 'Sanciones', icon: 'lock' },
-  { id: 'appeals', slug: 'apelaciones', label: 'Apelaciones', icon: 'reply' },
-  { id: 'isolations', slug: 'aislamientos', label: 'Aislamientos', icon: 'users' },
-  { id: 'log', slug: 'registro', label: 'Registro', icon: 'list' },
+  { id: 'overview', slug: 'resumen', label: tk('Resumen'), icon: 'chart', group: tk('Panel'),
+    permission: 'moderation.audit' },
+  { id: 'reports', slug: 'denuncias', label: tk('Denuncias'), icon: 'flag', group: tk('Colas'),
+    permission: 'moderation.reports' },
+  { id: 'quarantine', slug: 'cuarentena', label: tk('Cuarentena'), icon: 'shield', group: tk('Colas'),
+    permission: 'moderation.reports' },
+  { id: 'safety', slug: 'senales', label: tk('Señales'), icon: 'heart', group: tk('Colas'),
+    permission: 'moderation.safety' },
+  { id: 'appeals', slug: 'apelaciones', label: tk('Apelaciones'), icon: 'reply', group: tk('Colas'),
+    permission: 'moderation.bans' },
+  { id: 'bans', slug: 'sanciones', label: tk('Sanciones'), icon: 'lock', group: tk('Miembros'),
+    permission: 'moderation.bans' },
+  { id: 'isolations', slug: 'aislamientos', label: tk('Aislamientos'), icon: 'users', group: tk('Miembros'),
+    permission: 'moderation.isolation' },
+  { id: 'log', slug: 'registro', label: tk('Registro||bitácora'), icon: 'list', group: tk('Historial'),
+    permission: 'moderation.audit' },
 ] as const;
+
+/** The tabs a member holding `permissions` may open, in console order; admins hold everything. */
+export function visibleTabs(can: (key: string) => boolean): readonly (typeof MODERATION_TABS)[number][] {
+  return MODERATION_TABS.filter((tab) => can(tab.permission));
+}
 
 
 /**
@@ -50,14 +76,20 @@ export const MODERATION_TABS = [
   selector: 'app-moderation',
   standalone: true,
   imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent,
-    RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective, FocusOnShowDirective],
+    RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective,
+    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TeamActivityComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
 })
 export class ModerationComponent {
+  private readonly i18n = inject(I18nService);
   private readonly api = inject(ForumApi);
+  private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
+  private readonly safetyApi = inject(SafetyApi);
+  /** Open safety signals, for the badge of the tab. */
+  readonly safetyOpen = signal(0);
   private readonly notifications = inject(NotificationStore);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
@@ -66,8 +98,12 @@ export class ModerationComponent {
   /** Confidential probes (related accounts) answer administrators only. */
   readonly isAdmin = computed(() => this.auth.isAdmin());
 
-  /** Each tab carries its own icon, so the template stays free of conditionals. */
-  readonly tabs = MODERATION_TABS;
+  /** The tabs this member may open; each carries its own icon, so the template stays free of conditionals. */
+  readonly tabs = computed(() => visibleTabs((key) => this.auth.can(key)));
+  /** Whether the «sanction» shortcuts of the other tabs lead anywhere. */
+  readonly canSanction = computed(() => this.auth.can('moderation.bans'));
+  /** Removing a reported message follows `moderation.posts` since B-74 (`PostService` asks the same key). */
+  readonly canDeleteContent = computed(() => this.auth.canModerateContent());
 
   readonly activeTab = signal<BanTab>('overview');
 
@@ -77,10 +113,10 @@ export class ModerationComponent {
   readonly appealFilters = ['PENDING', 'ACCEPTED', 'REJECTED', 'ALL'] as const;
 
   readonly filterLabels: Record<QueueFilter, string> = {
-    OPEN: 'Abiertas',
-    RESOLVED: 'Resueltas',
-    DISMISSED: 'Descartadas',
-    ALL: 'Todas',
+    OPEN: tk('Abiertas'),
+    RESOLVED: tk('Resueltas'),
+    DISMISSED: tk('Descartadas'),
+    ALL: tk('Todas'),
   };
 
   readonly filter = signal<QueueFilter>('OPEN');
@@ -105,10 +141,10 @@ export class ModerationComponent {
   readonly logModerator = signal('');
   /** Every audited action is filterable: the list is the label table itself. */
   readonly logActions = [
-    { value: '', label: 'Todas las acciones' },
+    { value: '', label: tk('Todas las acciones') },
     ...Object.entries(ACTION_LABELS)
       .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'es')),
+      .sort((a, b) => this.i18n.t(a.label).localeCompare(this.i18n.t(b.label))),
   ];
   readonly banPage = signal(0);
   readonly appealPage = signal(0);
@@ -122,7 +158,7 @@ export class ModerationComponent {
   readonly bulkBusy = signal(false);
 
   /* Reloj vivo de la consola: las cuentas atrás de las sanciones tic-tac. */
-  private readonly now = signal(Date.now());
+  protected readonly now = signal(Date.now());
   private readonly ticker = setInterval(() => this.now.set(Date.now()), 1000);
 
   /* Ficha detallada de una sanción */
@@ -138,22 +174,8 @@ export class ModerationComponent {
 
   /* Nueva sanción (diálogo) */
   readonly banDialogOpen = signal(false);
+  /** Username the «Nueva sanción» dialog starts with (a report's author, or blank). */
   readonly banTarget = signal('');
-  readonly banReason = signal('');
-  /** Quick durations for the sanction dialog; the fields stay editable. */
-  readonly durationPresets = [
-    { label: '1 h', days: 0, hours: 1, minutes: 0, seconds: 0 },
-    { label: '24 h', days: 1, hours: 0, minutes: 0, seconds: 0 },
-    { label: '7 días', days: 7, hours: 0, minutes: 0, seconds: 0 },
-    { label: '30 días', days: 30, hours: 0, minutes: 0, seconds: 0 },
-  ] as const;
-
-  readonly banPermanent = signal(true);
-  readonly banDays = signal(0);
-  readonly banHours = signal(0);
-  readonly banMinutes = signal(0);
-  readonly banSeconds = signal(0);
-  readonly banning = signal(false);
 
   /* Nuevo aislamiento */
   readonly isolationUser = signal('');
@@ -161,6 +183,7 @@ export class ModerationComponent {
   readonly isolationReason = signal('');
 
   readonly actionLabel = actionLabel;
+  readonly reportCategory = reportCategory;
   readonly actionTone = actionTone;
 
   /** Quarantined messages whose sensitive cover the reviewer lifted. */
@@ -176,14 +199,22 @@ export class ModerationComponent {
 
   constructor() {
     this.injectorCleanup();
-    this.loadOverview();
+    // The dashboard reads the audit: a delegate without that key lands on
+    // the first tab they hold instead of a 403 (B-72).
+    const landing = this.tabs()[0]?.id ?? 'overview';
+    if (this.auth.can('moderation.audit')) {
+      this.loadOverview();
+    } else if (this.auth.can('moderation.safety')) {
+      this.safetyApi.overview().subscribe({ next: (c) => this.safetyOpen.set(c.open), error: () => undefined });
+    }
     const query = inject(ActivatedRoute).snapshot.queryParamMap;
     // `/moderacion?pestana=denuncias` opens that tab: the navigation badge,
     // a refresh and a link pasted to a colleague land on the queue, not on
-    // the dashboard.
-    const tab = MODERATION_TABS.find((entry) => entry.slug === query.get('pestana'));
-    if (tab && tab.id !== 'overview') {
-      this.selectTab(tab.id);
+    // the dashboard. A tab the member cannot open falls back to the landing.
+    const tab = this.tabs().find((entry) => entry.slug === query.get('pestana'));
+    const opening = tab?.id ?? landing;
+    if (opening !== 'overview') {
+      this.selectTab(opening);
     }
     // `/moderacion?miembro=nombre` opens the dossier straight away: profiles
     // and the admin console link here instead of asking the staff to retype.
@@ -196,6 +227,24 @@ export class ModerationComponent {
 
   private injectorCleanup(): void {
     inject(DestroyRef).onDestroy(() => clearInterval(this.ticker));
+  }
+
+  /** Counter shown next to a section in the side navigation; 0 hides it. */
+  tabCount(tab: BanTab): number {
+    const snapshot = this.overview();
+    switch (tab) {
+      case 'reports': return snapshot?.openReports ?? 0;
+      case 'quarantine': return snapshot?.quarantined ?? 0;
+      case 'appeals': return snapshot?.openAppeals ?? 0;
+      case 'bans': return snapshot?.activeBans ?? 0;
+      case 'safety': return this.safetyOpen();
+      default: return 0;
+    }
+  }
+
+  /** Queues wait for a verdict: a count there asks for attention, a count of sanctions does not. */
+  isQueue(tab: BanTab): boolean {
+    return tab === 'reports' || tab === 'quarantine' || tab === 'appeals' || tab === 'safety';
   }
 
   selectTab(tab: BanTab): void {
@@ -248,7 +297,7 @@ export class ModerationComponent {
   loadQuarantine(): void {
     this.api.quarantineQueue().subscribe({
       next: (items) => this.quarantine.set(items),
-      error: () => this.toast.error('No se pudo cargar la cola de cuarentena.'),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la cola de cuarentena.'))),
     });
   }
 
@@ -258,18 +307,18 @@ export class ModerationComponent {
       next: () => {
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
         this.loadOverview();
-        this.toast.success('Mensaje aprobado y publicado.');
+        this.toast.success(this.i18n.t('Mensaje aprobado y publicado.'));
       },
-      error: () => this.toast.error('No se pudo aprobar el mensaje.'),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo aprobar el mensaje.'))),
     });
   }
 
   /** Rejects a quarantined message: removed, and the author is notified. */
   async rejectQuarantine(postId: number): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Rechazar mensaje',
-      message: 'El mensaje se eliminará y su autor recibirá un aviso del equipo. Esta acción no se puede deshacer.',
-      confirmLabel: 'Rechazar mensaje',
+      title: this.i18n.t('Rechazar mensaje'),
+      message: this.i18n.t('El mensaje se eliminará y su autor recibirá un aviso del equipo. Esta acción no se puede deshacer.'),
+      confirmLabel: this.i18n.t('Rechazar mensaje'),
       danger: true,
     });
     if (!ok) {
@@ -279,9 +328,9 @@ export class ModerationComponent {
       next: () => {
         this.quarantine.update((items) => items.filter((item) => item.postId !== postId));
         this.loadOverview();
-        this.toast.success('Mensaje rechazado.');
+        this.toast.success(this.i18n.t('Mensaje rechazado.'));
       },
-      error: () => this.toast.error('No se pudo rechazar el mensaje.'),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo rechazar el mensaje.'))),
     });
   }
 
@@ -289,14 +338,14 @@ export class ModerationComponent {
     this.loading.set(true);
     // A new page or filter means a new queue: nothing stays selected.
     this.clearSelection();
-    this.api.reports(this.filter(), this.reportPage()).subscribe({
+    this.moderationApi.reports(this.filter(), this.reportPage()).subscribe({
       next: (page) => {
         this.reports.set(page);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error('No se pudieron cargar los reportes.');
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar los reportes.')));
       },
     });
   }
@@ -353,36 +402,36 @@ export class ModerationComponent {
   async bulkClose(action: BulkReportAction): Promise<void> {
     const ids = [...this.selected()];
     if (ids.length === 0) {
-      this.toast.error('Selecciona al menos una denuncia.');
+      this.toast.error(this.i18n.t('Selecciona al menos una denuncia.'));
       return;
     }
     const resolve = action === 'RESOLVE';
     const ok = await this.confirm.confirm({
-      title: resolve ? 'Resolver en lote' : 'Descartar en lote',
-      message: `${ids.length} ${ids.length === 1 ? 'denuncia se cerrará' : 'denuncias se cerrarán'} como `
-        + (resolve ? 'contenido que rompió las normas.' : 'archivadas sin sanción.'),
-      confirmLabel: resolve ? 'Resolver' : 'Descartar',
+      title: resolve ? this.i18n.t('Resolver en lote') : this.i18n.t('Descartar en lote'),
+      message: (ids.length === 1 ? this.i18n.t('1 denuncia se cerrará como') : this.i18n.t('{n} denuncias se cerrarán como', { n: ids.length }))
+        + ' ' + (resolve ? this.i18n.t('contenido que rompió las normas.') : this.i18n.t('archivadas sin sanción.')),
+      confirmLabel: resolve ? this.i18n.t('Resolver') : this.i18n.t('Descartar'),
     });
     if (!ok) {
       return;
     }
     this.bulkBusy.set(true);
-    this.api.bulkReports(ids, action, this.bulkNote().trim() || undefined).subscribe({
+    this.moderationApi.bulkReports(ids, action, this.bulkNote().trim() || undefined).subscribe({
       next: (result) => {
         this.bulkBusy.set(false);
         this.clearSelection();
         this.loadReports();
         this.loadOverview();
         if (result.skipped > 0) {
-          this.toast.info(`${result.processed} cerradas; ${result.skipped} ya estaban revisadas.`);
+          this.toast.info(this.i18n.t('{n} cerradas; {skipped} ya estaban revisadas.', { n: result.processed, skipped: result.skipped }));
         } else {
-          this.toast.success(`${result.processed} ${result.processed === 1 ? 'denuncia cerrada'
-            : 'denuncias cerradas'}.`);
+          this.toast.success(result.processed === 1 ? this.i18n.t('1 denuncia cerrada.')
+            : this.i18n.t('{n} denuncias cerradas.', { n: result.processed }));
         }
       },
       error: (error) => {
         this.bulkBusy.set(false);
-        this.toast.error(problemMessage(error, 'No se pudo cerrar el lote de denuncias.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cerrar el lote de denuncias.')));
       },
     });
   }
@@ -403,7 +452,7 @@ export class ModerationComponent {
     }
     this.inspectorLoading.set(true);
     this.inspectorFailed.set(false);
-    this.api.memberContext(username).subscribe({
+    this.moderationApi.memberContext(username).subscribe({
       next: (context) => {
         this.contexts.update((current) => ({ ...current, [username]: context }));
         this.inspector.set(username);
@@ -427,7 +476,7 @@ export class ModerationComponent {
       return;
     }
     this.relatedLoading.set(username);
-    this.api.relatedAccounts(username).subscribe({
+    this.moderationApi.relatedAccounts(username).subscribe({
       next: (list) => {
         this.related.update((current) => ({ ...current, [username]: list }));
         this.relatedLoading.set(null);
@@ -442,10 +491,11 @@ export class ModerationComponent {
   /** Short human-readable confidence hint for a related-account candidate. */
   relatedHint(candidate: RelatedAccount): string {
     if (candidate.sharesLastAddress) {
-      return 'Posible cuenta relacionada · mismo último acceso';
+      return this.i18n.t('Posible cuenta relacionada · mismo último acceso');
     }
     const count = candidate.sharedAccesses ?? 0;
-    return `Posible cuenta relacionada · ${count} ${count === 1 ? 'acceso compartido' : 'accesos compartidos'}`;
+    return count === 1 ? this.i18n.t('Posible cuenta relacionada · 1 acceso compartido')
+      : this.i18n.t('Posible cuenta relacionada · {n} accesos compartidos', { n: count });
   }
 
   /** Opens the author dossier, fetching it the first time it is asked for. */
@@ -457,14 +507,14 @@ export class ModerationComponent {
     this.openContext.set(username);
     if (!this.contexts()[username]) {
       this.contextLoading.set(username);
-      this.api.memberContext(username).subscribe({
+      this.moderationApi.memberContext(username).subscribe({
         next: (context) => {
           this.contextLoading.set(null);
           this.contexts.update((current) => ({ ...current, [username]: context }));
         },
-        error: () => {
+        error: (error) => {
           this.contextLoading.set(null);
-          this.toast.error('No se pudo cargar la ficha de ' + username + '.');
+          this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la ficha de {name}.', { name: username })));
         },
       });
     }
@@ -472,22 +522,28 @@ export class ModerationComponent {
 
   loadLog(): void {
     this.loading.set(true);
-    this.api.moderationLog(this.logPage(), 15, this.logAction() || undefined,
+    this.moderationApi.moderationLog(this.logPage(), 15, this.logAction() || undefined,
       this.logModerator().trim() || undefined).subscribe({
       next: (page) => {
         this.log.set(page);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error('No se pudo cargar el registro de auditoría.');
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el registro de auditoría.')));
       },
     });
   }
 
   loadOverview(): void {
     this.overviewLoading.set(true);
-    this.api.moderationOverview().subscribe({
+    if (this.auth.can('moderation.safety')) {
+      this.safetyApi.overview().subscribe({
+        next: (counters) => this.safetyOpen.set(counters.open),
+        error: () => undefined,
+      });
+    }
+    this.moderationApi.moderationOverview().subscribe({
       next: (snapshot) => {
         this.overview.set(snapshot);
         this.overviewFailed.set(false);
@@ -507,7 +563,7 @@ export class ModerationComponent {
         if (this.overview() === null) {
           this.overviewFailed.set(true);
         } else {
-          this.toast.info('No se pudo actualizar el resumen de moderación.');
+          this.toast.info(this.i18n.t('No se pudo actualizar el resumen de moderación.'));
         }
       },
     });
@@ -515,15 +571,28 @@ export class ModerationComponent {
 
   loadBans(): void {
     this.loading.set(true);
-    this.api.bans(this.banFilter(), this.banPage()).subscribe({
+    this.moderationApi.bans(this.banFilter(), this.banPage()).subscribe({
       next: (page) => {
         this.bans.set(page);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error('No se pudo cargar la lista de sanciones.');
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar la lista de sanciones.')));
       },
+    });
+    this.loadRecentWarnings();
+  }
+
+  /**
+   * The "latest warnings" panel under the sanctions. It needs its own
+   * permission, so a refusal just leaves the panel out instead of nagging a
+   * moderator who only handles bans.
+   */
+  loadRecentWarnings(): void {
+    this.moderationApi.recentWarnings().subscribe({
+      next: (warnings) => this.warnings.set(warnings),
+      error: () => this.warnings.set([]),
     });
   }
 
@@ -535,14 +604,14 @@ export class ModerationComponent {
 
   loadAppeals(): void {
     this.loading.set(true);
-    this.api.appeals(this.appealFilter(), this.appealPage()).subscribe({
+    this.moderationApi.appeals(this.appealFilter(), this.appealPage()).subscribe({
       next: (page) => {
         this.appeals.set(page);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error('No se pudieron cargar las apelaciones.');
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar las apelaciones.')));
       },
     });
   }
@@ -555,14 +624,14 @@ export class ModerationComponent {
 
   loadIsolations(): void {
     this.loading.set(true);
-    this.api.allIsolations().subscribe({
+    this.moderationApi.allIsolations().subscribe({
       next: (list) => {
         this.isolations.set(list);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.toast.error('No se pudieron cargar los aislamientos.');
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudieron cargar los aislamientos.')));
       },
     });
   }
@@ -639,20 +708,20 @@ export class ModerationComponent {
 
   async resolve(report: Report): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Resolver denuncia',
-      message: 'La denuncia de «' + report.threadTitle + '» se cerrará como contenido que rompió las normas.',
-      confirmLabel: 'Resolver',
+      title: this.i18n.t('Resolver denuncia'),
+      message: this.i18n.t('La denuncia de «{title}» se cerrará como contenido que rompió las normas.', { title: report.threadTitle }),
+      confirmLabel: this.i18n.t('Resolver'),
     });
     if (!ok) {
       return;
     }
     // Instant: the report leaves the queue now; the overview refreshes after.
     this.dropReport(report.id);
-    this.api.resolveReport(report.id, this.note(report.id)).subscribe({
+    this.moderationApi.resolveReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
-      error: () => {
+      error: (error) => {
         this.loadReports();
-        this.toast.error('No se pudo resolver la denuncia.');
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo resolver la denuncia.')));
       },
     });
   }
@@ -664,9 +733,9 @@ export class ModerationComponent {
       return;
     }
     const ok = await this.confirm.confirm({
-      title: 'Eliminar mensaje denunciado',
-      message: 'El mensaje desaparecerá del hilo. La denuncia seguirá abierta para que puedas registrar su resolución.',
-      confirmLabel: 'Eliminar mensaje',
+      title: this.i18n.t('Eliminar mensaje denunciado'),
+      message: this.i18n.t('El mensaje desaparecerá del hilo. La denuncia seguirá abierta para que puedas registrar su resolución.'),
+      confirmLabel: this.i18n.t('Eliminar mensaje'),
       danger: true,
     });
     if (!ok) {
@@ -676,54 +745,40 @@ export class ModerationComponent {
     this.api.deletePost(report.postId).subscribe({
       next: () => {
         this.destroying.set(null);
-        this.toast.success('Mensaje eliminado.');
+        this.toast.success(this.i18n.t('Mensaje eliminado.'));
         this.loadReports();
       },
-      error: () => {
+      error: (error) => {
         this.destroying.set(null);
-        this.toast.error('No se pudo eliminar el mensaje.');
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el mensaje.')));
       },
     });
   }
 
   async dismiss(report: Report): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Descartar denuncia',
-      message: 'La denuncia de «' + report.threadTitle + '» se archivará sin sanción.',
-      confirmLabel: 'Descartar',
+      title: this.i18n.t('Descartar denuncia'),
+      message: this.i18n.t('La denuncia de «{title}» se archivará sin sanción.', { title: report.threadTitle }),
+      confirmLabel: this.i18n.t('Descartar'),
     });
     if (!ok) {
       return;
     }
     // Instant: the report leaves the queue now; the overview refreshes after.
     this.dropReport(report.id);
-    this.api.dismissReport(report.id, this.note(report.id)).subscribe({
+    this.moderationApi.dismissReport(report.id, this.note(report.id)).subscribe({
       next: () => this.loadOverview(),
-      error: () => {
+      error: (error) => {
         this.loadReports();
-        this.toast.error('No se pudo descartar la denuncia.');
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo descartar la denuncia.')));
       },
     });
   }
 
   /* ---------- Sanciones ---------- */
 
-  applyDuration(preset: (typeof this.durationPresets)[number]): void {
-    this.banPermanent.set(false);
-    this.banDays.set(preset.days);
-    this.banHours.set(preset.hours);
-    this.banMinutes.set(preset.minutes);
-    this.banSeconds.set(preset.seconds);
-  }
-
   openBanDialog(target = ''): void {
     this.banTarget.set(target);
-    this.banReason.set('');
-    this.banPermanent.set(true);
-    this.banDays.set(0);
-    this.banHours.set(0);
-    this.banMinutes.set(0);
-    this.banSeconds.set(0);
     this.banDialogOpen.set(true);
   }
 
@@ -731,146 +786,40 @@ export class ModerationComponent {
     this.banDialogOpen.set(false);
   }
 
-  /** 0 = permanente; suma de d/h/m/s en segundos. */
-  computedDurationSeconds(): number | null {
-    if (this.banPermanent()) {
-      return null;
-    }
-    const total = this.banDays() * 86_400 + this.banHours() * 3_600 + this.banMinutes() * 60 + this.banSeconds();
-    return total > 0 ? total : null;
+  /** The dialog applied the sanction: the list and the counters are stale. */
+  onBanCreated(): void {
+    this.banDialogOpen.set(false);
+    this.loadBans();
+    this.loadOverview();
   }
 
-  createBan(): void {
-    const target = this.banTarget().trim();
-    const reason = this.banReason().trim();
-    if (!target || !reason) {
-      this.toast.error('Indica el usuario y el motivo de la sanción.');
-      return;
-    }
-    const duration = this.computedDurationSeconds();
-    if (!this.banPermanent() && duration === null) {
-      this.toast.error('Con duración limitada, indica días, horas, minutos o segundos.');
-      return;
-    }
-    this.banning.set(true);
-    this.api.banUser(target, reason, duration).subscribe({
-      next: () => {
-        this.banning.set(false);
-        this.banDialogOpen.set(false);
-        this.loadBans();
-        this.loadOverview();
-      },
-      error: (error) => {
-        this.banning.set(false);
-        this.toast.error(error?.error?.message ?? 'No se pudo aplicar la sanción.');
-      },
-    });
+  /** Table columns, ticking with the console clock (`sanction-duration.ts`). */
+  liveSeconds(ban: Ban): number {
+    return liveSeconds(ban, this.now());
   }
+
+  remainingLabel(ban: Ban): string {
+    return remainingLabel(ban, this.now());
+  }
+
+  readonly durationText = durationText;
 
   async liftBan(ban: Ban): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Levantar sanción',
-      message: '¿Levantar la sanción de ' + ban.username + '? Podrá participar de nuevo.',
-      confirmLabel: 'Levantar',
+      title: this.i18n.t('Levantar sanción'),
+      message: this.i18n.t('¿Levantar la sanción de {name}? Podrá participar de nuevo.', { name: ban.username }),
+      confirmLabel: this.i18n.t('Levantar'),
     });
     if (!ok) {
       return;
     }
-    this.api.liftBan(ban.id, 'Levantada desde el panel de sanciones').subscribe({
+    this.moderationApi.liftBan(ban.id, 'Levantada desde el panel de sanciones').subscribe({
       next: () => {
         this.loadBans();
         this.loadOverview();
       },
-      error: () => this.toast.error('No se pudo levantar la sanción.'),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo levantar la sanción.'))),
     });
-  }
-
-  /** Live remaining seconds of a sanction, ticking with the console clock. */
-  liveSeconds(ban: Ban): number {
-    if (ban.remainingSeconds < 0) {
-      return -1;
-    }
-    if (ban.liftedAt || ban.remainingSeconds === 0) {
-      return 0;
-    }
-    if (ban.expiresAt) {
-      return Math.max(0, Math.floor((new Date(ban.expiresAt).getTime() - this.now()) / 1000));
-    }
-    return ban.remainingSeconds;
-  }
-
-  remainingLabel(ban: Ban): string {
-    if (ban.remainingSeconds < 0) {
-      return 'Permanente';
-    }
-    if (ban.liftedAt) {
-      return 'Levantada';
-    }
-    const seconds = this.liveSeconds(ban);
-    const days = Math.floor(seconds / 86_400);
-    const hours = Math.floor(seconds % 86_400 / 3_600);
-    const minutes = Math.floor(seconds % 3_600 / 60);
-    if (days > 0) {
-      return days + 'd ' + hours + 'h';
-    }
-    if (hours > 0) {
-      return hours + 'h ' + minutes + 'm';
-    }
-    return minutes + 'm ' + (seconds % 60) + 's';
-  }
-
-  /** Duration in «2d 5h 12m 43s» style, every unit present and live-ticking. */
-  durationText(seconds: number): string {
-    if (seconds <= 0) {
-      return '0s';
-    }
-    const days = Math.floor(seconds / 86_400);
-    const hours = Math.floor(seconds % 86_400 / 3_600);
-    const minutes = Math.floor(seconds % 3_600 / 60);
-    const rest = Math.floor(seconds % 60);
-    if (days > 0) {
-      return `${days}d ${hours}h ${minutes}m ${rest}s`;
-    }
-    if (hours > 0) {
-      return `${hours}h ${minutes}m ${rest}s`;
-    }
-    if (minutes > 0) {
-      return `${minutes}m ${rest}s`;
-    }
-    return `${rest}s`;
-  }
-
-  /** Duration of the sanction as it was issued. */
-  originalDuration(ban: Ban): string {
-    if (!ban.expiresAt || ban.remainingSeconds < 0) {
-      return 'Permanente';
-    }
-    const span = Math.floor((new Date(ban.expiresAt).getTime() - new Date(ban.createdAt).getTime()) / 1000);
-    return this.durationText(Math.max(0, span));
-  }
-
-  /** Share (0–100) of the sanction window already served, ticking live. */
-  banProgress(ban: Ban): number {
-    if (!ban.expiresAt || ban.remainingSeconds < 0) {
-      return 100;
-    }
-    const start = new Date(ban.createdAt).getTime();
-    const end = new Date(ban.expiresAt).getTime();
-    if (end <= start) {
-      return 100;
-    }
-    const served = Math.min(Math.max(this.now() - start, 0), end - start);
-    return Math.round((served / (end - start)) * 1000) / 10;
-  }
-
-  /** Exact date with time (seconds included) for the sanction audit detail. */
-  longDateTime(iso: string | null): string {
-    if (!iso) {
-      return '—';
-    }
-    return new Intl.DateTimeFormat('es-ES',
-        { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
-          second: '2-digit' }).format(new Date(iso));
   }
 
   /** Opens the detailed audit sheet of one sanction. */
@@ -885,11 +834,11 @@ export class ModerationComponent {
   /* ---------- Apelaciones ---------- */
 
   assignToMe(appeal: Appeal): void {
-    this.api.assignAppeal(appeal.id, null).subscribe({
+    this.moderationApi.assignAppeal(appeal.id, null).subscribe({
       next: () => {
         this.loadAppeals();
       },
-      error: () => this.toast.error('No se pudo asignar la apelación.'),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo asignar la apelación.'))),
     });
   }
 
@@ -898,32 +847,32 @@ export class ModerationComponent {
     if (!assignee) {
       return;
     }
-    this.api.assignAppeal(appeal.id, assignee).subscribe({
+    this.moderationApi.assignAppeal(appeal.id, assignee).subscribe({
       next: () => {
         this.loadAppeals();
       },
-      error: (error) => this.toast.error(error?.error?.message ?? 'No se pudo asignar la apelación.'),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo asignar la apelación.'))),
     });
   }
 
   async resolveAppeal(appeal: Appeal, accept: boolean): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: accept ? 'Aceptar apelación' : 'Rechazar apelación',
+      title: accept ? this.i18n.t('Aceptar apelación') : this.i18n.t('Rechazar apelación'),
       message: accept
-        ? 'Se levantará la sanción de ' + appeal.username + ' y quedará registrada la decisión.'
-        : 'La sanción de ' + appeal.username + ' seguirá en vigor.',
-      confirmLabel: accept ? 'Aceptar' : 'Rechazar',
+        ? this.i18n.t('Se levantará la sanción de {name} y quedará registrada la decisión.', { name: appeal.username })
+        : this.i18n.t('La sanción de {name} seguirá en vigor.', { name: appeal.username }),
+      confirmLabel: accept ? this.i18n.t('Aceptar') : this.i18n.t('Rechazar'),
       danger: !accept,
     });
     if (!ok) {
       return;
     }
-    this.api.resolveAppeal(appeal.id, accept, this.appealNote(appeal.id)).subscribe({
+    this.moderationApi.resolveAppeal(appeal.id, accept, this.appealNote(appeal.id)).subscribe({
       next: () => {
         this.loadAppeals();
         this.loadOverview();
       },
-      error: (error) => this.toast.error(error?.error?.message ?? 'No se pudo resolver la apelación.'),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo resolver la apelación.'))),
     });
   }
 
@@ -933,10 +882,10 @@ export class ModerationComponent {
     const user = this.isolationUser().trim();
     const target = this.isolationTarget().trim();
     if (!user || !target) {
-      this.toast.error('Indica el miembro aislado y el perfil de destino.');
+      this.toast.error(this.i18n.t('Indica el miembro aislado y el perfil de destino.'));
       return;
     }
-    this.api.isolateUser(user, target, this.isolationReason().trim() || null).subscribe({
+    this.moderationApi.isolateUser(user, target, this.isolationReason().trim() || null).subscribe({
       next: () => {
         this.isolationUser.set('');
         this.isolationTarget.set('');
@@ -944,25 +893,25 @@ export class ModerationComponent {
         this.loadIsolations();
         this.loadOverview();
       },
-      error: (error) => this.toast.error(error?.error?.message ?? 'No se pudo crear el aislamiento.'),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo crear el aislamiento.'))),
     });
   }
 
   async removeIsolation(isolation: Isolation): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Retirar aislamiento',
-      message: isolation.username + ' volverá a poder interactuar con ' + isolation.targetUsername + '.',
-      confirmLabel: 'Retirar',
+      title: this.i18n.t('Retirar aislamiento'),
+      message: this.i18n.t('{name} volverá a poder interactuar con {target}.', { name: isolation.username, target: isolation.targetUsername }),
+      confirmLabel: this.i18n.t('Retirar'),
     });
     if (!ok) {
       return;
     }
-    this.api.liftIsolation(isolation.username, isolation.targetUsername).subscribe({
+    this.moderationApi.liftIsolation(isolation.username, isolation.targetUsername).subscribe({
       next: () => {
         this.loadIsolations();
         this.loadOverview();
       },
-      error: () => this.toast.error('No se pudo retirar el aislamiento.'),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo retirar el aislamiento.'))),
     });
   }
 }

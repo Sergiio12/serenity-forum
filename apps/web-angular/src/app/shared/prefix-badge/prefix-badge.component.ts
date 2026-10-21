@@ -19,21 +19,22 @@ import { ThreadPrefix } from '../../core/models/api.models';
       display: inline-block;
       padding: 2px 9px;
       border-radius: 4px;
-      font-size: 11px;
+      font-size: 0.6875rem;
       font-weight: 600;
       line-height: 1.5;
-      color: #fff;
+      color: var(--on-accent);
       background: var(--accent);
       vertical-align: middle;
     }
 
-    .prefix-duda { background: #0074cc; }
-    .prefix-apoyo { background: #2e7d32; }
+    /* Tonos fijos: todos con texto blanco a ≥ 4.5:1 (éxito y aviso se oscurecieron en 2.141.3). */
+    .prefix-duda { background: #0074cc; color: #fff; }
+    .prefix-apoyo { background: #2e7d32; color: #fff; }
     .prefix-guia { background: var(--accent-bright); }
-    .prefix-exito { background: #6a9f58; }
-    .prefix-sugerencia { background: #7d5bb7; }
-    .prefix-aviso { background: #d48806; }
-    .prefix-emergencia { background: #c22e32; }
+    .prefix-exito { background: #558047; color: #fff; }
+    .prefix-sugerencia { background: #7d5bb7; color: #fff; }
+    .prefix-aviso { background: #a26805; color: #fff; }
+    .prefix-emergencia { background: #c22e32; color: #fff; }
   `,
 })
 export class PrefixBadgeComponent {

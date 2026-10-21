@@ -18,9 +18,9 @@ class ConversationFlowTest extends BaseIntegrationTest {
     @Test
     void deliversRepliesAndTracksUnreadAcrossTheInbox() throws Exception {
         String author = registerNamed("dmwriter");
-        String authorToken = login(author, "Password123");
+        String authorToken = login(author, "Serenidad123");
         String friend = registerNamed("dmfriend");
-        String friendToken = login(friend, "Password123");
+        String friendToken = login(friend, "Serenidad123");
 
         var created = jsonOf(postAs("/api/conversations", authorToken, """
                 {"title":"Plan para caminar juntos","recipients":["%s"],
@@ -55,7 +55,7 @@ class ConversationFlowTest extends BaseIntegrationTest {
     @Test
     void aLongHistoryOpensOnItsNewestMessagesAndReportsItsFullSize() throws Exception {
         String host = registerNamed("dmlonghost");
-        String hostToken = login(host, "Password123");
+        String hostToken = login(host, "Serenidad123");
         String guest = registerNamed("dmlongguest");
 
         long conversationId = jsonOf(postAs("/api/conversations", hostToken, """
@@ -82,11 +82,11 @@ class ConversationFlowTest extends BaseIntegrationTest {
     @Test
     void keepsConversationsPrivateToTheirParticipants() throws Exception {
         String host = registerNamed("dmhost");
-        String hostToken = login(host, "Password123");
+        String hostToken = login(host, "Serenidad123");
         String guest = registerNamed("dmguest");
-        String guestToken = login(guest, "Password123");
+        String guestToken = login(guest, "Serenidad123");
         String outsider = registerNamed("dmoutsider");
-        String outsiderToken = login(outsider, "Password123");
+        String outsiderToken = login(outsider, "Serenidad123");
 
         var created = jsonOf(postAs("/api/conversations", hostToken, """
                 {"title":"Charla privada","recipients":["%s"],"message":"Solo para nosotros dos."}"""
@@ -114,7 +114,7 @@ class ConversationFlowTest extends BaseIntegrationTest {
     @Test
     void silenceBlocksPrivateMessagesAndStaffAuditsTheHistory() throws Exception {
         String member = registerNamed("dmmember");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         String peer = registerNamed("dmpeer");
         String staff = demoToken("EquipoSerenidad");
 

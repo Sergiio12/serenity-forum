@@ -16,6 +16,7 @@ describe('LoginComponent — puerta de entrada', () => {
   let loginCalls: Array<{ identifier: string; password: string; remember: boolean; totp: string | undefined }>;
   let verifyCalls: Array<{ challenge: string; code: string }>;
   let toasts: string[];
+  let nudges: string[];
   let remembered: { identifier: string } | null;
   let loginResponder: () => ReturnType<typeof of>;
   let verifyFails: boolean;
@@ -34,6 +35,7 @@ describe('LoginComponent — puerta de entrada', () => {
     loginCalls = [];
     verifyCalls = [];
     toasts = [];
+    nudges = [];
     remembered = null;
     verifyFails = false;
     board = BOARD_PUBLIC;
@@ -65,7 +67,10 @@ describe('LoginComponent — puerta de entrada', () => {
             },
           },
         },
-        { provide: FeedbackService, useValue: { error: (m: string) => toasts.push(m) } },
+        {
+          provide: FeedbackService,
+          useValue: { error: (m: string) => toasts.push(m), info: (m: string) => nudges.push(m) },
+        },
       ],
     }).compileComponents();
     router = TestBed.inject(Router);
@@ -215,5 +220,22 @@ describe('LoginComponent — puerta de entrada', () => {
     toasts.length = 0;
     component.submit();
     expect(toasts).toEqual(['No se pudo iniciar sesión.']);
+  });
+
+  it('una cuenta sin confirmar el correo recibe un aviso, no un error (ADR 0035)', () => {
+    loginResponder = () => throwError(() => ({
+      status: 403,
+      error: { status: 403, type: 'urn:serenity:problem:email-unverified', detail: 'Confirma tu dirección de correo.' },
+    }));
+    const component = boot();
+    component.identifier.set('brisa_leve');
+    component.password.set('correcta');
+
+    component.submit();
+
+    expect(nudges).toEqual(['Confirma tu dirección de correo.']);
+    expect(toasts).toEqual([]);
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    expect(component.sending()).toBe(false);
   });
 });

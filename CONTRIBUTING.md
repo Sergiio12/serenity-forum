@@ -8,10 +8,10 @@ cada cambio.
 
 ```
 apps/api-java/      API REST (Spring Boot 3.5, Java 21, H2 + Flyway)
-apps/web-angular/   SPA (Angular 19 standalone, signals, SCSS propio)
+apps/web-angular/   SPA (Angular 22 standalone, signals, SCSS propio)
 tools/versioning/   versionado SemVer y CHANGELOG (Python)
 tools/audit-viewer/ visor del registro de auditoría (Python + Tkinter)
-tools/deps-audit/   política de dependencias sobre `npm audit` (Python)
+tools/deps-audit/   política de dependencias sobre `npm audit` y Maven (Python)
 tools/guard/        auditor estático del repositorio (Zig)
 scripts/            build/test/lint/run de la API + suite E2E (scripts/e2e/)
 docs/               ARCHITECTURE.md, API.md, BUNDLE-AUDIT.md, ROADMAP.md y adr/
@@ -59,14 +59,17 @@ cualquier rama y en cada pull request. La rama se pone verde cuando pasan todos:
 | ------ | ------------- | -------- |
 | `Cambios del push` | Decide si el E2E puede aportar algo y si el push toca la aplicación | — |
 | `mvn build` | Compila la API (Checkstyle incluido, en la fase `validate`) | `make api-build` |
-| `Tests Java (JUnit + MockMvc)` | Suite de integración de la API sobre H2 | `make api-test` |
+| `Tests Java (JUnit + MockMvc)` | Suite de integración de la API sobre H2, con cobertura JaCoCo y su suelo (ADR 0023) | `make api-test` · `make api-coverage` |
 | `Vía offline (sin Maven)` | Compila con `javac` contra el paquete de dependencias y ejecuta la suite | `bash scripts-agent-ai/api-test.sh` |
+| `PostgreSQL 16 (migraciones y recorrido real)` | Arranca la aplicación entera contra el motor de producción: las 49 migraciones del dialecto, `ddl-auto: validate`, el barrido de todos los GET y las historias de escritura de miembro, moderación y administración | `make postgres-smoke` (servidor efímero de `bootstrap-tools.sh`, o `SERENITY_DB_URL`) |
 | `Tests Web (Jest)` | Suite de la SPA, con la cobertura en el resumen | `make web-test` |
-| `Build web (Angular)` | Build de producción, sin warnings | `make web-build` |
+| `Build web (Angular)` | Build de producción, sin warnings (`scripts-agent-ai/web-build.sh`, el mismo script en los dos sitios); AOT comprueba las plantillas con tipos estrictos, cosa que ni Jest ni `tsc` hacen; las métricas del build (inicial, trozos perezosos, tiempo) salen al resumen y al artefacto `metricas-web` | `make web-build` |
+| — (local) | Tipos de la SPA con `tsc --noEmit`: Jest no los comprueba entre ficheros y un modelo nuevo puede romper solo el build | `make web-typecheck` |
 | `Lint web (ESLint)` | Estilo de TypeScript y de las plantillas | `make web-lint` |
 | `npm audit` | Política de dependencias (`.deps-audit.json`) y firmas de npm | `make deps-check` |
+| `Avisos Maven (GitHub Advisory DB)` | La misma política sobre las dependencias del pom | `make deps-check-maven` |
 | `Versión (SemVer)` | Los cinco sitios cuadran y, si el push toca `apps/`, la versión sube | `make version-check` |
-| `Herramientas (Python y Zig)` | Pruebas, Ruff, ShellCheck, auditoría estática y versiones coherentes | `make tools-test tools-lint lint-sh audit version-check` |
+| `Herramientas (Python y Zig)` | Pruebas, Ruff y ShellCheck (con `TOOLS_STRICT=1`: una herramienta ausente falla, no se salta), pruebas del auditor, auditoría estática (`--strict`: los avisos también bloquean), superficie API, esquema, paridad y **migraciones aplicadas en un PostgreSQL 16 real con el catálogo cotejado**, contraste, diccionarios de la interfaz, variables de despliegue, configuración de nginx (`nginx -t` sobre la plantilla renderizada), compatibilidad hacia Spring Boot 4 (patrones ya retirados en la 4.x) y el cableado de las propias puertas | `make tools-test tools-lint lint-sh guard-test audit api-surface schema-check schema-parity postgres-migrate a11y-check i18n-check deploy-env-check nginx-check boot4-readiness gates-check` |
 | `Herramientas en Python 3.10` y `… 3.13` | El suelo de Python que prometen los `pyproject` (la matriz publica los dos estados) | `make tools-test` con ese Python |
 | `E2E navegable (Puppeteer)` | Flujos críticos en un navegador real (se omite si el push no toca `apps/`) | `make check-all` |
 | `Resumen de la verificación` | Resume todos los anteriores | — |
@@ -84,14 +87,35 @@ añade la suite E2E. Lo que se espera de cada capa:
 - **API**: la suite de integración completa en verde y Checkstyle Sun checks sin
   avisos. Una prueba nueva se escribe para que no dependa del orden en que se
   ejecute: la CI la ejecuta sola y contra una base de datos recién creada.
+  Cada migración nueva se escribe dos veces (H2 y `db/migration-postgres`) y se
+  comprueba con `make schema-parity` (misma forma y sin grafías de H2 en la
+  carpeta PostgreSQL), `make postgres-migrate` (la aplica de verdad en un
+  PostgreSQL 16 efímero, sin JVM, y coteja el catálogo con el texto) y
+  `make postgres-smoke` (arranca la aplicación entera encima); `tools/doctor`
+  avisa si falta la copia.
+- **Dependencias nuevas del pom**: el paquete offline de `ci/deps-cache` no se
+  actualiza solo. Tras cambiar `pom.xml`, lanza `deps-cache.yml`
+  (`workflow_dispatch`); mientras tanto `bootstrap-deps.sh` y `tools/doctor`
+  nombran los JAR que faltan, y en la CI (`TOOLS_STRICT=1`) es fallo. Un `@Transactional(readOnly = true)` no puede llamar a nada
+  que escriba: H2 lo deja pasar, PostgreSQL devuelve 500.
 - **Web**: build de producción **sin warnings**, tests en verde y ESLint sin
   errores.
-- **Herramientas**: pruebas de `tools/versioning`, `tools/audit-viewer` y
-  `tools/deps-audit` (`python3 -m unittest`), Ruff limpio, ShellCheck limpio en
-  `scripts/` y `.github/scripts/` (`make lint-sh`), auditoría del repositorio sin
-  hallazgos (`make audit`) y la versión coherente en los cinco sitios
-  (`make version-check`). Las herramientas solo usan la librería estándar y
-  declaran `requires-python >= 3.10`: se prueban en 3.10 y 3.13.
+- **Herramientas**: pruebas de los siete paquetes de Python de `tools/`
+  (`python3 -m unittest`) y del auditor en Zig (`make guard-test`), Ruff limpio,
+  ShellCheck limpio en `scripts-agent-ai/`, `deploy/` y `.github/scripts/`
+  (`make lint-sh`), auditoría del repositorio sin hallazgos **ni avisos**
+  (`make audit` pasa `--strict`: los techos de `.guard` son techos) y la versión
+  coherente en los cinco sitios (`make version-check`). Las herramientas solo
+  usan la librería estándar y declaran `requires-python >= 3.10`: se prueban en
+  3.10 y 3.13.
+- **Las puertas no pueden quedar huecas**: `make gates-check`
+  (`.github/scripts/puertas.py`) comprueba que todo trabajo de `ci.yml` cuelga
+  del resumen, que todo `make` que ejecuta la CI es requisito de `make check`,
+  que toda herramienta con `tests/` está en `make tools-test` y que los lints
+  opcionales corren con `TOOLS_STRICT=1` (y el módulo Rust con
+  `AUDIT_RS_STRICT=1`). En local, sin Ruff o ShellCheck instalados, `make
+  tools-lint` y `make lint-sh` avisan y pasan; la CI los exige. La suite de la
+  API (`api-test.sh`) falla si no descubre ninguna prueba (`--fail-if-no-tests`).
 - **Dependencias**: `make deps-check` aplica la política; ver la sección
   siguiente antes de añadir o actualizar una dependencia.
 
@@ -107,9 +131,15 @@ añade la suite E2E. Lo que se espera de cada capa:
 - **Diálogos anchos y accesibles**: todo modal nuevo debe cerrarse con
   Escape y revisarse en `onEscape()` del hilo cuando aplique.
 - **Accesibilidad de plantillas verificada**: ESLint aplica el set
-  `templateAccessibility` de angular-eslint a todos los HTML (clicks con
-  teclado, etiquetas asociadas, aria válido); `make web-lint` falla si
-  una plantilla nueva la rompe.
+  `templateAccessibility` de angular-eslint a todos los HTML, externos e
+  inline (clicks con teclado, etiquetas asociadas, aria válido, sin
+  `autofocus`); `make web-lint` falla si una plantilla nueva la rompe. Los
+  externos entraron de verdad en 2.104.1 (`lintFilePatterns` solo listaba
+  `*.ts` hasta entonces): no vuelvas a estrechar ese patrón.
+- **Fondo de un diálogo**: cierra con `dismissX($event)` (solo si
+  `event.target === event.currentTarget`) y `(keydown.escape)`; nada de
+  `(click)="$event.stopPropagation()"` en la tarjeta, que es justo lo que la
+  regla de teclado detecta. Para enfocar un campo al aparecer, `appFocusOnShow`.
 - Mensajería informativa solo para cambios no visibles sin refresco;
   nada de toasts para acciones triviales.
 

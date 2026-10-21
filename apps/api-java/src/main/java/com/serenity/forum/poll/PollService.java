@@ -70,7 +70,7 @@ public class PollService {
         }
         if (labels.size() < MIN_OPTIONS || labels.size() > MAX_OPTIONS) {
             throw new BadRequestException(
-                    "La encuesta necesita entre " + MIN_OPTIONS + " y " + MAX_OPTIONS + " opciones distintas.");
+                    "La encuesta necesita entre {0} y {1} opciones distintas.", MIN_OPTIONS, MAX_OPTIONS);
         }
         Poll poll = new Poll();
         poll.setThread(thread);

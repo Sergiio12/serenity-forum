@@ -40,7 +40,7 @@ class RecordAuditTrailTest extends BaseIntegrationTest {
     @Test
     void creatingContentStampsWhoDidItAndWhen() throws Exception {
         String author = registerNamed("auditcreate");
-        String token = login(author, "Password123");
+        String token = login(author, "Serenidad123");
         Long authorId = users.findByUsername(author).orElseThrow().getId();
 
         long threadId = createThread(token, "desahogo", "Hilo con pista de auditoría",
@@ -66,7 +66,7 @@ class RecordAuditTrailTest extends BaseIntegrationTest {
     @Test
     void editingContentStampsTheLastWriterWithoutMovingTheCreation() throws Exception {
         String author = registerNamed("auditedit");
-        String token = login(author, "Password123");
+        String token = login(author, "Serenidad123");
         Long authorId = users.findByUsername(author).orElseThrow().getId();
         long threadId = createThread(token, "desahogo", "Hilo cuyo mensaje se edita",
                 "Redacción original del mensaje.");

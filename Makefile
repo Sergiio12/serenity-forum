@@ -42,10 +42,10 @@ BUMP ?= patch
 AUDIT_RS_RELEASE ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help check api-build api-test api-checkstyle api-run web-install web-build \
-        web-test web-lint web-start deps-check tools-setup tools-test tools-lint lint-sh api-surface \
+.PHONY: help check api-build api-test api-checkstyle api-run web-install web-build web-typecheck \
+        web-test web-lint web-start deps-check deps-check-maven api-coverage tools-setup tools-test tools-lint lint-sh api-surface \
         guard-build guard-test audit version-show version-check version-next e2e clean \
-        schema-parity \
+        schema-parity schema-check a11y-check ui-audit ui-states ui-states-phone ui-snapshots-write ui-snapshots-check deploy-env-check nginx-check gates-check postgres-smoke postgres-migrate boot4-readiness \
         audit-rs-setup audit-rs-build audit-rs-test audit-rs-lint \
         audit-rs-serve audit-rs-demo audit-rs-dashboard \
         audit-desktop-build audit-desktop-test audit-desktop-lint audit-desktop-run audit-desktop-package
@@ -59,9 +59,9 @@ help: ## Muestra este catálogo de objetivos
 	@echo "Variables: PORT=$(PORT) (api-run, web-start, audit-rs-serve) · TOKEN= (audit-rs-serve, obligatoria) · BUMP=$(BUMP) (version-next)"
 
 # ── Todo ─────────────────────────────────────────────────────────────────────
-check: version-check api-checkstyle api-test web-test web-lint deps-check tools-test tools-lint \
-       lint-sh api-surface schema-check schema-parity a11y-check audit audit-rs-lint audit-rs-test \
-       audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
+check: version-check api-checkstyle api-test postgres-migrate postgres-smoke web-typecheck web-test web-lint web-build deps-check tools-test tools-lint \
+       lint-sh guard-test api-surface schema-check schema-parity a11y-check i18n-check deploy-env-check nginx-check boot4-readiness gates-check audit \
+       audit-rs-lint audit-rs-test audit-desktop-lint audit-desktop-test ## Verifica API, web, dependencias, herramientas, auditoría y módulo técnico
 	@echo "Comprobación completa en verde."
 
 # La misma verificación que la CI, con el navegador incluido (necesita una API y
@@ -76,6 +76,19 @@ api-build: ## Compila la API (apps/api-java/target/classes)
 api-test: ## Ejecuta la suite de integración de la API
 	bash scripts-agent-ai/api-test.sh
 
+api-coverage: ## Suite de la API con JaCoCo: informe en target/site/jacoco y suelo del pom (ADR 0023)
+	PYTHON=$(PYTHON) bash scripts-agent-ai/api-coverage.sh
+
+# La suite corre sobre H2; esto arranca la aplicación entera contra PostgreSQL 16
+# (migraciones del dialecto, validación de entidades y un recorrido de escritura,
+# búsqueda, exportación y consola). Sin servidor usa el PostgreSQL empaquetado que
+# instala bootstrap-tools.sh; con SERENITY_DB_URL usa el que se le indique.
+postgres-smoke: ## Arranca la API contra PostgreSQL 16 (efímero o SERENITY_DB_URL) y recorre sus rutas clave
+	scripts-agent-ai/postgres-smoke.sh
+
+postgres-migrate: ## Aplica las migraciones del dialecto en un PostgreSQL 16 real (sin JVM) y coteja su catálogo
+	scripts-agent-ai/postgres-migrate.sh
+
 api-checkstyle: ## Comprueba el estilo del código Java
 	bash scripts-agent-ai/api-checkstyle.sh
 
@@ -86,8 +99,17 @@ api-run: ## Arranca la API en el puerto PORT (por defecto 8080)
 web-install: ## Instala las dependencias de la SPA desde el lockfile
 	cd $(WEB_DIR) && $(NPM) ci
 
-web-build: ## Build de producción de la SPA
-	cd $(WEB_DIR) && $(NPM) run build
+# El build de producción es puerta: compila las plantillas con AOT y tipos
+# estrictos (ni Jest ni web-typecheck las miran) y un aviso lo rompe, igual que
+# en la CI. Un mismo script para los dos sitios.
+web-build: ## Build de producción de la SPA (falla con avisos; AOT comprueba las plantillas)
+	scripts-agent-ai/web-build.sh
+
+# Jest transpila sin comprobar tipos entre ficheros, así que un cambio de modelo
+# puede dejar los tests en verde y el build de producción roto. Tres segundos.
+web-typecheck: ## Comprueba los tipos de la SPA (tsc, sin emitir)
+	cd $(WEB_DIR) && npx tsc -p tsconfig.app.json --noEmit
+	@echo "Tipos de la SPA correctos."
 
 web-test: ## Ejecuta los tests de la SPA (Jest)
 	cd $(WEB_DIR) && $(NPM) test -- --watch=false
@@ -141,10 +163,13 @@ audit-desktop-package: ## Paquete portátil: JAR + runtime jlink + lanzadores (n
 	bash scripts-agent-ai/audit-desktop-package.sh
 
 # ── Dependencias ─────────────────────────────────────────────────────────────
-deps-check: ## Aplica la política de dependencias (.deps-audit.json) al informe de npm audit
+deps-check: deps-check-maven ## Aplica la política de dependencias (.deps-audit.json) a npm audit y a Maven
 	cd $(WEB_DIR) && $(NPM) audit --json > /tmp/serenity-npm-audit.json || true
 	PYTHONPATH=tools/deps-audit/src $(PYTHON) -m serenity_deps_audit check \
 	  /tmp/serenity-npm-audit.json --policy .deps-audit.json
+
+deps-check-maven: ## Cruza las dependencias Maven del pom con la GitHub Advisory Database (política .deps-audit.json)
+	PYTHON=$(PYTHON) scripts-agent-ai/deps-check-maven.sh
 
 # ── Herramientas propias (tools/) ────────────────────────────────────────────
 tools-setup: ## Prepara el entorno de las herramientas (Zig, Ruff y ShellCheck)
@@ -157,11 +182,13 @@ tools-test: ## Ejecuta las pruebas de los paquetes de Python de tools/
 	$(PYTHON) -m unittest discover -s tools/doctor -t tools/doctor
 	$(PYTHON) -m unittest discover -s tools/schema-map -t tools/schema-map
 	$(PYTHON) -m unittest discover -s tools/a11y-audit -t tools/a11y-audit
+	$(PYTHON) -m unittest discover -s .github/scripts/tests -t .github/scripts
 	$(PYTHON) -m unittest discover -s tools/api-surface-map -t tools/api-surface-map
+	$(PYTHON) -m unittest discover -s tools/i18n-map -t tools/i18n-map
 
-api-surface: ## Cruza las llamadas del frontend con las rutas del backend (rotas = fallo)
+api-surface: ## Cruza frontend ↔ backend ↔ docs/API.md (rotas, rutas sin documentar o fantasmas = fallo)
 	PYTHONPATH=tools/api-surface-map/src $(PYTHON) -m serenity_api_surface_map --root .
-	@echo "Superficie API cruzada: ninguna llamada rota."
+	@echo "Superficie API cruzada: ninguna llamada rota y el manual coincide con el código."
 
 # Estas comprobaciones ya existían y ya se documentaban en el README, pero solo
 # se podían invocar a mano: sin objetivo no entraban en `make check` ni en la CI,
@@ -178,14 +205,54 @@ schema-parity: ## Compara la forma de los esquemas H2 y PostgreSQL
 	  --against $(API_DIR)/src/main/resources/db/migration
 	@echo "Paridad estructural H2/PostgreSQL correcta."
 
-a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema
+a11y-check: ## Comprueba el contraste WCAG AA de los tokens del tema y que todo campo de la SPA tenga nombre accesible
 	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit check
-	@echo "Contraste del tema dentro de la política WCAG AA."
+	PYTHONPATH=tools/a11y-audit/src $(PYTHON) -m serenity_a11y_audit fields
 
-tools-lint: ## Pasa Ruff a tools/ y .github/scripts (si el entorno está preparado)
+ui-audit: ## Mide la SPA real en Chromium sin cabeza (botones hermanos desiguales, objetivos < 24 px, desbordes); requiere API y SPA levantadas y `npm install` en tools/ui-audit
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node audit.mjs
+
+ui-snapshots-write: ## Guarda las capturas de referencia de cada pantalla (escritorio y móvil, reloj y animaciones congelados) en tools/ui-audit/snapshots
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node snapshots.mjs write ./snapshots
+
+ui-snapshots-check: ## Compara cada pantalla con su referencia píxel a píxel y deja un *.diff.png por cada cambio; falla si alguna cambió
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node snapshots.mjs check ./snapshots
+
+ui-states: ## Mide el contraste real de cada control en reposo, hover y foco (texto, iconos, borde de campo e indicador de foco) en light y dark; TSV por stdout, resumen por stderr. Filtro opcional: `make ui-states ROUTE=/admin`
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} node states.mjs $(ROUTE)
+
+ui-states-phone: ## Lo mismo en un teléfono pequeño exigente: 390×667 con la letra del navegador a 20 px (menús, fichas y diálogos deben caber o desplazarse). Filtro opcional: ROUTE=/t/4
+	cd tools/ui-audit && SERENITY_BASE=$${SERENITY_BASE:-http://localhost:4200} SERENITY_API=$${SERENITY_API:-http://localhost:8080} SERENITY_STATES_WIDTHS=390 SERENITY_STATES_HEIGHT=667 SERENITY_STATES_FONT=20 SERENITY_STATES_REFLOW=0 node states.mjs $(ROUTE)
+
+i18n-check: ## Cruza las claves `| t` de la SPA y los textos Java del servidor con sus diccionarios (sin traducir, huérfanas, a medias o concatenadas = fallo)
+	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map check
+	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map server-check
+
+i18n-report: ## Cobertura de traducción por plantilla y textos del servidor por fichero
+	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map report
+	PYTHONPATH=tools/i18n-map/src $(PYTHON) -m serenity_i18n_map server-report
+
+deploy-env-check: ## Comprueba que cada variable de deploy/.env.example llega al contenedor vía compose
+	scripts-agent-ai/deploy-env-check.sh
+
+boot4-readiness: ## Puerta de compatibilidad hacia Spring Boot 4 (B-38, ADR 0029): patrones retirados e inventario
+	scripts-agent-ai/boot4-readiness.sh
+
+# Sin nginx instalado la plantilla se comprueba leyendo y el objetivo avisa;
+# con TOOLS_STRICT=1 (la CI) exige el `nginx -t`. `--smoke PUERTO` la arranca
+# delante de la API y la SPA locales: `make nginx-check NGINX_SMOKE_PORT=18081`.
+nginx-check: ## Ensaya deploy/nginx: render como la imagen, paridad con el README y nginx -t (NGINX_SMOKE_PORT=n: humo)
+	scripts-agent-ai/nginx-check.sh $(if $(NGINX_SMOKE_PORT),--smoke $(NGINX_SMOKE_PORT),)
+
+gates-check: ## Comprueba que las puertas (Makefile, CI, tools-test) están cableadas sin huecos
+	$(PYTHON) .github/scripts/puertas.py
+
+# Sin Ruff o ShellCheck instalados estos dos objetivos avisan y pasan; con
+# TOOLS_STRICT=1 (la CI) la ausencia es un fallo, no un verde vacío.
+tools-lint: ## Pasa Ruff a tools/ y .github/scripts (TOOLS_STRICT=1 exige que esté instalado)
 	bash -c 'source scripts-agent-ai/lib.sh && ruff_check'
 
-lint-sh: ## Pasa ShellCheck a los scripts de shell (si el entorno está preparado)
+lint-sh: ## Pasa ShellCheck a los scripts de shell (TOOLS_STRICT=1 exige que esté instalado)
 	bash -c 'source scripts-agent-ai/lib.sh && shellcheck_check'
 
 # ── Auditoría estática ───────────────────────────────────────────────────────
@@ -196,10 +263,12 @@ guard-test: ## Ejecuta las pruebas del auditor (unitarias y de oro)
 	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build test'
 	bash tools/guard/tests/golden.sh
 
-audit: ## Audita el repositorio con la política de .guard
+# `--strict`: los avisos también hacen fallar. Los techos de .guard son techos,
+# no sugerencias; sin esta opción el objetivo decía «sin hallazgos» con cuatro
+# ficheros por encima del tamaño máximo.
+audit: ## Audita el repositorio con la política de .guard (los avisos también bloquean)
 	cd tools/guard && bash -c 'source ../../scripts-agent-ai/lib.sh && zig build'
-	tools/guard/zig-out/bin/guard --root .
-	@echo "Auditoría sin hallazgos."
+	tools/guard/zig-out/bin/guard --root . --strict
 
 # ── Versionado ───────────────────────────────────────────────────────────────
 version-show: ## Muestra la versión actual y dónde vive

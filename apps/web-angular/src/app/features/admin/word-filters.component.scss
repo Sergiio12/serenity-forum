@@ -1,0 +1,75 @@
+/* ============================================================
+   Automoderación — reglas de palabras. Tablas, formulario y
+   bloque de fallo comparten styles/console con el resto de la
+   consola; aquí solo vive lo propio del panel.
+   ============================================================ */
+
+@use '../../../styles/console';
+
+:host { display: block; }
+
+.panel-hint {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.config-block {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 0.9rem;
+  background: var(--panel);
+
+  h3 {
+    margin: 0 0 0.7rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .panel-hint { margin: 0.6rem 0 0; }
+}
+
+/* Campo principal, campo corto y acción en una fila. */
+.console-form-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 0.7rem;
+  align-items: end;
+
+  @media (max-width: 44.9375em) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+
+  span { display: block; margin-bottom: 0.3rem; }
+
+  input,
+  select { width: 100%; }
+}
+
+.empty-line {
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+}
+
+/* Una regla pausada sigue en la lista, pero se lee como inactiva. */
+tr.is-off td {
+  color: var(--text-muted);
+
+  code { color: var(--text-muted); }
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  white-space: nowrap;
+}

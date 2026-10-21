@@ -112,8 +112,9 @@ public class UserService {
      */
     @Transactional(readOnly = true)
     public MemberProfileDto getProfile(String username, String viewerUsername) {
-        ForumUser user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException("Usuario", username));
+        // A sign-up that has not opened its link is not a member yet (ADR 0035):
+        // findByUsername already hides it, here and in every other lookup.
+        ForumUser user = requireUser(username);
         List<UserTrophyDto> trophies = trophyService.listEarnedByUser(user);
         boolean ownProfile = viewerUsername != null && viewerUsername.equals(username);
         boolean selfView = viewerUsername == null || ownProfile;
@@ -136,18 +137,21 @@ public class UserService {
         UserSettings settings = settingsService.read(user);
         // "Viewing …" is presence: whoever browses privately hides it with the rest.
         String lastSection = SettingsService.isOnlineVisible(settings) ? user.getLastSection() : null;
-        Integer age = ageOf(user);
+        // Birth data, minimised (S-06): the full date only to its owner; day,
+        // month, age and "today" to the rest, and only while kept visible.
+        boolean birthdayVisible = ownProfile || SettingsService.isBirthdayVisible(settings);
+        LocalDate birth = birthdayVisible ? user.getBirthDate() : null;
         MemberProfileDto.StatusDto status = latestStatus(user);
         return new MemberProfileDto(userMapper.toCard(user, settings), user.getBio(), user.getLocation(),
-                user.getBirthDate(), user.getGender(), age, status, trophies, recentThreads(user),
+                ownProfile ? user.getBirthDate() : null, BirthdayService.monthDayOf(birth), user.getGender(),
+                ageOf(birth), status, trophies, recentThreads(user),
                 recentPosts(user), followService.followerCount(user), followService.followingCount(user),
-                viewerFollows, followsYou, false, false, lastSection,
+                viewerFollows, followsYou, false, BirthdayService.isBirthday(birth), lastSection,
                 SettingsService.coverStyleOf(settings), viewerCanIgnore, viewerCanReport, warningPoints);
     }
 
-    /** Age in whole years from the public birth date, or null when undisclosed. */
-    private static Integer ageOf(ForumUser user) {
-        LocalDate birth = user.getBirthDate();
+    /** Age in whole years from a birth date, or null when undisclosed. */
+    private static Integer ageOf(LocalDate birth) {
         return birth == null ? null : Period.between(birth, LocalDate.now()).getYears();
     }
 
@@ -173,7 +177,7 @@ public class UserService {
         MemberTitle current = MemberTitle.resolve(user.getTrophyPoints());
         MemberTitle next = nextTitle(current);
         int pointsToNext = next == null ? 0 : next.getRequiredPoints() - user.getTrophyPoints();
-        return new RankDto(position, userRepository.countByDeletedAtIsNull(), user.getTrophyPoints(),
+        return new RankDto(position, userRepository.countMembers(), user.getTrophyPoints(),
                 current.getDisplayName(), next == null ? null : next.getDisplayName(), pointsToNext);
     }
 
@@ -244,7 +248,7 @@ public class UserService {
             case "likes" -> "likesReceived";
             case "newest" -> "createdAt";
             default -> throw new BadRequestException(
-                    "Orden desconocido: " + truncate(sort, MAX_QUERY_LENGTH) + ". Usa points, posts, likes o newest.");
+                    "Orden desconocido: {0}. Usa points, posts, likes o newest.", truncate(sort, MAX_QUERY_LENGTH));
         };
     }
 }

@@ -48,7 +48,7 @@ public class SiteConfigController {
     public SiteConfigDto update(@AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody UpdateSiteConfigRequest request) {
         String previousMode = siteConfig.accessMode();
-        permissions.require(principal.getUsername(), PermissionCatalog.ADMIN_PERMISSIONS);
+        permissions.require(principal.getUsername(), PermissionCatalog.SITE);
         siteConfig.update(request);
         String previous = previousMode;
         String detail = "acceso=" + request.accessMode() + ", registro="

@@ -14,21 +14,37 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<ForumUser, Long> {
 
     /**
-     * Members with a public birth date, for the birthday widget; deleted
-     * accounts never appear.
+     * Members with a birth date they keep visible, for the birthday widget;
+     * deleted accounts, sign-ups still waiting for their link (ADR 0035) and
+     * those who switched the birthday off never appear (no settings row means
+     * the default: visible).
      */
     @org.springframework.data.jpa.repository.Query(
-            "select u from ForumUser u where u.birthDate is not null and u.deletedAt is null")
-    java.util.List<ForumUser> findByBirthDateIsNotNull();
+            "select u from ForumUser u where u.birthDate is not null and u.deletedAt is null "
+            + "and u.emailVerifiedAt is not null "
+            + "and not exists (select s from UserSettings s where s.user = u and s.showBirthday = false)")
+    java.util.List<ForumUser> findWithVisibleBirthDate();
 
     /**
      * Finds an active member by their unique username (case sensitive).
-     * Deleted accounts are invisible through this method: profiles, follows,
-     * mentions and moderation lookups all treat them as non-existent.
+     * Deleted accounts and sign-ups that never opened their link (ADR 0035)
+     * are invisible through this method: profiles, walls, follows, mentions,
+     * conversations and moderation lookups all treat them as non-existent, so
+     * nothing can be attached to an account that is not a member yet (S-33).
      */
     @org.springframework.data.jpa.repository.Query(
-            "select u from ForumUser u where u.username = ?1 and u.deletedAt is null")
+            "select u from ForumUser u where u.username = ?1 and u.deletedAt is null "
+                    + "and u.emailVerifiedAt is not null")
     Optional<ForumUser> findByUsername(String username);
+
+    /**
+     * The sign-up behind a username while its link is still unopened; only the
+     * verification flow (activate, resend) may address a pending account.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.username = ?1 and u.deletedAt is null "
+                    + "and u.emailVerifiedAt is null")
+    Optional<ForumUser> findPendingByUsername(String username);
 
     /** Case-insensitive lookup used by the member content search. */
     Optional<ForumUser> findByUsernameIgnoreCase(String username);
@@ -49,6 +65,14 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
 
     List<ForumUser> findByUsernameIn(List<String> usernames);
 
+    /** Open deletion requests whose reflection period ended on or before {@code cutoff} (ADR 0018). */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.deletionRequestedAt <= ?1 and u.deletedAt is null")
+    List<ForumUser> findDueForDeletion(java.time.Instant cutoff);
+
+    /** The living accounts of the team, for the notices every moderator must see. */
+    List<ForumUser> findByRoleInAndDeletedAtIsNull(java.util.Collection<Role> roles);
+
     /**
      * Finds a member by username or email, used for logins. Deleted accounts
      * are still returned so the authentication layer can reject them with a
@@ -56,8 +80,17 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
      */
     Optional<ForumUser> findByUsernameIgnoreCaseOrEmailIgnoreCase(String username, String email);
 
-    /** The most recently registered active member, shown as "latest member" in the site stats. */
-    Optional<ForumUser> findFirstByDeletedAtIsNullOrderByCreatedAtDesc();
+    /** Sign-ups that never opened their link, oldest first (ADR 0035 purge). */
+    List<ForumUser> findByEmailVerifiedAtIsNullAndCreatedAtBefore(Instant cutoff);
+
+    /**
+     * The most recently registered member, shown as "latest member" in the
+     * site stats: a sign-up that has not opened its link yet is not announced.
+     */
+    @org.springframework.data.jpa.repository.Query(
+            "select u from ForumUser u where u.deletedAt is null and u.emailVerifiedAt is not null"
+                    + " order by u.createdAt desc, u.id desc")
+    List<ForumUser> findLatestMembers(Pageable pageable);
 
     /**
      * Checks whether a username is already taken. Deleted accounts keep their
@@ -71,18 +104,22 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     boolean existsByEmailIgnoreCase(String email);
 
     /**
-     * Searches active members by username, case insensitive; used by the
-     * members directory and the search page.
+     * Searches members by username, case insensitive; used by the members
+     * directory and the search page. Deleted accounts and unconfirmed
+     * sign-ups (ADR 0035) are not members yet and never appear.
      */
     @org.springframework.data.jpa.repository.Query(
             "select u from ForumUser u where lower(u.username) like lower(concat('%', ?1, '%'))"
-                    + " and u.deletedAt is null")
+                    + " and u.deletedAt is null and u.emailVerifiedAt is not null")
     Page<ForumUser> findByUsernameContainingIgnoreCase(String query, Pageable pageable);
 
     /**
-     * Number of active (non deleted) accounts; the public member total.
+     * The public member total: accounts that are neither deleted nor still
+     * waiting for their verification link.
      */
-    long countByDeletedAtIsNull();
+    @org.springframework.data.jpa.repository.Query(
+            "select count(u) from ForumUser u where u.deletedAt is null and u.emailVerifiedAt is not null")
+    long countMembers();
 
     /**
      * Counts currently suspended accounts, used by the moderation dashboard.
@@ -101,7 +138,7 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
      * announced on the profile and the row in the list always agree.
      */
     @org.springframework.data.jpa.repository.Query(
-            "select count(u) from ForumUser u where u.deletedAt is null"
+            "select count(u) from ForumUser u where u.deletedAt is null and u.emailVerifiedAt is not null"
             + " and (u.trophyPoints > ?1 or (u.trophyPoints = ?1 and u.id < ?2))")
     long countRankedAbove(int points, Long id);
 
@@ -144,10 +181,10 @@ public interface UserRepository extends JpaRepository<ForumUser, Long> {
     List<ForumUser> findByLastSeenAtAfterOrderByLastSeenAtDesc(Instant instant, Pageable pageable);
 
     /**
-     * Active members with paging and sorting, for the public directory;
-     * deleted accounts never appear.
+     * Members with paging and sorting, for the public directory; deleted
+     * accounts and unconfirmed sign-ups never appear.
      */
     @org.springframework.data.jpa.repository.Query(
-            "select u from ForumUser u where u.deletedAt is null")
+            "select u from ForumUser u where u.deletedAt is null and u.emailVerifiedAt is not null")
     Page<ForumUser> findAllActive(Pageable pageable);
 }

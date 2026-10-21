@@ -1,8 +1,7 @@
 package com.serenity.forum.security;
 
-import com.serenity.forum.common.ApiException;
+import com.serenity.forum.common.RateLimitedException;
 import com.serenity.forum.config.AppProperties;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -16,11 +15,11 @@ import java.util.Locale;
 @Component
 public class LoginRateGuard {
 
-    /** Domain exception the REST handler translates into HTTP 429. */
-    public static class TooManyAttemptsException extends ApiException {
+    /** Domain exception the REST handler translates into HTTP 429 with its {@code Retry-After}. */
+    public static class TooManyAttemptsException extends RateLimitedException {
 
-        public TooManyAttemptsException(String message) {
-            super(HttpStatus.TOO_MANY_REQUESTS, message);
+        public TooManyAttemptsException(String message, Duration retryAfter) {
+            super(message, retryAfter);
         }
     }
 
@@ -39,10 +38,11 @@ public class LoginRateGuard {
      */
     public void checkLogin(String clientIp, String identifier) {
         String target = identifier == null ? "" : identifier.trim().toLowerCase(Locale.ROOT);
-        if (!limiter.tryAcquire("login|" + clientIp + '|' + target, limits.loginAttempts(),
-                Duration.ofMinutes(limits.loginWindowMinutes()))) {
+        String key = "login|" + clientIp + '|' + target;
+        if (!limiter.tryAcquire(key, limits.loginAttempts(), Duration.ofMinutes(limits.loginWindowMinutes()))) {
             throw new TooManyAttemptsException(
-                    "Demasiados intentos de acceso. Espera unos minutos antes de volver a probar.");
+                    "Demasiados intentos de acceso. Espera unos minutos antes de volver a probar.",
+                    limiter.retryAfter(key));
         }
     }
 
@@ -50,9 +50,26 @@ public class LoginRateGuard {
      * Throws 429 when this client has exhausted the registrations of the hour.
      */
     public void checkRegister(String clientIp) {
-        if (!limiter.tryAcquire("register|" + clientIp, limits.registerPerHour(), REGISTER_WINDOW)) {
+        String key = "register|" + clientIp;
+        if (!limiter.tryAcquire(key, limits.registerPerHour(), REGISTER_WINDOW)) {
             throw new TooManyAttemptsException(
-                    "Se han registrado demasiadas cuentas desde esta conexión. Inténtalo más tarde.");
+                    "Se han registrado demasiadas cuentas desde esta conexión. Inténtalo más tarde.",
+                    limiter.retryAfter(key));
+        }
+    }
+
+    /**
+     * Throws 429 past the hourly password-reset requests of an address: the
+     * endpoint answers the same for every identifier, so the only thing a
+     * sweep could achieve is mailing members, and this keeps that to a trickle.
+     * Shares the sign-up budget: both are "create or recover an account".
+     */
+    public void checkPasswordReset(String clientIp) {
+        String key = "password-reset|" + clientIp;
+        if (!limiter.tryAcquire(key, limits.registerPerHour(), REGISTER_WINDOW)) {
+            throw new TooManyAttemptsException(
+                    "Demasiadas solicitudes de restablecimiento desde esta dirección. Inténtalo más tarde.",
+                    limiter.retryAfter(key));
         }
     }
 
@@ -63,10 +80,11 @@ public class LoginRateGuard {
      * keystrokes of a human registering—, not for dictionary sweeps.
      */
     public void checkUsernameProbe(String clientIp) {
-        if (!limiter.tryAcquire("username-ajax|" + clientIp, limits.usernameChecksPerHour(),
-                REGISTER_WINDOW)) {
+        String key = "username-ajax|" + clientIp;
+        if (!limiter.tryAcquire(key, limits.usernameChecksPerHour(), REGISTER_WINDOW)) {
             throw new TooManyAttemptsException(
-                    "Demasiadas consultas de disponibilidad de nombre. Inténtalo más tarde.");
+                    "Demasiadas consultas de disponibilidad de nombre. Inténtalo más tarde.",
+                    limiter.retryAfter(key));
         }
     }
 }

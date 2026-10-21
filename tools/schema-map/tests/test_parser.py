@@ -8,6 +8,7 @@ from serenity_schema_map.compare import compare_schemas
 from serenity_schema_map.model import Schema
 from serenity_schema_map.parser import (
     build_schema,
+    dialect_findings,
     parse_columndef,
     split_statements,
 )
@@ -149,11 +150,63 @@ class EvolutionTest(unittest.TestCase):
         self.assertEqual(len(posts.foreign_keys), 1)
         self.assertEqual(posts.foreign_keys[0].on_delete, "SET NULL")
 
+    def test_column_renames_in_both_spellings_and_type_or_null_changes(self) -> None:
+        folder = self._folder({
+            "V1__a.sql": V1,
+            "V2__b.sql": (
+                "ALTER TABLE users ALTER COLUMN bio RENAME TO bio_text;\n"
+                "ALTER TABLE users RENAME COLUMN score TO points;\n"
+                "ALTER TABLE users ALTER COLUMN username SET DATA TYPE VARCHAR(120);\n"
+                "ALTER TABLE users ALTER COLUMN flag SET NULL;\n"
+                "ALTER TABLE users ALTER COLUMN banned_at SET NOT NULL;\n"
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS bio BIGINT;\n"
+            ),
+        })
+        schema, _ = build_schema(folder)
+        users = schema.require("users")
+        self.assertIsNotNone(users.column_named("bio_text"))
+        self.assertIsNotNone(users.column_named("points"))
+        self.assertIsNone(users.column_named("score"))
+        self.assertEqual(users.column_named("username").type, "VARCHAR(120)")
+        self.assertTrue(users.column_named("flag").nullable)
+        self.assertFalse(users.column_named("banned_at").nullable)
+        # Tras el renombrado, el nombre antiguo queda libre para una columna nueva (V27 real).
+        self.assertEqual(users.column_named("bio").type, "BIGINT")
+
+    def test_h2_only_spellings_are_reported_for_the_postgres_folder(self) -> None:
+        folder = self._folder({
+            "V1__a.sql": "CREATE TABLE t (id BIGINT PRIMARY KEY, a INT);",
+            "V2__b.sql": "ALTER TABLE t ALTER COLUMN a RENAME TO b;",
+            "V3__c.sql": "ALTER TABLE t ALTER COLUMN b SET NULL;",
+            "V4__d.sql": ("ALTER TABLE t RENAME COLUMN b TO c;\n"
+                          "ALTER TABLE t ALTER COLUMN c DROP NOT NULL;"),
+        })
+        findings = dialect_findings(folder)
+        self.assertEqual(len(findings), 2)
+        self.assertIn("V2__b.sql", findings[0])
+        self.assertIn("RENAME COLUMN", findings[0])
+        self.assertIn("V3__c.sql", findings[1])
+        self.assertNotIn("V4__d.sql", "".join(findings))
+
     def test_drop_table_removes_it(self) -> None:
         folder = self._folder({"V1__a.sql": V1, "V2__b.sql": V2, "V3__c.sql": V3})
         schema, _ = build_schema(folder)
         self.assertNotIn("posts", schema.tables)
         self.assertIn("users", schema.tables)
+
+    def test_drop_column_removes_it_and_the_indexes_that_covered_it(self) -> None:
+        v4 = (
+            "ALTER TABLE users DROP COLUMN bio; -- guard:allow destructive-migration\n"
+            "ALTER TABLE users DROP COLUMN IF EXISTS created_at;\n"
+            "ALTER TABLE users DROP COLUMN no_existe;\n"
+        )
+        folder = self._folder({"V1__a.sql": V1, "V2__b.sql": V2, "V4__d.sql": v4})
+        schema, _ = build_schema(folder)
+        users = schema.require("users")
+        self.assertIsNone(users.column_named("bio"))
+        self.assertIsNone(users.column_named("created_at"))
+        self.assertIsNotNone(users.column_named("username"))
+        self.assertFalse(any("created_at" in index for index in users.indexes))
 
     def test_compare_accepts_deliberate_dialect_type_adaptations(self) -> None:
         from serenity_schema_map.parser import apply_create_table
@@ -186,6 +239,23 @@ class EvolutionTest(unittest.TestCase):
         findings = compare_schemas(expected, actual)
         self.assertEqual(len(findings), 1)
         self.assertIn("flags.enabled", findings[0])
+
+    def test_check_skips_envers_meta_and_derived_search_tables(self) -> None:
+        from serenity_schema_map.parser import apply_create_table
+        from serenity_schema_map.render import render_check
+
+        schema = Schema()
+        apply_create_table(schema, "CREATE TABLE revinfo (rev BIGINT PRIMARY KEY, revtstmp BIGINT)")
+        apply_create_table(
+            schema, "CREATE TABLE search_post_terms (post_id BIGINT NOT NULL, term VARCHAR(40))"
+        )
+        apply_create_table(schema, "CREATE TABLE notes (id BIGINT PRIMARY KEY, body VARCHAR(10))")
+
+        findings = render_check(schema)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("notes", findings[0])
+        self.assertNotIn("search_post_terms", findings[0])
+        self.assertNotIn("revinfo", findings[0])
 
 
 if __name__ == "__main__":

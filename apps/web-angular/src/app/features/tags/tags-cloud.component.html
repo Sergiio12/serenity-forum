@@ -1,9 +1,9 @@
-<app-breadcrumbs [items]="[{ label: 'Etiquetas' }]" />
+<app-breadcrumbs [items]="[{ label: ('Etiquetas' | t) }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="tag" [size]="18" /> Etiquetas</h1>
-    <p class="subtitle">Los temas que mueven a la comunidad, en una sola nube. Pulsa una etiqueta para ver sus hilos.</p>
+    <h1><app-icon name="tag" [size]="18" /> {{ 'Etiquetas' | t }}</h1>
+    <p class="subtitle">{{ 'Los temas que mueven a la comunidad, en una sola nube. Pulsa una etiqueta para ver sus hilos.' | t }}</p>
   </div>
 </div>
 
@@ -14,14 +14,14 @@
     } @else if (failed()) {
       <div class="empty-state">
         <app-icon name="warn" [size]="26" aria-hidden="true" />
-        <h3>No pudimos cargar las etiquetas</h3>
-        <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-        <button class="btn btn-ghost" type="button" (click)="load()">Reintentar</button>
+        <h3>{{ 'No pudimos cargar las etiquetas' | t }}</h3>
+        <p>{{ 'Comprueba tu conexión y vuelve a intentarlo.' | t }}</p>
+        <button class="btn btn-ghost" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
       </div>
     } @else if (cloud().length === 0) {
-      <p class="muted empty-cloud">Todavía no hay etiquetas. ¡Sé la primera persona en etiquetar un hilo!</p>
+      <p class="muted empty-cloud">{{ 'Todavía no hay etiquetas. ¡Sé la primera persona en etiquetar un hilo!' | t }}</p>
     } @else {
-      <div class="tag-cloud" role="list" aria-label="Etiquetas más usadas">
+      <div class="tag-cloud" role="list" [attr.aria-label]="'Etiquetas más usadas' | t">
         @for (tag of cloud(); track tag.slug) {
           <a role="listitem" class="cloud-tag"
              [routerLink]="['/etiquetas', tag.slug]"

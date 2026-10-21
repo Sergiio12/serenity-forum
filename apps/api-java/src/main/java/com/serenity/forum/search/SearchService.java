@@ -7,7 +7,6 @@ import com.serenity.forum.post.Post;
 import com.serenity.forum.post.PostDto;
 import com.serenity.forum.post.PostRepository;
 import com.serenity.forum.post.PostService;
-import com.serenity.forum.tag.ThreadTagRepository;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.thread.ForumThreadRepository;
 import com.serenity.forum.thread.ThreadListItemDto;
@@ -17,6 +16,7 @@ import com.serenity.forum.user.MemberCardDto;
 import com.serenity.forum.user.UserMapper;
 import com.serenity.forum.user.UserRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -24,39 +24,48 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 /**
- * Keyword search across threads, messages and members.
+ * Keyword search across threads, messages and members. Threads and messages
+ * are answered by the forum's own inverted index (ADR 0025): every term of
+ * the query must appear —in the title, tags or forum name of a thread, in
+ * the text of a message—, accents and plurals folded, best match first
+ * unless another order is asked for. Members keep matching by username
+ * fragment, as the member list does.
  */
 @Service
 public class SearchService {
 
     private static final int MAX_RESULTS = 10;
+    private static final int QUICK_RESULTS = 4;
     private static final int MIN_QUERY_LENGTH = 2;
+    /** Longest query accepted; the SPA box has the same ceiling. */
+    static final int MAX_QUERY_LENGTH = 200;
+    /** Most terms one query may carry after folding and stop words. */
+    static final int MAX_QUERY_TERMS = 12;
 
     private final ForumThreadRepository threadRepository;
-    private final ThreadTagRepository threadTagRepository;
     private final PostRepository postRepository;
     private final UserRepository userRepository;
     private final ThreadService threadService;
     private final PostService postService;
     private final UserMapper userMapper;
+    private final SearchIndexQuery index;
 
-    public SearchService(ForumThreadRepository threadRepository,
-            ThreadTagRepository threadTagRepository,
-            PostRepository postRepository, UserRepository userRepository, ThreadService threadService,
-            PostService postService, UserMapper userMapper) {
+    public SearchService(ForumThreadRepository threadRepository, PostRepository postRepository,
+            UserRepository userRepository, ThreadService threadService, PostService postService,
+            UserMapper userMapper, SearchIndexQuery index) {
         this.threadRepository = threadRepository;
-        this.threadTagRepository = threadTagRepository;
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.threadService = threadService;
         this.postService = postService;
         this.userMapper = userMapper;
+        this.index = index;
     }
 
     /**
@@ -65,58 +74,31 @@ public class SearchService {
      */
     @Transactional(readOnly = true)
     public SearchResultsDto byAuthor(String rawUsername, String viewerUsername) {
-        ForumUser author = userRepository.findByUsernameIgnoreCase(rawUsername.trim())
-                // A deleted account is a tombstone: neither its card nor its
-                // messages are searchable, as in every other public listing.
-                .filter(found -> !found.isDeleted())
-                .orElseThrow(() -> new NotFoundException("Miembro", rawUsername.trim()));
-        PageResponse<ThreadListItemDto> threadPage;
-        PageResponse<SearchResultsDto.PostWithThreadDto> postPage;
-        PageResponse<MemberCardDto> memberPage;
+        ForumUser author = requireAuthor(rawUsername);
         Page<ThreadListItemDto> threadItems = threadService.toListItems(threadRepository
                 .findByAuthorIdAndDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc(author.getId(),
                         PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt"))));
-        threadPage = new PageResponse<>(threadItems.getContent(), threadItems.getNumber(),
-                threadItems.getSize(), threadItems.getTotalElements(), threadItems.getTotalPages());
         Page<SearchResultsDto.PostWithThreadDto> postItems = toPostResults(postRepository
                 .findVisibleByAuthorId(author.getId(),
                         PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt"))), viewerUsername);
-        postPage = new PageResponse<>(postItems.getContent(), postItems.getNumber(), postItems.getSize(),
-                postItems.getTotalElements(), postItems.getTotalPages());
-        memberPage = new PageResponse<>(java.util.List.of(userMapper.toCard(author)), 0, 1, 1, 0);
-        return new SearchResultsDto(author.getUsername(), threadPage, postPage, memberPage);
+        return new SearchResultsDto(author.getUsername(), toResponse(threadItems), toResponse(postItems),
+                cardOf(author));
     }
 
     /**
      * Keyword search scoped to the content of ONE member, the classic
      * "search this member's content for...": their matching discussions and
-     * messages, newest first, plus the member card for context.
+     * messages, best match first, plus the member card for context.
      */
     @Transactional(readOnly = true)
     public SearchResultsDto searchByAuthor(String rawQuery, String rawUsername, String viewerUsername) {
-        String query = normalizeQuery(rawQuery);
-        if (query.length() < MIN_QUERY_LENGTH) {
-            throw new BadRequestException("La búsqueda necesita al menos " + MIN_QUERY_LENGTH + " caracteres.");
-        }
-        ForumUser author = userRepository.findByUsernameIgnoreCase(rawUsername.trim())
-                .filter(found -> !found.isDeleted())
-                .orElseThrow(() -> new NotFoundException("Miembro", rawUsername.trim()));
-        String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
-        Page<ThreadListItemDto> threadItems = threadService.toListItems(threadRepository
-                .searchByTitleAndAuthor(pattern, author.getId(),
-                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "lastPostAt"))));
-        PageResponse<ThreadListItemDto> threadPage = new PageResponse<>(threadItems.getContent(),
-                threadItems.getNumber(), threadItems.getSize(), threadItems.getTotalElements(),
-                threadItems.getTotalPages());
-        Page<SearchResultsDto.PostWithThreadDto> postItems = toPostResults(postRepository
-                .searchByContentAndAuthor(pattern, author.getId(),
-                        PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt"))), viewerUsername);
-        PageResponse<SearchResultsDto.PostWithThreadDto> postPage = new PageResponse<>(postItems.getContent(),
-                postItems.getNumber(), postItems.getSize(), postItems.getTotalElements(),
-                postItems.getTotalPages());
-        PageResponse<MemberCardDto> memberPage = new PageResponse<>(
-                java.util.List.of(userMapper.toCard(author)), 0, 1, 1, 0);
-        return new SearchResultsDto(query, threadPage, postPage, memberPage);
+        String query = requireQuery(rawQuery);
+        ForumUser author = requireAuthor(rawUsername);
+        List<String> terms = SearchAnalyzer.queryTerms(query);
+        SearchIndexQuery.Scope scope = new SearchIndexQuery.Scope(null, null, author.getId(),
+                SearchFilters.DEFAULT_ORDER, MAX_RESULTS);
+        return new SearchResultsDto(query, searchThreads(terms, scope), searchPosts(terms, scope, viewerUsername),
+                cardOf(author));
     }
 
     /**
@@ -126,17 +108,19 @@ public class SearchService {
     @Transactional(readOnly = true)
     public QuickResultsDto quick(String rawQuery) {
         String query = normalizeQuery(rawQuery);
-        if (query.length() < MIN_QUERY_LENGTH) {
-            return new QuickResultsDto(java.util.List.of(), java.util.List.of());
+        List<String> terms = query.length() < MIN_QUERY_LENGTH || query.length() > MAX_QUERY_LENGTH
+                ? List.of() : SearchAnalyzer.queryTerms(query);
+        if (terms.isEmpty() || terms.size() > MAX_QUERY_TERMS) {
+            return new QuickResultsDto(List.of(), List.of());
         }
-        String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
-        java.util.List<QuickResultsDto.QuickThread> threads = mergedThreadMatches(pattern, 4)
-                .stream()
+        SearchIndexQuery.Hits hits = index.threads(terms,
+                new SearchIndexQuery.Scope(null, null, null, SearchFilters.DEFAULT_ORDER, QUICK_RESULTS));
+        List<QuickResultsDto.QuickThread> threads = loadThreads(hits.ids()).stream()
                 .map(thread -> new QuickResultsDto.QuickThread(thread.getId(), thread.getTitle(),
                         thread.getCategory().getSlug(), thread.getReplyCount()))
                 .toList();
-        java.util.List<QuickResultsDto.QuickMember> members = userRepository
-                .findByUsernameContainingIgnoreCase(query, PageRequest.of(0, 4,
+        List<QuickResultsDto.QuickMember> members = userRepository
+                .findByUsernameContainingIgnoreCase(query, PageRequest.of(0, QUICK_RESULTS,
                         Sort.by(Sort.Direction.DESC, "postCount")))
                 .stream()
                 .map(user -> new QuickResultsDto.QuickMember(user.getUsername(), user.getRole().name(),
@@ -158,129 +142,108 @@ public class SearchService {
     /**
      * The same search narrowed by the advanced filters: one forum, a time
      * window, titles only, another ordering; the forum arrives already
-     * resolved by the controller. Threads match by title, by tag or by the
-     * name of their forum in one query, so the total is exact. A
-     * titles-only search leaves the message and member sections empty; a
-     * forum filter also skips the members, who belong to no forum.
+     * resolved by the controller. A titles-only search leaves the message
+     * and member sections empty; a forum filter also skips the members, who
+     * belong to no forum.
      */
     @Transactional(readOnly = true)
     public SearchResultsDto search(String rawQuery, String viewerUsername, SearchFilters filters) {
-        String query = normalizeQuery(rawQuery);
-        if (query.length() < MIN_QUERY_LENGTH) {
-            throw new BadRequestException("La búsqueda necesita al menos " + MIN_QUERY_LENGTH + " caracteres.");
-        }
-        String pattern = "%" + query.toLowerCase(Locale.ROOT) + "%";
-        if (!filters.active()) {
-            return new SearchResultsDto(query, searchThreads(pattern), searchPosts(pattern, viewerUsername),
-                    searchMembers(query));
-        }
-        Long categoryId = filters.categoryId();
-        Page<ForumThread> threads = threadRepository.findAll(
-                SearchSpecifications.threads(pattern, categoryId, filters),
-                PageRequest.of(0, MAX_RESULTS, SearchSpecifications.threadSort(filters.order())));
-        Page<ThreadListItemDto> threadItems = threadService.toListItems(threads);
-        PageResponse<ThreadListItemDto> threadPage = new PageResponse<>(threadItems.getContent(),
-                threadItems.getNumber(), threadItems.getSize(), threadItems.getTotalElements(),
-                threadItems.getTotalPages());
-        PageResponse<SearchResultsDto.PostWithThreadDto> postPage = emptyPage();
-        if (!filters.titlesOnly()) {
-            Page<SearchResultsDto.PostWithThreadDto> posts = toPostResults(postRepository.findAll(
-                    SearchSpecifications.posts(pattern, categoryId, filters),
-                    PageRequest.of(0, MAX_RESULTS, SearchSpecifications.postSort(filters.order()))),
-                    viewerUsername);
-            postPage = new PageResponse<>(posts.getContent(), posts.getNumber(), posts.getSize(),
-                    posts.getTotalElements(), posts.getTotalPages());
-        }
-        PageResponse<MemberCardDto> memberPage = filters.titlesOnly() || categoryId != null
+        String query = requireQuery(rawQuery);
+        List<String> terms = SearchAnalyzer.queryTerms(query);
+        SearchIndexQuery.Scope scope = new SearchIndexQuery.Scope(filters.categoryId(), filters.since(), null,
+                filters.order(), MAX_RESULTS);
+        PageResponse<ThreadListItemDto> threadPage = searchThreads(terms, scope);
+        PageResponse<SearchResultsDto.PostWithThreadDto> postPage = filters.titlesOnly()
+                ? emptyPage() : searchPosts(terms, scope, viewerUsername);
+        PageResponse<MemberCardDto> memberPage = filters.titlesOnly() || filters.categoryId() != null
                 ? emptyPage() : searchMembers(query);
         return new SearchResultsDto(query, threadPage, postPage, memberPage);
     }
 
+    private String requireQuery(String rawQuery) {
+        String query = normalizeQuery(rawQuery);
+        if (query.length() < MIN_QUERY_LENGTH) {
+            throw new BadRequestException("La búsqueda necesita al menos {0} caracteres.", MIN_QUERY_LENGTH);
+        }
+        // S-24: the index query grows with every term (one predicate and one
+        // CASE branch each); a URL-sized query would compile hundreds of them.
+        if (query.length() > MAX_QUERY_LENGTH) {
+            throw new BadRequestException("La búsqueda no puede superar los {0} caracteres.", MAX_QUERY_LENGTH);
+        }
+        if (SearchAnalyzer.queryTerms(query).size() > MAX_QUERY_TERMS) {
+            throw new BadRequestException("La búsqueda admite como mucho {0} palabras.", MAX_QUERY_TERMS);
+        }
+        return query;
+    }
+
+    private ForumUser requireAuthor(String rawUsername) {
+        return userRepository.findByUsernameIgnoreCase(rawUsername.trim())
+                // A deleted account is a tombstone: neither its card nor its
+                // messages are searchable, as in every other public listing.
+                .filter(found -> !found.isDeleted())
+                .orElseThrow(() -> new NotFoundException("Miembro", rawUsername.trim()));
+    }
+
+    private static String normalizeQuery(String rawQuery) {
+        return rawQuery == null ? "" : rawQuery.trim();
+    }
+
     private static <T> PageResponse<T> emptyPage() {
-        return new PageResponse<>(java.util.List.of(), 0, MAX_RESULTS, 0, 0);
+        return new PageResponse<>(List.of(), 0, MAX_RESULTS, 0, 0);
     }
 
-    private String normalizeQuery(String rawQuery) {
-        if (rawQuery == null) {
-            return "";
-        }
-        return rawQuery.trim();
+    private static <T> PageResponse<T> toResponse(Page<T> page) {
+        return new PageResponse<>(page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(),
+                page.getTotalPages());
     }
 
-    private PageResponse<ThreadListItemDto> searchThreads(String pattern) {
-        Page<ForumThread> byTitle = threadRepository.searchByTitle(pattern, newestFirst(MAX_RESULTS));
-        java.util.List<ForumThread> merged = mergedThreadMatches(byTitle, pattern, MAX_RESULTS);
-        long total = byTitle.getTotalElements() + (merged.size() - byTitle.getContent().size());
-        java.util.List<ThreadListItemDto> items = threadService.toListItems(merged);
-        int totalPages = (int) Math.max(1, Math.ceil(total / (double) MAX_RESULTS));
-        return new PageResponse<>(items, 0, MAX_RESULTS, total, totalPages);
+    private PageResponse<MemberCardDto> cardOf(ForumUser author) {
+        return new PageResponse<>(List.of(userMapper.toCard(author)), 0, 1, 1, 0);
     }
 
-    private static Pageable newestFirst(int limit) {
-        return PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "lastPostAt"));
+    private PageResponse<ThreadListItemDto> searchThreads(List<String> terms, SearchIndexQuery.Scope scope) {
+        SearchIndexQuery.Hits hits = index.threads(terms, scope);
+        Page<ForumThread> page = new PageImpl<>(loadThreads(hits.ids()), pageOf(scope), hits.total());
+        return toResponse(threadService.toListItems(page));
     }
 
-    /**
-     * Threads matching a keyword by title, by carrying a tag with that name
-     * or by living in a forum with that name, newest first, capped to limit.
-     */
-    private java.util.List<ForumThread> mergedThreadMatches(String pattern, int limit) {
-        return mergedThreadMatches(threadRepository.searchByTitle(pattern, newestFirst(limit)), pattern, limit);
+    private PageResponse<SearchResultsDto.PostWithThreadDto> searchPosts(List<String> terms,
+            SearchIndexQuery.Scope scope, String viewerUsername) {
+        SearchIndexQuery.Hits hits = index.posts(terms, scope);
+        List<Post> posts = hits.ids().isEmpty() ? List.of()
+                : inOrder(hits.ids(), postRepository.findWithThreadAndCategoryByIdIn(hits.ids()), Post::getId);
+        Page<Post> page = new PageImpl<>(posts, pageOf(scope), hits.total());
+        return toResponse(toPostResults(page, viewerUsername));
     }
 
-    /**
-     * Same merge over a page of title matches the caller already holds: the
-     * full search needs that page for its total and used to run the title
-     * query twice, once for the count and once more inside the merge.
-     */
-    private java.util.List<ForumThread> mergedThreadMatches(Page<ForumThread> byTitle, String pattern,
-            int limit) {
-        Pageable page = newestFirst(limit);
-        // la consulta de etiquetas ya ordena en el propio JPQL: un Sort aquí se
-        // resolvería contra la entidad raíz (ThreadTag) y fallaría
-        Pageable unsorted = PageRequest.of(0, limit);
-        java.util.List<ForumThread> merged = new ArrayList<>(byTitle.getContent());
-        if (merged.size() < limit) {
-            Set<Long> seen = new HashSet<>();
-            merged.forEach(thread -> seen.add(thread.getId()));
-            for (ForumThread extra : threadTagRepository.searchThreadsByTagPattern(pattern, unsorted)) {
-                if (merged.size() >= limit) {
-                    break;
-                }
-                if (seen.add(extra.getId())) {
-                    merged.add(extra);
-                }
-            }
-            for (ForumThread extra : threadRepository.searchByCategoryName(pattern, page)) {
-                if (merged.size() >= limit) {
-                    break;
-                }
-                if (seen.add(extra.getId())) {
-                    merged.add(extra);
-                }
-            }
-            if (merged.size() > 1) {
-                merged.sort(Comparator.comparing(ForumThread::getLastPostAt,
-                        Comparator.nullsLast(Comparator.naturalOrder())).reversed());
+    private List<ForumThread> loadThreads(List<Long> ids) {
+        return ids.isEmpty() ? List.of()
+                : inOrder(ids, threadRepository.findWithAuthorAndCategoryByIdIn(ids), ForumThread::getId);
+    }
+
+    private static Pageable pageOf(SearchIndexQuery.Scope scope) {
+        return PageRequest.of(0, scope.limit());
+    }
+
+    /** The index ranks; the entity load does not keep that order, so it is restored here. */
+    private static <T> List<T> inOrder(List<Long> ids, List<T> loaded, Function<T, Long> idOf) {
+        Map<Long, T> byId = new HashMap<>();
+        loaded.forEach(item -> byId.put(idOf.apply(item), item));
+        List<T> ordered = new ArrayList<>(ids.size());
+        for (Long id : ids) {
+            T item = byId.get(id);
+            if (item != null) {
+                ordered.add(item);
             }
         }
-        return merged;
-    }
-
-    private PageResponse<SearchResultsDto.PostWithThreadDto> searchPosts(String pattern, String viewerUsername) {
-        Page<SearchResultsDto.PostWithThreadDto> posts = toPostResults(postRepository
-                .searchByContent(pattern, PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "createdAt"))),
-                viewerUsername);
-        return new PageResponse<>(posts.getContent(), posts.getNumber(), posts.getSize(), posts.getTotalElements(),
-                posts.getTotalPages());
+        return ordered;
     }
 
     private PageResponse<MemberCardDto> searchMembers(String rawQuery) {
         Pageable pageable = PageRequest.of(0, MAX_RESULTS, Sort.by(Sort.Direction.DESC, "postCount"));
         Page<ForumUser> members = userRepository.findByUsernameContainingIgnoreCase(rawQuery, pageable);
-        java.util.Map<Long, MemberCardDto> cards = userMapper.toCards(members.getContent());
-        return new PageResponse<>(members.map(member -> cards.get(member.getId())).getContent(),
-                members.getNumber(), members.getSize(), members.getTotalElements(), members.getTotalPages());
+        Map<Long, MemberCardDto> cards = userMapper.toCards(members.getContent());
+        return toResponse(members.map(member -> cards.get(member.getId())));
     }
 
     /**

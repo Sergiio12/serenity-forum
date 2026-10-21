@@ -52,4 +52,22 @@ public class LatestPostFinder {
         }
         return latest;
     }
+
+    /**
+     * One query for a whole listing: the opening message of every given
+     * thread that a listing may preview, keyed by thread id. Openings in the
+     * quarantine, deleted or marked as sensitive content are absent.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Post> previewableOpeningsByThread(Collection<ForumThread> threads) {
+        if (threads.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = threads.stream().map(ForumThread::getId).toList();
+        Map<Long, Post> openings = new HashMap<>();
+        for (Post post : posts.findPreviewableOpeningsByThreadIds(ids)) {
+            openings.put(post.getThread().getId(), post);
+        }
+        return openings;
+    }
 }

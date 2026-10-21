@@ -19,21 +19,24 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { excerptAround, highlightTerms } from '../../shared/rich-text';
+import { tk } from '../../core/i18n/i18n.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Time windows offered by the filter row, in the order they are shown. */
 const WINDOWS: ReadonlyArray<{ value: SearchWindow | ''; label: string }> = [
-  { value: '', label: 'Cualquier fecha' },
-  { value: 'day', label: 'Último día' },
-  { value: 'week', label: 'Última semana' },
-  { value: 'month', label: 'Último mes' },
-  { value: 'year', label: 'Último año' },
+  { value: '', label: tk('Cualquier fecha') },
+  { value: 'day', label: tk('Último día') },
+  { value: 'week', label: tk('Última semana') },
+  { value: 'month', label: tk('Último mes') },
+  { value: 'year', label: tk('Último año') },
 ];
 
-/** Orderings offered by the filter row. */
+/** Orderings offered by the filter row; relevance is what the API does when none is sent. */
 const ORDERS: ReadonlyArray<{ value: SearchOrder; label: string }> = [
-  { value: 'newest', label: 'Actividad reciente' },
-  { value: 'oldest', label: 'Más antiguos primero' },
-  { value: 'replies', label: 'Más respuestas' },
+  { value: 'relevance', label: tk('Relevancia') },
+  { value: 'newest', label: tk('Actividad reciente') },
+  { value: 'oldest', label: tk('Más antiguos primero') },
+  { value: 'replies', label: tk('Más respuestas') },
 ];
 
 /**
@@ -42,7 +45,7 @@ const ORDERS: ReadonlyArray<{ value: SearchOrder; label: string }> = [
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [RouterLink, FormsModule, LowerCasePipe, AvatarComponent, RelativeTimePipe, AppIconComponent, TagChipComponent, BreadcrumbsComponent],
+  imports: [TPipe, RouterLink, FormsModule, LowerCasePipe, AvatarComponent, RelativeTimePipe, AppIconComponent, TagChipComponent, BreadcrumbsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',
@@ -61,7 +64,7 @@ export class SearchComponent implements OnInit {
   /** True when at least one filter narrows the search: shows the reset link. */
   readonly filtering = computed(() => {
     const f = this.filters();
-    return Boolean(f.category || f.since || f.in === 'titles' || (f.order && f.order !== 'newest'));
+    return Boolean(f.category || f.since || f.in === 'titles' || (f.order && f.order !== 'relevance'));
   });
   /** Name of the forum currently filtered, for the subtitle. */
   readonly filteredForum = computed(() => {
@@ -216,7 +219,7 @@ export class SearchComponent implements OnInit {
         category: f.category ?? null,
         since: f.since ?? null,
         in: f.in === 'titles' ? 'titles' : null,
-        order: f.order && f.order !== 'newest' ? f.order : null,
+        order: f.order && f.order !== 'relevance' ? f.order : null,
       },
       replaceUrl: true,
     });
@@ -315,7 +318,7 @@ function readFilters(category: string | null, since: string | null, scope: strin
   if (scope === 'titles') {
     filters.in = 'titles';
   }
-  if (ORDERS.some((option) => option.value === order) && order !== 'newest') {
+  if (ORDERS.some((option) => option.value === order) && order !== 'relevance') {
     filters.order = order as SearchOrder;
   }
   return filters;

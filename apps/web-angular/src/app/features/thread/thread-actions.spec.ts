@@ -100,6 +100,7 @@ describe('ThreadComponent — reacciones y respuesta', () => {
           useValue: {
             isAuthenticated: () => authed,
             isStaff: () => false,
+            canModerateContent: () => false,
             isAdmin: () => false,
             user: () => (authed ? AUTHOR : null),
           },
@@ -122,7 +123,6 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     http.expectOne('/api/threads/7/similar?limit=5').flush([]);
     fixture.detectChanges();
     http.match((req) => req.url.endsWith('/summary')).forEach((req) => req.flush(MAP_SUMMARY));
-    http.expectOne('/api/prefixes').flush([]);
     fixture.detectChanges();
     return fixture.componentInstance;
   };
@@ -285,6 +285,65 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     fixture.detectChanges();
     expect(component.reactorsFor()).toBeNull();
     expect((fixture.nativeElement as HTMLElement).querySelector('app-reactors-dialog')).toBeNull();
+  });
+
+  it('el menú «…» sobrevive a los clics dentro de su anclaje y se cierra con cualquier otro', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector('.menu-anchor button') as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+    expect(component.menuFor()).not.toBeNull();
+
+    // A click on an item inside the anchor bubbles to the document without closing the menu by itself.
+    component.onDocumentClick({ target: root.querySelector('.post-menu') } as unknown as Event);
+    expect(component.menuFor()).not.toBeNull();
+
+    component.onDocumentClick({ target: root.querySelector('h1') } as unknown as Event);
+    expect(component.menuFor()).toBeNull();
+  });
+
+  it('el selector de reacciones se abre con un clic real y sobrevive al burbujeo hasta el documento', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector('.picker-btn') as HTMLButtonElement;
+    // Un clic de verdad: el (click) del botón abre y el mismo evento llega a document:click.
+    trigger.click();
+    fixture.detectChanges();
+    expect(component.reactionPickerFor()).not.toBeNull();
+    expect(root.querySelector('.picker')).not.toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    // Un clic fuera del anclaje sí lo cierra.
+    (root.querySelector('h1') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(component.reactionPickerFor()).toBeNull();
+    expect(root.querySelector('.picker')).toBeNull();
+  });
+
+  it('Escape o elegir una reacción cierran el selector y devuelven el foco a su botón', () => {
+    const component = create();
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector('.picker-btn') as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+    const option = root.querySelector('.picker-option') as HTMLButtonElement;
+    option.focus();
+    expect(document.activeElement).toBe(option);
+
+    component.onEscape();
+    fixture.detectChanges();
+    expect(root.querySelector('.picker')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    // Elegir una opción también cierra y vuelve al botón, no a <body>.
+    trigger.click();
+    fixture.detectChanges();
+    (root.querySelector('.picker-option') as HTMLButtonElement).focus();
+    component.react(postOf(component, 5), 'LIKE');
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(trigger);
+    http.expectOne((req) => req.url.endsWith('/react')).flush({ reactionScore: 1, myReaction: 'LIKE', reactions: [{ type: 'LIKE', count: 1 }] });
   });
 
   it('un fallo deja el mensaje EXACTAMENTE como estaba y avisa', () => {

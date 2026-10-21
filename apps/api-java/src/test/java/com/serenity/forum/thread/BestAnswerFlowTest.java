@@ -21,8 +21,8 @@ class BestAnswerFlowTest extends BaseIntegrationTest {
     void threadAuthorMarksSolvesAndClearsTheBestAnswer() throws Exception {
         String author = registerNamed("asker");
         String helper = registerNamed("helper");
-        String authorToken = login(author, "Password123");
-        String helperToken = login(helper, "Password123");
+        String authorToken = login(author, "Serenidad123");
+        String helperToken = login(helper, "Serenidad123");
 
         long threadId = createThread(authorToken, "desahogo", "¿Cómo marco una solución?",
                 "Abro esta pregunta para comprobar la mejor respuesta");
@@ -32,7 +32,7 @@ class BestAnswerFlowTest extends BaseIntegrationTest {
 
         // Un miembro ajeno no puede marcarla.
         String stranger = registerNamed("onlooker");
-        postAs("/api/threads/" + threadId + "/best-answer/" + answerId, login(stranger, "Password123"), null)
+        postAs("/api/threads/" + threadId + "/best-answer/" + answerId, login(stranger, "Serenidad123"), null)
                 .andExpect(status().isForbidden());
 
         // El propio autor del hilo sí.
@@ -68,7 +68,7 @@ class BestAnswerFlowTest extends BaseIntegrationTest {
     @Test
     void boardSortingAndTrendingListThreads() throws Exception {
         String author = registerNamed("sorter");
-        String token = login(author, "Password123");
+        String token = login(author, "Serenidad123");
 
         long oldThread = createThread(token, "habitos", "Hilo antiguo con muchas vistas",
                 "Simulo un hilo popular antiguo");

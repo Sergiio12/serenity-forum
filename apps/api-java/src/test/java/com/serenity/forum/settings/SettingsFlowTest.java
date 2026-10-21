@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,7 +19,7 @@ class SettingsFlowTest extends BaseIntegrationTest {
     @Test
     void settingsHaveDefaultsAndEveryToggleCanBeSaved() throws Exception {
         String member = registerNamed("tuner");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
 
         getAs("/api/members/me/settings", token)
                 .andExpect(status().isOk())
@@ -49,11 +50,42 @@ class SettingsFlowTest extends BaseIntegrationTest {
     }
 
     @Test
+    void accountLanguageIsOptionalTravelsWithTheSessionAndOnlyAcceptsSpokenOnes() throws Exception {
+        String member = registerNamed("polyglot");
+        String token = login(member, "Serenidad123");
+
+        // Nothing chosen yet: the browser decides on screen, Spanish in the mails.
+        getAs("/api/members/me/settings", token).andExpect(jsonPath("$.lang").value(nullValue()));
+        getAs("/api/auth/me", token).andExpect(jsonPath("$.lang").value(nullValue()));
+
+        putAs("/api/members/me/settings", token, "{\"lang\":\"en\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lang").value("en"));
+        // The choice comes back with the session, so another browser picks it up.
+        getAs("/api/auth/me", token).andExpect(jsonPath("$.lang").value("en"));
+        postAs("/api/auth/login", null,
+                "{\"identifier\":\"" + member + "\",\"password\":\"Serenidad123\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.lang").value("en"));
+
+        // Only languages the forum speaks; a partial update leaves it alone.
+        putAs("/api/members/me/settings", token, "{\"lang\":\"fr\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0]").value("lang: idioma no disponible"));
+        putAs("/api/members/me/settings", token, "{\"lang\":\"en-US\"}").andExpect(status().isBadRequest());
+        putAs("/api/members/me/settings", token, "{\"notifyLikes\":false}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lang").value("en"));
+        // The public card never carries it.
+        getAs("/api/members/" + member, token).andExpect(jsonPath("$.member.lang").doesNotExist());
+    }
+
+    @Test
     void privacyPoliciesBlockDirectMessagesAndWallPosts() throws Exception {
         String owner = registerNamed("hermit");
         String visitor = registerNamed("stranger");
-        String ownerToken = login(owner, "Password123");
-        String visitorToken = login(visitor, "Password123");
+        String ownerToken = login(owner, "Serenidad123");
+        String visitorToken = login(visitor, "Serenidad123");
 
         putAs("/api/members/me/settings", ownerToken,
                 "{\"dmPolicy\":\"NOBODY\",\"wallPolicy\":\"NOBODY\"}")
@@ -82,8 +114,8 @@ class SettingsFlowTest extends BaseIntegrationTest {
     void notificationPreferencesSuppressMentionsAndSignatureToggleHidesSignatures() throws Exception {
         String author = registerNamed("writer");
         String quiet = registerNamed("quiet");
-        String authorToken = login(author, "Password123");
-        String quietToken = login(quiet, "Password123");
+        String authorToken = login(author, "Serenidad123");
+        String quietToken = login(quiet, "Serenidad123");
 
         putAs("/api/members/me", authorToken, "{\"bio\":null,\"location\":null,\"signature\":\"Saludos del foro\"}")
                 .andExpect(status().isOk());
@@ -112,22 +144,22 @@ class SettingsFlowTest extends BaseIntegrationTest {
     @Test
     void passwordChangeVerifiesCurrentAndAllowsLoginWithTheNewOne() throws Exception {
         String member = registerNamed("rotator");
-        String token = login(member, "Password123");
+        String token = login(member, "Serenidad123");
 
         postAs("/api/auth/change-password", token,
                 "{\"currentPassword\":\"MalaActual1\",\"newPassword\":\"NuevaClave123\"}")
                 .andExpect(status().isBadRequest());
 
         postAs("/api/auth/change-password", token,
-                "{\"currentPassword\":\"Password123\",\"newPassword\":\"corta\"}")
+                "{\"currentPassword\":\"Serenidad123\",\"newPassword\":\"corta\"}")
                 .andExpect(status().isBadRequest());
 
         postAs("/api/auth/change-password", token,
-                "{\"currentPassword\":\"Password123\",\"newPassword\":\"NuevaClave123\"}")
+                "{\"currentPassword\":\"Serenidad123\",\"newPassword\":\"NuevaClave123\"}")
                 .andExpect(status().isOk());
 
         postAs("/api/auth/login", null,
-                "{\"identifier\":\"" + member + "\",\"password\":\"Password123\"}")
+                "{\"identifier\":\"" + member + "\",\"password\":\"Serenidad123\"}")
                 .andExpect(status().isUnauthorized());
         postAs("/api/auth/login", null,
                 "{\"identifier\":\"" + member + "\",\"password\":\"NuevaClave123\"}")

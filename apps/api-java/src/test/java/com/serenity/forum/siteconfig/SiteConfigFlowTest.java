@@ -23,7 +23,7 @@ class SiteConfigFlowTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.registrationOpen").value(true));
 
         String member = registerNamed("visitante");
-        putAs("/api/admin/site", login(member, "Password123"),
+        putAs("/api/admin/site", login(member, "Serenidad123"),
                 "{\"siteName\":\"Otro\",\"tagline\":\"x\",\"registrationOpen\":true,"
                         + "\"rulesText\":\"\",\"accessMode\":\"PUBLIC\"}")
                 .andExpect(status().isForbidden());
@@ -40,8 +40,8 @@ class SiteConfigFlowTest extends BaseIntegrationTest {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/auth/register")
                         .contentType("application/json")
-                        .content("{\"username\":\"rechazado\",\"email\":\"r@test.local\","
-                                + "\"password\":\"Password123\"}"))
+                        .content("{\"ageConfirmed\":true,\"username\":\"rechazado\",\"email\":\"r@test.local\","
+                                + "\"password\":\"Serenidad123\"}"))
                 .andExpect(status().isBadRequest());
 
         // Invalid payloads are rejected by validation.

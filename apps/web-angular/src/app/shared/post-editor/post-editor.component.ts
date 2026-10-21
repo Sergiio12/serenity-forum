@@ -5,6 +5,7 @@ import { MemberCard } from '../../core/models/api.models';
 import { ForumApi } from '../../core/forum-api.service';
 import { AppIconComponent } from '../icon/icon.component';
 import { renderRichText } from '../rich-text';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 // Prefijos únicos por instancia: un hilo puede mostrar varios editores a la vez.
 let nextEditorId = 0;
@@ -17,33 +18,33 @@ let nextEditorId = 0;
 @Component({
   selector: 'app-post-editor',
   standalone: true,
-  imports: [FormsModule, AppIconComponent],
+  imports: [TPipe, FormsModule, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="post-editor">
-      <div class="editor-toolbar" role="toolbar" aria-label="Formato del mensaje">
-        <button class="tool-btn" type="button" title="Negrita" (click)="wrapSelection('**')" aria-label="Negrita">
+      <div class="editor-toolbar" role="toolbar" [attr.aria-label]="'Formato del mensaje' | t">
+        <button class="tool-btn" type="button" [attr.title]="'Negrita' | t" (click)="wrapSelection('**')" [attr.aria-label]="'Negrita' | t">
           <app-icon name="bold" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Cursiva" (click)="wrapSelection('*')" aria-label="Cursiva">
+        <button class="tool-btn" type="button" [attr.title]="'Cursiva' | t" (click)="wrapSelection('*')" [attr.aria-label]="'Cursiva' | t">
           <app-icon name="italic" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Cita" (click)="prefixLines('> ')" aria-label="Cita">
+        <button class="tool-btn" type="button" [attr.title]="'Cita' | t" (click)="prefixLines('> ')" [attr.aria-label]="'Cita' | t">
           <app-icon name="quote" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Código" (click)="wrapSelection('\`')" aria-label="Código">
+        <button class="tool-btn" type="button" [attr.title]="'Código' | t" (click)="wrapSelection('\`')" [attr.aria-label]="'Código' | t">
           <app-icon name="code" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Lista" (click)="prefixLines('- ')" aria-label="Lista">
+        <button class="tool-btn" type="button" [attr.title]="'Lista' | t" (click)="prefixLines('- ')" [attr.aria-label]="'Lista' | t">
           <app-icon name="list" [size]="14" />
         </button>
-        <button class="tool-btn" type="button" title="Mencionar a alguien" (click)="insertAtCursor('@')" aria-label="Mencionar">
+        <button class="tool-btn" type="button" [attr.title]="'Mencionar a alguien' | t" (click)="insertAtCursor('@')" [attr.aria-label]="'Mencionar' | t">
           <app-icon name="at" [size]="14" />
         </button>
         <span class="spacer"></span>
         <button class="tool-btn preview-toggle" type="button" (click)="preview.set(!preview())"
-                [class.active]="preview()" aria-label="Vista previa">
-          <app-icon name="eye" [size]="14" /> Vista previa
+                [class.active]="preview()" [attr.aria-label]="'Vista previa' | t">
+          <app-icon name="eye" [size]="14" /> {{ 'Vista previa' | t }}
         </button>
       </div>
 
@@ -51,15 +52,21 @@ let nextEditorId = 0;
         <div class="editor-preview" [innerHTML]="renderedValue()"></div>
       } @else {
         <textarea #box [id]="inputId() || uid + '-box'" [rows]="rows()" [placeholder]="placeholder()" [(ngModel)]="value"
-                  aria-haspopup="listbox"
+                  [attr.maxlength]="maxLength()" [attr.aria-label]="label() || null" aria-haspopup="listbox"
                   [attr.aria-expanded]="suggestions().length > 0"
                   [attr.aria-controls]="suggestions().length > 0 ? uid + '-mentions' : null"
                   [attr.aria-activedescendant]="suggestions().length > 0 ? uid + '-mention-' + activeSuggestion() : null"
                   (input)="onInput()" (keydown)="onKeydown($event)"></textarea>
       }
 
+      @if (nearLimit()) {
+        <span class="editor-count" [class.over]="value().length > maxLength()!" aria-live="polite">
+          {{ value().length }}/{{ maxLength() }}
+        </span>
+      }
+
       @if (suggestions().length > 0) {
-        <ul class="mention-list" role="listbox" aria-label="Miembros" [id]="uid + '-mentions'">
+        <ul class="mention-list" role="listbox" [attr.aria-label]="'Miembros' | t" [id]="uid + '-mentions'">
           @for (option of suggestions(); track option.username; let i = $index) {
             <li role="option" [id]="uid + '-mention-' + i" [attr.aria-selected]="i === activeSuggestion()"
                 [class.active]="i === activeSuggestion()" (mousedown)="pickSuggestion(option.username)">
@@ -82,6 +89,19 @@ export class PostEditorComponent {
    * gives the label nothing to focus.
    */
   readonly inputId = input('');
+  /**
+   * Accessible name of the textarea when no `<label for>` points at it (a
+   * reply box, the wall composer, the signature). A placeholder is not a
+   * name: it vanishes as soon as the person types.
+   */
+  readonly label = input('');
+  /**
+   * Ceiling the API enforces on this text, when the caller knows it: the
+   * textarea stops accepting characters there and a counter appears once the
+   * text is close. The toolbar can still paste past it; the server has the
+   * last word either way.
+   */
+  readonly maxLength = input<number | null>(null);
   readonly saveShortcut = output<void>();
 
   protected readonly uid = 'post-editor-' + nextEditorId++;
@@ -89,6 +109,11 @@ export class PostEditorComponent {
   protected readonly suggestions = signal<MemberCard[]>([]);
   protected readonly activeSuggestion = signal(0);
   protected readonly renderedValue = computed(() => renderRichText(this.value()));
+  /** Show the counter from 80 % of the ceiling, so it does not nag a short note. */
+  protected readonly nearLimit = computed(() => {
+    const max = this.maxLength();
+    return max !== null && max > 0 && this.value().length >= max * 0.8;
+  });
 
   private readonly api = inject(ForumApi);
   private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');

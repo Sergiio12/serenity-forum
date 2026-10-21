@@ -18,10 +18,23 @@ PYTHONPATH=tools/a11y-audit/src python3 -m serenity_a11y_audit
 
 # Informe para máquinas
 PYTHONPATH=tools/a11y-audit/src python3 -m serenity_a11y_audit --format json
+
+# Campos de formulario sin nombre accesible en las plantillas de la SPA
+PYTHONPATH=tools/a11y-audit/src python3 -m serenity_a11y_audit fields [--templates DIR]
 ```
 
 Salida `0` si la política se cumple, `1` con algún par por debajo del suelo
 (o política caducada), `2` ante uso incorrecto — encadenable en la CI.
+
+`fields` (U-55) recorre las plantillas `.html` y los componentes `.ts` (sin
+pruebas) y lista cada `<input>`, `<textarea>`, `<select>` o `<app-post-editor>`
+sin nombre: ni `<label for>` hacia su `id`, ni `<label>` alrededor, ni
+`aria-label`/`aria-labelledby`/`title` (fijos o enlazados), ni `inputId`/`label`
+en el editor. El placeholder no cuenta. Casillas, radios y campos ocultos
+quedan fuera. Señala también (U-56) los `<button>` sin texto dentro (ni
+interpolación, ni `<ng-content>`) que no lleven `aria-label`/`aria-labelledby`/
+`title`, y todo `role="dialog"` sin nombre. `make a11y-check` lo encadena tras
+el contraste.
 
 ### Qué sabe hacer el motor (y qué no)
 

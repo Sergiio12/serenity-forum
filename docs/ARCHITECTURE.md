@@ -6,14 +6,14 @@ Complemento de `README.md` (instalación y funcionalidades) y `API.md` (contrato
 ## Visión general
 
 ```
-Navegador (Angular 19, SPA)
+Navegador (Angular 22, SPA)
    │  /api/** vía proxy de desarrollo (proxy.conf.json)
    ▼
 Spring Boot 3.5 (Tomcat embebido, :8080)
    │  Controladores REST → Servicios (@Transactional) → Repositorios (Spring Data JPA)
    │                                                    │
    │  Spring Security: filtro JWT + reglas por ruta     ▼
-   │  Flyway: migraciones V1–V45                H2 embebida (fichero)
+   │  Flyway: migraciones V1–V46                H2 embebida (fichero)
    ▼
 Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 ```
@@ -24,7 +24,7 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | -- | -------- | ------------- |
 | V1 | Monolito Spring Boot único | Un foro comunitario no necesita microservicios; un despliegue, una base, cero orquestación. |
 | V2 | Java 21 LTS + Spring Boot 3.5 | Soporte largo plazo; el stack más maduro para APIs transaccionales. |
-| V3 | Angular 19 standalone + signals | Componentes sin módulos Ng, estado reactivo sin librerías externas. |
+| V3 | Angular 22 standalone + signals | Componentes sin módulos Ng, estado reactivo sin librerías externas; se sube una versión mayor cada vez, con la suite completa como red (ADR 0017). |
 | V4 | H2 embebida en fichero | Cero infraestructura: la base vive en `apps/api-java/data/`, se copia y se borra sin ceremonia. El dialecto `MODE=LEGACY` mantiene compatibilidad. |
 | V5 | Flyway con migraciones inmutables | El esquema evoluciona con ficheros `V{n}__*.sql` que nunca se editan tras aplicarse: cualquier base antigua se pone al día sola al arrancar. |
 | V6 | JWT sin estado + BCrypt | Escala sin sesiones de servidor; contraseñas con factor de trabajo estándar. |
@@ -46,13 +46,14 @@ Estado del foro: usuarios, hilos, mensajes, trofeos, denuncias…
 | V29 | Diario de eventos único | `event_journal` con canal, nivel, actor, IP y `correlation_id`. Retirada en V35: era un espejo de `audit_log` y `moderation_log` sin ningún lector. La correlación que aportaba viaja ahora en el detalle de `audit_log`. |
 | V30–V32 | Claves públicas antes que PK | Las URL de contenido nombran por `public_key` (UUID con backfill): hilos y conversaciones (V30), posts (V31) y muro de perfil (V32); los `*Refs` aceptan la referencia dual —clave desde el navegador, PK desde consolas staff— así la superficie pública no enumera ni adivina. |
 | — | Límites anti-abuso en la propia app | Además del muro de autenticación por IP, el sondeo de nombres (60/h/IP) y los canales de creación por cuenta (hilos 5/h, respuestas 60/h, muro 30/h, privados 120/h, reportes 10/h) cortan el spray de spam sino de que comprometida una cuenta; toda paginación pasa por `Pagination.limited` (techo 100). El SSE se abre con tickets de un uso ligados a la cuenta, nunca con el token en la URL. |
+| — | Presupuesto de consultas por página | Cada listado cuesta un número fijo de sentencias SQL, sea cual sea su número de filas: las relaciones que la página pinta viajan con la consulta principal (`join fetch` con `countQuery` propia), las fichas de miembro se leen con `UserMapper.toCards` (una lectura de ajustes para toda la página, nunca `toCard` dentro de un bucle) y lo que no cabe en el join se resuelve por lotes (`findWithRelationsByIdIn`, `findOpeningPosts`, `findLatestByConversationIdIn`). `QueryBudgetTest`, `ListingQueryBudgetTest` y `WidgetQueryBudgetTest` miden con las estadísticas de Hibernate y fijan el presupuesto medido de cada página; una vuelta a «una consulta por fila» falla en CI. |
 | V18 | Monorepo `apps/` + `tools/` | Las aplicaciones desplegables viven en `apps/` y el software propio que no se despliega, en `tools/`. El nombre de cada aplicación dice primero el rol y después el lenguaje (`api-java`, `web-angular`): con varios lenguajes en el repositorio, el sufijo evita tener que abrir el directorio para saber con qué se compila. Las herramientas se llaman por lo que hacen, no por cómo están escritas. |
 
 ## Estructura del repositorio y nombres de directorio
 
 ```
 apps/api-java/        API REST: Spring Boot 3.5, Java 21, H2 + Flyway
-apps/web-angular/     SPA: Angular 19 standalone, signals, SCSS propio
+apps/web-angular/     SPA: Angular 22 standalone, signals, SCSS propio
 technical-audit-rs/   módulo EXTERNO de auditoría técnica (Rust, sin crates): otro proceso,
                       otra base de datos (SQLite), otra autenticación. No es una aplicación
                       del producto y por eso no vive en apps/: la administración funcional
@@ -114,27 +115,246 @@ Lo que sí es decisión de arquitectura:
 
 ## Paquetes del backend (`com.serenity.forum`)
 
-**32 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
+**39 paquetes, uno por dominio** (V7): cada uno con sus controladores, servicios,
 repositorios y DTOs, así que un cambio de una funcionalidad toca un paquete. El
 inventario está en el `README`; la tabla que había aquí era otra copia y había
 perdido cuatro paquetes (`access`, `mood`, `security`, `tag`).
 
-De esos 32, dos son decisiones documentadas aparte y conviene no leerlos como un
+De esos 39, cuatro son decisiones documentadas aparte y conviene no leerlos como un
 paquete más: **`moderation`** aplica el límite de roles del ADR 0007 (lo confidencial
 y la configuración, ADMIN; las consolas de trabajo, staff) y atraviesa hilos,
 mensajes, muro, conversaciones y usuarios; **`audit`** implementa el ADR 0006, con
 `/api/admin/records/**` consultando por **SQL nativo** las filas que el filtro de
-visibilidad ya no carga.
+visibilidad ya no carga; **`ai`** es el puerto de IA del ADR 0014; **`openapi`** genera
+el contrato del ADR 0015.
+
+### Puerto de IA (`ai`, ADR 0014)
+
+No hay «módulo de IA»: hay una identidad (`AiProvider`: id, `AiLocality`
+LOCAL/EXTERNAL, capacidades) y una única puerta por la que se le llama
+(`AiGateway`). La puerta no conoce la tarea; impone lo que toda tarea debe
+respetar: presupuesto de tiempo por llamada (`serenity.ai.timeout-millis`),
+hilos acotados, cortacircuitos por proveedor (N fallos seguidos lo apartan una
+ventana; una sonda lo readmite), *fallback* obligatorio —quien llama siempre
+recibe respuesta— y contadores sin contenido. En el arranque **rechaza** cualquier
+proveedor `EXTERNAL` mientras `serenity.ai.allow-external` sea falso: un
+proveedor que saque texto del servidor es una decisión escrita del propietario,
+no una dependencia que alguien añade.
+
+Los puertos de dominio los define quien los consume, no el paquete `ai`:
+`safety.RiskClassifier extends AiProvider` es el primero (capacidad
+`RISK_CLASSIFICATION`). La implementación que se envía es `LocalRiskClassifier`
+(`local-rules`): lee el léxico curado por la administración y mira las palabras
+alrededor de cada coincidencia (`RiskCues`: negación en las tres palabras
+anteriores, tono de broma en la misma frase o la siguiente). Solo puede **bajar**
+una señal alta a media cuando *todas* las coincidencias están atenuadas; nunca
+inventa vocabulario, nunca sube severidad, nunca bloquea. `SafetyScreener` es lo
+que llama el resto del dominio: pasa por la puerta y, si el clasificador no
+responde a tiempo, contesta el léxico a secas. Cada señal guarda quién produjo el
+veredicto (`assessed_by`) y una frase para quien revisa (`assessment_note`), así
+la cola enseña cuándo intervino una regla automática. Las demás capacidades
+(moderación, recomendación, *embeddings*, asistente) se añadirán al enum cuando
+exista un consumidor, no antes.
+
+### Pausa de bienestar (`user`, `notification`, ADR 0016)
+
+Una sola columna (`user_settings.quiet_until`, V48) y una regla: mientras está en el
+futuro, `NotificationService` **guarda** cada notificación social (`NotificationType.isSocial()`:
+respuestas, menciones, reacciones, mensajes, muro, seguidores, soluciones, etiquetas)
+pero no la empuja por SSE ni por Web Push; las de seguridad y moderación se entregan
+siempre. `SelfDto.quietUntil` se lo cuenta a la SPA en cada arranque y la cabecera
+esconde los contadores (campana, mensajes, racha de ánimo). Nada se borra ni al pausar
+ni al reanudar: al terminar, lo acumulado está en la campana con su recuento. La API
+limita la petición a 30 días y la persona puede terminarla antes desde Ajustes.
+
+### Resumen semanal por correo (`mail`, ADR 0024)
+
+El único correo que envía el foro, y solo a quien lo pidió dos veces. `OutboundMail` es el
+puerto (`SmtpOutboundMail` con Jakarta Mail cuando hay `serenity.mail.host`,
+`DisabledOutboundMail` si no; `MailConfiguration` elige a mano). `EmailDigestService` lleva
+la suscripción —pendiente al pedirla desde Ajustes, activa solo con el enlace firmado del
+correo, baja sin sesión desde el enlace de cada resumen—, `MailTokenService` firma esos
+enlaces (HMAC-SHA256, clave derivada del secreto JWT, sin tabla), `EmailDigestComposer`
+escribe el texto plano con titulares públicos (hilos vigilados con respuestas, hilos nuevos en
+etiquetas vigiladas, lo más comentado; nada privado, nada de extractos; vacío = sin correo) y
+`EmailDigestScheduler` lo envía los lunes si `serenity.mail.digest.enabled`, acotado y
+destinatario a destinatario. La baja de cuenta (ADR 0018) borra la fila y su historial.
+
+### Índice de búsqueda propio (`search`, ADR 0025)
+
+El buscador de hilos y mensajes no recorre `LIKE %q%` sobre las tablas: lee dos tablas
+invertidas (`search_thread_terms`, `search_post_terms`) sin ninguna dependencia nueva.
+`SearchAnalyzer` es el contrato de los dos lados (documento y consulta): minúsculas, sin
+acentos, troceo por letras y dígitos, lista corta de palabras vacías en castellano y raíz
+ligera de plural; `VERSION` cambia cuando cambia su salida y el arranque reconstruye el
+índice si el guardado (`search_index_state`) lo construyó otra versión. `SearchIndexWriter`
+reescribe las filas de un documento leyéndolo de su tabla (título, nombre del foro, etiquetas
+y sinónimos para el hilo; el texto para el mensaje) con un *upsert* por motor (`SearchSql`:
+`MERGE` en H2, `ON CONFLICT` en PostgreSQL). `SearchIndexListener` es un oyente de Hibernate
+(`PostInsert/Update/Delete`) que anota los ids que toca cada transacción —solo si cambió una
+propiedad indexada— y los reescribe en la **misma conexión justo antes del commit**
+(`BeforeTransactionCompletionProcess`, después del *flush*): un *rollback* se lleva también
+el índice y ningún punto de escritura tiene que acordarse de él. `SearchIndexQuery` responde
+página y total en una sola sentencia (`COUNT(*) OVER ()`), exige **todos** los términos
+(`HAVING` sobre un `CASE` por término), toma el último como prefijo desde tres letras y
+resuelve la visibilidad (borrado, cuarentena, revisión) y los filtros uniendo con las tablas
+de origen, nunca copiándolas al índice. `SearchIndexRebuilder` reconstruye por lotes de 200
+en transacciones cortas al arrancar si hace falta y bajo demanda (`POST /api/admin/search/reindex`).
+Los miembros siguen buscándose por fragmento de nombre, como en el listado.
+
+### Observabilidad por tracción y contrato generado (`observability`, `openapi`, ADR 0015)
+
+La observabilidad técnica se **empuja** al servicio externo de auditoría
+(`TechSignalEmitter`, `TechMetricCollector`; `docs/TECHNICAL-AUDIT.md`) y, desde 2.91.0,
+también se deja **leer**: `GET /api/metrics` escribe el formato de texto de Prometheus a
+mano (`PrometheusText`, cincuenta líneas, R27) con los contadores de vida del proceso que
+`TechMetricCollector` ya llevaba —peticiones, errores por clase, duración acumulada y
+máxima—, la JVM, el tiempo de proceso, el estado de la pasarela de IA por proveedor, los
+rechazos de los límites de ritmo por ámbito (`RateLimiter.rejections()`, desde 2.93.0), la
+versión y, desde 2.129.0 (B-59, `MetricSources`), el pool de conexiones HikariCP por su
+MXBean, el índice de búsqueda (`SearchMetrics`: consultas y su duración desde
+`SearchIndexQuery`, reconstrucciones desde `SearchIndexRebuilder`) y el correo saliente
+(`MailMetrics`, alimentado por `MeteredOutboundMail`, que envuelve al adaptador SMTP). No
+consulta la base de datos. Su puerta es un **token de operador**
+(`serenity.metrics.token`, variable `SERENITY_METRICS_TOKEN`) comparado en tiempo
+constante; sin token la ruta responde 404 y un JWT de ADMIN recibe 403, porque
+administrar el foro no es operar el proceso (ADR 0007).
+
+`GET /api/openapi.json` se construye en la primera petición a partir de
+`RequestMappingHandlerMapping`: `OpenApiDocumentBuilder` recorre las rutas bajo `/api`,
+lee anotaciones de parámetros, cuerpo, `@ResponseStatus` y `produces`, y `SchemaRegistry`
+convierte los `record` en esquemas con nombre (genéricos incluidos:
+`PageResponseThreadListItemDto`) copiando las restricciones de Bean Validation. Qué
+operaciones son públicas lo decide `PublicRoutes`, la **misma lista** que
+`SecurityConfig` aplica, así que el documento no puede afirmar que una ruta es anónima
+sin que lo sea. `ApplicationVersion` es la única lectura de la versión (salud,
+métricas y contrato). La intención, los límites y los ejemplos siguen en `docs/API.md`;
+`api-surface-map` sigue cruzando ese manual con el código.
 
 ## Frontend (`apps/web-angular/src/app`)
 
-Tres capas y ninguna librería de estado ni de componentes: **`core/`** (`ForumApi`
-como capa tipada por la que pasa todo llamado HTTP, `AuthStore` con signals y sesión
-en `sessionStorage`, modelos espejo de los DTO), **`features/`** (una carpeta por
-pantalla, las 23 de carga perezosa) y **`shared/`** (bloques reutilizables; `icon`
-dibuja SVG propios y `icon-audit.spec.ts` exige que todo nombre referenciado exista
-en el catálogo). Estilos con tokens SCSS/CSS, tema oscuro sereno, sin frameworks CSS
-ni de iconos (V10, V11).
+Tres capas y ninguna librería de estado ni de componentes: **`core/`** (las fachadas
+HTTP tipadas, `AuthStore` con signals y sesión en `sessionStorage`, modelos espejo de
+los DTO), **`features/`** (una carpeta por pantalla, las 23 de carga perezosa) y
+**`shared/`** (bloques reutilizables; `icon` dibuja SVG propios y `icon-audit.spec.ts`
+exige que todo nombre referenciado exista en el catálogo). Estilos con tokens
+SCSS/CSS, sin frameworks CSS ni de iconos (V10, V11). La identidad visual («Jardín»,
+ADR 0032) se documenta en `docs/DESIGN.md`: tipografía autohospedada (`styles/_fonts.scss`,
+`assets/fonts/`, OFL), radio hoja, tres ilustraciones SVG propias (`shared/illustration`) y
+movimiento que `prefers-reduced-motion` y el modo calma apagan; el contraste de cada
+tema lo sella `make a11y-check` y las medidas `make ui-audit`.
+
+Todo llamado HTTP pasa por una de tres fachadas de `core/`, repartidas por quién las
+usa y no por recurso: **`ForumApi`** (lo que ve cualquier miembro: foros, hilos,
+mensajes, perfil, búsqueda, notificaciones, y también lo que un miembro hace hacia el
+equipo —denunciar, apelar, consultar su propia sanción—), **`ModerationApi`** (la
+consola del equipo: denuncias, avisos, expulsiones, silencios, aislamientos, notas,
+permisos, cambio de rol y registro de moderación) y **`SafetyApi`** (señales de
+seguridad y su léxico, ADR 0012). Las tres son `providedIn: 'root'` sin estado; cada
+una tiene su `*.spec.ts` de contrato HTTP (`HttpClientTestingModule`), así que mover
+un método entre fachadas no cambia la ruta que ve el servidor. Las pruebas que
+simulan la API con un `useValue` para `ForumApi` sirven el mismo objeto a
+`ModerationApi` con `{ provide: ModerationApi, useExisting: ForumApi }`.
+
+La consola de administración (`features/admin`) reparte sus pestañas entre el
+componente principal (miembros, tablones, configuración, seguridad, registros) y
+componentes hijos autónomos que cargan lo suyo al mostrarse: `word-filters`
+(reglas de automoderación), `safety-terms` (léxico de señales) y `managed-tags`
+(sinónimos y fusiones de etiquetas). Cada uno tiene su `*.component.spec.ts`; los
+estilos compartidos de tablas y bloques de fallo salen de `styles/console`, que cada
+componente incluye con `@use` porque el encapsulado de vistas no los hereda.
+
+La página del hilo (`features/thread`) y la de miembro (`features/profile`) se mantienen
+por debajo del techo de `.guard` (1000 líneas) repartiendo lo que no es la página en
+piezas con dueño: los diálogos de **denuncia** y de **aviso formal** son componentes de
+`shared/` (`report-dialog`, `warn-dialog`) que validan y emiten, de modo que las dos
+páginas enseñan los mismos motivos, el mismo tope de caracteres que la API y la misma
+escalera de puntos que la consola; el editor de **prefijo y etiquetas**
+(`thread-decorate-dialog`) carga el catálogo de prefijos solo al abrirse; las **notas del
+equipo** del perfil (`staff-notes`) se cargan a sí mismas; la aritmética de la página
+—añadir, quitar o sustituir un mensaje, la reacción optimista, la cita sin anidar, las
+medallas— son funciones puras en `thread-page.ts` con su spec; y el teclado de un menú
+contextual es la directiva `appMenuKeys`. La **franja del equipo** (fijar, cerrar,
+renombrar, mover, eliminar, restaurar) es `thread-staff-tools`, que solo existe para el
+staff y devuelve al hilo dos cosas: el hilo tal y como debe verse ahora (`threadChanged`:
+el cambio optimista de un indicador o el hilo renombrado que devolvió la API) o la orden
+de volver a cargar la página (`reloadRequested`: el hilo se movió, desapareció o volvió).
+El padre no sabe nada más; la página del hilo baja así de las 1000 líneas que `make audit`
+impone como techo. En el perfil, el **muro** (`profile-wall`) es el mismo tipo de pieza:
+recibe el nombre del miembro, se carga y se recarga solo cuando ese nombre cambia, y es dueño
+de la publicación, los «me gusta», la edición en línea, la denuncia y los comentarios; las
+fechas en tono de foro y la línea «a X le gusta esto» son funciones puras en
+`profile-format.ts` con su spec. En la consola de moderación, los dos diálogos de sanción
+son piezas con dueño: `new-ban-dialog` (recibe el usuario inicial, valida, llama a la API y
+emite `created`/`cancelled`) y `ban-detail-dialog` (recibe la sanción y el reloj de la consola,
+emite `lift`/`closed`); la aritmética de la ventana de una sanción (`liveSeconds`,
+`remainingLabel`, `originalDuration`, `banProgress`) vive en `sanction-duration.ts` como
+funciones puras con reloj explícito, así la tabla y la ficha cuentan igual. En la consola de
+administración, la pestaña «Registros» es `admin-records`: la consola solo la monta cuando el
+administrador entra en ella y el componente se carga solo, con su propio estado de fallo y
+reintento; es una hoja de lectura sobre la pista de Envers, nada se restaura desde ahí.
+
+El **idioma de la interfaz** (ADR 0026) tiene un solo dueño: `core/i18n/i18n.service.ts`.
+El texto fuente es español y hace de clave —`{{ 'Iniciar sesión' | t }}` en plantilla,
+`this.i18n.t('…', params)` en TypeScript, `tk('…')` para marcar claves en tablas estáticas
+que la plantilla traduce después—; el diccionario inglés (`src/assets/i18n/en.json`) viaja
+dentro del *bundle*, lo que no tiene entrada se muestra en español y el pipe `t` es impuro
+para que el cambio de idioma repinte sin recargar. Los *helpers* puros que componen frases
+(`profile-format.ts`) reciben el traductor como parámetro (`Translate`, con `untranslated`
+por defecto) y las fechas largas usan `i18n.locale()`. Una palabra con dos traducciones
+lleva su contexto en la clave (`'Registro||bitácora'`): en español se muestra solo lo que
+precede a `||`. Sin elección guardada manda el primer idioma de `navigator.languages` que
+el foro hable; la elección (`serenity.lang`, selector en el pie y en Ajustes › Apariencia)
+se recuerda en el navegador y se refleja en `<html lang>`. `tools/i18n-map`
+(`make i18n-check`) exige que cada clave usada esté traducida, que ninguna entrada quede
+huérfana y que una plantilla que empiece a usar `t` no deje texto sin pasar por el pipe;
+`make i18n-report` mide la cobertura (62/62 plantillas desde v2.113.0).
+
+El **idioma de lo que escribe el servidor** (ADR 0027) sigue el mismo contrato desde la
+otra orilla: `common/i18n/ServerMessages` carga `i18n/en.json` del *classpath* —texto
+español como clave— y `RestExceptionHandler.build(status, template, args)` traduce el
+`detail` de cada problema según `Accept-Language` (`I18nConfig`: `es` y `en`, por defecto
+`es`; la SPA envía la cabecera con `core/language.interceptor.ts`). Las excepciones de
+dominio llevan **plantilla y argumentos separados** (`new ConflictException("Ya sigues a
+{0}.", username)`; `getMessage()` sigue siendo el español relleno), un sustantivo traducible
+viaja como `MessageKey` («Usuario» de «{0} no encontrado: {1}») y el relleno es propio
+(`Interpolation`, nunca `MessageFormat`: los datos llegan intactos). Los filtros que
+responden antes de MVC (`SecurityRejectionHandler`, `PrivateModeFilter`) leen la cabecera
+con `ServerMessages.localeOf(request)` y no la `Locale` de la JVM. La puerta es
+`tools/i18n-map server-check` (dentro de `make i18n-check`): lee las fuentes Java, pliega
+constantes y falla ante una clave sin traducir, una entrada huérfana, marcadores que no
+coinciden o **un literal concatenado con una variable**.
+
+El **idioma de la cuenta** (ADR 0028) cierra el hueco de lo que se escribe sin petición
+delante: `user_settings.lang` (V52; nulo = sin elección) se guarda solo cuando la persona
+toca el selector con sesión (`core/i18n/language-preference.service.ts` → `PUT
+/api/members/me/settings`), vuelve en `SelfDto.lang` con el *login* y `GET /api/auth/me`
+—`AuthStore` lo aplica: la cuenta gana al navegador— y `SettingsService.localeOf(user)` da
+el `Locale` con el que `EmailDigestComposer`/`EmailDigestService` traducen la confirmación y
+el resumen semanal con el mismo diccionario.
+
+Las **notificaciones guardadas** (ADR 0030) no se congelan en un idioma:
+`NotificationService.notify(...)` recibe un `notification.Notice` —plantilla española con
+`{n}` más argumentos, `MessageKey` para los sustantivos traducibles— y guarda en la fila el
+español compuesto (`message`, compatibilidad y filas anteriores) junto con `template` y
+`args` (V53, JSON). `GET /api/notifications` compone con el `Locale` de la petición; el
+evento SSE y el *push*, sin petición delante, con el idioma de la cuenta. Los *feeds*
+RSS/ICS traducen sus textos fijos y responden `Vary: Accept-Language`. Los registros de
+moderación se quedan en español a propósito: son evidencia de auditoría y la SPA ya
+traduce sus códigos.
+
+Las **líneas de crisis** tienen un solo dueño: `core/help-country.service.ts` guarda el
+país elegido en la página de ayuda (detección por zona horaria, selector recordado en
+`localStorage`, nunca enviado al servidor) y `shared/crisis-line` (`app-crisis-line`)
+redacta el aviso «¿Necesitas ayuda urgente? Llama al …» con la línea y el número de
+emergencias de ese país. Lo usan el pie, la entrada, la portada, la tarjeta de apoyo
+tras un mensaje difícil, la puerta de sanción y la pista al responder, así que un cambio
+de país —o de número oficial en `core/help-countries.ts`— llega a todos a la vez. Cada
+país puede declarar además una **vía escrita** (`write`: chat, SMS o mensajería de un
+servicio oficial) que la tarjeta de apoyo y la página de ayuda ofrecen como «si prefieres
+escribir»; donde no hay un canal oficial que citar, no se inventa: se muestran solo los
+teléfonos. Los textos que siembra un foro vacío (`DataSeeder`) remiten a esa página en
+lugar de fijar un número.
 
 El inventario pieza por pieza está en el `README`. Se quitó de aquí porque enumeraba
 un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
@@ -144,10 +364,41 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 
 - `SecurityConfig`: rutas públicas de lectura (`GET /api/categories/**`, `GET /api/threads/**`,
   `GET /api/members/**`, `GET /api/prefixes`, `GET /api/tags/**`, `GET /api/presence/**`,
-  `GET /api/feed/**`, `GET /api/stats`…) y el resto autenticado; roles STAFF/ADMIN para
-  moderación y administración.
+  `GET /api/feed/**`, `GET /api/stats`…) y el resto autenticado. `/api/admin/**` y
+  `/api/moderation/**` tienen además su perímetro en `StaffConsoleInterceptor`
+  (`PublicRoutes.STAFF_PREFIXES`, S-27): antes de enlazar argumentos rechaza a quien no sea
+  STAFF/ADMIN ni tenga ningún permiso delegado —no es una regla de rol porque el catálogo
+  permite delegar un permiso a un miembro— y cada controlador pide dentro su permiso
+  granular; `StaffPerimeterTest` recorre todas las rutas mapeadas bajo esos prefijos. Las
+  listas viven en `PublicRoutes`, que también lee el generador de OpenAPI para marcar
+  `security: []`.
+- **Coste acotado por petición** (sexta pasada, S-23…S-26): `RequestBodyLimitFilter` corta
+  todo cuerpo por encima de 2 MiB antes de que nadie lo lea (`413`); la búsqueda admite 200
+  caracteres y 12 palabras; una cuenta mantiene como mucho ocho flujos SSE; las pruebas de
+  credencial dentro de la sesión (contraseña actual, código TOTP) gastan el presupuesto de
+  login de `LoginRateGuard`.
 - `JwtAuthenticationFilter` valida el token en cada petición; el espectador (viewer) se propaga
   a los servicios para **privacidad efectiva** (ignorados, sanciones, muros privados).
+- **Edad mínima** (ADR 0019): dieciséis años, declarados en el alta (`ageConfirmed`) y
+  respetados por la fecha de nacimiento del perfil; `AgePolicy` es el único sitio donde vive
+  el número y `GET /site` lo publica para que la SPA enseñe el mismo que la API exige.
+- **Recuperación del segundo factor** (ADR 0037): sin códigos de respaldo; una administradora
+  restablece el TOTP de quien perdió la app (`DELETE /api/admin/users/{u}/second-factor`,
+  `SecondFactorRecoveryService`: nunca sobre una misma, sesiones fuera, notificación
+  `SECURITY` + correo + `totp_reset`), tras comprobar la identidad por otro canal; la
+  dirección de contacto del equipo (`contactEmail`) se publica en `GET /site` y en la ayuda.
+- **Avisos de seguridad al buzón** (S-30): `AccountSecurityMailer` escribe a la dueña cuando
+  desde una sesión abierta se cambia la contraseña, se activa o desactiva el segundo factor
+  o se pide la baja; mejor esfuerzo (sin remitente o buzón, nada), nunca deshace el cambio.
+- **Derechos sobre los propios datos**: baja de la cuenta pedida por la propia persona
+  (`members/me/deletion`, ADR 0018: contraseña —y segundo factor— para pedirla, 14 días
+  de reflexión con la cuenta en uso y cancelación en un clic, tumba V15 más borrado del
+  diario de ánimo, suscripciones push, marcadores, seguimientos, ignorados, notificaciones,
+  trofeos, visitas, direcciones de acceso y avatar aplicados por
+  `AccountErasureService`, el mismo camino que la baja administrativa) y exportación
+  autoservicio de lo que el miembro aportó e hizo (`export`, ADR 0013; edición 2 con el bloque
+  `activity`): tres descargas al día, solo contenido propio y rastro `data_exported` en `audit_log`. Lo que otros escribieron y
+  el trabajo interno del equipo se atienden como petición de acceso, a mano.
 
 ## Datos: migraciones (Flyway)
 
@@ -188,15 +439,26 @@ un `toast-outlet` que no existe —el real es `feedback-outlet`— y omitía
 | V43     | Agradecimientos independientes: `posts.thanks_count` más `post_thanks`, una fila por miembro y mensaje; conviven con las reacciones y conservan la pista de auditoría de la acción. |
 | V44     | Calendario de la comunidad: `community_events` con fechas zonificadas, cancelación, fuentes externas, borrado lógico y auditoría Envers. |
 | V45     | Wiki ligera por foro: `forum_resources` con páginas de texto plano, UUID público, posición de publicación, enlaces externos opcionales y retirada auditable. |
+| V46     | Señales de apoyo (ADR 0012): `safety_terms` (léxico con gravedad, sembrado, borrado lógico) y `safety_signals` (puntero al contenido, términos, revisión humana, retención). Sin `_aud`: una señal no es un registro cuya historia haya que reconstruir. |
+| V47     | `safety_signals.assessed_by` y `assessment_note` (ADR 0014): quién produjo el veredicto (`lexicon` o el id del clasificador) y la frase que deja a quien revisa. Nulas en señales anteriores y en avisos de miembros. |
+| V48     | `user_settings.quiet_until` (ADR 0016): fin de la pausa de bienestar; nula o pasada, comportamiento normal. |
+| V49     | `users.deletion_requested_at` (ADR 0018): cuándo pidió la baja la propia persona; nula sin petición. La cuenta sigue viva durante los 14 días de reflexión. |
+| V50     | `email_digest_subscriptions` (+ `_aud`, ADR 0024): una fila por miembro que pide el resumen semanal por correo; `confirmed_at` nula hasta que el enlace del correo la completa, `last_sent_at` para el hueco de seis días, borrado lógico en la baja. |
+| V51     | `search_thread_terms`, `search_post_terms`, `search_index_state` (ADR 0025): tabla invertida ligera del buscador propio; una fila por término normalizado y documento (`source` distingue título, etiqueta y foro en los hilos), `ON DELETE CASCADE` desde su documento, sin copiar visibilidad; una fila de estado con la versión del analizador que lo construyó. |
+| V52     | `user_settings.lang` (ADR 0028): idioma elegido por la persona (`es`/`en`); nula sin elección. |
+| V53     | `notifications.template` y `notifications.args` (+ `_aud`, ADR 0030): plantilla española y argumentos JSON con los que se compone el aviso en el idioma de quien lee; nulas en las filas anteriores, que se sirven con `message`. |
+| V54     | `user_settings.show_birthday` (S-06, ADR 0033): si los demás ven el día y el mes de nacimiento, la edad y la entrada del widget de cumpleaños; la fecha completa solo la ve su dueño. Verdadero por defecto. |
+| V55     | `users_aud` pierde `password_hash`, `totp_secret`, `email`, `last_ip`, `birth_date`, `bio`, `location`, `gender`, `signature` y `last_section` (S-17, ADR 0034): el historial responde quién y cuándo, no qué hash o qué correo había. Única migración destructiva de columnas; los campos son `@NotAudited` desde esta versión. |
+| V56     | `users.email_verified_at` (S-18, ADR 0035): nulo mientras el alta espera el enlace de activación; las cuentas existentes se rellenan con `created_at`. Solo se deja vacío cuando hay remitente de correo; la purga de altas sin confirmar lo consulta. |
 
-Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V46`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
+Reglas: una migración nunca se edita tras publicarse; el siguiente cambio de esquema es `V54`. Después de cada migración se regenera `docs/SCHEMA.md`. La acción de agradecer vive en `post.PostThanksService`, separada de `PostReactionService`, para que ningún cambio de reacción pueda sustituirla por accidente.
 
 ### Perfil PostgreSQL opcional
 
 H2 sigue siendo el perfil por defecto y conserva la ruta de desarrollo sin
 infraestructura. `spring.profiles.active=postgres` cambia el driver JDBC, el
 Dialect de Hibernate y la ubicación de Flyway a `db/migration-postgres`. Esa
-carpeta mantiene las versiones V1–V45 en paralelo, con las adaptaciones mínimas
+carpeta mantiene las versiones V1–V46 en paralelo, con las adaptaciones mínimas
 que PostgreSQL necesita (`SMALLINT`, `VARCHAR`, intervalos, UUID y `DROP NOT
 NULL`); las migraciones H2 ya publicadas no se modifican. Para un despliegue
 seguro se combina `prod,postgres`, con credenciales aportadas por entorno y
@@ -277,6 +539,14 @@ nginx 1.28, SSE sin búfer) y `compose.yml`. El perfil `prod` exige por entorno
 la clave de firma y la URL pública, no siembra datos y confía en un salto de
 proxy (`SERENITY_SECURITY_TRUSTEDPROXYHOPS=1`) para leer la dirección real del
 cliente.
+
+Lo persistente cabe en un volumen (`serenity-data`: H2 en fichero y avatares)
+o en PostgreSQL más ese volumen para los avatares, y cada caso tiene su copia
+verificada: `deploy/data-backup.sh` detiene la API unos segundos para empaquetar
+el volumen de forma coherente (H2 no admite copia en caliente) y la rearranca en
+un `trap`; `deploy/postgres-backup.sh` hace un `pg_dump` custom comprobado con
+`pg_restore --list`. Ambos escriben SHA-256 y aplican retención por días; la
+restauración está descrita paso a paso en `deploy/README.md`.
 
 Un foro sin semilla nace vacío y todo lo administrativo exige un
 administrador: **la primera cuenta que se registra lo es** (`AuthService`),

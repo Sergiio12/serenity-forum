@@ -21,8 +21,8 @@ class SocialFlowTest extends BaseIntegrationTest {
     void followAddsCountsNotifiesAndCanBeUndone() throws Exception {
         String follower = registerNamed("follower");
         String followed = registerNamed("followed");
-        String followerToken = login(follower, "Password123");
-        String followedToken = login(followed, "Password123");
+        String followerToken = login(follower, "Serenidad123");
+        String followedToken = login(followed, "Serenidad123");
 
         postAs("/api/members/" + followed + "/follow", followerToken, null)
                 .andExpect(status().isCreated());
@@ -56,8 +56,8 @@ class SocialFlowTest extends BaseIntegrationTest {
     void mentionsInsideRepliesAndWallsNotifyTheMentionedMember() throws Exception {
         String author = registerNamed("quoter");
         String mentioned = registerNamed("celebrity");
-        String authorToken = login(author, "Password123");
-        String mentionedToken = login(mentioned, "Password123");
+        String authorToken = login(author, "Serenidad123");
+        String mentionedToken = login(mentioned, "Serenidad123");
 
         long threadId = createThread(authorToken, "desahogo", "Menciones en el hilo",
                 "Un hilo para probar las menciones");
@@ -76,7 +76,7 @@ class SocialFlowTest extends BaseIntegrationTest {
     @Test
     void warningsRequirePermissionNotifyAndLandInTheConsole() throws Exception {
         String warned = registerNamed("warned");
-        String warnedToken = login(warned, "Password123");
+        String warnedToken = login(warned, "Serenidad123");
         String admin = demoToken("admin");
         String staff = demoToken("EquipoSerenidad");
 
@@ -91,7 +91,7 @@ class SocialFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isBadRequest());
 
         String member = registerNamed("cannotwarn");
-        postAs("/api/moderation/users/" + warned + "/warn", login(member, "Password123"),
+        postAs("/api/moderation/users/" + warned + "/warn", login(member, "Serenidad123"),
                 "{\"reason\":\"intento de miembro\",\"points\":1}")
                 .andExpect(status().isForbidden());
 

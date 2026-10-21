@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class ThreadSummaryFlowTest extends BaseIntegrationTest {
 
-    private static final String PASSWORD = "Password123";
+    private static final String PASSWORD = "Serenidad123";
 
     @Test
     void theMapCountsParticipantsRepliesAndReactions() throws Exception {
@@ -83,5 +83,8 @@ class ThreadSummaryFlowTest extends BaseIntegrationTest {
         assertThat(excerpt).doesNotContain("palabr…");
         assertThat(ThreadSummaryService.excerptOf("<p>Hola</p>\n\n> cita  aquí")).isEqualTo("Hola cita aquí");
         assertThat(ThreadSummaryService.excerptOf(null)).isEmpty();
+        // A cut right after a full stop does not read «8.…».
+        String stops = "x".repeat(ThreadSummaryService.EXCERPT_LENGTH - 13) + " hasta ocho. Y luego sigue la frase.";
+        assertThat(ThreadSummaryService.excerptOf(stops)).doesNotContain(".…").endsWith("hasta ocho…");
     }
 }

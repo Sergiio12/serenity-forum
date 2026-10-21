@@ -8,8 +8,12 @@ import { join } from 'path';
  * cabecera, y el build no avisa. Este test lo convierte en fallo.
  */
 describe('Tablas de las consolas del equipo', () => {
+  // También los paneles hijos (plantilla aparte o en línea): sus estilos van
+  // encapsulados, así que cada uno debe traer el parcial por su cuenta (U-57).
   const templates = [
     'features/admin/admin.component.html',
+    'features/admin/admin-records.component.html',
+    'features/admin/safety-terms.component.ts',
     'features/moderation/moderation.component.html',
   ].map((relative) => ({ relative, html: readFileSync(join(__dirname, relative), 'utf8') }));
 
@@ -29,6 +33,16 @@ describe('Tablas de las consolas del equipo', () => {
     for (const table of tablesOf(html)) {
       expect(table).not.toContain('admin-table');
     }
+  });
+
+  it.each([
+    'features/admin/admin.component.scss',
+    'features/admin/admin-records.component.scss',
+    'features/admin/managed-tags.component.scss',
+    'features/admin/safety-terms.component.scss',
+    'features/moderation/moderation.component.scss',
+  ])('%s trae el parcial de la consola (estilos encapsulados)', (relative) => {
+    expect(readFileSync(join(__dirname, relative), 'utf8')).toMatch(/@use '[./]*styles\/console'/);
   });
 
   it('el parcial compartido define la clase que las tablas usan', () => {

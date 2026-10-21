@@ -3,7 +3,10 @@
 # Es una plantilla: la imagen oficial de nginx la pasa por `envsubst` al
 # arrancar y escribe /etc/nginx/conf.d/default.conf. Solo se sustituye
 # ${SERENITY_API_UPSTREAM}; las variables propias de nginx ($host, $uri…) no
-# están definidas en el entorno y se conservan tal cual.
+# están definidas en el entorno y se conservan tal cual. Los dos fragmentos
+# incluidos (security-headers.conf, api-proxy.conf) se copian tal cual a
+# /etc/nginx/snippets/: fuera de conf.d a propósito, porque nginx.conf incluye
+# conf.d/*.conf en el contexto http y un `proxy_pass` ahí no arranca.
 
 # El resolutor interno de Docker: con `set` + variable en proxy_pass, nginx
 # resuelve el nombre del servicio en cada petición y arranca aunque la API
@@ -11,9 +14,45 @@
 # impide arrancar).
 resolver 127.0.0.11 valid=30s ipv6=off;
 
+# Límite de peticiones por dirección (S-13), delante del de la aplicación
+# (login-attempts, register-per-hour…): aquel protege las cuentas; este
+# protege a la JVM de una inundación que ni llega a ejecutar su lógica. Los
+# valores son holgados para un uso humano —la SPA lanza una docena de
+# peticiones al cargar— y estrechos para un escáner: 30 peticiones/s con una
+# ráfaga de 60 en la API, y 20 por minuto con ráfaga de 10 en las rutas que
+# verifican credenciales. El estado se cuenta por IP real: detrás de otro
+# proxy o CDN hay que leer la IP de su cabecera (realip) o estos límites
+# sumarían a todos los visitantes en una sola dirección.
+limit_req_zone $binary_remote_addr zone=serenity_api:10m rate=30r/s;
+limit_req_zone $binary_remote_addr zone=serenity_auth:10m rate=20r/m;
+limit_req_status 429;
+limit_req_log_level warn;
+
+# Registro de acceso sin cadena de consulta ni Referer (S-19). Los enlaces de
+# los correos llevan su token en la URL (/correo/verificar?token=…,
+# /correo/confirmar, /correo/baja) y la SPA los reenvía como Referer de la
+# llamada a la API; la búsqueda viaja en ?q=. Con el formato «main» de la
+# imagen oficial todo eso quedaría escrito en el registro, legible por quien
+# lea los logs y fuera del alcance de cualquier borrado de datos. Se escribe
+# el método, la ruta sin parámetros y el protocolo; lo demás no hace falta
+# para operar. La ruta se recorta de $request_uri y no se toma de $uri: este
+# último es la URI ya reescrita por try_files, con lo que todas las rutas de
+# la SPA quedarían anotadas como /index.html (lo descubrió el ensayo
+# `make nginx-check --smoke`).
+map $request_uri $serenity_request_path {
+    ~^(?<path>[^?]*) $path;
+}
+log_format serenity '$remote_addr - $remote_user [$time_local] '
+                    '"$request_method $serenity_request_path $server_protocol" $status $body_bytes_sent '
+                    '"$http_user_agent"';
+
 server {
     listen 80;
     server_name _;
+
+    # La versión de nginx no es asunto de nadie fuera del contenedor.
+    server_tokens off;
+    access_log /var/log/nginx/access.log serenity;
 
     root /usr/share/nginx/html;
     index index.html;
@@ -23,9 +62,21 @@ server {
 
     # Cabeceras de la SPA. La API pone las suyas (SecurityHeadersFilter) sobre
     # las respuestas JSON; estas cubren los ficheros estáticos.
-    add_header X-Content-Type-Options nosniff always;
-    add_header X-Frame-Options DENY always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    #
+    # La Content-Security-Policy es la segunda defensa frente a un XSS que se
+    # colara por el saneado de Angular: solo scripts propios (el build no
+    # inyecta ninguno en línea: `inlineCritical` está apagado en angular.json a
+    # propósito), estilos propios y en línea (los componentes de Angular los
+    # insertan así), imágenes propias o `data:`/`blob:` (favicon vectorial,
+    # avatares), conexiones solo al mismo origen (la API va por /api/) y nada
+    # de marcos, objetos ni formularios a terceros. Si algún día la SPA carga
+    # algo externo (fuentes, imágenes), se añade aquí su origen, no se quita
+    # la política.
+    #
+    # nginx no hereda `add_header` en un bloque que declare el suyo, así que
+    # el fragmento se incluye de nuevo en los `location` que añaden Cache-Control.
+    set $serenity_csp "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    include /etc/nginx/snippets/security-headers.conf;
 
     gzip on;
     gzip_vary on;
@@ -40,29 +91,22 @@ server {
     }
 
     # ── API ─────────────────────────────────────────────────────────────────
+    # Las rutas que verifican una credencial (contraseña, segundo factor,
+    # registro) llevan el límite estrecho. Es un `location` regular, así que
+    # gana al prefijo /api/ de abajo; `/api/auth/me` y `username-available`
+    # quedan fuera a propósito: la SPA los llama en cada carga y en cada tecla.
+    # El destino se fija aquí, donde envsubst sí sustituye, y lo leen los dos
+    # bloques a través del fragmento.
+    set $api_upstream "${SERENITY_API_UPSTREAM}";
+
+    location ~ ^/api/auth/(?:login|login/verify|register|verify-email|password-reset|change-password|logout-sessions|2fa/) {
+        limit_req zone=serenity_auth burst=10 nodelay;
+        include /etc/nginx/snippets/api-proxy.conf;
+    }
+
     location /api/ {
-        set $api_upstream "${SERENITY_API_UPSTREAM}";
-        proxy_pass http://$api_upstream;
-        proxy_http_version 1.1;
-
-        # Lo que la API necesita saber del cliente real. La aplicación solo
-        # cree X-Forwarded-For cuando `trusted-proxy-hops` lo dice: este
-        # proxy es un salto, y compose.yml lo declara con
-        # SERENITY_SECURITY_TRUSTEDPROXYHOPS=1.
-        proxy_set_header Host              $host;
-        proxy_set_header X-Real-IP         $remote_addr;
-        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host  $host;
-
-        # Las notificaciones en directo son un flujo SSE abierto
-        # (GET /api/notifications/stream). Sin esto nginx retendría los
-        # eventos en su búfer y cortaría la conexión al minuto.
-        proxy_buffering off;
-        proxy_cache off;
-        proxy_read_timeout 1h;
-        proxy_send_timeout 1h;
-        proxy_set_header Connection "";
+        limit_req zone=serenity_api burst=60 nodelay;
+        include /etc/nginx/snippets/api-proxy.conf;
     }
 
     # ── SPA ─────────────────────────────────────────────────────────────────
@@ -74,21 +118,33 @@ server {
         try_files $uri =404;
         add_header Cache-Control "no-cache";
         add_header Service-Worker-Allowed "/" always;
-        add_header X-Content-Type-Options nosniff always;
+        # La política de un worker es la de su propia respuesta.
+        include /etc/nginx/snippets/security-headers.conf;
     }
 
     location = /manifest.webmanifest {
         try_files $uri =404;
         add_header Cache-Control "no-cache";
-        add_header X-Content-Type-Options nosniff always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # Contacto para avisos de seguridad (RFC 9116): quien encuentre un fallo
+    # sabe dónde contarlo antes de publicarlo. El fichero vive en la SPA
+    # (assets/.well-known) y se sirve sin caché larga para poder renovar su
+    # fecha de expiración sin esperar un año.
+    location = /.well-known/security.txt {
+        try_files $uri =404;
+        default_type text/plain;
+        add_header Cache-Control "no-cache";
+        include /etc/nginx/snippets/security-headers.conf;
     }
 
     # Los iconos tienen nombre estable porque el manifiesto los referencia;
     # compruébalos entre releases igual que el manifiesto, no durante un año.
-    location ~* ^/assets/icons/icon-(?:192|512)\.png$ {
+    location ~* ^/assets/icons/icon-(?:192|512)(?:-maskable)?\.png$ {
         try_files $uri =404;
         add_header Cache-Control "no-cache";
-        add_header X-Content-Type-Options nosniff always;
+        include /etc/nginx/snippets/security-headers.conf;
     }
 
     # Los bundles llevan el hash en el nombre (outputHashing: all): se pueden
@@ -97,14 +153,12 @@ server {
     location ~* \.(?:js|css|woff2?|png|jpg|jpeg|gif|svg|ico|webp)$ {
         try_files $uri =404;
         add_header Cache-Control "public, max-age=31536000, immutable";
-        add_header X-Content-Type-Options nosniff always;
+        include /etc/nginx/snippets/security-headers.conf;
     }
 
     location = /index.html {
         add_header Cache-Control "no-cache";
-        add_header X-Content-Type-Options nosniff always;
-        add_header X-Frame-Options DENY always;
-        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        include /etc/nginx/snippets/security-headers.conf;
     }
 
     # Cualquier otra ruta es de la SPA (Angular enruta en el cliente): se

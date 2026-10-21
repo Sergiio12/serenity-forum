@@ -4,10 +4,13 @@
 
 | Versión | Soporte |
 | --- | --- |
-| 2.5.x | sí |
-| < 2.5 | solo la última serie recibe correcciones de seguridad |
+| 2.119.x | sí |
+| < 2.119 | solo la última serie recibe correcciones de seguridad |
 
 ## Cómo reportar
+
+El despliegue publica `/.well-known/security.txt` (RFC 9116) con este mismo
+contacto, para quien encuentre el fallo en la web y no en el repositorio.
 
 1. Abre un **informe de seguridad privado** desde GitHub
    (Security → Report a vulnerability) del repositorio.
@@ -45,8 +48,10 @@ estimado y, si existe, propuesta de mitigación.
   igualmente y el autocompletado es la única función. Cualquier cambio
   debe discutirse antes.
 - **Dependencias**: los avisos de seguridad se revisan en cada push
-  (`npm audit` con la política de `.deps-audit.json`). Un aviso nuevo de
+  (`npm audit` para la SPA y la GitHub Advisory Database para los jars del
+  backend, ambos con la política de `.deps-audit.json`). Un aviso nuevo de
   gravedad alta o crítica bloquea la rama hasta que se arregle o se acepte por
-  escrito, con motivo y fecha de revisión. Ver `tools/deps-audit/README.md`.
+  escrito, con motivo y fecha de revisión. Ver `tools/deps-audit/README.md` y
+  la última auditoría completa en `docs/security/AUDITORIA-2026-10.md`.
 - El backend nunca confía en ocultaciones de frontend: toda acción de
   moderación y de administración revalida permisos en el servidor.

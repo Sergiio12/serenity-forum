@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CalmService } from '../../core/calm.service';
 import { ReadingNudgeService } from '../../core/reading-nudge.service';
 import { AppIconComponent } from '../icon/icon.component';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * The gentle reading-time card: bottom-right, never modal, three soft ways
@@ -10,30 +11,29 @@ import { AppIconComponent } from '../icon/icon.component';
  */
 @Component({
   selector: 'app-reading-nudge',
-  imports: [AppIconComponent],
+  imports: [TPipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (nudge.nudgeVisible()) {
-      <aside class="reading-nudge" role="status" aria-label="Recordatorio amable de pausa">
+      <aside class="reading-nudge" role="status" [attr.aria-label]="'Recordatorio amable de pausa' | t">
         <app-icon class="nudge-icon" name="leaf" [size]="22" aria-hidden="true" />
         <div class="nudge-body">
-          <h2 class="nudge-title">Llevas un buen rato con nosotros</h2>
+          <h2 class="nudge-title">{{ 'Llevas un buen rato con nosotros' | t }}</h2>
           <p class="nudge-text">
-            {{ nudge.elapsedMinutes() }} minutos leyendo. Si te apetece, una pausa
-            pequeña también es cuidarse: estirar, respirar, mirar lejos.
+            {{ '{n} minutos leyendo. Si te apetece, una pausa pequeña también es cuidarse: estirar, respirar, mirar lejos.' | t: { n: nudge.elapsedMinutes() } }}
           </p>
           <div class="nudge-actions">
             @if (!calm.calm()) {
               <button class="btn btn-primary btn-sm" type="button" (click)="enableCalm()">
-                Entrar en modo calma
+                {{ 'Entrar en modo calma' | t }}
               </button>
             }
             <button class="btn btn-ghost btn-sm" type="button" (click)="nudge.dismiss()">
-              Vale, en un rato
+              {{ 'Vale, en un rato' | t }}
             </button>
           </div>
           <button class="nudge-not-today" type="button" (click)="nudge.dismissToday()">
-            No mostrar más hoy
+            {{ 'No mostrar más hoy' | t }}
           </button>
         </div>
       </aside>
@@ -43,7 +43,7 @@ import { AppIconComponent } from '../icon/icon.component';
     .reading-nudge {
       position: fixed;
       right: 1rem;
-      bottom: 1rem;
+      bottom: calc(1rem + var(--dock-h, 0px));
       z-index: var(--z-pop);
       display: flex;
       gap: 0.7rem;
@@ -92,7 +92,7 @@ import { AppIconComponent } from '../icon/icon.component';
       &:hover { color: var(--text-soft); }
     }
 
-    @media (max-width: 540px) {
+    @media (max-width: 33.75em) {
       .reading-nudge { right: 0.6rem; left: 0.6rem; max-width: none; }
     }
   `],

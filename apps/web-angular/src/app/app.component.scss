@@ -1,6 +1,11 @@
 .site-header {
   background: var(--panel);
+  /* Un hilo de luz verde bajo la cabecera: la línea de la marca. */
   border-bottom: 1px solid var(--line);
+  background-image: linear-gradient(90deg, transparent, var(--accent-soft) 35%, var(--accent-soft) 65%, transparent);
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  background-position: bottom;
   position: sticky;
   top: 0;
   z-index: 50;
@@ -41,22 +46,28 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 14px color-mix(in srgb, var(--accent) 40%, transparent);
   }
 
+  /* La palabra en la serif de la casa, con el eje óptico de rótulo. */
   .brand-name {
-    font-size: 1.25rem;
-    font-weight: 750;
-    letter-spacing: -0.03em;
+    font-family: var(--font-display);
+    font-variation-settings: "opsz" 144;
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--text-strong);
+    line-height: 1;
   }
 
   .brand-sub {
-    font-size: 0.72rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.82rem;
     color: var(--text-faint);
     white-space: nowrap;
     display: none;
 
     /* Solo cuando la barra tiene sitio de sobra: con la navegación
        completa de un miembro del equipo (staff/admin) se reserva. */
-    @media (min-width: 1500px) { display: inline; }
+    @media (min-width: 93.75em) { display: inline; }
   }
 }
 
@@ -87,12 +98,12 @@
       left: 0.55rem;
       right: 0.55rem;
       bottom: 0;
-      height: 2px;
-      border-radius: 2px 2px 0 0;
-      background: var(--accent-bright);
+      height: 3px;
+      border-radius: 6px 2px 0 0;
+      background: linear-gradient(90deg, var(--accent-bright), var(--accent));
       transform: scaleX(0);
-      transform-origin: center;
-      transition: transform 0.2s var(--ease-out, ease);
+      transform-origin: left;
+      transition: transform 0.22s var(--ease-out, ease);
     }
 
     &:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
@@ -100,7 +111,7 @@
     &:hover::after { background: rgba(255, 255, 255, 0.45); transform: scaleX(0.5); }
 
     &.active {
-      color: var(--accent-bright);
+      color: var(--accent);
       font-weight: 650;
       background: var(--bg);
       border-radius: var(--radius-sm) var(--radius-sm) 0 0;
@@ -109,7 +120,7 @@
     }
   }
 
-  @media (max-width: 859px) {
+  @media (max-width: 53.6875em) {
     &.open {
       display: grid;
       position: absolute;
@@ -120,6 +131,12 @@
       border-bottom: 1px solid var(--line);
       padding: 0.5rem 1rem 0.75rem;
       z-index: 60;
+      /* Catorce destinos con la letra ampliada, o un teléfono bajo (667 px),
+         no caben entre la cabecera y la barra inferior: el panel se desplaza
+         él y «Marcadores» y «Mensajes» no quedan bajo la barra (U-49). */
+      max-height: calc(100dvh - var(--nav-height, 60px) - var(--dock-h, 0px));
+      overflow-y: auto;
+      overscroll-behavior: contain;
 
       a {
         padding: 0.7rem 0.75rem;
@@ -136,7 +153,7 @@
     }
   }
 
-  @media (min-width: 860px) {
+  @media (min-width: 53.75em) {
     display: flex;
     /* Safety net: the team sees two more tabs than a member, and a narrow
        desktop must never clip the last one. The strip scrolls sideways
@@ -151,19 +168,22 @@
     a.nav-optional { display: none; }
   }
 
-  @media (min-width: 1180px) {
+  @media (min-width: 73.75em) {
     a.nav-optional { display: inline-block; }
   }
 
   /* Between the point where every tab returns and a wide desktop, the tabs
      sit a little closer so the thirteen of the team fit in 1280px. */
-  @media (min-width: 1180px) and (max-width: 1439px) {
+  @media (min-width: 73.75em) and (max-width: 89.9375em) {
     a { padding-inline: 0.72rem; }
   }
 }
 
-.nav-toggle { display: inline-grid; }
-@media (min-width: 860px) { .nav-toggle { display: none; } }
+/* Hamburguesa solo en móvil: en escritorio las pestañas ya están a la vista y el
+   botón duplicaría al de cuenta. `.icon-btn.nav-toggle` para ganar a `.icon-btn`
+   (declarado después), que la volvía a mostrar. */
+.icon-btn.nav-toggle { display: inline-grid; }
+@media (min-width: 53.75em) { .icon-btn.nav-toggle { display: none; } }
 
 .header-actions {
   /* Encima de las pestañas (position:relative) para que los desplegables
@@ -179,7 +199,7 @@
 }
 
 /* Pantallas estrechas: solo avatar (sin nombre) y gaps compactos. */
-@media (max-width: 400px) {
+@media (max-width: 25em) {
   .header-actions { gap: 0.25rem; }
 
   .user-btn { gap: 0.25rem; padding: 0.25rem; }
@@ -204,13 +224,21 @@
   .brand .brand-sub { display: none; }
 }
 
+/* 320 px (reflujo, 1.4.10): con «Entrar» y «Registro» la cabecera de visita se
+   salía 10 px; se aprietan huecos y rellenos sin quitar nada. */
+@media (max-width: 21.25em) {
+  .header-inner { padding-inline: 0.5rem; }
+  .header-actions { gap: 0.15rem; }
+  .auth-buttons .btn { padding-inline: 0.32rem; }
+}
+
 .icon-btn {
   background: none;
   border: 1px solid transparent;
   color: var(--text-soft);
   width: 34px;
   height: 34px;
-  border-radius: 50%;
+  border-radius: var(--radius-btn);
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -233,7 +261,9 @@
 .user-menu { position: relative; }
 
 .account-menu {
-  min-width: 272px;
+  /* `.dropdown.account-menu` para que el `min-width: 180px` de `.dropdown` (declarado después)
+     no gane: la fila de contadores se partía en móvil. Nunca más ancho que la pantalla. */
+  &.dropdown { min-width: min(288px, calc(100vw - 1.5rem)); }
 
   .account-head {
     display: flex;
@@ -290,7 +320,7 @@
       }
 
       span {
-        color: var(--text-muted);
+        color: var(--text-soft);
         font-size: 0.74rem;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -365,7 +395,11 @@
   min-width: 180px;
   box-shadow: var(--shadow-pop);
   display: grid;
-  overflow: hidden;
+  /* Nunca más alto que el hueco entre la cabecera y la barra inferior: en un
+     teléfono bajo con la letra ampliada «Cerrar sesión» quedaba bajo la barra (U-50). */
+  max-height: calc(100dvh - var(--nav-height, 60px) - var(--dock-h, 0px) - 0.75rem);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   transform-origin: top right;
   animation: pop-in 0.16s var(--ease-out, ease);
 
@@ -403,7 +437,7 @@
     width: 100%;
     padding: 0.42rem 0.7rem 0.42rem 2.1rem;
     border-radius: 999px;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--field-border);
     background: var(--panel-raised);
     color: var(--text);
     font-size: 0.9rem;
@@ -420,11 +454,11 @@
 
   button { margin-left: 0.45rem; border-radius: 999px; padding-inline: 0.9rem; }
 
-  @media (min-width: 1000px) { display: flex; }
+  @media (min-width: 62.5em) { display: flex; }
 }
 
 .search-toggle { display: inline-grid; }
-@media (min-width: 1000px) { .search-toggle { display: none; } }
+@media (min-width: 62.5em) { .search-toggle { display: none; } }
 
 .search-bar {
   padding: 0.5rem var(--page-inline, 1.25rem);
@@ -437,7 +471,7 @@
     flex: 1;
     padding: 0.4rem 0.65rem;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--field-border);
     background: var(--panel);
     color: var(--text);
 
@@ -477,6 +511,14 @@
     app-icon { color: var(--brand); }
   }
 
+  /* Aviso de contraseña (ADR 0031): tono cálido, nunca de alarma. */
+  &.password-advice {
+    background: var(--warm-soft);
+    border-bottom-color: color-mix(in srgb, var(--warm) 25%, var(--line));
+
+    app-icon { color: var(--warm); }
+  }
+
   .pwa-status-copy {
     display: inline-flex;
     align-items: center;
@@ -494,7 +536,7 @@
     flex: none;
   }
 
-  @media (max-width: 620px) {
+  @media (max-width: 38.75em) {
     align-items: flex-start;
     flex-direction: column;
     gap: 0.45rem;
@@ -548,20 +590,64 @@
   .crisis strong { color: var(--danger-text); }
 }
 
+.lang-switch {
+  display: inline-flex;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.lang-btn {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.15rem 0.65rem;
+  cursor: pointer;
+
+  &.on {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
 .footer-cols {
   display: grid;
   gap: 1.5rem 2rem;
   padding: 2rem var(--page-inline, 1.25rem) 1.5rem;
   grid-template-columns: 1fr;
 
-  @media (min-width: 720px) {
+  @media (min-width: 45em) {
   grid-template-columns: 2fr 1fr 1fr 1fr; }
 
   .footer-brand {
-    font-size: 1.1rem;
-    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-display);
+    font-variation-settings: "opsz" 72;
+    font-size: 1.35rem;
+    letter-spacing: -0.015em;
     color: var(--text-strong);
     margin-bottom: 0.35rem;
+
+    strong { font-weight: 600; }
+
+    .brand-dot { width: 1.3rem; height: 1.3rem; }
+  }
+
+  /* La primera columna cierra con una frase en cursiva, a modo de colofón. */
+  .footer-brand + p {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1rem;
+    color: var(--text-soft);
   }
 
   h4 {
@@ -614,6 +700,17 @@
   gap: 0;
 }
 
+.bell-pause {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
 .bell-head {
   display: flex;
   align-items: center;
@@ -643,7 +740,7 @@
     border: none;
     background: none;
     padding: 0;
-    color: var(--text-muted);
+    color: var(--text-soft);
     font: inherit;
     font-size: 0.78rem;
     font-weight: 600;
@@ -710,16 +807,16 @@
     justify-content: center;
     background: var(--panel-raised);
     border: 1px solid var(--line);
-    color: var(--text-muted);
+    color: var(--text-soft);
     transition: transform 0.15s var(--ease-out, ease);
 
     &.tone-like { color: var(--like); background: var(--danger-soft); border-color: transparent; }
     &.tone-reply { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
-    &.tone-message { color: #7a89d1; background: rgba(122, 137, 209, 0.14); border-color: transparent; }
+    &.tone-message { color: var(--info); background: var(--info-soft); border-color: transparent; }
     &.tone-mod { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
     &.tone-ok { color: var(--brand); background: var(--brand-soft); border-color: transparent; }
     &.tone-social { color: var(--orange); background: var(--orange-soft); border-color: transparent; }
-    &.tone-neutral { color: var(--text-muted); }
+    &.tone-neutral { color: var(--text-soft); }
   }
 
   &:hover .bell-item-icon { transform: scale(1.08); }
@@ -813,75 +910,6 @@
 }
 
 
-/* Live dropdown results of the header search (XF-style suggestion panel). */
-.header-search {
-  position: relative;
-}
-
-.quick-results {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 100;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-}
-
-.quick-empty {
-  margin: 0;
-  padding: 10px 12px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.quick-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  border-radius: 3px;
-  cursor: pointer;
-
-  &.active {
-    background: var(--raised);
-    outline: 1px solid var(--accent);
-  }
-}
-
-.quick-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.quick-detail {
-  color: var(--text-muted);
-  font-size: 11px;
-  flex-shrink: 0;
-}
-
-.quick-more {
-  border-top: 1px solid var(--border);
-  border-radius: 0 0 3px 3px;
-  color: var(--accent);
-}
-
-
 /* Skip link: first tab stop, visible only while focused (WCAG 2.4.1). */
 .skip-link {
   position: fixed;
@@ -892,7 +920,7 @@
   border-radius: 0 0 5px 5px;
   background: var(--accent);
   color: var(--bg);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-decoration: none;
   transition: top 0.15s ease;
 

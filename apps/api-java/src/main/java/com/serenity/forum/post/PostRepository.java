@@ -76,11 +76,6 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
             @Param("pinned") boolean pinned, @Param("createdAt") Instant createdAt, @Param("postId") Long postId);
 
     /**
-     * The opening message of a thread, used by the RSS feed excerpt.
-     */
-    java.util.Optional<Post> findFirstByThreadIdOrderByCreatedAtAsc(Long threadId);
-
-    /**
      * Ids of the opening message of each of the given threads —the earliest
      * one written—, so a feed can tell "opened a thread" from "replied in".
      * The same instant twice in one thread (the demo seed does that) returns
@@ -89,6 +84,27 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     @Query("select p.id from Post p where p.thread.id in :threadIds "
             + "and p.createdAt = (select min(o.createdAt) from Post o where o.thread.id = p.thread.id)")
     List<Long> findOpeningPostIds(@Param("threadIds") java.util.Collection<Long> threadIds);
+
+    /**
+     * The opening messages themselves, same rule as {@link #findOpeningPostIds}:
+     * the excerpts of a whole feed in one read.
+     */
+    @Query("select p from Post p where p.thread.id in :threadIds "
+            + "and p.createdAt = (select min(o.createdAt) from Post o where o.thread.id = p.thread.id)")
+    List<Post> findOpeningPosts(@Param("threadIds") java.util.Collection<Long> threadIds);
+
+    /**
+     * Visible replies written since {@code since} in each of the given threads
+     * —the opening message does not count— as {@code [threadId, count]} rows;
+     * threads without any are absent. Feeds the "activity in the threads you
+     * watch" block of the weekly digest.
+     */
+    @Query("select p.thread.id, count(p) from Post p where p.thread.id in :threadIds "
+            + "and p.createdAt > :since and p.quarantined = false "
+            + "and p.createdAt > (select min(o.createdAt) from Post o where o.thread.id = p.thread.id) "
+            + "group by p.thread.id")
+    List<Object[]> countNewByThreadIds(@Param("threadIds") java.util.Collection<Long> threadIds,
+            @Param("since") java.time.Instant since);
 
     /**
      * The newest visible message of each of the given threads —not deleted, not
@@ -101,6 +117,17 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
             + "and p.quarantined = false and p.createdAt = (select max(o.createdAt) from Post o "
             + "where o.thread.id = p.thread.id and o.quarantined = false)")
     List<Post> findLatestVisibleByThreadIds(@Param("threadIds") java.util.Collection<Long> threadIds);
+
+    /**
+     * The opening message of each given thread when the community may read
+     * it in a listing: neither held in the quarantine nor marked as sensitive
+     * content (that notice must not be bypassed by a preview). A thread whose
+     * opening is hidden is simply absent.
+     */
+    @Query("select p from Post p where p.thread.id in :threadIds "
+            + "and p.quarantined = false and p.sensitiveContent = false "
+            + "and p.id = (select min(o.id) from Post o where o.thread.id = p.thread.id)")
+    List<Post> findPreviewableOpeningsByThreadIds(@Param("threadIds") java.util.Collection<Long> threadIds);
 
     /**
      * Instant of the newest visible message of a thread, to realign its
@@ -209,6 +236,15 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     List<Post> findRecentByAuthorWithThread(@Param("authorId") Long authorId, Pageable pageable);
 
     /**
+     * Everything a member wrote, oldest first, for their data export: held
+     * messages included (they are theirs), messages of deleted threads
+     * included (the thread is gone for the community, not for its author).
+     */
+    @Query("select p from Post p join fetch p.thread t where p.author.id = :authorId "
+            + "order by p.createdAt asc, p.id asc")
+    List<Post> findAllByAuthorForExport(@Param("authorId") Long authorId, Pageable pageable);
+
+    /**
      * Visible monthly messages grouped by author. The staff can delete or
      * quarantine a message later, so this is deliberately derived from the
      * source rows instead of a resettable member counter.
@@ -242,27 +278,6 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     long countByAuthorIdAndQuarantinedFalse(Long authorId);
 
     /**
-     * Searches messages by content, case insensitive.
-     */
-    @Query(value = "select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
-            + "where t.deleted = false and p.quarantined = false and lower(p.content) like lower(:pattern)",
-            countQuery = "select count(p.id) from Post p where p.thread.deleted = false "
-                    + "and p.quarantined = false and lower(p.content) like lower(:pattern)")
-    Page<Post> searchByContent(String pattern, Pageable pageable);
-
-    /**
-     * Searches messages by content restricted to one author: the keyword search
-     * scoped to the content of a member.
-     */
-    @Query(value = "select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
-            + "where t.deleted = false and p.quarantined = false and p.author.id = :authorId "
-            + "and lower(p.content) like lower(:pattern)",
-            countQuery = "select count(p.id) from Post p where p.thread.deleted = false "
-                    + "and p.quarantined = false and p.author.id = :authorId "
-                    + "and lower(p.content) like lower(:pattern)")
-    Page<Post> searchByContentAndAuthor(String pattern, Long authorId, Pageable pageable);
-
-    /**
      * Quarantined messages waiting for the staff, oldest first, with the
      * thread and the author each row shows fetched in the same read.
      */
@@ -272,4 +287,12 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
 
     /** Count of quarantined messages, for the moderation counters. */
     long countByQuarantinedTrue();
+
+    /**
+     * Messages by id with thread, board and author loaded: the search loads
+     * the page its index ranked in one read and restores the ranking itself.
+     */
+    @Query("select p from Post p join fetch p.thread t join fetch t.category join fetch p.author "
+            + "where p.id in :ids")
+    List<Post> findWithThreadAndCategoryByIdIn(@Param("ids") Collection<Long> ids);
 }

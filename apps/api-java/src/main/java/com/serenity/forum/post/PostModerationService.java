@@ -12,6 +12,7 @@ import com.serenity.forum.moderation.ModAction;
 import com.serenity.forum.moderation.PermissionCatalog;
 import com.serenity.forum.moderation.PermissionService;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import com.serenity.forum.thread.ForumThread;
 import com.serenity.forum.user.ForumUser;
@@ -97,7 +98,7 @@ public class PostModerationService {
         if (!post.getAuthor().getId().equals(actor.getId())) {
             notificationService.notify(post.getAuthor(), actor, NotificationType.SOLUTION, thread.getId(),
                     post.getId(), thread.getTitle(),
-                    "Tu mensaje fue marcado como solución en «" + thread.getTitle() + "».");
+                    Notice.of("Tu mensaje fue marcado como solución en «{0}».", thread.getTitle()));
         }
         return new com.serenity.forum.thread.BestAnswerDto(thread.getId(), postId);
     }
@@ -132,9 +133,10 @@ public class PostModerationService {
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 
+    /** The author of the thread or whoever holds {@code moderation.posts} (B-74). */
     private void requireOwnership(ForumThread thread, ForumUser actor) {
         boolean isAuthor = thread.getAuthor().getId().equals(actor.getId());
-        if (!isAuthor && !actor.isStaff()) {
+        if (!isAuthor && !permissionService.has(actor, PermissionCatalog.POSTS)) {
             throw new ForbiddenException("Solo el autor del hilo o el equipo pueden marcar la solución.");
         }
     }
@@ -175,7 +177,7 @@ public class PostModerationService {
         notificationService.notify(post.getAuthor(), requireUser(moderatorUsername),
                 NotificationType.THREAD_MODERATED, post.getThread().getId(), post.getId(),
                 post.getThread().getTitle(),
-                "Tu mensaje en «" + post.getThread().getTitle() + "» ya es visible para todo el foro.");
+                Notice.of("Tu mensaje en «{0}» ya es visible para todo el foro.", post.getThread().getTitle()));
     }
 
     /**
@@ -196,8 +198,8 @@ public class PostModerationService {
         // id here —the message is about to go and the thread may go with it.
         notificationService.notify(post.getAuthor(), requireUser(moderatorUsername),
                 NotificationType.THREAD_MODERATED, post.getThread().getId(), post.getThread().getTitle(),
-                "Tu mensaje en «" + post.getThread().getTitle()
-                        + "» no superó la revisión del equipo y fue retirado.");
+                Notice.of("Tu mensaje en «{0}» no superó la revisión del equipo y fue retirado.",
+                        post.getThread().getTitle()));
         postService.remove(post);
         moderationService.log(moderatorUsername, ModAction.POST_REJECTED, TARGET_POST,
                 "Mensaje #" + postId + " de " + post.getAuthor().getUsername(),

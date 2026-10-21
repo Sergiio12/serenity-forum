@@ -23,14 +23,19 @@ public interface ModerationLogRepository extends JpaRepository<ModerationLog, Lo
 
     /**
      * Filtered audit trail: optional exact action and optional moderator
-     * username. The order lives in the query, so the pageable stays unsorted.
+     * username, already lower-cased by the caller. The order lives in the
+     * query, so the pageable stays unsorted. The casts give PostgreSQL the
+     * type of a parameter that may arrive null: without them it guesses
+     * {@code bytea} and {@code lower(:moderator)} fails with a 500 (H2 never
+     * minded, which is why the suite did not see it).
      */
     @Query(value = "select m from ModerationLog m join fetch m.moderator "
-            + "where (:action is null or m.action = :action) "
-            + "and (:moderator is null or lower(m.moderator.username) = lower(:moderator)) "
+            + "where (cast(:action as string) is null or m.action = :action) "
+            + "and (cast(:moderator as string) is null or lower(m.moderator.username) = :moderator) "
             + "order by m.createdAt desc, m.id desc",
-            countQuery = "select count(m) from ModerationLog m where (:action is null or m.action = :action) "
-                    + "and (:moderator is null or lower(m.moderator.username) = lower(:moderator))")
+            countQuery = "select count(m) from ModerationLog m "
+                    + "where (cast(:action as string) is null or m.action = :action) "
+                    + "and (cast(:moderator as string) is null or lower(m.moderator.username) = :moderator)")
     Page<ModerationLog> search(@Param("action") ModAction action, @Param("moderator") String moderator,
             Pageable pageable);
 

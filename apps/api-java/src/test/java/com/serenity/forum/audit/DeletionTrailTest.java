@@ -32,7 +32,7 @@ class DeletionTrailTest extends BaseIntegrationTest {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String staff = login(STAFF, DEMO_PASSWORD);
         String member = registerNamed("pistaborrados");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo de la pista de borrados",
                 "Mensaje inicial de la pista.");
         postAs("/api/threads/" + threadId + "/posts", memberToken,
@@ -73,7 +73,7 @@ class DeletionTrailTest extends BaseIntegrationTest {
     void removingGovernanceRecordsLeavesEventsToo() throws Exception {
         String admin = login(ADMIN, DEMO_PASSWORD);
         String member = registerNamed("gobiernopista");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
 
         long filterId = jsonOf(postAs("/api/admin/word-filters", admin,
                 "{\"pattern\":\"zarandajapista\",\"action\":\"BLOCK\"}").andExpect(status().isCreated()))

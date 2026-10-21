@@ -4,11 +4,19 @@ import { NotificationStreamService } from './notification-stream.service';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 
-import { AuthResponse, SelfUser } from './models/api.models';
+import { AuthResponse, PasswordAdvice, SelfUser } from './models/api.models';
 import { FeedbackService } from './feedback.service';
+import { I18nService, isLang } from './i18n/i18n.service';
 
 const STORAGE_KEY = 'serenity.session';
+/** What a STAFF account holds when no list came with the session (pre-2.137.0 sessions). */
+const STAFF_DEFAULT_PERMISSIONS: readonly string[] = [
+  'moderation.reports', 'moderation.safety', 'moderation.bans', 'moderation.isolation',
+  'moderation.posts', 'moderation.audit', 'moderation.warnings',
+];
 const REMEMBERED_KEY = 'serenity.remember';
+/** Advice about the password in use, kept with the session until dismissed. */
+const ADVICE_KEY = 'serenity.password-advice';
 
 interface StoredSession {
   token: string;
@@ -41,6 +49,15 @@ interface RememberedIdentifier {
  * (sessionStorage, ~24h of JWT): whoever returns after a while must sign in
  * again. "Recuérdame" never extends it; it only prefills the credentials.
  */
+/** True while `quietUntil` (ISO instant) lies in the future. */
+export function pauseActive(quietUntil: string | null | undefined, now = Date.now()): boolean {
+  if (!quietUntil) {
+    return false;
+  }
+  const until = Date.parse(quietUntil);
+  return !Number.isNaN(until) && until > now;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly currentUser = signal<SelfUser | null>(this.restore()?.user ?? null);
@@ -48,6 +65,14 @@ export class AuthStore {
 
   /** Increments on every login/logout/expiry: stores reset on change. */
   private readonly epoch = signal(0);
+
+  /**
+   * The gentle campaign of ADR 0031: the sign-in said the password would be
+   * refused today. Shown once per session until dismissed or until a new
+   * session arrives without it (a password change clears it).
+   */
+  private readonly advice = signal<PasswordAdvice | null>(this.restoreAdvice());
+  readonly passwordAdvice = computed(() => this.isAuthenticated() ? this.advice() : null);
 
   readonly user = computed(() => this.currentUser());
   readonly token = computed(() => this.currentToken());
@@ -58,14 +83,51 @@ export class AuthStore {
     return role === 'STAFF' || role === 'ADMIN';
   });
   readonly isAdmin = computed(() => this.currentUser()?.role === 'ADMIN');
+  /**
+   * Effective keys of the permission catalogue (S-27). Administrators
+   * hold everything; a session restored from before 2.137.0 has no list and
+   * falls back on the role until `/api/auth/me` refreshes it.
+   */
+  readonly permissions = computed<readonly string[]>(() => {
+    const user = this.currentUser();
+    if (!user) {
+      return [];
+    }
+    if (user.permissions) {
+      return user.permissions;
+    }
+    return user.role === 'STAFF' ? STAFF_DEFAULT_PERMISSIONS : [];
+  });
+  /**
+   * Whether the console may offer what `key` guards. The API decides for
+   * real; this only avoids showing doors that would answer 403 (B-72).
+   */
+  can(key: string): boolean {
+    return this.isAdmin() || this.permissions().includes(key);
+  }
+  /**
+   * Whether the member may act on content of others —edit or withdraw
+   * messages, tag, close, move or pin threads, mark solutions— which the API
+   * decides by the `moderation.posts` key, not by the role (B-74).
+   */
+  readonly canModerateContent = computed(() => this.can('moderation.posts'));
+  /** Anyone holding a `moderation.*` key may open the moderation console. */
+  readonly canModerate = computed(() => this.isAdmin()
+    || this.permissions().some((key) => key.startsWith('moderation.')));
+  /**
+   * Whether the member is in a wellbeing pause: the shell hides counters and
+   * badges and the server holds live pushes. Re-evaluated whenever the user
+   * representation is refreshed (boot, focus, settings), not by a clock.
+   */
+  readonly isPaused = computed(() => pauseActive(this.currentUser()?.quietUntil));
 
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+  private readonly feedback = inject(FeedbackService);
+  private readonly stream = inject(NotificationStreamService);
+  private readonly i18n = inject(I18nService);
 
-  constructor(
-    private readonly http: HttpClient,
-    private readonly feedback: FeedbackService,
-    private readonly stream: NotificationStreamService,
-  ) {
+  constructor() {
     // Restored session (tab refresh): reopen the live notification channel.
     this.stream.sync(this.currentToken());
     if (typeof window !== 'undefined') {
@@ -111,10 +173,38 @@ export class AuthStore {
     }
   }
 
-  /** Creates a new account and opens a short-lived session. */
-  register(username: string, email: string, password: string, inviteCode?: string) {
+  /**
+   * Creates a new account and opens a short-lived session. `ageConfirmed` is
+   * the person's own declaration of the community minimum age (ADR 0019): the
+   * API refuses the registration without it, so it is never sent implicitly.
+   */
+  register(username: string, email: string, password: string, inviteCode: string | undefined, ageConfirmed: boolean) {
     return this.http
-      .post<AuthResponse>('/api/auth/register', { username, email, password, inviteCode })
+      .post<AuthResponse>('/api/auth/register', { username, email, password, inviteCode, ageConfirmed })
+      .pipe(tap((response) => {
+        if (!response.emailVerificationPending) {
+          this.store(response);
+        }
+      }));
+  }
+
+  /** "I forgot my password" (ADR 0036): always accepted; the mailbox, if any, gets the link. */
+  requestPasswordReset(identifier: string) {
+    return this.http.post<void>('/api/auth/password-reset', { identifier });
+  }
+
+  /** The link in the recovery mail: new password, every device signed out, no session opened. */
+  confirmPasswordReset(token: string, password: string) {
+    return this.http.post<void>('/api/auth/password-reset/confirm', { token, password });
+  }
+
+  /**
+   * The link in the verification mail (ADR 0035): confirms the address and
+   * opens the first session in one step.
+   */
+  verifyEmail(token: string) {
+    return this.http
+      .post<AuthResponse>('/api/auth/verify-email', { token })
       .pipe(tap((response) => this.store(response)));
   }
 
@@ -137,6 +227,12 @@ export class AuthStore {
           localStorage.removeItem(REMEMBERED_KEY);
         }
       }));
+  }
+
+  /** Hides the password advice for the rest of this session. */
+  dismissPasswordAdvice(): void {
+    this.advice.set(null);
+    sessionStorage.removeItem(ADVICE_KEY);
   }
 
   /**
@@ -174,6 +270,7 @@ export class AuthStore {
     localStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(REMEMBERED_KEY);
+    this.dismissPasswordAdvice();
     this.currentUser.set(null);
     this.currentToken.set(null);
     this.stream.close();
@@ -238,6 +335,14 @@ export class AuthStore {
     });
   }
 
+  /** Records the new end of the wellbeing pause (or its end) on the cached user. */
+  setQuietUntil(quietUntil: string | null): void {
+    const user = this.currentUser();
+    if (user) {
+      this.updateUser({ ...user, quietUntil });
+    }
+  }
+
   /** Replaces the cached user representation (e.g. after a profile edit). */
   updateUser(user: SelfUser): void {
     const session = this.restore();
@@ -245,6 +350,26 @@ export class AuthStore {
       this.writeSession({ ...session, user });
     }
     this.currentUser.set(user);
+    this.applyLanguage(user);
+  }
+
+  /** Records the language just saved in the account on the cached user. */
+  setLang(lang: string): void {
+    const user = this.currentUser();
+    if (user) {
+      this.updateUser({ ...user, lang });
+    }
+  }
+
+  /**
+   * The language saved in the account wins over the one this browser had:
+   * the choice travels with the member (ADR 0027). Accounts without one keep
+   * whatever the browser decided.
+   */
+  private applyLanguage(user: SelfUser): void {
+    if (isLang(user.lang)) {
+      this.i18n.set(user.lang);
+    }
   }
 
   private clearLocal(notice: string | null, withLoginAction = false): void {
@@ -259,7 +384,7 @@ export class AuthStore {
     }
     if (notice && hadSession) {
       this.feedback.warning(notice, withLoginAction ? {
-        actions: [{ label: 'Iniciar sesión', run: () => this.goToLogin() }],
+        actions: [{ label: this.i18n.t('Iniciar sesión'), run: () => this.goToLogin() }],
       } : {});
     }
   }
@@ -278,14 +403,28 @@ export class AuthStore {
     }));
     this.currentUser.set(response.user);
     this.currentToken.set(response.token);
+    if (response.passwordAdvice) {
+      this.advice.set(response.passwordAdvice);
+      sessionStorage.setItem(ADVICE_KEY, response.passwordAdvice);
+    } else {
+      this.dismissPasswordAdvice();
+    }
     this.epoch.update((value) => value + 1);
     this.stream.sync(response.token);
+    if (response.user) {
+      this.applyLanguage(response.user);
+    }
   }
 
   private writeSession(session: StoredSession): void {
     if (sessionStorage.getItem(STORAGE_KEY) !== null) {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     }
+  }
+
+  private restoreAdvice(): PasswordAdvice | null {
+    const raw = sessionStorage.getItem(ADVICE_KEY);
+    return raw === 'common' || raw === 'identity' ? raw : null;
   }
 
   private restore(): StoredSession | null {

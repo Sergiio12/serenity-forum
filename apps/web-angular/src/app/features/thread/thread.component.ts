@@ -8,21 +8,17 @@ import { filter } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 
 import {
-  CategoryGroup,
   Post,
-  ReactionCount,
-  ReportCategory,
-  Tag,
   ThreadDetail,
-  ThreadPrefix,
   ReactionKind,
   ThreadListItem,
 } from '../../core/models/api.models';
 import { ConfirmService } from '../../core/confirm.service';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
-import { TagService } from '../../core/tag.service';
+import { SupportNudgeService } from '../../core/support-nudge.service';
 import { MultiQuoteService } from '../../core/multi-quote.service';
 import { NotificationStreamService } from '../../core/notification-stream.service';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
@@ -43,35 +39,46 @@ import { PrefixBadgeComponent } from '../../shared/prefix-badge/prefix-badge.com
 import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edit-history-dialog.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
+import { MenuKeysDirective } from '../../shared/menu-keys/menu-keys.directive';
+import { KeepOnScreenDirective } from '../../shared/keep-on-screen/keep-on-screen.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { problemMessage } from '../../core/problem-detail';
 import { REACTION_KINDS, reactionIcon, reactionLabel } from '../../core/reaction-kinds';
 import { ReactorsDialogComponent } from './reactors-dialog.component';
+import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
+import { WarnDialogComponent, WarnSubmission } from '../../shared/warn-dialog/warn-dialog.component';
+import { ThreadDecorateDialogComponent, ThreadDecoration } from './thread-decorate-dialog.component';
+import { ThreadStaffToolsComponent } from './thread-staff-tools.component';
+import { ThreadInlineModComponent } from './thread-inline-mod.component';
+import { InlineSelection } from '../../shared/inline-mod/inline-selection';
+import {
+  lastPageOf, medalsOf, pageFromQuery, postRefFromFragment, reactionCountOf, withoutPost, withPostReplaced, withQuote,
+  withReaction, withReplyAppended,
+} from './thread-page';
+import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { I18nService } from '../../core/i18n/i18n.service';
 
-/**
- * Thread page: chronological messages with author cards, likes, replies,
- * watching and staff moderation — the heart of the XenForo experience.
- */
 /** Backup poll for new replies; the live channel is the fast path. */
 const POLL_EVERY_MS = 60000;
 /** `ReplyRequest` on the API: between 2 and 20000 characters. */
 const REPLY_MAX_LENGTH = 20000;
 
-/** Reason chips of the report dialog, mirroring XenForo's report reasons. */
-const REPORT_CATEGORIES: ReadonlyArray<{
-  value: ReportCategory;
-  label: string;
-  hint: string;
-}> = [
-  { value: 'RULE_BREAK', label: 'Rompe las normas', hint: 'Faltas de respeto, contenido inadecuado…' },
-  { value: 'SPAM', label: 'Spam o publicidad', hint: 'Promoción, bots, enlaces engañosos…' },
-] as const;
-
+/**
+ * Thread page: chronological messages with author cards, likes, replies,
+ * watching and staff moderation — the heart of the XenForo experience. The
+ * dialogs (report, warn, prefix and tags, who reacted, edit history), the
+ * staff strip (`thread-staff-tools.component.ts`) and the page arithmetic
+ * (`thread-page.ts`) live in their own files.
+ */
 @Component({
   selector: 'app-thread',
   standalone: true,
-  imports: [RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
-    ThreadMapComponent, ReactorsDialogComponent,
+  imports: [TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+    ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
+    ThreadDecorateDialogComponent, ThreadStaffToolsComponent, ThreadInlineModComponent, MenuKeysDirective,
+    KeepOnScreenDirective,
     PresenceDotComponent, MemberHoverDirective,
     ThreadIconsComponent, PollBoxComponent, AppIconComponent, PostEditorComponent, PrefixBadgeComponent,
     TagChipComponent, EditHistoryDialogComponent, FocusOnShowDirective, BreadcrumbsComponent],
@@ -82,16 +89,18 @@ const REPORT_CATEGORIES: ReadonlyArray<{
 export class ThreadComponent implements OnDestroy, OnInit {
 
   private readonly title = inject(Title);
+  private readonly i18n = inject(I18nService);
   private readonly seo = inject(SeoService);
   private readonly api = inject(ForumApi);
+  private readonly moderationApi = inject(ModerationApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
+  private readonly supportNudge = inject(SupportNudgeService);
   private readonly confirm = inject(ConfirmService);
 
   readonly auth = inject(AuthStore);
   private readonly drafts = inject(DraftStore);
-  private readonly tagService = inject(TagService);
   readonly multiQuote = inject(MultiQuoteService);
   private readonly stream = inject(NotificationStreamService);
 
@@ -106,18 +115,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly newReplies = signal(false);
   /** Author being warned from the overflow menu (staff only). */
   readonly warningPost = signal<Post | null>(null);
-  readonly warningReason = signal('');
-  readonly warningPoints = signal(2);
 
-  /** Casts a select value in the template (Angular templates lack globals). */
-  toNumber(value: string | number): number {
-    return Number(value);
-  }
-  readonly prefixOptions = signal<ThreadPrefix[]>([]);
+  /** The «prefijo y etiquetas» editor is open. */
   readonly decorateOpen = signal(false);
-  readonly prefixChoice = signal('');
-  readonly tagBox = signal('');
-  readonly tagSuggestions = signal<Tag[]>([]);
   readonly revealedIgnored = signal<ReadonlySet<number>>(new Set());
   readonly historyPostId = signal<number | null>(null);
   readonly historyCanRestore = signal(false);
@@ -139,15 +139,13 @@ export class ThreadComponent implements OnDestroy, OnInit {
   readonly editBox = signal('');
   readonly editReasonBox = signal('');
   readonly sending = signal(false);
-  readonly staffPanelOpen = signal(false);
-  readonly renameBox = signal('');
-  readonly boards = signal<CategoryGroup[]>([]);
-  readonly moveTarget = signal('');
   readonly reportingPostId = signal<number | null>(null);
-  readonly reportReason = signal('');
-  readonly reportCategory = signal<ReportCategory>('RULE_BREAK');
-  readonly reportCategories = REPORT_CATEGORIES;
   protected readonly renderRichText = renderRichText;
+  protected readonly medalsOf = medalsOf;
+  protected readonly countOf = reactionCountOf;
+  /** Icon and visible label of a reaction kind. */
+  protected readonly iconOf = reactionIcon;
+  protected readonly labelOf = reactionLabel;
 
   /** Poll that watches for answers published by other members. */
   private replyPoll: Subscription | null = null;
@@ -168,10 +166,6 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.watchNewReplies(ref);
       }
     });
-    if (this.auth.isStaff()) {
-      this.api.categories().subscribe((tree) => this.boards.set(tree));
-    }
-    this.api.prefixes().subscribe((prefixes) => this.prefixOptions.set(prefixes));
   }
 
   ngOnDestroy(): void {
@@ -200,20 +194,14 @@ export class ThreadComponent implements OnDestroy, OnInit {
 
   /** `?page=N` of the current URL, or null when the URL does not name one. */
   private requestedPage(): number | null {
-    const raw = this.route.snapshot.queryParamMap.get('page');
-    if (raw === null) {
-      return null;
-    }
-    const page = Number(raw);
-    return Number.isInteger(page) && page >= 0 ? page : null;
+    return pageFromQuery(this.route.snapshot.queryParamMap.get('page'));
   }
 
   /** The message key of a `#post-<key>` anchor in the current URL, if any. */
   private requestedPostRef(): string | null {
     // The router knows the fragment it is navigating to; the address bar is
     // the fallback for a page opened straight from a pasted link.
-    const fragment = this.route.snapshot.fragment ?? window.location.hash.replace(/^#/, '');
-    return fragment.startsWith('post-') && fragment.length > 'post-'.length ? fragment.slice('post-'.length) : null;
+    return postRefFromFragment(this.route.snapshot.fragment ?? window.location.hash.replace(/^#/, ''));
   }
 
   /**
@@ -258,8 +246,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.newReplies.set(false);
     const current = this.thread();
     if (current) {
-      this.rememberPage(this.lastPage());
-      this.load(current.id, this.lastPage());
+      this.rememberPage(lastPageOf(current));
+      this.load(current.id, lastPageOf(current));
     }
   }
 
@@ -280,36 +268,28 @@ export class ThreadComponent implements OnDestroy, OnInit {
     trigger?.focus();
   }
 
-  /** Arrow keys walk the actions of the open menu; Home/End jump to the ends. */
-  onMenuKeydown(event: KeyboardEvent): void {
-    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
-    if (!keys.includes(event.key)) {
+  /**
+   * A click anywhere else closes the open menu and reaction picker. Clicks
+   * inside the menu anchor or the picker anchor are their own business (the
+   * items close them themselves once their action ran), so they are left
+   * alone. The picker anchor was missing until 2.141.3: the click that opened
+   * the picker bubbled to the document and closed it in the same tick, so no
+   * click (mouse or Enter on the button) ever showed it; only tests setting
+   * the signal did.
+   */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    if (event.target instanceof Element && event.target.closest('.menu-anchor, .picker-anchor')) {
       return;
     }
-    const menu = event.currentTarget as HTMLElement;
-    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
-    if (items.length === 0) {
-      return;
-    }
-    event.preventDefault();
-    const current = items.indexOf(document.activeElement as HTMLElement);
-    const next = event.key === 'Home' ? 0
-        : event.key === 'End' ? items.length - 1
-        : event.key === 'ArrowDown' ? (current + 1) % items.length
-        : (current - 1 + items.length) % items.length;
-    items[next].focus();
-  }
-
-  @HostListener('document:click')
-  onDocumentClick(): void {
     this.closePostMenu();
-    this.reactionPickerFor.set(null);
+    this.closePicker();
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.closePostMenu();
-    this.reactionPickerFor.set(null);
+    this.closePicker();
     if (this.decorateOpen()) {
       this.decorateOpen.set(false);
     }
@@ -323,9 +303,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (this.historyPostId() !== null) {
       this.historyPostId.set(null);
     }
-    if (this.staffPanelOpen()) {
-      this.staffPanelOpen.set(false);
-    }
+    // The staff panel closes itself: `ThreadStaffToolsComponent` listens too.
   }
 
   /** Focuses the composer to answer the thread (mobile-friendly shortcut). */
@@ -338,27 +316,24 @@ export class ThreadComponent implements OnDestroy, OnInit {
   openWarn(post: Post): void {
     this.closePostMenu();
     this.warningPost.set(post);
-    this.warningReason.set('');
-    this.warningPoints.set(2);
   }
 
   cancelWarn(): void {
     this.warningPost.set(null);
   }
 
-  sendWarn(): void {
+  /** The dialog has validated the warning; this page only knows who receives it. */
+  sendWarn(warning: WarnSubmission): void {
     const post = this.warningPost();
-    const reason = this.warningReason().trim();
-    if (!post || reason.length < 5) {
-      this.toast.error('Explica el motivo del aviso con al menos 5 caracteres.');
+    if (!post) {
       return;
     }
-    this.api.warnUser(post.author.username, reason, this.warningPoints()).subscribe({
+    this.moderationApi.warnUser(post.author.username, warning.reason, warning.points).subscribe({
       next: () => {
         this.warningPost.set(null);
         this.toast.info(`Aviso enviado a ${post.author.username}.`);
       },
-      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo enviar el aviso.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar el aviso.'))),
     });
   }
 
@@ -367,58 +342,23 @@ export class ThreadComponent implements OnDestroy, OnInit {
   /** Whether the viewer may change the prefix and the tags of the thread. */
   canDecorate(): boolean {
     const current = this.thread();
-    return !!current && (this.auth.isStaff() || this.auth.user()?.username === current.author.username);
+    return !!current && (this.auth.canModerateContent() || this.auth.user()?.username === current.author.username);
   }
 
-  /** Opens the decoration editor with the current values. */
+  /** Opens the decoration editor; it seeds itself from the thread. */
   openDecorate(): void {
-    const current = this.thread();
-    if (!current) {
-      return;
+    if (this.thread()) {
+      this.decorateOpen.set(true);
     }
-    this.prefixChoice.set(current.prefix?.key ?? '');
-    this.tagBox.set(this.tagService.format(current.tags.map((tag) => tag.title)));
-    this.decorateOpen.set(true);
   }
 
-  /** Live suggestions for the tag input of the editor. */
-  onDecorateTagInput(value: string): void {
-    this.tagBox.set(value);
-    const term = value.split(',').pop()?.trim() ?? '';
-    this.tagService.suggest(term).subscribe((tags) => {
-      const chosen = this.tagService.parse(value).map((tag) => tag.toLowerCase());
-      this.tagSuggestions.set(tags.filter((tag) => !chosen.includes(tag.slug)));
-    });
-  }
-
-  /** Saves prefix and tags and refreshes the thread header. */
-  saveDecorate(): void {
+  /** The editor saved: the header shows the new prefix and tags at once. */
+  onDecorated(decoration: ThreadDecoration): void {
     const current = this.thread();
-    if (!current) {
-      return;
+    if (current) {
+      this.thread.set({ ...current, prefix: decoration.prefix, tags: decoration.tags });
     }
-    const prefix = this.prefixChoice() || null;
-    const tags = this.tagService.parse(this.tagBox());
-    this.api.setThreadPrefix(current.id, prefix).subscribe({
-      next: (savedPrefix) => {
-        this.api.setThreadTags(current.id, tags).subscribe({
-          next: (savedTags) => {
-            const fresh = this.thread();
-            if (fresh) {
-              this.thread.set({ ...fresh, prefix: savedPrefix, tags: savedTags });
-            }
-            this.decorateOpen.set(false);
-          },
-          error: (error) => this.toast.error(this.messageOf(error, 'No se pudieron guardar las etiquetas.')),
-        });
-      },
-      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo guardar el prefijo.')),
-    });
-  }
-
-  /** True when the decoration editor holds more tags than allowed. */
-  get decorateTooManyTags(): boolean {
-    return this.tagService.parse(this.tagBox()).length >= this.tagService.maxTagsPerThread;
+    this.decorateOpen.set(false);
   }
 
   // ---- Multi-cita (respuesta múltiple) ----
@@ -470,7 +410,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
   togglePin(post: Post): void {
     const previous = post.pinned;
     this.replacePost({ ...post, pinned: !previous });
-    this.api.togglePinPost(post.id).subscribe({
+    this.moderationApi.togglePinPost(post.id).subscribe({
       next: (result) => {
         const current = this.thread();
         if (current) {
@@ -484,21 +424,20 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
   }
 
-
   /** Staff: quick action that sends the message to the queue as spam. */
   async flagSpam(post: Post): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: 'Marcar como spam',
-      message: 'Se abrirá una denuncia automática y el mensaje quedará señalado para el equipo.',
-      confirmLabel: 'Marcar spam',
+      title: this.i18n.t('Marcar como spam'),
+      message: this.i18n.t('Se abrirá una denuncia automática y el mensaje quedará señalado para el equipo.'),
+      confirmLabel: this.i18n.t('Marcar spam'),
       danger: true,
     });
     if (!confirmed) {
       return;
     }
-    this.api.flagPostAsSpam(post.id).subscribe({
-      next: () => this.toast.info('Mensaje marcado como spam y enviado a la cola de revisión.'),
-      error: () => this.toast.error('No se pudo marcar como spam.'),
+    this.moderationApi.flagPostAsSpam(post.id).subscribe({
+      next: () => this.toast.info(this.i18n.t('Mensaje marcado como spam y enviado a la cola de revisión.')),
+      error: () => this.toast.error(this.i18n.t('No se pudo marcar como spam.')),
     });
   }
 
@@ -512,31 +451,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
       return;
     }
     const previous: Post = { ...post, reactions: post.reactions.map((entry) => ({ ...entry })) };
-    const hadMine = post.myReaction !== null;
-    const mine = hadMine && post.myReaction === type ? null : type;
-
-    let reactions = post.reactions
-        .map((entry) => ({ ...entry }))
-        .filter((entry) => !(mine !== null && entry.type === mine && entry.count <= 0));
-    if (hadMine) {
-      const oldType = post.myReaction as ReactionKind;
-      reactions = reactions.map((entry) =>
-        entry.type === oldType ? { ...entry, count: Math.max(0, entry.count - 1) } : entry);
-    }
-    if (mine !== null) {
-      const existing = reactions.find((entry) => entry.type === mine);
-      reactions = existing
-        ? reactions.map((entry) => (entry.type === mine ? { ...entry, count: entry.count + 1 } : entry))
-        : [...reactions, { type: mine, count: 1 } as ReactionCount];
-    }
-    const delta = mine === null ? -1 : hadMine ? 0 : 1;
-    this.replacePost({
-      ...post,
-      myReaction: mine,
-      reactions: reactions.filter((entry) => entry.count > 0).sort((a, b) => b.count - a.count),
-      reactionScore: post.reactionScore + delta,
-    });
-    this.reactionPickerFor.set(null);
+    this.replacePost(withReaction(post, type));
+    this.closePicker();
 
     this.api.react(post.publicKey || post.id, type).subscribe({
       next: (result) => {
@@ -545,7 +461,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
       },
       error: () => {
         this.replacePost(previous);
-        this.toast.error('No se pudo registrar la reacción.');
+        this.toast.error(this.i18n.t('No se pudo registrar la reacción.'));
       },
     });
   }
@@ -576,63 +492,28 @@ export class ThreadComponent implements OnDestroy, OnInit {
         const current = this.thread()?.posts.items.find((item) => item.id === post.id);
         this.replacePost({ ...(current ?? post), thanksCount: previous.thanksCount,
           thankedByMe: previous.thankedByMe });
-        this.toast.error('No se pudo registrar el agradecimiento.');
+        this.toast.error(this.i18n.t('No se pudo registrar el agradecimiento.'));
       },
     });
-  }
-
-  /** Icon shown for a reaction kind. */
-  iconOf(type: string): string {
-    return reactionIcon(type);
-  }
-
-  /** Visible label of a reaction kind. */
-  labelOf(type: string): string {
-    return reactionLabel(type);
-  }
-
-  /** Count of one reaction kind inside a post (0 when absent). */
-  countOf(post: Post, type: ReactionKind): number {
-    return post.reactions.find((entry) => entry.type === type)?.count ?? 0;
   }
 
   togglePicker(post: Post): void {
     this.reactionPickerFor.update((current) => current === post.id ? null : post.id);
   }
 
-  /** Fills the composer quoting the given message. */
-  /**
-   * Quotes a message in the composer. Like the classic forums, a quote of a
-   * quote is dropped: the lines the other member was already quoting (and
-   * their «escribió:» header) do not travel again, so a long exchange does
-   * not nest into a staircase.
-   */
-  quotePost(post: Post): void {
-    const own = post.content.split('\n').filter((line) => !/^>/.test(line));
-    const trimmed = own.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-    const quoted = (trimmed || '…').split('\n').map((line) => '> ' + line).join('\n');
-    const existing = this.replyBox().trimEnd();
-    const block = '> @' + post.author.username + ' escribió:\n' + quoted + '\n\n';
-    this.replyBox.set(existing ? existing + '\n\n' + block : block);
-    this.focusComposer();
+  /** Closes the reaction picker; focus goes back to its button when it was inside (Escape, pick). */
+  closePicker(): void {
+    if (this.reactionPickerFor() === null) {
+      return;
+    }
+    restoreFocus('.picker-btn[aria-expanded="true"]', document.querySelector('.picker'));
+    this.reactionPickerFor.set(null);
   }
 
-  /**
-   * Trophy medal tiers under the avatar (XF-style): bronze from 5 points,
-   * silver from 25 and gold from 100.
-   */
-  medalsOf(points: number): string[] {
-    const medals: string[] = [];
-    if (points >= 5) {
-      medals.push('bronze');
-    }
-    if (points >= 25) {
-      medals.push('silver');
-    }
-    if (points >= 100) {
-      medals.push('gold');
-    }
-    return medals;
+  /** Fills the composer quoting the given message (a quote of a quote is dropped). */
+  quotePost(post: Post): void {
+    this.replyBox.set(withQuote(this.replyBox(), post));
+    this.focusComposer();
   }
 
   /** Whether a post is currently covered by its sensitive warning. */
@@ -660,10 +541,13 @@ export class ThreadComponent implements OnDestroy, OnInit {
         this.replySensitive.set(false);
         this.sending.set(false);
         this.insertReply(created);
+        if (created.supportOffered) {
+          this.supportNudge.offer();
+        }
       },
       error: (error) => {
         this.sending.set(false);
-        this.toast.error(this.messageOf(error, 'No se pudo publicar la respuesta.'));
+        this.toast.error(problemMessage(error, this.i18n.t('No se pudo publicar la respuesta.')));
       },
     });
   }
@@ -704,149 +588,30 @@ export class ThreadComponent implements OnDestroy, OnInit {
     });
   }
 
-  async moderate(sticky: boolean, locked: boolean): Promise<void> {
-    const current = this.thread();
-    if (!current) {
-      return;
-    }
-    // Describe the one flag that changes, not the pair: the two strip buttons
-    // flip one each, and the dialog used to talk about sticking even when the
-    // member was closing the thread.
-    const change = sticky !== current.sticky
-      ? {
-        title: sticky ? 'Fijar hilo' : 'Dejar de fijar el hilo',
-        message: sticky
-          ? 'El hilo se mostrará al principio de su foro.'
-          : 'El hilo volverá a ordenarse por su última respuesta.',
-      }
-      : {
-        title: locked ? 'Cerrar hilo' : 'Reabrir hilo',
-        message: locked
-          ? 'El hilo no admitirá más respuestas hasta que se reabra.'
-          : 'El hilo volverá a admitir respuestas.',
-      };
-    const confirmed = await this.confirm.confirm({ ...change, confirmLabel: 'Aplicar' });
-    if (!confirmed) {
-      return;
-    }
-    const previous = { sticky: current.sticky, locked: current.locked };
-    this.thread.set({ ...current, sticky, locked });
-    this.api.moderate(current.id, sticky, locked).subscribe({
-      error: (error) => {
-        this.thread.set({ ...current, ...previous });
-        this.toast.error(this.messageOf(error, 'Acción de moderación rechazada.'));
-      },
-    });
-  }
-
-  toggleStaffPanel(): void {
-    const current = this.thread();
-    this.staffPanelOpen.update((open) => !open);
-    this.renameBox.set(current?.title ?? '');
-    this.moveTarget.set(current?.categorySlug ?? '');
-  }
-
-  applyRename(): void {
-    const current = this.thread();
-    const title = this.renameBox().trim();
-    if (!current || title.length < 5) {
-      this.toast.error('El título necesita al menos 5 caracteres.');
-      return;
-    }
-    this.api.renameThread(current.id, title).subscribe({
-      next: (updated) => {
-        this.staffPanelOpen.set(false);
-        this.thread.set(updated);
-      },
-      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo renombrar el hilo.')),
-    });
-  }
-
-  applyMove(): void {
-    const current = this.thread();
-    const target = this.moveTarget();
-    if (!current || !target || target === current.categorySlug) {
-      return;
-    }
-    this.api.moveThread(current.id, target).subscribe({
-      next: () => {
-        this.staffPanelOpen.set(false);
-        this.load(current.id, this.currentPage());
-      },
-      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo mover el hilo.')),
-    });
-  }
-
-  async removeThread(): Promise<void> {
-    const current = this.thread();
-    if (!current) {
-      return;
-    }
-    const confirmed = await this.confirm.confirm({
-      title: 'Eliminar hilo',
-      message: 'El hilo desaparecerá para los miembros, pero podrás restaurarlo desde aquí.',
-      confirmLabel: 'Eliminar',
-      danger: true,
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.api.deleteThread(current.id, 'Eliminado desde el hilo').subscribe({
-      next: () => {
-        this.load(current.id, this.currentPage());
-      },
-      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo eliminar el hilo.')),
-    });
-  }
-
-  async restoreThread(): Promise<void> {
-    const confirmed = await this.confirm.confirm({
-      title: 'Restaurar hilo',
-      message: 'El hilo volverá a ser visible para todos los miembros.',
-      confirmLabel: 'Restaurar',
-    });
-    if (!confirmed) {
-      return;
-    }
-    const current = this.thread();
-    if (!current) {
-      return;
-    }
-    this.api.restoreThread(current.id).subscribe({
-      next: () => {
-        this.load(current.id, this.currentPage());
-      },
-      error: () => this.toast.error('No se pudo restaurar el hilo.'),
-    });
-  }
-
   askReport(post: Post): void {
     if (!this.auth.isAuthenticated()) {
       void this.router.navigate(['/login']);
       return;
     }
     this.reportingPostId.set(post.id);
-    this.reportReason.set('');
-    this.reportCategory.set('RULE_BREAK');
   }
 
   cancelReport(): void {
     this.reportingPostId.set(null);
   }
 
-  sendReport(): void {
+  /** The dialog has validated the report; this page only knows which message it is about. */
+  sendReport(report: ReportSubmission): void {
     const postId = this.reportingPostId();
-    const reason = this.reportReason().trim();
-    if (postId === null || reason.length < 5) {
-      this.toast.error('Explica el motivo con al menos 5 caracteres.');
+    if (postId === null) {
       return;
     }
-    this.api.createReport(postId, reason, this.reportCategory()).subscribe({
+    this.api.createReport(postId, report.reason, report.category).subscribe({
       next: () => {
         this.reportingPostId.set(null);
-        this.toast.info('Denuncia enviada. El equipo la revisará pronto.');
+        this.toast.info(this.i18n.t('Denuncia enviada. El equipo la revisará pronto.'));
       },
-      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo enviar la denuncia.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo enviar la denuncia.'))),
     });
   }
 
@@ -861,7 +626,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!current || current.bestAnswerPostId === post.id || post.quarantined || this.isOpening(post)) {
       return false;
     }
-    return this.auth.isStaff() || this.auth.user()?.username === current.author.username;
+    return this.auth.canModerateContent() || this.auth.user()?.username === current.author.username;
   }
 
   private isOpening(post: Post): boolean {
@@ -883,7 +648,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.api.setBestAnswer(current.publicKey || current.id, post.publicKey || post.id).subscribe({
       error: () => {
         this.thread.set({ ...current, bestAnswerPostId: previous });
-        this.toast.error('No se pudo marcar la solución.');
+        this.toast.error(this.i18n.t('No se pudo marcar la solución.'));
       },
     });
   }
@@ -898,7 +663,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.api.clearBestAnswer(current.publicKey || current.id).subscribe({
       error: () => {
         this.thread.set({ ...current, bestAnswerPostId: previous });
-        this.toast.error('No se pudo retirar la solución.');
+        this.toast.error(this.i18n.t('No se pudo retirar la solución.'));
       },
     });
   }
@@ -910,7 +675,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     const url = window.location.origin + window.location.pathname
         + '?page=' + this.currentPage() + '#post-' + (post.publicKey || post.id);
     void navigator.clipboard?.writeText(url);
-    this.toast.info('Enlace del mensaje copiado.');
+    this.toast.info(this.i18n.t('Enlace del mensaje copiado.'));
   }
 
   // ---- Borrador de respuesta ----
@@ -940,8 +705,11 @@ export class ThreadComponent implements OnDestroy, OnInit {
       next: (updated) => {
         this.editingPostId.set(null);
         this.replacePost(updated);
+        if (updated.supportOffered) {
+          this.supportNudge.offer();
+        }
       },
-      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo editar el mensaje.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo editar el mensaje.'))),
     });
   }
 
@@ -961,11 +729,11 @@ export class ThreadComponent implements OnDestroy, OnInit {
     }
     const lastOne = current.posts.totalElements <= 1;
     const confirmed = await this.confirm.confirm({
-      title: 'Eliminar mensaje',
+      title: this.i18n.t('Eliminar mensaje'),
       message: lastOne
-          ? 'Es el único mensaje del hilo: el hilo completo se eliminará con él.'
-          : 'El mensaje dejará de verse en el hilo. Esta acción se registra.',
-      confirmLabel: 'Eliminar',
+          ? this.i18n.t('Es el único mensaje del hilo: el hilo completo se eliminará con él.')
+          : this.i18n.t('El mensaje dejará de verse en el hilo. Esta acción se registra.'),
+      confirmLabel: this.i18n.t('Eliminar'),
       danger: true,
     });
     if (!confirmed) {
@@ -974,20 +742,38 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.api.deletePost(post.publicKey || post.id).subscribe({
       next: () => {
         if (lastOne) {
-          this.toast.info('El hilo se ha eliminado con su último mensaje.');
+          this.toast.info(this.i18n.t('El hilo se ha eliminado con su último mensaje.'));
           void this.router.navigate(['/c', current.categorySlug]);
           return;
         }
         this.dropPost(post);
-        this.toast.info('Mensaje eliminado.');
+        this.toast.info(this.i18n.t('Mensaje eliminado.'));
       },
-      error: (error) => this.toast.error(this.messageOf(error, 'No se pudo eliminar el mensaje.')),
+      error: (error) => this.toast.error(problemMessage(error, this.i18n.t('No se pudo eliminar el mensaje.'))),
     });
   }
 
   canManage(post: Post): boolean {
     const user = this.auth.user();
-    return this.auth.isStaff() || user?.username === post.author.username;
+    return this.auth.canModerateContent() || user?.username === post.author.username;
+  }
+
+  /** Inline moderation: messages the team ticked on this page (`thread-inline-mod.component.ts` acts on them). */
+  readonly picked = new InlineSelection<number>();
+
+  /** The last message left with the thread: back to the board, as the single deletion does. */
+  leaveDeletedThread(): void {
+    const current = this.thread();
+    this.toast.info(this.i18n.t('El hilo se ha eliminado con su último mensaje.'));
+    void this.router.navigate(['/c', current?.categorySlug ?? '']);
+  }
+
+  /** Fetches the current page again (the staff tools moved, hid or restored the thread). */
+  reload(): void {
+    const current = this.thread();
+    if (current) {
+      this.load(current.id, this.currentPage());
+    }
   }
 
   goToPage(page: number): void {
@@ -1022,21 +808,13 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!current) {
       return;
     }
-    const onLastPage = this.currentPage() >= current.posts.totalPages - 1;
+    const onLastPage = this.currentPage() >= lastPageOf(current);
     if (!onLastPage) {
-      this.rememberPage(this.lastPage());
-      this.load(current.id, this.lastPage());
+      this.rememberPage(lastPageOf(current));
+      this.load(current.id, lastPageOf(current));
       return;
     }
-    const totalElements = current.posts.totalElements + 1;
-    const totalPages = Math.max(1, Math.ceil(totalElements / Math.max(1, current.posts.size)));
-    current.posts = {
-      ...current.posts,
-      items: [...current.posts.items, created],
-      totalElements,
-      totalPages,
-    };
-    this.thread.set({ ...current });
+    this.thread.set(withReplyAppended(current, created));
     this.newReplies.set(false);
     setTimeout(() => {
       document.getElementById('post-' + (created.publicKey || created.id))
@@ -1050,16 +828,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!current) {
       return;
     }
-    const items = current.posts.items.filter((post) => post.id !== removed.id);
-    const totalElements = Math.max(0, current.posts.totalElements - 1);
-    const totalPages = Math.max(1, Math.ceil(totalElements / Math.max(1, current.posts.size)));
-    this.thread.set({
-      ...current,
-      replyCount: removed.quarantined ? current.replyCount : Math.max(0, current.replyCount - 1),
-      bestAnswerPostId: current.bestAnswerPostId === removed.id ? null : current.bestAnswerPostId,
-      posts: { ...current.posts, items, totalElements, totalPages },
-    });
-    if (items.length === 0 && this.currentPage() > 0) {
+    const next = withoutPost(current, removed);
+    this.thread.set(next);
+    if (next.posts.items.length === 0 && this.currentPage() > 0) {
       this.goToPage(this.currentPage() - 1);
     }
   }
@@ -1069,17 +840,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     if (!current) {
       return;
     }
-    const items = current.posts.items.map((post) => (post.id === updated.id ? updated : post));
-    current.posts = { ...current.posts, items };
-    this.thread.set({ ...current });
-  }
-
-  private lastPage(): number {
-    const current = this.thread();
-    if (!current) {
-      return 0;
-    }
-    return Math.max(0, current.posts.totalPages - 1);
+    this.thread.set(withPostReplaced(current, updated));
   }
 
   private load(ref: number | string, page: number): void {
@@ -1088,6 +849,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
     this.api.thread(ref, page).subscribe({
       next: (thread) => {
         this.thread.set(thread);
+        this.picked.retain(thread.posts.items.map((post) => post.id));
         this.loading.set(false);
         this.title.setTitle(`${thread.title} — Serenity`);
         const firstPost = thread.posts.items[0] as { content?: string } | undefined;
@@ -1096,13 +858,13 @@ export class ThreadComponent implements OnDestroy, OnInit {
         const draft = this.drafts.load('reply.' + thread.id);
         if (draft && !this.replyBox().trim()) {
           this.replyBox.set(draft);
-          this.toast.info('Hemos recuperado el borrador que dejaste a medio escribir.');
+          this.toast.info(this.i18n.t('Hemos recuperado el borrador que dejaste a medio escribir.'));
         }
         this.scrollToHash();
       },
       error: () => {
         this.loading.set(false);
-        this.toast.error('Hilo no encontrado.');
+        this.toast.error(this.i18n.t('Hilo no encontrado.'));
       },
     });
   }
@@ -1133,7 +895,7 @@ export class ThreadComponent implements OnDestroy, OnInit {
         });
         this.load(current.publicKey || current.id, location.page);
       },
-      error: () => this.toast.info('Ese mensaje ya no está disponible.'),
+      error: () => this.toast.info(this.i18n.t('Ese mensaje ya no está disponible.')),
     });
   }
 
@@ -1150,9 +912,5 @@ export class ThreadComponent implements OnDestroy, OnInit {
         setTimeout(() => target.classList.remove('post-highlight'), 2400);
       }
     }, 120);
-  }
-
-  private messageOf(error: unknown, fallback: string): string {
-    return problemMessage(error, fallback);
   }
 }

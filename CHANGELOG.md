@@ -4,6 +4,2959 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.20] — 2026-10-21
+
+### Añadido
+
+- `ui-audit` (`states.mjs`): tres capas más —nueva sanción, ficha de sanción y permisos de un
+  miembro— con contraste por estado, teclado y «cubierto» (U-58). `semilla-demo.py` deja una
+  sanción de demostración ya levantada para que la ficha exista.
+
+## [2.141.19] — 2026-10-21
+
+### Corregido
+
+- **Pestañas que no eran la primera** (U-57): interruptores de Ajustes de 24 px de alto (antes 22);
+  la tabla del léxico de señales recupera el estilo de consola y deja de ensanchar la página en
+  móvil; el nombre de cada portada en «Apariencia» va en una pastilla legible sobre el degradado;
+  los filtros del registro de moderación tienen borde de campo visible; el botón activo
+  «Borrados/Cambios» de registros usa el color de texto sobre acento; el selector del registro de
+  auditoría ya no desplaza la página a 320 px; las duraciones de la pausa forman su propio grupo.
+
+### Añadido
+
+- `ui-audit`: `PAGES` incluye las 17 pestañas de Ajustes, Moderación y Administración (45 rutas);
+  `audit.mjs` acepta `aria-labelledby`; `states.mjs` mide el texto contra una pastilla hija.
+- `console-tables.spec`: los paneles hijos de las consolas deben traer el parcial `styles/console`.
+
+## [2.141.18] — 2026-10-21
+
+### Corregido
+
+- **Interruptores de Ajustes sin nombre** (U-56, WCAG 4.1.2): los ocho `role="switch"` (firma,
+  notificaciones, cumpleaños, en línea) se anunciaban sin decir de qué eran. Ahora toman nombre y
+  explicación del texto de su fila (`aria-labelledby`/`aria-describedby`).
+
+### Añadido
+
+- `serenity_a11y_audit fields` también señala botones sin texto ni nombre y diálogos sin título.
+
+## [2.141.17] — 2026-10-21
+
+### Corregido
+
+- **Nueve campos más sin nombre accesible** (U-55, WCAG 1.3.1/4.1.2), todos en capas o paneles que solo
+  existen tras un clic: sinónimo de etiqueta, nota de ánimo, edición y comentario del muro, motivo y
+  «aislar» del menú de moderación, selector de rol, motivo de la suspensión y el selector de archivo del
+  avatar (que además sale del orden de tabulación: lo abre su botón).
+
+### Añadido
+
+- `serenity_a11y_audit fields`: rastreo estático de las plantillas de la SPA en busca de campos sin
+  nombre; `make a11y-check` lo encadena tras el contraste.
+
+## [2.141.16] — 2026-10-21
+
+### Corregido
+
+- **Campos sin nombre accesible** (U-54, WCAG 1.3.1/4.1.2): las cajas de respuesta y edición del hilo,
+  la respuesta en conversación, el muro del perfil, la firma y el motivo de edición solo tenían
+  placeholder. Ahora llevan nombre (`aria-label`); la firma recupera además su placeholder.
+- **Alta y restablecer contraseña**: la pista, el estado en vivo y el error de cada campo van asociados
+  con `aria-describedby`, y el campo inválido lleva `aria-invalid`.
+
+### Añadido
+
+- `PostEditorComponent`: entrada `label`.
+- `ui-audit` (`audit.mjs`): `a11y-name` cubre los campos y `a11y-describe` vigila las pistas y errores
+  de campo; mide también las tres rutas de invitado.
+
+## [2.141.15] — 2026-10-21
+
+### Corregido
+
+- **Error de formulario fuera de vista** (U-53, WCAG 3.3.1): al publicar un hilo o abrir una conversación
+  con datos inválidos, el aviso aparecía en la cabecera del formulario, por encima de la ventana
+  (−448 px en 390×667), y el foco seguía en el botón. Ahora el aviso recibe el foco y se trae al centro
+  de la ventana en cada intento.
+
+### Añadido
+
+- Directiva `appErrorFocus` (`shared/error-focus/`) para avisos de formulario lejos del botón de envío.
+
+## [2.141.14] — 2026-10-21
+
+### Corregido
+
+- **Foco oculto al navegar con Tab** (U-52, WCAG 2.4.11): el control enfocado quedaba bajo la cabecera
+  pegajosa o bajo la barra inferior del móvil (unas 200 paradas de Tab en las 28 rutas a 390×667 con
+  letra ampliada; 24 controles con la letra por defecto). `scroll-padding` en `html` reserva ambas
+  franjas en todo desplazamiento programado.
+
+### Añadido
+
+- `states.mjs`: métrica `focus-obscured` (recorrido con Tab a lo ancho de móvil).
+
+### Interno
+
+- Los avisos en línea (`.alert-*`) pasan a `styles/_alerts.scss` (tope de 1000 líneas de `styles.scss`).
+
+## [2.141.13] — 2026-10-21
+
+### Corregido
+
+- **Ficha de miembro** (U-51): en un teléfono bajo (667 px) o apaisado los botones «Ver perfil /
+  Seguir / Mensaje privado» quedaban fuera de la ventana sin desplazamiento; ahora la ficha mide su
+  altura máxima con el hueco real (descontando la barra inferior) y se desplaza dentro. Desplazar su
+  propio contenido ya no la cierra. Escape en una ficha fijada devuelve el foco al enlace que la
+  abrió (o al del nombre junto al avatar).
+
+### Añadido
+
+- `make ui-states-phone` (390×667 con letra a 20 px) y la ficha de miembro como capa permanente de
+  `states.mjs`.
+
+## [2.141.12] — 2026-10-21
+
+### Corregido
+
+- **Menú de cuenta y selector de reacciones en teléfono bajo con letra ampliada** (U-50): «Cerrar
+  sesión» quedaba bajo la barra inferior (los desplegables de la cabecera tienen ahora altura máxima
+  y se desplazan) y las dos primeras reacciones del selector quedaban fuera del borde izquierdo
+  (nueva directiva `appKeepOnScreen`, que lo recoloca solo cuando asoma).
+
+### Añadido
+
+- `states.mjs`: `SERENITY_STATES_HEIGHT` (ventana baja) y «cubierto» señala el control que no llega a
+  la pantalla ni desplazando.
+
+## [2.141.11] — 2026-10-21
+
+### Corregido
+
+- **Menú principal del móvil bajo la barra inferior** (U-49): en un teléfono de 667 px de alto, o con
+  la letra del navegador ampliada, los últimos destinos («Vigilados», «Marcadores», «Mensajes»)
+  quedaban tapados por la barra fija sin forma de llegar a ellos. El panel tiene ahora altura máxima
+  y se desplaza él.
+- Con la letra a 20 px y 360 px de ancho, la chapa de rango en el hilo y las cifras de la
+  clasificación desplazaban la página: la chapa se recorta con puntos suspensivos sin ensanchar la
+  fila y las cifras bajan de línea de una en una.
+
+### Añadido
+
+- `states.mjs`: `SERENITY_STATES_FONT` pasa la batería completa (contraste, cubierto, teclado,
+  objetivos) con la letra por defecto del navegador que se pida.
+
+### Interno
+
+- `app.component.scss` superaba el tope de 1000 líneas del guard: el panel de resultados de la
+  búsqueda de la cabecera pasa a `app-search-panel.scss` (misma encapsulación, `styleUrls`).
+
+## [2.141.10] — 2026-10-21
+
+### Corregido
+
+- **Puntos de corte en `em`** (U-48): las 85 consultas de medios de anchura estaban en píxeles y no
+  seguían a la letra por defecto del navegador; con la letra a 24 px y 768 px de ancho la portada se
+  desplazaba 224 px en horizontal (los botones del aviso de bienvenida) y la clasificación 70 px.
+  Conversión N/16: con la letra por defecto el corte cae en el mismo píxel.
+
+### Añadido
+
+- `browser.mjs`: `launch(…, { defaultFontSize })` fija la letra por defecto del navegador; la pasada
+  de reflujo de `states.mjs` la usa (320 px/16, 390 px/20 y 768 px/24) y ya no culpa a lo que asoma
+  dentro de una tira con desplazamiento propio.
+
+## [2.141.9] — 2026-10-21
+
+### Corregido
+
+- **Tamaños de letra en `rem`** (U-47): el cuerpo (`14px` → `0.875rem`) y 83 tamaños de letra
+  de componentes estaban en píxeles y no crecían con la letra por defecto del navegador. La
+  conversión es aritmética (N/16): con la raíz por defecto el resultado es el mismo píxel (50/50
+  capturas idénticas); con raíz a 20 px el cuerpo pasa de 14 a 17.5 px y la pasada de reflujo sigue
+  en 0 hallazgos en las 28 rutas.
+
+## [2.141.8] — 2026-10-20
+
+### Corregido
+
+- **Reflujo a 320 px** (U-46, WCAG 1.4.10): perfil (notas del equipo), búsqueda, administración y
+  las pantallas de visita desplazaban la página en horizontal (un `<input>` con `flex: 1` no
+  encoge por debajo de su `size`; la cabecera de visita con `Entrar` + `Registro`). La lista de
+  actividad del centro de moderación pasa a una columna por debajo de 420 px: la frase ya no se
+  corta a la altura del nombre.
+
+### Añadido
+
+- `states.mjs`: pasada `reflow` (320 px y 390 px con raíz a 20 px) con el elemento culpable.
+
+## [2.141.7] — 2026-10-20
+
+### Corregido
+
+- **Objetivos táctiles en móvil** (U-45): en el tablón, «quién» y «cuándo» del último mensaje
+  iban apilados a 16 px (el pulgar que iba al último mensaje abría el perfil); en la portada el
+  autor de cada tendencia quedaba pegado al título; en marcadores dos autores quedaban uno sobre
+  otro. Ahora 24 px de alto o más interlínea por debajo de 760 px (WCAG 2.5.8).
+
+### Añadido
+
+- `states.mjs`: medida `target-size` a 390 px y enlaces sueltos en `covered`.
+
+## [2.141.6] — 2026-10-20
+
+### Añadido
+
+- `states.mjs` prueba el **teclado de cada capa** (U-44): `tab-trap` en modales, `escape` y
+  `focus-return` (al botón que la abrió o, si era una opción de menú, al botón del menú). Dos
+  capas más: diálogo de confirmación (eliminar mensaje) y de suspensión; Escape cancela y
+  nunca se pulsa Enter.
+
+## [2.141.5] — 2026-10-20
+
+### Corregido
+
+- **El menú «…» de cada mensaje quedaba debajo del mensaje siguiente** (U-43): la entrada
+  `fade-up … both` dejaba un `transform` aplicado que creaba un contexto de apilamiento; con
+  ratón solo se podían pulsar las primeras opciones (y las del último mensaje). Ahora
+  `animation-fill-mode: backwards` en mensajes, caja de respuesta y menú del perfil.
+- **Móvil: el avatar abría a la vez la cuenta y la navegación**, y la navegación tapaba la
+  cuenta («Preferencias» y «Cerrar sesión» inalcanzables desde la cabecera). Hamburguesa y
+  avatar tienen ahora señales distintas y excluyentes (`navOpen` / `menuOpen`); la hamburguesa
+  ya no aparece en escritorio y el desplegable de la cuenta vuelve a su ancho (288 px).
+- **Escape devuelve el foco a su botón** en campana, cuenta, navegación móvil, selector de
+  reacciones y herramientas de moderación del perfil (antes caía a `<body>`); los diálogos de
+  aviso y suspensión abiertos desde ese menú vuelven al botón del menú (WCAG 2.4.3).
+
+### Añadido
+
+- `shared/focus-on-show/restore-focus.ts` (`restoreFocus(selector, capa)`), con pruebas.
+- `states.mjs`: medida `covered` (el centro de cada control visible debe recibir el clic),
+  congelación con `animation-duration: 0s`, y `SERENITY_STATES_THEMES` para medir calma.
+
+## [2.141.4] — 2026-10-20
+
+### Corregido
+
+- **Pie del mensaje en móvil en dos filas** (U-42): contadores, «Dar las gracias», selector y
+  «quién reaccionó» (solo icono, con nombre accesible y título) arriba; puntuación y acciones
+  abajo. Antes eran tres filas con «Quién reaccionó» huérfano.
+- **Vista de miembro en AA**: el contador de la reacción propia escribía el color por tipo sobre
+  el tinte del acento (4.17:1 en oscuro); el hover de los botones fantasma apilaba su tinte sobre
+  filas ya tintadas (marcadores, 4.18:1) → `--accent-soft-opaque`; `--text-faint` sube un punto
+  en los dos temas para leerse sobre filas tintadas (conversación sin leer, 4.30:1).
+
+### Añadido
+
+- `states.mjs`: pasos `*selector` que prueban cada coincidencia hasta que el siguiente paso
+  aparece (la denuncia se abre en el primer mensaje que la permita, sea quien sea quien mira).
+- `.a11y-audit.json`: +2 pares (204 en 4 temas).
+
+## [2.141.3] — 2026-10-20
+
+### Corregido
+
+- **El selector de reacciones no se abría con ningún clic**: el `document:click` que cierra los
+  menús del hilo solo exceptuaba `.menu-anchor`, así que el clic que abría el selector lo
+  cerraba en el mismo tick (ratón o Enter). Ahora exceptúa también `.picker-anchor`; la prueba
+  nueva hace el clic real y estaba en rojo antes del arreglo.
+- **Placas e insignias en AA** (U-41): las placas de rango (`rank-badge`) eran hexadecimales de
+  tema oscuro («Nuevo miembro» 1.83:1 en claro, STAFF 2.97:1 en ambos temas) y pasan a tokens
+  por tema en `_badges.scss` (`--rank-*`, `--rank-team-*`, `--role-admin`, `.dark-plate` para la
+  portada del perfil); prefijos «Guía» (2.15:1 en oscuro), «Éxito» y «Aviso» (3.1 y 2.9:1);
+  «Suspender cuenta…», «Miembro del equipo», «Ahora mismo» y el nombre de administrador con
+  hexadecimales fijos (1.8–4.1:1 en claro); pestaña de navegación activa (4.43:1), pestaña activa
+  de la ficha de reacciones (4.37:1), puntos del peldaño actual (4.30:1 en oscuro); chips
+  «mensaje» y «silenciado» en azul fijo → `--info`/`--info-soft`.
+- `tools/a11y-audit`: un token sin resolver en un tema es **fallo**, no aviso (un selector a dos
+  líneas dejó 17 tokens del oscuro sin leer y la comprobación seguía en verde). +1 prueba.
+
+### Añadido
+
+- `states.mjs` mide a 1366 y 390 px, abre once capas de un clic (menús de cabecera, ficha de
+  reacciones, selector, menú «…», denuncia, aviso, prefijo/etiquetas, herramientas de
+  moderación) y pasa por todo el texto estático visible; `SERENITY_STATES_WIDTHS`,
+  `SERENITY_STATES_PAGES`. 1 414 controles: 0 hallazgos tras esta versión.
+- `.a11y-audit.json`: +28 pares (196 en 4 temas).
+
+## [2.141.2] — 2026-10-20
+
+### Corregido
+
+- **Bordes de campo y pestañas activas en AA** (U-40): todos los `input`, `textarea` y
+  `select` dibujaban su límite con `--line-strong` (1.6:1) sobre un fondo igual al del panel;
+  nace `--field-border` (≥ 3:1 en los cuatro temas, WCAG 1.4.11) en la regla global y en los
+  siete sitios que la sobrescribían (buscador de la cabecera, selector de rol, filtro de
+  prefijo, buscador de miembros, notas del equipo, registros). Las pestañas activas de filtros
+  (búsqueda, notificaciones, orden de miembros, aviso, moderación del perfil) escriben con
+  `--accent` en lugar del verde de CTA (3.95–4.37:1 sobre su tinte); la página actual de la
+  paginación usa `--on-accent` (en oscuro era blanco sobre verde claro, 2.72:1); `--accent`
+  oscuro sube a `#5ab48b` y `--warn` baja a `#7c6303` / `#bda105` para cumplir en hover sobre
+  superficies elevadas y sobre su tinte.
+
+### Añadido
+
+- `tools/ui-audit/states.mjs` (`make ui-states [ROUTE=…]`): mide en Chromium el contraste de
+  cada control en reposo, hover y foco, en claro y oscuro, con el fondo real compuesto
+  (tintes, degradados, `color-mix`): texto, iconos solitarios, borde de campo e indicador de
+  foco. 28 rutas, 670 controles: 131 hallazgos antes de esta versión, 0 después.
+- `.a11y-audit.json`: 5 pares nuevos (borde de campo sobre lienzo y panel elevado; acento sobre
+  tinte sobre panel elevado; mostaza sobre tinte; acento vivo como texto sobre panel elevado),
+  116 pares en 4 temas.
+
+## [2.141.1] — 2026-10-20
+
+### Corregido
+
+- **Contraste en hover y de las reacciones** (U-39): los seis colores de reacción pasan a tokens
+  por tema (`--reaction-like … --reaction-angry`) con AA como texto en claro y oscuro (antes
+  hexadecimales fijos: en claro el amarillo daba 2.35:1 y solo uno llegaba a 4.5:1); `--accent`
+  y `--brand` se ajustan para cumplir también sobre su propio tinte (`--accent-soft`, hover de
+  botones fantasma, «Dar las gracias», «Solución»): claro `#1c724e` / `#2a722e`, oscuro
+  `--brand #46ad78`, calma `#55675b`. `tools/a11y-audit` admite `under` (superficie opaca bajo un
+  tinte) y la política suma 10 pares medidos; la aproximación «tinte ≈ panel» se retira por falsa.
+
+## [2.141.0] — 2026-10-20
+
+### Cambiado
+
+- **La autoridad sobre el contenido ajeno la da la clave `moderation.posts`, no el rol** (B-74,
+  cierra S-40, ADR 0040): editar y retirar mensajes de otros, cambiar etiquetas y prefijo de hilos
+  ajenos, cerrar, fijar, renombrar, mover, retirar y restaurar hilos y marcar la solución pasan por
+  `ContentAuthority` (el autor siempre; cualquier otra cuenta si tiene la clave: administración
+  siempre, equipo por defecto, miembros por concesión). Cada negativa queda en la auditoría como
+  `permission_denied`. Sin sobrescrituras nada cambia. La etiqueta de la clave pasa a «Moderar
+  mensajes e hilos ajenos (editar, retirar, fijar, cerrar, mover, spam)». +3 pruebas
+  (`ContentAuthorityTest`).
+- La SPA ofrece esas acciones por `AuthStore.canModerateContent()` (hilo, tablón, «Eliminar
+  mensaje» de la consola) en lugar de por rol; la API sigue siendo la autoridad. +1 prueba.
+- `i18n-check` del servidor reconoce `authority.requireAuthorOrModerator(…, mensaje)` como emisión.
+
+## [2.140.7] — 2026-10-20
+
+### Cambiado
+
+- **Pie de los mensajes del hilo** (U-38): los contadores de reacción miden 30 px como el resto de
+  la barra (antes píldoras de 23 px, por debajo del objetivo mínimo de 24 px); «Puntuación: 0»
+  ya no se pinta en los mensajes sin reacciones; «Editado · ver historial» alcanza 24 px de
+  objetivo sin mover la línea. El auditor de interfaz recorre `/t/4` (hilo con reacciones,
+  edición y solución) en lugar de `/t/1`, que no ejercitaba esa barra.
+
+### Seguridad
+
+- Vigésima pasada de la auditoría (S-43): `npm audit` con 0 avisos en producción; los 24 de
+  desarrollo (`braces`, `sprintf-js`) no tienen corrección publicada y no se empaquetan.
+
+## [2.140.6] — 2026-10-20
+
+### Añadido
+
+- **Regresión visual** (`tools/ui-audit/snapshots.mjs`, `make ui-snapshots-write` /
+  `ui-snapshots-check`): captura a página completa de las 25 pantallas con sesión en 1366 y
+  390 px con reloj congelado, sin animaciones, cursor, barras de desplazamiento ni avisos
+  efímeros; `check` compara píxel a píxel con la referencia local (umbral de 8 niveles por canal
+  para el tramado de los degradados y 4 píxeles sueltos para el antialias), deja un `*.diff.png`
+  por pantalla cambiada y termina con 1. Las referencias quedan fuera de git
+  (`tools/ui-audit/snapshots/`). Sustituye al guion suelto con el que se verificó la partición
+  de la hoja del perfil en 2.140.5.
+- Las herramientas de `tools/ui-audit` reutilizan la sesión entre ejecuciones (fichero en el
+  directorio temporal, validado con `/api/auth/me`; `SERENITY_SESSION_CACHE=` lo desactiva): el
+  limitador de inicios de sesión de la API (8 por cuarto de hora) cortaba una tanda completa.
+
+## [2.140.5] — 2026-10-20
+
+### Cambiado
+
+- **Hoja de estilos del perfil partida en dos** sin cambio visual: `profile.component.scss`
+  (maquetación, 724 líneas) y `profile-moderation.scss` (herramientas del equipo, 282), cargadas
+  en ese orden por `styleUrls`; los bloques duplicados `.side-stats` y `.side-empty` se fundieron.
+  Verificado con capturas a página completa idénticas byte a byte (1366 y 390 px, dos perfiles,
+  cuenta de administración con la franja de moderación).
+
+## [2.140.4] — 2026-10-19
+
+### Cambiado
+
+- **Chapas del equipo en móvil** (U-37): `RankBadgeComponent` admite `compact`; por debajo de
+  820 px el equipo muestra solo su chapa STAFF/ADMIN en el hilo y en las filas del tablón (el
+  título de la escalera sigue en el perfil). Ficha del autor del equipo en móvil 97 → 67 px.
+
+## [2.140.3] — 2026-10-19
+
+### Cambiado
+
+- **Novedades en móvil** (U-36): la puntuación de reacciones deja de ocupar una columna propia
+  y baja a la esquina de la línea de metadatos; título y extracto ganan ~50 px de ancho.
+
+## [2.140.2] — 2026-10-19
+
+### Cambiado
+
+- **Hilo** (U-34, U-35): en móvil la ficha del autor es una rejilla compacta (avatar; nombre y
+  chapa; presencia debajo) en vez de dos filas; en escritorio los tres contadores del autor van
+  en una fila (cifra sobre rótulo), de modo que las respuestas cortas dejan menos hueco bajo
+  el texto (hilo de tres mensajes −5 % de alto a 1366).
+
+## [2.140.1] — 2026-10-19
+
+### Cambiado
+
+- **Portada en móvil** (U-33): los enlaces de cada tablón comparten fila con los contadores,
+  «Ver hilos» no se pinta (el título ya enlaza), «Marcar leído» queda en su icono con
+  `title`/`aria-label` y la descripción va en una línea; la portada con sesión pasa de
+  6 505 a 5 934 px a 390 px. En escritorio la rejilla no cambia.
+
+## [2.140.0] — 2026-10-19
+
+### Añadido
+
+- **La barra inferior del móvil se retira al leer** (U-30): al desplazarse hacia abajo más de
+  160 px se esconde y vuelve con el primer gesto hacia arriba o cerca del inicio; nunca se
+  esconde con el foco del teclado dentro y no anima con `prefers-reduced-motion`.
+- `.page-head .head-actions`: regla global para los botones de cabecera (antes repetida en
+  «Conectados» y «Recursos»).
+
+### Cambiado
+
+- **Perfil en móvil** (U-28, U-29): la portada muestra el avatar junto al nombre y las chapas
+  por debajo de 920 px y la tarjeta grande del avatar se oculta; el pie de cada mensaje del
+  muro recupera el hueco del avatar y la fecha sube a la cabecera, de modo que
+  «Me gusta · Denunciar · Comentar» caben en una fila (página −10 % de alto).
+- Cabecera del tablón (U-31): «Recursos» y «+ Nuevo hilo» van juntos a la derecha.
+- Extracto de los resultados de búsqueda a dos líneas (U-32).
+- `styles.scss` vuelve por debajo de las 1 000 líneas: la barra inferior y «volver arriba»
+  viven en `styles/_dock.scss`.
+
+### Seguridad
+
+- Decimonovena pasada (S-42, `docs/security/AUDITORIA-2026-10.md`): sin hallazgo; el resaltado
+  de búsqueda escapa antes de marcar y los extractos siguen siendo texto.
+
+## [2.139.0] — 2026-10-19
+
+### Añadido
+
+- **Vista previa en los listados de hilos** (BACKLOG B-75, U-23): `ThreadListItemDto.excerpt`,
+  primeras palabras del mensaje inicial en texto plano (≤ 160 caracteres, corte por palabra),
+  con una sola consulta por listado (`findPreviewableOpeningsByThreadIds`). Nulo cuando el
+  inicial está en cuarentena, borrado o marcado como contenido sensible, y en «Hilos
+  similares». El tablón y las páginas de etiqueta lo pintan en dos líneas.
+  `ThreadPreviewFlowTest` (4); presupuestos de consultas +1 (`QueryBudgetTest` búsqueda,
+  `ListingQueryBudgetTest` etiqueta). `excerptOf` ya no termina en «8.…».
+- **Barra inferior del móvil** (U-22): por debajo de 720 px, Foros · Novedades · Buscar ·
+  Avisos · Mensajes (anónimos: Ayuda · Entrar) con contadores y `aria-current`; `--dock-h`
+  levanta los elementos fijos al borde (volver arriba, tarjeta de apoyo, aviso de lectura,
+  barra de moderación por lote). +2 claves i18n.
+
+### Corregido
+
+- **Modales accesibles** (U-21, WCAG 2.4.3): `FocusOnShowDirective` atrapa Tab/Shift+Tab
+  dentro de los hosts con `aria-modal`, bloquea el desplazamiento de la página mientras haya
+  un modal abierto y devuelve el foco a quien lo abrió al cerrarse. Los 13 diálogos de la
+  SPA lo heredan sin cambios propios. +4 pruebas.
+- **Densidad en el móvil** (U-24, U-25, U-26): contadores en línea en portada y tablón
+  (portada −8 % de alto), resumen de moderación a dos columnas y actividad del equipo en dos
+  líneas en vez de cortada, contadores del perfil de 24 px.
+- **`tools/ui-audit`** (U-27): 4 de sus 23 rutas eran 404 desde hace versiones; ahora mide
+  las 28 reales, entra en las consolas con `SERENITY_USER=admin` y comparte `PRIVATE`/
+  `GUEST_ONLY` entre `audit.mjs` y `shots.mjs`. Resultado tras la ronda: 0 hallazgos.
+
+### Seguridad
+
+- **S-41** (`docs/security/AUDITORIA-2026-10.md`, decimoctava pasada): revisión de los
+  sumideros de HTML de la SPA y del camino de la vista previa nueva; sin hallazgo. La vista
+  previa nunca enseña un mensaje sensible ni en cuarentena, y se interpola como texto.
+
+## [2.138.0] — 2026-10-19
+
+### Seguridad
+
+- **S-39** (`docs/security/AUDITORIA-2026-10.md`, decimoséptima pasada): `admin.permissions`
+  («Asignar roles y permisos») abría también la configuración del sitio, las invitaciones, el
+  registro de seguridad con su exportación, la reconstrucción del índice y el envío manual del
+  resumen. Dos claves nuevas en el catálogo: **`admin.site`** («Configurar el sitio,
+  invitaciones, índice y resumen») y **`admin.audit`** («Consultar el registro de seguridad»),
+  solo de ADMIN por defecto; `admin.permissions` pasa a llamarse «Delegar permisos a otros
+  miembros» y solo abre el diálogo de permisos. **Cambio de comportamiento**: una cuenta que
+  no sea ADMIN y tuviera `admin.permissions` concedido deja de ver sitio, invitaciones y rastro
+  hasta que se le concedan las claves nuevas. `AccessFlowTest` (+1), `SanctionAuthorityTest`.
+- **S-40** (BAJO, documentado, sin código): revocar `moderation.posts` a un STAFF no retira la
+  autoridad de contenido, que es de rol; para retirarla, cambiar el rol. BACKLOG B-74.
+
+## [2.137.0] — 2026-10-19
+
+### Añadido
+
+- **Consola por permiso efectivo** (BACKLOG B-72, ADR 0039): `SelfDto.permissions` lista
+  las claves del catálogo que la cuenta tiene de verdad (login, `verify`, `register`,
+  `/auth/me`; una sola lectura de `user_permissions` compartida con el diálogo de permisos).
+  La SPA pregunta por clave (`AuthStore.can`, `canModerate`): un miembro con un permiso
+  `moderation.*` delegado ya puede abrir `/moderacion`, ve el enlace, la barra del equipo
+  con las colas de sus claves y solo las pestañas que puede usar (resumen y registro →
+  `audit`, denuncias y cuarentena → `reports`, señales → `safety`, apelaciones y sanciones
+  → `bans`, aislamientos → `isolation`); aterriza en la primera que tiene y el resumen no
+  se pide sin `audit`. Los atajos «Sancionar…» solo con `moderation.bans`. `/admin` sigue
+  siendo de ADMIN. `SanctionAuthorityTest`; Jest: `auth-store`, `auth.guard`, `staff-bar`,
+  `moderation.component` (+5).
+
+### Corregido
+
+- Referencias erróneas a «ADR 0033» para los permisos delegados en comentarios y
+  documentación (ese ADR trata la fecha de nacimiento): ahora apuntan a S-27.
+
+## [2.136.2] — 2026-10-19
+
+### Seguridad
+
+- **S-38** (`docs/security/AUDITORIA-2026-10.md`, decimosexta pasada): tras borrar una
+  cuenta, las respuestas a sus hilos antiguos, los «me gusta» y los mensajes en
+  conversaciones privadas ya abiertas volvían a crear notificaciones para la lápida (con
+  extracto del privado) y las empujaban por SSE a cualquier pestaña aún abierta; además
+  `user_settings` y `user_permissions` sobrevivían al borrado. `NotificationService.notify`
+  descarta destinatarios borrados, `AccountErasureService` cierra el canal en vivo
+  (`SessionRevoker`) y `PersonalDataEraser` borra preferencias y permisos delegados (ADR
+  0018, tercera ronda). `SelfServiceDeletionFlowTest` (+1).
+
+### Mantenimiento
+
+- `AppealService.forBan` sin llamadores: eliminado.
+
+## [2.136.1] — 2026-10-19
+
+### Seguridad
+
+- **S-36** (`docs/security/AUDITORIA-2026-10.md`, decimoquinta pasada): los avisos del equipo
+  (sanción, veredicto de denuncia, apelación resuelta, hilo moderado, cambio de rol,
+  advertencia del filtro, seguridad) llegaban con `actorUsername` y la campana imprimía
+  «· por {moderador}» al denunciante y al sancionado; además un «ignorar» sobre un miembro con
+  permisos delegados retenía sus sanciones y veredictos. `NotificationType.fromTheTeam()`:
+  salen sin nombre y ningún ignorado los frena; `actor_id` sigue en la fila para la auditoría.
+  `NotificationFlowTest` (+1), `WordFilterFlowTest`.
+- **S-37**: el flujo SSE de la campana seguía entregando avisos tras cambiar la contraseña,
+  «cerrar las demás sesiones», restablecer por correo o un reinicio de 2FA por el equipo
+  (`tokenVersion` solo se comprueba por petición). `SessionRevoker.revokeAll` sube la versión
+  y cierra los emisores abiertos del miembro; `StreamTickets` limita a 8 tickets pendientes
+  por cuenta. `AuthFlowTest`, `NotificationStreamCeilingTest` (+1), `StreamTicketsTest` (+1).
+
+## [2.136.0] — 2026-10-19
+
+### Seguridad
+
+- **S-34** (`docs/security/AUDITORIA-2026-10.md`, decimocuarta pasada): la cola de señales de
+  bienestar colgaba de `moderation.reports`, delegable a miembros; quien recibía las
+  denuncias leía también las señales y el historial de cualquier miembro. Clave nueva
+  **`moderation.safety`** («Revisar las señales de apoyo»), del equipo por defecto, exigida en
+  cola, resumen, historial y revisión. Un miembro con denuncias delegadas necesita ahora la
+  concesión explícita. ADR 0012 actualizado. `SafetySignalFlowTest` (+1).
+- **S-35**: un miembro ignorado podía comentar bajo las publicaciones de quien le ignora y en
+  el muro de quien le ignora (`ProfilePostService.comment` solo miraba el aislamiento).
+  `SettingsService.turnsAway` cierra ambas con el mismo 403 que el aislamiento.
+  `IgnoreReachFlowTest` (+4).
+
+### Corregido
+
+- El catálogo de permisos (`GET /api/admin/permissions`) llega traducido según
+  `Accept-Language` (`MessageKey` + `ServerMessages`, 9 claves de servidor); el diálogo de
+  permisos en inglés ya no mezcla idiomas.
+
+## [2.135.0] — 2026-10-19
+
+### Añadido
+
+- **Panel de moderación** (BACKLOG B-68, `docs/UI-AUDIT-2026-10.md` U-19): cada tarjeta de
+  denuncia lleva ahora la categoría («Normas», «Spam» o «Preocupación por la persona», esta
+  última en tono sereno) y el tipo de contenido («Mensaje» o «Muro») en la cabecera; el
+  resumen incluye «Actividad reciente del equipo» (`TeamActivityComponent`): las ocho últimas
+  entradas del registro con acceso al historial completo.
+
+### Corregido
+
+- **Interfaz en inglés con migas de pan en español** (U-20): nueve migas (`Marcadores`,
+  `Miembros`, `Notificaciones`, `Conectados`, `Etiquetas`, `Trofeos`, `Vigilados`,
+  `Novedades` y la del perfil) y las etiquetas de tipo de las notificaciones
+  («Respuesta», «Mención», «Sanción levantada»…) no pasaban por el catálogo; también el
+  botón «Iniciar sesión» del aviso de sesión caducada, «Todas las acciones» del filtro
+  del historial, el «en» de «Denunciado por X en …» y «N en M avisos» del expediente.
+  +23 claves en `en.json`. `ui-shots.mjs` admite `"lang"` por captura para revisar la
+  interfaz inglesa.
+
+### Seguridad
+
+- **S-33** (`docs/security/AUDITORIA-2026-10.md`, decimotercera pasada): un alta sin
+  confirmar (ADR 0035) aceptaba publicaciones en su muro, seguimientos, conversaciones,
+  «ignorar» y sanciones, y una sola de esas filas congelaba la limpieza de **todas** las
+  altas caducadas (clave foránea sin `ON DELETE` dentro de una única transacción).
+  `UserRepository.findByUsername` exige ahora el correo confirmado —solo el flujo de
+  verificación usa `findPendingByUsername`—, así que los 68 llamadores responden 404 como
+  a una cuenta eliminada; `EmailVerificationMaintenance.purgeStale` va cuenta por cuenta en
+  transacciones propias y una referencia extraviada se registra y se salta.
+  `EmailVerificationFlowTest` (+2).
+
+## [2.134.0] — 2026-10-19
+
+### Añadido
+
+- **Herramientas del equipo al estilo de los foros clásicos** (ADR 0038, BACKLOG B-67,
+  `docs/UI-AUDIT-2026-10.md` U-15…U-18):
+  - **Barra del equipo** bajo la navegación, solo para STAFF/ADMIN: denuncias, cuarentena y
+    apelaciones con su número y enlace directo a cada cola, más los accesos a las consolas.
+    `GET /api/moderation/pending-count` devuelve ahora el desglose (`reports`, `appeals`,
+    `quarantined`) junto al `count` de siempre.
+  - **Moderación en línea en el hilo**: casilla en cada mensaje y barra flotante con
+    «Marcar spam» y «Eliminar» por lote (una confirmación, una llamada auditada por mensaje;
+    si caen todos los mensajes, el hilo se va con ellos como en la eliminación individual).
+  - **Moderación en línea en el tablón**: casilla en cada hilo y barra con fijar, quitar
+    fijado, cerrar, abrir y eliminar por lote.
+  - **Consolas con navegación lateral agrupada**: moderación (Panel · Colas · Miembros ·
+    Historial) y administración (Comunidad · Contenido · Protección · Sistema), con
+    contador por sección y las colas con trabajo teñidas; en móvil vuelve a ser la tira
+    desplazable. Las direcciones `?pestana=` no cambian.
+
+### Seguridad
+
+- Duodécima pasada (`docs/security/AUDITORIA-2026-10.md`): revisión de los endpoints que la
+  moderación en línea encadena (`moderate`, `move`, `DELETE /threads/{id}`,
+  `DELETE /posts/{id}`, `/posts/{id}/spam`) y del nuevo desglose de `pending-count`; sin
+  hallazgos nuevos (todos exigen equipo o permiso delegado en el servidor; el desglose son
+  tres cifras bajo el permiso `AUDIT`).
+
+## [2.133.1] — 2026-10-19
+
+### Seguridad
+
+- **Denunciar ya no sirve para leer lo retenido** (S-32, `docs/security/AUDITORIA-2026-10.md`,
+  BACKLOG B-66): `POST /reports` devolvía un extracto del mensaje denunciado sin aplicar la
+  regla de visibilidad, así que un id numérico bastaba para leer un mensaje en cuarentena o
+  de un hilo retirado; ahora responde el mismo 404 que la página del hilo y no crea la
+  denuncia. Reaccionar a un mensaje retenido tampoco es posible. Reasignar una apelación ya
+  resuelta responde 400.
+
+## [2.133.0] — 2026-10-19
+
+### Seguridad
+
+- **Ignorar cierra el contacto de verdad** (S-31, `docs/security/AUDITORIA-2026-10.md`,
+  BACKLOG B-65): hasta ahora la relación solo ocultaba mensajes en hilos; el miembro
+  ignorado podía abrirte conversaciones privadas, responder en las abiertas, publicar en
+  tu muro y hacerte sonar la campana. Ahora no puede ninguna de las cuatro cosas: las
+  conversaciones nuevas y el muro responden «no acepta…» igual que una política de
+  privacidad, la respuesta en una conversación abierta es 403 mientras sigas en ella y
+  ningún aviso suyo llega a tu campana. Dejar de ignorar lo reabre todo. Ajustes y el
+  perfil explican lo que hace.
+
+## [2.132.0] — 2026-10-19
+
+### Seguridad
+
+- **Avisos de seguridad al buzón** (S-30, `docs/security/AUDITORIA-2026-10.md`, BACKLOG
+  B-64): cambiar la contraseña, activar o desactivar la verificación en dos pasos y pedir
+  la baja envían ahora un correo a la dueña de la cuenta (cuando hay remitente y buzón)
+  con lo que pasó, la fecha de baja cuando toca y qué hacer si no fue ella. Un relé que
+  rechaza no deshace el cambio; un intento fallido no avisa a nadie. Novena pasada de la
+  auditoría: exportación, baja, push, notificaciones y consolas revisados sin más
+  hallazgos (un BAJO documentado).
+
+## [2.131.1] — 2026-10-19
+
+### Corregido
+
+- **Las consolas explican por qué** (U-14, `docs/UI-AUDIT-2026-10.md`, BACKLOG B-63): 51
+  manejadores de error en moderación y administración descartaban la respuesta de la API y
+  decían «No se pudo…» a secas. Ahora muestran el motivo que la API da —permiso que falta,
+  «Solo un administrador puede…», denuncia ya cerrada, campo inválido, espera de un 429— y
+  el texto genérico solo cuando no hay ninguno.
+
+### Seguridad
+
+- Revisión de la ronda sobre la consola: toda acción irreversible pide confirmación; las
+  respuestas de la API bajo `/api/moderation/**` y `/api/admin/**` comprobadas en vivo con
+  una cuenta STAFF (404 por id ajeno, 403 nominal al tocar al equipo o rutas de ADMIN, 400
+  con el campo). Sin hallazgos nuevos.
+
+## [2.131.0] — 2026-10-19
+
+### Añadido
+
+- **Vuelta para quien pierde la app de autenticación** (ADR 0037, BACKLOG B-62). Hasta ahora
+  perder el móvil con el TOTP era perder la cuenta para siempre: el restablecimiento por
+  correo no toca el segundo factor a propósito y no existía otra salida.
+  `DELETE /api/admin/users/{username}/second-factor` (solo ADMIN, nunca sobre una misma):
+  desactiva el factor, cierra todas las sesiones y deja tres rastros —notificación
+  `SECURITY` (nueva, no silenciable, abre Ajustes › Cuenta), correo de aviso con remitente y
+  `totp_reset` en la auditoría más `RESET_SECOND_FACTOR` en el historial del miembro—. En la
+  consola, «Restablecer 2FA…» con un diálogo que recuerda comprobar la identidad por otro
+  canal antes de pulsar.
+- **Dirección de contacto del equipo** (`contactEmail` en la configuración del sitio,
+  pública en `GET /api/site`) y tarjeta «Acceso a tu cuenta» en la ayuda: qué hacer sin
+  contraseña y sin app, y cómo escribir al equipo (desde el correo de la cuenta). Sin
+  dirección configurada, la tarjeta lo dice en vez de prometer un canal que no existe.
+- Ajustes › Verificación en dos pasos: botón «Copiar clave», enlace `otpauth://` para abrirla
+  en la app, y aviso de que la clave guardada es la forma de volver a configurarla sin ayuda;
+  el paso TOTP del login enlaza a la ayuda para quien ya no tiene la app.
+
+### Seguridad
+
+- Revisión de la ronda: el restablecimiento queda en ADMIN (no STAFF) para que una
+  moderadora engañada no baste para abrir media cerradura; la ruta vive bajo `/api/admin/**`
+  y `StaffPerimeterTest` la cubre; `MemberCard` sigue sin exponer si una cuenta usa TOTP.
+
+## [2.130.1] — 2026-10-19
+
+### Corregido
+
+- **Alta de cuenta sin respuesta ante un error** (U-13, `docs/UI-AUDIT-2026-10.md`): la pantalla
+  de registro guardaba el error del servidor pero no lo mostraba; un nombre o correo ya en uso,
+  un código de invitación rechazado o un 429 dejaban el formulario mudo. Ahora aparece como
+  alerta bajo las casillas, con las mismas palabras que devuelve la API. La prueba de alta
+  consulta el DOM, no solo la señal.
+- La pantalla «Revisa tu correo» explica cómo obtener otro enlace de activación (entrar con
+  usuario y contraseña lo reenvía).
+
+### Seguridad
+
+- Revisión de la ronda sobre el área de alta y recuperación: todas las rutas públicas de
+  `/api/auth` siguen tras `LoginRateGuard` (alta, sondeo de usuario, restablecimiento,
+  verificación), el correo se compara sin distinguir mayúsculas y la respuesta al
+  restablecimiento es uniforme (ADR 0036). Sin hallazgos nuevos.
+
+## [2.130.0] — 2026-10-19
+
+### Seguridad
+
+- **Sexta pasada de la auditoría** (`docs/security/AUDITORIA-2026-10.md`, BACKLOG B-60): qué
+  puede costar una petición y hasta dónde llega una cuenta corriente, medido contra la API
+  sin nginx delante.
+  - **S-23 (ALTO)**: ningún cuerpo de `/api/**` supera ya **2 MiB**: `RequestBodyLimitFilter`,
+    el primero de la cadena, responde `413 application/problem+json` a un `Content-Length`
+    mayor sin leer el flujo y corta en el mismo punto un cuerpo troceado (el manejador lo
+    traduce a 413, no a «JSON inválido»). Antes un `POST /auth/login` de 20 MB sin sesión se
+    materializaba entero en memoria. `serenity.security.max-request-bytes` lo ajusta.
+  - **S-24**: la búsqueda admite 200 caracteres y 12 palabras (`400` traducido; `quick`
+    responde vacío); `maxlength` en las cuatro cajas de la SPA. El índice compila una cláusula
+    por palabra y una URL entera eran ~900.
+  - **S-25**: ocho flujos SSE por cuenta; el noveno cierra el más antiguo.
+  - **S-26**: `change-password`, `2fa/enable` y `2fa/disable` gastan el presupuesto de login de
+    la dirección y la cuenta: una sesión robada no prueba contraseñas ni códigos TOTP más
+    deprisa que el formulario de entrada.
+  - **S-27**: `/api/admin/**` y `/api/moderation/**` tienen perímetro propio
+    (`StaffConsoleInterceptor` sobre `PublicRoutes.STAFF_PREFIXES`): quien no es STAFF/ADMIN ni
+    tiene ningún permiso delegado recibe 403 antes de que se enlace o valide el cuerpo —antes,
+    un miembro obtenía con `{}` los errores de validación de 17 formularios del equipo— y la
+    negativa queda en la auditoría como `permission_denied`. Los permisos granulares siguen
+    dentro. `StaffPerimeterTest` recorre todas las rutas mapeadas bajo esos prefijos y exige
+    401 sin sesión y 403 a un miembro.
+  - Dependencias Maven cruzadas con la GitHub Advisory Database (2026-10-19): sin avisos
+    nuevos; `npm audit` solo con los de herramientas de compilación ya aceptados.
+
+### Verificación
+
+- `RequestBodyLimitTest` (4), `NotificationStreamCeilingTest` (1), `StaffPerimeterTest` (1),
+  `SearchFilterFlowTest` (+1), `LoginRateLimitBypassTest` (+1); suite H2 completa; checkstyle;
+  `i18n-check` con cuatro claves nuevas; typecheck, lint y build de la SPA.
+
+## [2.129.0] — 2026-10-19
+
+### Añadido
+
+- **`GET /api/metrics` cuenta tres subsistemas que hasta ahora operaban a ciegas**
+  (BACKLOG B-59, ADR 0015 ampliado): el pool de conexiones HikariCP
+  (`serenity_db_pool_connections{state="active|idle|pending"}`, `_max`), el índice de
+  búsqueda propio (`serenity_search_index_queries_total`, duración acumulada y máxima,
+  reconstrucciones, `rebuild_running`, documentos y duración de la última) y el correo
+  saliente (`serenity_mail_{sent,failures}_total`). Siguen siendo números en memoria: la
+  exposición no consulta la base de datos. Tres reglas de alerta de ejemplo nuevas en
+  `docs/API.md` (pool saturado, relé que rechaza, índice lento).
+
+### Rendimiento
+
+- **El widget de cumpleaños leía los ajustes de cada miembro con fecha visible**, dentro o
+  fuera de la ventana (14 sentencias con diez miembros). Filtra la ventana primero y lee
+  las fichas con `toCards`: 4 sentencias, constantes.
+- `WidgetQueryBudgetTest` fija el presupuesto de las cuatro páginas que no lo tenían:
+  clasificación 4, destacados 5, cumpleaños 4, nube de etiquetas 2.
+
+### Verificación
+
+- `MetricsEndpointTest` (+8 familias), `SmtpOutboundMailTest` (+1: aceptados y rechazados a
+  través de `MeteredOutboundMail`), `SearchIndexFlowTest` (métricas del índice),
+  `WidgetQueryBudgetTest` (nuevo); suite H2 completa; checkstyle.
+
+## [2.128.0] — 2026-10-19
+
+### Rendimiento
+
+- **El arranque de la SPA pesa un 25 % menos** (BACKLOG B-58): de 700 kB crudos / 186 kB
+  transferidos a **526 kB / 140 kB**. Dos causas medidas con `--stats-json`:
+  - El diccionario inglés (1 964 claves, 138 kB / 40 kB) iba en el chunk inicial de todos
+    los visitantes, también los de español. Ahora es un chunk propio que `I18nService`
+    carga con `import()` la primera vez que se pide inglés; un `provideAppInitializer`
+    espera a `whenReady()` antes del primer pintado, así nadie ve claves en español.
+    `set(lang)` devuelve la promesa de los textos en pantalla; si el chunk no llega (sin
+    red) la pantalla sigue en español y el siguiente cambio reintenta. ADR 0026 ampliado.
+  - `@angular/forms` (54 kB) entraba en el cascarón solo por la caja de apelación de la
+    puerta de sanción; la caja usa `[value]`/`(input)` y el formulario `(submit)` nativo.
+- `docs/BUNDLE-AUDIT.md` reescrito con las cifras de hoy (la anterior era de v2.4.6).
+
+### Verificación
+
+- `i18n.service.spec` (+1), `sanction-gate.component.spec` (+1), 16 specs pasan a
+  `await set('en')`; Jest 744/744; typecheck, lint y build sin avisos.
+
+## [2.127.0] — 2026-10-19
+
+### Añadido
+
+- **`make nginx-check`** (BACKLOG B-57): ensayo de `deploy/nginx/*` sin Docker. Renderiza la
+  plantilla como lo hace la imagen oficial (`envsubst` solo de `SERENITY_API_UPSTREAM`),
+  comprueba leyendo que los fragmentos incluidos existen, que no queda ninguna variable sin
+  sustituir y que la tabla de límites de `deploy/README.md` y la expresión del `location`
+  estrecho nombran las mismas rutas, y pasa el resultado por `nginx -t` en un prefijo que
+  imita el de la imagen. Con `NGINX_SMOKE_PORT=n` arranca ese nginx delante de la API y la
+  SPA locales y verifica cabeceras de endurecimiento, `Server` sin versión, caché de
+  `index.html` y bundles, rutas de la SPA, proxy, `429` del límite estrecho tras la ráfaga y
+  registro de acceso sin cadena de consulta ni `Referer`. En `make check` y en la CI (que
+  instala `nginx-core` y lo exige con `TOOLS_STRICT`); sin nginx avisa y pasa.
+
+### Corregido
+
+- El `log_format serenity` anotaba `$uri`, que tras `try_files` ya es `/index.html`: todas
+  las rutas de la SPA se registraban iguales. Ahora la ruta se recorta de `$request_uri` con
+  un `map`, sin cadena de consulta (lo descubrió el humo del ensayo).
+
+### Verificación
+
+- `make nginx-check` con nginx 1.31.6: plantilla, 9 rutas estrechas en paridad, `nginx -t`
+  OK; `--smoke 18081` contra la API y la SPA locales en verde. `gates-check`, `lint-sh`.
+
+## [2.126.1] — 2026-10-19
+
+### Seguridad
+
+- **Un alta pendiente de confirmar el correo no es miembro todavía** (auditoría S-22,
+  BACKLOG B-56): hasta abrir su enlace no aparece en el directorio ni en la búsqueda de
+  miembros, no cuenta en el total ni como «último miembro», no sale en el widget de
+  cumpleaños ni en la clasificación, y su perfil responde `404`. Antes, durante los 7 días
+  de la purga, cualquiera podía confirmar desde fuera que alguien había pedido ese nombre y
+  con qué cumpleaños. El nombre sigue reservado (`username-available`), por diseño.
+
+### Verificación
+
+- `EmailVerificationFlowTest` (+1): invisible en directorio, búsqueda, perfil y estadísticas
+  antes de activar; miembro corriente —y «último miembro»— después. Suite Java 542/542.
+
+## [2.126.0] — 2026-10-19
+
+### Añadido
+
+- **«¿Olvidaste tu contraseña?» por correo** (BACKLOG B-55, ADR 0036), solo cuando el foro
+  tiene remitente (`GET /api/site` → `passwordResetAvailable`; sin él, el enlace del login
+  sigue llevando a la ayuda). `POST /api/auth/password-reset {identifier}` responde **siempre
+  `202`**, se escriba el usuario, el correo o nada que exista, y el correo sale en un hilo
+  aparte para que la respuesta tarde lo mismo. El enlace (`/correo/contrasena?token=`) vale
+  una hora y **una sola vez**: el token lleva dentro de lo firmado un resumen del hash de la
+  contraseña vigente, así que cambiarla —por el enlace o desde Ajustes— lo mata.
+  `POST /api/auth/password-reset/confirm {token, password}` aplica la misma política que el
+  alta, cierra todas las sesiones (`tokenVersion`), audita `password_reset` y **no abre
+  sesión**: se entra como siempre, segundo factor incluido. Un alta pendiente recibe su
+  enlace de activación; una cuenta eliminada, nada. Límites: 10 solicitudes/h por IP
+  (presupuesto del alta), 3 correos/h por cuenta, zona estrecha de nginx.
+- SPA: páginas `/contrasena/olvidada` y `/correo/contrasena` (un componente), comprobación
+  local de la política antes de enviar, token fuera de la barra de direcciones; etiqueta
+  `password_reset` en la auditoría; 13 claves i18n nuevas en la SPA y 5 en el servidor.
+- `MailTokenService` admite un cuarto segmento firmado (*binding*) y `Claim.boundTo` lo
+  compara en tiempo constante; los tokens de tres segmentos siguen valiendo.
+
+### Verificación
+
+- `PasswordResetFlowTest` (3): respuesta idéntica para cuenta y no cuenta; política aplicada;
+  sesiones antiguas muertas y contraseña antigua inválida; el enlace no vuelve a servir ni
+  tras un cambio desde Ajustes; tokens de otro propósito o sin atado rechazados; tres correos
+  por hora y cuenta. Spec de `password-reset` (4). Suite Java 541/541, Jest 742/742.
+
+## [2.125.0] — 2026-10-18
+
+### Seguridad y límites
+
+- **El enlace de activación vale una sola vez** (S-19, BACKLOG B-54, ADR 0035). Hasta ahora
+  `POST /api/auth/verify-email` era idempotente y devolvía una sesión nueva en cada uso durante
+  las 48 horas del token: una contraseña escrita en una URL. Una cuenta ya activa responde
+  `400 «ya está activada: entra con tu contraseña»`; la SPA retira el token de la barra de
+  direcciones en cuanto lo envía.
+- **nginx deja de escribir cadenas de consulta y `Referer` en el registro de acceso**: formato
+  propio `serenity` (método, ruta, protocolo, estado, bytes, agente). Los tokens de los enlaces
+  de correo (`/correo/verificar`, `/correo/confirmar`, `/correo/baja`) y las búsquedas (`?q=`)
+  ya no quedan en un fichero que se rota y se copia. `verify-email` pasa a la zona estrecha
+  `serenity_auth` (20/min).
+- La rama uniforme del alta cuesta lo mismo exista o no la dirección: el hash de la contraseña
+  se calcula antes de la consulta (S-20).
+- El aviso «ya tienes una cuenta» distingue el estado de la cuenta (S-21): a un alta pendiente
+  se le reenvía el enlace de activación; a una cuenta eliminada se le dice que la dirección
+  estuvo vinculada a una cuenta ya eliminada y cómo volver, sin nombre de usuario.
+- Auditoría de seguridad: cuarta pasada documentada (`docs/security/AUDITORIA-2026-10.md`,
+  S-19…S-21), con lo revisado que salió bien (tokens HMAC con propósito y caducidad, API sin
+  consultas en los registros, `Referrer-Policy`).
+
+### Verificación
+
+- `EmailVerificationFlowTest` (6): el enlace reutilizado responde 400; aviso según el estado
+  de la cuenta (pendiente → enlace, eliminada → nota sin usuario). Spec de `email-link` (7):
+  el token sale de la dirección al usarse. Suite Java 538/538, Jest 738/738.
+
+## [2.124.0] — 2026-10-18
+
+### Seguridad y límites
+
+- **El alta verifica el correo cuando el foro tiene remitente, y responde igual exista o no
+  la dirección** (S-18, BACKLOG B-53, ADR 0035). `POST /api/auth/register` ya no contesta
+  `409 «correo ya registrado»` donde hay SMTP: responde `202 {emailVerificationPending: true}`
+  sin sesión, byte a byte igual en los dos casos, y es el buzón quien distingue —un enlace de
+  activación de 48 horas para la cuenta nueva o un aviso «ya tienes una cuenta (usuario X)»
+  para la dirección repetida—. El nuevo `POST /api/auth/verify-email {token}` confirma la
+  dirección, lo anota en la auditoría (`email_verified`) y abre la primera sesión. Entrar con
+  la contraseña correcta y el correo sin confirmar responde `403` con
+  `type: urn:serenity:problem:email-unverified` y reenvía el enlace (3 por hora y cuenta). Si
+  el relé rechaza el correo, el alta se deshace entera (`503`). Las altas que no se confirman
+  en siete días se eliminan físicamente (`EmailVerificationMaintenance`, `register_expired`) y
+  devuelven el nombre de usuario y la invitación que gastaron. **Sin remitente nada cambia**;
+  `serenity.mail.verify-registration=false` lo apaga aun con remitente.
+- **Migración V56** (H2 y PostgreSQL): `users.email_verified_at`, rellenado con `created_at`
+  en las cuentas existentes; la entidad lo rellena por defecto, de modo que la semilla y
+  cualquier otra vía de alta producen cuentas utilizables.
+- Los problemas de la API pueden llevar `type` (RFC 9457, `urn:serenity:problem:<nombre>`)
+  cuando el cliente debe decidir algo a partir de ellos; el texto sigue siendo libre.
+
+### Interfaz
+
+- Tras un alta pendiente la pantalla de registro muestra «Revisa tu correo» con la
+  dirección escrita; `/correo/verificar?token=` reutiliza la página de los enlaces del
+  resumen y, al activar, deja la sesión abierta; el `403` del login se presenta como aviso
+  persistente, no como error. Etiquetas del registro de seguridad para los tres códigos
+  nuevos; 15 claves i18n nuevas en la SPA y 10 en el servidor.
+
+### Verificación
+
+- `EmailVerificationFlowTest` (5): alta → 403 con reenvío → activación con sesión → login;
+  dirección repetida con respuesta idéntica y aviso al titular sin dejar el correo en la
+  auditoría; relé caído sin cuenta residual; token de otro propósito rechazado; purga que
+  respeta altas recientes y confirmadas. Specs Jest nuevos en registro, login y
+  `email-link`. Suite Java 537/537, Jest 737/737.
+
+## [2.123.0] — 2026-10-17
+
+### Seguridad y límites
+
+- **El historial de la fila de miembro deja de guardar datos personales y secretos**
+  (S-17, BACKLOG B-52, ADR 0034). Envers copiaba en cada revisión de `users_aud` el hash de
+  la contraseña, el secreto TOTP, el correo, la última IP, la fecha de nacimiento, la
+  biografía, la ubicación, el género, la firma y la sección visitada; nada en la aplicación
+  leía esos valores y quedaban fuera del alcance de la baja de cuenta y de la retención de
+  IPs. Los diez campos pasan a `@NotAudited` y la **migración V55** (H2 y PostgreSQL) elimina
+  las diez columnas con lo que contuvieran, por decisión del propietario del foro. La
+  cronología quién/cuándo, el usuario, el rol y las sanciones se conservan. Un inicio de
+  sesión ya no abre revisión.
+- Auditoría de seguridad: tercera pasada documentada (`docs/security/AUDITORIA-2026-10.md`),
+  con lo revisado que salió bien y el hallazgo S-18 pendiente (el alta confirma correos ya
+  registrados; B-53, depende de verificación de correo con SMTP).
+
+### Herramientas
+
+- `tools/schema-map` entiende `ALTER TABLE … DROP COLUMN` (una columna por sentencia, con
+  o sin `IF EXISTS`) y retira los índices que la cubrían; prueba nueva (27 en total). Sin
+  ello, `make postgres-migrate` daba por presentes las columnas eliminadas.
+
+### Verificación
+
+- `UserRevisionPrivacyFlowTest` (2): tras alta, perfil completo y cambio de contraseña
+  ninguna revisión lleva los campos; la tabla no tiene las columnas; la baja conserva la
+  cronología. Suite Java 532/532; `make postgres-migrate` contra PostgreSQL 16 real;
+  `schema-check`, `schema-parity`, `audit` (guardián con la excepción anotada en V55).
+
+## [2.122.1] — 2026-10-17
+
+### Cambiado
+
+- **Marca fuera de la página con la hoja del Jardín** (ADR 0032, `docs/DESIGN.md` 4b).
+  `assets/brand/mark.svg` adopta la silueta `--radius-leaf` (52 % 14 % 52 % 14 %) que ya
+  dibuja `.brand-dot` en la cabecera, el portal y el pie; de ella se regeneran el favicon, los
+  iconos de la PWA (192/512 transparentes y `maskable` con margen seguro del 20 %) y la
+  imagen social `og-default.png`, ahora con Fraunces e Instrument Sans sobre el fondo oscuro
+  del tema en lugar de una sans genérica y el cuadrado redondeado anterior.
+- Nuevo guion reproducible `tools/ui-audit/brand.mjs` (`npm run brand`): genera los cinco
+  ficheros con el Chromium del ui-audit y las fuentes del repositorio; nada se retoca a mano.
+- `sw.js` pasa a 2.122.1 para que la cáscara instalada refresque los iconos.
+
+## [2.122.0] — 2026-10-17
+
+### Seguridad y límites
+
+- **Fecha de nacimiento minimizada** (S-06, BACKLOG B-51, ADR 0033). La fecha completa
+  (`birthDate`) solo viaja en el propio perfil; los demás —y los lectores anónimos— reciben
+  `birthday` (día-mes ISO `--MM-DD`), `age` (calculada en el servidor) y `birthdayToday`. El
+  widget `GET /api/members/birthdays` pierde `birthDate` y gana `birthday`. La SPA ya no
+  deriva la edad en el navegador.
+- Nuevo ajuste de privacidad **«Mostrar mi cumpleaños y mi edad»** (`showBirthday`,
+  `user_settings.show_birthday`, migración V54 en H2 y PostgreSQL, verdadero por defecto):
+  apagado, el perfil no muestra día-mes, edad ni «¡hoy!» y el miembro desaparece del widget.
+  La política de edad mínima (ADR 0019) no cambia.
+
+### Cambiado
+
+- Etiqueta del campo de fecha en Ajustes: deja de decir «pública» y explica qué ve cada cual.
+- `MemberProfileDto.withViewerContext` solo recibe el indicador de ignorado; `birthdayToday`
+  se decide al construir el perfil, con la visibilidad en la mano.
+
+### Verificación
+
+- `BirthdayPrivacyFlowTest` +2 (terceros y anónimos sin fecha completa; interruptor que oculta
+  y saca del widget; dueño intacto); `profile.component.spec` +1 (día-mes + edad del servidor,
+  29 de febrero); `settings.component.spec` +1 (interruptor). `schema-check`, `schema-parity`,
+  `api-surface` y `docs/SCHEMA.md` regenerado (55 tablas).
+
+## [2.121.0] — 2026-10-17
+
+### Seguridad y límites
+
+- **Aviso amable sobre la contraseña al entrar** (S-16, BACKLOG B-50; cierra el pendiente del
+  ADR 0031). Tras una entrada correcta, `PasswordPolicy.advice` mira la contraseña en el
+  único momento en que está en claro y la respuesta de `POST /api/auth/login` y
+  `POST /api/auth/login/verify` incluye `passwordAdvice`: `common` (está en la lista de
+  13 304 contraseñas comunes, también sin su decoración de dígitos y símbolos), `identity`
+  (lleva el nombre de usuario o el correo) o ausente. Con TOTP el consejo viaja dentro del
+  desafío y solo sale con la sesión. **Nunca bloquea**, no se guarda, no se registra ni se
+  audita.
+- La SPA lo muestra una vez por sesión (`AuthStore.passwordAdvice`, `sessionStorage`) como
+  aviso en el cascarón, con el motivo en lenguaje llano, enlace a `/ajustes?tab=cuenta` y
+  botón «Ahora no»; una sesión nueva sin consejo (cambiar la contraseña) lo retira sola, y
+  cerrar sesión lo borra.
+
+### Corregido
+
+- Notificaciones: el botón de descartar vive en su propia celda de acciones; `make ui-audit`
+  con una cuenta con avisos sin leer ya no señala la fila abrible y la cruz como «hermanos»
+  de alturas distintas (20 hallazgos → 0).
+
+### Verificación
+
+- api-test 528/528; web-test 731/731; build 695.50 kB sin avisos; a11y-check AA; ui-audit 0
+  hallazgos (23 rutas × 2 anchos, con una cuenta con notificaciones); i18n-check 0 (1934
+  claves); checkstyle y guard limpios.
+- `LoginHardeningTest` +3 (lista común, identidad, desafío TOTP); `auth-store.spec` +2;
+  `app.component.spec` +2 (texto, enlace, descarte, sin sesión). Capturas en claro/oscuro y
+  móvil.
+
+## [2.120.1] — 2026-10-17
+
+Remate de la identidad «Jardín» en las pantallas que quedaban (B-49, seguimiento).
+
+### Cambiado
+
+- Página de miembro: el punto de presencia se apoya en la esquina cerrada de la hoja del
+  avatar (antes flotaba en la tarjeta).
+- Calendario y recursos: el vacío «aún no hay nada» usa la ilustración `seedling`.
+- Icono de cabecera de página (`.page-head h1 > app-icon`) con radio hoja; página 404 con
+  la cifra en Fraunces.
+
+### Corregido
+
+- El círculo punteado del icono de los vacíos se aplicaba a cualquier icono anidado
+  (botones y enlaces de la 404 salían dentro de un círculo); ahora solo al hijo directo.
+- Calendario: «Octubre De 2026» → «Octubre de 2026» (la inicial se pone en mayúscula en
+  código, sin `text-transform: capitalize`); con spec.
+
+### Verificación
+
+- web-test 727/727; typecheck, lint y build sin avisos (692.69 kB); a11y-check AA;
+  ui-audit 0 hallazgos (23 rutas × 2 anchos); i18n-check 0; guard sin hallazgos.
+
+## [2.120.0] — 2026-10-17
+
+Identidad visual propia, concepto «Jardín» (B-49, ADR 0032, guía en `docs/DESIGN.md`): la
+interfaz deja de ser intercambiable sin tocar funcionalidad, API ni datos.
+
+### Añadido
+
+- Tipografía autohospedada: **Instrument Sans** (interfaz) y **Fraunces** (titulares, marca,
+  cifras grandes, énfasis), variables, subconjunto latino, SIL OFL 1.1
+  (`src/assets/fonts/`, `src/styles/_fonts.scss`); las dos romanas se precargan en
+  `index.html` y las cuatro entran en la precaché del service worker.
+- Componente `app-illustration` (`shared/illustration/`): tres motivos SVG propios en línea
+  (`sprig`, `seedling`, `calm`), `aria-hidden`, color `currentColor`, con spec.
+- Tokens `--radius-leaf`, `--radius-leaf-soft`, `--radius-btn`, `--warm`, `--warm-soft`,
+  `--font-text`, `--font-display`; utilidades `.display-number` y `.display-em`.
+- Fundido de 180 ms entre rutas (`withViewTransitions`, sin transición inicial), con reglas
+  explícitas que lo anulan bajo `prefers-reduced-motion` y en modo calma.
+- `docs/DESIGN.md`: tipografía, forma, color, ilustración, movimiento, cómo añadir pantallas
+  y licencias.
+
+### Cambiado
+
+- Superficies «de papel»: tema claro cálido (`--bg #f3f1ea`, `--panel #fffdf8`), tema oscuro
+  verde-gris (`--bg #131815`), degradados suaves y grano fijo en el fondo.
+- Portada: hero con rama ilustrada, título `h1` en Fraunces con énfasis itálico
+  («…escuchar y *mejorar*.»), cabeceras de grupo con marcador hoja, iconos de tablero y
+  botones de ánimo con radio hoja, cifras en serif, posición de tendencias en forma de hoja.
+- Cabecera y pie: marca en Fraunces, subtítulo en itálica, línea de acento, selector de
+  idioma con `--radius-btn`.
+- Portal de acceso (entrar/registro): marca grande con eje óptico 144, dos ramas de marco
+  (ocultas < 720 px), tarjeta con radio hoja suave.
+- Hilo: cuerpo del mensaje a 1.02 rem / 1.7 / 72 ch de medida.
+- Vacíos «aún no hay nada» (marcadores, vigilados, mensajes, miembros, etiquetas,
+  notificaciones) con la ilustración `seedling`/`calm` y título en serif; los de error
+  conservan su icono. Aviso de crisis de Ayuda con la ilustración `calm`.
+- Avatares con radio hoja y iniciales en serif; `.btn`, `.icon-btn` con `--radius-btn`.
+- `--warn` del tema claro pasa de `#8f7303` a `#886d03` para mantener AA sobre el nuevo papel.
+
+### Verificación
+
+- web-test 726/726 (112 suites); typecheck y lint limpios; build 692.69 kB inicial sin avisos.
+- `make a11y-check` AA en claro/oscuro/calma; `make ui-audit` 0 hallazgos (23 rutas × 2
+  anchos); `make i18n-check` 0 (1929 claves); guard sin hallazgos.
+- Capturas revisadas a 1366 px (claro, oscuro, calma) y 390 px; el modo calma deja la
+  pantalla sin movimiento.
+
+## [2.119.0] — 2026-10-14
+
+Segunda ronda de la auditoría de seguridad (credenciales y perímetro; `docs/security/AUDITORIA-2026-10.md`,
+S-10…S-15, ADR 0031) y primera ronda de interfaz medida (`docs/UI-AUDIT-2026-10.md`, U-01…U-12).
+
+### Seguridad y límites
+
+- **Coste BCrypt 12** (`serenity.security.password-cost`; `SERENITY_PASSWORD_COST` en el compose; 4..31; 4 en
+  pruebas; 0 = 12). Los hashes con coste menor se recalculan en el siguiente inicio de sesión de su dueño
+  (`upgradeEncoding`); el hash señuelo de la mitigación de tiempos se genera al mismo coste. ADR 0031.
+- **Lista de contraseñas comunes** (`passwords/common.txt`, 13 304 entradas de SecLists, MIT): registro, cambio y
+  restablecimiento rechazan la contraseña, o su raíz sin dígitos ni símbolos (`Password2026!`), con el mensaje
+  `TOO_COMMON`, traducido. Las pruebas pasan de `Password123` (ahora rechazada) a `Serenidad123`.
+- `SecurityHeadersFilter` añade `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy:
+  same-origin`, `X-Permitted-Cross-Domain-Policies: none` y amplía `Permissions-Policy` (pago, USB, sensores,
+  *topics*). nginx: las mismas cabeceras en `deploy/nginx/security-headers.conf`, incluido en el `server` y en cada
+  `location` con `add_header` propio; `server_tokens off`.
+- nginx limita peticiones por dirección: `serenity_api` 30 r/s (ráfaga 60) para `/api/`, `serenity_auth` 20 r/min
+  (ráfaga 10) para `login`, `login/verify`, `register`, `change-password`, `logout-sessions` y `2fa/*`; respuesta
+  429. `/api/auth/me` y `username-available` quedan en la zona general.
+- `deploy/compose.yml`: `no-new-privileges`, `cap_drop: ALL`; la API con `read_only: true` y `tmpfs /tmp`; la web
+  recupera solo `CHOWN SETGID SETUID NET_BIND_SERVICE`. `deploy/README.md` explica el ajuste de `limit_req`, el
+  `real_ip` tras un CDN y la vuelta atrás de `read_only`.
+- `/.well-known/security.txt` (RFC 9116; `Contact`, `Policy`, `Expires` 2027-10-14) servido por la SPA; `.github/SECURITY.md`
+  pasa a 2.119.x.
+
+### Añadido
+
+- **Marca**: `assets/brand/mark.svg` (la ficha verde con hoja de la cabecera), iconos PWA 192/512 reales (el 512
+  era un marcador de posición), variantes `maskable` con margen seguro, `og-default.png` 1200 × 630, favicon SVG +
+  PNG, ficha junto al nombre en el pie; `manifest.webmanifest` con `purpose` separados y entrada SVG.
+- **`tools/ui-audit`** (`make ui-audit`, fuera de `make check`): mide la SPA real en Chromium sin cabeza —botones
+  hermanos con alturas o radios distintos, objetivos < 24 px, desbordes, botones sin nombre— y captura cada
+  pantalla en dos anchos, anónima y con sesión.
+- `passwords/README.md` (origen y regeneración de la lista); `docs/UI-AUDIT-2026-10.md`; ADR 0031; BACKLOG B-47 y B-48.
+
+### Cambiado
+
+- Interfaz: cajas de estadísticas de foro/categoría en columnas iguales; acciones del bloque de bienvenida en rejilla
+  (una columna ≤ 480 px); `.btn-brand` es alias de `.btn-primary`; barra de acciones de cada mensaje unificada a
+  30 px; barra del calendario sin desborde en móvil (botones de icono 28 px, «Suscribirse» a fila completa);
+  botones del editor ≥ 28 px; tarjeta «¿Necesitas ayuda urgente?» con cabecera y botón estándar; `.check-label`
+  global; enlaces de acción de la portada y chips de etiqueta con objetivo ≥ 24 px (WCAG 2.5.8).
+- Nueve plurales de portada, administración y moderación pasan por `t` (6 claves nuevas; 1928 en la SPA).
+- `sw.js` versión 2.119.0 (la cáscara cacheada cambia: favicon e iconos nuevos).
+
+### Corregido
+
+- `GenderProfileFlowTest`, `AgePolicyFlowTest` y `SelfServiceDeletionFlowTest` registraban cuentas cuyo nombre
+  (`identidad1`, `edad12`…) compartía cinco caracteres con la contraseña de prueba nueva y la regla de identidad las
+  rechazaba según el orden de la suite; los prefijos cambian.
+
+### Verificación
+
+- API: 525/525 (H2), Checkstyle. Web: 724/724, lint, typecheck, build sin avisos (`dist` con
+  `.well-known/security.txt`). `i18n-check` 0 hallazgos (SPA 1928; servidor 372). `audit` (guard) sin hallazgos;
+  `deploy-env-check` 28 variables. nginx: `crossplane parse --strict` sobre la plantilla rellenada y los dos
+  fragmentos. `ui-audit`: 0 hallazgos en 23 rutas × 2 anchos.
+- **No ejecutado** (sin Docker aquí): `nginx -t` real, `docker compose up` con `read_only` y `limit_req` con tráfico.
+
+## [2.118.1] — 2026-10-14
+
+### Corregido
+
+- **El pom no compilaba con Maven**: `tomcat.version` fijaba 10.1.58, el número que la GitHub Advisory
+  Database da como corregido, pero esa etiqueta de Tomcat fue una votación fallida («not released» en su
+  `changelog.xml`) y no existe en Maven Central (`Could not find artifact
+  org.apache.tomcat.embed:tomcat-embed-core:jar:10.1.58`). Pasa a **10.1.61** (anunciada el 2026-10-12;
+  10.1.59 fue la primera publicada con las correcciones). Jackson 2.21.7 y pgjdbc 42.7.14 sí resuelven.
+  El fallo no se vio antes porque el entorno sin red compila contra el paquete offline (Boot 3.5.4) y los
+  trabajos de la CI con Maven están parados por la facturación de Actions (ADR 0029).
+- ADR 0022, `AUDITORIA-2026-10.md`, `BACKLOG.md` (B-37) y `ROADMAP.md` recogen la versión y la regla: la
+  propiedad se toma de lo anunciado por el proyecto, no del número del aviso.
+
+## [2.118.0] — 2026-10-14
+
+### Añadido
+
+- **`make postgres-migrate`** (BACKLOG B-46; `scripts-agent-ai/postgres-migrate.sh`, en `make check` y en el
+  trabajo `tools` de la CI): aplica las 53 migraciones de `db/migration-postgres` con `psql` en un PostgreSQL 16
+  efímero (`pgserver`, de `bootstrap-tools.sh`; o el de `PG_DSN`, vacío), una a una y cada una en su
+  transacción como hace Flyway, y coteja `information_schema.columns` con lo que el texto promete. No necesita
+  JVM ni driver JDBC: es la mitad de `postgres-smoke` que sigue funcionando cuando el paquete offline no trae
+  `postgresql`/`flyway-database-postgresql`. Primera ejecución real de V50–V53 en el motor de producción.
+- `tools/schema-map` 1.2.0: orden `live --catalog CSV` (módulo `live.py`): tablas, columnas, tipo (con las
+  familias de `compare`) y nulabilidad, también en las sombras `_aud`; códigos 0/1/2; 6 pruebas.
+- Las etiquetas de las reacciones de la SPA (`core/reaction-kinds.ts`) son claves `tk()`: los botones del hilo
+  y las pestañas de «Quién reaccionó» (que reciben el nombre español de la API) pasan por `t`; 5 claves nuevas
+  en el diccionario de la interfaz (1922).
+
+### Cambiado
+
+- `puertas.py` exige `TOOLS_STRICT=1` donde se llame a `postgres-migrate`, como con `postgres-smoke`.
+- `.guard`: los diccionarios de traducción (`assets/i18n/**`, `resources/i18n/**`) se apartan de la regla de
+  tamaño `oversized-file` con su motivo (el de la SPA pasaba de 1000 líneas desde la fase 2 de B-42 y
+  `make audit` avisaba); `i18n-check` sigue vigilándolos.
+- `README.md` (puertas y tabla de herramientas), `CONTRIBUTING.md`, `docs/API-STARTUP.md`, `BACKLOG.md`
+  (B-46), ADR 0030 (nota de las reacciones), `tools/schema-map/README.md`.
+
+### Seguridad y límites
+
+- `postgres-migrate` se niega a usar una base de `PG_DSN` que no esté vacía y nunca toca la de la aplicación;
+  el servidor efímero escucha solo en localhost, sin contraseña, y se destruye al salir. Sin `psql` avisa y se
+  salta; con `TOOLS_STRICT=1` falla. Los binarios de pgjdbc de GitHub Releases y el código de Flyway desde
+  Lombok se descartaron como vía: el primero sale por un host no permitido y el segundo exigiría un JAR
+  compilado a mano con anotaciones expandidas (no es el artefacto que despliega producción).
+
+### Verificación
+
+- `make postgres-migrate`: 53 migraciones aplicadas en PostgreSQL 16.2, catálogo conforme (81 tablas, 1084
+  columnas); inyectando una columna ausente, un tipo o una nulabilidad distintos el cotejo los señala.
+  `tools-test` (schema-map 26), `tools-lint`, `lint-sh`, `gates-check`, `i18n-check` 0 hallazgos,
+  `reactors-dialog` 8/8 (pestañas en inglés), web-typecheck/lint/build, `version-check`.
+
+## [2.117.0] — 2026-10-14
+
+### Añadido
+
+- **Notificaciones en el idioma de quien lee** (BACKLOG B-45, ADR 0030). `notification.Notice`
+  (`Notice.of("{0} respondió en «{1}».", usuario, título)`) sustituye al `String` en las dos sobrecargas de
+  `NotificationService.notify(...)`: la fila guarda la plantilla española y los argumentos (V53
+  `notifications.template`/`args`, también en `_aud`) además del español compuesto en `message`, y la API
+  compone el texto al servirlo: `GET /api/notifications` con el `Locale` de `Accept-Language`, el evento SSE
+  y el Web Push con el idioma de la cuenta (`lang`, ADR 0028). Los 33 puntos de emisión pasan a plantilla;
+  «permanente», las reacciones («Me gusta», «Me encanta»…) y «resuelta»/«descartada» viajan como `MessageKey`.
+- Los *feeds* públicos (`/api/feed/rss.xml`, `/api/events/calendar.ics`) traducen sus textos fijos (título
+  y descripción del canal, «Abierto por {0} en «{1}».», `<language>`, nombre del calendario, «Enlace de
+  reunión») según `Accept-Language` y responden `Vary: Accept-Language`.
+- `tools/i18n-map` 1.3.0: el escáner `server-check` conoce `Notice.of(` (41 claves nuevas; 371 en el
+  diccionario del servidor).
+
+### Cambiado
+
+- Los avisos anteriores a esta versión y los que no caben en las columnas (un extracto largo) no tienen
+  plantilla y se sirven con el español guardado, en cualquier idioma; sin cabecera o con `es` el JSON es el
+  mismo de antes.
+- Los registros de moderación **se quedan en español a propósito**: son evidencia de auditoría y la SPA ya
+  traduce sus códigos (razonamiento en ADR 0030).
+- `docs/ARCHITECTURE.md` (i18n, tabla de migraciones V52/V53), `API.md`, `SCHEMA.md` regenerado, `BACKLOG.md`
+  (B-45 cerrado), `ROADMAP.md`, `adr/README.md`.
+
+### Seguridad y límites
+
+- Los argumentos se guardan como JSON de cadenas y `{"key": …}`; al leer, un JSON ilegible o que no es una
+  lista cae al texto español guardado, nunca a un error. `template` ≤ 300 y `args` ≤ 600 caracteres; el texto
+  compuesto se recorta a 300 como antes. Los títulos, extractos y nombres se citan como se escribieron, sin
+  pasar por el diccionario.
+
+### Verificación
+
+- `NotificationLanguageFlowTest` (5): reacción en es/en según cabecera con la fila inspeccionada
+  (`template`, `args`, `message`), fila heredada sin plantilla servida tal cual en inglés, evento SSE en el
+  idioma de la cuenta y campana española con la misma fila, argumentos de 700 caracteres sin plantilla y
+  `message` de 300, RSS/ICS en inglés con `Vary`. `NotificationFlowTest` sin cambios (frases españolas byte a
+  byte). `CommunityEventIcsServiceTest` con `ServerMessages`. Escáner: `Notice.of` en el servicio de muestra.
+  api-test 521/521, checkstyle, `i18n-check` 0 hallazgos, `tools-test`, `tools-lint`, `schema-check`,
+  `schema-parity`, `api-surface`, `guard-test`, `version-check`.
+
+## [2.116.0] — 2026-10-14
+
+### Añadido
+
+- **Spring Boot 4, fase 0** (BACKLOG B-38, ADR 0029). `docs/BOOT4-MIGRACION.md`: por qué el salto no se
+  hace a ciegas (sin Maven Central ni paquete `ci/deps-cache` 4.x verificable; los `.m2` ajenos de GitHub
+  se descartan por cadena de suministro), inventario medido de lo que cambia (0 patrones bloqueantes; 8
+  ficheros de `main` con imports de Jackson 2, 2 con SPI de Hibernate, 3 con paquetes de Boot que se
+  mueven), pom propuesto con los *starters* nuevos y guion de la fase 1 con criterio de aceptación.
+- `make boot4-readiness` (`scripts-agent-ai/boot4-readiness.sh`, en `make check` y en la CI): falla si
+  vuelve a entrar un patrón ya retirado en 4.x y con sustituto en 3.5 (`@MockBean`, `javax.annotation`,
+  DSL de seguridad sin lambdas, `AntPathRequestMatcher`, beans `HttpMessageConverter`, `HttpHeaders` como
+  `MultiValueMap`, `spring.jackson.*`, `@SpringBootTest` con MockMvc sin `@AutoConfigureMockMvc`, `@Mock`
+  sin `MockitoExtension`, `spring-security-test`); `--inventory` lista los ficheros del resto.
+
+### Cambiado
+
+- `spring-security-test` sale del pom: ningún test lo usaba (la cadena de seguridad entra por los filtros
+  reales de MockMvc) y Boot 4 lo sustituye por `spring-boot-starter-security-test`.
+- `docs/BACKLOG.md` (B-38 fase 0), `ROADMAP.md`, `security/AUDITORIA-2026-10.md`, `TECHNICAL-AUDIT.md`,
+  `CONTRIBUTING.md`/`README.md` (tabla de puertas).
+
+### Seguridad y límites
+
+- Sin cambio funcional ni de dependencias de ejecución. La línea 3.5 sigue sin parches OSS; S-01 y
+  `deps-check-maven` siguen siendo la vigilancia hasta la fase 1.
+
+### Verificación
+
+- `api-test` **516/516** con el JAR de `spring-security-test` fuera del classpath (misma suite que con él);
+  `boot4-readiness` 0 bloqueantes, y falla al quitar `@AutoConfigureMockMvc` de `BaseIntegrationTest` o
+  `MockitoExtension` de `AvatarStorageServiceTest` (probado y revertido). ShellCheck, `gates-check`,
+  `version-check` en verde.
+
+## [2.115.0] — 2026-10-14
+
+### Añadido
+
+- **El idioma vive en la cuenta** (BACKLOG B-43 cerrado, ADR 0028). `user_settings.lang` (migración
+  V52, H2 y PostgreSQL; nulo = sin elección) se guarda cuando la persona toca el selector del pie o
+  de Ajustes con sesión iniciada (`PUT /api/members/me/settings {"lang":"en"}`), vuelve con la sesión
+  (`SelfDto.lang` en `login`, `register` y `GET /api/auth/me`) y la SPA lo aplica al entrar y en cada
+  verificación: la cuenta gana al navegador; sin elección guardada todo sigue como antes.
+- **Correos en el idioma del miembro**: la confirmación del resumen semanal y el resumen mismo (ADR
+  0024) se escriben con `SettingsService.localeOf(user)` y el diccionario del servidor (`i18n/en.json`,
+  +22 claves). Las líneas del resumen guardan plantilla y argumentos (`Entry(…, MessageKey note,
+  noteArgs)`), así un mismo resumen se lee en cualquier idioma.
+- SPA: `core/i18n/language-preference.service.ts` (`choose(lang)`: cambia la pantalla y, con sesión,
+  guarda en la cuenta; si el guardado falla la pantalla conserva el idioma nuevo), `isLang()` en
+  `I18nService`, `AuthStore.setLang()`.
+
+### Cambiado
+
+- `UserSettingsDto`, `UpdateUserSettingsRequest` y `SelfDto` llevan `lang`; `UpdateUserSettingsRequest`
+  lo valida con `@Pattern("es|en")` («idioma no disponible»). `EmailDigestComposer.subject(user)`
+  recibe al destinatario. El texto de Ajustes ya no dice que el idioma «se recuerda en este navegador,
+  no en tu cuenta».
+- `docs/SCHEMA.md` regenerado (52 migraciones, 682 columnas); `docs/API.md`, `ARCHITECTURE.md`,
+  `BACKLOG.md` (B-43 cerrado, B-45 nuevo), `ROADMAP.md`.
+
+### Seguridad y límites
+
+- Solo se aceptan los idiomas que el foro habla; `lang` no entra en la tarjeta pública de miembro ni en
+  la pista de auditoría (es una preferencia, no identidad), sí en la exportación de datos y se borra
+  con la cuenta. Nunca se guarda en silencio a partir de `Accept-Language`: solo cuando la persona elige.
+- Notificaciones guardadas, registros de moderación y *feeds* RSS/ICS siguen en español a propósito
+  (B-45).
+
+### Verificación
+
+- `SettingsFlowTest.accountLanguageIsOptionalTravelsWithTheSessionAndOnlyAcceptsSpokenOnes` (nulo por
+  defecto, `PUT` → `/auth/me` y `login`, `fr`/`en-US` → 400, actualización parcial no lo toca, tarjeta
+  pública sin él) y `EmailDigestFlowTest.mailsFollowTheLanguageSavedInTheAccount` (confirmación y resumen
+  en inglés, sin restos en español); **api-test 516/516** (H2), Checkstyle en verde. SPA:
+  `auth-store.spec` (+1: entrada, verificación con nulo/desconocido/`es`, `setLang`),
+  `language-preference.service.spec` (3) → **web-test 723/723**, lint, typecheck y build AOT
+  (687 kB iniciales). `make i18n-check` 0 hallazgos (SPA 1917 claves; servidor 322 claves, 11 pasos de
+  variable). `schema-check`, `schema-parity`, `api-surface`, `guard-test`, `a11y-check` en verde.
+
+## [2.114.0] — 2026-10-14
+
+### Añadido
+
+- **Textos del servidor en el idioma del cliente** (BACKLOG B-43, ADR 0027). La API responde en el
+  idioma de `Accept-Language` —`es` por defecto, `en` con diccionario, cualquier otro en español— en
+  toda la cadena: el `detail` de las excepciones de dominio («Thread not found: 42», «You already
+  follow ana.»), los errores de enlace de Spring («Missing required parameter 'username'.»), los
+  mensajes de validación de los cuerpos (`errors[]`, uno a uno), las credenciales incorrectas y las
+  respuestas de los filtros que contestan antes de MVC («Not authenticated.», «This forum is private:
+  sign in to enter.»). Mismo contrato que la interfaz: el texto español es la clave y
+  `apps/api-java/src/main/resources/i18n/en.json` (300 entradas) da la traducción; lo que no tiene
+  entrada sale en español, nunca como clave.
+- `ApiException(status, template, args...)`: las excepciones llevan la **plantilla y los argumentos por
+  separado** (`getTemplate()`/`getArgs()`), con marcadores posicionales `{0}`; `getMessage()` sigue
+  siendo el español relleno. `NotFoundException.of(template, args)` para los 404 con dato; `MessageKey`
+  marca un sustantivo traducible («Usuario» → «User») frente a un dato libre que se respeta tal cual.
+- `common/i18n/ServerMessages` (diccionario, `translate`, `localeOf(request)` para los filtros),
+  `Interpolation` (relleno propio: los datos llegan intactos, sin las trampas de `MessageFormat`) e
+  `I18nConfig` (`AcceptHeaderLocaleResolver`, soportados `es`/`en`).
+- La SPA envía `Accept-Language` con el idioma elegido en el pie (`core/language.interceptor.ts`, solo a
+  URLs relativas), así el error del servidor llega en el idioma de la pantalla que lo muestra.
+- `tools/i18n-map` 1.2.0: `server-check`, `server-report` y `server-keys` leen las fuentes Java (llamadas
+  que emiten texto, `message = "…"` de anotaciones, constantes plegadas entre ficheros, condicionales) y
+  las cruzan con el diccionario de la API. `make i18n-check` ejecuta las dos mitades.
+
+### Cambiado
+
+- Veintidós mensajes que concatenaban el dato en el texto («Ya sigues a » + usuario, «La encuesta
+  necesita entre » + MIN + « y » + MAX…) pasan a plantillas con `{n}`: la clave es estable y el dato se
+  rellena después de traducir. `PasswordPolicy.require(...)` lanza sus textos donde los declara;
+  `EditHistoryService` pasa la acción como `MessageKey`.
+- `RestExceptionHandler`, `SecurityRejectionHandler` y `PrivateModeFilter` reciben `ServerMessages`.
+
+### Seguridad y límites
+
+- Sin cabecera `Accept-Language` la respuesta es española aunque la JVM del anfitrión prefiera otro
+  idioma: los filtros leen la cabecera y no `request.getLocale()`. No se guarda nada ni se pone *cookie*.
+- Un literal concatenado con una variable en un mensaje del servidor es ahora un fallo de la puerta
+  (`server-check`); las variables sin literal se listan en `server-report` para revisión.
+- Correos, notificaciones guardadas, registros de moderación y *feeds* siguen en español a propósito:
+  necesitan `lang` en la cuenta (siguiente paso).
+
+### Verificación
+
+- `ServerMessagesTest` (diccionario, `en-US`, idioma sin diccionario, `MessageKey` frente a dato,
+  relleno sin interpretar, plantilla y argumentos de la excepción, `LocaleContextHolder`, `localeOf` sin
+  cabecera y con preferencias), `ServerLanguageFlowTest` (dominio, enlace, validación, filtro de
+  seguridad, credenciales; sin cabecera español), `UnexpectedErrorHandlingTest` y `PrivateModeFilterTest`
+  adaptados; **api-test 514/514** (H2). `language.interceptor.spec` (3) → web-test 719/719, lint,
+  typecheck y build AOT (686 kB iniciales) en verde. `tools-test` +10 pruebas del escáner Java;
+  `make i18n-check` 0 hallazgos (SPA 1917 claves, servidor 300 claves, 9 pasos de variable listados).
+  Checkstyle en verde.
+
+## [2.113.0] — 2026-10-12
+
+### Añadido
+
+- **Internacionalización, fase 2c: las consolas del equipo** (BACKLOG B-44, ADR 0026). Se traducen la
+  **consola de administración** (miembros, sanciones y permisos, estructura del foro, etiquetas
+  gestionadas, automoderación, léxico de apoyo, acceso y seguridad con invitaciones y registro,
+  configuración, auditoría de registros, envío del resumen y reindexado), el **centro de moderación**
+  (resumen, denuncias, cuarentena, señales de apoyo, sanciones con alta y ficha, apelaciones,
+  aislamientos y registro) y la **puerta de sanción** que ve un miembro suspendido. Con ello la
+  interfaz queda **completa: 62 de 62 plantillas y 1917 claves** (+627). Los catálogos compartidos
+  (`moderation-actions`, `admin-audit`, `sanction-duration`, resultados de las señales) van con `tk()`
+  y el filtro de eventos se ordena por su etiqueta traducida.
+- **El navegador elige el idioma la primera vez.** Sin elección guardada manda el primer idioma de
+  `navigator.languages` que el foro hable (`en-US` → inglés); el español sigue siendo el repliegue y el
+  selector del pie o de Ajustes manda sobre ambos. Era el paso previsto en el ADR al completar la
+  cobertura.
+- **Contexto en la clave para homónimos**: `'Registro||bitácora'` («Log») frente a `'Registro'`
+  («Sign up»). El diccionario indexa la clave completa y en español se muestra solo lo que precede a
+  `||` (`sourceText`), de modo que la traducción nunca obliga a cambiar el texto fuente.
+
+### Cambiado
+
+- Frases de las consolas con hueco en lugar de concatenación («Ficha de {name}», «Sancionado hasta
+  {when}», «{open} abiertas de {total}», «Posible cuenta relacionada · {n} accesos compartidos»,
+  «{n} hilos · {n} mensajes · {n} ms»), y las fechas largas de la ficha de sanción y de la puerta usan
+  `i18n.locale()`.
+- Los motivos que viajan al servidor como dato («Sin motivo indicado», «Levantada desde el panel de
+  sanciones») se dejan a propósito en español: son contenido del registro, no interfaz.
+
+### Verificación
+
+- `make i18n-check` 0 hallazgos (1917 claves, 62/62 plantillas); specs nuevos: servicio (contexto `||`
+  y `browserLang` con listas de preferencia), centro de moderación en inglés (pestañas, registro vacío,
+  etiqueta de acción, sin colisión con «Sign up»), consola (estado del código de invitación y filtro de
+  eventos ordenado en inglés) y puerta de sanción («Account suspended», «under review»).
+  `setup-jest.ts` fija el navegador de pruebas en español para que cada spec active el inglés a
+  propósito. `web-test` 716/716, `web-lint`, typecheck, build AOT y `tools-test` en verde.
+- El *bundle* inicial queda en 686 kB sin comprimir (182 kB transferidos) con el diccionario dentro;
+  un tercer idioma deberá cargarse bajo demanda (anotado en ADR 0026).
+
+## [2.112.0] — 2026-10-11
+
+### Añadido
+
+- **Internacionalización, fase 2b: la comunidad** (BACKLOG B-44, ADR 0026). En inglés ya se leen y usan
+  el **perfil** completo (cabecera, presencia, seguidores y seguidos, trofeos, actividad, hilos y mensajes,
+  información, edición del perfil, herramientas de moderación con silencios, avisos, aislamientos,
+  suspensión y rol), el **muro** y sus comentarios, las **notas del equipo**, el **directorio de
+  miembros**, **quién está conectado**, las **etiquetas** (nube e hilos por etiqueta, vigilar etiqueta),
+  los **mensajes privados** (bandeja, conversación y nueva conversación), el **calendario de eventos**,
+  los **recursos** de cada foro, la **clasificación**, los **trofeos y títulos**, el diálogo de aviso y la
+  página de los enlaces del correo (confirmación y baja del resumen). 1290 claves (+409) y 50 de 62
+  plantillas con texto completas.
+- Los *helpers* de formato del perfil (`profile-format.ts`: fecha corta, «Hoy a las 20:15», «A X y a 2
+  persona(s) más les gusta esto.») reciben el traductor del componente (`Translate` + `untranslated`
+  exportados por `core/i18n`) y los meses se declaran con `tk`; las fechas largas de eventos,
+  clasificación y cumpleaños usan `i18n.locale()`. Los catálogos (orden del directorio, duraciones de
+  silencio, métricas de trofeos) van con `tk()` y se traducen al pintarse.
+
+### Cambiado
+
+- Recuentos y frases con hueco en lugar de concatenaciones («{n} personas forman la comunidad.»,
+  «Te faltan {n} puntos para {title}», «Hay {n} miembros en línea;», «puesto {position} de {total}»).
+- El diálogo de aviso traduce su introducción al pintarla, como el de denuncia.
+
+### Corregido
+
+- `likeSummary` encadenaba mal la cola («…les gusta esto. y a 2 persona(s) más.»); ahora: «A ana, bea y
+  carla y a 2 persona(s) más les gusta esto.». Errata «Cuéntalgo» en el editor del perfil.
+
+### Verificación
+
+- `make i18n-check` 0 hallazgos (1290 claves, 50/62 plantillas); specs web +3 en inglés (directorio de
+  miembros: subtítulo con recuento, pestañas y unidad; bandeja de mensajes: subtítulo, fila vacía y
+  «You:»; `profile-format` con traductor: «8 Jun 2020», «Today at», «ana, bea and carla and 2 more like
+  this.»); `web-test` 711/711, `web-lint`, typecheck y build AOT en verde (el spec del servicio usaba
+  «{a} y {b}» como ejemplo de clave inexistente y ahora es una clave real: se cambió el ejemplo).
+- El *bundle* inicial crece 48 kB sin comprimir (13 kB transferidos) por el diccionario; si al completar
+  B-44 pasa de ~700 kB, se cargará el `en.json` bajo demanda.
+
+## [2.111.0] — 2026-10-11
+
+### Añadido
+
+- **Internacionalización, fase 2a: leer y participar** (BACKLOG B-44, ADR 0026). En inglés ya se puede
+  recorrer un **foro** (listado, orden, filtro por prefijo, estados vacíos), leer y escribir en un
+  **hilo** (cabecera, mensajes, presencia, ediciones e historial, reacciones y agradecimientos, cita
+  múltiple, menú de acciones, denuncia, cuarentena y revisión, mapa del hilo, encuesta, quién
+  reaccionó, herramientas y decoración del equipo, compositor de respuesta), abrir un **hilo nuevo**
+  (plantillas guiadas, etiquetas, encuesta, hilos similares) y seguir la actividad propia
+  (**notificaciones** agrupadas por día en el idioma elegido, **novedades**, **guardados**, **vigilados**).
+  También las piezas compartidas que esas pantallas usan: editor de mensajes, tarjeta de apoyo, pausa
+  de lectura, migas, tarjeta flotante de miembro, punto de presencia, iconos de hilo y avisos.
+  881 claves (+339) y 34 de 62 plantillas con texto completas.
+- Los **toasts y diálogos de confirmación** de esas pantallas (publicar, editar, eliminar, fijar,
+  cerrar, mover, restaurar, denunciar, marcar spam, votar, cerrar encuesta, vigilar…) pasan por
+  `this.i18n.t(...)`; los catálogos estáticos (orden del foro, motivos de denuncia, plantillas
+  guiadas con su texto de arranque) se declaran con `tk('…')` y se traducen al pintarse.
+- Claves con marcador para los recuentos («{n} votos», «Editado ({n})», «Tienes {n} sin leer.»,
+  «Y {n} más.») en lugar de concatenar número y palabra, para que cada idioma ordene la frase.
+
+### Cambiado
+
+- `tools/i18n-map` 1.1.0: `wrap` ya no confunde un `>` dentro de un atributo (`[class.on]="a > 0"`)
+  con el cierre de la etiqueta, salta `@let x = …;` y las entidades (`&ngsp;`), y en un componente
+  propio (`<app-…>`) enlaza el atributo como *input* (`[title]="'…' | t"`) y no como `[attr.title]`,
+  que nunca llegaría al componente. `check`/`keys` resuelven los escapes de TypeScript en las claves
+  (`\n` de las plantillas guiadas), no dejan que una clave ya traducida «abra» un literal falso y
+  leen la plantilla en línea entera aunque contenga un acento grave escapado. `report` marca
+  `sin texto` las plantillas sin prosa (avatar, icono, salidas de diálogo) y las saca del denominador.
+- El diálogo de denuncia traduce su título y su introducción al pintarlos, de modo que el padre puede
+  pasar la clave española o el texto ya traducido.
+
+### Verificación
+
+- `make i18n-check` 0 hallazgos (881 claves, 34/62 plantillas); `tools/i18n-map/tests` 19 (+6:
+  `>` en atributos, `@let` y entidades, literal tras clave traducida, acento grave escapado,
+  escapes de TypeScript, *inputs* de componente, `sin texto` en `report`); specs web +3 en inglés
+  (notificaciones: días «Today/Yesterday/2 March 2025» y «You have 2 unread»; diálogo de denuncia:
+  catálogo `tk` y título del padre; encuesta: «Poll closed» y «8 votes»); las 20 suites de las
+  pantallas tocadas (154 pruebas), typecheck y build AOT en verde.
+
+## [2.110.0] — 2026-10-11
+
+### Añadido
+
+- **Internacionalización de la interfaz, fase 1** (ADR 0026, BACKLOG B-42, ROADMAP «español
+  primero, inglés después»). `I18nService` (`core/i18n`) con el **texto español como clave**:
+  `{{ 'Iniciar sesión' | t }}` devuelve «Sign in» con el inglés activado y el texto tal cual en
+  español; interpolación `{nombre}`, `locale()` para `Intl`, elección recordada en el navegador
+  (`serenity.lang`) y reflejada en `<html lang>`. El diccionario `src/assets/i18n/en.json` viaja
+  dentro del *bundle*: sin petición ni parpadeo de claves, y lo que aún no está traducido degrada a
+  español, nunca a una clave técnica.
+- Traducidos al inglés el **cascarón** (cabecera, buscador rápido, campana, menú de cuenta, aviso PWA,
+  navegación, pie), **entrada** (login y registro), **portada**, **búsqueda**, **ajustes** (todas las
+  pestañas, baja de cuenta y resumen por correo), **ayuda** (normas y el catálogo completo de países y
+  líneas), **404**, la **línea de crisis**, la **paginación** y los **tiempos relativos** («hace 5 min»
+  → «5 min ago»): 542 claves, 12 de 69 plantillas completas.
+- Selector de idioma («Español · English») en el **pie de página** —visible sin sesión— y en
+  **Ajustes › Apariencia**; icono `globe` en el catálogo.
+- `tools/i18n-map` (Python, librería estándar): `check` cruza las claves `'texto' | t`, `t('…')` y
+  `tk('…')` con los diccionarios y falla ante claves sin traducir, entradas huérfanas, `{marcadores}`
+  que no coinciden o **pantallas a medias** (una plantilla que usa `t` y deja texto fuera del pipe);
+  `report` mide la cobertura por plantilla, `keys` lista lo que falta como JSON y `wrap` envuelve una
+  plantilla nueva (nodos de texto y `aria-label`/`placeholder`/`title`/`alt`). Objetivos
+  `make i18n-check` (en `make check` y en la CI) y `make i18n-report`; 13 pruebas en `tools-test`.
+
+### Cambiado
+
+- `RelativeTimePipe` (`timeAgo`) y el pipe `t` son impuros: el cambio de idioma repinta las marcas de
+  tiempo y los textos ya en pantalla sin recargar; singular y plural son claves distintas.
+- Las etiquetas de navegación, las opciones de ajustes (pestañas, portadas, políticas de contacto,
+  avisos), los filtros de búsqueda, los estados de ánimo y el catálogo de países (`help-countries.ts`)
+  se declaran con `tk('…')` y la plantilla los traduce con `| t`; los toasts y diálogos de esas pantallas
+  pasan por `this.i18n.t(...)`. Las fechas largas de la pausa, la baja y el resumen usan `i18n.locale()`.
+- `tsconfig.json` activa `resolveJsonModule` (importación estática del diccionario).
+
+### Seguridad y límites
+
+- El idioma es un detalle de comodidad del navegador, no un dato de la cuenta: no viaja a la API ni se
+  registra. El español sigue siendo el idioma por defecto y no se detecta el del navegador hasta que la
+  cobertura sea completa (una interfaz a medias no se impone a nadie).
+- Los textos del servidor (`ProblemDetail`, correos, RSS/ICS) siguen en español (B-43); la SPA antepone
+  su propio texto traducido a la mayoría de errores.
+
+### Verificación
+
+- `i18n.service.spec` (4: arranque en español, traducción con degradación, marcadores, persistencia y
+  códigos desconocidos), `t.pipe.spec` (cambio en caliente bajo OnPush), `relative-time.pipe.spec`
+  (+1 en inglés), `app.component.spec` (+1: el selector del pie traduce cabecera y pie, persiste y marca
+  `<html lang>`); `tools/i18n-map/tests` (13: extracción, heurística con bloques de control anidados,
+  componentes con plantilla en línea, `wrap`, `check`/`keys`/`report`); `make i18n-check` 0 hallazgos;
+  typecheck, lint, build AOT y suite web completa en verde.
+
+## [2.109.0] — 2026-10-10
+
+### Añadido
+
+- **Índice de búsqueda propio** (ADR 0025, BACKLOG B-41, ROADMAP F1 cerrado). Hilos y mensajes se buscan
+  en dos tablas invertidas (`search_thread_terms`, `search_post_terms`) sin ninguna dependencia nueva:
+  **todas** las palabras deben aparecer, sin distinguir mayúsculas, acentos ni plural («emoción» encuentra
+  «Emociones»; «respiracion», «Respiración»), la última palabra vale como prefijo desde tres letras (la
+  búsqueda escrita a medias ya responde) y los resultados salen por **relevancia** (peso de título,
+  etiqueta y foro sobre el cuerpo; a igualdad, actividad reciente). El hilo indexa título, nombre del
+  foro, etiquetas y sinónimos; el mensaje, su texto.
+- Paquete `search`: `SearchAnalyzer` (NFD, minúsculas, palabras vacías del castellano, raíz ligera de
+  plural, `VERSION`), `SearchIndexWriter` + `SearchSql` (`MERGE … KEY` en H2, `ON CONFLICT` en PostgreSQL),
+  `SearchIndexListener` (oyente de Hibernate que anota lo que toca cada transacción —solo si cambió una
+  propiedad indexada— y lo reescribe en la misma conexión **antes del commit**: un *rollback* se lleva el
+  índice con lo demás; ningún servicio tiene que acordarse), `SearchIndexQuery` (página y total en una
+  sentencia con `COUNT(*) OVER ()`; visibilidad —borrado, cuarentena, revisión— y filtros resueltos
+  uniendo con las tablas de origen, nunca copiados al índice) y `SearchIndexRebuilder` (lotes de 200 en
+  transacciones cortas; corre al arrancar si el índice falta o lo construyó otra versión del analizador).
+- `POST /api/admin/search/reindex` (ADMIN; `409` si ya hay una en marcha) con el informe
+  `{threads, posts, analyzerVersion, durationMillis, rebuiltAt}`, código de auditoría `search_reindexed`
+  y botón «Reconstruir el índice» en Administración › Configuración.
+- Migración **V51** (`search_thread_terms`, `search_post_terms`, `search_index_state`; `ON DELETE CASCADE`
+  desde su documento, sin `_aud`: el índice se reconstruye, no se audita), espejo PostgreSQL y
+  `docs/SCHEMA.md` regenerado (55 tablas).
+
+### Cambiado
+
+- `order=relevance` es el nuevo valor por defecto de `/api/search` y la primera opción del selector de la
+  SPA («Relevancia»); `newest`, `oldest` y `replies` siguen igual. Los filtros `category`, `since` e `in`
+  y la búsqueda por autor viajan dentro de las mismas dos lecturas del índice.
+- `SearchService` reescrito sobre el índice; fuera `SearchSpecifications` y las seis consultas `LIKE`
+  de los repositorios (`searchByTitle*`, `searchByCategoryName`, `searchByContent*`,
+  `searchThreadsByTagPattern`). Los miembros siguen buscándose por fragmento de nombre.
+- Una consulta hecha solo de palabras vacías («para la») devuelve vacío en vez de todo; la subcadena
+  dentro de palabra («mandar» → «mandarina») ya no coincide salvo como prefijo del último término.
+- `tools/schema-map` 1.1.0: `check` deja fuera de la regla «toda tabla lleva `created_at`» las tablas
+  derivadas `search_*` (se reconstruyen desde su fuente, no son dato propio), igual que ya hacía con
+  `revinfo`; prueba y README del tool actualizados.
+
+### Corregido
+
+- `QueryBudgetTest` medía una búsqueda **sin resultados**: el `%20` de la plantilla de MockMvc se
+  codificaba dos veces y la clave llegaba como `presupuesto%20buscable`. Ahora la clave va como parámetro,
+  la prueba exige las seis coincidencias y el presupuesto queda en lo medido (11 sentencias sin sesión, 15
+  con sesión y con filtros), constante con 3 y con 9 coincidencias.
+
+### Seguridad y límites
+
+- El índice no guarda ningún estado de visibilidad: lo borrado, lo que espera revisión y lo que está en
+  cuarentena desaparecen de la búsqueda en el mismo commit que los oculta, sin que el índice intervenga.
+  Las filas de un hilo o mensaje borrados físicamente caen con él (`ON DELETE CASCADE`).
+- Los términos son letras y dígitos: ningún `%` ni `_` del usuario llega a un `LIKE`; los parámetros van
+  siempre ligados, nunca concatenados.
+- El renombrado de una etiqueta o un sinónimo reindexa en la misma transacción todos los hilos que la
+  llevan (correcto y acotado para los tamaños de hoy; anotado en el ADR como primer sitio a mover a lotes).
+  La primera reconstrucción tras la migración es síncrona al arrancar (milisegundos en el sembrado;
+  segundos en una instalación grande, con la API ya respondiendo).
+
+### Verificación
+
+- `SearchAnalyzerTest` (4), `SearchIndexFlowTest` (5: acentos, plural y palabras vacías; todas las palabras,
+  prefijo, relevancia y `quick`; edición, renombrado, traslado y borrados; etiqueta, sinónimo y foro;
+  reconstrucción ADMIN/403 con estado y auditoría), `PostgresWriteSmokeTest` (+4 pasos: índice,
+  reconstrucción y búsqueda sobre PostgreSQL), `search-reindex.component.spec` (2), paridad de etiquetas
+  de auditoría; suite H2 completa; typecheck, lint y build de producción; `api-surface`, `schema-check`,
+  `schema-parity`, checkstyle.
+
+## [2.108.0] — 2026-10-10
+
+### Añadido
+
+- **Resumen semanal por correo** (ADR 0024, BACKLOG B-40, ROADMAP F4 cerrado). Opt-in con doble
+  consentimiento: desde Ajustes › Notificaciones se pide (`POST /digest`, `202`), el foro envía un
+  enlace a la dirección de la cuenta y solo ese enlace lo activa (`POST /digest/confirm`, sin sesión,
+  caduca a las 48 h). Un correo los lunes a las 9:00 en **texto plano** con titulares y enlaces de los
+  hilos vigilados con respuestas nuevas, los hilos nuevos en las etiquetas vigiladas y lo más comentado
+  de la semana, más el número de avisos sin leer; **nunca** mensajes privados, señales de apoyo ni
+  extractos, y si no hay novedades no se envía nada. Cada resumen lleva una **baja de un clic** que
+  funciona sin sesión (`POST /digest/unsubscribe`, idempotente) y las cabeceras `List-Unsubscribe` /
+  `List-Unsubscribe-Post`; `DELETE /digest` desde Ajustes; `GET /digest` cuenta el estado
+  (`off`/`pending`/`active`, correo enmascarado, último envío) y `available: false` cuando la instalación
+  no tiene relé, en cuyo caso la SPA ni muestra la opción.
+- Paquete `mail`: puerto `OutboundMail` con tres adaptadores (`SmtpOutboundMail` sobre Jakarta Mail,
+  STARTTLS exigido y tiempos de espera cortos; `DisabledOutboundMail` sin `serenity.mail.host`;
+  `MailRecorder` en las pruebas), `MailTokenService` (HMAC-SHA256 de `propósito|usuario|caducidad`
+  con una clave derivada del secreto JWT: sin tabla de tokens, un enlace de confirmación no sirve
+  para la baja ni al revés), `EmailDigestComposer`, `EmailDigestScheduler` (solo con
+  `serenity.mail.digest.enabled`, `max-per-run`, hueco de seis días, cada destinatario en su propio
+  `try`, `last_sent_at` solo al entregar) y `POST /admin/digest/run` (ADMIN) con su botón «Enviar el
+  resumen ahora» en Administración › Configuración para probar el relé.
+- Migración **V50** `email_digest_subscriptions` (+ `_aud`), espejo PostgreSQL y `docs/SCHEMA.md`
+  regenerado (52 tablas). Páginas `/correo/confirmar?token=` y `/correo/baja?token=` en la SPA.
+  Códigos de auditoría `digest_requested`, `digest_confirmed`, `digest_unsubscribed` con etiqueta en la
+  consola. Variables `SERENITY_MAIL_HOST/PORT/USERNAME/PASSWORD/STARTTLS/FROM` y
+  `SERENITY_MAIL_DIGEST_ENABLED/CRON/MAX_PER_RUN` en `compose.yml`, `.env.example` y el README de despliegue.
+
+### Cambiado
+
+- `spring-boot-starter-mail` entra en el pom (excepción a R27 justificada en el ADR 0024; la versión la
+  gobierna el BOM de Boot). Sin `host` no se abre ninguna conexión y la aplicación se comporta como antes.
+- La baja de cuenta (ADR 0018) borra también la suscripción al resumen y su historial Envers
+  (`PersonalDataEraser`, «resumen por correo» en el resumen de auditoría).
+- `PublicRoutes.PUBLIC_ANY` suma `/api/digest/confirm` y `/api/digest/unsubscribe`: las dos rutas de los
+  enlaces del correo, protegidas por su propio token firmado.
+
+### Seguridad y límites
+
+- Doble consentimiento: una dirección mal escrita o ajena no recibe nunca un resumen, como mucho un correo
+  de confirmación que pide no hacer nada. Petición limitada a 3 por hora y cuenta (`429`); `409` sin relé;
+  `503` si el relé rechaza la confirmación (no queda nada pendiente). Tokens de 48 h (confirmar) y
+  180 días (baja); `400` ante token caducado, cruzado o malformado, sin distinguir el motivo.
+- Solo contenido público y solo títulos: lo que llega a un buzón es lo que vería cualquiera sin sesión.
+  Sin HTML, sin imágenes, sin identificadores de seguimiento.
+
+### Verificación
+
+- `EmailDigestFlowTest` (4), `MailTokenServiceTest` (3), `SmtpOutboundMailTest` (2: adaptador real contra un
+  relé inexistente → `MailDeliveryException`; valores por defecto y elección del adaptador),
+  `PostgresWriteSmokeTest` (+8 pasos: el circuito completo sobre PostgreSQL), `email-digest.component.spec` (5),
+  `email-link.component.spec` (4), `digest-run.component.spec` (2), paridad de etiquetas de auditoría;
+  suite H2 completa; typecheck, lint y build de producción; `api-surface`, `schema-check`,
+  `schema-parity`, `deploy-env-check`, checkstyle.
+- **Límite declarado:** el relé SMTP real solo se prueba en un despliegue; aquí el adaptador se compila
+  contra Jakarta Mail y el circuito completo se verifica con el grabador. El paquete offline trae
+  Jakarta Mail cuando el propietario lance `deps-cache.yml` (se han usado `spring-context-support`
+  6.2.9 y Angus Mail 2.0.3 copiados a mano).
+
+## [2.107.0] — 2026-10-10
+
+### Añadido
+
+- **Cobertura del backend con JaCoCo** (ADR 0023, BACKLOG B-39, ROADMAP F0 cerrado). `jacoco-maven-plugin`
+  0.8.15 en el pom: `mvn test` deja el informe (XML, CSV, HTML en `target/site/jacoco`) y aplica un
+  suelo a nivel de bundle —líneas ≥ 85 %, ramas ≥ 65 % (`jacoco.min-lines`, `jacoco.min-branches`)—
+  unos puntos por debajo de lo medido hoy: **líneas 90,8 %, instrucciones 90,3 %, métodos 89,6 %,
+  ramas 74,6 %** sobre 481 pruebas. Es un suelo, no un objetivo: no se exige por clase ni por paquete.
+- **La misma medida sin Maven**: `scripts-agent-ai/api-coverage.sh` (`make api-coverage`) corre la
+  suite con el agente de JaCoCo del paquete offline, genera el informe en la misma ruta que Maven y
+  aplica el mismo suelo leído del pom con `.github/scripts/cobertura.py --jacoco` (que gana el lector
+  del XML de JaCoCo y los suelos `--minimo-lineas`/`--minimo-ramas`; 6 pruebas nuevas).
+  `deps-cache.yml` añade el agente y la CLI (0.8.15) a `tools/`.
+- CI: el job `Tests Java` publica la cobertura en el resumen y el informe como artefacto
+  `cobertura-api`, como la web con `cobertura-web`.
+
+### Verificación
+
+- Medición offline real (JaCoCo 0.8.11 sobre la suite completa): 481/481, suelo cumplido;
+  `cobertura.py` 6/6; `make check` completa.
+- **Límite declarado:** el plugin del pom se ejecuta en la CI (`mvn test`), no en este entorno sin
+  Maven Central; el paquete offline trae los jars de JaCoCo cuando el propietario lance
+  `deps-cache.yml` (aquí se han usado el agente y la CLI 0.8.11 copiados a mano en `tools/`).
+
+## [2.106.0] — 2026-10-10
+
+Auditoría de seguridad completa del proyecto antes de abrir las áreas nuevas de la hoja de ruta
+(`docs/security/AUDITORIA-2026-10.md`, BACKLOG B-37, ADR 0022).
+
+### Seguridad y límites
+
+- **Backend al último parche de su línea: Spring Boot 3.5.4 → 3.5.16** (Spring Framework 6.2.19,
+  Spring Security 6.5.11, Spring Data 2025.0.13, Hibernate 6.6.53, Logback 1.5.34) y tres propiedades
+  adelantadas por aviso concreto, del mismo menor que el BOM: Tomcat 10.1.58, Jackson 2.21.7, pgjdbc
+  42.7.14. El cruce de los jars con la GitHub Advisory Database pasa de 73 avisos (9 críticos: cabeceras
+  de Spring Security, Tomcat, Jackson DoS sin autenticación…) a 2, los dos de Spring Framework 6.2 sin
+  corrección en su línea y que **no aplican** (exigen renderizado de vistas; la API no tiene ninguna):
+  aceptados en `.deps-audit.json` con el motivo y revisión el 2027-03-31. La salida de verdad es Spring
+  Boot 4 (B-38, ronda propia).
+- **Content-Security-Policy en la SPA** (`deploy/nginx/default.conf.template`): `default-src 'self'`,
+  scripts solo propios, estilos propios y en línea (Angular), imágenes propias/`data:`/`blob:`,
+  conexiones al mismo origen, sin marcos ni objetos; también en `index.html` y `sw.js`, más
+  `Permissions-Policy`. Para que `script-src 'self'` sea posible, el build de producción deja de
+  insertar el CSS crítico en línea (`inlineCritical: false` en `angular.json`): el inlining añadía un
+  `<script>` sin hash. El tamaño inicial no cambia (551,6 kB / 144,2 kB transferidos).
+- **Web Push solo hacia nombres públicos**: el endpoint de suscripción rechaza literales IPv4/IPv6,
+  `localhost`, nombres sin punto y sufijos `.local`/`.internal`/`.arpa`. La API hacía un POST a lo
+  que el miembro registrara (cuerpo cifrado, sin redirecciones): era un sondeo ciego de la red interna.
+
+### Añadido
+
+- **Puerta de avisos para Maven** (`tools/deps-audit check-maven`, ADR 0022): la lista de
+  `mvn dependency:list` se cruza con la GitHub Advisory Database —la base que alimenta Dependabot— y
+  se juzga con la misma política y las mismas fechas que `npm audit`; cada grupo aceptado declara su
+  `ecosystem`. Nuevo job de la CI `Avisos Maven (GitHub Advisory DB)`, `make deps-check-maven`
+  (dentro de `deps-check`), `dependencies.txt` en el paquete offline de `deps-cache.yml` para poder
+  comprobarlo sin Maven. 12 pruebas nuevas (47 en total).
+
+### Verificación
+
+- `tools/deps-audit` 47/47; consulta real a la API de avisos con la lista actual (36 bloqueantes) y
+  con la lista objetivo (0). `WebPushFlowTest` 4/4 con la prueba nueva de hosts internos. Build web sin
+  avisos y `index.html` sin scripts en línea. `make check` completa.
+- **Límite declarado:** este entorno no alcanza Maven Central, así que el pom con 3.5.16 no se ha
+  compilado aquí (la suite local sigue sobre el paquete offline de 3.5.4, que `bootstrap-deps.sh`
+  marca como desfasado). La compilación, Checkstyle, las 480 pruebas H2 y el smoke de PostgreSQL con
+  las versiones nuevas los hace la CI (`ci.yml`), y el paquete offline se regenera con
+  `deps-cache.yml`; ambos los lanza el propietario (`workflow_dispatch`).
+
+## [2.105.0] — 2026-10-10
+
+### Cambiado
+
+- La SPA sube a **Angular 22.2** con **TypeScript 6.0** y `angular-eslint` 22.5 (ADR 0021, la
+  ronda que faltaba de ADR 0017). Los diez usos de `?.` que la migración oficial habría envuelto
+  en `$safeNavigationMigration(…)` se revisaron uno a uno —todos sus receptores admiten
+  `undefined`— y quedan limpios, sin suprimir diagnósticos. `HttpClient` sigue en XHR a propósito
+  (`withXhr()` con su motivo en `app.config.ts`); pasar a `fetch` y a zoneless son decisiones
+  aparte, en el ROADMAP.
+
+### Seguridad y límites
+
+- `.deps-audit.json` pierde el aviso aceptado de `uuid` (desaparece con el CLI 22) y conserva solo
+  el de `braces` (herramienta de compilación, no se despliega).
+
+### Verificación
+
+- `make web-typecheck` (TypeScript 6), Jest 685/685 en 103 suites, `ng lint`, build de producción
+  sin avisos (inicial 551,6 kB brutos / 144,2 kB transferidos, en 9 ficheros frente a 28), a11y-check,
+  deps-check, gates-check.
+
+## [2.104.12] — 2026-10-10
+
+### Añadido
+
+- Métricas del build de la SPA: `.github/scripts/metricas_web.py` lee la tabla de `ng build` y
+  publica el inicial bruto y transferido (recalculado fichero a fichero), los trozos perezosos y
+  los mayores, y los segundos de build; una línea en el registro, `dist/metricas-web.json` para
+  comparar ejecuciones y un bloque en el resumen del flujo de la CI (artefacto `metricas-web`).
+  Sin umbral: los presupuestos siguen en `angular.json`.
+
+### Cambiado
+
+- `make tools-test` ejecuta también las pruebas de `.github/scripts/`.
+- ROADMAP F0: métricas del build hechas; cobertura visible hecha en el frontend, la del backend
+  queda pendiente de decidir si se añade JaCoCo.
+
+### Verificación
+
+- `make tools-test` (5 pruebas nuevas en `.github/scripts`), `make tools-lint`, `make lint-sh`,
+  `make gates-check`, `make web-build` (534 kB iniciales, 15 trozos perezosos).
+
+## [2.104.11] — 2026-10-10
+
+### Añadido
+
+- `PostgresWriteSmokeTest`: las escrituras de la API recorridas sobre PostgreSQL como tres
+  historias —un miembro que usa la comunidad entera (47 pasos), el equipo que modera, incluido el
+  camino de crisis término → señal → revisión (40 pasos), y la administración que da forma al foro
+  (23 pasos)—. Cada paso debe responder 2xx; los fallos se anotan con el cuerpo de la respuesta en
+  lugar de lanzarse, para que uno no tape a los siguientes. Hasta ahora las ~105 rutas de escritura
+  solo se probaban en H2.
+
+### Cambiado
+
+- `scripts-agent-ai/api-test.sh` acepta varias clases en `API_TEST_SELECT` separadas por comas;
+  `postgres-smoke.sh` y el trabajo `postgres` de la CI ejecutan los dos smoke de PostgreSQL.
+
+### Verificación
+
+- `make postgres-smoke`: 8/8 sobre PostgreSQL 16 (110 escrituras, ningún fallo; no apareció
+  ningún defecto nuevo del motor), `make api-checkstyle`, `make lint-sh`.
+
+## [2.104.10] — 2026-10-10
+
+### Cambiado
+
+- La pestaña «Registros» de la consola de administración es un componente propio,
+  `admin-records`: la consola lo monta al entrar en la pestaña (igual de perezoso que antes) y él
+  se carga solo, con su propio estado de fallo y reintento. `admin.component.ts` baja de 905 a
+  737 líneas y `AdminSection` deja de conocer `records`.
+- El aviso introductorio de esa pestaña toma el mismo tono apagado que el resto de paneles.
+
+### Verificación
+
+- Jest 685 (los tests de registros pasan al componente; el de fallos lo alcanza a través de la
+  pestaña renderizada y comprueba que no carga nada hasta entrar), `tsc`, `ng lint`, build de
+  producción (534 kB), `make audit --strict`.
+
+## [2.104.9] — 2026-10-10
+
+### Cambiado
+
+- Los dos diálogos de sanción de la consola de moderación son componentes propios:
+  `new-ban-dialog` (recibe el usuario inicial, valida, aplica la sanción y avisa con
+  `created`/`cancelled`) y `ban-detail-dialog` (recibe la sanción y el reloj de la consola y
+  avisa con `lift`/`closed`). La consola solo abre, cierra y recarga.
+- La aritmética de la ventana de una sanción (`liveSeconds`, `remainingLabel`,
+  `originalDuration`, `banProgress`) pasa a `sanction-duration.ts` como funciones puras con reloj
+  explícito; la tabla y la ficha cuentan igual. `moderation.component.ts` baja de 980 a 861 líneas.
+
+### Corregido
+
+- Escribir en los campos de días, horas, minutos o segundos del diálogo «Nueva sanción» lanzaba
+  un error (`Cannot read properties of undefined (reading 'valueAsNumber')`) y el valor no se
+  guardaba: solo funcionaban los atajos. Los campos leen ahora el número que entrega `ngModel`
+  (un campo vacío cuenta como 0).
+
+### Verificación
+
+- Jest 685 (+13: validación y envío del diálogo, regresión del campo numérico, ficha con cuenta
+  atrás y sanción levantada, helpers de ventana), `tsc`, `ng lint`, build de producción (534 kB),
+  `make audit --strict`.
+
+## [2.104.8] — 2026-10-10
+
+### Cambiado
+
+- El muro público del perfil (composición, «me gusta», edición en línea, denuncia y comentarios
+  con su pliegue de «ver anteriores») es un componente propio, `profile-wall`, que recibe el
+  nombre del miembro, se carga solo y se recarga cuando ese nombre cambia (B-31). Las fechas en
+  tono de foro (`shortDate`, `xenDate`) y la línea «a X le gusta esto» pasan a `profile-format.ts`,
+  funciones puras compartidas por la página y el muro. `profile.component.ts` baja de 998 a 704
+  líneas. Mismos textos y confirmaciones; el muro se pide ahora cuando llega la ficha del
+  miembro (antes en paralelo), y un perfil inexistente ya no pide un muro que no existe.
+
+### Verificación
+
+- Jest 672 (+3: formato de fechas y «me gusta», recarga del muro al cambiar de miembro; las
+  pruebas existentes del muro pasan por el componente hijo renderizado dentro del perfil).
+  `tsc`, `ng lint`, lint de plantillas, build de producción (534 kB) y `audit --strict` en verde.
+
+## [2.104.7] — 2026-10-10
+
+### Cambiado
+
+- La franja de moderación de la página del hilo (fijar, cerrar, gestionar, eliminar,
+  restaurar) y su panel «Herramientas del hilo» (renombrar, mover) son un componente propio,
+  `thread-staff-tools`, con su estado, su plantilla y sus estilos (B-30). El hilo solo lo
+  renderiza para el equipo y recibe de él el hilo tal y como debe verse (`threadChanged`) o la
+  orden de recargar la página (`reloadRequested`). `thread.component.ts` baja de 1000 a 884
+  líneas; mismos textos, mismas confirmaciones, Escape sigue cerrando el panel. Único cambio
+  visible: el panel se despliega justo debajo de la franja, no debajo de la encuesta.
+
+### Verificación
+
+- Jest 669 (+2: Escape cierra el panel desde el documento; una moderación rechazada por el
+  servidor devuelve el hilo a su estado y avisa). Las pruebas del panel pasan por el componente
+  hijo renderizado dentro del hilo, así que cubren también el cableado entre ambos. `tsc`,
+  `ng lint`, lint de plantillas, build de producción (534 kB) y `audit --strict` en verde.
+
+## [2.104.6] — 2026-10-10
+
+### Añadido
+
+- El smoke de PostgreSQL barre **todas las rutas GET de la API** (B-29): las lee de Spring en
+  tiempo de ejecución (`RequestMappingHandlerMapping`, 93 hoy; una ruta nueva entra en el
+  barrido por existir), rellena las variables de ruta con un miembro, un hilo y un mensaje
+  recién creados y los parámetros obligatorios con valores de muestra, y las pide como admin
+  y como miembro: ninguna puede terminar en 5xx. Los 403 y 404 son respuestas legítimas; un
+  500 es una consulta que H2 acepta y PostgreSQL no (los dos fallos anteriores, B-26 y B-28,
+  estaban en rutas que nadie había listado a mano). El barrido exige además ≥ 90 rutas y
+  ≥ 100 respuestas 200 para no pasar en vacío.
+
+### Verificación
+
+- Smoke 5/5 sobre PostgreSQL 16.2 (32 s): 93 rutas, 139 respuestas 200, 35 × 403, 8 × 404,
+  2 × 400, ningún 5xx. Checkstyle en verde; la suite H2 no cambia (480).
+
+## [2.104.5] — 2026-10-10
+
+### Corregido
+
+- **El filtro del registro de moderación devolvía 500 en PostgreSQL** (B-28).
+  `GET /api/moderation/log?action=…` (o `?moderator=…`) usaba `lower(:moderator)` sobre un
+  parámetro que puede llegar nulo; PostgreSQL no sabe tiparlo (`function lower(bytea) does not
+  exist`) y H2 sí, así que las pruebas existentes pasaban. Los dos parámetros opcionales van
+  ahora con `cast(… as string)` —la técnica que ya usaba la auditoría de accesos— y el
+  nombre se pasa en minúsculas desde el servicio. Sin cambio de contrato.
+
+### Cambiado
+
+- El smoke de PostgreSQL (`make postgres-smoke`) recorre también los filtros de la consola:
+  `moderation/log?action`, `?moderator`, ambos, y `admin/audit?actor&action`. Fue añadirlos
+  y aparecer el fallo.
+
+### Verificación
+
+- Smoke 4/4 sobre PostgreSQL 16.2 (1/4 antes de la corrección); suite H2 480/480;
+  Checkstyle. Revisadas las demás consultas JPQL con parámetros opcionales:
+  `AuditEntryRepository` ya castea, `SafetySignalRepository` usa consultas separadas y los
+  `lower(:pattern)` de la búsqueda nunca reciben nulo (y el smoke los ejecuta).
+
+## [2.104.4] — 2026-10-10
+
+### Añadido
+
+- `tools/doctor` revisa dos cosas que B-26 demostró que nadie miraba: el frente **Paquete
+  offline** compara las dependencias directas del `pom.xml` con los JAR de
+  `~/.m2/serenity/libs` (o `SERENITY_LIBS`) y falla nombrando los que faltan, con el remedio
+  (regenerar `ci/deps-cache`); sin paquete solo informa. Y en **Migraciones Flyway** comprueba
+  que `db/migration-postgres` —la carpeta que corre en producción— tiene exactamente los
+  mismos ficheros que `db/migration`.
+- `scripts-agent-ai/bootstrap-deps.sh` hace la misma comparación al restaurar el paquete o al
+  encontrarlo ya restaurado: aviso con los artefactos que faltan, y con `TOOLS_STRICT=1` fallo.
+  Antes solo comprobaba que la carpeta existiera, y un paquete anterior al driver de
+  PostgreSQL pasaba la suite entera sobre H2 (B-27).
+
+### Cambiado
+
+- Los trabajos `offline` y `escritorio` de `ci.yml` llevan `TOOLS_STRICT=1`, y `puertas.py`
+  exige la variable a todo trabajo que ejecute `bootstrap-deps.sh` (al añadir la regla señaló
+  `escritorio`, que no la tenía).
+
+### Verificación
+
+- `tools/doctor` 27 pruebas (+4: lectura del pom sin los bloques de plugins, paquete ausente,
+  paquete desfasado, espejo PostgreSQL). `bootstrap-deps.sh` probado retirando un JAR: aviso y
+  salida 0; con `TOOLS_STRICT=1`, salida 1. `make check` completo en verde, con el smoke de
+  PostgreSQL.
+- Sigue pendiente de la propietaria regenerar `ci/deps-cache` (`deps-cache.yml`): hasta
+  entonces `offline` y `escritorio` fallarán en la CI con ese mensaje. Es el estado real.
+
+## [2.104.3] — 2026-10-10
+
+### Corregido
+
+- **Los despliegues sobre PostgreSQL no podían pasar de la migración V27** (B-26). El dialecto
+  PostgreSQL de `V27__record_audit_trail.sql` renombraba una columna con la grafía de H2
+  (`ALTER COLUMN … RENAME TO`), que PostgreSQL rechaza: toda instalación nueva sobre el motor
+  de producción fallaba al arrancar desde que se publicó esa versión, y ningún estado lo contaba
+  porque el único smoke contra PostgreSQL vivía en un flujo que solo se lanzaba a mano (y su
+  aserción estaba desfasada: esperaba 45 migraciones con 49 en disco). Se corrige la sentencia
+  (`RENAME COLUMN … TO`). PostgreSQL deshace una migración fallida sin dejar fila en
+  `flyway_schema_history`, así que no hay checksum aplicado que preservar: actualizar y
+  arrancar basta, sin `repair`.
+- **La exportación de datos devolvía 500 en PostgreSQL** a quien nunca hubiera abierto Ajustes:
+  `MemberExportService` corre en una transacción de solo lectura y pedía los ajustes con el
+  método que los crea si no existen (un `INSERT`, que H2 tolera y PostgreSQL rechaza). Nuevo
+  `SettingsService.snapshotOf`: devuelve los valores por defecto sin escribir.
+- `docs/SCHEMA.md` tenía cuatro columnas mal (`invite_codes.created_by_name`/`created_by`,
+  `audit_log.actor VARCHAR(120)`, `reports.post_id` nula): `tools/schema-map` ignoraba los
+  renombrados y los cambios de tipo y de nulabilidad. Ahora los lee; el documento se regenera.
+- Una aserción de `GovernmentDeletionFlowTest` leía un booleano como entero (H2 lo convierte,
+  PostgreSQL no).
+
+### Añadido
+
+- `make postgres-smoke`, dentro de `make check`: arranca la aplicación entera contra PostgreSQL
+  16 —las 49 migraciones del dialecto, `ddl-auto: validate`— y recorre por HTTP registro, hilo
+  con respuesta, ánimo, búsqueda, ficha de miembro, notificaciones, exportación y las colas de
+  la consola (`PostgresSmokeTest`, que ahora extiende `BaseIntegrationTest` y lee el número de
+  migraciones esperado del classpath). Sin servidor levanta uno efímero con el PostgreSQL 16
+  que `bootstrap-tools.sh` instala desde PyPI (`pgserver`, solo sus binarios: `initdb` en una
+  carpeta temporal, puerto libre de localhost, destruido al salir); con `SERENITY_DB_URL` usa
+  el que se le indique; sin ninguno avisa y se salta, salvo con `TOOLS_STRICT=1`.
+- Estado de CI `PostgreSQL 16 (migraciones y recorrido real)` en `ci.yml`, colgado del
+  resumen, con contenedor de servicio y Maven; `postgres-smoke.yml` (manual) se retira.
+- `make schema-parity` rechaza grafías de H2 en la carpeta PostgreSQL (`ALTER COLUMN … RENAME
+  TO`, `SET NULL`, `AUTO_INCREMENT`, `IDENTITY(…)`): habría señalado V27 en milisegundos.
+- `scripts-agent-ai/api-test.sh` acepta `API_TEST_SELECT=<clase>`; `lib.sh` gana
+  `require_bundle_jars` (explica que el paquete offline está desfasado respecto al pom en vez
+  de dejar una traza de Spring).
+
+### Seguridad y límites
+
+- La exportación no cambia de contrato ni de límites; solo deja de escribir.
+
+### Verificación
+
+- Smoke 4/4 sobre PostgreSQL 16.2 en el sandbox (31 s), y 1/4 con el fallo de la exportación
+  reintroducido a propósito. Suite completa de la API ejecutada además sobre PostgreSQL:
+  472/482 (los 10 restantes son del arnés —contextos que fijan su propia URL H2 y datos
+  compartidos entre contextos—, no del producto). Suite H2 481/481 por la vía offline; Jest
+  667; `schema-map` 18 pruebas; `schema-parity` señala la V27 original y acepta la corregida;
+  `gates-check`, `tsc`, build de producción, `audit --strict` y `version-check` en verde.
+- **Pendiente de la propietaria**: regenerar la rama `ci/deps-cache` (`deps-cache.yml`,
+  `workflow_dispatch`), que no incluye `postgresql` ni `flyway-database-postgresql`; hasta
+  entonces `make postgres-smoke` lo dice y falla en local.
+
+## [2.104.2] — 2026-10-10
+
+### Corregido
+
+- **Puertas de calidad huecas** (B-25). Una auditoría del cableado de la verificación encontró
+  cuatro estados que podían salir en verde sin haber mirado lo que decían mirar:
+  - `make audit` terminaba con «Auditoría sin hallazgos» mientras el auditor listaba cuatro
+    ficheros por encima del techo de 1.000 líneas de `.guard` (los avisos no bloqueaban). Ahora
+    pasa `--strict`: los techos son techos y un aviso rompe la puerta.
+  - El trabajo `Aplicación de escritorio de la auditoría` no colgaba del `Resumen de la
+    verificación`: podía fallar sin que el veredicto lo contara. Entra en `needs` y en la tabla
+    del resumen, junto con el módulo Rust, que tampoco figuraba en ella.
+  - `make guard-test` (las pruebas del propio auditor) corría en la CI pero no en `make check`.
+  - `make tools-lint` y `make lint-sh` pasaban en verde sin Ruff ni ShellCheck instalados. En
+    local siguen avisando y pasando (no todo el mundo tiene el entorno); la CI exporta
+    `TOOLS_STRICT=1`, con el que una herramienta ausente es un fallo, igual que
+    `AUDIT_RS_STRICT` en el módulo Rust.
+- Los cuatro ficheros vuelven bajo el techo sin tocar comportamiento: `api.models.ts` (1.085
+  líneas) cede los contratos de moderación/seguridad y de exportación a `moderation.models.ts`
+  y `export.models.ts`, reexportados desde la misma ruta (ningún import cambia); `styles.scss`
+  (1.113) saca el editor y el social del perfil a `_editor.scss` y `_profile-social.scss`,
+  cargados con `meta.load-css` en su posición original (el CSS compilado es byte a byte el
+  mismo); la consola de moderación delega duraciones y fechas de sanción en
+  `sanction-duration.ts` y la página del hilo lee `?page=` y `#post-` con dos ayudas puras de
+  `thread-page.ts`.
+
+### Añadido
+
+- `make gates-check` (`.github/scripts/puertas.py`, también en la CI): comprueba que todo
+  trabajo de `ci.yml` cuelga del resumen, que todo `make` que ejecuta la CI es requisito de
+  `make check`, que toda herramienta de `tools/` con `tests/` está en `make tools-test` y que
+  los lints opcionales corren con `TOOLS_STRICT=1`. Sobre el árbol anterior señala los tres
+  defectos corregidos; sobre el actual, ninguno.
+- El build de producción entra en `make check` (`make web-build`, ~1 min): es el único paso
+  que compila las plantillas con AOT y tipos estrictos, cosa que ni Jest ni `web-typecheck`
+  hacen. Un solo script, `scripts-agent-ai/web-build.sh`, aplica la regla «sin avisos» en
+  local y en la CI (antes vivía duplicada en el flujo).
+- `scripts-agent-ai/api-test.sh` pasa `--fail-if-no-tests` a la consola de JUnit: un classpath
+  mal montado que no descubra ninguna clase sale con código 2, no en verde con «0 tests».
+
+### Verificación
+
+- Jest 667/667 (100 suites; +5 `sanction-duration.spec`, +2 `thread-page.spec`); `tsc` y
+  build de producción sin avisos; `make audit --strict` 0 hallazgos; `gates-check` OK; suite
+  de la API 480/480 por la vía offline; `make version-check` OK. Las cifras del README
+  (pruebas de la API, de Jest y del módulo Rust) se ponen al día.
+
+## [2.104.1] — 2026-10-10
+
+### Corregido
+
+- **Accesibilidad por teclado en siete diálogos** (B-24): nueva sanción y detalle de sanción
+  (moderación), seguidores/siguiendo y suspender (perfil), prefijo y etiquetas, denunciar y
+  avisar. El fondo cierra con `dismiss($event)` solo cuando el clic cae fuera de la tarjeta y
+  con Escape desde cualquier campo; desaparece el `(click)="$event.stopPropagation()"` de
+  las tarjetas.
+- Buscador global: el `combobox` declara `aria-controls` hacia la lista de sugerencias.
+- Sin `autofocus` (login 2FA y buscador móvil): `appFocusOnShow`, el mismo mecanismo que
+  usan los diálogos.
+- Moderación › Nueva sanción: «Duración» es ahora un grupo etiquetado y los campos d/h/min/s
+  llevan nombre accesible (Días, Horas, Minutos, Segundos).
+- Hilo: el anclaje del menú «…» ya no es un `span` con clic; el cierre por clic en el
+  documento ignora los clics dentro del anclaje.
+
+### Cambiado
+
+- `ng lint` (y con él `make web-lint` y la CI) **lee por fin las plantillas externas**:
+  `lintFilePatterns` solo listaba `src/**/*.ts`, así que el set `templateAccessibility`
+  declarado para `src/**/*.html` nunca se aplicaba a ellas. Los 13 hallazgos que destapó
+  son los de arriba; CONTRIBUTING recoge el patrón de diálogo para no volver a romperlos.
+
+- **El build de producción de la SPA estaba roto desde 2.103.0** y Jest no lo veía: dos
+  literales de `SiteConfig` (configuración sin conexión de `app.component` y el formulario de
+  administración) no llevaban el nuevo `minimumAge`. Corregido: la primera lo toma de
+  `core/age-policy.ts`; la segunda envía `SiteConfigChanges` (`Omit<SiteConfig, 'minimumAge'>`),
+  porque la edad mínima no se edita desde la consola (ADR 0019).
+
+### Añadido
+
+- `make web-typecheck` (`tsc -p tsconfig.app.json --noEmit`, tres segundos) dentro de
+  `make check`, para que esa clase de error no vuelva a depender de lanzar el build entero.
+
+### Verificación
+
+- `report-dialog.component.spec` (+1), `thread-actions.spec` (+1); `ng lint` en verde sobre
+  TypeScript y las 42 plantillas externas; `ng build --configuration production` en verde;
+  Jest y el resto de `make check` sin cambios.
+
+## [2.104.0] — 2026-10-10
+
+### Añadido
+
+- **«Mis datos», edición 2** (`serenity-member-export/2`, ADR 0013 segunda ronda, B-23). El
+  bloque `activity` añade lo que la persona hizo además de lo que escribió: hilos y etiquetas
+  que sigue, miembros que ignora, votos en encuestas, reacciones, «gracias», apelaciones y
+  denuncias propias (solo su texto, estado y fechas) y trofeos. Mismo tope de 5000 filas y
+  misma bandera `truncated` por sección; la SPA avisa del recorte en cualquiera de ellas.
+
+### Cambiado
+
+- La baja de cuenta (ADR 0018 segunda ronda) elimina también las direcciones de acceso
+  (`user_login_ips`, que la retención de 90 días habría dejado bajo el nombre reservado), las
+  notificaciones recibidas con su historial, la lista de ignorados en ambos sentidos, los
+  trofeos y las marcas de visita por foro. Votos, reacciones y «gracias» permanecen, como los
+  mensajes. El rastro `personal_data_erased` recoge los nuevos recuentos.
+
+### Seguridad y límites
+
+- Direcciones de acceso y suscripciones push siguen **fuera** de la exportación a propósito:
+  son datos de seguridad de la plataforma y un fichero que viaja no debe llevarlos.
+
+### Verificación
+
+- `MemberExportFlowTest` (+1: cada sección nueva con una fila propia y ninguna ajena; la otra
+  persona no descubre quién la ignoró o denunció); `SelfServiceDeletionFlowTest` (+1: accesos,
+  notificaciones y su `_aud`, ignorados, trofeos y visitas a cero; el hilo ajeno sobrevive);
+  `settings.component.spec` cubre el recorte dentro de `activity`.
+
+## [2.103.0] — 2026-10-10
+
+### Añadido
+
+- **Edad mínima de la comunidad: dieciséis años** (ADR 0019, B-22). `POST /api/auth/register`
+  exige `ageConfirmed: true` (ausente o falso → `400` con el motivo); el formulario de alta lo
+  pide en una casilla propia, nunca premarcada, que explica dónde acudir si la persona no
+  cumple la edad. `GET /api/site` publica `minimumAge` y la SPA muestra ese número.
+- `AgePolicy` (API) y `core/age-policy.ts` (SPA): un único sitio para el número y para la
+  última fecha de nacimiento admitida.
+- Página de ayuda, España: Fundación ANAR (900 20 20 10, menores de 18, gratuita y 24 h) y
+  Confederación SALUD MENTAL ESPAÑA (asociaciones por comunidad) sustituyen a una entrada que
+  no se pudo contrastar («Fundación ARED»). Nueva norma 6 en las normas sembradas y en la ayuda.
+
+### Cambiado
+
+- `PUT /api/members/me` rechaza con `400` una `birthDate` que indique menos de dieciséis años,
+  con un mensaje que remite a la ayuda; el selector de Ajustes se limita a la última fecha
+  admitida. La fecha sigue siendo opcional. Las cuentas existentes no se tocan.
+
+### Verificación
+
+- `AgePolicyFlowTest` (+3: declaración obligatoria, borde exacto de la fecha, campo opcional,
+  `minimumAge` público); `age-policy.spec` (+3); pruebas de registro, `auth-store` y ayuda
+  actualizadas.
+
+## [2.102.0] — 2026-10-09
+
+### Añadido
+
+- **Baja de cuenta pedida por la propia persona** (ADR 0018, B-21). `POST /api/members/me/deletion`
+  con la contraseña actual —y el código de segundo factor si la cuenta lo usa— anota la
+  petición (`users.deletion_requested_at`, V49) y devuelve `SelfDto.deletionScheduledFor`,
+  catorce días después. La cuenta sigue funcionando con normalidad hasta entonces;
+  `DELETE /api/members/me/deletion` la cancela. La tarea nocturna (04:45) aplica la baja a las
+  peticiones cuyo plazo venció. Cuentas del equipo: `403` (otra persona administradora debe
+  retirarlas del equipo antes).
+- Ajustes › Privacidad › «Eliminar mi cuenta» (`app-account-deletion`): explica qué se borra y
+  qué permanece, recuerda «Mis datos» para descargar antes, enlaza la página de ayuda sin
+  presuponer nada, pide la contraseña (y el 2FA) y, mientras la baja está pendiente, muestra
+  la fecha con «Cancelar la baja y quedarme».
+
+### Cambiado
+
+- `AccountErasureService` es el único camino de salida de una cuenta, para la administración
+  y para la propia persona: tumba V15 más limpieza de bio, ubicación, firma, fecha de
+  nacimiento, género, última IP y segundo factor, borrado de señales de apoyo y, nuevo,
+  `PersonalDataEraser`: diario de ánimo **con su historial** (`mood_entries_aud`),
+  suscripciones push, marcadores, vigilancias de hilos y etiquetas y seguimientos en ambos
+  sentidos; el fichero del avatar se elimina. Los mensajes permanecen con el nombre de
+  usuario y el correo se conserva en la tumba, como hasta ahora (decisiones anotadas en el ADR).
+- `SelfDto` gana `deletionScheduledFor` (nulo sin petición); clientes antiguos lo ignoran.
+
+### Seguridad y límites
+
+- La petición de baja cuenta contra el muro de login de la IP y la cuenta
+  (`LoginRateGuard.checkLogin`, `429` con `Retry-After`): una sesión abierta en un dispositivo
+  ajeno no sirve ni para borrar la cuenta ni como oráculo de la contraseña.
+- Nuevos códigos de `audit_log`: `account_deletion_requested`, `account_deletion_cancelled`,
+  `personal_data_erased` (con recuentos por tabla), etiquetados en la consola.
+
+### Verificación
+
+- `SelfServiceDeletionFlowTest` (+3: contraseña obligatoria, fecha a 14 días, cuenta en uso,
+  tarea que no actúa antes de plazo, cancelación, borrado completo contado tabla a tabla con
+  `_aud` incluido, equipo rechazado); `AccountDeletionFlowTest` sigue en verde sobre el camino
+  compartido. SPA: `account-deletion.component.spec` (+4), `admin-sanctions.spec` (paridad de
+  etiquetas de auditoría). `docs/SCHEMA.md` regenerado (49 migraciones); `schema-check` y
+  `schema-parity` en verde.
+
+## [2.101.0] — 2026-10-09
+
+### Seguridad y límites
+
+- **Angular 20.3 → 21.2.25 LTS** (ADR 0017, segunda ronda), con CLI/devkit 21.2.26,
+  `jest-preset-angular` 16.2 y `angular-eslint` 21.4. Soporte LTS hasta mayo de 2027;
+  `npm audit` baja de 4 a 3 avisos distintos (desaparece `webpack-dev-middleware` con el CLI
+  21.2) y `.deps-audit.json` queda con dos avisos aceptados de herramientas (`braces`, `uuid`).
+
+### Cambiado
+
+- `app.config.ts` declara `provideZoneChangeDetection()`: Angular 21 arranca sin zona por
+  defecto y la SPA sigue con `zone.js` a propósito, en el mismo sitio que el resto de
+  proveedores (el esquema proponía envolver `main.ts`). Pasar a zoneless queda como decisión
+  aparte.
+- `tsconfig.json` deja de fijar `lib` (migración del CLI; ES2022 + DOM siguen siendo el
+  valor efectivo). Ningún componente, servicio ni plantilla cambia.
+
+### Verificación
+
+- Nueva `app.config.spec.ts` (+2): resuelve el conjunto real de proveedores de producción
+  en `TestBed` (`ApplicationRef`, rutas con `ayuda`, `HttpClient`), que Jest no ejercitaba.
+  Jest 651 / 97 suites, ESLint (`angular-eslint` 21) limpio, `ng build` sin avisos (initial
+  533,18 kB), `make deps-check`, `tools-test`, `version-check`, arranque de `ng serve` y
+  proxy a la API comprobados por HTTP.
+
+## [2.100.0] — 2026-10-09
+
+### Seguridad y límites
+
+- **Angular 19.2.25 → 20.3.33 LTS** (ADR 0017), con CLI/devkit 20.3.39, TypeScript 5.9.3,
+  angular-eslint 20.7 y typescript-eslint 8.33 (`ng update`, un solo salto mayor). La línea
+  19 ya no recibe correcciones y arrastraba nueve avisos de runtime del framework (saneado
+  bidireccional y de atributos de evento en i18n —XSS—, DoS por formato de fechas, caché de
+  transferencia HTTP) que solo se cierran subiendo de versión mayor; con 20.3 desaparecen
+  todos del informe de `npm audit` (47 avisos distintos → 4, los cuatro de herramientas de
+  compilación). `rxjs`, `zone.js`, Jest 30 y `jest-preset-angular` 15 no cambian; Node 22
+  sigue siendo el requisito.
+- `.deps-audit.json` podado: desaparece el grupo de Angular 19 (caducaba el 2026-12-31) y el
+  de herramientas de compilación se queda con los tres avisos que siguen apareciendo
+  (`webpack-dev-middleware`, `braces`, `uuid` dentro de `@angular-devkit/build-angular` 20.3).
+
+### Cambiado
+
+- Migración automática del esquema de Angular: `DOCUMENT` se importa de `@angular/core`
+  (`app.component`, `calm.service`, `theme.service`, `reading-nudge.service`). Las opcionales
+  no aplicaban: la SPA ya usa `@if/@for`, el builder `application` y no llama a
+  `getCurrentNavigation`.
+- `AuthStore` y `NotificationStore` inyectan con `inject()` en lugar de parámetros de
+  constructor (regla `prefer-inject` de angular-eslint 20); sus specs construyen la
+  instancia con `TestBed`. Ningún otro fichero de la SPA cambia.
+- `angular.json` fija por esquema los sufijos `.component`/`.service`/… para los ficheros que
+  se generen en el futuro, de modo que la convención actual del repositorio se mantiene.
+- ROADMAP: filas de OpenAPI (hecho en 2.91.0), copias de seguridad (2.99.0) y Angular 20
+  (esta versión) al día; Angular 21 y 22 quedan como siguiente, una por ronda.
+
+### Verificación
+
+- Jest 649 / 96 suites, ESLint (`angular-eslint` 20) limpio, `ng build` sin avisos con el
+  mismo initial (524,81 kB), `make deps-check` (4 avisos: 2 high aceptados, 2 moderate bajo
+  el umbral), `tools-test`, `version-check`. Comprobación manual del arranque con `ng serve`
+  contra la API.
+
+## [2.99.0] — 2026-10-09
+
+### Añadido
+
+- `deploy/data-backup.sh`: copia verificada del volumen de datos del despliegue por defecto
+  (H2 en fichero + avatares). Detiene la API el tiempo justo para que la copia sea coherente
+  (H2 no admite copia en caliente), empaqueta `/app/data` con la propia imagen de la API —sin
+  descargar ninguna otra—, comprueba que el archivo se lee, escribe SHA-256, aplica retención
+  por días y rearranca la API en un `trap` aunque la copia falle. `deploy/README.md` describe
+  la restauración paso a paso y qué significa que Flyway acepte o rechace la copia al arrancar.
+
+### Cambiado
+
+- Las respuestas 429 llevan `Retry-After` (RFC 6585): `RateLimiter.retryAfter` calcula cuándo
+  la ventana deslizante libera un hueco (redondeado hacia arriba, mínimo 1 s) y las tres
+  excepciones de ritmo (`TooManyAttemptsException`, `FloodingException`, exportación de datos)
+  heredan de una `RateLimitedException` común que `RestExceptionHandler` convierte en cabecera.
+  La SPA (`problemMessage`) añade «Podrás volver a intentarlo en 45 segundos / un minuto / unas
+  2 horas / mañana» a cualquier 429 que la traiga, sin tocar las dieciséis pantallas que ya
+  usan esa función.
+- CORS expone `Retry-After` y `ETag`: en el despliegue recomendado (un solo origen) no cambia
+  nada; un cliente en otro origen deja de ver un 429 mudo y una lectura pública sin validador.
+- ShellCheck (`make lint-sh`) revisa también `deploy/*.sh`.
+- Documentación: los recuentos de migraciones Flyway que seguían diciendo 45 o `V47`
+  (`README.md`, `docs/API.md`, `docs/API-STARTUP.md`, `deploy/README.md`) dicen 48 / `V48`,
+  como `docs/SCHEMA.md`, que se genera.
+
+### Verificación
+
+- `RateLimiterTest` (+1: espera exacta, redondeo, mínimo y clave desconocida),
+  `LoginRateLimitBypassTest` y `MemberExportFlowTest` comprueban la cabecera en el 429 real;
+  `problem-detail.spec` (+1) cubre las escalas y los casos sin cabecera, con fecha o con otro
+  estado. `bash -n` y ShellCheck limpios sobre el script nuevo.
+
+## [2.98.1] — 2026-10-09
+
+### Seguridad y límites
+
+- `handlebars` 4.7.9 → 4.7.10 en el `package-lock.json` de la SPA (dependencia transitiva
+  de `ts-jest`, solo en pruebas): cierra GHSA-8r5x-fm3f-whwj y GHSA-p8wg-vrv2-v86f
+  (inyección de JavaScript al compilar plantillas), publicados después de la última
+  revisión y detectados por `make deps-check`. Sin dependencias nuevas ni cambios de código.
+
+### Verificación
+
+- Comprobación completa del proyecto: `version-check`, API (build, checkstyle, 471
+  pruebas), SPA (Jest 648 / 96 suites, eslint, `ng build`), `tools-test` (7 paquetes),
+  Ruff, ShellCheck, `audit` (guard: 0 errores, 2 avisos de tamaño ya conocidos),
+  `api-surface`, `schema-check`, `schema-parity`, `a11y-check`, `deploy-env-check`,
+  `deps-check` y la aplicación de escritorio del módulo técnico (checkstyle + 28
+  pruebas). Arranque real de API y SPA con humo HTTP sobre los flujos principales.
+
+## [2.98.0] — 2026-10-09
+
+Pedir ayuda sin hablar: la vía escrita de cada país en la tarjeta de apoyo y en la página
+de ayuda, y los textos de arranque dejan de suponer España (B-19).
+
+### Añadido
+
+- `HelpCountry.write` en `core/help-countries.ts`: el canal por chat, SMS o mensajería de
+  la línea de cada país, solo donde lo ofrece un servicio oficial o de larga trayectoria
+  (España: chat y lengua de signos del 024; Estados Unidos: SMS al 988 con AYUDA para
+  español y chat de 988lifeline.org; Colombia: WhatsApp de la Línea 106; México: WhatsApp
+  del Consejo Ciudadano; Perú: WhatsApp de Infosalud; Chile: Saludablemente; otro país:
+  el filtro por texto de Find a Helpline). Argentina sigue solo con teléfonos: no hay
+  canal escrito oficial que citar.
+- La tarjeta de apoyo tras un mensaje difícil añade la línea «si prefieres escribir» con
+  ese canal (SMS abre `sms:`, la web abre en pestaña nueva con `rel="noopener"`); la
+  página de ayuda la muestra como fila propia bajo las líneas del país. `smsHref` y
+  `writeHref` viven junto a `telHref` en `help-country.service.ts`.
+
+### Cambiado
+
+- Los hilos fijados que siembra un foro vacío (`DataSeeder`): las normas remiten a la
+  página de ayuda —líneas del país, también por chat o mensaje— en lugar de «llama al
+  112», y el hilo de recursos presenta primero la página por países y después las líneas
+  de España, con el chat y la lengua de signos del 024. Solo afecta a instalaciones
+  nuevas: el seeder no toca una base con datos.
+
+### Verificación
+
+- `support-card.component.spec` (+1 y ampliado: vía escrita de España, SMS de EE. UU.,
+  silencio en Argentina), `help.component.spec` (+2: fila escrita por país y
+  catálogo con SMS o `https://` en toda vía), `crisis-line.component.spec` sin cambios.
+- API 471 pruebas, Jest 648 (96 suites), checkstyle y eslint limpios, `ng build`.
+
+## [2.97.0] — 2026-10-09
+
+Diez listados que crecían en consultas con cada fila cuestan ahora lo mismo tengan tres
+filas o cincuenta (B-18).
+
+### Cambiado
+
+- Bandeja de mensajes privados (`GET /conversations`): los destinatarios, el último
+  mensaje y los no leídos de toda la página se leen una vez cada uno (`findActiveByConversationIdIn`,
+  `findLatestByConversationIdIn`, `countUnreadByConversation`) y las fichas de miembro
+  salen de un solo `toCards`; con nueve conversaciones pasó de 88 consultas a 8. El detalle
+  de una conversación trae los autores con la ventana (`findWindowNewestFirst`): de 23 a 8.
+- Campana (`GET /notifications`): la página trae a quien actúa (`left join fetch`) y las
+  claves públicas de hilos, mensajes y conversaciones enlazadas se resuelven por lotes
+  (`NotificationService.toDtos`); con 36 avisos pasó de 45 consultas a 7.
+- Calendario, recursos, cola de señales de apoyo, avisos formales, página de etiqueta,
+  seguidores y RSS: las fichas de miembro se leen con `toCards` y las relaciones que cada
+  fila cargaba sola (hilo y autor del enlace de etiqueta, miembro y emisor del aviso,
+  seguidor, autor y foro del hilo del feed, mensaje de apertura) viajan con la consulta
+  principal (`join fetch`) o en una lectura por lotes (`PostRepository.findOpeningPosts`).
+  Medidos con nueve filas: calendario y recursos 15 → 4, cola 18 → 7, avisos 18 → 5,
+  etiqueta 19 → 7, seguidores 27 → 4, RSS 48 → 3.
+- Repositorios: retirados `findFirstByThreadIdOrderByCreatedAtAsc`,
+  `findTop20ByDeletedFalseAndAwaitingReviewFalseOrderByLastPostAtDesc` y tres lectores de
+  `ConversationMessageRepository` que ya no tenían quien los llamara.
+
+### Verificación
+
+- `ListingQueryBudgetTest` (5 pruebas): fija por listado el número de sentencias medido
+  tras el cambio, como ya hacía `QueryBudgetTest` con el hilo, el índice y las consolas;
+  una vuelta a «una consulta por fila» falla aquí antes que en producción.
+- API 471 pruebas, Jest 645 (96 suites), checkstyle y eslint limpios.
+
+## [2.96.0] — 2026-10-09
+
+Pausa de bienestar: unos días sin campana ni contadores, sin perder nada (B-17, ADR 0016).
+
+### Añadido
+
+- **Pausa de bienestar** en Ajustes › Notificaciones: 3, 7, 14 o 30 días. Mientras
+  dura, las respuestas, menciones, reacciones, mensajes, muro, seguidores,
+  soluciones y etiquetas vigiladas se guardan sin avisar en directo (ni SSE ni Web
+  Push) y la cabecera esconde la campana con número, el contador de mensajes y la
+  racha de ánimo; la campana lo dice con una línea. Sanciones, avisos formales,
+  cambios de rol, denuncias y apelaciones llegan siempre. Se puede terminar antes
+  y, al terminar, todo lo acumulado está en la campana con su recuento.
+- API: `PUT /members/me/settings` acepta `pauseDays` (1–30 empieza o reajusta, 0
+  termina); `UserSettingsDto` y `SelfDto` (`/auth/me`) llevan `quietUntil`.
+  `NotificationType.isSocial()` separa lo que la pausa retiene de lo que no.
+- Migración V48 (`user_settings.quiet_until`), H2 y PostgreSQL.
+
+### Verificación
+
+- `WellbeingPauseFlowTest` (espías sobre `NotificationStreamService` y
+  `PushDeliveryService`: nada empujado durante la pausa salvo el aviso formal; todo
+  de vuelta al terminar), `SettingsFlowTest`; `settings.component.spec` (+3),
+  `auth-store.spec` (+2); `schema-check` y `schema-parity`.
+- API 466 pruebas, Jest 645 (96 suites), checkstyle y eslint limpios, `ng build`.
+
+## [2.95.0] — 2026-10-09
+
+El país elegido en la ayuda manda en todos los avisos de crisis (B-16).
+
+### Añadido
+
+- `core/help-country.service.ts`: la elección de país de la página de ayuda
+  (detección por zona horaria, selector recordado en `localStorage`) pasa a ser
+  una señal compartida por toda la SPA. Sigue sin salir del navegador.
+- `shared/crisis-line` (`app-crisis-line`): el aviso «¿Necesitas ayuda urgente?
+  Llama al …» con la línea de crisis y el número de emergencias del país
+  elegido; variantes con enlace a la ayuda y «solo el número» para terminar
+  una frase. Con «Otro país» ofrece el 112 y remite al directorio internacional.
+
+### Cambiado
+
+- Pie de página, inicio de sesión, registro, portada, tarjeta de apoyo tras un
+  mensaje difícil, puerta de sanción y la pista de «sé amable» al responder
+  usan `app-crisis-line`: antes decían «024 / 112» siempre, también a quien
+  había elegido México o Colombia en la ayuda. La página de ayuda delega en el
+  servicio sin cambiar su comportamiento.
+
+### Verificación
+
+- `crisis-line.component.spec` (+4); `help.component.spec` reabre el módulo de
+  pruebas para simular una sesión nueva; Jest 640 (96 suites), eslint, `ng build`.
+
+## [2.94.0] — 2026-10-09
+
+Operación: lo que el despliegue documentaba y no hacía, y lo que la API ofrecía y
+la consola no enseñaba (B-14, B-15).
+
+### Añadido
+
+- `make deploy-env-check` (también en `make check` y en la CI): cada variable de
+  `deploy/.env.example` tiene que llegar al contenedor a través de `compose.yml`
+  o de su override de PostgreSQL; si no, falla con la lista de las que se quedan
+  por el camino.
+- `deploy/README.md`, sección «Monitorización»: `scrape_config` de Prometheus
+  por la red interna (`api:8080`) y enlace a las familias y alertas de ejemplo.
+- Consola de administración, «Sinónimos y fusiones»: botón **Renombrar** por
+  etiqueta. Cambia el título visible; el slug, los enlaces y las vigilancias no
+  se tocan (`PUT /api/tags/{slug}`, que ya existía y quedaba auditado).
+- Consola de moderación, pestaña Sanciones: el panel «Últimos avisos» se rellena
+  de verdad con `GET /api/moderation/warnings`; llevaba desde su creación leyendo
+  una señal vacía. Sin el permiso de avisos el panel simplemente no aparece.
+
+### Corregido
+
+- `deploy/compose.yml` no reenviaba `SERENITY_METRICS_TOKEN`, `SERENITY_AI_ENABLED`,
+  `SERENITY_AI_ALLOW_EXTERNAL` ni `SERENITY_AI_TIMEOUT_MILLIS` al servicio `api`,
+  aunque `.env.example` y el README las documentaban: definirlas en `deploy/.env`
+  no hacía nada y `/api/metrics` seguía en 404.
+- `application.yml` fijaba `serenity.ai.timeout-millis: 250` sin placeholder; el
+  perfil por defecto ignoraba `SERENITY_AI_TIMEOUT_MILLIS` (el perfil `prod` ya lo
+  leía).
+- `api-surface` daba por sin consumidor `DELETE /api/admin/users/{u}` y
+  `DELETE /api/moderation/users/{u}/isolate/{t}`: la SPA sí los usa, pero con
+  la URL concatenada; ahora son literales completos y el cruce los ve.
+
+### Verificación
+
+- `make deploy-env-check` (18 variables); api-surface rotas 0 · sin consumidor
+  9 (todas de consumo no HTTP o documentadas como redundantes) · fantasmas 0.
+- API 464 pruebas, Jest 636 (95 suites), checkstyle y eslint limpios, `ng build`.
+
+## [2.93.0] — 2026-10-09
+
+Barrido de límites tras B-11: el editor aplica en el cliente los techos que la API
+ya imponía, y los rechazos por ritmo pasan a verse en las métricas (B-12, B-13).
+
+### Añadido
+
+- `app-post-editor` acepta `maxLength`: el textarea deja de admitir caracteres en
+  el tope y un contador aparece a partir del 80 % (en rojo si se pega texto por
+  encima, porque la barra de formato puede saltarse el `maxlength`). Lo usan el
+  muro (1000), la firma (300), los mensajes privados (5000) y el cuerpo de hilos,
+  respuestas y ediciones (20000), con los mismos valores que `@Size` en la API.
+- `GET /api/metrics` expone `serenity_rate_limited_total{scope}`: rechazos de los
+  límites de ritmo desde el arranque por ámbito (`login`, `register`, `post`,
+  `report`…). Un pico en `login` es fuerza bruta; uno sostenido en `post` o
+  `wall` con pocas cuentas es un límite demasiado estrecho para personas reales.
+
+### Cambiado
+
+- El contador de caracteres de la respuesta del hilo, del mensaje nuevo y del
+  mensaje en una conversación lo dibuja ahora el editor; las páginas dejan de
+  repetirlo (la conversación solo añade «demasiado largo» cuando procede).
+
+### Seguridad y límites
+
+- Revisados todos los `maxlength` del SPA frente a los `@Size` de la API: tras el
+  ajuste de 400→300 del aviso en 2.92.0 no quedaba ningún otro desajuste; faltaban
+  solo los topes del editor enriquecido, que ahora se aplican.
+- Los contadores de rechazo están acotados a 32 ámbitos (los literales de las
+  guardas son nueve) con un cajón `other`, así que una forma de clave extraña no
+  puede convertirlos en una fuga de memoria.
+
+### Verificación
+
+- `RateLimiterTest` (+2), `MetricsEndpointTest`; `post-editor.component.spec` (+3).
+- API 464 pruebas, Jest 633 (95 suites), checkstyle y eslint limpios, `ng build`.
+
+## [2.92.0] — 2026-10-09
+
+Las dos páginas más largas del frontend bajan del techo de tamaño repartiendo lo
+que no es la página en piezas con dueño, y por el camino los diálogos que estaban
+duplicados dejan de divergir (cierre de B-11).
+
+### Añadido
+
+- `shared/report-dialog`: el diálogo de denuncia, uno para el hilo y el muro.
+  Motivos, validación y mensaje de error junto al campo (`role="alert"`,
+  `aria-invalid`) viven dentro; la página solo decide qué llamada envía.
+- `shared/warn-dialog`: el aviso formal del equipo, uno para el hilo y el
+  perfil, con la escalera de puntos de la consola (1, 2, 3, 5) y el tope de
+  300 caracteres de `WarnRequest`.
+- `features/thread/thread-decorate-dialog`: el editor de prefijo y etiquetas,
+  que carga el catálogo de prefijos solo cuando se abre.
+- `features/profile/staff-notes`: las notas privadas del equipo se cargan y
+  se gestionan a sí mismas.
+- `features/thread/thread-page.ts`: la aritmética de la página (añadir,
+  quitar o sustituir un mensaje, reacción optimista, cita sin anidar,
+  medallas) como funciones puras con su spec.
+- `shared/menu-keys`: directiva `appMenuKeys` con el teclado de un
+  `role="menu"` (flechas en bucle, Inicio/Fin).
+
+### Cambiado
+
+- `thread.component.ts` pasa de 1169 a 996 líneas y `profile.component.ts`
+  de 1038 a 980; ninguna ruta al servidor cambia.
+- El aviso formal desde un mensaje del hilo usa ahora la misma escalera de
+  puntos que la consola y el perfil (antes 1–10 en un desplegable) y respeta
+  el tope de 300 caracteres de la API (antes el cuadro admitía 400 y el
+  servidor rechazaba el exceso).
+- La denuncia y el aviso avisan del motivo demasiado corto junto al campo en
+  lugar de con un *toast*.
+- Un hilo ya no pide `/api/prefixes` a cada lector: solo quien abre el editor
+  de prefijo y etiquetas. Las notas del equipo no se vuelven a pedir tras
+  cada acción de moderación (ninguna acción las crea).
+
+### Verificación
+
+- Specs nuevos: `report-dialog` (3), `warn-dialog` (3), `staff-notes` (3),
+  `thread-page` (7), `menu-keys` (2). Jest: 95 suites, 630 pruebas; `ng
+  lint`, `ng build`, `a11y-check` y `api-surface` sin cambios.
+
+## [2.91.0] — 2026-10-09
+
+El proceso se deja leer: un Prometheus corriente puede rasparlo y un generador
+de clientes puede pedirle su contrato, sin añadir una dependencia y sin que
+nadie escriba el contrato a mano (ADR 0015; cierre de B-10).
+
+### Añadido
+
+- **`GET /api/metrics`**: exposición Prometheus (texto 0.0.4) escrita a mano
+  (`PrometheusText`) con contadores de vida del proceso —peticiones, errores
+  por clase 4xx/5xx, duración acumulada y máxima—, montículo e hilos de la
+  JVM, tiempo de proceso, estado por proveedor de la pasarela de IA
+  (llamadas, fallos, respaldos, cortacircuitos), cola hacia el servicio de
+  auditoría cuando está configurado y `serenity_build_info{version}`. Sin
+  consulta a la base de datos y con `Cache-Control: no-store`.
+- **`GET /api/openapi.json`**: documento OpenAPI 3.0.3 construido en la
+  primera petición desde `RequestMappingHandlerMapping`
+  (`openapi.OpenApiDocumentBuilder`, `SchemaRegistry`): rutas, parámetros de
+  ruta/consulta/cabecera con obligatoriedad y valor por defecto, cuerpos JSON
+  y `multipart/form-data`, código de éxito de `@ResponseStatus`, tipo de
+  respuesta (`produces`, SSE, binario, texto), esquemas con nombre para cada
+  `record` —genéricos incluidos, `PageResponseThreadListItemDto`— con las
+  restricciones de Bean Validation, propiedades calculadas con
+  `@JsonProperty`, `security: []` en las rutas públicas y `default` →
+  `application/problem+json`. Público, `Cache-Control: max-age=300`.
+- `config.PublicRoutes`: la lista de rutas anónimas (`PUBLIC_GET`,
+  `PUBLIC_ANY`, `ALWAYS_AUTHENTICATED`) que `SecurityConfig` aplica y el
+  generador consulta, para que el documento no pueda llamar pública a una
+  ruta que no lo es.
+- `common.ApplicationVersion`: una sola lectura de la versión
+  (`BuildProperties`, manifiesto o `dev`) compartida por `/health`,
+  `/metrics` y el contrato.
+- Configuración: `SERENITY_METRICS_TOKEN` (`serenity.metrics.token`) en
+  `application.yml`, `application-prod.yml`, `deploy/.env.example` y
+  `deploy/README.md`.
+
+### Cambiado
+
+- `TechMetricCollector` lleva **totales de vida** aparte de la ventana que
+  publica al servicio de auditoría, y los lleva aunque ese servicio no esté
+  configurado; antes `record()` no contaba nada sin emisor.
+- `HealthController` toma la versión de `ApplicationVersion`.
+
+### Seguridad y límites
+
+- `/api/metrics` es una **puerta de operador**: `Authorization: Bearer
+  <SERENITY_METRICS_TOKEN>` comparado en tiempo constante
+  (`MessageDigest.isEqual`). Sin token configurado la ruta responde **404**;
+  con token ausente o incorrecto, **403**; un JWT de ADMIN también recibe
+  403, porque administrar el foro no es operar el proceso (ADR 0007).
+  `JwtAuthenticationFilter` ignora los *bearer* que no son JWT, así que el
+  token de operador nunca se convierte en sesión.
+- La exposición no contiene contenido de miembros ni identificadores; solo
+  contadores y etiquetas fijas (`class`, `provider`, `version`).
+- `docs/API.md` documenta las dos rutas; `api-surface-map` las ve en el
+  código y en el manual.
+
+### Verificación
+
+- `MetricsEndpointTest` (3): 403 sin cabecera, con token incorrecto y con JWT
+  de ADMIN; 200 con `text/plain; version=0.0.4; charset=utf-8` y
+  `no-store`; familias presentes y cada muestra con valor numérico;
+  `NotFoundException` con token en blanco.
+- `TechMetricCollectorTest`: los totales de vida se acumulan sin emisor.
+- `OpenApiDocumentTest` (3): el conjunto `método ruta` del documento coincide
+  exactamente con el mapeo de Spring, `operationId` únicos y respuesta
+  `default` RFC 7807 en todas; parámetros, cuerpos (`LoginRequest` con
+  `required` y `maxLength: 120`), `multipart/form-data`, `text/event-stream`;
+  204 sin cuerpo, `security: []` solo donde `PublicRoutes` lo dice, esquema
+  genérico de página, propiedad `pending` de `ModerationOverviewDto`, ningún
+  `$ref` colgante.
+- `HealthControllerTest` adaptado a `ApplicationVersion`; Checkstyle limpio.
+
+## [2.90.0] — 2026-10-09
+
+Toda inteligencia automática entra por una puerta, y la primera que entra es
+local, de reglas y solo sabe rebajar: «no quiero morirme, es broma» deja de
+paginar al equipo sin dejar de abrir una señal (ADR 0014; B-09 y segunda mitad
+de B-08).
+
+### Añadido
+
+- **Puerto de IA** (`com.serenity.forum.ai`): `AiProvider` (id, `AiLocality`
+  LOCAL/EXTERNAL, capacidades) y `AiGateway`, la única forma de llamarlo:
+  presupuesto de tiempo por llamada (`serenity.ai.timeout-millis`, 250 ms),
+  hilos acotados, cortacircuitos por proveedor (`circuit-failures`,
+  `circuit-open-seconds`), *fallback* obligatorio y contadores sin contenido.
+  Con `serenity.ai.allow-external=false` —por defecto y explícito en `prod`—
+  la aplicación se niega a arrancar si hay un proveedor `EXTERNAL`.
+- **`safety.RiskClassifier`**, primer puerto de dominio, y
+  **`LocalRiskClassifier`** (`local-rules`): lee el léxico curado por la
+  administración y mira las palabras alrededor de cada coincidencia
+  (`RiskCues`: negación en las tres palabras anteriores dentro de la cláusula;
+  tono de broma en la misma frase o la siguiente). Solo cuando todas las
+  coincidencias están atenuadas rebaja HIGH → MEDIUM; nunca inventa
+  vocabulario, nunca sube severidad, nunca bloquea; el autor sigue recibiendo
+  la tarjeta de recursos. `SafetyScreener` pasa por la pasarela y, si el
+  clasificador no responde a tiempo, contesta el léxico.
+- **V47**: `safety_signals.assessed_by` (`lexicon`, `local-rules` o nulo) y
+  `assessment_note` (≤ 200). `GET /api/moderation/safety` los devuelve y la
+  cola enseña «Nota del clasificador local» solo cuando existe.
+- Configuración: `SERENITY_AI_ENABLED`, `SERENITY_AI_ALLOW_EXTERNAL`,
+  `SERENITY_AI_TIMEOUT_MILLIS` (`deploy/.env.example`, `deploy/README.md`).
+
+### Seguridad y límites
+
+- Ningún texto sale del servidor: el único proveedor es local y el externo
+  está vetado en el arranque hasta decisión escrita del propietario.
+- Un clasificador lento o roto cuesta al miembro 250 ms como mucho y al
+  equipo nada: el léxico responde y la señal se abre igual.
+- `serenity.ai.enabled=false` devuelve el comportamiento exacto de v2.89.0.
+
+### Verificación
+
+- `AiGatewayTest` (5): veto y admisión de lo externo, preferencia local,
+  pasarela desactivada, lentitud y excepciones → *fallback*, apertura,
+  bloqueo, sonda y reapertura del cortacircuitos.
+- `RiskCuesTest` (8) y `LocalRiskClassifierTest` (6): las pistas sobre las
+  frases del léxico sembrado; toda duda resuelve hacia «no atenuar».
+- `SafetySignalFlowTest` (+1): de extremo a extremo, señal MEDIUM firmada y
+  con nota, recursos ofrecidos, sin página; la misma frase en serio sigue HIGH.
+- `safety-queue.component.spec` (+1). `make schema-check` y `schema-parity`
+  con V47; `docs/SCHEMA.md` regenerado (21 columnas en `safety_signals`).
+
+## [2.89.0] — 2026-10-09
+
+Reparto interno del frontend: la consola del equipo tiene su propia fachada
+HTTP y la administración reparte dos pestañas en componentes propios. Ninguna
+ruta al servidor cambia; es mantenibilidad (B-11).
+
+### Cambiado
+
+- **`ModerationApi`** (`core/moderation-api.service.ts`): los 32 métodos de la
+  consola del equipo (denuncias y su resolución, avisos, expulsiones,
+  silencios, aislamientos, notas, permisos, cambio de rol, fijar y marcar
+  spam, registro y resumen de moderación) salen de `ForumApi` (1014 → 856
+  líneas). Lo que hace un miembro hacia el equipo —denunciar, apelar, ver su
+  sanción— sigue en `ForumApi`. Moderación, administración, perfil e hilo
+  inyectan ambas fachadas.
+- **`features/admin`**: las reglas de automoderación (`word-filters`) y el
+  vocabulario de etiquetas (`managed-tags`) son componentes hijos que cargan
+  lo suyo al mostrarse, con sus estilos y su estado de fallo; el componente
+  principal baja de 1112 a 905 líneas y ya no sabe de esas dos pestañas.
+  Las pestañas se ven igual; el bloque de reglas gana el borde de tarjeta
+  que el resto de bloques de configuración ya tenía.
+- `docs/ARCHITECTURE.md` explica el reparto por fachadas (`ForumApi`,
+  `ModerationApi`, `SafetyApi`) y la convención `useExisting` para las
+  pruebas con API simulada.
+
+### Verificación
+
+- `moderation-api.service.spec` (nuevo, 4): parámetros de denuncias y lote,
+  nombres codificados en expulsión, aislamiento y rol, filtros del registro,
+  permisos.
+- `word-filters.component.spec` (7) y `managed-tags.component.spec` (6)
+  sustituyen a las pruebas que pasaban por `AdminComponent`, con los casos de
+  fallo de carga que vivían en `admin-failures.spec`.
+- Jest completo, `ng lint` y `ng build` en verde; `make api-surface` sin
+  cambios (rotas 0 · sin documentar 0 · fantasmas 0).
+
+## [2.88.0] — 2026-10-09
+
+El manual de la API se verifica contra el código: `make api-surface` falla si
+una ruta existe y el manual la calla, o si el manual promete una ruta que
+nadie sirve.
+
+### Añadido
+
+- **`api-surface-map` lee `docs/API.md`** (`--docs`, por defecto cuando el
+  fichero está): entiende las abreviaturas del manual (`/move` tras
+  `/threads/{id}/rename`, `…/unread-count`, verbos propios por tramo, pistas
+  de cuerpo) y añade `SIN DOCUMENTAR` y `FANTASMA` a la salida y al JSON. Sin
+  dependencias nuevas; 18 pruebas.
+- El mapa ya ve los controladores sin `@RequestMapping` de clase cuando sus
+  métodos llevan la ruta absoluta (`/api/feed/rss.xml` era invisible).
+
+### Corregido
+
+- `docs/API.md` traía 19 rutas sin documentar (segundo factor y
+  `login/verify`, `logout-sessions`, `POST /categories`, diario de ánimo,
+  `search/quick`, notas del equipo, aislamientos, avisos, veredictos de
+  cuarentena y de recursos) y dos bloques retirados hace versiones
+  (`/leaderboard`, `/system/**`). Las filas con `|` dentro de la celda, que
+  rompían la tabla, van ahora una ruta por fila.
+
+### Verificación
+
+- `tools/api-surface-map`: 18 pruebas (lectura de abreviaturas, pistas de
+  cuerpo, verbos propios, fantasma y sin documentar, códigos de salida).
+- `make api-surface` sobre el repositorio: rotas 0 · sin documentar 0 ·
+  fantasmas 0 (11 sin consumidor, deliberadas o ya listadas).
+
+## [2.87.0] — 2026-10-09
+
+El léxico de apoyo enseña cómo le va a cada expresión, para afinarlo con datos.
+
+### Añadido
+
+- **Métricas por expresión** en Administración › Automoderación › Léxico de
+  apoyo: columnas «Señales» (cuántas señales conservadas nombraron la
+  expresión) y «Falsos positivos» («3 de 12 (25 %)»). Por encima del 50 % con
+  al menos cuatro señales la fila se marca como ruidosa, con una pista para
+  pausarla o afinarla. `GET /api/admin/safety-terms` devuelve `signals` y
+  `falsePositives`; una sola consulta de proyección sobre las señales
+  conservadas, repartida en memoria (los términos van en una cadena).
+- Como las señales revisadas caducan a los 180 días, una expresión que
+  disparó de más se «limpia» sola con el tiempo: la métrica mide el presente.
+
+### Verificación
+
+- `SafetySignalFlowTest` (+1): dos señales de una expresión, una cerrada como
+  falso positivo ⇒ `2` / `1`; una expresión sin señales lee `0`, no nulo.
+- `safety-terms.component.spec` (+1): etiqueta, marca de ruidosa, umbral
+  mínimo y guion cuando nada disparó.
+
+## [2.86.0] — 2026-10-08
+
+Los filtros de palabras ya leen todo lo que un miembro publica: el título de
+un hilo nuevo y el muro del perfil con sus comentarios y ediciones.
+
+### Seguridad y límites
+
+- **Título y apertura se criban juntos** al crear un hilo. Una expresión
+  `BLOCK` en el título rechaza el hilo sin dejar rastro; una `QUARANTINE`
+  retiene la apertura y el hilo espera con ella, como cualquier otro mensaje.
+- **El muro rechaza lo que no puede retener.** Publicar, comentar y editar en
+  el muro pasan por los filtros con `WordFilterService.refuseIfMatched`:
+  `BLOCK` responde como siempre y `QUARANTINE`, al no existir cuarentena en el
+  muro, pide reformular (400) en lugar de publicar. Sin estado nuevo ni
+  migración; el equipo sigue exento.
+- Renombrar un hilo es una acción del equipo (`STAFF`), exento por diseño; se
+  documenta así en `docs/API.md`.
+
+### Corregido
+
+- Al editar una publicación del muro, la SPA se tragaba el motivo del servidor
+  («No se pudo guardar la edición»); ahora muestra el `detail`, que con los
+  filtros nuevos es lo que explica qué reformular.
+- El mensaje del veredicto `BLOCK` vive en una sola constante
+  (`WordFilterService.BLOCKED_MESSAGE`) en vez de repetirse en tres sitios.
+
+### Verificación
+
+- `WordFilterFlowTest` (+2): título bloqueado, título retenido (hilo invisible
+  para terceros) y título limpio; muro, comentario y edición rechazados con el
+  motivo, mensaje limpio publicado, equipo exento.
+- `profile.component.spec` (+1): la edición rechazada enseña el motivo y deja
+  el borrador abierto.
+
+## [2.85.0] — 2026-10-08
+
+Mis datos: cada miembro puede llevarse lo que escribió sin pedírselo a nadie
+(ADR 0013). Es la otra mitad de la baja de cuenta que ya existía.
+
+### Añadido
+
+- **`GET /api/members/me/export`** (paquete `export`): un JSON descargable
+  (`attachment`, `no-store`, `format: serenity-member-export/1`) con el perfil
+  —correo incluido—, los ajustes y, en secciones `{items, count, truncated}`,
+  los hilos abiertos, las respuestas (también las retenidas y las de hilos
+  retirados), lo escrito en muros, los comentarios del muro, **solo los propios
+  mensajes** de cada conversación privada, el diario de ánimo, los marcadores y
+  a quién sigue. Una consulta por sección, con las uniones que el DTO necesita.
+- **«Descargar mis datos»** en Ajustes › Privacidad: guarda
+  `serenity-<usuario>-<día>.json` y avisa si alguna sección se recortó.
+- Etiqueta «Datos propios descargados» (`data_exported`) en la consola de
+  auditoría.
+
+### Seguridad y límites
+
+- Lo que escribieron otras personas, las notas del equipo, las denuncias, las
+  señales de apoyo, las IP y los secretos (contraseña, TOTP, claves de
+  almacenamiento) **no** salen en el fichero; el ADR explica cada exclusión.
+- **Tres descargas por día y cuenta** (`429` con el motivo) y tope de 5000
+  filas por sección: acotan el daño de una sesión robada y el coste de una
+  cuenta masiva.
+- Cada descarga queda en `audit_log` como `data_exported`.
+
+### Corregido
+
+- El inventario de paquetes del `README` y de `ARCHITECTURE.md` no listaba
+  `event`, `resource` ni `safety`; ahora refleja los 36 paquetes reales.
+
+### Verificación
+
+- `MemberExportFlowTest` (3): contenido propio y nada ajeno en ambos sentidos,
+  cabeceras, límite diario con rastro, y 401 sin sesión.
+- `settings.component.spec` (+2): nombre y tipo del fichero, aviso de recorte,
+  motivo del `429`. `admin-audit` conserva la paridad de etiquetas.
+
+## [2.84.0] — 2026-10-08
+
+Señales de apoyo: el foro acompaña a quien escribe en un mal momento y avisa al
+equipo sin bloquear a nadie (ADR 0012). De paso, la rama vuelve a compilar y a
+pasar su propia puerta de calidad.
+
+### Añadido
+
+- **Léxico de apoyo** (`safety_terms`, V46): 30 expresiones en español e inglés
+  con gravedad `HIGH`/`MEDIUM`, curadas desde Administración › Automoderación
+  (`/api/admin/safety-terms`). Se guardan normalizadas y se comparan como los
+  filtros de palabras.
+- **Detección sin bloqueo.** Al publicar o editar un mensaje de hilo (la
+  apertura con su título), una publicación del muro o un comentario del muro,
+  el texto se compara con el léxico. Si coincide, el mensaje se publica íntegro,
+  se abre una señal (`safety_signals`) y la respuesta a quien escribe trae
+  `supportOffered: true`. Las lecturas y los demás nunca lo ven. El equipo está
+  exento, como en los filtros.
+- **Tarjeta de apoyo** en la SPA: agradece, ofrece la línea 024, el 112 y
+  `/ayuda`, y recuerda que el foro no sustituye la atención profesional. No
+  menciona detección alguna; se muestra como mucho una vez cada 45 minutos.
+- **Cola «Señales»** en Moderación (`/moderacion?pestana=senales`,
+  `/api/moderation/safety`): abiertas primero, urgentes después; extracto leído
+  en vivo, enlace al contexto, nota del denunciante, señales anteriores del
+  miembro y revisión con resultado (`SUPPORT_OFFERED`, `ESCALATED`,
+  `NO_ACTION`, `FALSE_POSITIVE`) y nota. Las `HIGH` avisan al equipo por la
+  campana (`SAFETY_SIGNAL`, que abre la cola); las `MEDIUM` solo cuentan.
+- **«Me preocupa esta persona»**: nueva categoría de denuncia `CONCERN` que,
+  además de la denuncia, abre una señal `MEMBER_REPORT` de gravedad alta.
+- `docs/BACKLOG.md`: lista viva de deuda y mejoras con prioridad, riesgo y
+  estado.
+
+### Corregido
+
+- La API no compilaba: `AvatarStorageService` importaba
+  `javax.imageio.ImageInputStream` desde el paquete equivocado.
+- Tres pruebas fallaban en aislamiento (`TagAliasFlowTest`,
+  `CommunityEventFlowTest`, `ConditionalReadsTest`): choque de sobrecarga con
+  `BaseIntegrationTest.createThread` y aserciones sobre un orden no
+  garantizado.
+- Checkstyle: `NotificationService` incumplía `ParameterNumber`.
+- **Las ediciones esquivaban la automoderación.** `PUT /posts/{id}` aplica ahora
+  los filtros de palabras: `BLOCK` rechaza la edición sin tocar el mensaje;
+  `QUARANTINE` retiene una respuesta editada como si fuera nueva (y devuelve
+  sus contadores hasta la aprobación) y, en la apertura de un hilo, pide
+  reformular en vez de ocultar la conversación de todos.
+
+### Seguridad y límites
+
+- La señal no copia el texto: guarda ids, términos y revisión; el extracto se
+  lee en vivo y desaparece con el mensaje. El registro de seguridad anota la
+  señal sin los términos.
+- Retención: las señales revisadas se borran a los 180 días (tarea nocturna
+  auditada); eliminar una cuenta borra todas sus señales.
+- Las conversaciones privadas no se leen. Nada decide nada sobre una persona:
+  cada señal la cierra alguien del equipo y queda en `moderation_log`
+  (`SAFETY_REVIEWED`, `SAFETY_TERM_*`) y en `audit_log`.
+- La cola exige el permiso de denuncias; el léxico, el de automoderación. Un
+  miembro recibe 403 en ambos.
+
+### Verificación
+
+- `SafetySignalFlowTest` (7 pruebas): publicación íntegra con tarjeta, cola y
+  campana, revisión única con rastro, señal media silenciosa y edición
+  re-cribada, muro y comentarios, exención del equipo, denuncia `CONCERN`,
+  léxico (normalización, duplicados, pausa, revivir) y retención/borrado con
+  la cuenta.
+- `WordFilterFlowTest.anEditGoesThroughTheSameScreeningAsANewMessage`.
+- Jest: `SupportNudgeService`, `SupportCardComponent` (no menciona detección),
+  `SafetyQueueComponent`, `SafetyTermsComponent`, enlace de la campana y tablas
+  de etiquetas contrastadas con los enums de la API. 598 pruebas en 89 suites.
+- API: 426/427 pruebas (1 omitida), checkstyle limpio, `schema-check` y
+  `schema-parity` sin anomalías, `api-surface` sin rutas rotas.
+
 ## [2.83.0] — 2026-10-04
 
 Suscripción iCalendar del calendario comunitario
@@ -5593,3 +8546,4 @@ repositorio) y las rondas R15–R20.
   `docs/API.md` (contrato REST completo) y `docs/ARCHITECTURE.md` (decisiones V1–V14).
 
 [1.0.0]: https://github.com/Sergiio12/ARENA-AI/releases/tag/v1.0.0
+

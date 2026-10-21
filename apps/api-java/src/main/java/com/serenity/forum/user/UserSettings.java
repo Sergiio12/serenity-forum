@@ -11,6 +11,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
+
 /**
  * Personal settings of a member: notification preferences, privacy policies
  * and profile personalization. One row per member, created on first use.
@@ -58,6 +60,30 @@ public class UserSettings extends AuditableEntity {
 
     @Column(name = "cover_style", nullable = false, length = 10)
     private String coverStyle = "AURORA";
+
+    /**
+     * End of the wellbeing pause the member asked for, or null. While it is in
+     * the future, social notifications are stored but not pushed live and the
+     * SPA hides its counters; safety notices always get through.
+     */
+    @Column(name = "quiet_until")
+    private Instant quietUntil;
+
+    /**
+     * Language the member chose in the interface ({@code es}, {@code en}), or
+     * null when nothing was chosen: the browser decides on screen and the
+     * emails go out in Spanish.
+     */
+    @Column(name = "lang", length = 5)
+    private String lang;
+
+    /**
+     * Whether the profile shows the day and month of birth, the age and the
+     * birthday widget entry. The full date never leaves the server for anybody
+     * but the member (S-06, ADR 0033).
+     */
+    @Column(name = "show_birthday", nullable = false)
+    private boolean showBirthday = true;
 
     public Long getId() {
         return id;
@@ -149,5 +175,33 @@ public class UserSettings extends AuditableEntity {
 
     public void setCoverStyle(String coverStyle) {
         this.coverStyle = coverStyle;
+    }
+
+    public Instant getQuietUntil() {
+        return quietUntil;
+    }
+
+    public void setQuietUntil(Instant quietUntil) {
+        this.quietUntil = quietUntil;
+    }
+
+    public String getLang() {
+        return lang;
+    }
+
+    public void setLang(String lang) {
+        this.lang = lang;
+    }
+
+    /** Whether the wellbeing pause is running at the given instant. */
+    public boolean isPaused(Instant now) {
+        return quietUntil != null && quietUntil.isAfter(now);
+    }
+    public boolean isShowBirthday() {
+        return showBirthday;
+    }
+
+    public void setShowBirthday(boolean showBirthday) {
+        this.showBirthday = showBirthday;
     }
 }

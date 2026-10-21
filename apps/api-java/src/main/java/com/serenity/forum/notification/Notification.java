@@ -54,8 +54,17 @@ public class Notification extends AuditableEntity {
     @Column(length = 150)
     private String threadTitle;
 
+    /** The Spanish rendering; what every reader saw before templates existed. */
     @Column(nullable = false, length = 300)
     private String message;
+
+    /** The Spanish template (dictionary key) the text is rendered from, when known. */
+    @Column(length = 300)
+    private String template;
+
+    /** The template arguments as a JSON array; see {@link Notice#argsJson}. */
+    @Column(length = 600)
+    private String args;
 
     @NotAudited
     @Column
@@ -119,6 +128,22 @@ public class Notification extends AuditableEntity {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public String getTemplate() {
+        return template;
+    }
+
+    public void setTemplate(String template) {
+        this.template = template;
+    }
+
+    public String getArgs() {
+        return args;
+    }
+
+    public void setArgs(String args) {
+        this.args = args;
     }
 
     public Instant getReadAt() {

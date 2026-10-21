@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class SearchFilterFlowTest extends BaseIntegrationTest {
 
-    private static final String PASSWORD = "Password123";
+    private static final String PASSWORD = "Serenidad123";
 
     @Test
     void filtersNarrowTheKeywordSearchWithoutWideningIt() throws Exception {
@@ -89,6 +89,30 @@ class SearchFilterFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isOk()));
         assertThat(asMember.path("posts").path("items").get(0).path("post").path("myReaction").asText())
                 .isEqualTo("LIKE");
+    }
+
+    @Test
+    void aQueryTooLongOrWithTooManyWordsIsRefusedBeforeTouchingTheIndex() throws Exception {
+        String longQuery = "palabra".repeat(SearchService.MAX_QUERY_LENGTH / 7 + 1);
+        getAs("/api/search?q=" + longQuery, null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("La búsqueda no puede superar los 200 caracteres."));
+
+        StringBuilder manyWords = new StringBuilder();
+        for (int i = 0; i <= SearchService.MAX_QUERY_TERMS; i++) {
+            manyWords.append("voz").append(i).append('+');
+        }
+        getAs("/api/search?q=" + manyWords, null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("La búsqueda admite como mucho 12 palabras."));
+
+        // The live dropdown stays silent instead of complaining.
+        getAs("/api/search/quick?q=" + manyWords, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.threads").isEmpty());
+        getAs("/api/search/quick?q=" + longQuery, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.threads").isEmpty());
+
+        // Twelve words are still a search.
+        getAs("/api/search?q=" + manyWords.substring(0, manyWords.lastIndexOf("voz")), null)
+                .andExpect(status().isOk());
     }
 
     private static List<Long> threadIds(JsonNode results) {

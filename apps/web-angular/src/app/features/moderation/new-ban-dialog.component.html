@@ -1,0 +1,54 @@
+<div class="modal-backdrop" role="presentation" (click)="dismiss($event)" (keydown.escape)="cancelled.emit()">
+  <div class="modal-card ban-dialog" role="dialog" aria-modal="true" [attr.aria-label]="'Nueva sanción' | t" appFocusOnShow>
+    <header class="dialog-head danger">
+      <app-icon name="lock" [size]="16" />
+      <div>
+        <h3>{{ 'Nueva sanción' | t }}</h3>
+        <p>{{ 'El miembro verá el motivo al intentar entrar.' | t }}</p>
+      </div>
+    </header>
+    <div class="form-field">
+      <label for="ban-target">{{ 'Usuario a sancionar' | t }}</label>
+      <input id="ban-target" type="text" maxlength="30" [attr.placeholder]="'nombre de usuario' | t"
+             [ngModel]="target()" (ngModelChange)="target.set($event)" />
+    </div>
+    <div class="form-field">
+      <label for="ban-reason">{{ 'Motivo (lo verá el sancionado)' | t }}</label>
+      <textarea id="ban-reason" rows="3" maxlength="400" [attr.placeholder]="'Describe con precisión qué norma se incumplió…' | t"
+                [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+    </div>
+    <div class="form-field">
+      <label class="check-line">
+        <input type="checkbox" [ngModel]="permanent()" (ngModelChange)="permanent.set($event)" />
+        {{ 'Sanción permanente' | t }}
+      </label>
+    </div>
+    @if (!permanent()) {
+      <div class="form-field" role="group" aria-labelledby="ban-duration-label">
+        <span class="field-label" id="ban-duration-label">{{ 'Duración' | t }}</span>
+        <div class="duration-presets">
+          @for (preset of durationPresets; track preset.label) {
+            <button type="button" class="chip" (click)="applyDuration(preset)">{{ preset.label | t }}</button>
+          }
+        </div>
+        <div class="duration-row">
+          <label>d <input type="number" min="0" max="365" [attr.aria-label]="'Días' | t" [ngModel]="days()"
+                          (ngModelChange)="days.set($event ?? 0)" /></label>
+          <label>h <input type="number" min="0" max="23" [attr.aria-label]="'Horas' | t" [ngModel]="hours()"
+                          (ngModelChange)="hours.set($event ?? 0)" /></label>
+          <label>{{ 'min' | t }} <input type="number" min="0" max="59" [attr.aria-label]="'Minutos' | t" [ngModel]="minutes()"
+                            (ngModelChange)="minutes.set($event ?? 0)" /></label>
+          <label>s <input type="number" min="0" max="59" [attr.aria-label]="'Segundos' | t" [ngModel]="seconds()"
+                          (ngModelChange)="seconds.set($event ?? 0)" /></label>
+        </div>
+      </div>
+    }
+    <div class="ban-actions">
+      <button class="btn btn-ghost" type="button" (click)="cancelled.emit()">{{ 'Cancelar' | t }}</button>
+      <button class="btn btn-danger" type="button" (click)="create()" [disabled]="banning()">
+        <app-icon name="lock" [size]="13" />
+        {{ banning() ? ('Aplicando…' | t) : ('Aplicar sanción' | t) }}
+      </button>
+    </div>
+  </div>
+</div>

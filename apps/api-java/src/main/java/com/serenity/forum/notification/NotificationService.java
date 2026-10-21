@@ -3,16 +3,30 @@ package com.serenity.forum.notification;
 import com.serenity.forum.common.Pagination;
 import com.serenity.forum.common.ForbiddenException;
 import com.serenity.forum.common.NotFoundException;
+import com.serenity.forum.ignore.UserIgnoreRepository;
 import com.serenity.forum.common.PageResponse;
+import com.serenity.forum.common.i18n.I18nConfig;
+import com.serenity.forum.common.i18n.ServerMessages;
 import com.serenity.forum.user.ForumUser;
 import com.serenity.forum.user.UserRepository;
 import com.serenity.forum.user.UserSettings;
 import com.serenity.forum.user.UserSettingsRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * In-app notification delivery: creation helpers for every trigger plus the
@@ -22,24 +36,31 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotificationService {
 
     private static final int MAX_MESSAGE_LENGTH = 300;
+    private static final int MAX_ARGS_LENGTH = 600;
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
     private final UserSettingsRepository settingsRepository;
+    private final UserIgnoreRepository ignores;
 
     private final NotificationStreamService stream;
     private final PushDeliveryService pushDelivery;
     private final com.serenity.forum.thread.ForumThreadRepository threads;
     private final com.serenity.forum.conversation.ConversationRepository conversations;
     private final com.serenity.forum.post.PostRepository posts;
+    private final ServerMessages messages;
+    private final ObjectMapper mapper;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
             UserSettingsRepository settingsRepository, NotificationStreamService stream,
             PushDeliveryService pushDelivery,
             com.serenity.forum.thread.ForumThreadRepository threads,
             com.serenity.forum.conversation.ConversationRepository conversations,
-            com.serenity.forum.post.PostRepository posts) {
+            com.serenity.forum.post.PostRepository posts, ServerMessages messages, ObjectMapper mapper,
+            UserIgnoreRepository ignores) {
         this.notificationRepository = notificationRepository;
+        this.ignores = ignores;
         this.userRepository = userRepository;
         this.settingsRepository = settingsRepository;
         this.stream = stream;
@@ -47,15 +68,19 @@ public class NotificationService {
         this.threads = threads;
         this.conversations = conversations;
         this.posts = posts;
+        this.messages = messages;
+        this.mapper = mapper;
     }
 
     /**
      * Delivers a notification unless the recipient is the actor themselves.
+     * The notice is stored as template plus arguments, so the bell, the live
+     * stream and the push all say it in the reader's language.
      */
     @Transactional(propagation = Propagation.REQUIRED)
     public void notify(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId,
-            String threadTitle, String message) {
-        notify(recipient, actor, type, threadId, null, threadTitle, message);
+            String threadTitle, Notice notice) {
+        notify(recipient, actor, type, threadId, null, threadTitle, notice);
     }
 
     /**
@@ -64,11 +89,24 @@ public class NotificationService {
      */
     @Transactional(propagation = Propagation.REQUIRED)
     public void notify(ForumUser recipient, ForumUser actor, NotificationType type, Long threadId, Long postId,
-            String threadTitle, String message) {
+            String threadTitle, Notice notice) {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
             return;
         }
-        if (!wantsNotification(recipient, type)) {
+        // An erased account has no inbox any more: a reply to its old thread
+        // or a message in an old conversation must not refill it (S-38).
+        if (recipient.isDeleted()) {
+            return;
+        }
+        // Whoever is ignored does not ring the bell: mentions, likes, replies
+        // or follows from that member never reach this recipient. A notice
+        // from the team is not from a person: ignoring a member who holds a
+        // delegated permission must not swallow their sanction (S-36).
+        if (!type.fromTheTeam() && ignores.existsByIgnorerIdAndIgnoredId(recipient.getId(), actor.getId())) {
+            return;
+        }
+        UserSettings settings = settingsRepository.findByUserId(recipient.getId()).orElse(null);
+        if (!wantsNotification(settings, type)) {
             return;
         }
         Notification notification = new Notification();
@@ -78,26 +116,52 @@ public class NotificationService {
         notification.setThreadId(threadId);
         notification.setPostId(postId);
         notification.setThreadTitle(truncate(threadTitle, 150));
-        notification.setMessage(truncate(message, MAX_MESSAGE_LENGTH));
+        notification.setMessage(truncate(notice.text(), MAX_MESSAGE_LENGTH));
+        String args = notice.argsJson(mapper);
+        if (notice.template().length() <= MAX_MESSAGE_LENGTH && args.length() <= MAX_ARGS_LENGTH) {
+            notification.setTemplate(notice.template());
+            notification.setArgs(args);
+        }
         notificationRepository.save(notification);
+        if (!deliversLive(settings, type)) {
+            return;
+        }
+        // No request behind a live delivery: the account language decides.
+        Locale locale = settings == null || settings.getLang() == null
+                ? I18nConfig.DEFAULT_LOCALE : Locale.forLanguageTag(settings.getLang());
+        String text = textOf(notification, locale);
         stream.push(recipient.getUsername(), "notification", java.util.Map.of(
                 "type", type.name(),
-                "message", notification.getMessage() == null ? "" : notification.getMessage(),
+                "message", text,
                 "unread", unreadCount(recipient.getUsername())));
         String target = type == NotificationType.MESSAGE && threadId != null ? "/mensajes/" + threadId
                 : threadId == null ? "/notificaciones" : "/t/" + threadId;
-        String pushMessage = notification.getMessage() == null
-                ? "Tienes una notificación nueva." : notification.getMessage();
+        String pushMessage = text.isEmpty()
+                ? messages.translate("Tienes una notificación nueva.", locale) : text;
         pushDelivery.enqueue(recipient.getUsername(), new PushDeliveryService.Payload(
                 "Serenity", pushMessage, target, "notification-" + notification.getId()));
+    }
+
+    /**
+     * The text of a notification in the given language: rendered from the
+     * template when the row has one, the stored Spanish otherwise (rows from
+     * before templates, or arguments that did not fit the column).
+     */
+    String textOf(Notification notification, Locale locale) {
+        if (notification.getTemplate() != null) {
+            Object[] args = Notice.parseArgs(mapper, notification.getArgs());
+            if (args != null) {
+                return truncate(messages.translate(notification.getTemplate(), locale, args), MAX_MESSAGE_LENGTH);
+            }
+        }
+        return notification.getMessage() == null ? "" : notification.getMessage();
     }
 
     /**
      * Honors the notification preferences of the recipient. Safety notices
      * (sanctions, warnings, role changes, moderation) are always delivered.
      */
-    private boolean wantsNotification(ForumUser recipient, NotificationType type) {
-        UserSettings settings = settingsRepository.findByUserId(recipient.getId()).orElse(null);
+    private boolean wantsNotification(UserSettings settings, NotificationType type) {
         if (settings == null) {
             return true;
         }
@@ -112,18 +176,30 @@ public class NotificationService {
     }
 
     /**
+     * Whether the notification is pushed live (SSE and Web Push) besides being
+     * stored. A member in a wellbeing pause keeps every social notification
+     * for later but is not interrupted by it; safety and moderation notices
+     * (sanctions, warnings, role changes, reports, appeals) always get through.
+     */
+    static boolean deliversLive(UserSettings settings, NotificationType type) {
+        if (settings == null || !settings.isPaused(Instant.now())) {
+            return true;
+        }
+        return !type.isSocial();
+    }
+
+    /**
      * Lists the notifications of a member, newest first; only the unread ones
      * when {@code unreadOnly} is set, so a busy inbox can be triaged.
      */
     @Transactional(readOnly = true)
     public PageResponse<NotificationDto> list(String username, int page, int size, boolean unreadOnly) {
         Pageable pageable = Pagination.limited(page, size);
-        Page<NotificationDto> notifications = (unreadOnly
-                ? notificationRepository.findByRecipientUsernameAndReadAtIsNullOrderByCreatedAtDesc(username, pageable)
-                : notificationRepository.findByRecipientUsernameOrderByCreatedAtDesc(username, pageable))
-                .map(this::toDto);
-        return new PageResponse<>(notifications.getContent(), notifications.getNumber(), notifications.getSize(),
-                notifications.getTotalElements(), notifications.getTotalPages());
+        Page<Notification> notifications = unreadOnly
+                ? notificationRepository.pageUnreadFor(username, pageable)
+                : notificationRepository.pageFor(username, pageable);
+        return new PageResponse<>(toDtos(notifications.getContent()), notifications.getNumber(),
+                notifications.getSize(), notifications.getTotalElements(), notifications.getTotalPages());
     }
 
     /**
@@ -177,37 +253,56 @@ public class NotificationService {
     }
 
     /**
-     * Renders the DTO of a stored notification.
+     * Renders a page of stored notifications: the public keys of every thread, conversation and
+     * message the notifications link to are resolved in one read each, instead
+     * of one per row. A removed message hides itself through the entity's
+     * soft-delete restriction, so its key comes back null and the client opens
+     * the thread; same for a removed thread, which leaves the row without link.
      */
-    public NotificationDto toDto(Notification notification) {
-        String threadKey = null;
-        if (notification.getThreadId() != null) {
-            threadKey = resolveLinkKey(notification.getType(), notification.getThreadId());
+    public List<NotificationDto> toDtos(List<Notification> notifications) {
+        Set<Long> threadIds = new HashSet<>();
+        Set<Long> conversationIds = new HashSet<>();
+        Set<Long> postIds = new HashSet<>();
+        for (Notification notification : notifications) {
+            if (notification.getThreadId() != null) {
+                (notification.getType() == NotificationType.MESSAGE ? conversationIds : threadIds)
+                        .add(notification.getThreadId());
+            }
+            if (notification.getPostId() != null) {
+                postIds.add(notification.getPostId());
+            }
         }
-        // A removed message hides itself through the entity's soft-delete
-        // restriction, so the key comes back null and the client opens the thread.
-        String postKey = notification.getPostId() == null ? null
-                : posts.findById(notification.getPostId()).map(com.serenity.forum.post.Post::getPublicKey)
-                        .orElse(null);
-        return new NotificationDto(notification.getId(),
-                notification.getActor() == null ? null : notification.getActor().getUsername(),
-                notification.getType().name(), notification.getThreadId(), threadKey,
-                notification.getPostId(), postKey,
-                notification.getThreadTitle(), notification.getMessage(), notification.getReadAt() != null,
-                notification.getCreatedAt());
-    }
-
-    /**
-     * Public key of the link target: conversation notifications navigate to
-     * the inbox, the rest point at public thread pages.
-     */
-    private String resolveLinkKey(NotificationType type, Long linkId) {
-        if (type == NotificationType.MESSAGE) {
-            return conversations.findById(linkId)
-                    .map(com.serenity.forum.conversation.Conversation::getPublicKey).orElse(null);
+        Map<Long, String> threadKeys = new HashMap<>();
+        if (!threadIds.isEmpty()) {
+            threads.findAllById(threadIds).forEach(t -> threadKeys.put(t.getId(), t.getPublicKey()));
         }
-        return threads.findById(linkId)
-                .map(com.serenity.forum.thread.ForumThread::getPublicKey).orElse(null);
+        Map<Long, String> conversationKeys = new HashMap<>();
+        if (!conversationIds.isEmpty()) {
+            conversations.findAllById(conversationIds).forEach(c -> conversationKeys.put(c.getId(), c.getPublicKey()));
+        }
+        Map<Long, String> postKeys = new HashMap<>();
+        if (!postIds.isEmpty()) {
+            posts.findAllById(postIds).forEach(p -> postKeys.put(p.getId(), p.getPublicKey()));
+        }
+        Locale locale = LocaleContextHolder.getLocale();
+        List<NotificationDto> rendered = new ArrayList<>(notifications.size());
+        for (Notification notification : notifications) {
+            Long linkId = notification.getThreadId();
+            String threadKey = linkId == null ? null
+                    : notification.getType() == NotificationType.MESSAGE ? conversationKeys.get(linkId)
+                    : threadKeys.get(linkId);
+            String postKey = notification.getPostId() == null ? null : postKeys.get(notification.getPostId());
+            // The row keeps the actor for the audit; the member does not get
+            // the name behind a team notice (S-36).
+            boolean signed = notification.getActor() != null && !notification.getType().fromTheTeam();
+            rendered.add(new NotificationDto(notification.getId(),
+                    signed ? notification.getActor().getUsername() : null,
+                    notification.getType().name(), linkId, threadKey,
+                    notification.getPostId(), postKey,
+                    notification.getThreadTitle(), textOf(notification, locale), notification.getReadAt() != null,
+                    notification.getCreatedAt()));
+        }
+        return rendered;
     }
 
     private String truncate(String text, int maxLength) {

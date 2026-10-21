@@ -1,9 +1,16 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { AppNotification, Page } from './models/api.models';
 import { AuthStore } from './auth-store';
 import { FeedbackService } from './feedback.service';
+
+/** Breakdown of what waits for a staff verdict, as `/api/moderation/pending-count` returns it. */
+export interface ModerationQueues {
+  reports: number;
+  appeals: number;
+  quarantined: number;
+}
 
 /**
  * The single source of truth for notifications on the client: the bell badge,
@@ -20,6 +27,8 @@ export class NotificationStore {
   readonly conversations = signal(0);
   /** Items awaiting a staff verdict: reports, appeals and held messages (staff only). */
   readonly moderationPending = signal(0);
+  /** The same figure split by queue, for the staff bar (staff only). */
+  readonly moderationQueues = signal<ModerationQueues>({ reports: 0, appeals: 0, quarantined: 0 });
   /** Newest page of notifications for the bell dropdown. */
   readonly recent = signal<AppNotification[]>([]);
   /** True while the initial load of the recent page is in flight. */
@@ -34,11 +43,9 @@ export class NotificationStore {
   readonly moderationBadge = computed(() =>
     (this.moderationPending() > 99 ? '99+' : this.moderationPending() > 0 ? String(this.moderationPending()) : ''));
 
-  constructor(
-    private readonly http: HttpClient,
-    private readonly auth: AuthStore,
-    private readonly feedback: FeedbackService,
-  ) {}
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthStore);
+  private readonly feedback = inject(FeedbackService);
 
   /**
    * Silent refresh for live pushes: updates counters and the bell list
@@ -69,6 +76,7 @@ export class NotificationStore {
       this.unread.set(0);
       this.conversations.set(0);
       this.moderationPending.set(0);
+      this.moderationQueues.set({ reports: 0, appeals: 0, quarantined: 0 });
       this.recent.set([]);
       this.failed.set(false);
       return;
@@ -85,17 +93,23 @@ export class NotificationStore {
   }
 
   /**
-   * The staff queue badge. Only the staff asks (the endpoint is 403 for
-   * anybody else) and a failure leaves the badge as it was: it is a hint,
-   * the console itself is the source of truth.
+   * The staff queue badge. Only who may read the audit asks (the endpoint is
+   * 403 for anybody else) and a failure leaves the badge as it was: it is a
+   * hint, the console itself is the source of truth.
    */
   private refreshModeration(): void {
-    if (!this.auth.isStaff()) {
+    if (!this.auth.can('moderation.audit')) {
       this.moderationPending.set(0);
+      this.moderationQueues.set({ reports: 0, appeals: 0, quarantined: 0 });
       return;
     }
-    this.http.get<{ count: number }>('/api/moderation/pending-count').subscribe({
-      next: (result) => this.moderationPending.set(result.count),
+    this.http.get<ModerationQueues & { count: number }>('/api/moderation/pending-count').subscribe({
+      next: (result) => {
+        this.moderationPending.set(result.count);
+        this.moderationQueues.set({
+          reports: result.reports ?? 0, appeals: result.appeals ?? 0, quarantined: result.quarantined ?? 0,
+        });
+      },
       error: () => undefined,
     });
   }

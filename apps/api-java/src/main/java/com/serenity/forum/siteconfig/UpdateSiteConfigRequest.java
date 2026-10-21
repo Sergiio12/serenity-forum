@@ -1,5 +1,6 @@
 package com.serenity.forum.siteconfig;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -12,6 +13,7 @@ import jakarta.validation.constraints.Size;
  * @param registrationOpen whether new accounts may register
  * @param rulesText        custom community rules; blank keeps the built-in ones
  * @param accessMode       PUBLIC (open reading) or PRIVATE (login required)
+ * @param contactEmail     address a locked-out person can write to (ADR 0037); blank hides it
  */
 public record UpdateSiteConfigRequest(
         @NotBlank
@@ -28,5 +30,9 @@ public record UpdateSiteConfigRequest(
         String rulesText,
 
         @NotBlank(message = "indica el modo de acceso: PUBLIC o PRIVATE")
-        String accessMode) {
+        String accessMode,
+
+        @Email(message = "la dirección de contacto no tiene un formato válido")
+        @Size(max = 120, message = "la dirección de contacto no puede superar los 120 caracteres")
+        String contactEmail) {
 }

@@ -8,6 +8,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 
+import com.serenity.forum.common.i18n.ServerMessages;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -32,11 +33,14 @@ public class CommunityEventIcsService {
 
     private final CommunityEventRepository eventRepository;
     private final String publicBaseUrl;
+    private final ServerMessages messages;
 
     public CommunityEventIcsService(CommunityEventRepository eventRepository,
-            @Value("${serenity.public-base-url:http://localhost:4200}") String publicBaseUrl) {
+            @Value("${serenity.public-base-url:http://localhost:4200}") String publicBaseUrl,
+            ServerMessages messages) {
         this.eventRepository = eventRepository;
         this.publicBaseUrl = trimTrailingSlash(publicBaseUrl);
+        this.messages = messages;
     }
 
     /** Builds the bounded feed for the current instant. */
@@ -61,7 +65,7 @@ public class CommunityEventIcsService {
         appendLine(ical, "PRODID:-//Serenity Forum//Community Calendar//ES");
         appendLine(ical, "CALSCALE:GREGORIAN");
         appendLine(ical, "METHOD:PUBLISH");
-        appendProperty(ical, "X-WR-CALNAME", "Calendario de la comunidad — Serenity");
+        appendProperty(ical, "X-WR-CALNAME", messages.translate("Calendario de la comunidad — Serenity"));
         appendProperty(ical, "X-WR-TIMEZONE", "UTC");
         for (CommunityEvent event : events) {
             renderEvent(ical, event, generatedAt);
@@ -92,7 +96,7 @@ public class CommunityEventIcsService {
         if (event.getMeetingUrl() == null || event.getMeetingUrl().isBlank()) {
             return event.getDescription();
         }
-        return event.getDescription() + "\nEnlace de reunión: " + event.getMeetingUrl();
+        return event.getDescription() + "\n" + messages.translate("Enlace de reunión: {0}", event.getMeetingUrl());
     }
 
     /**

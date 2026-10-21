@@ -21,7 +21,7 @@ class EditHistoryFlowTest extends BaseIntegrationTest {
     @Test
     void editingRecordsRevisionsAndRestoreBringsTheOldContentBack() throws Exception {
         String author = registerNamed("writer");
-        String token = login(author, "Password123");
+        String token = login(author, "Serenidad123");
         long threadId = createThread(token, "autoestima", "Hilo para editar con calma",
                 "Esta es la redacción original del mensaje");
         long postId = firstPostId(threadId, token);
@@ -37,7 +37,7 @@ class EditHistoryFlowTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
         long revisionId = jsonOf(history).get(0).path("id").asLong();
-        String strangerToken = login(registerNamed("reader"), "Password123");
+        String strangerToken = login(registerNamed("reader"), "Serenidad123");
 
         // A stranger cannot restore; the author can, and the old content returns.
         postAs("/api/posts/" + postId + "/edit-history/" + revisionId + "/restore", strangerToken, null)
@@ -68,7 +68,7 @@ class EditHistoryFlowTest extends BaseIntegrationTest {
     @Test
     void editingWithoutReasonKeepsTheCounterNullFree() throws Exception {
         String author = registerNamed("silent");
-        String token = login(author, "Password123");
+        String token = login(author, "Serenidad123");
         long threadId = createThread(token, "habitos", "Ediciones sin motivo",
                 "Edito el mensaje sin declarar un motivo esta vez");
         long postId = firstPostId(threadId, token);

@@ -2,6 +2,9 @@
 // Member profile — XenForo classic member page (CubeCraft style)
 // Sidebar with avatar, stats, social grids and information, plus
 // a main column with the identity head, tabs and the wall.
+// Las herramientas del equipo (franja y menú de moderación, tarjeta
+// de autoridad, historial, avisos y suspensiones) viven en
+// profile-moderation.scss, cargado después de este fichero.
 // ============================================================
 
 .member-page {
@@ -10,12 +13,33 @@
   gap: 16px;
   align-items: start;
 
-  @media (max-width: 920px) {
+  @media (max-width: 57.5em) {
     /* Una columna: primero la portada (identidad), después las fichas. */
     grid-template-columns: minmax(0, 1fr);
 
     .member-main { order: 1; }
     .member-side { order: 2; }
+
+    .avatar-block { display: none; }
+
+    .cover-main {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 14px;
+      align-items: center;
+
+      .cover-avatar {
+        display: block;
+        grid-row: 1 / span 2;
+        line-height: 0;
+        border-radius: 14px;
+        box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+      }
+
+      .cover-id { grid-column: 2; align-self: end; }
+      .cover-badges { grid-column: 2; align-self: start; margin-top: 4px; }
+      .status-line, .lastseen { grid-column: 1 / -1; }
+    }
   }
 }
 
@@ -35,7 +59,7 @@
 
   h3.side-title {
     margin: 2px 0 8px;
-    font-size: 13px;
+    font-size: 0.8125rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-faint);
@@ -48,20 +72,30 @@
   padding: 16px 14px;
 }
 
+/* El punto de presencia se apoya en la esquina «cerrada» de la hoja (abajo a
+   la izquierda), que es la única con radio pequeño. */
+.avatar-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
 .avatar-presence {
   position: absolute;
-  right: 18px;
-  bottom: 18px;
+  left: 10px;
+  bottom: 10px;
+  line-height: 1;
 }
 
 /* Perfil sin género, cumpleaños ni ubicación: una línea en vez de tres rayas. */
 .side-empty {
   margin: 0;
   color: var(--text-faint);
-  font-size: 0.82rem;
+  font-size: 0.78125rem;
   line-height: 1.45;
 }
 
+/* Estadísticas laterales: hover limpio y números tabulares. */
 .side-stats {
   margin: 0;
   display: grid;
@@ -71,8 +105,14 @@
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    font-size: 13px;
+    font-size: 0.8125rem;
+    border-radius: var(--radius-sm);
+    padding: 0.2rem 0.4rem;
+    margin: 0 -0.4rem;
+    transition: background-color 0.15s var(--ease-out, ease);
   }
+
+  div:hover { background: var(--panel-raised); }
 
   dt {
     color: var(--text-faint);
@@ -82,6 +122,7 @@
     margin: 0;
     font-weight: 600;
     text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -94,7 +135,7 @@
 
     h3 {
       margin: 0;
-      font-size: 13.5px;
+      font-size: 0.84375rem;
     }
   }
 }
@@ -120,7 +161,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 12.5px;
+    font-size: 0.78125rem;
     color: var(--text);
 
     app-icon { color: var(--warn); flex: none; }
@@ -131,17 +172,22 @@
   .trophy-points {
     color: var(--text-faint);
     font-variant-numeric: tabular-nums;
-    font-size: 11.5px;
+    font-size: 0.71875rem;
 
     &::after { content: ' pts'; }
   }
 }
 
 .show-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
   border: none;
   background: transparent;
   color: var(--brand);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   padding: 2px 6px;
@@ -168,12 +214,6 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   justify-items: center;
-}
-
-.side-empty {
-  margin: 0;
-  color: var(--text-faint);
-  font-size: 12.5px;
 }
 
 // ---------- Main column: identity head ----------
@@ -267,9 +307,14 @@
 .cover-main {
   min-width: 0;
 
+  /* En escritorio el avatar grande vive en la columna lateral; en pantallas
+     estrechas la lateral baja al final de la página, así que la portada
+     muestra uno pequeño y la ficha del avatar grande se oculta (ver 920px). */
+  .cover-avatar { display: none; }
+
   h1 {
     margin: 0;
-    font-size: 28px;
+    font-size: 1.75rem;
     line-height: 1.15;
     text-shadow: 0 1px 3px rgb(0 0 0 / 45%);
   }
@@ -316,7 +361,7 @@
   align-items: center;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.03em;
 
@@ -333,7 +378,7 @@
 
 .profile-cover .status-line {
   margin: 10px 0 0;
-  font-size: 14.5px;
+  font-size: 0.90625rem;
 
   .quote {
     font-style: italic;
@@ -342,13 +387,13 @@
   .when {
     margin-left: 8px;
     color: rgb(242 245 243 / 62%);
-    font-size: 12.5px;
+    font-size: 0.78125rem;
   }
 }
 
 .profile-cover .lastseen {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: rgb(242 245 243 / 68%);
 
   .sep {
@@ -364,7 +409,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #7ec699;
+  color: var(--brand); /* era #7ec699 fijo: 1.98:1 en claro */
   font-weight: 600;
 }
 
@@ -377,7 +422,7 @@
 }
 
 .follow-note {
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: rgb(242 245 243 / 78%);
@@ -403,10 +448,10 @@
   display: grid;
   gap: 4px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  animation: fade-up 0.16s var(--ease-out, ease) both;
+  animation: fade-up 0.16s var(--ease-out, ease) backwards;
 
   .menu-head {
-    font-size: 11px;
+    font-size: 0.6875rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-faint);
@@ -425,7 +470,7 @@
     text-align: left;
     padding: 7px 8px;
     border-radius: 6px;
-    font-size: 13.5px;
+    font-size: 0.84375rem;
     cursor: pointer;
     text-decoration: none;
 
@@ -434,12 +479,12 @@
     }
 
     &.danger {
-      color: #ef9a9a;
+      color: var(--danger-text); /* era #ef9a9a fijo: 1.94:1 en claro */
     }
   }
 
   .warn-line {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--text-faint);
     padding: 2px 8px;
   }
@@ -456,98 +501,8 @@
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 5px 10px;
-      font-size: 12.5px;
+      font-size: 0.78125rem;
     }
-  }
-}
-
-// ---------- Authority and staff tools ----------
-
-.authority-card {
-  padding: 14px 18px;
-  border-left: 3px solid rgba(96, 165, 250, 0.55);
-
-  h3 {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin: 0 0 6px;
-    font-size: 14px;
-    color: #93c5fd;
-  }
-
-  p {
-    margin: 0;
-    color: var(--text-faint);
-    font-size: 13.5px;
-    line-height: 1.55;
-  }
-}
-
-.staff-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-.staff-block {
-  display: grid;
-  gap: 8px;
-
-  h3 {
-    margin: 0;
-    font-size: 14px;
-  }
-}
-
-.staff-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.history {
-  border-top: 1px solid var(--border);
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 14px;
-  }
-}
-
-.history-row {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  font-size: 13px;
-  padding: 4px 0;
-  border-bottom: 1px dashed var(--border);
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  .action {
-    flex-shrink: 0;
-    padding: 0.1rem 0.45rem;
-    border-radius: var(--radius-sm);
-    background: rgb(140 150 165 / 0.14);
-    color: var(--text-soft);
-    font-size: 0.78rem;
-    font-weight: 600;
-    white-space: nowrap;
-
-    // Mismos tonos que el registro de moderación (shared/moderation-actions.ts).
-    &.tone-danger { background: var(--danger-soft); color: var(--danger-text); }
-    &.tone-warn { background: var(--warn-soft); color: var(--warn); }
-    &.tone-calm { background: var(--brand-soft); color: var(--brand); }
-    &.tone-info { background: var(--accent-soft); color: var(--accent); }
-  }
-
-  .meta {
-    margin-left: auto;
-    color: var(--text-faint);
-    white-space: nowrap;
   }
 }
 
@@ -565,7 +520,7 @@
 
   // On narrow screens the strip scrolls; the fade on the right edge is the
   // cue that there are more sections than the ones in view.
-  @media (max-width: 600px) {
+  @media (max-width: 37.5em) {
     mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
     scroll-snap-type: x proximity;
 
@@ -578,7 +533,7 @@
     border: none;
     background: transparent;
     color: var(--text-faint);
-    font-size: 13.5px;
+    font-size: 0.84375rem;
     font-weight: 600;
     padding: 10px 16px;
     border-radius: 8px 8px 0 0;
@@ -597,201 +552,6 @@
   }
 }
 
-// ---------- Wall ----------
-
-.wall-card {
-  border-radius: 0 10px 10px 10px;
-}
-
-.wall-composer {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-
-  app-post-editor {
-    flex: 1;
-    /* El editor puede encoger: su min-content (barra de herramientas)
-       empujaba «Publicar» fuera de la pantalla en móvil. */
-    min-width: 0;
-  }
-
-  @media (max-width: 720px) {
-    flex-wrap: wrap;
-
-    app-avatar { flex: none; }
-    app-post-editor { flex: 1 1 100%; order: 3; }
-
-    .btn { order: 4; margin-left: auto; }
-  }
-}
-
-.wall-post {
-  display: flex;
-  gap: 12px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-
-  &:last-of-type {
-    border-bottom: none;
-  }
-}
-
-.wall-main {
-  flex: 1;
-  min-width: 0;
-
-  header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-
-  .wall-author {
-    font-weight: 700;
-    color: var(--brand);
-  }
-
-  .when {
-    color: var(--text-faint);
-    font-size: 12.5px;
-  }
-}
-
-.wall-body {
-  margin: 2px 0 8px;
-  line-height: 1.55;
-}
-
-.likes-strip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--panel-raised);
-  border-radius: 8px;
-  padding: 5px 10px;
-  font-size: 12.5px;
-  color: var(--text-faint);
-  margin-bottom: 8px;
-
-  app-icon {
-    color: var(--brand);
-  }
-
-  &.mini {
-    padding: 3px 8px;
-    font-size: 11.5px;
-    margin-bottom: 6px;
-  }
-}
-
-.wall-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-
-  .spacer {
-    flex: 1;
-  }
-}
-
-.action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: none;
-  background: transparent;
-  color: var(--text-faint);
-  font-size: 12.5px;
-  padding: 5px 9px;
-  border-radius: 6px;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--panel-raised);
-    color: var(--text);
-  }
-
-  &.liked {
-    color: var(--brand);
-  }
-
-  &.danger:hover {
-    color: #ef9a9a;
-  }
-
-  &.mini {
-    font-size: 11.5px;
-    padding: 3px 7px;
-    margin-top: 2px;
-  }
-}
-
-.comment-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 6px 0 0 12px;
-  border-top: 1px dashed var(--border);
-  display: grid;
-  gap: 10px;
-
-  li {
-    display: flex;
-    gap: 8px;
-  }
-}
-
-.comment-main {
-  flex: 1;
-  min-width: 0;
-
-  header {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 2px;
-  }
-
-  .comment-author {
-    font-weight: 700;
-    font-size: 13px;
-    color: var(--brand);
-  }
-
-  .when {
-    color: var(--text-faint);
-    font-size: 11.5px;
-  }
-
-  .comment-body {
-    margin: 0 0 4px;
-    font-size: 13.5px;
-    line-height: 1.5;
-  }
-}
-
-.comment-composer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  padding: 8px 10px;
-  background: var(--panel-raised);
-  border-radius: 8px;
-
-  input {
-    flex: 1;
-  }
-}
-
-.wall-more {
-  display: flex;
-  justify-content: center;
-  padding: 12px;
-}
-
 // ---------- Activity, messages, information ----------
 
 .activity-row {
@@ -800,7 +560,7 @@
   gap: 8px;
   padding: 9px 16px;
   border-bottom: 1px solid var(--border);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 
   &:last-of-type {
     border-bottom: none;
@@ -828,7 +588,7 @@
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text-faint);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   padding: 4px 12px;
   border-radius: 999px;
   cursor: pointer;
@@ -851,7 +611,7 @@
     display: flex;
     justify-content: space-between;
     gap: 14px;
-    font-size: 13.5px;
+    font-size: 0.84375rem;
   }
 
   dt {
@@ -866,7 +626,7 @@
 
   h3 {
     margin: 16px 0 6px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   .bio {
@@ -880,7 +640,7 @@
   gap: 8px;
 
   label {
-    font-size: 12.5px;
+    font-size: 0.78125rem;
     color: var(--text-faint);
   }
 
@@ -902,7 +662,7 @@
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
 }
 
@@ -917,7 +677,7 @@
   border: 1px solid rgba(96, 165, 250, 0.45);
   background: rgba(96, 165, 250, 0.12);
   color: #93c5fd;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 
@@ -929,14 +689,14 @@
 }
 
 // Responsive: the cover stacks on narrow screens
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   .cover-inner {
     flex-direction: column;
     align-items: stretch;
     padding: 18px 16px 14px;
   }
 
-  .cover-main h1 { font-size: 24px; }
+  .cover-main h1 { font-size: 1.5rem; }
 
   .status-line {
     .when {
@@ -961,367 +721,4 @@
   .dropdown-menu {
     animation: none;
   }
-}
-
-.related-list {
-  list-style: none;
-  margin: 0.6rem 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0.45rem;
-
-  li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  .related-hint {
-    font-size: 0.8rem;
-    color: var(--warn);
-    font-weight: 600;
-  }
-}
-
-
-/* ---- Muro estilo XenForo: fila de acciones bajo el mensaje ---- */
-.wall-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 7px;
-  border-top: 1px solid var(--border);
-  flex-wrap: wrap;
-}
-
-.foot-left {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-wrap: wrap;
-
-  .when {
-    color: var(--text-faint);
-    font-size: 12px;
-    margin-right: 6px;
-  }
-}
-
-.foot-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: none;
-  background: transparent;
-  color: var(--text-faint);
-  font-size: 12px;
-  padding: 4px 8px;
-  border-radius: 5px;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--raised);
-    color: var(--text);
-  }
-
-  &.liked {
-    color: var(--accent);
-  }
-
-  &.danger:hover {
-    color: var(--danger-text);
-  }
-}
-
-.wall-edit {
-  width: 100%;
-  margin-top: 6px;
-}
-
-.wall-edit-actions {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.comments-more {
-  border: none;
-  background: transparent;
-  color: var(--accent);
-  font-size: 12px;
-  padding: 4px 0;
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.warn-points {
-  color: var(--orange);
-  font-weight: 700;
-}
-
-/* Puntos del aviso y duración de la suspensión: una fila de opciones, no un
-   campo numérico libre (misma escalera que la consola de administración). */
-.choice-chip {
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--text-soft);
-  border-radius: 999px;
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.22rem 0.7rem;
-  cursor: pointer;
-  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
-
-  &:hover { border-color: var(--accent); color: var(--text); }
-
-  &.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-bright); }
-}
-
-.ban-dialog .warn-points { flex-wrap: wrap; }
-
-.ban-hint { margin: 0.4rem 0 0; font-size: 0.8rem; }
-
-/* ---- Diálogo de denuncia de una publicación del muro ---- */
-.report-dialog {
-  h3 {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 0.4rem;
-    color: var(--text-strong);
-  }
-
-  .muted {
-    font-size: 0.85rem;
-    line-height: 1.5;
-  }
-
-  textarea {
-    width: 100%;
-    margin-top: 0.6rem;
-  }
-}
-
-.report-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6rem;
-  margin-top: 0.8rem;
-}
-
-.report-categories {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-top: 0.7rem;
-}
-
-.report-category {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--raised);
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-
-  &.selected {
-    border-color: var(--accent);
-    outline: 1px solid var(--accent);
-  }
-}
-
-.report-category-label {
-  font-weight: 600;
-  font-size: 13px;
-}
-
-.report-category-hint {
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
-
-/* Estadísticas laterales: hover limpio y números tabulares. */
-.side-stats {
-  div {
-    border-radius: var(--radius-sm);
-    padding: 0.2rem 0.4rem;
-    margin: 0 -0.4rem;
-    transition: background-color 0.15s var(--ease-out, ease);
-  }
-
-  div:hover { background: var(--panel-raised); }
-
-  dd { font-variant-numeric: tabular-nums; font-weight: 600; }
-}
-
-/* Publicaciones del muro: respiración al pasar el cursor. */
-.wall-post {
-  transition: background-color 0.16s var(--ease-out, ease);
-
-  &:hover { background: color-mix(in srgb, var(--panel-raised) 55%, transparent); }
-}
-
-
-/* Franja de moderación bajo la portada: el trabajo del staff vive aparte,
-   sin mezclarse con las acciones de cualquier miembro (estilo mod-bar XF). */
-.mod-strip {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.8rem;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.35rem 0.6rem;
-  box-shadow: var(--shadow-soft);
-
-  .mod-strip-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    color: var(--text-faint);
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-right: auto;
-  }
-
-  .menu-anchor { position: relative; }
-
-  @media (max-width: 480px) {
-    .mod-strip-label { display: none; }
-
-    .menu-anchor { margin-left: auto; }
-  }
-}
-
-.mod-strip-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-soft);
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0.32rem 0.7rem;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background-color 0.15s var(--ease-out, ease), color 0.15s var(--ease-out, ease);
-
-  &:hover {
-    color: var(--warn);
-    background: var(--warn-soft);
-  }
-}
-
-/* Menú de moderador: ancho, con secciones y scroll si desborda. */
-.mod-menu {
-  width: min(92vw, 22rem);
-  max-height: min(70vh, 30rem);
-  overflow-y: auto;
-
-  .menu-head {
-    margin-top: 0.35rem;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 0.3rem;
-  }
-
-  .menu-head:first-child { margin-top: 0; }
-
-  input[type='text'] {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text);
-    font-size: 0.85rem;
-    padding: 0.4rem 0.55rem;
-  }
-}
-
-.isolate-row {
-  display: flex;
-  gap: 4px;
-
-  input { flex: 1; min-width: 0; }
-
-  button {
-    flex: none;
-    border: 1px solid var(--border);
-    background: var(--panel);
-    color: var(--text);
-    border-radius: 6px;
-    padding: 0 0.55rem;
-    font-size: 0.8rem;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-
-    &:hover { border-color: var(--warn); color: var(--warn); }
-  }
-}
-
-.mute-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.mute-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  color: var(--text-soft);
-  border-radius: 999px;
-  font-size: 0.76rem;
-  padding: 0.22rem 0.6rem;
-  cursor: pointer;
-
-  &:hover { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
-}
-
-.warn-line {
-  font-size: 0.78rem;
-  color: var(--text-faint);
-  padding: 2px 8px;
-}
-
-button.subtle {
-  font-size: 0.8rem;
-  color: var(--text-soft);
-}
-
-/* Notas del equipo sobre el miembro: privadas del staff. */
-.staff-notes .card-body { display: flex; flex-direction: column; gap: 0.7rem; }
-.note-composer { display: flex; gap: 0.5rem;
-  input { flex: 1; padding: 0.5rem 0.7rem; border: 1px solid var(--border);
-    border-radius: 8px; background: var(--panel-raised); color: var(--text); }
-}
-.note-empty { margin: 0; font-size: 0.85rem; }
-.note-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem;
-  li { border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.75rem;
-    background: var(--panel-raised); }
-  p { margin: 0.25rem 0 0; font-size: 0.88rem; white-space: pre-wrap; }
-}
-.note-head { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem;
-  .note-remove { margin-left: auto; border: none; background: none; color: var(--muted);
-    cursor: pointer; padding: 0.15rem; border-radius: 6px;
-    &:hover { color: var(--danger, #c96f6f); } }
 }

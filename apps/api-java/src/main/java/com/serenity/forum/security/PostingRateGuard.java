@@ -1,8 +1,7 @@
 package com.serenity.forum.security;
 
-import com.serenity.forum.common.ApiException;
+import com.serenity.forum.common.RateLimitedException;
 import com.serenity.forum.config.AppProperties;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -17,11 +16,11 @@ import java.time.Duration;
 @Component
 public class PostingRateGuard {
 
-    /** Domain exception the REST handler translates into HTTP 429. */
-    public static class FloodingException extends ApiException {
+    /** Domain exception the REST handler translates into HTTP 429 with its {@code Retry-After}. */
+    public static class FloodingException extends RateLimitedException {
 
-        public FloodingException(String message) {
-            super(HttpStatus.TOO_MANY_REQUESTS, message);
+        public FloodingException(String message, Duration retryAfter) {
+            super(message, retryAfter);
         }
     }
 
@@ -67,7 +66,7 @@ public class PostingRateGuard {
 
     private void guard(String bucket, int threshold, String message) {
         if (!limiter.tryAcquire(bucket, threshold, HOUR)) {
-            throw new FloodingException(message);
+            throw new FloodingException(message, limiter.retryAfter(bucket));
         }
     }
 }

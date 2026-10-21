@@ -67,7 +67,7 @@ public class PostDtoAssembler {
                 userMapper.toCard(author, settings), SettingsService.signatureOf(author, settings),
                 summary.reactionScore(), summary.myReaction(), summary.reactions(), post.getThanksCount(),
                 thankedByMe, post.isPinned(), post.getEditCount(), post.getEditReason(), ignoredByViewer,
-                post.isSensitiveContent(), post.isQuarantined());
+                post.isSensitiveContent(), post.isQuarantined(), false);
     }
 
     /**

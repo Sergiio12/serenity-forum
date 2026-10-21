@@ -4,11 +4,13 @@ import com.serenity.forum.common.BadRequestException;
 import com.serenity.forum.common.ConflictException;
 import com.serenity.forum.common.NotFoundException;
 import com.serenity.forum.notification.NotificationService;
+import com.serenity.forum.notification.Notice;
 import com.serenity.forum.notification.NotificationType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * XenForo style follower graph: members follow each other to keep their
@@ -41,14 +43,14 @@ public class FollowService {
         ForumUser follower = requireUser(followerUsername);
         ForumUser followed = requireUser(targetUsername);
         if (followRepository.existsByFollowerIdAndFollowedId(follower.getId(), followed.getId())) {
-            throw new ConflictException("Ya sigues a " + followed.getUsername() + ".");
+            throw new ConflictException("Ya sigues a {0}.", followed.getUsername());
         }
         UserFollow follow = new UserFollow();
         follow.setFollower(follower);
         follow.setFollowed(followed);
         followRepository.save(follow);
         notificationService.notify(followed, follower, NotificationType.FOLLOW, null, null,
-                follower.getUsername() + " ahora te sigue.");
+                Notice.of("{0} ahora te sigue.", follower.getUsername()));
     }
 
     /**
@@ -62,7 +64,7 @@ public class FollowService {
         ForumUser followed = requireUser(targetUsername);
         long removed = followRepository.deleteByFollowerIdAndFollowedId(follower.getId(), followed.getId());
         if (removed == 0) {
-            throw new NotFoundException("No sigues a " + targetUsername);
+            throw NotFoundException.of("No sigues a {0}", targetUsername);
         }
     }
 
@@ -95,9 +97,8 @@ public class FollowService {
     @Transactional(readOnly = true)
     public List<MemberCardDto> followers(String username) {
         ForumUser user = requireUser(username);
-        return followRepository.findByFollowedIdOrderByCreatedAtDesc(user.getId()).stream()
-                .map(follow -> toCard(follow.getFollower()))
-                .toList();
+        return toCards(followRepository.findByFollowedIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(UserFollow::getFollower).toList());
     }
 
     /**
@@ -106,9 +107,8 @@ public class FollowService {
     @Transactional(readOnly = true)
     public List<MemberCardDto> following(String username) {
         ForumUser user = requireUser(username);
-        return followRepository.findByFollowerIdOrderByCreatedAtDesc(user.getId()).stream()
-                .map(follow -> toCard(follow.getFollowed()))
-                .toList();
+        return toCards(followRepository.findByFollowerIdOrderByCreatedAtDesc(user.getId()).stream()
+                .map(UserFollow::getFollowed).toList());
     }
 
     /**
@@ -146,7 +146,9 @@ public class FollowService {
                 .orElseThrow(() -> new NotFoundException("Usuario", username));
     }
 
-    private MemberCardDto toCard(ForumUser user) {
-        return userMapper.toCard(user);
+    /** The cards of a listing in order, their settings read once for all of them. */
+    private List<MemberCardDto> toCards(List<ForumUser> members) {
+        Map<Long, MemberCardDto> cards = userMapper.toCards(members);
+        return members.stream().map(member -> cards.get(member.getId())).toList();
     }
 }

@@ -1,25 +1,25 @@
-<app-breadcrumbs [items]="[{ label: 'Mensajes privados', link: '/mensajes' }, { label: 'Nueva conversación' }]" />
+<app-breadcrumbs [items]="[{ label: 'Mensajes privados' | t, link: '/mensajes' }, { label: 'Nueva conversación' | t }]" />
 
 <div class="page-head">
   <div>
-    <h1><app-icon name="mail" [size]="18" /> Nueva conversación</h1>
+    <h1><app-icon name="mail" [size]="18" /> {{ 'Nueva conversación' | t }}</h1>
     <p class="subtitle">
-      Privada entre quienes participan: el equipo de moderación no lee su contenido.
-      Separa varios destinatarios con comas (hasta {{ maxRecipients }}).
+      {{ 'Privada entre quienes participan: el equipo de moderación no lee su contenido.' | t }}
+      {{ 'Separa varios destinatarios con comas (hasta {n}).' | t: { n: maxRecipients } }}
     </p>
   </div>
 </div>
 
 <section class="card">
-  <div class="card-header"><h2>Destinatarios y mensaje</h2></div>
+  <div class="card-header"><h2>{{ 'Destinatarios y mensaje' | t }}</h2></div>
   <div class="card-body form">
 
     @if (error(); as message) {
-      <div class="alert alert-danger" role="alert">{{ message }}</div>
+      <div class="alert alert-danger" role="alert" [appErrorFocus]="attempt()">{{ message }}</div>
     }
 
-    <label for="recipients">Para (nombre de usuario)</label>
-    <input id="recipients" list="member-names" type="text" placeholder="nube_tinta, apuntes_y_cafe…"
+    <label for="recipients">{{ 'Para (nombre de usuario)' | t }}</label>
+    <input id="recipients" list="member-names" type="text" [attr.placeholder]="'nube_tinta, apuntes_y_cafe…' | t"
            [ngModel]="recipients()" (ngModelChange)="recipients.set($event)" />
     <datalist id="member-names">
       @for (member of directory(); track member.username) {
@@ -36,21 +36,18 @@
       }
     </div>
 
-    <label for="subject">Asunto</label>
-    <input id="subject" type="text" maxlength="150" placeholder="¿De qué queréis hablar?"
+    <label for="subject">{{ 'Asunto' | t }}</label>
+    <input id="subject" type="text" maxlength="150" [attr.placeholder]="'¿De qué queréis hablar?' | t"
            [ngModel]="title()" (ngModelChange)="title.set($event)" />
     <div class="char-count" aria-hidden="true">{{ title().length }} / 150</div>
 
-    <label for="body">Mensaje</label>
-    <app-post-editor inputId="body" [(value)]="message" [rows]="6"
-                     placeholder="Escribe con cariño; al otro lado hay una persona…" />
-    <div class="char-count" [class.over]="message().length > maxLength" aria-hidden="true">
-      {{ message().length }} / {{ maxLength }}
-    </div>
+    <label for="body">{{ 'Mensaje' | t }}</label>
+    <app-post-editor inputId="body" [(value)]="message" [rows]="6" [maxLength]="maxLength"
+                     [placeholder]="'Escribe con cariño; al otro lado hay una persona…' | t" />
 
     <div class="actions">
       <button class="btn btn-primary" type="button" [disabled]="sending()" (click)="send()">
-        {{ sending() ? 'Enviando…' : 'Enviar conversación' }}
+        {{ sending() ? ('Enviando…' | t) : ('Enviar conversación' | t) }}
       </button>
     </div>
   </div>

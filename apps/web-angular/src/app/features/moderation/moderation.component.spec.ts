@@ -5,6 +5,8 @@ import { of, throwError } from 'rxjs';
 
 import { ModerationComponent } from './moderation.component';
 import { ForumApi } from '../../core/forum-api.service';
+import { ModerationApi } from '../../core/moderation-api.service';
+import { SafetyApi } from '../../core/safety-api.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { AuthStore } from '../../core/auth-store';
 import { ConfirmService } from '../../core/confirm.service';
@@ -60,20 +62,30 @@ const dossier = (username: string): MemberContext => ({
 
 describe('ModerationComponent — cola de denuncias', () => {
   let bulkCalls: Array<{ ids: number[]; action: string; note?: string }>;
+  let warningsFail: boolean;
   let contextCalls: string[];
   let relatedCalls: string[];
   let deletedPosts: number[];
+  /** When set, deleting a message answers with this problem document. */
+  let deleteRefusal: { status: number; error: { detail: string } } | null;
   let toasts: string[];
   let confirmed: boolean;
   let overviewSnapshot: ModerationOverview | null;
   let fixture: ComponentFixture<ModerationComponent>;
 
   beforeEach(() => {
+    deleteRefusal = null;
     overviewSnapshot = null;
   });
 
+  /** Keys of the STAFF mock; a delegate test narrows them. */
+  let permissions: string[] = [];
+  let overviewCalls = 0;
+
   const setup = (confirmAnswer = true, page: Page<Report> = queue(), role: 'ADMIN' | 'STAFF' = 'ADMIN') => {
     bulkCalls = [];
+    overviewCalls = 0;
+    warningsFail = false;
     contextCalls = [];
     relatedCalls = [];
     deletedPosts = [];
@@ -83,11 +95,25 @@ describe('ModerationComponent — cola de denuncias', () => {
       imports: [ModerationComponent],
       providers: [
         provideRouter([]),
+        { provide: SafetyApi, useValue: { overview: () => of({ open: 0, openHigh: 0, reviewed: 0 }) } },
+        { provide: ModerationApi, useExisting: ForumApi },
         {
           provide: ForumApi,
           useValue: {
-            moderationOverview: () => of(overviewSnapshot),
+            moderationOverview: () => {
+              overviewCalls++;
+              return of(overviewSnapshot);
+            },
+            // the dashboard feed («actividad reciente del equipo»)
+            moderationLog: () => of({ items: [], page: 0, size: 8, totalElements: 0, totalPages: 0 }),
             reports: () => of(page),
+            bans: () => of({ items: [], page: 0, size: 15, totalElements: 0, totalPages: 0 }),
+            recentWarnings: () => warningsFail
+              ? throwError(() => ({ status: 403 }))
+              : of([{
+                id: 1, username: 'tormenta', avatarUrl: null, reason: 'Tono hostil', points: 2,
+                issuedByUsername: 'Eva', createdAt: '2026-09-15T06:00:00Z',
+              }]),
             bulkReports: (ids: number[], action: string, note?: string) => {
               bulkCalls.push({ ids, action, note });
               return of({ requested: ids.length, processed: ids.length, skipped: 0 });
@@ -98,6 +124,9 @@ describe('ModerationComponent — cola de denuncias', () => {
             },
             deletePost: (postId: number) => {
               deletedPosts.push(postId);
+              if (deleteRefusal) {
+                return throwError(() => deleteRefusal);
+              }
               return of(undefined);
             },
             relatedAccounts: (username: string) => {
@@ -133,7 +162,15 @@ describe('ModerationComponent — cola de denuncias', () => {
           },
         },
         { provide: ConfirmService, useValue: { confirm: async () => confirmed } },
-        { provide: AuthStore, useValue: { isAdmin: () => role === 'ADMIN' } },
+        {
+          provide: AuthStore,
+          useValue: {
+            isAdmin: () => role === 'ADMIN',
+            isStaff: () => true,
+            can: (key: string) => role === 'ADMIN' || permissions.includes(key),
+            canModerateContent: () => role === 'ADMIN' || permissions.includes('moderation.posts'),
+          },
+        },
         { provide: NotificationStore, useValue: { moderationPending: signal(0) } },
       ],
     });
@@ -142,6 +179,27 @@ describe('ModerationComponent — cola de denuncias', () => {
     component.loadReports();
     return component;
   };
+
+  it('un delegado solo ve las pestañas de sus claves y aterriza en la primera, sin pedir el resumen (B-72)', () => {
+    permissions = ['moderation.reports'];
+    const component = setup(true, queue(), 'STAFF');
+    fixture.detectChanges();
+    expect(component.tabs().map((tab) => tab.id)).toEqual(['reports', 'quarantine']);
+    expect(component.activeTab()).toBe('reports');
+    expect(overviewCalls).toBe(0);
+    // Without `moderation.bans` the «Sancionar autor» shortcut is not offered.
+    expect(component.canSanction()).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('Sancionar autor');
+    permissions = [];
+  });
+
+  it('el equipo completo ve las ocho pestañas y el resumen primero', () => {
+    const component = setup();
+    fixture.detectChanges();
+    expect(component.tabs()).toHaveLength(8);
+    expect(component.activeTab()).toBe('overview');
+    expect(overviewCalls).toBe(1);
+  });
 
   it('el resumen de la consola actualiza el distintivo de la navegación', () => {
     overviewSnapshot = { pending: 5 } as never;
@@ -302,6 +360,17 @@ describe('ModerationComponent — cola de denuncias', () => {
     });
   });
 
+  it('una negativa de la API se lee con sus palabras, no con un «no se pudo» genérico', () => {
+    deleteRefusal = { status: 403, error: { detail: 'No tienes el permiso necesario: moderation.posts' } };
+    const component = setup();
+    const report = component.reports()!.items[0];
+
+    return component.deleteReported(report).then(() => {
+      expect(component.destroying()).toBeNull();
+      expect(toasts).toContain('error: No tienes el permiso necesario: moderation.posts');
+    });
+  });
+
   it('no elimina el mensaje denunciado si se cancela la confirmación', () => {
     const component = setup(false);
     const report = component.reports()!.items[0];
@@ -333,7 +402,7 @@ describe('ModerationComponent — cola de denuncias', () => {
     expect(component.durationText(181_481)).toBe('2d 2h 24m 41s');
   });
 
-  it('la ficha de una sanción muestra el tiempo vivo y la duración original', () => {
+  it('la ficha de una sanción se abre con ella y la tabla cuenta el tiempo vivo', () => {
     jest.useFakeTimers({ now: new Date('2026-09-15T12:00:00Z') });
     const component = setup();
     const ban = {
@@ -349,10 +418,9 @@ describe('ModerationComponent — cola de denuncias', () => {
       liftNote: null,
     };
     component.openBanDetail(ban);
+    expect(component.banDetail()).toBe(ban);
     expect(component.liveSeconds(ban)).toBe(21_600);
-    expect(component.originalDuration(ban)).toBe('12h 0m 0s');
-    expect(component.banProgress(ban)).toBe(50);
-    expect(component.longDateTime(ban.createdAt)).toContain('septiembre de 2026');
+    expect(component.remainingLabel(ban)).toBe('6h 0m');
     component.closeBanDetail();
     expect(component.banDetail()).toBeNull();
     jest.useRealTimers();
@@ -373,9 +441,10 @@ describe('ModerationComponent — cola de denuncias', () => {
       liftNote: null,
     };
     expect(component.liveSeconds(base)).toBe(-1);
-    expect(component.originalDuration(base)).toBe('Permanente');
+    expect(component.remainingLabel(base)).toBe('Permanente');
     const lifted = { ...base, remainingSeconds: 300, expiresAt: '2026-09-15T18:00:00Z', liftedAt: '2026-09-15T10:00:00Z' };
     expect(component.liveSeconds(lifted)).toBe(0);
+    expect(component.remainingLabel(lifted)).toBe('Levantada');
   });
 
   it('muestra sin enlace la denuncia cuyo contenido fue eliminado', () => {
@@ -403,5 +472,16 @@ describe('ModerationComponent — cola de denuncias', () => {
     expect(component.selected().size).toBe(2);
     component.loadReports();
     expect(component.selected().size).toBe(0);
+  });
+
+  it('la pestaña de sanciones trae los últimos avisos, y sin permiso deja el panel fuera sin quejarse', () => {
+    const component = setup();
+    component.selectTab('bans');
+    expect(component.warnings().map((warning) => warning.username)).toEqual(['tormenta']);
+
+    warningsFail = true;
+    component.loadBans();
+    expect(component.warnings()).toEqual([]);
+    expect(toasts.filter((toast) => toast.startsWith('error'))).toEqual([]);
   });
 });

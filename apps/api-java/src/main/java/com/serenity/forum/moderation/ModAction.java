@@ -10,6 +10,8 @@ public enum ModAction {
     UNMUTE,
     CHANGE_ROLE,
     DELETE_ACCOUNT,
+    /** An administrator cleared the TOTP of a locked-out member (ADR 0037). */
+    RESET_SECOND_FACTOR,
     RENAME_THREAD,
     MOVE_THREAD,
     DELETE_THREAD,
@@ -41,5 +43,9 @@ public enum ModAction {
     MEMBER_NOTE_REMOVED,
     WORD_FILTER_CREATED,
     WORD_FILTER_TOGGLED,
-    WORD_FILTER_REMOVED
+    WORD_FILTER_REMOVED,
+    SAFETY_REVIEWED,
+    SAFETY_TERM_CREATED,
+    SAFETY_TERM_TOGGLED,
+    SAFETY_TERM_REMOVED
 }

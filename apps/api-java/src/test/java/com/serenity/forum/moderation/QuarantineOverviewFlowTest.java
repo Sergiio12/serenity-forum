@@ -30,7 +30,7 @@ class QuarantineOverviewFlowTest extends BaseIntegrationTest {
         postAs("/api/admin/word-filters", admin, "{\"pattern\":\"zarandajaresumen\",\"action\":\"QUARANTINE\"}")
                 .andExpect(status().isCreated());
         String member = registerNamed("resumen");
-        String memberToken = login(member, "Password123");
+        String memberToken = login(member, "Serenidad123");
         long threadId = createThread(memberToken, "desahogo", "Hilo del contador de cuarentena",
                 "Mensaje inicial sin nada que retener");
         postAs("/api/threads/" + threadId + "/posts", memberToken,
@@ -43,8 +43,11 @@ class QuarantineOverviewFlowTest extends BaseIntegrationTest {
                 .isEqualTo(overview.path("openReports").asLong() + overview.path("openAppeals").asLong()
                         + overview.path("quarantined").asLong());
         // the light endpoint the navigation polls agrees with the dashboard
-        assertThat(jsonOf(getAs("/api/moderation/pending-count", admin)).path("count").asLong())
-                .isEqualTo(overview.path("pending").asLong());
+        JsonNode pending = jsonOf(getAs("/api/moderation/pending-count", admin));
+        assertThat(pending.path("count").asLong()).isEqualTo(overview.path("pending").asLong());
+        assertThat(pending.path("reports").asLong()).isEqualTo(overview.path("openReports").asLong());
+        assertThat(pending.path("appeals").asLong()).isEqualTo(overview.path("openAppeals").asLong());
+        assertThat(pending.path("quarantined").asLong()).isEqualTo(overview.path("quarantined").asLong());
         getAs("/api/moderation/pending-count", memberToken).andExpect(status().isForbidden());
 
         // the queue item carries the keys the console needs to link the exact message
