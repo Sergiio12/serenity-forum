@@ -13,6 +13,7 @@ import { MESSAGE_MAX_LENGTH } from './conversation-detail.component';
 import { problemMessage } from '../../core/problem-detail';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { ErrorFocusDirective } from '../../shared/error-focus/error-focus.directive';
 
 /** Same ceiling as `CreateConversationRequest` on the API. */
 export const MAX_RECIPIENTS = 5;
@@ -23,7 +24,7 @@ export const MAX_RECIPIENTS = 5;
 @Component({
   selector: 'app-new-conversation',
   standalone: true,
-  imports: [TPipe, PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent],
+  imports: [TPipe, PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent, ErrorFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-conversation.component.html',
   styleUrl: './new-conversation.component.scss',
@@ -75,7 +76,11 @@ export class NewConversationComponent implements OnInit {
       .filter((name) => name.length > 0);
   }
 
+  /** Grows with every send attempt so a repeated error message is brought back into view. */
+  readonly attempt = signal(0);
+
   send(): void {
+    this.attempt.update((n) => n + 1);
     const recipients = this.recipientList();
     const subject = this.title().trim();
     const body = this.message().trim();

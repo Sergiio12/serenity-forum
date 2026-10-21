@@ -176,6 +176,11 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   barra + 0.5rem }` reserva las franjas fijas en todo desplazamiento programado (Tab, foco de un
   campo, anclas, `scrollIntoView`), así que un control enfocado no queda bajo la cabecera ni bajo la
   barra inferior (U-52). Nada más necesita `scroll-margin` propio.
+- **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
+  de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
+  el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que
+  quien mira la pantalla lo ve y quien usa lector lo oye (U-53). Los errores pegados al botón y los avisos
+  fijos de `FeedbackService` no lo necesitan.
 - **Ficha de miembro**: flotante y fija; el servicio calcula su altura máxima con el hueco real
   entre el ancla y el borde de la ventana (descontando la barra inferior) y la ficha se desplaza
   dentro; desplazarla no la cierra (sí cualquier otro desplazamiento) y Escape devuelve el foco al

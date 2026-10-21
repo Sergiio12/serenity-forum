@@ -14,6 +14,7 @@ import { BreadcrumbsComponent, Crumb } from '../../shared/breadcrumbs/breadcrumb
 import { DraftStore } from '../../core/draft-store';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
+import { ErrorFocusDirective } from '../../shared/error-focus/error-focus.directive';
 
 /**
  * New thread editor for a board.
@@ -21,7 +22,7 @@ import { I18nService, tk } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-new-thread',
   standalone: true,
-  imports: [TPipe, AppIconComponent, FormsModule, RouterLink, PostEditorComponent, BreadcrumbsComponent],
+  imports: [TPipe, AppIconComponent, FormsModule, RouterLink, PostEditorComponent, BreadcrumbsComponent, ErrorFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-thread.component.html',
   styleUrl: './new-thread.component.scss',
@@ -212,7 +213,11 @@ export class NewThreadComponent implements OnInit {
     this.drafts.save('new.' + (this.route.snapshot.paramMap.get('slug') ?? '') + '.body', value ?? '');
   }
 
+  /** Grows with every submit so the error message is brought back even when its text repeats. */
+  readonly attempt = signal(0);
+
   submit(): void {
+    this.attempt.update((n) => n + 1);
     const board = this.board();
     const title = this.title().trim();
     const content = (this.content() ?? '').trim();

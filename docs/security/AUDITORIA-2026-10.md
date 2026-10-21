@@ -780,6 +780,18 @@ seguridad de uso: con teclado en móvil, los botones de envío y los enlaces de 
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima sexta pasada (2026-10-21, v2.141.15): error de formulario a la vista
+
+Alcance: directiva `appErrorFocus` (foco y `scrollIntoView` sobre un elemento ya presente en la
+plantilla; no inserta HTML ni lee datos), un contador `attempt` en `new-thread` y `new-conversation`.
+Sin API, plantillas con datos nuevos ni dependencias. `npm audit --omit=dev` 0. El texto del aviso es
+el mismo que ya se interpolaba (mensajes de validación propios y `error.message` de la API, que ya
+pasaba por la plantilla escapado). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

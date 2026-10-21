@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.15] — 2026-10-21
+
+### Corregido
+
+- **Error de formulario fuera de vista** (U-53, WCAG 3.3.1): al publicar un hilo o abrir una conversación
+  con datos inválidos, el aviso aparecía en la cabecera del formulario, por encima de la ventana
+  (−448 px en 390×667), y el foco seguía en el botón. Ahora el aviso recibe el foco y se trae al centro
+  de la ventana en cada intento.
+
+### Añadido
+
+- Directiva `appErrorFocus` (`shared/error-focus/`) para avisos de formulario lejos del botón de envío.
+
 ## [2.141.14] — 2026-10-21
 
 ### Corregido
