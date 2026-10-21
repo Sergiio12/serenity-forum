@@ -78,6 +78,11 @@ const LAYERS = [
   // Diálogos que preceden a una acción: medirlos no la ejecuta (Escape cancela; nunca se pulsa Enter).
   { path: '/miembros/nube_tinta', steps: ['.mod-strip-btn', 'texto^=Suspender'], scope: '.ban-dialog' },
   { path: '/t/4', steps: ['*.post-action[aria-haspopup="menu"]', 'texto=Eliminar'], scope: '.confirm-dialog' },
+  // Diálogos de las consolas (U-58). «Ficha» solo existe con alguna sanción en el historial
+  // (semilla-demo.py deja una levantada): sin datos se omite.
+  { path: '/moderacion?pestana=sanciones', steps: ['texto=Nueva sanción'], scope: '.ban-dialog' },
+  { path: '/moderacion?pestana=sanciones', steps: ['texto=Historial', 'texto=Ficha'], scope: '.ban-detail-dialog' },
+  { path: '/admin', steps: ['texto=Permisos'], scope: '.permissions-dialog' },
 ];
 /** Controles distintos medidos por pantalla: un estilo se mide una vez (misma firma), no cien. */
 const MAX_PER_PAGE = 40;

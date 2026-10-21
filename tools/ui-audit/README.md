@@ -43,7 +43,9 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   capas que solo existen tras un clic (`LAYERS`: menús de la cabecera, ficha de miembro fijada
   desde el avatar, ficha
   de reacciones, selector, menú «…», denuncia, aviso, prefijo y etiquetas,
-  herramientas de moderación) y pasa además por **todo el texto estático**
+  herramientas de moderación, y los diálogos de las consolas: nueva sanción,
+  ficha de una sanción del historial —`semilla-demo.py` deja una levantada— y
+  permisos de un miembro) y pasa además por **todo el texto estático**
   visible que no sea un control. Lista en TSV lo que baja de AA (4.5:1 texto,
   3:1 texto grande, iconos y bordes) y resume por stderr. Las casillas, radios
   y deslizadores los pinta el navegador y no se miden. `SERENITY_STATES_PAGES`

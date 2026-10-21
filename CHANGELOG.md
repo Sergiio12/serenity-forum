@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.20] — 2026-10-21
+
+### Añadido
+
+- `ui-audit` (`states.mjs`): tres capas más —nueva sanción, ficha de sanción y permisos de un
+  miembro— con contraste por estado, teclado y «cubierto» (U-58). `semilla-demo.py` deja una
+  sanción de demostración ya levantada para que la ficha exista.
+
 ## [2.141.19] — 2026-10-21
 
 ### Corregido

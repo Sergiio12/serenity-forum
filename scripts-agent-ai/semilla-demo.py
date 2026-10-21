@@ -145,6 +145,21 @@ def main():
             paso("arranque aprobado", llamar("POST", f"/api/moderation/quarantine/{retenido['postId']}/approve",
                                              token=equipo)[0])
 
+    # Una sanción ya levantada: la pestaña «Sanciones» muestra una fila con su
+    # ficha (U-58) y la cuenta sancionada vuelve a entrar con normalidad.
+    codigo, sanciones = llamar("GET", "/api/moderation/bans?size=50", token=equipo)
+    ya = codigo == 200 and any(s.get("username") == "apuntes_y_cafe" for s in (sanciones or {}).get("items", []))
+    if not ya:
+        codigo, sancion = llamar("POST", "/api/moderation/users/apuntes_y_cafe/ban", {
+            "reason": "Demostración: tono brusco repetido en un hilo de desahogo. Se levanta tras hablarlo.",
+            "durationSeconds": 3600,
+        }, token=equipo)
+        paso("sanción de demostración", codigo, (200, 201))
+        if codigo in (200, 201) and sancion:
+            paso("sanción levantada", llamar("POST", f"/api/moderation/bans/{sancion['id']}/lift", {
+                "note": "Hablado por mensaje privado; retirada antes de tiempo.",
+            }, token=equipo)[0])
+
 
 if __name__ == "__main__":
     main()

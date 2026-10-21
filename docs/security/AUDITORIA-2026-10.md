@@ -842,6 +842,18 @@ rutas redirigen con `nube_tinta`). `npm audit --omit=dev` 0. Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima primera pasada (2026-10-21, v2.141.20): diálogos de las consolas
+
+Alcance: `LAYERS` de `states.mjs` y un bloque en `semilla-demo.py` (solo contra la API local de
+demostración, con la cuenta de equipo, y únicamente si no existe ya la sanción). Sin cambios en la
+SPA ni en la API. Medir los diálogos no ejecuta la acción: Escape cancela y nunca se pulsa Enter;
+la sanción de la semilla se levanta en la misma ejecución, así que la cuenta sigue entrando.
+`npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |
