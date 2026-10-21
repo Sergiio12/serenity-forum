@@ -888,6 +888,17 @@ navegador de pruebas. Sin cambios en API, SPA ni dependencias. `npm audit --omit
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima quinta pasada (2026-10-21, v2.141.24): foco en los desplegables de cabecera
+
+Alcance: `appFocusOnShow focusSelf` en la campana y el menú de cuenta. Se descartó la variante sin
+`focusSelf` porque dejaba el foco en «Cerrar sesión» (dos Enter cerraban la sesión sin querer: un
+riesgo de uso, no de seguridad, pero evitable). Sin API, cadenas ni dependencias.
+`npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

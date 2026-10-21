@@ -67,7 +67,7 @@
             }
           </button>
           @if (bellOpen()) {
-            <div class="dropdown bell-dropdown" role="dialog" [attr.aria-label]="'Notificaciones recientes' | t">
+            <div class="dropdown bell-dropdown" role="dialog" appFocusOnShow focusSelf [attr.aria-label]="'Notificaciones recientes' | t">
               <div class="bell-head">
                 <strong>{{ 'Notificaciones' | t }}</strong>
                 <span class="bell-head-actions">
@@ -129,7 +129,7 @@
             <app-icon name="chevron-down" [size]="12" />
           </button>
           @if (menuOpen()) {
-            <div class="dropdown account-menu" role="dialog" [attr.aria-label]="'Cuenta' | t">
+            <div class="dropdown account-menu" role="dialog" appFocusOnShow focusSelf [attr.aria-label]="'Cuenta' | t">
               <div class="account-head">
                 <app-avatar [username]="auth.user()!.username" [avatarUrl]="auth.user()?.avatarUrl" [size]="46" />
                 <div class="account-identity">

@@ -196,7 +196,10 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   («Editar perfil», «Más acciones» de un mensaje): el botón lleva un id estable y, si procede,
   `aria-expanded`. Escape solo cancela paneles sin texto libre: un editor con borrador escrito se
   cierra con su «Cancelar» (U-60). `appFocusOnShow` enfoca el primer campo aunque un botón (barra del
-  editor, cierre de cabecera) vaya antes en el DOM; solo cae en un botón si no hay campo.
+  editor, cierre de cabecera) vaya antes en el DOM; solo cae en un botón si no hay campo. Un
+  diálogo no modal de la cabecera (campana, cuenta) lleva `focusSelf`: el foco va al propio
+  diálogo y Tab sigue por su primer enlace; nunca al primer botón, que puede ser «Cerrar sesión»
+  (U-62).
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que

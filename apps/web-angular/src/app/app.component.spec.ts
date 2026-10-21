@@ -175,6 +175,23 @@ describe('AppComponent — cascarón del foro', () => {
     expect(component.quickActive()).toBe(-1);
   });
 
+  it('al abrir la campana o la cuenta el foco entra en el desplegable (diálogo no modal)', async () => {
+    authed = true;
+    const component = boot();
+    const el = fixture.nativeElement as HTMLElement;
+
+    component.toggleBell();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // El propio diálogo recibe el foco (no «Cerrar sesión» ni el primer aviso): Tab sigue por su primer enlace.
+    expect(document.activeElement).toBe(el.querySelector('.bell-dropdown'));
+
+    component.toggleMenu();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.activeElement).toBe(el.querySelector('.account-menu'));
+  });
+
   it('Escape devuelve el foco al botón que abrió la capa (campana, cuenta o hamburguesa)', () => {
     authed = true;
     const component = boot();

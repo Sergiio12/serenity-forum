@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.24] — 2026-10-21
+
+### Corregido
+
+- **Campana y menú de cuenta** (U-62, WCAG 2.4.3): al abrirse reciben el foco como diálogo (el lector
+  anuncia «Notificaciones recientes» o «Cuenta» y Tab sigue por el primer enlace); antes el foco se
+  quedaba en el botón. Con ratón no aparece contorno; con teclado se dibuja alrededor de la capa.
+
 ## [2.141.23] — 2026-10-21
 
 ### Cambiado
