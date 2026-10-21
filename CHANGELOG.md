@@ -4,6 +4,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.11] — 2026-10-21
+
+### Corregido
+
+- **Menú principal del móvil bajo la barra inferior** (U-49): en un teléfono de 667 px de alto, o con
+  la letra del navegador ampliada, los últimos destinos («Vigilados», «Marcadores», «Mensajes»)
+  quedaban tapados por la barra fija sin forma de llegar a ellos. El panel tiene ahora altura máxima
+  y se desplaza él.
+- Con la letra a 20 px y 360 px de ancho, la chapa de rango en el hilo y las cifras de la
+  clasificación desplazaban la página: la chapa se recorta con puntos suspensivos sin ensanchar la
+  fila y las cifras bajan de línea de una en una.
+
+### Añadido
+
+- `states.mjs`: `SERENITY_STATES_FONT` pasa la batería completa (contraste, cubierto, teclado,
+  objetivos) con la letra por defecto del navegador que se pida.
+
+### Interno
+
+- `app.component.scss` superaba el tope de 1000 líneas del guard: el panel de resultados de la
+  búsqueda de la cabecera pasa a `app-search-panel.scss` (misma encapsulación, `styleUrls`).
+
 ## [2.141.10] — 2026-10-21
 
 ### Corregido

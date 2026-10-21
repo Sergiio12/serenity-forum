@@ -26,10 +26,17 @@ const TITLE_CLASSES: Record<string, string> = {
     <span class="rank {{ rankClass() }}">{{ title() }}</span>
   `,
   styles: [`
+    /* La chapa nunca ensancha la fila donde va: si no cabe, se recorta con
+       puntos suspensivos (el título completo sigue en el perfil) (U-49). */
+    :host { display: inline-block; max-width: 100%; vertical-align: baseline; }
+
     .rank {
       position: relative;
       display: inline-block;
+      box-sizing: border-box;
+      max-width: 100%;
       overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
       font-size: 0.72rem;
       font-weight: 700;

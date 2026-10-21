@@ -730,6 +730,19 @@ Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Trigésima segunda pasada (2026-10-21, v2.141.11): menú del móvil y chapas
+
+Alcance: cuatro hojas de estilo (altura máxima del menú, rejilla de la ficha del autor, chapa,
+cifras de la clasificación) y una variable de entorno en `states.mjs`. Sin plantillas nuevas, sin
+API ni dependencias. `npm audit --omit=dev` 0. Relevante para la seguridad de uso: el menú del móvil
+ocultaba «Mensajes» en teléfonos bajos, la vía a las conversaciones privadas (la barra inferior la
+conserva, así que había camino alternativo); ahora el menú se desplaza y todos los destinos se
+alcanzan con teclado y con el dedo. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

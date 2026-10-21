@@ -110,7 +110,7 @@ Descartado a conciencia: las dos acciones secundarias de la portada en una misma
 390 px («Qué hay de nuevo» se parte en dos líneas y la pareja deja de medir igual: lo
 detectó el propio auditor); se queda la columna única.
 
-## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.10)
+## Tercera pasada — 2026-10-19 (v2.140.0 → v2.141.11)
 
 Capturas a 390 px con desplazamiento (no solo la primera pantalla) de perfil,
 hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect`.
@@ -150,6 +150,8 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
 
 | U-48 | Puntos de corte en `em` (85 consultas de medios en 39 ficheros; `states.mjs`, `browser.mjs`) | Con la letra del navegador a 24 px (ajustes, no zoom) y 768 px de ancho, la portada se desplazaba 224 px en horizontal y la clasificación 70 px: el aviso de bienvenida ponía sus tres botones en una fila de `max-content` y solo los apilaba por debajo de `720px`, un corte en píxeles que no se mueve con la letra; con la letra un 50 % mayor los botones no cabían ni a 768 px. Era un patrón general: las 85 consultas de medios de anchura estaban en px, así que con la letra ampliada cada pantalla recibía la disposición de escritorio con texto de móvil. La pasada de reflujo de U-46 no lo veía porque emulaba la raíz con un estilo en `<html>`, que no cambia la referencia de las consultas de medios. | Todas las consultas pasan a `em` (N/16: `720px` → `45em`, `859.9px` → `53.74375em`); con la letra por defecto el corte cae en el mismo píxel (capturas: 47/50 idénticas y las 3 restantes solo cambian en presencia y contadores, comprobado invirtiendo la prueba con `git stash`). `browser.mjs` admite `launch(…, { defaultFontSize })` (`--blink-settings=defaultFontSize`), que es la letra por defecto real del navegador; la pasada de reflujo la usa en vez del estilo en `<html>`, añade 768 px con letra a 24 px y deja de señalar como culpable lo que asoma dentro de una tira con desplazamiento propio. Antes del cambio esa pasada daba 2 hallazgos con administración; después, 0 en las 28 rutas con administración y con miembro. Regla en DESIGN §7. |
 
+| U-49 | Menú principal bajo la barra inferior; chapa y cifras con la letra ampliada (`app.component.scss`, `rank-badge`, `thread`, `leaderboard`; `states.mjs`) | Primera batería completa de `states.mjs` con la letra real del navegador a 20 px (`SERENITY_STATES_FONT`, nuevo): «cubierto» cazó que en el menú principal abierto a 390 px «Marcadores» y «Mensajes» quedaban debajo de la barra inferior fija (el panel es `position: absolute` bajo la cabecera pegajosa, sin altura máxima: 877 px de catorce destinos en una pantalla de 900). Comprobado con `git stash`, el defecto ya existía **con la letra por defecto** en un teléfono de 390×667 px: «Vigilados», «Marcadores» y «Mensajes» bajo la barra, sin forma de llegar a ellos (el panel acompaña a la cabecera al desplazarse). Además, a 360 px con letra a 20 px (Android con letra «grande»), la ficha compacta del autor en el hilo (la chapa de rango no encogía) y las cifras de la clasificación (tres `span` en una fila `nowrap`) desplazaban la página 10 y 14 px. | Menú: `max-height: calc(100dvh - var(--nav-height) - var(--dock-h))`, `overflow-y: auto`, `overscroll-behavior: contain` (el panel se desplaza él; a 667 px el último destino se alcanza). Ficha del autor: columnas `minmax(0, max-content)` para nombre y chapa con `justify-content: start` (sin `1fr`, el hueco iba a la columna del avatar y corría la fila 66 px: detectado por las capturas y corregido antes de cerrar); la chapa (`:host` `inline-block; max-width: 100%`, `.rank` con `text-overflow: ellipsis`) ya no ensancha nada; en la pareja «EquipoSerenidad / STAFF» la chapa queda entera y el nombre se recorta. Clasificación: `.figures` con `flex-wrap` y `nowrap` por cifra. Resultado: `states.mjs` 0 a 390/20 (claro, admin; oscuro, miembro), a 1366/20 y a 390/16; reflujo 0 a 360/20 en las 28 rutas; capturas con letra por defecto idénticas salvo presencia y contadores (≤ 0.13 %). Fuera de alcance: 360 px con letra a 24 px (16 em de ancho útil: cabecera de visita, caja de búsqueda y chapas vuelven a asomar). |
+
 ## Lo que queda
 
 - Página de miembro: la hoja se ha partido en `profile.component.scss` (724
@@ -168,7 +170,7 @@ hilo, novedades y búsqueda, y medición de las cajas con `getBoundingClientRect
   objetivos táctiles (U-45) y el reflujo a 320 px y con letra ampliada (U-46, con
   todo el texto en `rem` desde U-47 y los cortes en `em` desde U-48),
   dan 0 hallazgos con la cuenta de administración y con la de un miembro, en los
-  cuatro temas (U-40–U-48). Fuera del guion quedan solo los estados que dependen de datos que
+  cuatro temas (U-40–U-49), también con la letra del navegador a 20 px. Fuera del guion quedan solo los estados que dependen de datos que
   la demo no tiene (muro con publicaciones ajenas, historial de ediciones).
 - Barra inferior: se retira al bajar (U-30); medir en uso real si los umbrales
   (160 px / 12 px) molestan en pantallas muy cortas.

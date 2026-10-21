@@ -78,10 +78,14 @@
        la presencia: dos líneas de texto a la altura del avatar, en vez de
        una fila de nombre y otra de «visto hace…». */
     display: grid;
-    grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr);
+    /* Nombre y chapa pueden encoger las dos (minmax(0, …)): cuando no caben,
+       la rejilla reparte el ancho por igual y la más corta se queda entera;
+       la otra se recorta con puntos suspensivos (U-49). */
+    grid-template-columns: auto minmax(0, max-content) minmax(0, max-content);
     gap: 0.1rem 0.6rem;
     align-items: center;
     justify-items: start;
+    justify-content: start; /* sin 1fr, el hueco sobrante no ensancha la columna del avatar */
     padding: 0.55rem 0.9rem;
     text-align: left;
 
@@ -97,7 +101,7 @@
       text-overflow: ellipsis;
     }
 
-    app-rank-badge { grid-column: 3; grid-row: 1; align-self: end; }
+    app-rank-badge { grid-column: 3; grid-row: 1; align-self: end; min-width: 0; max-width: 100%; }
     .presence-chip { grid-column: 2 / -1; grid-row: 2; align-self: start; }
 
     .postbit-stats,

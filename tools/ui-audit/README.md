@@ -29,7 +29,9 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   pinta de verdad (compositando tintes translúcidos, degradados y
   `color-mix`), el de los iconos solitarios, el borde de los campos cuando su
   fondo no se distingue del panel (1.4.11) y si el foco deja algún rastro
-  visible (2.4.7). Mide a 1366 y 390 px (`SERENITY_STATES_WIDTHS`), abre las
+  visible (2.4.7). Mide a 1366 y 390 px (`SERENITY_STATES_WIDTHS`), con la letra
+  por defecto del navegador que se pida (`SERENITY_STATES_FONT=20` para la batería
+  entera con la letra ampliada, como en U-49), abre las
   capas que solo existen tras un clic (`LAYERS`: menús de la cabecera, ficha
   de reacciones, selector, menú «…», denuncia, aviso, prefijo y etiquetas,
   herramientas de moderación) y pasa además por **todo el texto estático**

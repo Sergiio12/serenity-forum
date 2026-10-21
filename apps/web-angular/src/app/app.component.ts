@@ -65,7 +65,7 @@ const OFFLINE_SITE_CONFIG: SiteConfig = {
     FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
-  styleUrl: './app.component.scss',
+  styleUrls: ['./app.component.scss', './app-search-panel.scss'],
 })
 export class AppComponent implements OnDestroy {
 

@@ -39,6 +39,12 @@ const applyTheme = (t) => {
 /** `SERENITY_STATES_WIDTHS=0` deja solo la pasada de reflujo. */
 const WIDTHS = (process.env.SERENITY_STATES_WIDTHS ?? '1366,390').split(',').map(Number).filter((w) => w > 0);
 /**
+ * `SERENITY_STATES_FONT=20` pasa la batería principal con la letra por defecto del navegador a
+ * ese tamaño (la de los ajustes, no el zoom): `rem` y las consultas de medios en `em` responden
+ * como en el navegador de quien la sube. Por defecto 16.
+ */
+const FONT = Number(process.env.SERENITY_STATES_FONT ?? 16) || 16;
+/**
  * Pasada final de «reflujo» (WCAG 1.4.10): a 320 px con la letra por defecto, a 390 px con la
  * letra del navegador a 20 px y a 768 px con la letra a 24 px (lo que hace quien sube el tamaño
  * en los ajustes del navegador en vez de usar el zoom), ninguna ruta puede desplazarse en
@@ -462,7 +468,7 @@ async function auditControls(tab, width, path, root, counters) {
 const FREEZE = '*, *::before, *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }';
 const counters = { findings: 0, measured: 0, layers: 0 };
 for (const width of WIDTHS) {
-  const browser = await launch({ width, height: 900 });
+  const browser = await launch({ width, height: 900 }, { defaultFontSize: FONT });
   try {
     const page = await browser.newPage();
     await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
@@ -563,6 +569,6 @@ for (const [width, fontSize] of REFLOW) {
   }
 }
 console.error(`ui-states: ${counters.findings} hallazgo(s) en ${counters.measured} controles medidos `
-  + `(${counters.layers} capas abiertas, ${THEMES.length} temas, ${WIDTHS.join('/')} px`
+  + `(${counters.layers} capas abiertas, ${THEMES.length} temas, ${WIDTHS.join('/')} px, letra ${FONT} px`
   + `${REFLOW.length ? ', reflujo ' + REFLOW.map(([w, f]) => `${w} px/letra ${f} px`).join(', ') : ''}).`);
 process.exitCode = 0;
