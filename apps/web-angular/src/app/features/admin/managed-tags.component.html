@@ -35,7 +35,7 @@
         <article class="managed-tag-card">
           <div class="managed-tag-main">
             @if (renameTarget() === tag.slug) {
-              <div class="managed-tag-rename-form">
+              <div class="managed-tag-rename-form" [appReturnFocus]="'#rename-' + tag.slug">
                 <input type="text" [attr.maxlength]="titleMax" [attr.aria-label]="'Nuevo título de {tag}' | t: { tag: tag.slug }"
                        [value]="renameDraft()" (input)="renameDraft.set($any($event.target).value)"
                        (keyup.enter)="rename()" (keyup.escape)="cancelRename()" appFocusOnShow />
@@ -47,7 +47,7 @@
               <div>
                 <strong>{{ tag.title }}</strong>
                 <code>{{ tag.slug }}</code>
-                <button class="row-action" type="button" [attr.aria-label]="'Renombrar ' + tag.title"
+                <button class="row-action" type="button" [attr.aria-label]="'Renombrar ' + tag.title" [id]="'rename-' + tag.slug"
                         [disabled]="!!operation()" (click)="startRename(tag)">
                   <app-icon name="edit" [size]="12" /> {{ 'Renombrar' | t }}
                 </button>
@@ -70,17 +70,17 @@
             }
           </div>
           @if (aliasTarget() === tag.slug) {
-            <div class="managed-tag-alias-form">
+            <div class="managed-tag-alias-form" [appReturnFocus]="'#alias-' + tag.slug">
               <input type="text" maxlength="60" [attr.placeholder]="'p. ej. ataques-de-panico' | t" [attr.aria-label]="'Nuevo sinónimo' | t"
                      [value]="newAlias()" (input)="newAlias.set($any($event.target).value)"
-                     (keyup.enter)="addAlias()" />
+                     (keyup.enter)="addAlias()" (keyup.escape)="aliasTarget.set(''); newAlias.set('')" appFocusOnShow />
               <button class="btn btn-primary btn-sm" type="button" [disabled]="!!operation()" (click)="addAlias()">
                 <app-icon name="plus" [size]="12" /> {{ 'Añadir sinónimo' | t }}
               </button>
               <button class="btn btn-ghost btn-sm" type="button" (click)="aliasTarget.set(''); newAlias.set('')">{{ 'Cancelar' | t }}</button>
             </div>
           } @else {
-            <button class="row-action" type="button" (click)="aliasTarget.set(tag.slug); newAlias.set('')">
+            <button class="row-action" type="button" [id]="'alias-' + tag.slug" (click)="aliasTarget.set(tag.slug); newAlias.set('')">
               <app-icon name="plus" [size]="12" /> {{ 'Añadir sinónimo' | t }}
             </button>
           }

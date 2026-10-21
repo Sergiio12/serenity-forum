@@ -310,7 +310,7 @@
               <td class="num">{{ forum.threadsCount }}</td>
               <td class="num">{{ forum.messagesCount }}</td>
               <td>
-                <button class="row-action" type="button" (click)="startEdit(forum)">
+                <button class="row-action" type="button" [id]="'edit-forum-' + forum.slug" (click)="startEdit(forum)">
                   <app-icon name="edit" [size]="12" /> {{ 'Editar' | t }}
                 </button>
               </td>
@@ -318,7 +318,7 @@
             @if (editing()?.slug === forum.slug) {
               <tr class="edit-row">
                 <td colspan="5">
-                  <div class="edit-panel">
+                  <div class="edit-panel" tabindex="-1" appFocusOnShow [appReturnFocus]="'#edit-forum-' + forum.slug" (keydown.escape)="cancelEdit()">
                     <label>
                       {{ 'Nombre' | t }}
                       <input type="text" maxlength="80" [value]="editName()"

@@ -27,6 +27,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { saveTextFile } from '../../shared/download';
 import { BAN_DURATIONS, actionLabel, actionTone, banDurationLabel } from '../../shared/moderation-actions';
@@ -81,7 +82,7 @@ export const ADMIN_TABS = [
   selector: 'app-admin',
   standalone: true,
   imports: [FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, RankBadgeComponent, MemberHoverDirective,
-    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, PaginationComponent, SafetyTermsComponent, DigestRunComponent,
+    AppIconComponent, RelativeTimePipe, FocusOnShowDirective, ReturnFocusDirective, PaginationComponent, SafetyTermsComponent, DigestRunComponent,
     SearchReindexComponent, WordFiltersComponent, ManagedTagsComponent, AdminRecordsComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin.component.html',

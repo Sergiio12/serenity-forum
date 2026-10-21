@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.21] — 2026-10-21
+
+### Corregido
+
+- **Foco perdido al cerrar paneles en línea** (U-59, WCAG 2.4.3): el montaje de la verificación en dos
+  pasos, la edición de un foro y los formularios de renombrar o añadir sinónimo a una etiqueta
+  dejaban el foco en `<body>` al cancelar; ahora vuelve al botón que los abrió (y los paneles reciben
+  el foco al aparecer; Escape los cierra).
+- «Ver mensaje» en Denuncias mide 24 px de alto en móvil (antes 19).
+
+### Añadido
+
+- Directiva `appReturnFocus` (`shared/focus-on-show/`).
+
 ## [2.141.20] — 2026-10-21
 
 ### Añadido

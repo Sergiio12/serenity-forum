@@ -252,6 +252,7 @@ button.stat-card {
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      min-height: 1.5rem; /* 24 px: en móvil baja de línea y queda pegado al título (2.5.8, U-59) */
       margin-left: 0.5rem;
       font-size: 0.8rem;
     }

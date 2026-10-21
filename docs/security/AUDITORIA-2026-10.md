@@ -854,6 +854,17 @@ la sanción de la semilla se levanta en la misma ejecución, así que la cuenta 
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima segunda pasada (2026-10-21, v2.141.21): foco al cerrar paneles
+
+Alcance: directiva `appReturnFocus` (lee `document.activeElement` y enfoca un selector fijo de la
+plantilla; no inserta HTML ni evalúa texto de usuario: los selectores se construyen con slugs
+`[a-z0-9-]` y acentos de etiquetas, siempre dentro de `querySelector`), ids nuevos en botones,
+`min-height` de un enlace. Sin API, cadenas ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

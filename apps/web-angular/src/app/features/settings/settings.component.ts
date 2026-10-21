@@ -19,6 +19,8 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
+import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { renderRichText } from '../../shared/rich-text';
 import { saveTextFile } from '../../shared/download';
 import { AccountDeletionComponent } from './account-deletion.component';
@@ -57,7 +59,7 @@ interface CoverOption {
   selector: 'app-settings',
   standalone: true,
   imports: [TPipe, BreadcrumbsComponent, FormsModule, AppIconComponent, PostEditorComponent, AvatarComponent,
-    AccountDeletionComponent, EmailDigestComponent],
+    AccountDeletionComponent, EmailDigestComponent, FocusOnShowDirective, ReturnFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
