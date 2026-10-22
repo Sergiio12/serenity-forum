@@ -113,7 +113,7 @@
   } @else if (page().items.length === 0) {
     <div class="empty-state resource-empty">
       <app-illustration class="empty-art" name="seedling" />
-      <h3>{{ 'Todavía no hay recursos en este foro' | t }}</h3>
+      <h2>{{ 'Todavía no hay recursos en este foro' | t }}</h2>
       <p>{{ 'Cuando el equipo publique una guía, aparecerá aquí para toda la comunidad.' | t }}</p>
       @if (auth.isStaff()) {
         <button class="btn btn-ghost" type="button" (click)="openCreate()">{{ 'Publicar el primer recurso' | t }}</button>

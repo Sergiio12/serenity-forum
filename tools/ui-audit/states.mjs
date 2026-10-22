@@ -487,6 +487,34 @@ async function auditKeyboard(tab, width, path, layer, triggers, report) {
  * más alto que el hueco libre no puede caber entero y se exime, igual que las áreas de texto (el
  * navegador trae a la vista el cursor, no la caja). Solo a lo ancho de móvil.
  */
+/**
+ * Esquema de títulos de la página (WCAG 1.3.1, 2.4.6): un solo h1, que debe ir
+ * primero, y ningún salto de nivel hacia abajo (h2 → h4). Solo mira los títulos
+ * visibles; el pie cuenta, porque el lector lo lista con los demás.
+ */
+function outlineInPage() {
+  const visible = (h) => h.offsetParent !== null || getComputedStyle(h).position === 'fixed';
+  const heads = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(visible)
+    .map((h) => ({ level: Number(h.tagName[1]), text: h.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) }));
+  const findings = [];
+  const h1 = heads.filter((h) => h.level === 1).length;
+  if (h1 !== 1) findings.push(`${h1} h1`);
+  if (heads.length > 0 && heads[0].level !== 1) findings.push(`empieza por h${heads[0].level} «${heads[0].text}»`);
+  let previous = 0;
+  for (const h of heads) {
+    if (previous !== 0 && h.level > previous + 1) findings.push(`salto h${previous} → h${h.level} «${h.text}»`);
+    previous = h.level;
+  }
+  return findings;
+}
+
+async function auditOutline(tab, width, path, counters) {
+  for (const finding of await tab.evaluate(outlineInPage)) {
+    counters.findings++;
+    console.log(`${width}\t-\t${path}\trest\t-\toutline\t${finding}`);
+  }
+}
+
 async function auditFocusObscured(tab, width, path, counters) {
   const count = await tab.evaluate(() => [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]
     .filter((e) => e.getClientRects().length && !e.closest('.site-header, .mobile-dock, .skip-link, .staff-bar')).length);
@@ -614,6 +642,7 @@ for (const width of WIDTHS) {
       await tab.addStyleTag({ content: FREEZE });
       await tab.evaluate(installHelpers);
       await auditControls(tab, width, path, null, counters);
+      if (width === WIDTHS[0]) await auditOutline(tab, width, path, counters);
       if (width <= 480) await auditFocusObscured(tab, width, path, counters);
       for (const layer of LAYERS.filter((l) => l.path === path && (!l.widths || l.widths.includes(width)))) {
         // La capa anterior se cerró con Escape o con su «Cancelar»; si algo quedó abierto se recarga la página.

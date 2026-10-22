@@ -19,6 +19,13 @@
 
     .member-main { order: 1; }
     .member-side { order: 2; }
+  }
+
+  /* En el DOM la portada (con el h1) va antes que el lateral, para que el
+     esquema de títulos y el orden de lectura empiecen por la identidad; en
+     dos columnas el lateral se pinta a la izquierda (U-70). */
+  @media (min-width: 57.5625em) {
+    .member-side { order: -1; }
 
     .avatar-block { display: none; }
 
@@ -57,7 +64,7 @@
   border-radius: 10px;
   padding: 12px 14px;
 
-  h3.side-title {
+  h2.side-title {
     margin: 2px 0 8px;
     font-size: 0.8125rem;
     text-transform: uppercase;
@@ -133,7 +140,7 @@
     align-items: center;
     margin-bottom: 10px;
 
-    h3 {
+    h2 {
       margin: 0;
       font-size: 0.84375rem;
     }
@@ -146,7 +153,7 @@
     justify-content: space-between;
     align-items: center;
 
-    h3.side-title { margin-bottom: 6px; }
+    h2.side-title { margin-bottom: 6px; }
   }
 }
 

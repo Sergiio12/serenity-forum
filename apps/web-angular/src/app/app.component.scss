@@ -665,7 +665,9 @@
     color: var(--text-soft);
   }
 
-  h4 {
+  /* Cabeceras de columna: h2 en el esquema (secciones del pie, tras el h1
+     de la página), con aspecto de rótulo pequeño (U-70). */
+  h2 {
     margin: 0 0 0.6rem;
     font-size: 0.74rem;
     font-weight: 700;

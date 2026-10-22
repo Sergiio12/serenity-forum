@@ -1,6 +1,6 @@
 @if (notFound()) {
   <div class="empty-state">
-    <h3>{{ 'Miembro no encontrado' | t }}</h3>
+    <h1>{{ 'Miembro no encontrado' | t }}</h1>
     <p>{{ 'Puede que haya cambiado de apodo o que la comunidad le haya dicho adiós.' | t }}</p>
   </div>
 } @else {
@@ -8,93 +8,6 @@
   <app-breadcrumbs [items]="[{ label: ('Miembros' | t), link: '/miembros' }, { label: p.member.username }]" />
 
   <div class="member-page">
-    <aside class="member-side">
-      <div class="side-block avatar-block">
-        <span class="avatar-wrap">
-          <app-avatar [username]="p.member.username" [avatarUrl]="p.member.avatarUrl" [size]="168" />
-          <span class="avatar-presence"><app-presence-dot [online]="p.member.online" /></span>
-        </span>
-      </div>
-
-      <div class="side-block">
-        <dl class="side-stats">
-          <div><dt>{{ 'Última actividad' | t }}</dt><dd>
-            @if (p.member.online) { <span class="online-label">{{ 'Ahora mismo' | t }}</span> }
-            @else if (p.member.lastSeenAt) { {{ p.member.lastSeenAt | timeAgo }} }
-            @else { <span class="muted" [attr.title]="'Este miembro prefiere no mostrar cuándo se conecta' | t">{{ 'Oculta' | t }}</span> }
-          </dd></div>
-          <div><dt>{{ 'Se unió' | t }}</dt><dd>{{ shortDate(p.member.createdAt) }}</dd></div>
-          <div><dt>{{ 'Mensajes' | t }}</dt><dd>{{ p.member.postCount }}</dd></div>
-          <div><dt>{{ 'Reacciones' | t }}</dt><dd>{{ p.member.likesReceived }}</dd></div>
-          <div><dt>{{ 'Puntos de trofeo' | t }}</dt><dd>{{ p.member.trophyPoints }}</dd></div>
-          @if (p.warningPoints !== null) {
-            <div><dt>{{ 'Puntos de advertencia' | t }}</dt><dd [class.warn-points]="p.warningPoints > 0">{{ p.warningPoints }}</dd></div>
-          }
-        </dl>
-      </div>
-
-      <div class="side-block social-block">
-        <header>
-          <h3>{{ 'Seguidores' | t }}</h3>
-          <button class="show-all" type="button" (click)="openSocial('followers')">{{ p.followersCount }}</button>
-        </header>
-        @if (followersPreview().length > 0) {
-          <div class="avatar-grid">
-            @for (member of followersPreview(); track member.username) {
-              <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="48" [appMemberCard]="member" />
-            }
-          </div>
-          <button class="show-all wide" type="button" (click)="openSocial('followers')">{{ 'Mostrar todos' | t }}</button>
-        } @else {
-          <p class="side-empty">{{ 'Todavía sin seguidores.' | t }}</p>
-        }
-      </div>
-
-      <div class="side-block">
-        <h3 class="side-title">{{ 'Información' | t }}</h3>
-        @if (genderLabel() || hasBirthday() || p.location) {
-          <dl class="side-stats">
-            @if (genderLabel(); as gender) {
-              <div><dt>{{ 'Género' | t }}</dt><dd>{{ gender }}</dd></div>
-            }
-            @if (hasBirthday()) {
-              <div><dt>{{ 'Cumpleaños' | t }}</dt><dd>
-                {{ birthdayLabel() }}
-                @if (p.birthdayToday) {
-                  <span class="birthday-today"><app-icon name="cake" [size]="12" /> {{ '¡Hoy!' | t }}</span>
-                }
-              </dd></div>
-            }
-            @if (p.location; as location) {
-              <div><dt>{{ 'Ubicación' | t }}</dt><dd>{{ location }}</dd></div>
-            }
-          </dl>
-        } @else {
-          <p class="side-empty">{{ 'Este perfil no comparte más datos. Aquí se cuida la privacidad.' | t }}</p>
-        }
-      </div>
-
-      <div class="side-block trophy-block">
-        <header>
-          <h3 class="side-title">{{ 'Trofeos' | t }}</h3>
-          <a class="show-all" routerLink="/trofeos">{{ p.trophies.length }}</a>
-        </header>
-        @if (p.trophies.length > 0) {
-          <ul class="trophy-list">
-            @for (trophy of p.trophies; track trophy.code) {
-              <li [title]="'Conseguido {when}' | t: { when: (trophy.awardedAt | timeAgo) }">
-                <app-icon name="trophy" [size]="13" aria-hidden="true" />
-                <span class="trophy-title">{{ trophy.title }}</span>
-                <span class="trophy-points">{{ trophy.points }}</span>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="side-empty">{{ 'Ningún trofeo todavía. Llegarán con la participación.' | t }}</p>
-        }
-      </div>
-    </aside>
-
     <div class="member-main">
       <section [class]="coverClass()">
         <div class="cover-inner">
@@ -256,7 +169,7 @@
 
       @if (isAuthority()) {
         <section class="card authority-card">
-          <h3><app-icon name="shield" [size]="14" /> {{ 'Miembro del equipo' | t }}</h3>
+          <h2><app-icon name="shield" [size]="14" /> {{ 'Miembro del equipo' | t }}</h2>
           <p>
             {{ 'Forma parte del equipo de moderación de Serenity: vela porque la comunidad sea un espacio seguro y respetuoso. Su labor goza de la confianza de la administración, por lo que no puede ser ignorado por otros miembros ni recibir denuncias; cualquier incidencia con el equipo se comunica directamente a la administración.' | t }}
           </p>
@@ -479,6 +392,93 @@
         }
       }
     </div>
+
+    <aside class="member-side">
+      <div class="side-block avatar-block">
+        <span class="avatar-wrap">
+          <app-avatar [username]="p.member.username" [avatarUrl]="p.member.avatarUrl" [size]="168" />
+          <span class="avatar-presence"><app-presence-dot [online]="p.member.online" /></span>
+        </span>
+      </div>
+
+      <div class="side-block">
+        <dl class="side-stats">
+          <div><dt>{{ 'Última actividad' | t }}</dt><dd>
+            @if (p.member.online) { <span class="online-label">{{ 'Ahora mismo' | t }}</span> }
+            @else if (p.member.lastSeenAt) { {{ p.member.lastSeenAt | timeAgo }} }
+            @else { <span class="muted" [attr.title]="'Este miembro prefiere no mostrar cuándo se conecta' | t">{{ 'Oculta' | t }}</span> }
+          </dd></div>
+          <div><dt>{{ 'Se unió' | t }}</dt><dd>{{ shortDate(p.member.createdAt) }}</dd></div>
+          <div><dt>{{ 'Mensajes' | t }}</dt><dd>{{ p.member.postCount }}</dd></div>
+          <div><dt>{{ 'Reacciones' | t }}</dt><dd>{{ p.member.likesReceived }}</dd></div>
+          <div><dt>{{ 'Puntos de trofeo' | t }}</dt><dd>{{ p.member.trophyPoints }}</dd></div>
+          @if (p.warningPoints !== null) {
+            <div><dt>{{ 'Puntos de advertencia' | t }}</dt><dd [class.warn-points]="p.warningPoints > 0">{{ p.warningPoints }}</dd></div>
+          }
+        </dl>
+      </div>
+
+      <div class="side-block social-block">
+        <header>
+          <h2>{{ 'Seguidores' | t }}</h2>
+          <button class="show-all" type="button" (click)="openSocial('followers')">{{ p.followersCount }}</button>
+        </header>
+        @if (followersPreview().length > 0) {
+          <div class="avatar-grid">
+            @for (member of followersPreview(); track member.username) {
+              <app-avatar [username]="member.username" [avatarUrl]="member.avatarUrl" [size]="48" [appMemberCard]="member" />
+            }
+          </div>
+          <button class="show-all wide" type="button" (click)="openSocial('followers')">{{ 'Mostrar todos' | t }}</button>
+        } @else {
+          <p class="side-empty">{{ 'Todavía sin seguidores.' | t }}</p>
+        }
+      </div>
+
+      <div class="side-block">
+        <h2 class="side-title">{{ 'Información' | t }}</h2>
+        @if (genderLabel() || hasBirthday() || p.location) {
+          <dl class="side-stats">
+            @if (genderLabel(); as gender) {
+              <div><dt>{{ 'Género' | t }}</dt><dd>{{ gender }}</dd></div>
+            }
+            @if (hasBirthday()) {
+              <div><dt>{{ 'Cumpleaños' | t }}</dt><dd>
+                {{ birthdayLabel() }}
+                @if (p.birthdayToday) {
+                  <span class="birthday-today"><app-icon name="cake" [size]="12" /> {{ '¡Hoy!' | t }}</span>
+                }
+              </dd></div>
+            }
+            @if (p.location; as location) {
+              <div><dt>{{ 'Ubicación' | t }}</dt><dd>{{ location }}</dd></div>
+            }
+          </dl>
+        } @else {
+          <p class="side-empty">{{ 'Este perfil no comparte más datos. Aquí se cuida la privacidad.' | t }}</p>
+        }
+      </div>
+
+      <div class="side-block trophy-block">
+        <header>
+          <h2 class="side-title">{{ 'Trofeos' | t }}</h2>
+          <a class="show-all" routerLink="/trofeos">{{ p.trophies.length }}</a>
+        </header>
+        @if (p.trophies.length > 0) {
+          <ul class="trophy-list">
+            @for (trophy of p.trophies; track trophy.code) {
+              <li [title]="'Conseguido {when}' | t: { when: (trophy.awardedAt | timeAgo) }">
+                <app-icon name="trophy" [size]="13" aria-hidden="true" />
+                <span class="trophy-title">{{ trophy.title }}</span>
+                <span class="trophy-points">{{ trophy.points }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="side-empty">{{ 'Ningún trofeo todavía. Llegarán con la participación.' | t }}</p>
+        }
+      </div>
+    </aside>
   </div>
   }
 }

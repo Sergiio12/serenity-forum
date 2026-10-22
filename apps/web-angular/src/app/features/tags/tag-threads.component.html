@@ -48,7 +48,7 @@
   @if (page(); as result) {
     @if (result.items.length === 0) {
       <div class="empty-state">
-        <h3>{{ 'Nadie ha usado esta etiqueta todavía' | t }}</h3>
+        <h2>{{ 'Nadie ha usado esta etiqueta todavía' | t }}</h2>
         <p><a routerLink="/etiquetas">{{ 'Explora otras etiquetas' | t }}</a></p>
       </div>
     }

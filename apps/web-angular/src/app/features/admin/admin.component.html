@@ -247,7 +247,7 @@
   }
   <div class="forum-tools">
     <div class="tool-card">
-      <h3><app-icon name="plus" [size]="14" /> {{ 'Crear subforo' | t }}</h3>
+      <h2><app-icon name="plus" [size]="14" /> {{ 'Crear subforo' | t }}</h2>
       <label>
         {{ 'Categoría contenedora' | t }}
         <select [value]="newForumParent()" (change)="newForumParent.set($any($event.target).value)">
@@ -273,7 +273,7 @@
     </div>
 
     <div class="tool-card">
-      <h3><app-icon name="tag" [size]="14" /> {{ 'Crear categoría' | t }}</h3>
+      <h2><app-icon name="tag" [size]="14" /> {{ 'Crear categoría' | t }}</h2>
       <label>
         {{ 'Nombre de la categoría' | t }}
         <input type="text" maxlength="80" [attr.placeholder]="'p. ej. Recursos profesionales' | t"

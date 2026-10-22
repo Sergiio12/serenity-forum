@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -39,6 +39,7 @@ import { DigestRunComponent } from './digest-run.component';
 import { SearchReindexComponent } from './search-reindex.component';
 import { WordFiltersComponent } from './word-filters.component';
 import { AdminRecordsComponent } from './admin-records.component';
+import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
 import { problemMessage } from '../../core/problem-detail';
 import { TPipe } from '../../core/i18n/t.pipe';
@@ -91,6 +92,7 @@ export const ADMIN_TABS = [
 })
 export class AdminComponent {
   private readonly i18n = inject(I18nService);
+  private readonly pageTitle = inject(PageTitleStrategy);
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
@@ -180,15 +182,22 @@ export class AdminComponent {
 
 
   constructor() {
+    // «Estructura del foro · Administración — Serenity»: the open tab names the page (U-69).
+    effect(() => {
+      const tab = ADMIN_TABS.find((entry) => entry.id === this.activeTab());
+      this.pageTitle.setSection(tab ? { label: tab.label } : null);
+    });
     void this.searchMembers();
     void this.loadGroups();
     void this.loadSiteConfig();
     // `/admin?pestana=seguridad` opens that tab: a refresh or a pasted link
     // lands where the administrator was, not on the member list.
     const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('pestana');
+    // Set directly, not through `selectTab`: navigating while the page is
+    // being activated would cancel the navigation that opened it (U-69).
     const tab = ADMIN_TABS.find((entry) => entry.slug === requested);
     if (tab && tab.id !== 'users') {
-      this.selectTab(tab.id);
+      this.openTab(tab.id);
     }
   }
 
@@ -477,14 +486,20 @@ export class AdminComponent {
     });
   }
 
+  /** Opens a tab from a click: the address bar follows (`?pestana=`). */
   selectTab(tab: (typeof this.tabs)[number]['id']): void {
-    this.activeTab.set(tab);
+    this.openTab(tab);
     const slug = ADMIN_TABS.find((entry) => entry.id === tab)?.slug ?? null;
     void this.router.navigate([], {
       queryParams: { pestana: tab === 'users' ? null : slug },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  /** Shows a tab and loads what it lists; the address bar is not touched. */
+  private openTab(tab: (typeof this.tabs)[number]['id']): void {
+    this.activeTab.set(tab);
     if (tab === 'security' && this.invites().length === 0 && this.auditEntries().length === 0) {
       void this.loadSecurity();
     }

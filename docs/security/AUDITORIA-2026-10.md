@@ -977,6 +977,18 @@ ancla; no se interpreta ni se escribe en el DOM. Sin API, sin claves nuevas ni d
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Quincuagésima segunda pasada (2026-10-22, v2.143.0): títulos y esquema
+
+Alcance: `PageTitleStrategy` compone el título con claves del catálogo (`tk`) o con el título de una
+etiqueta que viene de la API y pasa por `Title.setTitle` (texto, no HTML); la URL solo se compara.
+Abrir la pestaña de `?pestana=` sin navegar no cambia qué pestañas ve cada cual: `visibleTabs` sigue
+filtrando por permiso y la API sigue siendo la autoridad. Los cambios de nivel de título son solo
+semánticos. Sin API ni dependencias. `npm audit --omit=dev` 0 (última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

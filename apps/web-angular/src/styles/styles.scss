@@ -696,7 +696,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-bright)
   color: var(--text-faint);
   padding: 2.6rem 1rem;
 
-  h3 {
+  /* El nivel lo pone cada pantalla (h1 si es toda la página, h2 bajo su
+     título); el aspecto es el mismo (U-70). */
+  :is(h1, h2, h3) {
     color: var(--text-soft);
     margin-top: 0.6rem;
     font-family: var(--font-display);

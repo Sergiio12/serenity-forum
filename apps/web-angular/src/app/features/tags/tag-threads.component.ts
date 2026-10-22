@@ -14,6 +14,7 @@ import { TagChipComponent } from '../../shared/tag-chip/tag-chip.component';
 import { ThreadIconsComponent } from '../../shared/thread-icons/thread-icons.component';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
+import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
@@ -33,6 +34,7 @@ import { IllustrationComponent } from '../../shared/illustration/illustration.co
 export class TagThreadsComponent implements OnInit {
   private readonly api = inject(ForumApi);
   private readonly i18n = inject(I18nService);
+  private readonly pageTitle = inject(PageTitleStrategy);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
@@ -79,7 +81,11 @@ export class TagThreadsComponent implements OnInit {
         error: () => undefined,
       });
       this.api.tagBySlug(this.slug()).subscribe({
-        next: (tag) => this.tag.set(tag),
+        next: (tag) => {
+          this.tag.set(tag);
+          // «ansiedad · Etiqueta — Serenity»: the tag names the page (U-69).
+          this.pageTitle.setSection({ label: tag.title, literal: true });
+        },
         // The card is only the title: without it the page still works with
         // «#slug»; a 404, though, means there is nothing to list.
         error: (error) => {

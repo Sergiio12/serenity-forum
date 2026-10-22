@@ -1,5 +1,5 @@
 import { LowerCasePipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -30,6 +30,7 @@ import { BanDetailDialogComponent } from './ban-detail-dialog.component';
 import { NotificationStore } from '../../core/notification-store';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
+import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 
 type QueueFilter = ReportStatus | 'ALL';
 type BanTab = 'overview' | 'reports' | 'quarantine' | 'safety' | 'bans' | 'appeals' | 'isolations' | 'log';
@@ -85,6 +86,7 @@ export function visibleTabs(can: (key: string) => boolean): readonly (typeof MOD
 })
 export class ModerationComponent {
   private readonly i18n = inject(I18nService);
+  private readonly pageTitle = inject(PageTitleStrategy);
   private readonly api = inject(ForumApi);
   private readonly moderationApi = inject(ModerationApi);
   private readonly toast = inject(FeedbackService);
@@ -207,6 +209,11 @@ export class ModerationComponent {
 
   constructor() {
     this.injectorCleanup();
+    // «Sanciones · Moderación — Serenity»: the open tab names the page (U-69).
+    effect(() => {
+      const tab = MODERATION_TABS.find((entry) => entry.id === this.activeTab());
+      this.pageTitle.setSection(tab ? { label: tab.label } : null);
+    });
     // The dashboard reads the audit: a delegate without that key lands on
     // the first tab they hold instead of a 403 (B-72).
     const landing = this.tabs()[0]?.id ?? 'overview';
@@ -219,10 +226,14 @@ export class ModerationComponent {
     // `/moderacion?pestana=denuncias` opens that tab: the navigation badge,
     // a refresh and a link pasted to a colleague land on the queue, not on
     // the dashboard. A tab the member cannot open falls back to the landing.
+    // Set directly, without `selectTab`: a navigation started while this page
+    // is being activated supersedes the one that opened it, and when the URL
+    // is the same it is skipped, so the original never ends (no NavigationEnd:
+    // no title, no focus, no meta description) (U-69).
     const tab = this.tabs().find((entry) => entry.slug === query.get('pestana'));
     const opening = tab?.id ?? landing;
     if (opening !== 'overview') {
-      this.selectTab(opening);
+      this.openTab(opening);
     }
     // `/moderacion?miembro=nombre` opens the dossier straight away: profiles
     // and the admin console link here instead of asking the staff to retype.
@@ -255,14 +266,20 @@ export class ModerationComponent {
     return tab === 'reports' || tab === 'quarantine' || tab === 'appeals' || tab === 'safety';
   }
 
+  /** Opens a tab from a click: the address bar follows (`?pestana=`). */
   selectTab(tab: BanTab): void {
-    this.activeTab.set(tab);
+    this.openTab(tab);
     const slug = MODERATION_TABS.find((entry) => entry.id === tab)?.slug ?? null;
     void this.router.navigate([], {
       queryParams: { pestana: tab === 'overview' ? null : slug },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  /** Shows a tab and loads what it lists; the address bar is not touched. */
+  private openTab(tab: BanTab): void {
+    this.activeTab.set(tab);
     if (tab === 'log') {
       this.loadLog();
     }

@@ -191,6 +191,14 @@ describe('Registro de moderación y cuarentena', () => {
     expect(component.contexts()['nube_tinta'].warningPoints).toBe(2);
   });
 
+  it('abrir desde «?pestana=» no navega: una navegación durante la activación cancelaría la que abrió la página (U-69)', () => {
+    const navigate = jest.spyOn(Router.prototype, 'navigate').mockResolvedValue(true);
+    const component = setup({ pestana: 'cuarentena' });
+    expect(component.activeTab()).toBe('quarantine');
+    expect(navigate).not.toHaveBeenCalled();
+    navigate.mockRestore();
+  });
+
   it('«/moderacion?pestana=cuarentena» abre esa pestaña y cambiar de pestaña reescribe la dirección', () => {
     const component = setup({ pestana: 'cuarentena' });
     const router = TestBed.inject(Router);

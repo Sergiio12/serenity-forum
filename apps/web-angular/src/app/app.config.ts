@@ -1,12 +1,15 @@
 import { ApplicationConfig, inject, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions } from '@angular/router';
+import {
+  TitleStrategy, provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions,
+} from '@angular/router';
 
 import { authInterceptor } from './core/auth.interceptor';
 import { apiErrorInterceptor } from './core/api-error.interceptor';
 import { languageInterceptor } from './core/language.interceptor';
 import { routes } from './app.routes';
 import { I18nService } from './core/i18n/i18n.service';
+import { PageTitleStrategy } from './core/i18n/page-title.strategy';
 
 /** Root application configuration: routing + HTTP with the auth interceptor. */
 export const appConfig: ApplicationConfig = {
@@ -17,6 +20,8 @@ export const appConfig: ApplicationConfig = {
     // El diccionario del idioma elegido llega antes del primer pintado: un
     // visitante en español no descarga ninguno (ADR 0026, v2.128.0).
     provideAppInitializer(() => inject(I18nService).whenReady()),
+    // Título de cada ruta en el idioma de la interfaz (U-69).
+    { provide: TitleStrategy, useExisting: PageTitleStrategy },
     provideRouter(
       routes,
       withComponentInputBinding(),

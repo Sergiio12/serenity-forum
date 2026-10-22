@@ -243,6 +243,22 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   escritorio no cambia. `make ui-states` lo mide (`target-size`).
 - Las filas de hilo llevan **vista previa** en dos líneas (`.thread-excerpt` / `.row-excerpt`,
   68 ch, `--text-muted`) cuando la API la da; si no la da, la fila no reserva sitio.
+- **Cambiar de página** (2.4.3, 4.1.3): `RouteFocusService` enfoca `<main>` sin desplazar y lee el
+  título en `#route-announcer` en cada navegación que cambia de ruta; cambiar solo la consulta o el
+  ancla no lo hace. Un componente que enfoca algo concreto al cargar lo hace después y gana (U-68).
+- **Título de la página**: `app.routes.ts` declara el nombre en castellano (`title: tk('Miembros')`) y
+  `PageTitleStrategy` lo traduce y añade « — Serenity». Una página con secciones (pestaña de consola,
+  etiqueta) llama a `pageTitle.setSection({ label })` y queda «Sanciones · Moderación — Serenity»; la
+  sección muere con la siguiente navegación. Las páginas con título propio (hilo, perfil, foro) usan
+  `Title.setTitle`. **Nunca navegar desde el constructor o `ngOnInit`** hacia la misma dirección: la
+  navegación que está activando la página se cancela y la nueva se omite, así que no hay
+  `NavigationEnd` (ni título, ni foco, ni meta). Abrir una pestaña desde `?pestana=` fija la señal
+  directamente (U-69).
+- **Esquema de títulos** (1.3.1, 2.4.6): un `h1` por página, el primero del DOM, y sin saltos hacia
+  abajo. Los rótulos del pie son `h2`; el lateral del perfil va después de la portada en el DOM y a la
+  izquierda por `order`; un estado vacío es `h1` si es toda la página y `h2` bajo el título;
+  los formularios de una consola («Crear subforo», «Nuevo aislamiento») son `h2`. `make ui-states`
+  lo mide (`outline`) (U-70).
 
 ## Licencias
 

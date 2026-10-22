@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -25,6 +25,7 @@ import { renderRichText } from '../../shared/rich-text';
 import { saveTextFile } from '../../shared/download';
 import { AccountDeletionComponent } from './account-deletion.component';
 import { EmailDigestComponent } from './email-digest.component';
+import { PageTitleStrategy } from '../../core/i18n/page-title.strategy';
 import { I18nService, LANGS, tk } from '../../core/i18n/i18n.service';
 import { LanguagePreferenceService } from '../../core/i18n/language-preference.service';
 import { TPipe } from '../../core/i18n/t.pipe';
@@ -70,6 +71,7 @@ export class SettingsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(FeedbackService);
   readonly i18n = inject(I18nService);
+  private readonly pageTitle = inject(PageTitleStrategy);
   readonly languagePreference = inject(LanguagePreferenceService);
   readonly languages = LANGS;
   private readonly confirm = inject(ConfirmService);
@@ -151,6 +153,14 @@ export class SettingsComponent implements OnInit {
   readonly ignoredMembers = signal<MemberCard[]>([]);
   readonly exporting = signal(false);
   private readonly ignore = inject(IgnoreService);
+
+  constructor() {
+    // «Privacidad · Ajustes — Serenity»: the open tab names the page (U-69).
+    effect(() => {
+      const tab = this.tabs.find((entry) => entry.id === this.tab());
+      this.pageTitle.setSection(tab ? { label: tab.label } : null);
+    });
+  }
 
   ngOnInit(): void {
     if (!this.auth.isAuthenticated()) {

@@ -574,7 +574,7 @@
 @if (activeTab() === 'isolations') {
   <section class="card isolation-form">
     <div class="card-body">
-      <h3><app-icon name="users" [size]="14" /> {{ 'Nuevo aislamiento' | t }}</h3>
+      <h2><app-icon name="users" [size]="14" /> {{ 'Nuevo aislamiento' | t }}</h2>
       <p class="muted">{{ 'El miembro aislado no podrá reaccionar a los mensajes del perfil objetivo, escribir en su muro ni escribirle por mensaje privado, hasta que se retire.' | t }}</p>
       <div class="isolation-fields">
         <input type="text" maxlength="30" [attr.placeholder]="'Miembro aislado' | t" [attr.aria-label]="'Miembro aislado' | t"

@@ -4,6 +4,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.143.0] — 2026-10-22
+
+### Añadido
+
+- **El título de la página sigue al idioma y a la sección abierta** (U-69): `PageTitleStrategy`
+  traduce los `title:` de las rutas («Members — Serenity») y antepone la pestaña de una consola o
+  la etiqueta («Sanciones · Moderación — Serenity», «ansiedad · Etiqueta — Serenity»), así el
+  historial y el anuncio de U-68 distinguen cada pantalla. Diez nombres de página nuevos en el
+  diccionario inglés. `make ui-states` mide además el esquema de títulos (`outline`).
+
+### Corregido
+
+- **Volver atrás a una pestaña de moderación o administración no terminaba la navegación**: el
+  constructor navegaba a la misma dirección para fijar `?pestana=`, Angular cancelaba la
+  navegación en curso y omitía la nueva, y no llegaba `NavigationEnd` (sin título, sin foco, sin
+  meta description). La pestaña se abre ahora sin navegar (U-69).
+- **Esquema de títulos** (U-70): rótulos del pie en `h2`, portada del perfil antes que el lateral
+  en el DOM, estados vacíos y formularios de consola al nivel que les toca; 0 saltos en 45 rutas.
+
 ## [2.142.1] — 2026-10-22
 
 ### Corregido

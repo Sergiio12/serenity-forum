@@ -74,6 +74,9 @@ Cinco guiones de Node sobre un Chromium sin cabeza:
   recorre además cada ruta con Tab (**`focus-obscured`**, WCAG 2.4.11): el control que al
   recibir el foco queda bajo la cabecera pegajosa o bajo la barra inferior; se eximen las
   áreas de texto (el navegador trae el cursor, no la caja) y lo más alto que el hueco libre.
+  Al primer ancho mira el **esquema de títulos** de cada ruta (**`outline`**, WCAG 1.3.1,
+  2.4.6): un solo `h1`, que va el primero, y ningún salto de nivel hacia abajo (`h2 → h4`);
+  cuenta el pie, porque el lector lo lista con los demás, y solo los títulos visibles.
   Al final hace una pasada de **reflujo** (WCAG 1.4.10): a 320 px
   con la letra por defecto, a 390 px con la letra del navegador a 20 px y a 768 px
   con la letra a 24 px, ninguna ruta puede desplazarse en horizontal; si lo hace,

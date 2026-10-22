@@ -2082,5 +2082,15 @@
   "Para crear la cuenta marca las dos casillas: las normas y la edad.": "To create the account tick both boxes: the rules and your age.",
   "Respuesta publicada.": "Reply published.",
   "Publicado en el muro.": "Posted on the wall.",
-  "respuestas: {n}; participantes: {p}; vistas: {v}; reacciones: {r}": "replies: {n}; participants: {p}; views: {v}; reactions: {r}"
+  "respuestas: {n}; participantes: {p}; vistas: {v}; reacciones: {r}": "replies: {n}; participants: {p}; views: {v}; reactions: {r}",
+  "Activar cuenta": "Activate account",
+  "Baja del resumen": "Digest unsubscribe",
+  "Confirmar correo": "Confirm email",
+  "Etiqueta": "Tag",
+  "Hilo": "Thread",
+  "Nueva contraseña": "New password",
+  "Perfil": "Profile",
+  "Página no encontrada": "Page not found",
+  "Recuperar contraseña": "Recover password",
+  "Recurso": "Resource"
 }

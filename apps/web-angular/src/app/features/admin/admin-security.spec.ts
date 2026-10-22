@@ -144,6 +144,13 @@ describe('AdminComponent — seguridad', () => {
     expect(navigations).toEqual([{ pestana: 'estructura' }, { pestana: null }]);
   });
 
+  it('abrir desde «?pestana=» no navega: una navegación durante la activación cancelaría la que abrió la página (U-69)', () => {
+    const navigate = jest.spyOn(Router.prototype, 'navigate').mockResolvedValue(true);
+    expect(setup({ pestana: 'estructura' }).activeTab()).toBe('forums');
+    expect(navigate).not.toHaveBeenCalled();
+    navigate.mockRestore();
+  });
+
   it('una pestaña desconocida en la URL deja la lista de miembros', () => {
     expect(setup({ pestana: 'inventada' }).activeTab()).toBe('users');
     expect(securityLoads).toBe(0);
