@@ -1,4 +1,4 @@
-import { revealAndFocus } from './reveal-focus';
+import { revealAndFocus, rowNeighbours } from './reveal-focus';
 
 describe('revealAndFocus', () => {
   afterEach(() => { document.body.innerHTML = ''; });
@@ -20,5 +20,22 @@ describe('revealAndFocus', () => {
     revealAndFocus('x');
     expect(document.getElementById('x')!.getAttribute('tabindex')).toBe('0');
     expect(revealAndFocus('nada')).toBeNull();
+  });
+
+  it('con scroll: false enfoca sin desplazar', () => {
+    document.body.innerHTML = '<article id="row-2">Fila</article>';
+    const row = document.getElementById('row-2')!;
+    const scroll = jest.fn();
+    row.scrollIntoView = scroll;
+    revealAndFocus('row-2', { scroll: false });
+    expect(document.activeElement).toBe(row);
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('rowNeighbours: la propia fila, la siguiente y la anterior, en ese orden', () => {
+    expect(rowNeighbours(['a', 'b', 'c'], 'b')).toEqual(['b', 'c', 'a']);
+    expect(rowNeighbours(['a', 'b', 'c'], 'c')).toEqual(['c', 'b']);
+    expect(rowNeighbours(['a'], 'a')).toEqual(['a']);
+    expect(rowNeighbours(['a', 'b'], 'z')).toEqual([]);
   });
 });

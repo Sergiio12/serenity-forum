@@ -213,6 +213,12 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   (`shared/focus-on-show/reveal-focus.ts`), que también sirve para los saltos a `#post-…`. Un botón
   no contiene bloques (`<dl>`, `<div>`): si su contenido visual es una tabla de cifras, lleva un
   `aria-label` legible y el contenido `aria-hidden` (U-64).
+- **Después de actuar sobre una fila** (2.4.3, 4.1.3): cuando una acción confirmada quita una fila
+  de una lista (resolver, descartar, levantar, retirar) o la vuelve a pintar, el botón que tenía el
+  foco desaparece y el diálogo no tiene a dónde devolverlo. Se anuncia el resultado por
+  `FeedbackService` y el foco va a la misma fila si sigue, a la siguiente o a la anterior
+  (`rowNeighbours` + `revealAndFocus(id, { scroll: false })`), y a la pestaña o cabecera de la
+  sección si no queda ninguna. Las filas llevan un id estable (`report-<id>`, `ban-<id>`…) (U-65).
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que

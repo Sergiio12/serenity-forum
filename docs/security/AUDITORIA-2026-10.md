@@ -922,6 +922,19 @@ mapa con cifras numéricas. Sin API ni dependencias. `npm audit --omit=dev` 0. S
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima octava pasada (2026-10-22, v2.141.27): foco tras actuar en la consola
+
+Alcance: ids de fila construidos con el id numérico de la entidad (`report-7`, `ban-3`…), nunca con
+texto de usuario; `rowNeighbours` y `settleRowFocus` solo enfocan elementos ya presentes en el
+documento; el selector de respaldo apunta a la pestaña activa de la propia consola. Seis mensajes de
+éxito con texto fijo del catálogo. Las acciones siguen exigiendo confirmación y la autoridad sigue en
+la API (`PermissionService`): la mejora solo afecta a qué ocurre en el navegador tras el 2xx. Sin API
+ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.27] — 2026-10-22
+
+### Corregido
+
+- **Actuar en la consola de moderación con teclado o lector** (U-65, WCAG 2.4.3 / 4.1.3): al resolver
+  o descartar una denuncia, levantar una sanción, resolver una apelación o retirar un aislamiento se
+  anuncia el resultado («Denuncia descartada.», «Sanción levantada.», …) y el foco pasa a la fila
+  siguiente —o a la pestaña activa si la lista queda vacía— en vez de caer al principio de la página.
+  Lo mismo para aprobar o rechazar un mensaje en cuarentena y el cierre en lote.
+
 ## [2.141.26] — 2026-10-22
 
 ### Corregido

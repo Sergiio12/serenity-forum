@@ -143,7 +143,7 @@
       <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>{{ 'No hay mensajes pendientes de revisión.' | t }}</p></div>
     }
     @for (item of quarantine(); track item.postId) {
-      <article class="report-card quarantine-card">
+      <article class="report-card quarantine-card" [id]="'quarantine-' + item.postId">
         <header class="report-head">
           <span class="status-badge pending">{{ 'EN REVISIÓN' | t }}</span>
           @if (item.sensitiveContent) {
@@ -253,7 +253,7 @@
       </div>
     }
     @for (report of page.items; track report.id) {
-      <article class="report-card" [class.resolved]="report.status !== 'OPEN'"
+      <article class="report-card" [id]="'report-' + report.id" [class.resolved]="report.status !== 'OPEN'"
                [class.selected]="isSelected(report.id)">
         <header>
           @if (report.status === 'OPEN') {
@@ -401,7 +401,7 @@
         </thead>
         <tbody>
           @for (ban of page.items; track ban.id) {
-            <tr [class.inactive]="ban.liftedAt">
+            <tr [id]="'ban-' + ban.id" [class.inactive]="ban.liftedAt">
               <td>
                 <span class="member-cell">
                   <app-avatar [username]="ban.username" [avatarUrl]="ban.avatarUrl" [size]="28" />
@@ -494,7 +494,7 @@
         <div class="empty-state"><span class="empty-icon"><app-icon name="check" [size]="20" /></span><p>{{ 'No hay apelaciones en este estado.' | t }}</p></div>
       } @else {
       @for (appeal of page.items; track appeal.id) {
-        <article class="report-card appeal-card" [class.resolved]="appeal.status !== 'PENDING'">
+        <article class="report-card appeal-card" [id]="'appeal-' + appeal.id" [class.resolved]="appeal.status !== 'PENDING'">
           <header>
             <span class="state-badge" [class.active]="appeal.status === 'PENDING'"
                   [class.lifted]="appeal.status === 'ACCEPTED'"
@@ -607,7 +607,7 @@
         </thead>
         <tbody>
           @for (iso of list; track iso.id) {
-            <tr>
+            <tr [id]="'isolation-' + iso.id">
               <td>
                 <span class="member-cell">
                   <app-avatar [username]="iso.username" [avatarUrl]="iso.avatarUrl" [size]="28" />

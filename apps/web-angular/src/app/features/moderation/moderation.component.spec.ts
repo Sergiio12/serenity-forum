@@ -107,6 +107,8 @@ describe('ModerationComponent — cola de denuncias', () => {
             // the dashboard feed («actividad reciente del equipo»)
             moderationLog: () => of({ items: [], page: 0, size: 8, totalElements: 0, totalPages: 0 }),
             reports: () => of(page),
+            resolveReport: () => of(undefined),
+            dismissReport: () => of(undefined),
             bans: () => of({ items: [], page: 0, size: 15, totalElements: 0, totalPages: 0 }),
             recentWarnings: () => warningsFail
               ? throwError(() => ({ status: 403 }))
@@ -464,6 +466,54 @@ describe('ModerationComponent — cola de denuncias', () => {
     const rendered = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(rendered).toContain('contenido eliminado');
     expect(rendered).not.toContain('Ver mensaje');
+  });
+
+  it('al descartar una denuncia anuncia el resultado y el foco pasa a la siguiente fila (U-65)', async () => {
+    jest.useFakeTimers();
+    const component = setup();
+    component.selectTab('reports');
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    const first = component.reports()!.items[0];
+    const opener = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#report-' + first.id + ' button')!;
+    opener.focus();
+
+    await component.dismiss(first);
+    fixture.detectChanges();
+    jest.advanceTimersByTime(100);
+
+    expect(toasts).toEqual(['Denuncia descartada.']);
+    expect(component.reports()!.items.map((item) => item.id)).toEqual([2, 3]);
+    expect(document.activeElement?.id).toBe('report-2');
+    fixture.nativeElement.remove();
+    jest.useRealTimers();
+  });
+
+  it('al resolver la última denuncia el foco vuelve a la pestaña activa, nunca a <body>', async () => {
+    jest.useFakeTimers();
+    const only = buildReport(5, 'OPEN');
+    const component = setup(true, { items: [only], page: 0, size: 15, totalElements: 1, totalPages: 1 });
+    component.selectTab('reports');
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+
+    await component.resolve(only);
+    fixture.detectChanges();
+    jest.advanceTimersByTime(100);
+
+    expect(toasts).toEqual(['Denuncia resuelta.']);
+    expect(component.reports()!.items).toEqual([]);
+    expect(document.activeElement?.getAttribute('role')).toBe('tab');
+    expect(document.activeElement?.getAttribute('aria-selected')).toBe('true');
+    fixture.nativeElement.remove();
+    jest.useRealTimers();
+  });
+
+  it('una confirmación cancelada no cierra la denuncia ni anuncia nada', async () => {
+    const component = setup(false);
+    await component.dismiss(component.reports()!.items[0]);
+    expect(component.reports()!.items).toHaveLength(3);
+    expect(toasts).toEqual([]);
   });
 
   it('vacia la selección al recargar la cola', () => {
