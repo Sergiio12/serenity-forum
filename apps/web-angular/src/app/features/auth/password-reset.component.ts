@@ -11,6 +11,7 @@ import { passwordProblem } from '../../core/password-policy';
 import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** Which half of the recovery this page serves: asking for the mail, or using its link. */
 export type PasswordResetMode = 'request' | 'confirm';
@@ -26,7 +27,7 @@ export type PasswordResetMode = 'request' | 'confirm';
 @Component({
   selector: 'app-password-reset',
   standalone: true,
-  imports: [TPipe, FormsModule, RouterLink, AppIconComponent, IllustrationComponent],
+  imports: [BusyDirective, TPipe, FormsModule, RouterLink, AppIconComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth.scss',
   template: `
@@ -54,7 +55,7 @@ export type PasswordResetMode = 'request' | 'confirm';
                        [ngModel]="identifier()" (ngModelChange)="identifier.set($event)" required />
               </div>
               @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
-              <button class="btn btn-primary btn-block" type="submit" [disabled]="sending() || !identifier().trim()">
+              <button class="btn btn-primary btn-block" type="submit" [appBusy]="sending()" [disabled]="!identifier().trim()">
                 {{ sending() ? ('Enviando…' | t) : ('Enviarme el enlace' | t) }}
               </button>
             </form>
@@ -75,7 +76,7 @@ export type PasswordResetMode = 'request' | 'confirm';
                 <span class="field-hint" id="password-hint">{{ 'De 10 a 72 caracteres, con mayúscula, minúscula y número; sin tu nombre de usuario dentro.' | t }}</span>
               </div>
               @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
-              <button class="btn btn-primary btn-block" type="submit" [disabled]="sending() || !password()">
+              <button class="btn btn-primary btn-block" type="submit" [appBusy]="sending()" [disabled]="!password()">
                 {{ sending() ? ('Guardando…' | t) : ('Guardar y entrar de nuevo' | t) }}
               </button>
             </form>

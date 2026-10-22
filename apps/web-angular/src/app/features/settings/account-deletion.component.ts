@@ -9,6 +9,7 @@ import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * «Eliminar mi cuenta» (ADR 0018). Asking is not leaving: the account keeps
@@ -19,7 +20,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-account-deletion',
   standalone: true,
-  imports: [TPipe, FormsModule, RouterLink, AppIconComponent],
+  imports: [BusyDirective, TPipe, FormsModule, RouterLink, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="settings-block account-deletion">
@@ -28,7 +29,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
         <p class="muted" role="status">
           {{ 'Pediste la baja. Tu cuenta se eliminará el' | t }} <strong>{{ dayLabel(day) }}</strong>{{ '; hasta entonces todo sigue igual y puedes cambiar de idea con un clic.' | t }}
         </p>
-        <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="cancel()">
+        <button class="btn btn-primary" type="button" [appBusy]="busy()" (click)="cancel()">
           {{ busy() ? ('Un momento…' | t) : ('Cancelar la baja y quedarme' | t) }}
         </button>
       } @else if (!open()) {
@@ -59,7 +60,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
           </label>
         }
         <div class="deletion-actions">
-          <button class="btn btn-danger" type="button" [disabled]="busy() || !password()" (click)="request()">
+          <button class="btn btn-danger" type="button" [appBusy]="busy()" [disabled]="!password()" (click)="request()">
             {{ busy() ? ('Enviando…' | t) : ('Pedir la baja (se aplica en 14 días)' | t) }}
           </button>
           <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="close()">{{ 'Mejor no' | t }}</button>

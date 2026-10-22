@@ -9,6 +9,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * Full-screen gate shown to sanctioned members while their ban is in force:
@@ -19,7 +20,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-sanction-gate',
   standalone: true,
-  imports: [CrisisLineComponent, AppIconComponent, FocusOnShowDirective, TPipe],
+  imports: [BusyDirective, CrisisLineComponent, AppIconComponent, FocusOnShowDirective, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="gate-backdrop">
@@ -136,7 +137,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
                   {{ appealBox().length }}/1000
                 </span>
                 <button class="btn btn-primary" type="submit"
-                        [disabled]="sending() || appealBox().trim().length < 10">
+                        [appBusy]="sending()" [disabled]="appealBox().trim().length < 10">
                   {{ sending() ? ('Enviando…' | t) : ('Enviar apelación' | t) }}
                 </button>
               </div>

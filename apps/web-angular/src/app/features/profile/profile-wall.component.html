@@ -6,7 +6,7 @@
                        [label]="'Mensaje para el perfil de {name}' | t: { name: username() }"
                        [placeholder]="'Escribe algo en el perfil de {name}…' | t: { name: username() }" />
       <button class="btn btn-primary btn-sm" type="button"
-              [disabled]="sending() || composer().trim().length === 0" (click)="publish()">
+              [appBusy]="sending()" [disabled]="composer().trim().length === 0" (click)="publish()">
         {{ sending() ? ('Publicando…' | t) : ('Publicar' | t) }}
       </button>
     </div>

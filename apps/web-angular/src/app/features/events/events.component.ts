@@ -15,6 +15,7 @@ import { MemberHoverDirective } from '../../shared/member-hover/member-hover.dir
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 interface CalendarMonth {
   year: number;
@@ -30,7 +31,7 @@ interface CalendarMonth {
 @Component({
   selector: 'app-events',
   standalone: true,
-  imports: [TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent, MemberHoverDirective, IllustrationComponent],
+  imports: [BusyDirective, TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent, MemberHoverDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './events.component.html',
   styleUrl: './events.component.scss',

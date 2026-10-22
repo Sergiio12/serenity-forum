@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.146.0] — 2026-10-22
+
+### Añadido
+
+- **Los botones que envían se ocupan en vez de deshabilitarse** (U-74): `appBusy` muestra el giro,
+  lo anuncia (`aria-busy`) y traga el clic mientras la petición está en vuelo, pero el foco no se
+  pierde: si el envío falla, quien usa teclado o lector sigue en el botón. 30 botones (respuesta,
+  mensaje, hilo nuevo, acceso, registro, denuncia, aviso, muro, apelación, consolas…).
+
+### Corregido
+
+- **Registro de moderación** (U-74): los filtros ya no desaparecen cuando no hay coincidencias y la
+  acción preajustada desde una tarjeta del resumen se ve en el selector. La pestaña vive en
+  `ModerationLogComponent`.
+
 ## [2.145.0] — 2026-10-22
 
 ### Añadido

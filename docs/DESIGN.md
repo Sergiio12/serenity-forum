@@ -195,6 +195,15 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   repite la misma petición sin recargar— además del aviso. Nunca una pantalla vacía ni un aviso solo
   (U-72). `make ui-outages` lo comprueba ruta a ruta. Un **formulario que edita valores existentes**
   (configuración del foro) no se muestra hasta tenerlos: guardarlo a ciegas los borraría (U-73).
+- **Ocupado, no deshabilitado**: el botón que envía lleva `[appBusy]="sending()"` (giro, `aria-busy`,
+  clic tragado) y nunca `[disabled]` por el envío: un botón deshabilitado suelta el foco al `<body>` y,
+  si la petición falla, quien usa teclado o lector pierde el sitio. `[disabled]` queda para la
+  validación («nada que enviar»). Los botones secundarios que comparten la bandera (Cancelar, Cerrar)
+  sí se deshabilitan: dos giros a la vez confunden. Los atajos (Ctrl+Enter) comprueban `sending()`
+  antes de repetir (U-74).
+- **Un filtro sin coincidencias no esconde los filtros**: el estado vacío dice que son los filtros
+  («Ninguna acción coincide con los filtros.») y «Quitar filtros» sigue a mano (U-74). En un `<select>`
+  el valor se fija con `[selected]` en cada `<option>`, no con `[value]` en el `select` (U-74).
 - **Precarga medida, no por defecto**: solo las rutas del camino de lectura (`data.preload`: portada,
   foro, hilo, perfil) se descargan en un rato libre del navegador, y nunca con ahorro de datos, 2G o
   `prefers-reduced-data`; lo que solo ve una parte de la gente (puerta de sanción) va en `@defer`.

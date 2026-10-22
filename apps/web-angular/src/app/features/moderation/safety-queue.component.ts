@@ -19,6 +19,7 @@ import { PaginationComponent } from '../../shared/pagination/pagination.componen
 import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** What the reviewer can record, in the order the team reads them. */
 export const SAFETY_OUTCOMES: ReadonlyArray<{ value: SafetyOutcome; label: string; hint: string }> = [
@@ -50,7 +51,7 @@ const CONTENT_LABEL: Record<SafetySignal['contentType'], string> = {
 @Component({
   selector: 'app-safety-queue',
   standalone: true,
-  imports: [FormsModule, RouterLink, AvatarComponent, AppIconComponent, MemberHoverDirective, PaginationComponent,
+  imports: [BusyDirective, FormsModule, RouterLink, AvatarComponent, AppIconComponent, MemberHoverDirective, PaginationComponent,
     RelativeTimePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './safety-queue.component.html',

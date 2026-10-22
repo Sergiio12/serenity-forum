@@ -25,6 +25,7 @@ import { renderRichText } from '../../shared/rich-text';
 import { likeSummary, xenDate } from './profile-format';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * Public wall of a member profile (XenForo profile posts): the composer, the
@@ -36,7 +37,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-profile-wall',
   standalone: true,
-  imports: [TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, MemberHoverDirective,
+  imports: [BusyDirective, TPipe, AppIconComponent, RouterLink, FormsModule, AvatarComponent, RankBadgeComponent, MemberHoverDirective,
     PostEditorComponent, ReportDialogComponent, FocusOnShowDirective, ReturnFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-wall.component.html',

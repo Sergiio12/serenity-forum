@@ -17,6 +17,7 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 const EMPTY_PAGE: Page<ForumResource> = {
   items: [],
@@ -34,7 +35,7 @@ const EMPTY_PAGE: Page<ForumResource> = {
 @Component({
   selector: 'app-resources',
   standalone: true,
-  imports: [TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent,
+  imports: [BusyDirective, TPipe, FormsModule, RouterLink, AvatarComponent, BreadcrumbsComponent, AppIconComponent,
     MemberHoverDirective, RelativeTimePipe, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './resources.component.html',

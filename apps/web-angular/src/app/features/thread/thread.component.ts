@@ -62,6 +62,7 @@ import {
 import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** Backup poll for new replies; the live channel is the fast path. */
 const POLL_EVERY_MS = 60000;
@@ -78,7 +79,7 @@ const REPLY_MAX_LENGTH = 20000;
 @Component({
   selector: 'app-thread',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
+  imports: [BusyDirective, TPipe, CrisisLineComponent, RouterLink, FormsModule, AvatarComponent, PaginationComponent, RankBadgeComponent, RelativeTimePipe,
     ThreadMapComponent, ReactorsDialogComponent, ReportDialogComponent, WarnDialogComponent,
     ThreadDecorateDialogComponent, ThreadStaffToolsComponent, ThreadInlineModComponent, MenuKeysDirective,
     KeepOnScreenDirective, ReturnFocusDirective, LoadErrorComponent,
@@ -535,8 +536,8 @@ export class ThreadComponent implements OnDestroy, OnInit {
   sendReply(): void {
     const content = this.replyBox().trim();
     const current = this.thread();
-    if (!content || !current || this.replyTooLong()) {
-      return;
+    if (!content || !current || this.replyTooLong() || this.sending()) {
+      return; // Ctrl+Enter while a send is in flight must not send twice
     }
     this.sending.set(true);
     const sensitive = this.replySensitive();

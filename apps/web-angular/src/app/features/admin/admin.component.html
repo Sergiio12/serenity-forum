@@ -84,7 +84,7 @@
       <div class="draft-actions">
         <button class="btn btn-ghost" type="button" (click)="cancelSanction()">{{ 'Cancelar' | t }}</button>
         <button class="btn" [class.btn-danger]="pending.type !== 'warn'" [class.btn-primary]="pending.type === 'warn'"
-                type="button" [disabled]="saving()" (click)="applySanction()">
+                type="button" [appBusy]="saving()" (click)="applySanction()">
           <app-icon [name]="pending.type === 'ban' ? 'lock' : pending.type === 'mute' ? 'eye-off' : 'warn'" [size]="13" />
           {{ pending.type === 'ban' ? ('Suspender cuenta' | t) : pending.type === 'mute' ? ('Aplicar silencio' | t) : ('Enviar aviso' | t) }}
         </button>

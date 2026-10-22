@@ -29,6 +29,10 @@ describe('LoadErrorComponent', () => {
     fixture.componentInstance.busy.set(true);
     fixture.detectChanges();
     expect(el.querySelector('h1')?.textContent).toContain('No pudimos cargar el hilo');
-    expect((el.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
+    const retry = el.querySelector('button') as HTMLButtonElement;
+    expect(retry.disabled).toBe(false); // busy, not disabled: the button keeps the focus (U-74)
+    expect(retry.getAttribute('aria-busy')).toBe('true');
+    retry.click();
+    expect(fixture.componentInstance.retries).toBe(1);
   });
 });

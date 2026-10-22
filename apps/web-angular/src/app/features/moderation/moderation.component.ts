@@ -1,16 +1,16 @@
-import { LowerCasePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ForumApi } from '../../core/forum-api.service';
 import { ModerationApi } from '../../core/moderation-api.service';
-import { ACTION_LABELS, actionLabel, actionTone, reportCategory } from '../../shared/moderation-actions';
+import { reportCategory } from '../../shared/moderation-actions';
 import { RowFocus } from '../../shared/focus-on-show/row-focus';
 import { AuthStore } from '../../core/auth-store';
 import { FeedbackService } from '../../core/feedback.service';
 import { ConfirmService } from '../../core/confirm.service';
-import { Appeal, Ban, BulkReportAction, Isolation, LogEntry, MemberContext, ModerationOverview, Page,
+import { Appeal, Ban, BulkReportAction, Isolation, MemberContext, ModerationOverview, Page,
          RelatedAccount,
   QuarantinedPost, Report, ReportStatus, Warning } from
   '../../core/models/api.models';
@@ -28,6 +28,7 @@ import { TeamActivityComponent } from './team-activity.component';
 import { durationText, liveSeconds, remainingLabel } from './sanction-duration';
 import { NewBanDialogComponent } from './new-ban-dialog.component';
 import { BanDetailDialogComponent } from './ban-detail-dialog.component';
+import { ModerationLogComponent } from './moderation-log.component';
 import { NotificationStore } from '../../core/notification-store';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService, tk } from '../../core/i18n/i18n.service';
@@ -78,9 +79,9 @@ export function visibleTabs(can: (key: string) => boolean): readonly (typeof MOD
 @Component({
   selector: 'app-moderation',
   standalone: true,
-  imports: [NgTemplateOutlet, LowerCasePipe, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, LoadErrorComponent,
+  imports: [NgTemplateOutlet, FormsModule, RouterLink, BreadcrumbsComponent, PaginationComponent, LoadErrorComponent,
     RelativeTimePipe, AppIconComponent, AvatarComponent, MemberHoverDirective,
-    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TeamActivityComponent, TPipe],
+    SafetyQueueComponent, NewBanDialogComponent, BanDetailDialogComponent, TeamActivityComponent, ModerationLogComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation.component.html',
   styleUrl: './moderation.component.scss',
@@ -134,7 +135,6 @@ export class ModerationComponent {
 
   readonly filter = signal<QueueFilter>('OPEN');
   readonly reports = signal<Page<Report> | null>(null);
-  readonly log = signal<Page<LogEntry> | null>(null);
   readonly overview = signal<ModerationOverview | null>(null);
   /** The dashboard could not be read and there is nothing cached to show. */
   readonly overviewFailed = signal(false);
@@ -149,16 +149,8 @@ export class ModerationComponent {
   readonly warnings = signal<Warning[]>([]);
   readonly loading = signal(true);
   readonly reportPage = signal(0);
-  readonly logPage = signal(0);
+  /** Action filter of the «Registro» tab; a summary card can preset it. */
   readonly logAction = signal('');
-  readonly logModerator = signal('');
-  /** Every audited action is filterable: the list is the label table itself. */
-  readonly logActions = [
-    { value: '', label: tk('Todas las acciones') },
-    ...Object.entries(ACTION_LABELS)
-      .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => this.i18n.t(a.label).localeCompare(this.i18n.t(b.label))),
-  ];
   readonly banPage = signal(0);
   readonly appealPage = signal(0);
   readonly notes = signal<Record<number, string>>({});
@@ -195,9 +187,7 @@ export class ModerationComponent {
   readonly isolationTarget = signal('');
   readonly isolationReason = signal('');
 
-  readonly actionLabel = actionLabel;
   readonly reportCategory = reportCategory;
-  readonly actionTone = actionTone;
 
   /** Quarantined messages whose sensitive cover the reviewer lifted. */
   readonly revealedQuarantine = signal<ReadonlySet<number>>(new Set());
@@ -287,9 +277,6 @@ export class ModerationComponent {
   /** Shows a tab and loads what it lists; the address bar is not touched. */
   private openTab(tab: BanTab): void {
     this.activeTab.set(tab);
-    if (tab === 'log') {
-      this.loadLog();
-    }
     if (tab === 'reports') {
       this.loadReports();
     }
@@ -568,23 +555,6 @@ export class ModerationComponent {
     }
   }
 
-  loadLog(): void {
-    this.loading.set(true);
-    this.markFailed('log', false);
-    this.moderationApi.moderationLog(this.logPage(), 15, this.logAction() || undefined,
-      this.logModerator().trim() || undefined).subscribe({
-      next: (page) => {
-        this.log.set(page);
-        this.loading.set(false);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        this.markFailed('log', true);
-        this.toast.error(problemMessage(error, this.i18n.t('No se pudo cargar el registro de auditoría.')));
-      },
-    });
-  }
-
   loadOverview(): void {
     this.overviewLoading.set(true);
     if (this.auth.can('moderation.safety')) {
@@ -702,31 +672,10 @@ export class ModerationComponent {
     this.loadReports();
   }
 
-  goToLogPage(page: number): void {
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    this.logPage.set(page);
-    this.loadLog();
-  }
-
-  /** Applies the audit filters from the beginning. */
-  applyLogFilters(): void {
-    this.logPage.set(0);
-    this.loadLog();
-  }
-
   /** From a summary card straight to the audit trail, already filtered. */
   openLogFor(action: string): void {
     this.logAction.set(action);
-    this.logModerator.set('');
-    this.logPage.set(0);
     this.selectTab('log');
-  }
-
-  /** Clears the audit filters. */
-  clearLogFilters(): void {
-    this.logAction.set('');
-    this.logModerator.set('');
-    this.applyLogFilters();
   }
 
   goToBanPage(page: number): void {

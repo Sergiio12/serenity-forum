@@ -146,7 +146,7 @@
                       [attr.placeholder]="'Qué se dijo, a quién se derivó, qué conviene saber la próxima vez…' | t"></textarea>
           </label>
           <div class="row-actions">
-            <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving()">
+            <button type="submit" class="btn btn-primary btn-sm" [appBusy]="saving()">
               {{ saving() ? ('Guardando…' | t) : ('Registrar revisión' | t) }}
             </button>
             <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReview()">{{ 'Cancelar' | t }}</button>

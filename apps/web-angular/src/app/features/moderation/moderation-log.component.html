@@ -1,0 +1,71 @@
+@if (loading()) {
+  <div class="skeleton-block" aria-hidden="true"></div>
+} @else if (failed()) {
+  <app-load-error [title]="'No pudimos cargar el registro' | t" (retry)="load()" />
+} @else if (entries(); as page) {
+  @if (page.items.length > 0 || filtering()) {
+    <div class="log-filters">
+      <select (change)="action.set($any($event.target).value)"
+              [attr.aria-label]="'Filtrar por tipo de acción' | t">
+        <!-- `selected` per option: a `[value]` on the select is applied before its options exist. -->
+        @for (option of actions; track option.value) {
+          <option [value]="option.value" [selected]="option.value === action()">{{ option.label | t }}</option>
+        }
+      </select>
+      <input type="text" [attr.placeholder]="'Filtrar por moderador…' | t" maxlength="30"
+             [attr.aria-label]="'Filtrar el registro por moderador' | t"
+             [value]="moderator()" (input)="moderator.set($any($event.target).value)"
+             (keyup.enter)="apply()" />
+      <button class="btn btn-ghost btn-sm" type="button" (click)="apply()">
+        <app-icon name="search" [size]="13" /> {{ 'Filtrar' | t }}
+      </button>
+      @if (filtering()) {
+        <button class="btn btn-ghost btn-sm" type="button" (click)="clear()">
+          <app-icon name="close" [size]="13" /> {{ 'Quitar filtros' | t }}
+        </button>
+      }
+    </div>
+  }
+  @if (page.items.length === 0) {
+    <div class="empty-state">
+      @if (filtering()) {
+        <p>{{ 'Ninguna acción coincide con los filtros.' | t }}</p>
+      } @else {
+        <p>{{ 'Aún no hay acciones registradas.' | t }}</p>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="log-table console-table" [attr.aria-label]="'Registro||bitácora' | t">
+        <thead>
+          <tr><th>{{ 'Acción' | t }}</th><th>{{ 'Objetivo' | t }}</th><th>{{ 'Detalle' | t }}</th><th>{{ 'Moderador' | t }}</th><th>{{ 'Cuándo' | t }}</th></tr>
+        </thead>
+        <tbody>
+          @for (entry of page.items; track entry.id) {
+            <tr>
+              <td><span class="action-badge" [class]="'action-badge tone-' + actionTone(entry.action)">{{ actionLabel(entry.action) | t }}</span></td>
+              <td>
+                @if (entry.targetType) {
+                  <span class="target-type">{{ entry.targetType | lowercase }}</span>
+                }
+                @if (entry.targetType === 'USUARIO') {
+                  <a [routerLink]="['/miembros', entry.targetLabel]" [appMemberCard]="entry.targetLabel">{{ entry.targetLabel }}</a>
+                } @else {
+                  {{ entry.targetLabel }}
+                }
+              </td>
+              <td class="detail">{{ entry.detail || '—' }}</td>
+              <td><a [routerLink]="['/miembros', entry.moderatorUsername]"
+                     [appMemberCard]="entry.moderatorUsername">{{ entry.moderatorUsername }}</a></td>
+              <td>{{ entry.createdAt | timeAgo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (page.totalPages > 1) {
+      <app-pagination [currentPage]="page.page" [totalPages]="page.totalPages"
+                      (pageSelected)="goToPage($event)" />
+    }
+  }
+}

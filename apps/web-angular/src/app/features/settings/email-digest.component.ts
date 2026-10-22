@@ -7,6 +7,7 @@ import { problemMessage } from '../../core/problem-detail';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * «Resumen semanal por correo» (ADR 0024). Asking here is only half of it: the
@@ -17,7 +18,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-email-digest',
   standalone: true,
-  imports: [TPipe, AppIconComponent],
+  imports: [BusyDirective, TPipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (state(); as digest) {
@@ -31,7 +32,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
                 {{ 'un resumen con la actividad de los hilos y etiquetas que sigues y lo más comentado. Solo conversaciones públicas, nunca mensajes privados; si una semana no hay nada nuevo, no se envía.' | t }}
                 @if (digest.lastSentAt; as sent) { {{ 'Último envío: {date}.' | t: { date: dayLabel(sent) } }} }
               </p>
-              <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="cancel()">
+              <button class="btn btn-ghost" type="button" [appBusy]="busy()" (click)="cancel()">
                 {{ busy() ? ('Un momento…' | t) : ('Dejar de recibirlo' | t) }}
               </button>
             }
@@ -40,7 +41,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
                 {{ 'Te hemos enviado un enlace a' | t }} <strong>{{ digest.email }}</strong>{{ '. Ábrelo para confirmar que la dirección es tuya; hasta entonces no se envía ningún resumen. El enlace caduca en 48 horas.' | t }}
               </p>
               <div class="digest-actions">
-                <button class="btn btn-ghost btn-sm" type="button" [disabled]="busy()" (click)="request()">
+                <button class="btn btn-ghost btn-sm" type="button" [appBusy]="busy()" (click)="request()">
                   {{ busy() ? ('Enviando…' | t) : ('Volver a enviar el enlace' | t) }}
                 </button>
                 <button class="btn btn-ghost btn-sm" type="button" [disabled]="busy()" (click)="cancel()">{{ 'Cancelar' | t }}</button>
@@ -50,7 +51,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
               <p class="muted">
                 {{ 'Un correo a la semana, en texto plano, con lo que pasó en los hilos y etiquetas que sigues y lo más comentado del foro. Solo contenido público; te pediremos confirmar tu dirección antes del primer envío y cada correo lleva un enlace de baja de un clic.' | t }}
               </p>
-              <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="request()">
+              <button class="btn btn-primary" type="button" [appBusy]="busy()" (click)="request()">
                 {{ busy() ? ('Enviando…' | t) : ('Quiero recibirlo' | t) }}
               </button>
             }

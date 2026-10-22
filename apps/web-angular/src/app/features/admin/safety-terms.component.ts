@@ -9,6 +9,7 @@ import { SafetyApi } from '../../core/safety-api.service';
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * The lexicon of the safety signals, inside the automoderation tab of the
@@ -18,7 +19,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 @Component({
   selector: 'app-safety-terms',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, TPipe],
+  imports: [BusyDirective, FormsModule, AppIconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="config-block safety-terms">
@@ -39,7 +40,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
             <option value="MEDIUM">{{ 'A valorar' | t }}</option>
           </select>
         </label>
-        <button class="btn btn-primary" type="button" [disabled]="saving() || !pattern().trim()" (click)="create()">
+        <button class="btn btn-primary" type="button" [appBusy]="saving()" [disabled]="!pattern().trim()" (click)="create()">
           <app-icon name="plus" [size]="13" /> {{ saving() ? ('Añadiendo…' | t) : ('Añadir expresión' | t) }}
         </button>
       </div>

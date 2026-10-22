@@ -391,8 +391,7 @@
           <div class="reply-actions">
             <span class="muted">{{ 'Sé amable. Si alguien está en crisis, recomienda' | t }} <app-crisis-line variant="number" />. {{ 'Ctrl+Enter para publicar' | t }}</span>
             <span class="spacer"></span>
-            <button class="btn btn-brand" type="button" [disabled]="sending() || !replyBox().trim() || replyTooLong()"
-                    [class.busy]="sending()" (click)="sendReply()">
+            <button class="btn btn-brand" type="button" [appBusy]="sending()" [disabled]="!replyBox().trim() || replyTooLong()" (click)="sendReply()">
               {{ 'Publicar respuesta' | t }}
             </button>
           </div>

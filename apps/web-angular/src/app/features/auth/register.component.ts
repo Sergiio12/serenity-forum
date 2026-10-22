@@ -14,6 +14,7 @@ import { CrisisLineComponent } from '../../shared/crisis-line/crisis-line.compon
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * Registration page. The username is the member's one public identity: it is
@@ -23,7 +24,7 @@ import { IllustrationComponent } from '../../shared/illustration/illustration.co
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, FormsModule, RouterLink, AppIconComponent, IllustrationComponent],
+  imports: [BusyDirective, TPipe, CrisisLineComponent, FormsModule, RouterLink, AppIconComponent, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
   styleUrl: './auth.scss',

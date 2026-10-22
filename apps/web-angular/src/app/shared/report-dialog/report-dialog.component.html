@@ -21,7 +21,7 @@
     }
     <div class="report-actions">
       <button class="btn btn-ghost" type="button" (click)="cancel()">{{ 'Cancelar' | t }}</button>
-      <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="submit()">{{ 'Enviar denuncia' | t }}</button>
+      <button class="btn btn-primary" type="button" [appBusy]="busy()" (click)="submit()">{{ 'Enviar denuncia' | t }}</button>
     </div>
   </div>
 </div>

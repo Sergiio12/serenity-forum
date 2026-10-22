@@ -23,7 +23,7 @@
           <li>
             @if (p.canVote) {
               <button type="button" class="poll-option" [class.mine]="p.myVotedOptionId === option.id"
-                      [disabled]="busy()" (click)="vote(option.id)">
+                      [appBusy]="busy()" (click)="vote(option.id)">
                 <span class="bar" [style.width.%]="percent(option.votes)" aria-hidden="true"></span>
                 <span class="label">
                   @if (p.myVotedOptionId === option.id) {

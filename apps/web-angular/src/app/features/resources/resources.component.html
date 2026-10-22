@@ -61,7 +61,7 @@
       </div>
       <div class="form-actions">
         <button class="btn btn-ghost" type="button" (click)="closeForm()" [disabled]="saving()">{{ 'Cancelar' | t }}</button>
-        <button class="btn btn-primary" type="submit" [disabled]="saving()">
+        <button class="btn btn-primary" type="submit" [appBusy]="saving()">
           {{ saving() ? ('Guardando…' | t) : editing() ? ('Guardar cambios' | t) : ('Publicar recurso' | t) }}
         </button>
       </div>

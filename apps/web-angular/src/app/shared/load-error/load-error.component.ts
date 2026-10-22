@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 
 import { AppIconComponent } from '../icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { BusyDirective } from '../busy/busy.directive';
 
 /**
  * Lo que ve quien llega a una página o pestaña cuya carga falló por la red o
@@ -13,7 +14,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-load-error',
   standalone: true,
-  imports: [AppIconComponent, TPipe],
+  imports: [BusyDirective, AppIconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="empty-state load-error">
@@ -24,7 +25,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
         <h2>{{ title() }}</h2>
       }
       <p>{{ hint() ?? ('Comprueba tu conexión y vuelve a intentarlo.' | t) }}</p>
-      <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="retry.emit()">
+      <button class="btn btn-ghost" type="button" [appBusy]="busy()" (click)="retry.emit()">
         {{ 'Reintentar' | t }}
       </button>
     </div>

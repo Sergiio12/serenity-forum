@@ -1024,6 +1024,18 @@ formulario. `npm audit --omit=dev` 0 (última lectura válida).
 | Id | Nivel | Hallazgo | Estado |
 | --- | --- | --- | --- |
 | S-47 | MEDIO | Configuración del foro editable con los campos vacíos tras fallar su carga: un guardado dejaba el foro en blanco. | corregido (v2.145.0, `app-load-error` en lugar del formulario; prueba en `admin-failures.spec`) |
+## Quincuagésima sexta pasada (2026-10-22, v2.146.0): botones ocupados
+
+Alcance: `appBusy` sustituye al `disabled` durante el envío; el doble envío queda cubierto por el
+clic tragado en captura (también el sintético del Enter) y por la guarda `sending()` en los atajos
+(comprobado en vivo: un segundo Enter durante el envío no produce una segunda petición). Un botón
+«ocupado» sigue siendo un botón: la API valida y limita igual. `ModerationLogComponent` solo lee
+`GET /api/moderation/log` con los filtros ya existentes. Sin dependencias. `npm audit --omit=dev` 0
+(última lectura válida). Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
 
 ## Pendiente que deja esta auditoría
 

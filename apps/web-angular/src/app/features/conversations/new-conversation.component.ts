@@ -14,6 +14,7 @@ import { problemMessage } from '../../core/problem-detail';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { ErrorFocusDirective } from '../../shared/error-focus/error-focus.directive';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** Same ceiling as `CreateConversationRequest` on the API. */
 export const MAX_RECIPIENTS = 5;
@@ -24,7 +25,7 @@ export const MAX_RECIPIENTS = 5;
 @Component({
   selector: 'app-new-conversation',
   standalone: true,
-  imports: [TPipe, PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent, ErrorFocusDirective],
+  imports: [BusyDirective, TPipe, PostEditorComponent, FormsModule, AvatarComponent, BreadcrumbsComponent, AppIconComponent, ErrorFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './new-conversation.component.html',
   styleUrl: './new-conversation.component.scss',

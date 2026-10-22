@@ -9,6 +9,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 import { AppIconComponent } from '../../shared/icon/icon.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /** What the dialog saved, for the thread header to show at once. */
 export interface ThreadDecoration {
@@ -25,7 +26,7 @@ export interface ThreadDecoration {
 @Component({
   selector: 'app-thread-decorate-dialog',
   standalone: true,
-  imports: [TPipe, AppIconComponent, FocusOnShowDirective],
+  imports: [BusyDirective, TPipe, AppIconComponent, FocusOnShowDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thread-decorate-dialog.component.html',
   styleUrl: './thread-decorate-dialog.component.scss',

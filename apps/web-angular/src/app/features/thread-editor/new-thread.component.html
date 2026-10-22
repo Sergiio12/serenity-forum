@@ -134,7 +134,7 @@
       <div class="editor-actions">
         <a class="btn btn-ghost" [routerLink]="['/c', board()?.slug]">{{ 'Cancelar' | t }}</a>
         <span class="spacer"></span>
-        <button class="btn btn-brand" type="submit" [disabled]="sending() || !board()" [class.busy]="sending()"
+        <button class="btn btn-brand" type="submit" [appBusy]="sending()" [disabled]="!board()"
                 [attr.title]="'Ctrl+Intro también publica' | t">
           {{ 'Publicar hilo' | t }}
         </button>

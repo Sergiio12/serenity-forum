@@ -11,7 +11,7 @@
              [value]="draft()" (input)="draft.set($any($event.target).value)"
              (keyup.enter)="add()" [attr.aria-label]="'Nueva nota del equipo' | t" />
       <button class="btn btn-primary btn-sm" type="button" (click)="add()"
-              [disabled]="busy() || draft().trim().length === 0">
+              [appBusy]="busy()" [disabled]="draft().trim().length === 0">
         <app-icon name="plus" [size]="13" /> {{ 'Guardar nota' | t }}
       </button>
     </div>

@@ -12,6 +12,7 @@ import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.d
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { IllustrationComponent } from '../../shared/illustration/illustration.component';
+import { BusyDirective } from '../../shared/busy/busy.directive';
 
 /**
  * Login page in the style of a dedicated sign-in portal: brand hero,
@@ -23,7 +24,7 @@ import { IllustrationComponent } from '../../shared/illustration/illustration.co
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [TPipe, CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective, IllustrationComponent],
+  imports: [BusyDirective, TPipe, CrisisLineComponent, FormsModule, RouterLink, FocusOnShowDirective, IllustrationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './auth.scss',

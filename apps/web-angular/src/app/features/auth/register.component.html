@@ -92,7 +92,7 @@
         <p class="field-error" role="alert">{{ error() }}</p>
       }
 
-      <button class="btn btn-brand btn-block" type="submit" [disabled]="sending()">
+      <button class="btn btn-brand btn-block" type="submit" [appBusy]="sending()">
         {{ sending() ? ('Creando cuenta…' | t) : ('Crear cuenta' | t) }}
       </button>
     </form>

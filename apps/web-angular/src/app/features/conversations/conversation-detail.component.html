@@ -71,7 +71,7 @@
               @if (overLimit) { · {{ 'demasiado largo ({n}/{max})' | t: { n: replyBody().length, max: maxLength } }} }
             </span>
             <button class="btn btn-primary" type="button"
-                    [disabled]="sending() || overLimit || replyBody().trim().length === 0"
+                    [appBusy]="sending()" [disabled]="overLimit || replyBody().trim().length === 0"
                     (click)="send()">{{ sending() ? ('Enviando…' | t) : ('Enviar' | t) }}</button>
           </div>
         </div>
