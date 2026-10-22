@@ -4,6 +4,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 [SemVer](https://semver.org/lang/es/). Cada ronda de desarrollo se documenta aquí y la versión del
 proyecto (`apps/api-java/pom.xml`, `apps/web-angular/package.json`) se actualiza con ella.
 
+## [2.141.26] — 2026-10-22
+
+### Corregido
+
+- **Publicar con teclado o lector** (U-64, WCAG 2.4.3 / 4.1.3): al publicar una respuesta o un
+  mensaje del muro se anuncia «Respuesta publicada.» / «Publicado en el muro.» y el foco va al mensaje
+  nuevo (antes caía al principio de la página sin aviso). Los saltos desde el mapa del hilo y los
+  enlaces a un mensaje también enfocan el destino. La tira del mapa del hilo tiene un nombre legible
+  («Mapa del hilo: respuestas: 3; …») en vez de las cifras leídas de un tirón.
+
 ## [2.141.25] — 2026-10-21
 
 ### Corregido

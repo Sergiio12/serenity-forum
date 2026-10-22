@@ -41,6 +41,7 @@ import { EditHistoryDialogComponent } from '../../shared/edit-history-dialog/edi
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
 import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { restoreFocus } from '../../shared/focus-on-show/restore-focus';
+import { revealAndFocus } from '../../shared/focus-on-show/reveal-focus';
 import { MenuKeysDirective } from '../../shared/menu-keys/menu-keys.directive';
 import { KeepOnScreenDirective } from '../../shared/keep-on-screen/keep-on-screen.directive';
 import { BreadcrumbsComponent } from '../../shared/breadcrumbs/breadcrumbs.component';
@@ -810,18 +811,22 @@ export class ThreadComponent implements OnDestroy, OnInit {
       return;
     }
     const onLastPage = this.currentPage() >= lastPageOf(current);
+    this.toast.success(this.i18n.t('Respuesta publicada.'));
+    const anchor = 'post-' + (created.publicKey || created.id);
     if (!onLastPage) {
       this.rememberPage(lastPageOf(current));
+      this.pendingFocus = anchor;
       this.load(current.id, lastPageOf(current));
       return;
     }
     this.thread.set(withReplyAppended(current, created));
     this.newReplies.set(false);
-    setTimeout(() => {
-      document.getElementById('post-' + (created.publicKey || created.id))
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 60);
+    // The focus lands on the new message: the send button is disabled again and would drop it to <body>.
+    setTimeout(() => revealAndFocus(anchor), 60);
   }
+
+  /** Message to focus once the page that holds it has loaded (a reply published from an earlier page). */
+  private pendingFocus: string | null = null;
 
   /** Takes a deleted message out of the loaded page and of the counters that showed it. */
   private dropPost(removed: Post): void {
@@ -860,6 +865,12 @@ export class ThreadComponent implements OnDestroy, OnInit {
         if (draft && !this.replyBox().trim()) {
           this.replyBox.set(draft);
           this.toast.info(this.i18n.t('Hemos recuperado el borrador que dejaste a medio escribir.'));
+        }
+        if (this.pendingFocus) {
+          const anchor = this.pendingFocus;
+          this.pendingFocus = null;
+          setTimeout(() => revealAndFocus(anchor), 120);
+          return;
         }
         this.scrollToHash();
       },
@@ -906,9 +917,9 @@ export class ThreadComponent implements OnDestroy, OnInit {
       return;
     }
     setTimeout(() => {
-      const target = document.getElementById(hash.slice(1));
+      // Focus as well as scroll: a deep link or a jump from the map leaves the reader on the message.
+      const target = revealAndFocus(hash.slice(1));
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         target.classList.add('post-highlight');
         setTimeout(() => target.classList.remove('post-highlight'), 2400);
       }

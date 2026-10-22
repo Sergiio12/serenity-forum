@@ -911,6 +911,17 @@ inserta. Una cadena nueva en `en.json`. `npm audit --omit=dev` 0. Sin hallazgos.
 | --- | --- | --- | --- |
 | — | — | Sin hallazgos. | comprobado |
 
+## Cuadragésima séptima pasada (2026-10-22, v2.141.26): foco tras publicar
+
+Alcance: `revealAndFocus(id)` solo enfoca y desplaza un elemento ya presente por `getElementById`
+(ids construidos con la clave pública UUID o el id numérico del mensaje, nunca con texto de
+usuario); dos mensajes de éxito por `FeedbackService` (texto fijo del catálogo); `aria-label` del
+mapa con cifras numéricas. Sin API ni dependencias. `npm audit --omit=dev` 0. Sin hallazgos.
+
+| Id | Nivel | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| — | — | Sin hallazgos. | comprobado |
+
 ## Pendiente que deja esta auditoría
 
 | Id | Qué | Dónde |

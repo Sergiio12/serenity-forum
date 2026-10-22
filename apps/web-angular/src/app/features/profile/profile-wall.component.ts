@@ -16,6 +16,7 @@ import { AppIconComponent } from '../../shared/icon/icon.component';
 import { MemberHoverDirective } from '../../shared/member-hover/member-hover.directive';
 import { PostEditorComponent } from '../../shared/post-editor/post-editor.component';
 import { FocusOnShowDirective } from '../../shared/focus-on-show/focus-on-show.directive';
+import { revealAndFocus } from '../../shared/focus-on-show/reveal-focus';
 import { ReturnFocusDirective } from '../../shared/focus-on-show/return-focus.directive';
 import { RankBadgeComponent } from '../../shared/rank-badge/rank-badge.component';
 import { ReportDialogComponent, ReportSubmission } from '../../shared/report-dialog/report-dialog.component';
@@ -120,6 +121,9 @@ export class ProfileWallComponent implements OnChanges {
         this.total.update((total) => total + 1);
         this.composer.set('');
         this.sending.set(false);
+        this.toast.success(this.i18n.t('Publicado en el muro.'));
+        // The publish button is disabled again (empty box): the focus moves to the new message instead of <body>.
+        setTimeout(() => revealAndFocus('wall-post-' + post.id), 60);
         if (post.supportOffered) {
           this.supportNudge.offer();
         }

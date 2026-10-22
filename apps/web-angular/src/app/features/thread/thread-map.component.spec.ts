@@ -74,12 +74,16 @@ describe('ThreadMapComponent — mapa del hilo', () => {
     expect(strip.textContent).toContain('Participantes');
     expect(strip.textContent).toContain('8');
     expect(strip.getAttribute('aria-expanded')).toBe('false');
+    // Nombre legible para el lector (el texto visual se oculta: iría todo seguido) y nada de bloque dentro del botón.
+    expect(strip.getAttribute('aria-label')).toBe('Mapa del hilo: respuestas: 5; participantes: 8; vistas: 120; reacciones: 4');
+    expect(strip.querySelector('dl, div, p, ul')).toBeNull();
     expect(el.querySelectorAll('.map-faces app-avatar')).toHaveLength(2);
     expect(el.querySelector('.map-body')).toBeNull();
 
     strip.click();
     fixture.detectChanges();
     expect(strip.getAttribute('aria-expanded')).toBe('true');
+    expect(strip.getAttribute('aria-label')).toContain('Cerrar mapa: respuestas: 5');
     const people = Array.from(el.querySelectorAll('.map-people li')).map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
     expect(people[0]).toContain('piano_y_lluvia');
     expect(people[0]).toContain('3 mensajes');

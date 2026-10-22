@@ -107,7 +107,11 @@ describe('ThreadComponent — reacciones y respuesta', () => {
         },
         {
           provide: FeedbackService,
-          useValue: { error: (message: string) => toasts.push('error: ' + message) },
+          useValue: {
+            error: (message: string) => toasts.push('error: ' + message),
+            success: (message: string) => toasts.push('success: ' + message),
+            info: (message: string) => toasts.push('info: ' + message),
+          },
         },
       ],
     });
@@ -358,6 +362,7 @@ describe('ThreadComponent — reacciones y respuesta', () => {
   });
 
   it('publicar: limpia redactor y borrador, inserta en la última página y desbloquea', () => {
+    jest.useFakeTimers();
     localStorage.setItem('serenity.draft.reply.7', 'borrador');
     const component = create();
     component.replyBox.set('  Una respuesta sincera  ');
@@ -374,8 +379,14 @@ describe('ThreadComponent — reacciones y respuesta', () => {
     expect(component.sending()).toBe(false);
     expect(localStorage.getItem('serenity.draft.reply.7')).toBeNull();
     expect(component.thread()!.posts.items.map((item) => item.id)).toEqual([5, 6, 9]);
+    // Se anuncia (región viva del FeedbackService) y el foco va al mensaje nuevo, no a <body>.
+    expect(toasts).toEqual(['info: Hemos recuperado el borrador que dejaste a medio escribir.', 'success: Respuesta publicada.']);
+    fixture.detectChanges();
+    jest.advanceTimersByTime(100);
+    expect(document.activeElement?.id).toBe('post-9');
 
     localStorage.removeItem('serenity.draft.reply.7');
+    jest.useRealTimers();
   });
 
   it('publicar vacío no llama nada; el error desbloquea y avisa', () => {

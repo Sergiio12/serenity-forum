@@ -15,7 +15,7 @@
   }
 
   @for (post of posts(); track post.id) {
-    <article class="wall-post">
+    <article class="wall-post" [id]="'wall-post-' + post.id">
       <app-avatar [username]="post.author.username" [avatarUrl]="post.author.avatarUrl" [size]="44" [appMemberCard]="post.author" />
       <div class="wall-main">
         <header>

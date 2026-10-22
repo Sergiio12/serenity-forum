@@ -30,9 +30,9 @@
   gap: 0.4rem 1.25rem;
   margin: 0;
 
-  div { display: flex; flex-direction: column; }
+  .map-stat { display: flex; flex-direction: column; }
 
-  dt {
+  .map-key {
     font-size: 0.66rem;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -40,7 +40,7 @@
     color: var(--text-faint);
   }
 
-  dd {
+  .map-value {
     margin: 0;
     font-size: 0.95rem;
     font-weight: 700;
@@ -48,7 +48,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .map-when dd { font-weight: 600; font-size: 0.86rem; }
+  .map-when .map-value { font-weight: 600; font-size: 0.86rem; }
 }
 
 .map-faces {

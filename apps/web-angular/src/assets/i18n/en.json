@@ -2059,5 +2059,8 @@
   "Tu comentario": "Your comment",
   "Perfil que aislar": "Profile to isolate",
   "Motivo de la suspensión": "Reason for the suspension",
-  "Para crear la cuenta marca las dos casillas: las normas y la edad.": "To create the account tick both boxes: the rules and your age."
+  "Para crear la cuenta marca las dos casillas: las normas y la edad.": "To create the account tick both boxes: the rules and your age.",
+  "Respuesta publicada.": "Reply published.",
+  "Publicado en el muro.": "Posted on the wall.",
+  "respuestas: {n}; participantes: {p}; vistas: {v}; reacciones: {r}": "replies: {n}; participants: {p}; views: {v}; reactions: {r}"
 }

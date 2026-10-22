@@ -207,6 +207,12 @@ Chromium del ui-audit y las fuentes del repositorio. Si cambia la ficha, cambia
   alerta, marca los campos con `aria-invalid` y lleva el foco al primero. Solo se desactiva mientras
   se envía (U-63). Vale desactivarlo cuando el único requisito es el campo inmediatamente anterior
   (responder, publicar en el muro), porque al llegar a él ya está activo.
+- **Después de publicar** (2.4.3, 4.1.3): cuando el envío vacía el campo y vuelve a desactivar el
+  botón, el foco no puede quedarse en `<body>`: se anuncia el resultado por `FeedbackService`
+  («Respuesta publicada.») y el foco va al bloque recién creado con `revealAndFocus(id)`
+  (`shared/focus-on-show/reveal-focus.ts`), que también sirve para los saltos a `#post-…`. Un botón
+  no contiene bloques (`<dl>`, `<div>`): si su contenido visual es una tabla de cifras, lleva un
+  `aria-label` legible y el contenido `aria-hidden` (U-64).
 - **Error de formulario a la vista** (3.3.1): un aviso en línea que vive lejos del botón de envío (cabecera
   de un formulario largo) lleva `[appErrorFocus]="intento()"`: al aparecer, y en cada nuevo intento, recibe
   el foco (`tabindex=-1`, sin desplazar) y se trae al centro de la ventana con `scrollIntoView`, así que
